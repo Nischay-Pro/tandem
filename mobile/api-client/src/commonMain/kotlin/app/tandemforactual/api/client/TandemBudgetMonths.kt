@@ -38,6 +38,13 @@ suspend fun TandemApiClient.copyBudgetMonth(
     idempotencyKeyOverride: String? = null,
 ) = edit(budgetId, encryptionPassword) { it.copyBudgetMonth(month) }
 
+/** The amounts [copyBudgetMonth] would write into [month], by category, read from the device's copy. */
+suspend fun TandemApiClient.budgetMonthCopy(
+    budgetId: String,
+    month: String,
+    encryptionPassword: String?,
+): Map<String, Long> = call { budget(budgetId, encryptionPassword).copiedBudgets(today(), month) }
+
 @Suppress("UNUSED_PARAMETER")
 suspend fun TandemApiClient.applyBudgetTemplate(
     budgetId: String,

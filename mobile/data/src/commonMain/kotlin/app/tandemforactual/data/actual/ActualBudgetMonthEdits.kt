@@ -96,23 +96,26 @@ fun ActualBudgetEdits.setBudgetCarryover(
     }
 }
 
+/**
+ * The amounts Copy last month writes into [month], by category: last month's budget rows for visible categories,
+ * leaving income alone unless it's a tracking budget, as Actual does. Categories without a row keep their amount.
+ */
+fun ActualBudgetEdits.copiedBudgets(month: String): Map<String, Long> {
+    requireMonth(month)
+    if (month == "0001-01") fail("Choose a valid budget month")
+    val tracking = tracking()
+    return db
+        .query(
+            "SELECT b.category, b.amount, c.is_income, c.hidden, g.hidden AS group_hidden FROM ${budgetTable()} b " +
+                "LEFT JOIN categories c ON b.category = c.id LEFT JOIN category_groups g ON c.cat_group = g.id " +
+                "WHERE c.tombstone = 0 AND b.month = ?",
+            ActualMonths.dbMonth(ActualMonths.add(month, -1)),
+        ).filter { (tracking || !truthy(it["is_income"])) && !truthy(it["hidden"]) && !truthy(it["group_hidden"]) }
+        .associate { it["category"] as String to ((it["amount"] as Number?)?.toLong() ?: 0L) }
+}
+
 fun ActualBudgetEdits.copyBudgetMonth(month: String) =
-    writer.batch {
-        requireMonth(month)
-        if (month == "0001-01") fail("Choose a valid budget month")
-        val tracking = tracking()
-        db
-            .query(
-                "SELECT b.category, b.amount, c.is_income, c.hidden, g.hidden AS group_hidden FROM ${budgetTable()} b " +
-                    "LEFT JOIN categories c ON b.category = c.id LEFT JOIN category_groups g ON c.cat_group = g.id " +
-                    "WHERE c.tombstone = 0 AND b.month = ?",
-                ActualMonths.dbMonth(ActualMonths.add(month, -1)),
-            ).forEach {
-                if (truthy(it["is_income"]) && !tracking) return@forEach
-                if (truthy(it["hidden"]) || truthy(it["group_hidden"])) return@forEach
-                setBudget(month, it["category"] as String, (it["amount"] as Number?)?.toLong() ?: 0L)
-            }
-    }
+    writer.batch { copiedBudgets(month).forEach { (category, amount) -> setBudget(month, category, amount) } }
 
 fun ActualBudgetEdits.applyBudgetTemplate(
     month: String,

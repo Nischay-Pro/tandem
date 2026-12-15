@@ -16,6 +16,7 @@ import app.tandemforactual.data.store.observeRecords
 import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
 import app.tandemforactual.ui.core.TRACKING_BUDGET_TYPE
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.budget.copiedBudgets
 import app.tandemforactual.ui.core.session.budget.copyBudgetMonth
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
@@ -32,7 +33,6 @@ import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
-import app.tandemforactual.ui.feature.budget.previousMonthId
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_cancel
 import app.tandemforactual.ui.generated.resources.budget_copy
@@ -58,7 +58,6 @@ internal fun CopyLastMonthSheet(
     onDismiss: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val preview by rememberCopyLastMonthPreview(state, mobileSession, visible)
     TandemTaskSheet(
         visible = visible,
         onDismissRequest = { if (!mobileSession.isPerformingBudgetAction) onDismiss() },
@@ -105,16 +104,26 @@ internal fun CopyLastMonthSheet(
                 }
             },
         ) {
-            Text(
-                stringResource(Res.string.budget_copy_last_month_question, state.selectedMonth),
-                color = tandemPalette.muted,
-                fontSize = TandemTypography.body,
-            )
-            preview?.let { Text(copyPreviewText(it, state), color = tandemPalette.text, fontSize = TandemTypography.body) }
-            InlineMessage(stringResource(Res.string.budget_copy_undo_hint), InlineMessageKind.INFO)
-            budgetActionFeedbackMessage(mobileSession)
+            CopyLastMonthBody(visible, state, mobileSession)
         }
     }
+}
+
+@Composable
+private fun CopyLastMonthBody(
+    visible: Boolean,
+    state: AppState,
+    mobileSession: TandemMobileSession,
+) {
+    val preview by rememberCopyLastMonthPreview(state, mobileSession, visible)
+    Text(
+        stringResource(Res.string.budget_copy_last_month_question, state.selectedMonth),
+        color = tandemPalette.muted,
+        fontSize = TandemTypography.body,
+    )
+    preview?.let { Text(copyPreviewText(it, state), color = tandemPalette.text, fontSize = TandemTypography.body) }
+    InlineMessage(stringResource(Res.string.budget_copy_undo_hint), InlineMessageKind.INFO)
+    budgetActionFeedbackMessage(mobileSession)
 }
 
 /** How many categories Copy last month changes, and the month's budgeted total before and after. */
@@ -124,16 +133,14 @@ internal data class CopyLastMonthPreview(
     val afterMinor: Long,
 )
 
-/** What copying [lastMonth] into [thisMonth] changes, leaving income categories alone unless [includeIncome], as Actual does. */
+/** What writing the [copied] amounts into [thisMonth] changes; "Budgeted" leaves income out unless [includeIncome]. */
 internal fun copyLastMonthPreview(
     thisMonth: LiveBudgetMonthSummary,
-    lastMonth: LiveBudgetMonthSummary,
+    copied: Map<String, Long>,
     includeIncome: Boolean,
 ): CopyLastMonthPreview {
-    val counted = { month: LiveBudgetMonthSummary -> month.groups.filter { includeIncome || !it.isIncome }.flatMap { it.categories } }
-    val previous = counted(lastMonth).associate { it.id to it.assignedMinor }
-    val current = counted(thisMonth)
-    val after = current.map { previous[it.id] ?: it.assignedMinor }
+    val current = thisMonth.groups.filter { includeIncome || !it.isIncome }.flatMap { it.categories }
+    val after = current.map { copied[it.id] ?: it.assignedMinor }
     return CopyLastMonthPreview(
         changed = current.zip(after).count { (category, amount) -> category.assignedMinor != amount },
         beforeMinor = current.sumOf { it.assignedMinor },
@@ -148,17 +155,15 @@ private fun rememberCopyLastMonthPreview(
     open: Boolean,
 ) = produceState<CopyLastMonthPreview?>(null, open, state.selectedBudgetId, state.selectedMonthId) {
     val repository = mobileSession.repository
-    val lastMonthId = previousMonthId(state.selectedMonthId)
-    if (!open || repository == null || lastMonthId == null) return@produceState
-    val records = repository.observeRecords(state.selectedBudgetId, BUDGET_MONTH_RECORD).first()
-    val categories = mobileSession.categoryRecords
-    val groups = mobileSession.categoryGroupRecords
-    val summary = { id: String -> records.firstOrNull { it.recordId == id }?.let { liveBudgetMonthSummary(it, categories, groups) } }
-    val thisMonth = summary(state.selectedMonthId)
-    val lastMonth = summary(lastMonthId)
+    if (!open || repository == null) return@produceState
+    val budgetId = state.selectedBudgetId
+    val month = state.selectedMonthId
+    val copied = mobileSession.budgetEdits.copiedBudgets(budgetId, month, state.encryptedPassword.takeIf { it.isNotBlank() })
+    val record = repository.observeRecords(budgetId, BUDGET_MONTH_RECORD).first().firstOrNull { it.recordId == month }
+    val thisMonth = record?.let { liveBudgetMonthSummary(it, mobileSession.categoryRecords, mobileSession.categoryGroupRecords) }
     value =
-        if (thisMonth != null && lastMonth != null) {
-            copyLastMonthPreview(thisMonth, lastMonth, state.budgetDisplaySettings?.budgetType == TRACKING_BUDGET_TYPE)
+        if (copied != null && thisMonth != null) {
+            copyLastMonthPreview(thisMonth, copied, state.budgetDisplaySettings?.budgetType == TRACKING_BUDGET_TYPE)
         } else {
             null
         }

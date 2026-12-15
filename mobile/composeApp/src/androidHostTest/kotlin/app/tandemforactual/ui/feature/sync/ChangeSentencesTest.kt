@@ -87,7 +87,7 @@ class ChangeSentencesTest {
 
         val (title, details) = describe(row)
 
-        assertEquals("Edited a rule: run order, condition matching and more", title)
+        assertEquals("Edited rule: run order, condition matching and more", title)
         assertEquals(
             listOf(
                 "Run order" to "None → First",

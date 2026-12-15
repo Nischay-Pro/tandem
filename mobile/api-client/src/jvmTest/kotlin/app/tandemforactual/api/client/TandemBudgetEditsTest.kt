@@ -142,6 +142,8 @@ class TandemBudgetEditsTest {
         client.manageBudgetCategoryGroup("group", group, "rename", "Trips", null, null)
         client.setBudgetCategoryAmount("group", groceries, "2026-11", 50_000, null)
         client.setBudgetCategoryCarryover("group", dining, "2026-11", true, null)
+        assertEquals(50_000L, client.budgetMonthCopy("group", "2026-12", null)[groceries])
+        assertFalse(flights in client.budgetMonthCopy("group", "2026-12", null))
         client.copyBudgetMonth("group", "2026-12", null)
         client.applyBudgetTemplate("group", "2027-01", listOf(groceries to 1_000L), null)
         client.setBudgetCategoryNote("group", dining, "#template 25", null)

@@ -5693,7 +5693,6 @@
         <item quantity="other">Changed %1$s items</item>
     </plurals>
     <string name="sync_history_changed_on">Edited %2$s: %1$s</string>
-    <string name="sync_history_changed_on_a">Edited a %2$s: %1$s</string>
     <string name="sync_history_deleted">Deleted %1$s</string>
     <string name="sync_history_detail">Your transaction changes from the last 90 days</string>
     <string name="sync_history_edited">Edited %1$s</string>

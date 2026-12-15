@@ -61,7 +61,6 @@ import app.tandemforactual.ui.generated.resources.sync_history_budget_changed
 import app.tandemforactual.ui.generated.resources.sync_history_budget_set
 import app.tandemforactual.ui.generated.resources.sync_history_budget_subject
 import app.tandemforactual.ui.generated.resources.sync_history_changed_on
-import app.tandemforactual.ui.generated.resources.sync_history_changed_on_a
 import app.tandemforactual.ui.generated.resources.sync_history_field_actions
 import app.tandemforactual.ui.generated.resources.sync_history_field_active
 import app.tandemforactual.ui.generated.resources.sync_history_field_budgeted
@@ -169,8 +168,7 @@ internal class EditedRowSentence(
                 2 -> stringResource(Res.string.sync_conflict_fields_pair, fields[0], fields[1])
                 else -> stringResource(Res.string.sync_history_fields_list_more, fields[0], fields[1])
             }
-        return subject?.let { stringResource(Res.string.sync_history_changed_on, changed, it) }
-            ?: stringResource(Res.string.sync_history_changed_on_a, changed, noun)
+        return stringResource(Res.string.sync_history_changed_on, changed, subject ?: noun)
     }
 
     /** “Changed Groceries in December 2026 from $40.00 to $45.00”, or “Set … to …” when the earlier amount isn't known. */

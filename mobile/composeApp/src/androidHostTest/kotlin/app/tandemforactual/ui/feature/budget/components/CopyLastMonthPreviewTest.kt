@@ -34,20 +34,22 @@ class CopyLastMonthPreviewTest {
 
     @Test
     fun countsTheCategoriesThatChangeAndTheBudgetedTotalBeforeAndAfter() {
-        val preview = copyLastMonthPreview(month(100, 500, 0), month(150, 500, 900), includeIncome = false)
+        val preview = copyLastMonthPreview(month(100, 500, 0), mapOf("food" to 150L, "rent" to 500L), includeIncome = false)
 
         assertEquals(CopyLastMonthPreview(changed = 1, beforeMinor = 600, afterMinor = 650), preview)
     }
 
     @Test
-    fun aTrackingBudgetCopiesIncomeToo() {
-        val preview = copyLastMonthPreview(month(100, 500, 0), month(100, 500, 900), includeIncome = true)
+    fun aCategoryTheCopyDoesNotWriteKeepsItsAmount() {
+        val preview = copyLastMonthPreview(month(100, 500, 0), mapOf("food" to 100L), includeIncome = false)
 
-        assertEquals(CopyLastMonthPreview(changed = 1, beforeMinor = 600, afterMinor = 1_500), preview)
+        assertEquals(CopyLastMonthPreview(changed = 0, beforeMinor = 600, afterMinor = 600), preview)
     }
 
     @Test
-    fun aMonthThatAlreadyMatchesChangesNothing() {
-        assertEquals(CopyLastMonthPreview(0, 600, 600), copyLastMonthPreview(month(100, 500, 0), month(100, 500, 0), includeIncome = false))
+    fun aTrackingBudgetCountsIncomeToo() {
+        val preview = copyLastMonthPreview(month(100, 500, 0), mapOf("salary" to 900L), includeIncome = true)
+
+        assertEquals(CopyLastMonthPreview(changed = 1, beforeMinor = 600, afterMinor = 1_500), preview)
     }
 }
