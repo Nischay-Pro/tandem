@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.feature.reports
 
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -34,6 +35,7 @@ internal class FlowGeometry(
     val labels: Map<String, TextLayoutResult>,
     val halos: Map<String, TextLayoutResult>,
     val colors: Map<String, Color>,
+    val brushes: Map<Int, Brush>,
 )
 
 /**
@@ -91,7 +93,24 @@ internal fun flowGeometry(
                 labelGap = gap,
                 labels = labels.mapValues { (_, label) -> FlowSize(label.size.width.toFloat(), label.size.height.toFloat()) },
             )
-        FlowGeometry(layoutMoneyFlow(flow, spec), labels, halos, flow.nodes.associate { it.id to flowColor(flow, it, palette) })
+        val layout = layoutMoneyFlow(flow, spec)
+        val colors = flow.nodes.associate { it.id to flowColor(flow, it, palette) }
+        FlowGeometry(layout, labels, halos, colors, bandBrushes(flow, layout, colors))
+    }
+
+/** Each link's ribbon colour, blending from its source's colour to its target's across every column it crosses. */
+private fun bandBrushes(
+    flow: MoneyFlow,
+    layout: FlowLayout,
+    colors: Map<String, Color>,
+): Map<Int, Brush> =
+    layout.bands.groupBy { it.link }.mapValues { (index, bands) ->
+        val link = flow.links[index]
+        Brush.horizontalGradient(
+            listOf(colors.getValue(link.from), colors.getValue(link.to)),
+            startX = bands.minOf { it.x0 },
+            endX = bands.maxOf { it.x1 },
+        )
     }
 
 /** Measures node labels: the name over its amount, in the chart's caption style. */

@@ -22,7 +22,6 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -97,7 +96,7 @@ internal fun MoneyFlowChart(
                         }
                     },
                 ) {
-                    drawMoneyFlow(flow, geometry, related, FlowFrame(emphasis, reveal.value), path)
+                    drawMoneyFlow(geometry, related, FlowFrame(emphasis, reveal.value), path)
                 }
             }
         }
@@ -139,7 +138,6 @@ private class FlowFrame(
 )
 
 private fun DrawScope.drawMoneyFlow(
-    flow: MoneyFlow,
     geometry: FlowGeometry,
     related: FlowRelated,
     frame: FlowFrame,
@@ -147,20 +145,11 @@ private fun DrawScope.drawMoneyFlow(
 ) {
     val eased = TandemMotion.movementEasing.transform(frame.reveal)
     val layout = geometry.layout
-    val spans = layout.bands.groupBy { it.link }.mapValues { (_, bands) -> bands.minOf { it.x0 } to bands.maxOf { it.x1 } }
     clipRect(right = size.width * eased) {
         layout.bands.forEach { band ->
-            val link = flow.links[band.link]
-            val (start, end) = spans.getValue(band.link)
             val alpha = mix(BAND_ALPHA, if (band.link in related.links) BAND_FOCUS_ALPHA else BAND_DIM_ALPHA, frame.emphasis)
-            val brush =
-                Brush.horizontalGradient(
-                    listOf(geometry.colors.getValue(link.from), geometry.colors.getValue(link.to)),
-                    startX = start,
-                    endX = end,
-                )
             path.ribbon(band, MIN_RIBBON.toPx())
-            drawPath(path, brush, alpha = alpha)
+            drawPath(path, geometry.brushes.getValue(band.link), alpha = alpha)
         }
     }
     val corner = CornerRadius(BAR_CORNER.toPx())
@@ -222,15 +211,14 @@ private fun MoneyFlowSemantics(
                 .flowSemantics(words.nodeDescriptions.getValue(box.id), selection == hit) { onSelect(if (selection == hit) null else hit) },
         )
     }
+    val targetSize = with(density) { BAND_TARGET.toPx() }
     flow.links.indices.forEach { index ->
-        val band = layout.bands.firstOrNull { it.link == index } ?: return@forEach
+        val target = layout.bandTarget(index, targetSize) ?: return@forEach
         val hit = FlowHit.Link(index)
-        val x = (band.x0 + band.x1) / 2f
-        val y = band.topAt(x) + band.thickness / 2f
         Box(
             Modifier
-                .offset { IntOffset((x - BAND_TARGET.toPx() / 2f).roundToInt(), (y - BAND_TARGET.toPx() / 2f).roundToInt()) }
-                .size(BAND_TARGET)
+                .offset { IntOffset(target.left.roundToInt(), target.top.roundToInt()) }
+                .size(with(density) { DpSize((target.right - target.left).toDp(), (target.bottom - target.top).toDp()) })
                 .flowSemantics(words.bandDescriptions[index], selection == hit) { onSelect(if (selection == hit) null else hit) },
         )
     }

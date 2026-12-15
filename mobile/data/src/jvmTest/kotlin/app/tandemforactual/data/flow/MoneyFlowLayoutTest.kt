@@ -118,6 +118,18 @@ class MoneyFlowLayoutTest {
     }
 
     @Test
+    fun bandTargetsSitMidRibbonAndStepAsideFromLabels() {
+        val layout = layoutMoneyFlow(flow, spec())
+        val target = layout.bandTarget(0, 140f)!!
+
+        near(46f, target.left)
+        near(13f, target.top)
+        near(135f, target.right)
+        near(153f, target.bottom)
+        assertNull(layout.bandTarget(99, 24f))
+    }
+
+    @Test
     fun tallLabelsMakeTheChartTallerSoNoneOverlap() {
         val layout = layoutMoneyFlow(flow, spec(labelHeight = 300f))
         val a = layout.nodes.first { it.id == "a" }

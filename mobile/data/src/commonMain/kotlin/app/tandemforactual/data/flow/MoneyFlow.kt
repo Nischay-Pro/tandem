@@ -233,14 +233,19 @@ internal class FlowGraph {
             while (true) {
                 val column = nodes.values.filter { it.layer == layer }
                 val ordinary = column.filter { it.kind in GROUPABLE_KINDS && !it.negative }
-                val smallest = ordinary.minByOrNull { value(it.id) } ?: break
+                val bySize = ordinary.sortedBy { value(it.id) }
+                val thin = bySize.filter { value(it.id) < minValue }
                 val crowded = ordinary.size + column.count { it.kind == FlowNodeKind.OTHER } > topN
-                val other = otherId(smallest, perGroup)
-                val thin =
-                    value(smallest.id) < minValue &&
-                        (other in nodes || ordinary.any { it != smallest && value(it.id) < minValue && otherId(it, perGroup) == other })
-                if (!crowded && !thin) break
-                moveToOther(smallest, perGroup)
+                val next =
+                    if (crowded) {
+                        bySize.firstOrNull()
+                    } else {
+                        thin.firstOrNull { node ->
+                            val other = otherId(node, perGroup)
+                            other in nodes || thin.any { it != node && otherId(it, perGroup) == other }
+                        }
+                    }
+                moveToOther(next ?: break, perGroup)
             }
         }
     }

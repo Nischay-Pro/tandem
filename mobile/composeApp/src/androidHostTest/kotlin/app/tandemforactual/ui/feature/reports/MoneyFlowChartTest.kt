@@ -138,6 +138,7 @@ class MoneyFlowChartTest {
         listOf("Salary Co:", "Income:", "Bills:", "Saved:", "Rent:").forEach { name ->
             val node = composeTestRule.onNode(describedAs(name)).fetchSemanticsNode().boundsInRoot
             assertTrue(node.left >= chart.left && node.top >= chart.top, "$name starts outside the chart")
+            assertTrue(node.right <= chart.right && node.bottom <= chart.bottom, "$name ends outside the chart")
         }
         val rent = composeTestRule.onNode(describedAs("Rent:")).fetchSemanticsNode().boundsInRoot
         val salary = composeTestRule.onNode(describedAs("Salary Co:")).fetchSemanticsNode().boundsInRoot

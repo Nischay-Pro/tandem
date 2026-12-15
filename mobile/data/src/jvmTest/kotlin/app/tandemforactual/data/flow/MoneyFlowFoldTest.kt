@@ -41,6 +41,27 @@ class MoneyFlowFoldTest {
     }
 
     @Test
+    fun aThinNodeThatCannotFoldDoesNotStopLargerOnesFolding() {
+        val lopsided =
+            MoneyFlow(
+                flow.nodes,
+                flow.links.map {
+                    when (it.to) {
+                        "g2", "c4" -> it.copy(amount = 50)
+                        "saved" -> it.copy(amount = 250)
+                        else -> it
+                    }
+                },
+            )
+
+        val folded = foldThinNodes(lopsided, minShare = 0.02, perGroup = true)
+
+        assertEquals(listOf("c1", "g1__other", "c4"), folded.column(FlowLayer.CATEGORY))
+        assertEquals(listOf("c2", "c3"), folded.node("g1__other")!!.parts.map { it.name })
+        assertEquals(listOf("g1", "g2", "saved"), folded.column(FlowLayer.CATEGORY_GROUP))
+    }
+
+    @Test
     fun withoutGroupsEveryThinNodeInAColumnSharesOneOther() {
         val folded = foldThinNodes(flow, minShare = 0.02, perGroup = false)
 

@@ -114,6 +114,26 @@ class FlowLayout(
             maxOf(box.slotBottom, box.label.bottom),
         )
 
+    /** A square of [size] on the middle of [link]'s first ribbon, trimmed sideways where it would cover a label. */
+    fun bandTarget(
+        link: Int,
+        size: Float,
+    ): FlowRect? {
+        val band = bands.firstOrNull { it.link == link } ?: return null
+        val x = (band.x0 + band.x1) / 2f
+        val y = band.topAt(x) + band.thickness / 2f
+        var rect = FlowRect(x - size / 2f, y - size / 2f, x + size / 2f, y + size / 2f)
+        nodes.map { it.label }.filter { it.top < rect.bottom && rect.top < it.bottom }.forEach { label ->
+            rect =
+                if ((label.left + label.right) / 2f < x) {
+                    rect.copy(left = maxOf(rect.left, label.right))
+                } else {
+                    rect.copy(right = minOf(rect.right, label.left))
+                }
+        }
+        return rect
+    }
+
     /** The node under ([x], [y]), its bar or label, or else the thinnest band within [slop] of it. */
     fun hit(
         x: Float,
