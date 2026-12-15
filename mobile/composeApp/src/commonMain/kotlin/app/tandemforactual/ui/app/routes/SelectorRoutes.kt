@@ -35,6 +35,8 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.SelectorGroup
 import app.tandemforactual.ui.core.state.SelectorItem
 import app.tandemforactual.ui.core.state.booleanValue
+import app.tandemforactual.ui.core.state.categoriesInGroup
+import app.tandemforactual.ui.core.state.nameClash
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
@@ -269,7 +271,12 @@ internal val selectorScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                         }
                     }
                     val createCategory: (String) -> Unit = { newName ->
-                        if (!state.readOnlyMode && createGroupId.isNotBlank() && newName.length <= 100) {
+                        val siblings = categoriesInGroup(createGroupId, visibleMonthGroups, mobileSession.categoryRecords)
+                        val existing = nameClash(newName, siblings)
+                        if (existing != null) {
+                            chooseTransactionCategory(state, existing.id, existing.name)
+                            navigation.back()
+                        } else if (!state.readOnlyMode && createGroupId.isNotBlank() && newName.length <= 100) {
                             mobileSession.feedback.clearBudgetActionMessage()
                             scope.launch {
                                 val categoryId =

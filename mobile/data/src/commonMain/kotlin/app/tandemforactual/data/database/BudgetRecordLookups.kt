@@ -16,7 +16,7 @@ interface BudgetRecordLookups {
       AND (:throughDate IS NULL OR recordDate <= :throughDate)
       AND localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
-    ORDER BY recordDate DESC, recordId ASC
+    ORDER BY recordDate DESC, sortOrder DESC, recordId ASC
     """,
     )
     suspend fun findVisibleForAccount(
@@ -38,7 +38,7 @@ interface BudgetRecordLookups {
       AND (:throughDate IS NULL OR recordDate <= :throughDate)
       AND localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
-    ORDER BY recordDate DESC, recordId ASC
+    ORDER BY recordDate DESC, sortOrder DESC, recordId ASC
     """,
     )
     suspend fun findVisibleForCategory(
@@ -58,7 +58,7 @@ interface BudgetRecordLookups {
       AND (:throughDate IS NULL OR recordDate <= :throughDate)
       AND localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
-    ORDER BY recordDate DESC, recordId ASC
+    ORDER BY recordDate DESC, sortOrder DESC, recordId ASC
     """,
     )
     suspend fun findVisibleForPayee(
@@ -76,7 +76,7 @@ interface BudgetRecordLookups {
       AND categoryId IS NOT NULL AND isParent = 0
       AND localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
-    ORDER BY recordDate DESC, recordId ASC
+    ORDER BY recordDate DESC, sortOrder DESC, recordId ASC
     LIMIT 1
     """,
     )

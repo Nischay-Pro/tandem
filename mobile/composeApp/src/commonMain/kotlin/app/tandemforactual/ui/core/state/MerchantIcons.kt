@@ -4,6 +4,7 @@ package app.tandemforactual.ui.core.state
 import androidx.compose.foundation.layout.size
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.core.search.ActivitySearchRecord
+import app.tandemforactual.ui.core.search.ActivitySortOrder
 import app.tandemforactual.ui.design.icons.MerchantAliasMatcher
 import app.tandemforactual.ui.design.icons.accountIssuerSlugs
 import app.tandemforactual.ui.design.icons.supplementaryAccountIssuerAliases
@@ -49,6 +50,7 @@ internal data class ActivitySearchResultCache(
     val sourceRecords: List<ActivitySearchRecord>,
     val indices: List<Int>,
     val suggestions: List<ActivitySearchFilter>,
+    val sortedIndices: Pair<ActivitySortOrder, List<Int>>? = null,
 )
 
 internal data class MerchantIconCatalog(

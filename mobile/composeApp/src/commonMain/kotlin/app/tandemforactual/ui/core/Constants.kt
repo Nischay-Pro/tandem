@@ -258,6 +258,11 @@ internal const val POST_ACTION = "post"
 internal const val RENAME_ACTION = "rename"
 internal const val RESTORE_ACTION = "restore"
 internal const val SKIP_ACTION = "skip"
+internal const val UNPOST_ACTION = "unpost"
+
+/** Schedule actions that name the occurrence they act on by its date. */
+internal val DATED_SCHEDULE_ACTIONS = setOf(POST_ACTION, SKIP_ACTION, UNPOST_ACTION)
+
 internal const val ADD_ACCOUNTS_ACTION = "add"
 internal const val APPEND_NOTES_ACTION = "append-notes"
 internal const val DEFAULT_CATEGORY_ACTION = "default-category"
@@ -361,6 +366,7 @@ internal const val DELETED_FIELD = "deleted"
 internal const val ENABLED_FIELD = "enabled"
 internal const val ENCRYPTED_FIELD = "encrypted"
 internal const val EXPECTED_NEXT_DATE_FIELD = "expectedNextDate"
+internal const val EXPECTED_POSTED_FIELD = "expectedPosted"
 internal const val EXTERNAL_FIELD = "external"
 internal const val FIELDS_FIELD = "fields"
 internal const val FORCE_FIELD = "force"

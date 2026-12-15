@@ -27,7 +27,7 @@ class ActualScheduleEdits(
         code: String? = null,
     ): Nothing = throw ActualEditException(message, code)
 
-    private fun changed(): Nothing = fail(SCHEDULE_CHANGED, "schedule_changed")
+    internal fun changed(): Nothing = fail(SCHEDULE_CHANGED, "schedule_changed")
 
     internal val reader by lazy { ActualBudgetReader(db) }
 
@@ -111,24 +111,11 @@ class ActualScheduleEdits(
         setNextDate(id, rule.getValue("conditions").jsonArray.map { it.jsonObject }, NextDate.ADVANCE)
     }
 
-    /** `schedule/post-transaction`: adds the scheduled transaction on its next date, running the budget's rules. */
-    fun post(
-        id: String,
-        expectedNextDate: String,
-    ): String =
-        writer.batch {
-            val schedule = schedules().active(id) ?: changed()
-            if (schedule.value("next_date") != expectedNextDate) changed()
-            val existing =
-                db.first(
-                    "SELECT id FROM v_transactions WHERE schedule = ? AND date = ? AND is_child = 0 LIMIT 1",
-                    id,
-                    ActualDates.toInt(expectedNextDate),
-                )
-            (existing?.get("id") as? String) ?: postNext(schedule)
-        }
-
-    internal fun postNext(schedule: JsonObject): String {
+    /** `postTransactionForSchedule`'s transaction: the schedule's payee, account and amount on its next date, linked to it. */
+    internal fun postNext(
+        schedule: JsonObject,
+        transactionId: String? = null,
+    ): String {
         val account = schedule.value("account") as String? ?: fail("Choose an account before posting this schedule")
         val transaction =
             linkedMapOf(
@@ -139,6 +126,7 @@ class ActualScheduleEdits(
                 "schedule" to schedule.value("id"),
                 "cleared" to false,
             )
+        transactionId?.let { transaction["id"] = it }
         return transactions.addTransactions(account, listOf(transaction), runTransfers = true).first()
     }
 
