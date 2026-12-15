@@ -17,7 +17,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -74,8 +73,6 @@ import app.tandemforactual.ui.feature.activity.components.ActivitySearchResultsH
 import app.tandemforactual.ui.feature.activity.components.ActivitySearchSelectionTotalEffect
 import app.tandemforactual.ui.feature.activity.components.ActivitySearchSuggestions
 import app.tandemforactual.ui.feature.activity.components.ActivitySelectionState
-import app.tandemforactual.ui.feature.activity.components.SaveActivitySearchSheet
-import app.tandemforactual.ui.feature.activity.components.SaveActivitySearchState
 import app.tandemforactual.ui.feature.activity.components.activitySearchBulkItems
 import app.tandemforactual.ui.feature.activity.components.activitySelectionMenuActions
 import app.tandemforactual.ui.feature.activity.components.rememberActivityQuickFilters
@@ -425,40 +422,5 @@ private fun BoxScope.ActivitySearchSelectionBar(
             modifier = Modifier.padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium),
             onEdit = { selection.bulkMenuOpen = true },
         )
-    }
-}
-
-/** Clears the selection and returns to the top when the query or filters change, so new suggestions are in view. */
-@Composable
-private fun SearchQueryChangedEffect(
-    search: String,
-    filters: List<ActivitySearchFilter>,
-    selection: ActivitySelectionState,
-    resultsListState: LazyListState,
-) {
-    var shownQuery by remember { mutableStateOf(search to filters) }
-    LaunchedEffect(search, filters) {
-        selection.clear()
-        if (shownQuery != (search to filters)) {
-            shownQuery = search to filters
-            resultsListState.scrollToItem(0)
-        }
-    }
-}
-
-@Composable
-private fun ActivitySaveSearchSheet(
-    state: AppState,
-    mobileSession: TandemMobileSession,
-    scope: CoroutineScope,
-    saveSearch: SaveActivitySearchState,
-    search: String,
-    filters: List<ActivitySearchFilter>,
-) {
-    val savedSearches = mobileSession.planning.savedSearches
-    SaveActivitySearchSheet(saveSearch) { name ->
-        val id = savedSearches.firstOrNull { it.name.equals(name, ignoreCase = true) }?.id ?: newSavedSearchId()
-        val entry = SavedActivitySearch(state.selectedBudgetId, name, search, filters)
-        scope.launch { mobileSession.planning.saveSearch(state.selectedBudgetId, entry.toSavedSearch(id)) }
     }
 }
