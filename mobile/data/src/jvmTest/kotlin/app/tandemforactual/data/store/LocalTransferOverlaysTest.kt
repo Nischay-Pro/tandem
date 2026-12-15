@@ -130,7 +130,9 @@ class LocalTransferOverlaysTest : LocalBudgetRepositoryFixtures() {
     private companion object {
         const val OUT_ID = "transfer-out"
         const val IN_ID = "transfer-in"
-        const val OUT_JSON = """{"id":"transfer-out","amount":-1000,"transferId":"transfer-in"}"""
-        const val IN_JSON = """{"id":"transfer-in","amount":1000,"transferId":"transfer-out"}"""
+        const val OUT_JSON =
+            """{"id":"transfer-out","account":"checking","date":"2026-10-01","amount":-1000,"transferId":"transfer-in"}"""
+        const val IN_JSON =
+            """{"id":"transfer-in","account":"savings","date":"2026-10-01","amount":1000,"transferId":"transfer-out"}"""
     }
 }
