@@ -386,8 +386,17 @@ internal class AppState :
     val scrollPositions = mutableMapOf<String, Int>()
     val lazyScrollPositions = mutableMapOf<String, Pair<Int, Int>>()
 
+    /** A statement shared, dropped or picked before its account: it replaces any account choice still waiting. */
+    fun offerStatementFile(file: PickedStatementFile) {
+        pendingStatementFile = file
+        choosingStatementAccount = false
+        statementPickAccountId = null
+    }
+
     fun clearBudgetSession() {
         selectedBudget = ""
+        choosingStatementAccount = false
+        statementPickAccountId = null
         selectedBudgetId = ""
         selectedBudgetEncrypted = false
         cachedBudgetCatalogJson = ""

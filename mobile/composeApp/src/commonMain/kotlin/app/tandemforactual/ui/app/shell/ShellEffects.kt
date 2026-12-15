@@ -24,6 +24,7 @@ import app.tandemforactual.ui.app.consumeSharedReceiptPhoto
 import app.tandemforactual.ui.app.consumeSharedStatement
 import app.tandemforactual.ui.app.consumeSharedText
 import app.tandemforactual.ui.app.isBackPreviewStale
+import app.tandemforactual.ui.app.isTransactionForm
 import app.tandemforactual.ui.app.navigationRoutes
 import app.tandemforactual.ui.core.format.BUILT_IN_PAYMENT_FORMATS
 import app.tandemforactual.ui.core.format.customPaymentFormats
@@ -137,6 +138,9 @@ internal fun NavigationEffects(ctx: ShellContext) {
         }
     }
     SideEffect { mobileSession.feedback.setBudgetActionRoute(ctx.routeEntry) }
+    LaunchedEffect(route) {
+        if (!route.isTransactionForm()) state.receiptScanRequested = false
+    }
     LaunchedEffect(route, mobileSession.isAuthenticated, mobileSession.openIdLoginProofState.addsServer) {
         val connected = mobileSession.apiClient.currentServerUrl.takeIf { mobileSession.isAuthenticated }
         abandonedServerAddressFix(route, state.serverUrl, connected)?.let { changeServerAddress(state, it) }
@@ -224,7 +228,7 @@ private fun QuickDestinationEffect(ctx: ShellContext) {
         if (ctx.shell.routeTransitionInputBlocked) return@LaunchedEffect
         val target = quickDestinationRoute(QuickActionEvents.consumeDestination(), state) ?: return@LaunchedEffect
         state.menuOpen = false
-        if (target == AppRoute.ACCOUNTS) QuickActionEvents.consumeSharedStatement()?.let { state.pendingStatementFile = it }
+        if (target == AppRoute.ACCOUNTS) QuickActionEvents.consumeSharedStatement()?.let(state::offerStatementFile)
         if (target in navigationRoutes(state.interfaceMode)) ctx.navigation.selectTab(target) else ctx.navigation.open(target)
     }
 }

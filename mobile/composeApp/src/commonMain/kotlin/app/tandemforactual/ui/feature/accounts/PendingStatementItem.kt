@@ -1,6 +1,10 @@
+@file:Suppress("ktlint:standard:function-naming")
+
 package app.tandemforactual.ui.feature.accounts
 
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -26,5 +30,20 @@ internal fun LazyListScope.pendingStatementItem(state: AppState) {
                 state.choosingStatementAccount = false
             },
         )
+    }
+}
+
+/** An account tapped while Accounts asks which one to import into: it gets the file picker, unless a file is waiting already. */
+internal fun AppState.statementAccountTapped(accountId: String) {
+    if (!choosingStatementAccount) return
+    choosingStatementAccount = false
+    if (pendingStatementFile == null) statementPickAccountId = accountId
+}
+
+/** Drops the menu's "pick an account" request when the person leaves Accounts or switches budget. */
+@Composable
+internal fun ForgetStatementAccountChoice(state: AppState) {
+    DisposableEffect(state.selectedBudgetId) {
+        onDispose { state.choosingStatementAccount = false }
     }
 }

@@ -45,7 +45,7 @@ internal fun rememberShellFileDrop(ctx: ShellContext): Modifier {
 
 /** Starts the import for the account on screen, or opens Accounts to choose one. */
 private fun ShellContext.openStatement(file: PickedStatementFile) {
-    state.pendingStatementFile = file
+    state.offerStatementFile(file)
     if (route != AppRoute.ACCOUNT_DETAIL && route != AppRoute.ACCOUNTS) {
         state.menuOpen = false
         val isTab = AppRoute.ACCOUNTS in navigationRoutes(state.interfaceMode)

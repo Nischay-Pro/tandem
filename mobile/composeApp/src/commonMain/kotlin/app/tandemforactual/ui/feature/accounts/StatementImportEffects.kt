@@ -32,7 +32,7 @@ internal fun StatementImportEffects(
         val account = liveAccount ?: return@LaunchedEffect
         if (state.statementPickAccountId != account.id) return@LaunchedEffect
         state.statementPickAccountId = null
-        if (!account.closed && !state.readOnlyMode) {
+        if (!account.closed && !state.readOnlyMode && state.pendingStatementFile == null) {
             mobileSession.feedback.clearBudgetActionMessage()
             pickFile()
         }
