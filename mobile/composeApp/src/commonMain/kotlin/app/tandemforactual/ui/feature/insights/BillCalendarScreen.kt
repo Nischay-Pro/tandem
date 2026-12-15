@@ -46,10 +46,12 @@ import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.state.maskedSignedCurrency
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.PeriodStepper
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
+import app.tandemforactual.ui.design.money.signedAmountColor
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
@@ -284,9 +286,9 @@ private fun DayList(
             ListRow(
                 event.name,
                 if (selected == null) formatLiveDate(event.date) else null,
-                state.maskedCurrency(event.displayMinor),
+                state.maskedSignedCurrency(event.displayMinor),
                 leading = RowLeading.Payee(event.name),
-                options = ListRowOptions(showChevron = false),
+                options = ListRowOptions(trailingColor = signedAmountColor(event.displayMinor), showChevron = false),
             )
         }
     }

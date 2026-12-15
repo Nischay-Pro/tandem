@@ -45,6 +45,7 @@ import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.categoryIconFor
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.state.maskedSignedCurrency
 import app.tandemforactual.ui.core.state.monthMoneyIn
 import app.tandemforactual.ui.core.state.monthTransactionItems
 import app.tandemforactual.ui.core.state.offBudgetAccountIds
@@ -65,6 +66,7 @@ import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.LoadState
 import app.tandemforactual.ui.design.feedback.LoadingContent
 import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.money.signedAmountColor
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.LabelAndValue
@@ -237,9 +239,13 @@ private fun CashFlowEvents(
                 ListRow(
                     event.name,
                     if (overdueSince != null) overdueSubtitle(overdueSince) else formatLiveDate(event.date),
-                    state.maskedCurrency(event.amountMinor),
+                    state.maskedSignedCurrency(event.amountMinor),
                     leading = RowLeading.Payee(event.name, Lucide.CalendarClock),
-                    options = ListRowOptions(badge = overdueSince?.let { overdueBadge() }),
+                    options =
+                        ListRowOptions(
+                            trailingColor = signedAmountColor(event.amountMinor),
+                            badge = overdueSince?.let { overdueBadge() },
+                        ),
                     onClick = event.onTap(openSchedule),
                 )
             }

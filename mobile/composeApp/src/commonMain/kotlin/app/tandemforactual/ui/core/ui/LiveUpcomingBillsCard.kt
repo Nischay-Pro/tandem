@@ -50,7 +50,7 @@ internal fun LiveUpcomingBillsCard(
                 scheduleRowSubtitle(schedule, dateLabels),
                 schedule.amountLabel(state),
                 leading = RowLeading.Icon(Lucide.CalendarDays),
-                options = ListRowOptions(badge = scheduleRowBadge(schedule)),
+                options = ListRowOptions(trailingColor = scheduleRowAmountColor(schedule), badge = scheduleRowBadge(schedule)),
                 onClick = { sheet.open(schedule.id) },
             )
         }

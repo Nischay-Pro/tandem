@@ -71,7 +71,7 @@ internal fun billLabel(bill: DueSchedule): String {
     return "$date · ${bill.name}"
 }
 
-/** Opens Upcoming bills with [bill] ready to post or skip. */
+/** Opens Schedules with [bill] ready to post or skip. */
 internal fun openBill(
     context: Context,
     bill: DueSchedule,

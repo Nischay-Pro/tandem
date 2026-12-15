@@ -8,8 +8,10 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.state.formatSignedCurrency
 import app.tandemforactual.ui.core.state.maskAmount
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.state.maskedSignedCurrency
 
 /** The currency the budget itself is kept in. */
 internal val AppState.budgetCurrencyCode: String get() = budgetDisplaySettings?.currencyCode ?: platformCurrencyCode()
@@ -54,12 +56,13 @@ internal fun TandemMobileSession.approximateInBudgetCurrency(
 
 internal fun LiveScheduleSummary.amountLabel(state: AppState): String =
     when {
-        amountMinor != null -> state.maskedCurrency(amountMinor)
+        amountMinor != null -> state.maskedSignedCurrency(amountMinor)
         amountRangeMinor != null -> state.maskAmount(state.formatCurrencyRange(amountRangeMinor))
         else -> "Variable"
     }
 
-private fun AppState.formatCurrencyRange(range: Pair<Long, Long>): String = "${formatCurrency(range.first)}–${formatCurrency(range.second)}"
+private fun AppState.formatCurrencyRange(range: Pair<Long, Long>): String =
+    "${formatSignedCurrency(range.first)}–${formatCurrency(range.second)}"
 
 /** A whole percentage from basis points, such as 1,250 as “13%”. */
 internal fun wholePercent(basisPoints: Int): String =

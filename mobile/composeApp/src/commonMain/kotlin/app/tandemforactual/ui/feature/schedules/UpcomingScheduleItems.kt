@@ -16,6 +16,7 @@ import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
+import app.tandemforactual.ui.core.ui.scheduleRowAmountColor
 import app.tandemforactual.ui.core.ui.scheduleRowBadge
 import app.tandemforactual.ui.core.ui.scheduleRowSubtitle
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -62,7 +63,7 @@ internal fun LazyListScope.upcomingScheduleItems(
                     scheduleRowSubtitle(schedule, dateLabels),
                     schedule.amountLabel(state),
                     leading = RowLeading.Icon(Lucide.CalendarDays),
-                    options = ListRowOptions(badge = scheduleRowBadge(schedule)),
+                    options = ListRowOptions(trailingColor = scheduleRowAmountColor(schedule), badge = scheduleRowBadge(schedule)),
                     onClick = { onOpen(schedule) },
                 )
             }

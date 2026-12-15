@@ -108,7 +108,7 @@ internal fun ScheduledOccurrencesCard(
                 leading = RowLeading.Icon(Lucide.CalendarClock),
                 options =
                     ListRowOptions(
-                        trailingColor = tandemPalette.muted,
+                        trailingColor = scheduleRowAmountColor(occurrence.schedule, tandemPalette.muted),
                         badge = RowBadge(null, tandemPalette.warning, missedLabel).takeIf { occurrence.status == OccurrenceStatus.MISSED },
                     ),
                 onClick = { sheet.open(occurrence.schedule.id) },

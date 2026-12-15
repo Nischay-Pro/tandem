@@ -335,7 +335,7 @@ surfaces:
   route:RRSP_ROOM:
     docs: using/features/retirement.md#room-from-cra
   route:SCHEDULES:
-    docs: using/features/schedules.md#upcoming-bills
+    docs: using/features/schedules.md#schedules-screen
   route:SECURITY_PRIVACY:
     docs: using/security/app-lock.md
   route:SERVER_ADDRESS:
