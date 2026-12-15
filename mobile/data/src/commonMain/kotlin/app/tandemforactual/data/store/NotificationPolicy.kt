@@ -3,6 +3,7 @@ package app.tandemforactual.data.store
 import app.tandemforactual.data.actual.ActualDates
 import app.tandemforactual.data.database.BudgetRecordEntity
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -148,7 +149,22 @@ suspend fun dueSchedules(
     budgetId: String,
     from: String,
     through: String,
-): List<DueSchedule> =
+): List<DueSchedule> = openSchedules(repository, budgetId, from, through).map { it.first }
+
+/** [dueSchedules] that take money out: an income schedule, fixed or between two amounts, isn't a bill. */
+suspend fun dueBills(
+    repository: LocalBudgetRepository,
+    budgetId: String,
+    from: String,
+    through: String,
+): List<DueSchedule> = openSchedules(repository, budgetId, from, through).filterNot { it.second }.map { it.first }
+
+private suspend fun openSchedules(
+    repository: LocalBudgetRepository,
+    budgetId: String,
+    from: String,
+    through: String,
+): List<Pair<DueSchedule, Boolean>> =
     repository
         .findRecords(budgetId, "schedule")
         .mapNotNull { record ->
@@ -157,16 +173,17 @@ suspend fun dueSchedules(
             val next = (body["next_date"] as? JsonPrimitive)?.contentOrNull ?: return@mapNotNull null
             if (next < from || next > through) return@mapNotNull null
             val name = (body["name"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() } ?: "A scheduled payment"
-            DueSchedule("${record.recordId}@$next", record.recordId, name, next, (body["amount"] as? JsonPrimitive)?.longOrNull)
-        }.sortedBy { it.date }
+            val amount = body["amount"]
+            val due = DueSchedule("${record.recordId}@$next", record.recordId, name, next, (amount as? JsonPrimitive)?.longOrNull)
+            due to isIncome(amount)
+        }.sortedBy { it.first.date }
 
-/** [dueSchedules] that take money out: an income schedule isn't a bill. */
-suspend fun dueBills(
-    repository: LocalBudgetRepository,
-    budgetId: String,
-    from: String,
-    through: String,
-): List<DueSchedule> = dueSchedules(repository, budgetId, from, through).filterNot { (it.amountMinor ?: 0L) > 0L }
+private fun isIncome(amount: JsonElement?): Boolean =
+    when (amount) {
+        is JsonPrimitive -> (amount.longOrNull ?: 0L) > 0L
+        is JsonObject -> listOf("num1", "num2").all { ((amount[it] as? JsonPrimitive)?.longOrNull ?: 0L) > 0L }
+        else -> false
+    }
 
 /** The schedules in [due] not yet announced under [key]; remembers [due] as announced. */
 suspend fun unannouncedSchedules(

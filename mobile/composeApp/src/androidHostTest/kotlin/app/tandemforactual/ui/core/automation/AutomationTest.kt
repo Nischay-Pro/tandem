@@ -589,6 +589,8 @@ class AutomationTest {
             record("category", "hidden", """{"id":"hidden","name":"Archive","hidden":true}"""),
             record("payee", "cafe", """{"id":"cafe","name":"Corner Café"}"""),
             record("payee", "to-savings", """{"id":"to-savings","name":"Transfer: Savings","transfer_acct":"savings"}"""),
+            record("schedule", "pay", """{"name":"Pay","next_date":"$TODAY","amount":250000}"""),
+            record("schedule", "bonus", """{"name":"Bonus","next_date":"$TODAY","amount":{"num1":100,"num2":200}}"""),
             record(
                 "transaction",
                 "synced",
