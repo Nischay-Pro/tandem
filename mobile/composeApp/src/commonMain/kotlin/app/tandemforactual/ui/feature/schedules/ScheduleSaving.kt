@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.ui.core.CREATE_ACTION
-import app.tandemforactual.ui.core.DELETE_ACTION
 import app.tandemforactual.ui.core.EDIT_ACTION
 import app.tandemforactual.ui.core.HIDDEN_FIELD
 import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
@@ -18,6 +17,7 @@ import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
+import app.tandemforactual.ui.core.ui.deleteScheduleWithUndo
 import app.tandemforactual.ui.feature.schedules.components.ScheduleDialogState
 import app.tandemforactual.ui.feature.schedules.components.ScheduleEditDraft
 import app.tandemforactual.ui.feature.schedules.components.ScheduleFormOptions
@@ -148,14 +148,8 @@ internal fun deleteSchedule(
     dialog: ScheduleDialogState,
 ) {
     scope.launch {
-        val deleted =
-            mobileSession.schedules.manageBudgetSchedule(
-                state.selectedBudgetId,
-                selectedSchedule.id,
-                DELETE_ACTION,
-                null,
-                state.encryptedPassword.takeIf { it.isNotBlank() },
-            )
+        val password = state.encryptedPassword.takeIf { it.isNotBlank() }
+        val deleted = mobileSession.deleteScheduleWithUndo(state.selectedBudgetId, selectedSchedule, password)
         dialog.showDeleteScheduleConfirmation = false
         if (deleted) selection.showScheduleEditor = false else dialog.dialogMode = "menu"
     }

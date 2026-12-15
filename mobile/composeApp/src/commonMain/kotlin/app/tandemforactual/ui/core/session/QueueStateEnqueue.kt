@@ -53,7 +53,7 @@ internal fun BudgetReorderQueueState.enqueue(move: QueuedBudgetReorder): BudgetR
                 categoryGroupVisibilityOverrides + (categoryVisibilityKey(move.budgetId, move.itemId) to groupHiddenOverride)
             },
         deletedCategoryIds =
-            if (move.kind == BudgetReorderKind.DELETE_CATEGORY) {
+            if (move.kind in setOf(BudgetReorderKind.DELETE_CATEGORY, BudgetReorderKind.RESTORE_CATEGORY)) {
                 deletedCategoryIds + categoryVisibilityKey(move.budgetId, move.itemId)
             } else {
                 deletedCategoryIds

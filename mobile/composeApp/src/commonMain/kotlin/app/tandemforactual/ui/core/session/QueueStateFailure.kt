@@ -13,6 +13,32 @@ internal fun BudgetReorderQueueState.discardOperation(operationId: String): Budg
     )
 }
 
+/** Takes a change that was never sent out of the queue, wherever it is, as if it had never been made. */
+internal fun BudgetReorderQueueState.withdraw(move: QueuedBudgetReorder): BudgetReorderQueueState {
+    if (move !in moves) return this
+    val remainingMoves = moves - move
+    val withdrawn = failedStatuses(listOf(move), remainingMoves, null).mapValues { (_, status) -> status.copy(warning = false) }
+    return copy(moves = remainingMoves, statuses = statuses + withdrawn).clearFailedCategoryOverrides(listOf(move), remainingMoves)
+}
+
+/**
+ * Fails the change at the head of the queue. When it's stored as rejected, Actual never applied it, so an undo queued
+ * behind a rejected category delete goes too.
+ */
+internal fun BudgetReorderQueueState.failHeadAfterSend(
+    move: QueuedBudgetReorder,
+    message: UiText?,
+    storedRejected: Boolean,
+): BudgetReorderQueueState = (if (storedRejected) withoutUndoOf(move) else this).failHead(move, message)
+
+/** Drops the undo queued behind a category delete that Actual rejected: with nothing deleted, there's nothing to undo. */
+internal fun BudgetReorderQueueState.withoutUndoOf(delete: QueuedBudgetReorder): BudgetReorderQueueState {
+    if (delete.kind != BudgetReorderKind.DELETE_CATEGORY) return this
+    return moves
+        .filter { it.kind == BudgetReorderKind.RESTORE_CATEGORY && it.budgetId == delete.budgetId && it.itemId == delete.itemId }
+        .fold(this) { queue, restore -> queue.withdraw(restore) }
+}
+
 internal fun BudgetReorderQueueState.clearCompletedVisibilityOverrides(budgetId: String): BudgetReorderQueueState {
     val pendingCategoryIds =
         moves

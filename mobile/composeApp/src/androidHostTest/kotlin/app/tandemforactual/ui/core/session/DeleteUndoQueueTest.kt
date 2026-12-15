@@ -1,0 +1,257 @@
+package app.tandemforactual.ui.core.session
+
+import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.api.client.restoreStoredSession
+import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.data.store.LocalBudgetMutationOutboxItem
+import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.beginBudgetMutation
+import app.tandemforactual.data.store.completeBudgetMutation
+import app.tandemforactual.data.store.findWrite
+import app.tandemforactual.data.store.markBudgetMutationRejected
+import app.tandemforactual.data.store.markBudgetMutationUncertain
+import app.tandemforactual.data.store.readBudgetMutationQueue
+import app.tandemforactual.data.store.replaceBudgetMutationQueue
+import app.tandemforactual.ui.core.INVALID_REQUEST_ERROR_CODE
+import app.tandemforactual.ui.core.OPERATION_REJECTED_ERROR_CODE
+import app.tandemforactual.ui.core.REJECTED_STATUS
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
+import app.tandemforactual.ui.core.session.budget.settleAfterSend
+import app.tandemforactual.ui.core.session.budget.updateBudgetReorderQueue
+import app.tandemforactual.ui.core.session.feedback.BudgetActionOutcome
+import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.core.state.AppRouteEntry
+import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.LiveCategorySummary
+import app.tandemforactual.ui.core.state.categoryIconChoice
+import app.tandemforactual.ui.core.state.setCategoryIconChoice
+import app.tandemforactual.ui.feature.budget.components.deleteCategoryWithUndo
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_change_save_failed
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_restore_category
+import app.tandemforactual.ui.generated.resources.sync_try_again
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.runBlocking
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+private const val SIGNED_IN =
+    """{"serverUrl":"https://home.example.test","token":"t","deviceId":"d","principalId":"p","budgetIds":["budget-1"]}"""
+
+/** Stops the session's background work, so nothing outlives the test and its database. */
+internal suspend fun TandemMobileSession.stopWork() = sessionScope.coroutineContext.job.cancelAndJoin()
+
+@RunWith(RobolectricTestRunner::class)
+class DeleteUndoQueueTest {
+    private val food = LiveCategorySummary("food", "Food", 0, 0, 0)
+
+    private fun move(kind: BudgetReorderKind) = QueuedBudgetReorder("budget-1", "category-food", kind, "food", null, emptyList(), null)
+
+    @Test
+    fun onlyARejectedDeleteTakesTheUndoQueuedBehindItWithIt() {
+        val delete = move(BudgetReorderKind.DELETE_CATEGORY)
+        val restore = move(BudgetReorderKind.RESTORE_CATEGORY)
+        val other = move(BudgetReorderKind.RENAME_CATEGORY).copy(itemId = "rent", scopeId = "category-rent", name = "Rent")
+        val queue = BudgetReorderQueueState().enqueue(delete).enqueue(restore).enqueue(other)
+        val reason = uiText(Res.string.session_mutation_failed_restore_category)
+
+        val rejected = queue.withoutUndoOf(delete).failHead(delete, reason)
+        assertEquals(listOf(other), rejected.moves)
+        assertEquals(emptySet(), rejected.deletedCategoryIdsFor("budget-1"))
+        assertEquals(reason, rejected.statusFor("budget-1", "category-food").message)
+
+        assertEquals(listOf(restore, other), queue.discardOperation(delete.operationId).moves)
+        assertEquals(queue, queue.withoutUndoOf(other))
+    }
+
+    @Test
+    fun discardingAnUncertainDeleteKeepsItsUndoQueued(): Unit =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 200L }
+                val delete = move(BudgetReorderKind.DELETE_CATEGORY)
+                val restore = move(BudgetReorderKind.RESTORE_CATEGORY)
+                val queue = BudgetReorderQueueState().enqueue(delete).enqueue(restore)
+                repository.replaceBudgetMutationQueue(
+                    listOf(delete, restore).map(::budgetMutationItem),
+                    encodeBudgetReorderQueueMetadata(queue),
+                )
+                assertTrue(repository.beginBudgetMutation(delete.operationId))
+                repository.markBudgetMutationUncertain(delete.operationId, "operation_uncertain")
+                val session = TandemMobileSession(TandemApiClient(), database, { 200L })
+                assertTrue(session.budgetQueue.restoreBudgetReorderQueue())
+
+                session.conflicts.discardWrite("budget-1", delete.operationId)
+
+                assertEquals(
+                    listOf(restore.operationId),
+                    session.budgetQueue.budgetReorderQueue.moves
+                        .map { it.operationId },
+                )
+                assertEquals(listOf(restore.operationId), repository.readBudgetMutationQueue().items.map { it.operationId })
+                session.stopWork()
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun undoAfterTheDeleteWasRejectedQueuesNothing(): Unit =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 1_000L }
+                seedCachedBudget(repository, AppPreferencesStore(database), withPendingWrite = false)
+                val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
+                val state = AppState().apply { selectedBudgetId = "budget-1" }
+                state.setCategoryIconChoice("food", "Fitness")
+
+                assertTrue(session.deleteCategoryWithUndo(state, food, null))
+                val delete =
+                    session.budgetQueue.budgetReorderQueue.moves
+                        .single()
+                assertTrue(repository.beginBudgetMutation(delete.operationId))
+                repository.markBudgetMutationRejected(delete.operationId, INVALID_REQUEST_ERROR_CODE)
+                session.budgetQueue.updateBudgetReorderQueue { it.failHead(delete, null) }
+                session.transactions.runUndo(checkNotNull(session.transactions.undoNotice))
+
+                assertEquals(emptyList(), session.budgetQueue.budgetReorderQueue.moves)
+                assertEquals("Fitness", state.categoryIconChoice("food"))
+                session.stopWork()
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun anEarlierRejectedDeleteDoesNotStopUndoingALaterOne(): Unit =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 1_000L }
+                seedCachedBudget(repository, AppPreferencesStore(database), withPendingWrite = false)
+                val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
+                val state = AppState().apply { selectedBudgetId = "budget-1" }
+
+                assertTrue(session.deleteCategoryWithUndo(state, food, null))
+                val rejected =
+                    session.budgetQueue.budgetReorderQueue.moves
+                        .single()
+                assertTrue(repository.beginBudgetMutation(rejected.operationId))
+                repository.markBudgetMutationRejected(rejected.operationId, INVALID_REQUEST_ERROR_CODE)
+                session.budgetQueue.updateBudgetReorderQueue { it.failHead(rejected, null) }
+
+                assertTrue(session.deleteCategoryWithUndo(state, food, null))
+                val committed =
+                    session.budgetQueue.budgetReorderQueue.moves
+                        .single()
+                assertTrue(repository.beginBudgetMutation(committed.operationId))
+                repository.completeBudgetMutation(committed.operationId)
+                session.budgetQueue.updateBudgetReorderQueue { it.complete(committed, refreshFailed = false, message = null) }
+                session.transactions.runUndo(checkNotNull(session.transactions.undoNotice))
+
+                assertEquals(
+                    listOf(BudgetReorderKind.RESTORE_CATEGORY),
+                    session.budgetQueue.budgetReorderQueue.moves
+                        .map { it.kind },
+                )
+                session.stopWork()
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun aDeleteActualRejectsDropsTheUndoQueuedBehindIt(): Unit =
+        runBlocking {
+            val signedIn = TandemApiClient().apply { restoreStoredSession(SIGNED_IN) }
+            val rejections =
+                listOf(
+                    signedIn to BudgetActionOutcome(false, false, HttpStatus.UNPROCESSABLE_CONTENT, INVALID_REQUEST_ERROR_CODE),
+                    TandemApiClient() to BudgetActionOutcome(false, false, HttpStatus.CONFLICT, OPERATION_REJECTED_ERROR_CODE),
+                )
+            for ((client, outcome) in rejections) {
+                val database = newDatabase()
+                try {
+                    val repository = LocalBudgetRepository(database) { 200L }
+                    val delete = move(BudgetReorderKind.DELETE_CATEGORY)
+                    val restore = move(BudgetReorderKind.RESTORE_CATEGORY)
+                    val queue = BudgetReorderQueueState().enqueue(delete).enqueue(restore)
+                    repository.replaceBudgetMutationQueue(
+                        listOf(delete, restore).map(::budgetMutationItem),
+                        encodeBudgetReorderQueueMetadata(queue),
+                    )
+                    val session = TandemMobileSession(client, database, { 200L }).apply { isServerReachable = true }
+                    assertTrue(session.budgetQueue.restoreBudgetReorderQueue())
+                    assertTrue(repository.beginBudgetMutation(delete.operationId))
+
+                    session.budgetQueue.settleAfterSend(delete, false, false, outcome, null, null, null, null)
+
+                    assertEquals(REJECTED_STATUS, repository.findWrite(delete.operationId)?.status, outcome.errorCode)
+                    assertEquals(emptyList(), session.budgetQueue.budgetReorderQueue.moves, outcome.errorCode)
+                    session.stopWork()
+                } finally {
+                    database.close()
+                }
+            }
+        }
+
+    @Test
+    fun aFailedSaveAfterUndoOffersARetryThatKeepsTryingUntilItSaves(): Unit =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 1_000L }
+                seedCachedBudget(repository, AppPreferencesStore(database), withPendingWrite = false)
+                var failSaves = false
+                val persistence =
+                    object : BudgetMutationQueuePersistence {
+                        override suspend fun read() = repository.readBudgetMutationQueue()
+
+                        override suspend fun replace(
+                            items: List<LocalBudgetMutationOutboxItem>,
+                            metadataJson: String,
+                            supersededOperationIds: Set<String>,
+                        ) {
+                            check(!failSaves) { "disk unavailable" }
+                            repository.replaceBudgetMutationQueue(items, metadataJson, supersededOperationIds)
+                        }
+                    }
+                val session =
+                    TandemMobileSession(TandemApiClient(), database, { 1_000L }, budgetMutationQueuePersistenceOverride = persistence)
+                session.feedback.setBudgetActionRoute(AppRouteEntry(AppRoute.BUDGET, 1))
+                val state = AppState().apply { selectedBudgetId = "budget-1" }
+                assertTrue(session.deleteCategoryWithUndo(state, food, null))
+                session.sessionScope.coroutineContext.job.children
+                    .toList()
+                    .joinAll()
+
+                failSaves = true
+                session.transactions.runUndo(checkNotNull(session.transactions.undoNotice))
+                assertEquals(emptyList(), session.budgetQueue.budgetReorderQueue.moves)
+                assertEquals(uiText(Res.string.session_change_save_failed), session.budgetActionMessage)
+                assertEquals(uiText(Res.string.sync_try_again), session.feedback.budgetActionMessageActionLabel)
+
+                assertFalse(checkNotNull(session.feedback.budgetActionRetryAction).invoke())
+                assertEquals(uiText(Res.string.session_change_save_failed), session.budgetActionMessage)
+
+                failSaves = false
+                assertTrue(checkNotNull(session.feedback.budgetActionRetryAction).invoke())
+                assertNull(session.budgetActionMessage)
+                assertNull(session.feedback.budgetActionRetryAction)
+                assertEquals(emptyList(), repository.readBudgetMutationQueue().items)
+                session.stopWork()
+            } finally {
+                database.close()
+            }
+        }
+}

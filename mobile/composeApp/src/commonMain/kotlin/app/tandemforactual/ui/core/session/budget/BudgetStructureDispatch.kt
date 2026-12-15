@@ -45,6 +45,10 @@ internal suspend fun BudgetEditQueue.sendCategoryEdit(request: QueuedBudgetReord
             edits.deleteBudgetCategory(request.budgetId, request.itemId, request.targetId, password, key)
         }
 
+        BudgetReorderKind.RESTORE_CATEGORY -> {
+            edits.restoreBudgetCategory(request.budgetId, request.itemId, password)
+        }
+
         else -> {
             error("Not a category edit: ${request.kind}")
         }

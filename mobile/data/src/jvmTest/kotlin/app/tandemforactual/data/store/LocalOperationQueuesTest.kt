@@ -182,6 +182,7 @@ class LocalOperationQueuesTest : LocalBudgetRepositoryFixtures() {
 
                 assertTrue(repository.beginBudgetMutation(mutation.operationId))
                 assertFalse(repository.beginBudgetMutation(mutation.operationId))
+                assertFalse(repository.cancelQueuedBudgetMutation(mutation.operationId))
                 repository.markBudgetMutationUncertain(mutation.operationId, "network-error")
                 assertEquals("uncertain", repository.readPendingWrites(BUDGET).single().status)
                 assertEquals(listOf(mutation.operationId), repository.readBudgetMutationQueue().items.map { it.operationId })
@@ -199,6 +200,13 @@ class LocalOperationQueuesTest : LocalBudgetRepositoryFixtures() {
                 assertEquals("committed", committed.status)
                 assertEquals(mutation.operationId, committed.serverOperationId)
                 assertTrue(repository.readBudgetMutationQueue().items.isEmpty())
+
+                val cancelled = mutation.copy(operationId = "budget-operation-cancelled")
+                repository.replaceBudgetMutationQueue(listOf(cancelled), "{}")
+                assertTrue(repository.cancelQueuedBudgetMutation(cancelled.operationId))
+                assertNull(database.outboxDao().find(cancelled.operationId))
+                assertFalse(repository.cancelQueuedBudgetMutation(cancelled.operationId))
+                assertFalse(repository.cancelQueuedBudgetMutation(BUDGET_MUTATION_METADATA_OPERATION_ID))
 
                 val retryLater = mutation.copy(operationId = "budget-operation-later", action = "CATEGORY")
                 repository.replaceBudgetMutationQueue(listOf(retryLater), "{}")

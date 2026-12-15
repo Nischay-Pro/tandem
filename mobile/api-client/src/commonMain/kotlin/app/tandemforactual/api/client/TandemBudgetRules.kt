@@ -7,12 +7,13 @@ import app.tandemforactual.data.actual.deletePayee
 import app.tandemforactual.data.actual.deleteRule
 import app.tandemforactual.data.actual.mergePayee
 import app.tandemforactual.data.actual.renamePayee
+import app.tandemforactual.data.actual.restore
 import app.tandemforactual.data.actual.setPayeeDefaultCategory
 import app.tandemforactual.data.actual.updateRule
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-/** [action] is rename, edit, create, skip, post or delete; [fields] carries an edit's changes or a new schedule. */
+/** [action] is rename, edit, create, skip, post, delete or restore; [fields] carries an edit's changes or a new schedule. */
 @Suppress("UNUSED_PARAMETER")
 suspend fun TandemApiClient.manageBudgetSchedule(
     budgetId: String,
@@ -35,6 +36,7 @@ suspend fun TandemApiClient.manageBudgetSchedule(
             "skip" -> edits.schedules.skip(scheduleId, expectedNextDate!!)
             "post" -> edits.schedules.post(scheduleId, expectedNextDate!!)
             "delete" -> edits.schedules.delete(scheduleId)
+            "restore" -> edits.schedules.restore(scheduleId)
             else -> throw ActualEditException("Choose a schedule action")
         }
     }

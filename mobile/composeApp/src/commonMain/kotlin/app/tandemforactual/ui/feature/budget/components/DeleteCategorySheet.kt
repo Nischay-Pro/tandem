@@ -20,9 +20,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryDelete
+import app.tandemforactual.ui.core.session.budget.undoBudgetCategoryDelete
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
+import app.tandemforactual.ui.core.session.resolveCategoryId
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategorySummary
@@ -50,6 +54,7 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_cancel
+import app.tandemforactual.ui.generated.resources.budget_category_deleted_notice
 import app.tandemforactual.ui.generated.resources.budget_continue
 import app.tandemforactual.ui.generated.resources.budget_delete
 import app.tandemforactual.ui.generated.resources.budget_delete_category
@@ -232,20 +237,37 @@ internal fun DeleteCategoryConfirmation(
         onDismissRequest = { sheets.confirmCategoryDelete = false },
         onConfirm = {
             scope.launch {
-                val deleted =
-                    mobileSession.budgetQueue.enqueueBudgetCategoryDelete(
-                        state.selectedBudgetId,
-                        category.id,
-                        sheets.deleteDestinationId,
-                        state.encryptedPassword.takeIf { it.isNotBlank() },
-                    )
+                val deleted = mobileSession.deleteCategoryWithUndo(state, category, sheets.deleteDestinationId)
                 sheets.confirmCategoryDelete = false
                 if (deleted) {
-                    state.setCategoryIconChoice(category.id, "Automatic")
                     sheets.showDeleteDialog = false
                     navigation.back()
                 }
             }
         },
     )
+}
+
+/** Queues the category's delete and offers Undo, which brings it back with its budgets, mappings and icon as they were. */
+internal suspend fun TandemMobileSession.deleteCategoryWithUndo(
+    state: AppState,
+    category: LiveCategorySummary,
+    transferId: String?,
+): Boolean {
+    val budgetId = state.selectedBudgetId
+    val password = state.encryptedPassword.takeIf { it.isNotBlank() }
+    val icon = state.categoryIconChoice(category.id)
+    if (!budgetQueue.enqueueBudgetCategoryDelete(budgetId, category.id, transferId, password)) return false
+    state.setCategoryIconChoice(category.id, "Automatic")
+    val queue = budgetQueue.budgetReorderQueue
+    val itemId = queue.resolveCategoryId(budgetId, category.id)
+    val delete =
+        queue.moves.lastOrNull { it.kind == BudgetReorderKind.DELETE_CATEGORY && it.budgetId == budgetId && it.itemId == itemId }
+            ?: return true
+    transactions.showUndoNotice(uiText(Res.string.budget_category_deleted_notice, category.name), budgetId) {
+        if (budgetQueue.undoBudgetCategoryDelete(budgetId, category.id, delete.operationId, password) && icon != null) {
+            state.setCategoryIconChoice(category.id, icon)
+        }
+    }
+    return true
 }

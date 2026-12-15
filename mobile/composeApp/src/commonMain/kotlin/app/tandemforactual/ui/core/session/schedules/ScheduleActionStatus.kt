@@ -1,5 +1,7 @@
 package app.tandemforactual.ui.core.session.schedules
 
+import app.tandemforactual.data.actual.SCHEDULE_RESTORE_CHANGED
+import app.tandemforactual.data.actual.SCHEDULE_RESTORE_NAME_TAKEN
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.CREATE_ACTION
@@ -19,6 +21,8 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_schedule_action_delete
 import app.tandemforactual.ui.generated.resources.session_schedule_action_other
+import app.tandemforactual.ui.generated.resources.session_schedule_restore_changed
+import app.tandemforactual.ui.generated.resources.session_schedule_restore_name_taken
 import app.tandemforactual.ui.generated.resources.session_schedule_status_conflict
 import app.tandemforactual.ui.generated.resources.session_schedule_status_queued
 import app.tandemforactual.ui.generated.resources.session_schedule_status_rejected
@@ -69,7 +73,7 @@ internal fun scheduleActionStatusText(operation: OutboxOperationEntity): UiText 
         }
 
         REJECTED_STATUS -> {
-            uiText(Res.string.session_schedule_status_rejected, actionLabel)
+            rejectedText(operation.lastErrorCode, actionLabel)
         }
 
         else -> {
@@ -77,6 +81,20 @@ internal fun scheduleActionStatusText(operation: OutboxOperationEntity): UiText 
         }
     }
 }
+
+private fun rejectedText(
+    errorCode: String?,
+    actionLabel: UiText,
+): UiText = scheduleRestoreRefusal(errorCode) ?: uiText(Res.string.session_schedule_status_rejected, actionLabel)
+
+/** Why a schedule's Undo was refused, or null when [errorCode] isn't one of its refusals. */
+internal fun scheduleRestoreRefusal(errorCode: String?): UiText? = scheduleRestoreRefusals[errorCode]?.let(::uiText)
+
+private val scheduleRestoreRefusals =
+    mapOf(
+        SCHEDULE_RESTORE_CHANGED to Res.string.session_schedule_restore_changed,
+        SCHEDULE_RESTORE_NAME_TAKEN to Res.string.session_schedule_restore_name_taken,
+    )
 
 /** The step offered next to a queued schedule action's status. */
 internal enum class ScheduleStatusAction(

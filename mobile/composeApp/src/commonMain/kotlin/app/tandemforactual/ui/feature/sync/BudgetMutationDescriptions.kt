@@ -75,6 +75,7 @@ import app.tandemforactual.ui.generated.resources.sync_mutation_change_rename
 import app.tandemforactual.ui.generated.resources.sync_mutation_change_rename_account
 import app.tandemforactual.ui.generated.resources.sync_mutation_change_rename_payee
 import app.tandemforactual.ui.generated.resources.sync_mutation_change_reopen_account
+import app.tandemforactual.ui.generated.resources.sync_mutation_change_restore_category
 import app.tandemforactual.ui.generated.resources.sync_mutation_change_show
 import app.tandemforactual.ui.generated.resources.sync_mutation_group_fallback
 import app.tandemforactual.ui.generated.resources.sync_mutation_import_transaction_count
@@ -332,6 +333,7 @@ private val budgetStructureTitleResources =
         BudgetReorderKind.SHOW_CATEGORY to Res.string.sync_mutation_change_show,
         BudgetReorderKind.SHOW_CATEGORY_GROUP to Res.string.sync_mutation_change_show,
         BudgetReorderKind.DELETE_CATEGORY to Res.string.sync_mutation_change_delete_category,
+        BudgetReorderKind.RESTORE_CATEGORY to Res.string.sync_mutation_change_restore_category,
         BudgetReorderKind.DELETE_CATEGORY_GROUP to Res.string.sync_mutation_change_delete_category_group,
         BudgetReorderKind.CREATE_PAYEE to Res.string.sync_mutation_change_add_payee,
         BudgetReorderKind.CREATE_ACCOUNT to Res.string.sync_mutation_change_add_account,

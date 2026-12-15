@@ -125,9 +125,7 @@ internal fun BudgetEditQueue.persistBudgetReorderQueue() {
     if (host.isSigningOut) return
     if (!budgetQueueLoaded) return
     if (host.budgetMutationQueuePersistence == null) return
-    host.sessionScope.launch {
-        persistCurrentBudgetReorderQueue()
-    }
+    host.sessionScope.launch { saveBudgetReorderQueueOrOfferRetry() }
 }
 
 internal suspend fun BudgetEditQueue.persistCurrentBudgetReorderQueue(supersededOperationIds: Set<String> = emptySet()) {

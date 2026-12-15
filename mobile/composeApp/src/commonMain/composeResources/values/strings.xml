@@ -1118,6 +1118,7 @@
         <item quantity="one">%1$d category</item>
         <item quantity="other">%1$d categories</item>
     </plurals>
+    <string name="budget_category_deleted_notice">Category %1$s deleted</string>
     <string name="budget_category_group">Category group</string>
     <string name="budget_category_not_in_plan">Not in this month’s plan</string>
     <string name="budget_category_not_in_plan_detail">This category isn’t in the saved plan for %1$s.</string>
@@ -4220,6 +4221,7 @@
     <string name="schedule_delete_hint">Confirm deleting this schedule in the alert.</string>
     <string name="schedule_delete_message">Remove %1$s from upcoming bills?</string>
     <string name="schedule_delete_title">Delete schedule?</string>
+    <string name="schedule_deleted_notice">Schedule %1$s deleted</string>
     <string name="schedule_deleting">Deleting…</string>
     <string name="schedule_discovery_approx_amount">About %1$s</string>
     <string name="schedule_keep">Keep schedule</string>
@@ -4643,6 +4645,10 @@
     <string name="session_category_name_required">Enter a category name.</string>
     <string name="session_category_name_too_long">Category names can be up to 100 characters.</string>
     <string name="session_category_rename_failed">Couldn’t rename this category. Try again.</string>
+    <string name="session_category_restore_changed">This category changed after it was deleted, so Tandem couldn’t bring it back exactly. Add it again if you still need it.</string>
+    <string name="session_category_restore_failed">Couldn’t bring back this category. Try again.</string>
+    <string name="session_category_restore_name_taken">Another category in its group now has this name, so Tandem couldn’t bring it back. Rename that category, then add this one again.</string>
+    <string name="session_category_restore_unavailable">Tandem can’t undo this delete after a restart. Add the category again instead.</string>
     <string name="session_category_update_failed">Couldn’t update this category. Try again.</string>
     <string name="session_change_no_longer_pending">This change is no longer pending.</string>
     <string name="session_change_save_failed">Couldn’t save this change on this device.</string>
@@ -4799,6 +4805,7 @@
     <string name="session_mutation_failed_rename_payee">Couldn’t rename this payee.</string>
     <string name="session_mutation_failed_reopen_account">Couldn’t reopen this account.</string>
     <string name="session_mutation_failed_reset_budget_hold">Couldn’t reset the next-month hold.</string>
+    <string name="session_mutation_failed_restore_category">Couldn’t bring back this category.</string>
     <string name="session_mutation_failed_set_budget_type">Couldn’t switch the budget type.</string>
     <string name="session_mutation_failed_set_category_amount">Couldn’t update the assigned amount.</string>
     <string name="session_mutation_failed_set_category_carryover">Couldn’t update overspending rollover.</string>
@@ -4899,6 +4906,8 @@
     <string name="session_schedule_name_too_long">Schedule names can be up to 100 characters.</string>
     <string name="session_schedule_queue_load_failed">Couldn’t load saved schedule actions. Try again.</string>
     <string name="session_schedule_refresh_first">Refresh the schedule before posting or skipping it.</string>
+    <string name="session_schedule_restore_changed">This schedule changed after it was deleted, so Tandem couldn’t bring it back exactly. Add it again if you still need it.</string>
+    <string name="session_schedule_restore_name_taken">Another schedule now has this name, so Tandem couldn’t bring it back. Rename that schedule, then add this one again.</string>
     <string name="session_schedule_save_failed">Couldn’t save this schedule on this device. Try again.</string>
     <string name="session_schedule_status_conflict">The schedule changed in Actual. Refresh it before choosing an action.</string>
     <string name="session_schedule_status_queued">%1$s saved on this device. Waiting for a connection to Tandem.</string>
@@ -5967,6 +5976,7 @@
     <string name="sync_mutation_change_rename_account">Rename account to %1$s</string>
     <string name="sync_mutation_change_rename_payee">Rename payee to %1$s</string>
     <string name="sync_mutation_change_reopen_account">Reopen account %1$s</string>
+    <string name="sync_mutation_change_restore_category">Bring back category %1$s</string>
     <string name="sync_mutation_change_show">Show %1$s in the budget</string>
     <string name="sync_mutation_check_actual">Check Actual</string>
     <string name="sync_mutation_correct_name">Correct category name</string>
@@ -6064,6 +6074,7 @@
     <string name="sync_mutation_title_reorder_account">Reorder account · %1$s</string>
     <string name="sync_mutation_title_reorder_all">Reorder · categories and accounts</string>
     <string name="sync_mutation_title_reset_hold">Reset hold · %1$s</string>
+    <string name="sync_mutation_title_restore_category">Bring back category · %1$s</string>
     <string name="sync_mutation_title_show">Show · %1$s</string>
     <string name="sync_mutation_title_switch_budget_type">Switch budget type</string>
     <string name="sync_mutation_title_update_payee">Update payee · %1$s</string>

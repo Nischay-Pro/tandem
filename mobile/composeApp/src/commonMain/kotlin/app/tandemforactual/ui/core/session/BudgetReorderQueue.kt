@@ -32,6 +32,7 @@ import app.tandemforactual.ui.generated.resources.session_mutation_failed_rename
 import app.tandemforactual.ui.generated.resources.session_mutation_failed_rename_payee
 import app.tandemforactual.ui.generated.resources.session_mutation_failed_reopen_account
 import app.tandemforactual.ui.generated.resources.session_mutation_failed_reset_budget_hold
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_restore_category
 import app.tandemforactual.ui.generated.resources.session_mutation_failed_set_budget_type
 import app.tandemforactual.ui.generated.resources.session_mutation_failed_set_category_amount
 import app.tandemforactual.ui.generated.resources.session_mutation_failed_set_category_carryover
@@ -62,6 +63,7 @@ internal enum class BudgetReorderKind(
     REFRESH_CATEGORY_RENAME(Res.string.session_mutation_failed_rename_category),
     MOVE_CATEGORY_TO_GROUP(Res.string.session_mutation_failed_move_category_to_group),
     DELETE_CATEGORY(Res.string.session_mutation_failed_delete_category),
+    RESTORE_CATEGORY(Res.string.session_mutation_failed_restore_category),
     DELETE_CATEGORY_GROUP(Res.string.session_mutation_failed_delete_category_group),
     HIDE_CATEGORY_GROUP(Res.string.session_mutation_failed_category_group_visibility),
     SHOW_CATEGORY_GROUP(Res.string.session_mutation_failed_category_group_visibility),

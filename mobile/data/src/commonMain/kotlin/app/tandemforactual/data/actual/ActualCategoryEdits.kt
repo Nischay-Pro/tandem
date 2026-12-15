@@ -1,5 +1,7 @@
 package app.tandemforactual.data.actual
 
+internal const val CATEGORY_NAME_TAKEN = "A category with this name already exists in that group"
+
 fun ActualBudgetEdits.createCategory(
     groupId: String,
     name: String,
@@ -7,7 +9,7 @@ fun ActualBudgetEdits.createCategory(
     writer.batch {
         val group = groups().firstOrNull { it["id"] == groupId && !truthy(it["hidden"]) } ?: fail("Choose an active category group")
         if (categories().any { it["cat_group"] == groupId && (it["name"] as String).trim().lowercase() == name.trim().lowercase() }) {
-            fail("A category with this name already exists in that group")
+            fail(CATEGORY_NAME_TAKEN)
         }
         val peers =
             db.query(

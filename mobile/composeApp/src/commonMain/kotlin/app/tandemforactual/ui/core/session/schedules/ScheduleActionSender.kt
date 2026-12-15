@@ -32,6 +32,7 @@ import app.tandemforactual.ui.core.OPERATION_RESULT_UNAVAILABLE_ERROR_CODE
 import app.tandemforactual.ui.core.OPERATION_UNCERTAIN_ERROR_CODE
 import app.tandemforactual.ui.core.POST_ACTION
 import app.tandemforactual.ui.core.QUEUE_RESTORE_RETRY_MILLIS
+import app.tandemforactual.ui.core.RESTORE_ACTION
 import app.tandemforactual.ui.core.SCHEDULE_CHANGED_ERROR_CODE
 import app.tandemforactual.ui.core.SIGN_IN_EXPIRED_ERROR_CODE
 import app.tandemforactual.ui.core.SIGN_IN_REQUIRED_ERROR_CODE
@@ -147,7 +148,7 @@ internal class ScheduleActionSender(
             when (request.action) {
                 POST_ACTION, SKIP_ACTION -> !expectedNextDate.isNullOrBlank()
                 EDIT_ACTION, CREATE_ACTION -> fields != null
-                DELETE_ACTION -> true
+                DELETE_ACTION, RESTORE_ACTION -> true
                 else -> false
             }
         if (!validAction) {

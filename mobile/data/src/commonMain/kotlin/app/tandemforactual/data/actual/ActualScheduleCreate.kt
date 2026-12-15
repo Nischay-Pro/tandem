@@ -70,7 +70,7 @@ internal fun ActualScheduleEdits.insertSchedule(
 ) {
     val name = (fields.value("name") as String?)?.trim()?.ifEmpty { null }
     if (name != null && name.length > MAX_SCHEDULE_NAME_LENGTH) fail("Schedule names must be between 1 and 100 characters")
-    if (name != null && schedules().nameTaken(id, name)) fail("A schedule with this name already exists")
+    if (name != null && schedules().nameTaken(id, name)) fail(SCHEDULE_NAME_TAKEN)
     val dateValue = conditions.first { it.value("field") == "date" }["value"]
     val next = ActualRecurrence.nextDateFrom(dateValue, Day.parse(today()))?.let { ActualMonths.dateInt(it.toString()) }
     val actions = listOf(linkAction(id)) + extraActions

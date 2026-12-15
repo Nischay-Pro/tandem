@@ -18,7 +18,7 @@ import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
 import app.tandemforactual.ui.core.session.budget.BudgetEdits
 import app.tandemforactual.ui.core.session.budgetMutationFailureMessage
-import app.tandemforactual.ui.core.session.failHead
+import app.tandemforactual.ui.core.session.failHeadAfterSend
 import app.tandemforactual.ui.core.session.feedback.recordBudgetActionOutcome
 import app.tandemforactual.ui.core.session.foldOrderDrafts
 import app.tandemforactual.ui.core.session.hasOrderDraftsAtHead
@@ -224,7 +224,7 @@ private suspend fun BudgetEditQueue.beginBudgetMutationOrSettle(request: QueuedB
                 if (stored?.status in setOf(UNCERTAIN_STATUS, CONFLICT_STATUS)) {
                     queue.holdForReview(request, stateMessage)
                 } else {
-                    queue.failHead(request, stateMessage)
+                    queue.failHeadAfterSend(request, stateMessage, stored?.status == REJECTED_STATUS)
                 }
             }
             persistCurrentBudgetReorderQueue()

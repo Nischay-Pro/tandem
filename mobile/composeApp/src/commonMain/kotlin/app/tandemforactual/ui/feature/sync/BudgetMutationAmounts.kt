@@ -59,6 +59,7 @@ import app.tandemforactual.ui.generated.resources.sync_mutation_title_reorder
 import app.tandemforactual.ui.generated.resources.sync_mutation_title_reorder_account
 import app.tandemforactual.ui.generated.resources.sync_mutation_title_reorder_all
 import app.tandemforactual.ui.generated.resources.sync_mutation_title_reset_hold
+import app.tandemforactual.ui.generated.resources.sync_mutation_title_restore_category
 import app.tandemforactual.ui.generated.resources.sync_mutation_title_show
 import app.tandemforactual.ui.generated.resources.sync_mutation_title_switch_budget_type
 import app.tandemforactual.ui.generated.resources.sync_mutation_title_update_payee
@@ -196,6 +197,7 @@ private val budgetMutationTitleResources =
         "SHOW_CATEGORY_GROUP" to Res.string.sync_mutation_title_show,
         "MOVE_CATEGORY_TO_GROUP" to Res.string.sync_mutation_title_move,
         "DELETE_CATEGORY" to Res.string.sync_mutation_title_delete_category,
+        "RESTORE_CATEGORY" to Res.string.sync_mutation_title_restore_category,
         "DELETE_CATEGORY_GROUP" to Res.string.sync_mutation_title_delete_category_group,
         "CATEGORY" to Res.string.sync_mutation_title_reorder,
         "CATEGORY_GROUP" to Res.string.sync_mutation_title_reorder,

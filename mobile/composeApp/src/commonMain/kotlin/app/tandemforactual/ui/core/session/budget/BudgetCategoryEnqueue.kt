@@ -294,6 +294,29 @@ internal suspend fun BudgetEditQueue.enqueueBudgetCategoryDelete(
     }
 }
 
+/** Queues taking back the category's delete, sent after it so the category comes back with the same id. */
+internal suspend fun BudgetEditQueue.enqueueBudgetCategoryRestore(
+    budgetId: String,
+    categoryId: String,
+    encryptionPassword: String?,
+): Boolean {
+    if (host.refuseWriteInReadOnlyMode()) return false
+    host.feedback.budgetActionMessage = null
+    return persistBudgetReorderQueueMutation { queue ->
+        queue.enqueueIfMissing(
+            QueuedBudgetReorder(
+                budgetId = budgetId,
+                scopeId = "category-$categoryId",
+                kind = BudgetReorderKind.RESTORE_CATEGORY,
+                itemId = queue.resolveCategoryId(budgetId, categoryId),
+                targetId = null,
+                desiredOrder = emptyList(),
+                encryptionPassword = encryptionPassword,
+            ),
+        )
+    }
+}
+
 internal suspend fun BudgetEditQueue.enqueueBudgetCategoryGroupVisibilityChange(
     budgetId: String,
     groupId: String,

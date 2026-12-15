@@ -30,10 +30,11 @@ import app.tandemforactual.ui.core.session.budgetMutationNeedsRefresh
 import app.tandemforactual.ui.core.session.complete
 import app.tandemforactual.ui.core.session.completeCategoryCreate
 import app.tandemforactual.ui.core.session.completeCategoryGroupCreate
-import app.tandemforactual.ui.core.session.failHead
+import app.tandemforactual.ui.core.session.failHeadAfterSend
 import app.tandemforactual.ui.core.session.feedback.BudgetActionOutcome
 import app.tandemforactual.ui.core.session.holdForReview
 import app.tandemforactual.ui.core.session.isSignInFailureStatus
+import app.tandemforactual.ui.core.session.queuedMutationFailureMessage
 import app.tandemforactual.ui.core.session.shouldCompleteBudgetMutationAfterOutcome
 import app.tandemforactual.ui.core.session.waitForConnection
 import app.tandemforactual.ui.core.state.recordBody
@@ -332,7 +333,7 @@ private suspend fun BudgetEditQueue.advanceQueueAfterSend(
             )
         }
         val message = budgetMutationFailureMessage(actionOutcome.errorCode)
-        updateBudgetReorderQueue { it.failHead(request, message) }
+        updateBudgetReorderQueue { it.failHeadAfterSend(request, message, actionOutcome.errorCode == OPERATION_REJECTED_ERROR_CODE) }
     } else if ((
             request.refreshOnly ||
                 request.kind in
@@ -353,8 +354,8 @@ private suspend fun BudgetEditQueue.advanceQueueAfterSend(
     } else if (actionOutcome.shouldRetry || !host.isServerReachable || !host.apiClient.isAuthenticated) {
         updateBudgetReorderQueue { it.waitForConnection(request, uiText(Res.string.session_queue_waiting_recovery)) }
     } else {
-        val failure = budgetMutationFailureMessage(request.kind)
-        updateBudgetReorderQueue { it.failHead(request, failure) }
+        val failure = queuedMutationFailureMessage(request.kind, actionOutcome.errorCode)
+        updateBudgetReorderQueue { it.failHeadAfterSend(request, failure, storedRejected = true) }
         clearBudgetReorderMessageAfterDelay(request.budgetId, request.scopeId, failure)
     }
 }

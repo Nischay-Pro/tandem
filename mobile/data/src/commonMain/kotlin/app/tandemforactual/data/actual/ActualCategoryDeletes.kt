@@ -1,11 +1,26 @@
 package app.tandemforactual.data.actual
 
+/** Actual's `category-delete`; null when there was no such category to delete. */
 fun ActualBudgetEdits.deleteCategory(
     id: String,
     transferId: String?,
-) = writer.batch {
-    val cats = categories()
-    val category = cats.firstOrNull { it["id"] == id } ?: return@batch
+): CategoryDeletion? =
+    writer.batch {
+        val cats = categories()
+        val category = cats.firstOrNull { it["id"] == id } ?: return@batch null
+        val clock = writer.clock.clock
+        val after = clock.timestamp.toString()
+        transferBudgets(cats, category, transferId)
+        deleteCategoryRow(id, transferId)
+        CategoryDeletion(id, after, clock.timestamp.toString())
+    }
+
+private fun ActualBudgetEdits.transferBudgets(
+    cats: List<Row>,
+    category: Row,
+    transferId: String?,
+) {
+    val id = category["id"] as String
     if (transferId != null) {
         val destination = cats.firstOrNull { it["id"] == transferId }
         if (destination == null || transferId == id) fail("Choose a different category in this budget")
@@ -16,7 +31,6 @@ fun ActualBudgetEdits.deleteCategory(
         }
         if (!truthy(category["is_income"])) doTransfer(listOf(id), transferId)
     }
-    deleteCategoryRow(id, transferId)
 }
 
 private fun ActualBudgetEdits.deleteCategoryRow(

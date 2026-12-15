@@ -85,6 +85,7 @@ internal suspend fun BudgetEditQueue.dispatch(request: QueuedBudgetReorder): Dis
         BudgetReorderKind.RENAME_CATEGORY,
         BudgetReorderKind.MOVE_CATEGORY_TO_GROUP,
         BudgetReorderKind.DELETE_CATEGORY,
+        BudgetReorderKind.RESTORE_CATEGORY,
         -> Dispatched(sendCategoryEdit(request))
 
         BudgetReorderKind.RENAME_CATEGORY_GROUP,

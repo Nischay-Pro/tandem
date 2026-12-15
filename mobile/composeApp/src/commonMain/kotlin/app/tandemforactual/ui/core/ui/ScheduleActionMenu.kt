@@ -16,9 +16,11 @@ import app.tandemforactual.ui.core.DELETE_ACTION
 import app.tandemforactual.ui.core.POST_ACTION
 import app.tandemforactual.ui.core.SKIP_ACTION
 import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.schedules.manageBudgetSchedule
+import app.tandemforactual.ui.core.session.schedules.undoScheduleDelete
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -35,6 +37,7 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.common_close
 import app.tandemforactual.ui.generated.resources.schedule_delete
 import app.tandemforactual.ui.generated.resources.schedule_delete_hint
+import app.tandemforactual.ui.generated.resources.schedule_deleted_notice
 import app.tandemforactual.ui.generated.resources.schedule_menu_edit
 import app.tandemforactual.ui.generated.resources.schedule_menu_post_now
 import app.tandemforactual.ui.generated.resources.schedule_menu_skip_next
@@ -92,7 +95,7 @@ internal fun ScheduleDeleteHint() {
     )
 }
 
-/** Queues [action] ("post", "skip" or "delete") for [schedule] and reports whether it was queued. */
+/** Queues [action] ("post" or "skip") for [schedule] and reports whether it was queued. */
 internal fun runScheduleAction(
     state: AppState,
     mobileSession: TandemMobileSession,
@@ -109,10 +112,23 @@ internal fun runScheduleAction(
                 action,
                 null,
                 state.encryptedPassword.takeIf { it.isNotBlank() },
-                expectedNextDate = schedule.nextDate.takeIf { action != DELETE_ACTION },
+                expectedNextDate = schedule.nextDate,
             )
         onResult(done)
     }
+}
+
+/** Queues [schedule]'s delete and offers Undo, which brings the schedule back exactly as it was. */
+internal suspend fun TandemMobileSession.deleteScheduleWithUndo(
+    budgetId: String,
+    schedule: LiveScheduleSummary,
+    encryptionPassword: String?,
+): Boolean {
+    if (!schedules.manageBudgetSchedule(budgetId, schedule.id, DELETE_ACTION, null, encryptionPassword)) return false
+    transactions.showUndoNotice(uiText(Res.string.schedule_deleted_notice, schedule.name), budgetId) {
+        schedules.undoScheduleDelete(budgetId, schedule.id, encryptionPassword)
+    }
+    return true
 }
 
 /** A schedule's waiting changes and its post, skip, edit and delete buttons; [onPosted] runs once a post or skip is queued. */
