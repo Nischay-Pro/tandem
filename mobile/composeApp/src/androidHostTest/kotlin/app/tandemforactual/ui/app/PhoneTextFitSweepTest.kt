@@ -37,4 +37,4 @@ class PhoneTextFitSweepTest {
 }
 
 private const val LARGE_TEXT = 1.3f
-private const val LARGEST_TEXT = 2f
+internal const val LARGEST_TEXT = 2f

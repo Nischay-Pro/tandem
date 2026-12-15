@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.text.font.FontFamily
 import app.tandemforactual.ui.core.format.AppLanguageController
 import app.tandemforactual.ui.core.format.AppLocaleEnvironment
 import app.tandemforactual.ui.core.format.LocalAppLanguage
@@ -57,7 +58,7 @@ internal fun TandemTheme(
         LocalReduceMotion provides reduceMotion,
     ) {
         val interFamily = tandemInterFamily()
-        val materialTypography = remember(interFamily) { Typography(defaultFontFamily = interFamily) }
+        val materialTypography = remember(interFamily) { tandemTypography(interFamily) }
         val materialColors = tandemMaterialColors(dark, animatedPalette)
         val flatContent: @Composable () -> Unit = {
             CompositionLocalProvider(LocalElevationOverlay provides null, content = content)
@@ -178,3 +179,8 @@ private fun tandemMaterialColors(
             onError = animatedPalette.negativeContent,
         )
     }
+
+private fun tandemTypography(family: FontFamily): Typography {
+    val typography = Typography(defaultFontFamily = family)
+    return typography.copy(body1 = typography.body1.copy(lineHeight = TandemTypography.textLineHeight))
+}
