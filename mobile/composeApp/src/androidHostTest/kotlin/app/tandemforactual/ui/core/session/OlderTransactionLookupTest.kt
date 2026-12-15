@@ -6,6 +6,7 @@ import app.tandemforactual.ui.core.state.transactionWithParent
 import app.tandemforactual.ui.feature.transactions.transactionIsReconciled
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
@@ -22,6 +23,7 @@ class OlderTransactionLookupTest {
                     (1..60).map { day ->
                         val date = "2026-11-${(day % 28 + 1).toString().padStart(2, '0')}"
                         cachedRecord("transaction", "recent-$day", "r", """{"id":"recent-$day","amount":-100,"date":"$date"}""")
+                            .copy(recordDate = date)
                     }
                 val parent =
                     cachedRecord(
@@ -30,17 +32,19 @@ class OlderTransactionLookupTest {
                         "r",
                         """{"id":"old-parent","amount":-5000,"date":"2020-01-02","isParent":true,"reconciled":true,""" +
                             """"subtransactions":[{"id":"old-line","amount":-5000,"category":"food"}]}""",
-                    )
+                    ).copy(recordDate = OLD_DATE)
                 val line =
                     cachedRecord(
                         "transaction",
                         "old-line",
                         "r",
                         """{"id":"old-line","amount":-5000,"date":"2020-01-02","parentId":"old-parent","category":"food"}""",
-                    )
+                    ).copy(recordDate = OLD_DATE)
                 val repository = seedOwnedBudget(database, recent + parent + line)
                 val recentIds = repository.findRecentRecords("budget-1", "transaction", limit = 50).map { it.recordId }
-                assertTrue("old-parent" !in recentIds && "old-line" !in recentIds)
+                assertEquals(50, recentIds.size)
+                assertFalse("old-parent" in recentIds)
+                assertFalse("old-line" in recentIds)
 
                 val records = repository.transactionWithParent("budget-1", "old-line")
                 assertEquals(listOf("old-line", "old-parent"), records.map { it.recordId })
@@ -53,3 +57,5 @@ class OlderTransactionLookupTest {
             }
         }
 }
+
+private const val OLD_DATE = "2020-01-02"
