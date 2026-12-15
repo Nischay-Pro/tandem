@@ -28,6 +28,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 class BudgetCategoryInlineProgressTest {
@@ -139,6 +140,7 @@ class BudgetCategoryInlineProgressTest {
     }
 
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun ringStaysBesideTheTitleWhenTheAssignedAndSpentLineIsLong() {
         val state = AppState().apply { budgetCategoryStyle = BudgetCategoryStyle.RINGS }
         composeTestRule.setContent {

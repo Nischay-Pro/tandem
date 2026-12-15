@@ -15,10 +15,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 
-/**
- * Pieces on one line, each moving to the next line when it doesn't fit. Its narrowest width is its widest piece, so a
- * list row keeps its trailing amount beside the pieces and wraps them instead.
- */
+/** Pieces that wrap to new lines, whose narrowest width is the widest piece, so a list row keeps its amount beside them. */
 @Composable
 internal fun WrappingPieces(
     gap: Dp,
@@ -56,7 +53,7 @@ private class WrappingPiecesPolicy(
         }
         val height = (y + lineHeight).coerceIn(constraints.minHeight, constraints.maxHeight)
         return layout(width.coerceIn(constraints.minWidth, maxWidth), height) {
-            pieces.forEachIndexed { index, piece -> piece.place(positions[index]) }
+            pieces.forEachIndexed { index, piece -> piece.placeRelative(positions[index]) }
         }
     }
 
