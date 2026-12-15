@@ -190,7 +190,7 @@ class WatchLinkStoreTest {
             store.store(LinkCredentials("link-2", key))
         }
 
-        assertEquals("Watch 1", runBlocking { store.watches() }.single().name)
+        assertEquals("Watch 1", runBlocking { store.watches() }.single { it.unlinkedAtEpochMs == null }.name)
     }
 
     @Test
