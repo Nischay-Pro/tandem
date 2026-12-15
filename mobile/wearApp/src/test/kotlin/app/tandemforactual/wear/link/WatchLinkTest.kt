@@ -12,6 +12,7 @@ import app.tandemforactual.wear.FIRST_SUMMARY_RETRY_MS
 import app.tandemforactual.wear.data.LinkStatus
 import app.tandemforactual.wear.data.WatchStore
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
@@ -26,6 +27,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class WatchLinkTest {
     private val context = RuntimeEnvironment.getApplication()
