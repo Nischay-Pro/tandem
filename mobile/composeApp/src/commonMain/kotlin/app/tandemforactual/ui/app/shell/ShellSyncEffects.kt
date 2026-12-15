@@ -7,7 +7,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import app.tandemforactual.ui.core.session.NetworkKind
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.retryQueuedBudgetReorders
@@ -15,8 +19,14 @@ import app.tandemforactual.ui.core.session.loadBudgets
 import app.tandemforactual.ui.core.session.refreshLocalServerRoute
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.canSendUnsentWork
 import app.tandemforactual.ui.core.state.shouldTriggerAutomaticSync
 import app.tandemforactual.ui.core.state.shouldTriggerAutomaticSyncForRouteEntry
+import app.tandemforactual.ui.core.state.unsentWorkRetryDelayMillis
+import app.tandemforactual.ui.feature.sync.syncCenterWork
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** Points the session at the local server and retries queued work and sync on resume and reconnect; returns the automatic sync request. */
@@ -100,6 +110,50 @@ private fun requestAutomaticSync(
             } finally {
                 shell.automaticSyncInFlight = false
             }
+        }
+    }
+}
+
+/**
+ * Keeps trying to send changes saved on this device while any are left, on every screen, waiting longer after each try.
+ * Coming back to the app or getting a connection back starts over with a short wait.
+ */
+@Composable
+internal fun UnsentWorkRetryEffect(
+    ctx: ShellContext,
+    isAppInForeground: Boolean,
+) {
+    var reconnects by remember { mutableIntStateOf(0) }
+    LaunchedEffect(ctx.env.networkRestoredEvents) { ctx.env.networkRestoredEvents.collect { reconnects += 1 } }
+    LaunchedEffect(isAppInForeground, reconnects) {
+        if (!isAppInForeground) return@LaunchedEffect
+        snapshotFlow { unsentWorkReady(ctx.state, ctx.mobileSession) }.collectLatest { ready -> if (ready) retryUnsentWork(ctx) }
+    }
+}
+
+private fun unsentWorkReady(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+): Boolean =
+    canSendUnsentWork(
+        isAuthenticated = mobileSession.isAuthenticated,
+        budgetId = state.selectedBudgetId,
+        readOnly = state.readOnlyMode,
+        encryptedBudgetNeedsPassword = state.selectedBudgetEncrypted,
+        hasEncryptionPassword = state.encryptedPassword.isNotBlank(),
+    ) &&
+        syncCenterWork(state, mobileSession).hasUnsentWork
+
+private suspend fun retryUnsentWork(ctx: ShellContext) {
+    var attempt = 0
+    while (true) {
+        delay(unsentWorkRetryDelayMillis(attempt))
+        attempt += 1
+        snapshotFlow { ctx.mobileSession.isSyncing }.first { !it }
+        if (ctx.state.syncNetwork.allows(ctx.env.currentNetwork.value)) {
+            val budgetId = ctx.state.selectedBudgetId
+            val password = ctx.state.encryptedPassword.takeIf { it.isNotBlank() }
+            ctx.coroutineScope.launch { ctx.mobileSession.synchronize(budgetId, password, background = true) }.join()
         }
     }
 }

@@ -23,6 +23,8 @@ import app.tandemforactual.ui.core.session.budget.manageBudgetPayee
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.NamedItem
+import app.tandemforactual.ui.core.state.nameClash
 import app.tandemforactual.ui.core.usage.UsageLinks
 import app.tandemforactual.ui.core.usage.UsageSubject
 import app.tandemforactual.ui.core.usage.WhereUsedBody
@@ -205,23 +207,19 @@ private fun RenamePayeeSection(
 ) {
     val busy = mobileSession.isPerformingBudgetAction
     val name = payee.nameDraft.trim()
-    val sameName = payees.payeeNamed(name, exceptId = selectedPayee.first)
+    val sameName = nameClash(name, payees.map { (id, payeeName) -> NamedItem(id, payeeName) }, selectedPayee.first)
     TextFieldCard(stringResource(Res.string.accounts_name), payee.nameDraft, { payee.nameDraft = it })
     if (sameName != null) {
-        InlineMessage(stringResource(Res.string.rules_payee_name_taken_merge, sameName.second), InlineMessageKind.INFO)
+        InlineMessage(stringResource(Res.string.rules_payee_name_taken_merge, sameName.name), InlineMessageKind.INFO)
     }
     budgetActionFeedbackMessage(mobileSession)
     PayeeSheetActions(
         saveLabel =
             stringResource(
-                if (busy) {
-                    Res.string.rules_saving
-                } else if (sameName !=
-                    null
-                ) {
-                    Res.string.rules_merge
-                } else {
-                    Res.string.rules_save
+                when {
+                    busy -> Res.string.rules_saving
+                    sameName != null -> Res.string.rules_merge
+                    else -> Res.string.rules_save
                 },
             ),
         saveEnabled = !state.readOnlyMode && !busy && name.isNotEmpty() && name != selectedPayee.second,
@@ -229,7 +227,7 @@ private fun RenamePayeeSection(
         onCancel = { payee.mode = "menu" },
     ) {
         if (sameName != null) {
-            payee.mergeTargetId = sameName.first
+            payee.mergeTargetId = sameName.id
             payee.mergeReturnMode = RENAME_ACTION
             payee.mode = "confirm-merge"
         } else {

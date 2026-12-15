@@ -59,6 +59,7 @@ internal fun CategoryGroupNameDialog(
     onSave: () -> Unit,
     onDelete: (() -> Unit)? = null,
     extraContent: (@Composable () -> Unit)? = null,
+    nameError: String? = null,
 ) {
     TandemTaskSheet(
         visible = visible,
@@ -74,7 +75,7 @@ internal fun CategoryGroupNameDialog(
                     leadingIcon = leadingIcon,
                 )
             },
-            actions = { CategoryGroupNameActions(saveLabel, name.isNotBlank() && !busy, busy, onDismiss, onSave, onDelete) },
+            actions = { CategoryGroupNameActions(saveLabel, name.isNotBlank() && nameError == null, busy, onDismiss, onSave, onDelete) },
         ) {
             description?.let {
                 Text(
@@ -84,7 +85,7 @@ internal fun CategoryGroupNameDialog(
                     lineHeight = TandemTypography.bodyLineHeight,
                 )
             }
-            TextFieldCard(nameLabel, name, onNameChange, TextFieldOptions(placeholder = placeholder))
+            NameField(nameLabel, name, onNameChange, placeholder, nameError)
             extraContent?.invoke()
             if (isIncome != null && onIncomeChange != null) {
                 ToggleRow(
@@ -98,6 +99,18 @@ internal fun CategoryGroupNameDialog(
             message?.let { InlineMessage(it, messageKind, actionLabel = messageActionLabel, onAction = onMessageAction) }
         }
     }
+}
+
+@Composable
+private fun NameField(
+    label: String,
+    name: String,
+    onNameChange: (String) -> Unit,
+    placeholder: String,
+    error: String?,
+) {
+    TextFieldCard(label, name, onNameChange, TextFieldOptions(placeholder = placeholder))
+    error?.let { InlineMessage(it, InlineMessageKind.ERROR) }
 }
 
 @Composable
@@ -123,7 +136,7 @@ private fun CategoryGroupNameActions(
                 TandemActionButtonTone.PRIMARY,
                 Modifier.weight(1f),
                 icon = Lucide.Check,
-                enabled = enabled,
+                enabled = enabled && !busy,
                 loading = busy,
                 onClick = onSave,
             )

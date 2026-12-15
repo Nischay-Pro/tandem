@@ -3,7 +3,6 @@ package app.tandemforactual.ui.feature.rules
 import app.tandemforactual.data.store.BulkTransactionEdit
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -70,12 +69,4 @@ class RuleApplyOfferTest {
             partial.offer(body) { done++ }
             assertEquals(false, partial.request?.searchedAll)
         }
-
-    @Test
-    fun payeeNamesMatchIgnoringCaseAndSpaces() {
-        val payees = listOf("a" to "Airline", "b" to "Auto lender")
-        assertEquals("a" to "Airline", payees.payeeNamed("  airline "))
-        assertNull(payees.payeeNamed("Airline", exceptId = "a"))
-        assertTrue(payees.payeeNamed("Air") == null)
-    }
 }

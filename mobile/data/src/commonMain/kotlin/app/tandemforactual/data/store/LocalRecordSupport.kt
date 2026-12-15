@@ -1,5 +1,6 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.actual.TRANSACTION_SORT_ORDER_FIELD
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
@@ -12,6 +13,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
@@ -55,6 +57,7 @@ internal data class TransactionSearchMetadata(
     val matched: Boolean?,
     val transfer: Boolean?,
     val isParent: Boolean,
+    val sortOrder: Double?,
 )
 
 internal fun parseTransactionSearchMetadata(bodyJson: String?): TransactionSearchMetadata? =
@@ -72,6 +75,7 @@ internal fun parseTransactionSearchMetadata(bodyJson: String?): TransactionSearc
                         body.displayBooleanOrNull("is_transfer") == true ||
                         body.displayBooleanOrNull("isTransfer") == true,
                 isParent = body.displayBooleanOrNull("is_parent") ?: body.displayBooleanOrNull("isParent") ?: false,
+                sortOrder = (body[TRANSACTION_SORT_ORDER_FIELD] as? JsonPrimitive)?.doubleOrNull,
             )
         }.getOrNull()
     }

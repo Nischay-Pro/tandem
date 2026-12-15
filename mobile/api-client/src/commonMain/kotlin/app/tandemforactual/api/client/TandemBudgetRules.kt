@@ -1,19 +1,28 @@
 package app.tandemforactual.api.client
 
 import app.tandemforactual.data.actual.ActualEditException
+import app.tandemforactual.data.actual.SCHEDULE_POST_TRANSACTION_ID_FIELD
 import app.tandemforactual.data.actual.create
 import app.tandemforactual.data.actual.createRule
 import app.tandemforactual.data.actual.deletePayee
 import app.tandemforactual.data.actual.deleteRule
 import app.tandemforactual.data.actual.mergePayee
+import app.tandemforactual.data.actual.post
 import app.tandemforactual.data.actual.renamePayee
 import app.tandemforactual.data.actual.restore
 import app.tandemforactual.data.actual.setPayeeDefaultCategory
+import app.tandemforactual.data.actual.unpost
+import app.tandemforactual.data.actual.unskip
 import app.tandemforactual.data.actual.updateRule
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 
-/** [action] is rename, edit, create, skip, post, delete or restore; [fields] carries an edit's changes or a new schedule. */
+/**
+ * [action] is rename, edit, create, skip, unskip, post, unpost, delete or restore; [fields] carries an edit's changes or a new
+ * schedule or the id a post gives its transaction, and [expectedPosted] how many transactions a post found already
+ * linked on its date.
+ */
 @Suppress("UNUSED_PARAMETER")
 suspend fun TandemApiClient.manageBudgetSchedule(
     budgetId: String,
@@ -24,8 +33,9 @@ suspend fun TandemApiClient.manageBudgetSchedule(
     fields: JsonObject? = null,
     expectedNextDate: String? = null,
     idempotencyKeyOverride: String? = null,
+    expectedPosted: Int = 0,
 ) {
-    require(action !in setOf("post", "skip") || !expectedNextDate.isNullOrBlank()) {
+    require(action !in setOf("post", "skip", "unpost", "unskip") || !expectedNextDate.isNullOrBlank()) {
         "Posting or skipping a schedule requires its displayed next date"
     }
     edit(budgetId, encryptionPassword) { edits ->
@@ -34,13 +44,18 @@ suspend fun TandemApiClient.manageBudgetSchedule(
             "edit" -> edits.schedules.edit(scheduleId, withName(fields, name))
             "create" -> edits.schedules.create(scheduleId, withName(fields, name))
             "skip" -> edits.schedules.skip(scheduleId, expectedNextDate!!)
-            "post" -> edits.schedules.post(scheduleId, expectedNextDate!!)
+            "post" -> edits.schedules.post(scheduleId, expectedNextDate!!, expectedPosted, postedTransactionId(fields))
+            "unpost" -> edits.schedules.unpost(scheduleId, expectedNextDate!!, postedTransactionId(fields))
+            "unskip" -> edits.schedules.unskip(scheduleId, expectedNextDate!!)
             "delete" -> edits.schedules.delete(scheduleId)
             "restore" -> edits.schedules.restore(scheduleId)
             else -> throw ActualEditException("Choose a schedule action")
         }
     }
 }
+
+private fun postedTransactionId(fields: JsonObject?): String? =
+    (fields?.get(SCHEDULE_POST_TRANSACTION_ID_FIELD) as? JsonPrimitive)?.contentOrNull
 
 private fun withName(
     fields: JsonObject?,

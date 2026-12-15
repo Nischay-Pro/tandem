@@ -40,9 +40,3 @@ internal fun rememberManagePayeeState(budgetId: String): ManagePayeeState {
     val mergeReturnMode = rememberSaveable(budgetId, selectedPayeeId.value) { mutableStateOf(MERGE_ACTION) }
     return ManagePayeeState(selectedPayeeId, mode, sheetVisible, nameDraft, mergeTargetId, defaultCategoryDraft, mergeReturnMode)
 }
-
-/** Another payee whose name matches [name] once trimmed, ignoring case, so saving it would make a duplicate. */
-internal fun List<Pair<String, String>>.payeeNamed(
-    name: String,
-    exceptId: String? = null,
-): Pair<String, String>? = firstOrNull { it.first != exceptId && it.second.trim().equals(name.trim(), ignoreCase = true) }

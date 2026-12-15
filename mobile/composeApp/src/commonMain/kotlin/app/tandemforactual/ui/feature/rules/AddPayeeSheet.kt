@@ -13,6 +13,8 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.createBudgetPayee
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.NamedItem
+import app.tandemforactual.ui.core.state.nameClash
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -49,7 +51,7 @@ internal fun AddPayeeSheet(
     scope: CoroutineScope,
 ) {
     val busy = mobileSession.isPerformingBudgetAction
-    val sameName = payees.payeeNamed(name)
+    val sameName = nameClash(name, payees.map { (id, payeeName) -> NamedItem(id, payeeName) })
     val requestDismiss = rememberDiscardChangesGuard(hasChanges = name.isNotBlank()) { onClose() }
     val guardedClose = { if (!busy) requestDismiss() }
     TandemTaskSheet(
@@ -89,7 +91,7 @@ internal fun AddPayeeSheet(
         ) {
             TextFieldCard(stringResource(Res.string.accounts_name), name, onNameChange)
             if (sameName != null) {
-                InlineMessage(stringResource(Res.string.rules_payee_name_taken, sameName.second), InlineMessageKind.INFO)
+                InlineMessage(stringResource(Res.string.rules_payee_name_taken, sameName.name), InlineMessageKind.INFO)
             }
             budgetActionFeedbackMessage(mobileSession)
         }

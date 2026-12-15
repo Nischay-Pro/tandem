@@ -19,6 +19,7 @@ import app.tandemforactual.data.actual.manageCategoryGroup
 import app.tandemforactual.data.actual.mergePayee
 import app.tandemforactual.data.actual.moveAccount
 import app.tandemforactual.data.actual.moveMoney
+import app.tandemforactual.data.actual.post
 import app.tandemforactual.data.actual.renameAccount
 import app.tandemforactual.data.actual.renameCategory
 import app.tandemforactual.data.actual.renamePayee
@@ -188,7 +189,7 @@ private fun editSchedule(
     edits.schedules.rename(scheduleId, "Rent $tag")
     edits.schedules.edit(scheduleId, monthEndRentSchedule())
     edits.schedules.skip(scheduleId, checkNotNull(edits.schedules.nextDate(scheduleId)))
-    return edits.schedules.post(scheduleId, checkNotNull(edits.schedules.nextDate(scheduleId)))
+    return edits.schedules.post(scheduleId, checkNotNull(edits.schedules.nextDate(scheduleId)), 0, null)
 }
 
 private fun monthEndRentSchedule(): JsonObject =

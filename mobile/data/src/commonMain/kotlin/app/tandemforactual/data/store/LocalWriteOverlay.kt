@@ -57,6 +57,7 @@ internal suspend fun LocalBudgetRepository.applyLocalOverlay(
     val updated = base.withProjection(request.optimisticProjection).withOptimisticDetails(request)
     dao.put(updated)
     applySplitChildOverlays(dao, updated, request)
+    hideTransferPartner(request)
 }
 
 private fun BudgetRecordEntity.withProjection(projection: LocalRecordProjection?): BudgetRecordEntity =
@@ -86,5 +87,10 @@ private fun BudgetRecordEntity.withOptimisticDetails(request: LocalWriteRequest)
         matched = searchMetadata?.matched,
         transfer = searchMetadata?.transfer,
         isParent = searchMetadata?.isParent ?: false,
+        sortOrder = searchMetadata?.sortOrder ?: newSortOrder(request),
     )
 }
+
+/** Actual gives a new transaction the time it was made as its `sort_order`, so it leads its day until Actual's own arrives. */
+private fun BudgetRecordEntity.newSortOrder(request: LocalWriteRequest): Double =
+    if (request.action == LocalWriteAction.CREATE) request.createdAtEpochMs.toDouble() else sortOrder

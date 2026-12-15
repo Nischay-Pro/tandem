@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.state
 
+import app.tandemforactual.data.actual.scheduleMatchStartDate
 import app.tandemforactual.data.actual.upcomingScheduleDates
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.ui.core.DATE_FIELD
@@ -38,8 +39,7 @@ internal fun scheduledOccurrences(
         .filter { it.accountId == accountId }
         .flatMap { schedule ->
             val next = dayNumber(schedule.nextDate) ?: return@flatMap emptyList()
-            val paid = paidFrom[schedule.id].orEmpty().any { (dayNumber(it) ?: Long.MIN_VALUE) >= next - 2 }
-            if (paid) return@flatMap emptyList()
+            if (schedule.isPaidBy(paidFrom[schedule.id].orEmpty())) return@flatMap emptyList()
             val later =
                 upcomingScheduleDates(schedule.dateValueJson, maxOf(schedule.nextDate, today), days + 1)
                     .mapNotNull { date -> dayNumber(date)?.takeIf { it in (next + 1)..(todayNumber + days) }?.let { date to it } }
@@ -57,6 +57,19 @@ internal fun scheduledOccurrences(
                 }
         }.sortedWith(compareBy({ it.date }, { it.schedule.name.lowercase() }))
 }
+
+/** Whether a linked transaction already pays the schedule's next date, with Actual's window for early payments. */
+internal fun LiveScheduleSummary.isPaidBy(linkedDates: List<String>): Boolean {
+    if (parseIsoDate(nextDate) == null) return false
+    val from = scheduleMatchStartDate(nextDate, dateValueJson, null, postsTransaction)
+    return linkedDates.any { it >= from }
+}
+
+/** The dates of the transactions linked to [scheduleId]. */
+internal fun linkedScheduleDates(
+    records: List<BudgetRecordEntity>,
+    scheduleId: String,
+): List<String> = linkedTransactionDates(records)[scheduleId].orEmpty()
 
 private fun dayNumber(iso: String): Long? =
     parseIsoDate(iso)?.let { (year, month, day) -> calendarDayNumber(CalendarDate(year, month, day)) }

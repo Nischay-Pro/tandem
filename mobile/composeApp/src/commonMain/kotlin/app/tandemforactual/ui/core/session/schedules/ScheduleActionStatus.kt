@@ -16,6 +16,8 @@ import app.tandemforactual.ui.core.SIGN_IN_EXPIRED_ERROR_CODE
 import app.tandemforactual.ui.core.SIGN_IN_REQUIRED_ERROR_CODE
 import app.tandemforactual.ui.core.SKIP_ACTION
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
+import app.tandemforactual.ui.core.UNPOST_ACTION
+import app.tandemforactual.ui.core.UNSKIP_ACTION
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
@@ -35,20 +37,25 @@ import app.tandemforactual.ui.generated.resources.sync_schedule_action_create
 import app.tandemforactual.ui.generated.resources.sync_schedule_action_edit
 import app.tandemforactual.ui.generated.resources.sync_schedule_action_post
 import app.tandemforactual.ui.generated.resources.sync_schedule_action_skip
+import app.tandemforactual.ui.generated.resources.sync_schedule_action_unpost
+import app.tandemforactual.ui.generated.resources.sync_schedule_action_unskip
 import app.tandemforactual.ui.generated.resources.sync_try_again
 import org.jetbrains.compose.resources.StringResource
 
+private val scheduleActionLabels =
+    mapOf(
+        SKIP_ACTION to Res.string.sync_schedule_action_skip,
+        POST_ACTION to Res.string.sync_schedule_action_post,
+        UNPOST_ACTION to Res.string.sync_schedule_action_unpost,
+        UNSKIP_ACTION to Res.string.sync_schedule_action_unskip,
+        EDIT_ACTION to Res.string.sync_schedule_action_edit,
+        CREATE_ACTION to Res.string.sync_schedule_action_create,
+        DELETE_ACTION to Res.string.session_schedule_action_delete,
+    )
+
 /** What a queued schedule action's status means, in words the person sees. */
 internal fun scheduleActionStatusText(operation: OutboxOperationEntity): UiText {
-    val actionLabel =
-        when (operation.action) {
-            SKIP_ACTION -> uiText(Res.string.sync_schedule_action_skip)
-            POST_ACTION -> uiText(Res.string.sync_schedule_action_post)
-            EDIT_ACTION -> uiText(Res.string.sync_schedule_action_edit)
-            CREATE_ACTION -> uiText(Res.string.sync_schedule_action_create)
-            DELETE_ACTION -> uiText(Res.string.session_schedule_action_delete)
-            else -> uiText(Res.string.session_schedule_action_other)
-        }
+    val actionLabel = uiText(scheduleActionLabels[operation.action] ?: Res.string.session_schedule_action_other)
     return when (operation.status) {
         QUEUED_STATUS -> {
             if (operation.lastErrorCode in
