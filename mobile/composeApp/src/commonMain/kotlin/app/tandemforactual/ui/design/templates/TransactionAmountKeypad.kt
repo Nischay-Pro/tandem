@@ -3,17 +3,17 @@
 package app.tandemforactual.ui.design.templates
 
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -68,95 +68,98 @@ internal fun TransactionAmountKeypad(
         color = tandemPalette.surface,
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val gap = TandemSpacing.extraSmall
             val sidePadding =
                 ((maxWidth - KEYPAD_NARROW_WIDTH) / 4 + TandemSpacing.small).coerceIn(TandemSpacing.small, TandemSpacing.large)
-            val rowsHeight = MIN_TOUCH_TARGET * 4 + gap * 3
-            val endPadding = ((maxHeight - rowsHeight) / 2).coerceIn(TandemSpacing.xxSmall, TandemSpacing.medium)
-            val inner = maxWidth - sidePadding * 2 - gap
-            val operatorsWidth = maxOf(inner / KEYPAD_WEIGHTS, MIN_TOUCH_TARGET * 2 + gap).coerceAtMost(inner / 2)
-            Row(
-                Modifier.fillMaxSize().padding(horizontal = sidePadding, vertical = endPadding),
-                horizontalArrangement = Arrangement.spacedBy(gap),
-            ) {
-                AmountKeypadDigits(actions, decimalSeparator, Modifier.weight(1f).fillMaxHeight())
-                AmountKeypadOperators(actions, Modifier.width(operatorsWidth).fillMaxHeight())
+            val endPadding = ((maxHeight - MIN_TOUCH_TARGET * KEYPAD_ROWS) / 2).coerceIn(TandemSpacing.xxSmall, TandemSpacing.medium)
+            Column(Modifier.fillMaxSize().padding(horizontal = sidePadding, vertical = endPadding)) {
+                AmountKeypadRow {
+                    DigitKeys(listOf(7, 8, 9), actions)
+                    OperatorKeys(listOf("÷", "×"), actions)
+                    DeleteKey(actions)
+                }
+                AmountKeypadRow {
+                    DigitKeys(listOf(4, 5, 6), actions)
+                    OperatorKeys(listOf("−", "+"), actions)
+                    AmountPadKey(
+                        "=",
+                        Modifier.weight(1f),
+                        AmountPadKeyStyle.EQUALS,
+                        stringResource(Res.string.templates_calculate),
+                        onClick = actions.onEquals,
+                    )
+                }
+                AmountKeypadRow {
+                    DigitKeys(listOf(1, 2, 3, 0), actions)
+                    DecimalKey(actions, decimalSeparator)
+                    AmountPadKey(
+                        stringResource(Res.string.templates_done),
+                        Modifier.weight(1f),
+                        AmountPadKeyStyle.DONE,
+                        stringResource(Res.string.templates_finish_amount),
+                        onClick = actions.onDone,
+                    )
+                }
             }
         }
     }
 }
 
 private val KEYPAD_NARROW_WIDTH = 280.dp
-private const val KEYPAD_WEIGHTS = 4.15f
-private val keypadDigitRows = listOf(listOf(7, 8, 9), listOf(4, 5, 6), listOf(1, 2, 3))
+private const val KEYPAD_ROWS = 3
+
+/** One row of the keypad's grid, where every key takes the same share of the width. */
+@Composable
+private fun ColumnScope.AmountKeypadRow(content: @Composable RowScope.() -> Unit) {
+    Row(Modifier.weight(1f).fillMaxWidth(), content = content)
+}
 
 @Composable
-private fun AmountKeypadDigits(
+private fun RowScope.DigitKeys(
+    digits: List<Int>,
     actions: AmountKeypadActions,
-    decimalSeparator: Char,
-    modifier: Modifier,
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
-        keypadDigitRows.forEach { row ->
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
-                row.forEach { digit ->
-                    AmountPadKey(digit.toString(), Modifier.weight(1f)) { actions.onDigit(digit) }
-                }
-            }
-        }
-        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
-            val onDecimal = actions.onDecimal
-            if (onDecimal != null) {
-                AmountPadKey(
-                    decimalSeparator.toString(),
-                    Modifier.weight(1f),
-                    accessibilityLabel = stringResource(Res.string.templates_decimal_separator),
-                    onClick = onDecimal,
-                )
-            } else {
-                Spacer(Modifier.weight(1f).fillMaxSize())
-            }
-            AmountPadKey("0", Modifier.weight(1f)) { actions.onDigit(0) }
-            AmountPadKey(
-                "⌫",
-                Modifier.weight(1f),
-                accessibilityLabel = stringResource(Res.string.templates_delete_digit),
-                onLongClick = actions.onClear,
-                onLongClickLabel = stringResource(Res.string.templates_clear_amount),
-                onClick = actions.onDelete,
-            )
-        }
+    digits.forEach { digit -> AmountPadKey(digit.toString(), Modifier.weight(1f)) { actions.onDigit(digit) } }
+}
+
+@Composable
+private fun RowScope.OperatorKeys(
+    operators: List<String>,
+    actions: AmountKeypadActions,
+) {
+    operators.forEach { operator ->
+        AmountPadKey(operator, Modifier.weight(1f), AmountPadKeyStyle.OPERATOR) { actions.onOperator(operator) }
     }
 }
 
 @Composable
-private fun AmountKeypadOperators(
+private fun RowScope.DeleteKey(actions: AmountKeypadActions) {
+    AmountPadKey(
+        "⌫",
+        Modifier.weight(1f),
+        accessibilityLabel = stringResource(Res.string.templates_delete_digit),
+        onLongClick = actions.onClear,
+        onLongClickLabel = stringResource(Res.string.templates_clear_amount),
+        onClick = actions.onDelete,
+    )
+}
+
+/** The decimal separator, or an empty cell of the same size when the currency has no fraction. */
+@Composable
+private fun RowScope.DecimalKey(
     actions: AmountKeypadActions,
-    modifier: Modifier,
+    decimalSeparator: Char,
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
-        listOf(listOf("×", "÷"), listOf("+", "−")).forEach { row ->
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
-                row.forEach { operator ->
-                    AmountPadKey(operator, Modifier.weight(1f), AmountPadKeyStyle.OPERATOR) { actions.onOperator(operator) }
-                }
-            }
-        }
-        AmountPadKey(
-            "=",
-            Modifier.weight(1f),
-            AmountPadKeyStyle.EQUALS,
-            stringResource(Res.string.templates_calculate),
-            onClick = actions.onEquals,
-        )
-        AmountPadKey(
-            stringResource(Res.string.templates_done),
-            Modifier.weight(1f),
-            AmountPadKeyStyle.DONE,
-            stringResource(Res.string.templates_finish_amount),
-            onClick = actions.onDone,
-        )
+    val onDecimal = actions.onDecimal
+    if (onDecimal == null) {
+        Spacer(Modifier.weight(1f).fillMaxHeight())
+        return
     }
+    AmountPadKey(
+        decimalSeparator.toString(),
+        Modifier.weight(1f),
+        accessibilityLabel = stringResource(Res.string.templates_decimal_separator),
+        onClick = onDecimal,
+    )
 }
 
 /** Routes a hardware key to the keypad: digits, either decimal mark, + − × ÷ and =, Backspace, and Enter to finish. */

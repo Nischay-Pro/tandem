@@ -11,23 +11,22 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.UiTextSaver
+import app.tandemforactual.ui.design.inputs.AmountExpression
+import app.tandemforactual.ui.design.inputs.decodeAmountExpression
+import app.tandemforactual.ui.design.inputs.encoded
 
 /** The amount keypad and its calculator, kept across recreation. */
 internal class TransactionAmountEntryState(
     keypadVisible: Boolean,
-    calculatorAccumulator: Long? = null,
-    calculatorOperator: String? = null,
+    expression: AmountExpression = AmountExpression(),
     enterNewOperand: Boolean = false,
     amountEntryMessage: UiText? = null,
-    fractionDigitsTyped: Int? = null,
     amountSelected: Boolean = false,
 ) {
     var keypadVisible by mutableStateOf(keypadVisible)
-    var calculatorAccumulator by mutableStateOf(calculatorAccumulator)
-    var calculatorOperator by mutableStateOf(calculatorOperator)
+    var expression by mutableStateOf(expression)
     var enterNewOperand by mutableStateOf(enterNewOperand)
     var amountEntryMessage by mutableStateOf(amountEntryMessage)
-    var fractionDigitsTyped by mutableStateOf(fractionDigitsTyped)
     var amountSelected by mutableStateOf(amountSelected)
 
     companion object {
@@ -36,10 +35,8 @@ internal class TransactionAmountEntryState(
                 save = {
                     listOf(
                         it.keypadVisible,
-                        it.calculatorAccumulator,
-                        it.calculatorOperator,
+                        it.expression.encoded(),
                         it.enterNewOperand,
-                        it.fractionDigitsTyped,
                         with(UiTextSaver) { save(it.amountEntryMessage) },
                         it.amountSelected,
                     )
@@ -47,12 +44,10 @@ internal class TransactionAmountEntryState(
                 restore = {
                     TransactionAmountEntryState(
                         keypadVisible = it[0] as Boolean,
-                        calculatorAccumulator = it[1] as Long?,
-                        calculatorOperator = it[2] as String?,
-                        enterNewOperand = it[3] as Boolean,
-                        fractionDigitsTyped = it[4] as Int?,
-                        amountEntryMessage = it[5]?.let(UiTextSaver::restore),
-                        amountSelected = it[6] as Boolean,
+                        expression = decodeAmountExpression(it[1] as String),
+                        enterNewOperand = it[2] as Boolean,
+                        amountEntryMessage = it[3]?.let(UiTextSaver::restore),
+                        amountSelected = it[4] as Boolean,
                     )
                 },
             )
@@ -75,7 +70,6 @@ internal fun dismissKeypadAction(entry: TransactionAmountEntryState): () -> Unit
     val softwareKeyboard = LocalSoftwareKeyboardController.current
     return {
         entry.keypadVisible = false
-        entry.fractionDigitsTyped = null
         entry.amountSelected = false
         focusManager.clearFocus()
         softwareKeyboard?.hide()
@@ -84,9 +78,7 @@ internal fun dismissKeypadAction(entry: TransactionAmountEntryState): () -> Unit
 
 /** Drops a half-finished sum and decimal entry, as when the amount's currency changes. */
 internal fun TransactionAmountEntryState.resetCalculator() {
-    calculatorAccumulator = null
-    calculatorOperator = null
-    fractionDigitsTyped = null
+    expression = AmountExpression()
     amountEntryMessage = null
     enterNewOperand = false
     amountSelected = false
@@ -101,8 +93,10 @@ internal fun TransactionAmountEntryState.showKeypad(amountMinor: Long) {
 }
 
 /** The sum waiting for its next number, such as "12.00 +", or null with none. */
-internal fun TransactionAmountEntryState.pendingExpression(format: (Long) -> String): String? {
-    val left = calculatorAccumulator ?: return null
-    val operator = calculatorOperator ?: return null
+internal fun TransactionAmountEntryState.pendingExpression(
+    fractionDigits: Int,
+    format: (Long) -> String,
+): String? {
+    val (left, operator) = expression.pending(fractionDigits) ?: return null
     return "${format(left)} $operator"
 }

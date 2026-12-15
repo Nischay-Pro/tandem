@@ -19,6 +19,12 @@ internal fun nameClash(
     return existing.firstOrNull { it.id != selfId && it.name.trim().equals(clean, ignoreCase = true) }
 }
 
+/** Whether [draft] renames [original], ignoring spaces around it, so Save stays off until something changed. */
+internal fun nameChanged(
+    draft: String,
+    original: String,
+): Boolean = draft.trim() != original.trim()
+
 /** Every category in [groupId], hidden ones included, since Actual refuses a name used anywhere in the group. */
 internal fun categoriesInGroup(
     groupId: String,

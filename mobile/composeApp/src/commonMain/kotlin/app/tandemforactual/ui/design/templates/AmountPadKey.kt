@@ -10,7 +10,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -20,11 +19,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import app.tandemforactual.ui.design.feedback.HapticEvent
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.theme.TandemShapes
@@ -45,21 +44,15 @@ internal fun AmountPadKey(
     val palette = tandemPalette
     val background =
         when (style) {
-            AmountPadKeyStyle.NUMBER -> Color.Transparent
+            AmountPadKeyStyle.NUMBER -> palette.raised
             AmountPadKeyStyle.DONE -> palette.accent
-            else -> palette.raised
+            else -> palette.accentSurface
         }
     val color =
         when (style) {
-            AmountPadKeyStyle.DONE -> palette.accentContent
             AmountPadKeyStyle.NUMBER -> palette.text
-            else -> palette.muted
-        }
-    val shape =
-        when (style) {
-            AmountPadKeyStyle.NUMBER -> RoundedCornerShape(TandemShapes.medium)
-            AmountPadKeyStyle.OPERATOR -> CircleShape
-            else -> RoundedCornerShape(TandemShapes.capsule)
+            AmountPadKeyStyle.DONE -> palette.accentContent
+            else -> palette.accent
         }
     val interactions = remember { MutableInteractionSource() }
     val haptics = rememberTandemHaptics()
@@ -86,7 +79,7 @@ internal fun AmountPadKey(
                     haptics.perform(HapticEvent.SELECTION)
                     onClick()
                 }.padding(TandemSpacing.xxSmall)
-                .clip(shape)
+                .clip(RoundedCornerShape(TandemShapes.control))
                 .background(background)
                 .indication(interactions, LocalIndication.current),
         contentAlignment = Alignment.Center,
@@ -94,8 +87,9 @@ internal fun AmountPadKey(
         Text(
             label,
             color = color,
-            fontSize = if (style == AmountPadKeyStyle.NUMBER) TandemTypography.keypadNumber else TandemTypography.keypadOperator,
+            fontSize = if (style == AmountPadKeyStyle.DONE) TandemTypography.action else TandemTypography.keypadNumber,
             fontWeight = if (style == AmountPadKeyStyle.DONE) FontWeight.SemiBold else FontWeight.Medium,
+            textAlign = TextAlign.Center,
         )
     }
 }
