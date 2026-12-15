@@ -10,18 +10,18 @@ import app.tandemforactual.data.store.enqueueScheduleAction
 import app.tandemforactual.ui.core.CACHE_OWNER_FIELD
 import app.tandemforactual.ui.core.COMMITTED_STATUS
 import app.tandemforactual.ui.core.CREATE_ACTION
+import app.tandemforactual.ui.core.DATED_SCHEDULE_ACTIONS
 import app.tandemforactual.ui.core.DELETE_ACTION
 import app.tandemforactual.ui.core.EDIT_ACTION
 import app.tandemforactual.ui.core.ENCRYPTED_FIELD
 import app.tandemforactual.ui.core.EXPECTED_NEXT_DATE_FIELD
+import app.tandemforactual.ui.core.EXPECTED_POSTED_FIELD
 import app.tandemforactual.ui.core.FIELDS_FIELD
 import app.tandemforactual.ui.core.NAME_FIELD
-import app.tandemforactual.ui.core.POST_ACTION
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.RENAME_ACTION
 import app.tandemforactual.ui.core.RESTORE_ACTION
 import app.tandemforactual.ui.core.SENDING_STATUS
-import app.tandemforactual.ui.core.SKIP_ACTION
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.localStorageFailureMessage
 import app.tandemforactual.ui.core.session.recoverExpected
@@ -51,6 +51,7 @@ internal suspend fun ScheduleActionController.manageBudgetSchedule(
     encryptionPassword: String?,
     fields: JsonObject? = null,
     expectedNextDate: String? = null,
+    expectedPosted: Int = 0,
 ): Boolean {
     val cleanName = name?.trim()
     if (action == RENAME_ACTION && cleanName.isNullOrBlank()) {
@@ -61,11 +62,11 @@ internal suspend fun ScheduleActionController.manageBudgetSchedule(
         host.reportBudgetActionMessage(uiText(Res.string.session_schedule_name_too_long))
         return false
     }
-    if (action in setOf(POST_ACTION, SKIP_ACTION) && expectedNextDate.isNullOrBlank()) {
+    if (action in DATED_SCHEDULE_ACTIONS && expectedNextDate.isNullOrBlank()) {
         host.reportBudgetActionMessage(uiText(Res.string.session_schedule_refresh_first))
         return false
     }
-    if (action !in setOf(POST_ACTION, SKIP_ACTION, EDIT_ACTION, CREATE_ACTION, DELETE_ACTION, RESTORE_ACTION)) {
+    if (action !in DATED_SCHEDULE_ACTIONS + setOf(EDIT_ACTION, CREATE_ACTION, DELETE_ACTION, RESTORE_ACTION)) {
         host.reportBudgetActionMessage(uiText(Res.string.session_schedule_action_unsupported))
         return false
     }
@@ -78,6 +79,7 @@ internal suspend fun ScheduleActionController.manageBudgetSchedule(
         scheduleId = scheduleId,
         action = action,
         expectedNextDate = expectedNextDate,
+        expectedPosted = expectedPosted,
         name = cleanName,
         fields = fields,
         encryptionPassword = encryptionPassword,
@@ -89,6 +91,7 @@ private suspend fun ScheduleActionController.enqueueScheduleAction(
     scheduleId: String,
     action: String,
     expectedNextDate: String?,
+    expectedPosted: Int,
     name: String? = null,
     fields: JsonObject? = null,
     encryptionPassword: String?,
@@ -118,6 +121,7 @@ private suspend fun ScheduleActionController.enqueueScheduleAction(
     val payload =
         buildJsonObject {
             expectedNextDate?.let { put(EXPECTED_NEXT_DATE_FIELD, it) }
+            if (expectedPosted > 0) put(EXPECTED_POSTED_FIELD, expectedPosted)
             name?.let { put(NAME_FIELD, it) }
             fields?.let { put(FIELDS_FIELD, it) }
             put(CACHE_OWNER_FIELD, cacheOwner)

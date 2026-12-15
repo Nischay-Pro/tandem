@@ -203,7 +203,11 @@ class TandemBudgetEditsTest {
             },
         )
         client.manageBudgetSchedule("group", schedule.id, "skip", null, null, expectedNextDate = nextDate(budget, schedule.id))
-        client.manageBudgetSchedule("group", schedule.id, "post", null, null, expectedNextDate = nextDate(budget, schedule.id))
+        val postDate = nextDate(budget, schedule.id)
+        client.manageBudgetSchedule("group", schedule.id, "post", null, null, expectedNextDate = postDate)
+        client.manageBudgetSchedule("group", schedule.id, "unpost", null, null, expectedNextDate = postDate)
+        assertEquals(postDate, nextDate(budget, schedule.id))
+        client.manageBudgetSchedule("group", schedule.id, "post", null, null, expectedNextDate = postDate, expectedPosted = 0)
         assertFailsWith<IllegalArgumentException> { client.manageBudgetSchedule("group", schedule.id, "post", null, null) }
         assertFailsWith<TandemApiException> { client.manageBudgetSchedule("group", schedule.id, "explode", null, null) }
         client.manageBudgetSchedule("group", schedule.id, "delete", null, null)

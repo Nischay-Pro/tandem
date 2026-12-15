@@ -33,6 +33,9 @@ internal data class SyncCenterWork(
 ) {
     val attentionCount = transactionsNeedingReview.size + budgetMutationReviews.size + schedulesNeedingReview.size
     val waitingCount = transactionsWaiting.size + budgetMutations.size + schedulesWaiting.size + extensionWaiting.size
+
+    /** Work still to send, including edits whose result is unknown: every sync checks those again. */
+    val hasUnsentWork: Boolean get() = waitingCount > 0 || transactionsNeedingReview.any { it.status == UNCERTAIN_STATUS }
 }
 
 internal fun syncCenterWork(

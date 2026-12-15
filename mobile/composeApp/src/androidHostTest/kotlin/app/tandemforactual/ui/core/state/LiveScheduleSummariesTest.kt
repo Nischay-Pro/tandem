@@ -132,6 +132,11 @@ class LiveScheduleSummariesTest {
             shown.map { Triple(it.schedule.id, it.date, it.status) },
         )
         assertTrue(scheduledOccurrences(schedules, transactions, "checking", "soon").isEmpty())
+        val paid = schedules.first { it.id == "paid" }
+        assertEquals(listOf("2026-11-20"), linkedScheduleDates(transactions, "paid"))
+        assertTrue(paid.isPaidBy(linkedScheduleDates(transactions, "paid")))
+        assertFalse(paid.isPaidBy(listOf("2026-11-19")))
+        assertFalse(paid.copy(nextDate = "soon").isPaidBy(listOf("2026-11-22")))
     }
 
     @Test

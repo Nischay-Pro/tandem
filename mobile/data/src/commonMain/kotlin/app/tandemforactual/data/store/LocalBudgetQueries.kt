@@ -78,6 +78,7 @@ suspend fun LocalBudgetRepository.findTransactionPage(
     cursorDate: String? = null,
     cursorId: String = "",
     limit: Int = 50,
+    cursorSortOrder: Double = 0.0,
 ): List<BudgetRecordEntity> {
     requireIdentifier(budgetId, "budgetId")
     require(limit in 1..MAX_TRANSACTION_PAGE) { "limit must be between 1 and $MAX_TRANSACTION_PAGE" }
@@ -94,7 +95,7 @@ suspend fun LocalBudgetRepository.findTransactionPage(
         }
 
         else -> {
-            val dated = dao.findDatedTransactionPage(budgetId, cursorDate, cursorId, limit)
+            val dated = dao.findDatedTransactionPage(budgetId, cursorDate, cursorSortOrder, cursorId, limit)
             if (dated.size < limit) dated + dao.findUndatedTransactionPage(budgetId, "", limit - dated.size) else dated
         }
     }

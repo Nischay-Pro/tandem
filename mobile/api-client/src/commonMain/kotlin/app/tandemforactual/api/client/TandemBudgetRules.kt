@@ -6,14 +6,19 @@ import app.tandemforactual.data.actual.createRule
 import app.tandemforactual.data.actual.deletePayee
 import app.tandemforactual.data.actual.deleteRule
 import app.tandemforactual.data.actual.mergePayee
+import app.tandemforactual.data.actual.post
 import app.tandemforactual.data.actual.renamePayee
 import app.tandemforactual.data.actual.restore
 import app.tandemforactual.data.actual.setPayeeDefaultCategory
+import app.tandemforactual.data.actual.unpost
 import app.tandemforactual.data.actual.updateRule
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-/** [action] is rename, edit, create, skip, post, delete or restore; [fields] carries an edit's changes or a new schedule. */
+/**
+ * [action] is rename, edit, create, skip, post, unpost, delete or restore; [fields] carries an edit's changes or a new
+ * schedule, and [expectedPosted] how many transactions a post found already linked on its date.
+ */
 @Suppress("UNUSED_PARAMETER")
 suspend fun TandemApiClient.manageBudgetSchedule(
     budgetId: String,
@@ -24,8 +29,9 @@ suspend fun TandemApiClient.manageBudgetSchedule(
     fields: JsonObject? = null,
     expectedNextDate: String? = null,
     idempotencyKeyOverride: String? = null,
+    expectedPosted: Int = 0,
 ) {
-    require(action !in setOf("post", "skip") || !expectedNextDate.isNullOrBlank()) {
+    require(action !in setOf("post", "skip", "unpost") || !expectedNextDate.isNullOrBlank()) {
         "Posting or skipping a schedule requires its displayed next date"
     }
     edit(budgetId, encryptionPassword) { edits ->
@@ -34,7 +40,8 @@ suspend fun TandemApiClient.manageBudgetSchedule(
             "edit" -> edits.schedules.edit(scheduleId, withName(fields, name))
             "create" -> edits.schedules.create(scheduleId, withName(fields, name))
             "skip" -> edits.schedules.skip(scheduleId, expectedNextDate!!)
-            "post" -> edits.schedules.post(scheduleId, expectedNextDate!!)
+            "post" -> edits.schedules.post(scheduleId, expectedNextDate!!, expectedPosted)
+            "unpost" -> edits.schedules.unpost(scheduleId, expectedNextDate!!)
             "delete" -> edits.schedules.delete(scheduleId)
             "restore" -> edits.schedules.restore(scheduleId)
             else -> throw ActualEditException("Choose a schedule action")
