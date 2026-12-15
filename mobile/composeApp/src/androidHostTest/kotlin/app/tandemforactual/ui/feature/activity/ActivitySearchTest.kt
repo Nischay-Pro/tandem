@@ -25,6 +25,7 @@ import app.tandemforactual.ui.core.ui.activityAmountFractionRange
 import app.tandemforactual.ui.core.ui.activityTransactionLeading
 import app.tandemforactual.ui.core.ui.activityTransactionSubtitle
 import app.tandemforactual.ui.core.ui.payeeLeading
+import app.tandemforactual.ui.core.ui.transactionCategoryLabel
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.feature.onboarding.cleanServerAddress
 import app.tandemforactual.ui.feature.onboarding.serverAddressIsValid
@@ -88,6 +89,13 @@ class ActivitySearchTest {
             activityTransactionSubtitle(transfer.copy(category = "Investments", categoryId = "cat-1"), showAccount = false, TRANSFER),
         )
         assertEquals("Uncategorized", activityTransactionSubtitle(transfer.copy(isTransfer = false), showAccount = false, TRANSFER))
+    }
+
+    @Test
+    fun transactionDetailsLabelBudgetTransfersWithoutACategoryAsTransfers() {
+        assertEquals(TRANSFER, transactionCategoryLabel("Uncategorized", "", isTransfer = true, TRANSFER))
+        assertEquals("Investments", transactionCategoryLabel("Investments", "cat-1", isTransfer = true, TRANSFER))
+        assertEquals("Uncategorized", transactionCategoryLabel("Uncategorized", "", isTransfer = false, TRANSFER))
     }
 
     @Test

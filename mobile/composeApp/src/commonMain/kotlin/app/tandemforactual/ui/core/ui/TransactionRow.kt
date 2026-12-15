@@ -248,7 +248,7 @@ internal fun activityTransactionSubtitle(
     transferLabel: String,
 ): String {
     val note = transaction.notes.trim()
-    val category = if (transaction.isTransfer && transaction.categoryId == null) transferLabel else transaction.category
+    val category = transactionCategoryLabel(transaction.category, transaction.categoryId, transaction.isTransfer, transferLabel)
     return listOfNotNull(
         note.takeIf(String::isNotEmpty),
         category.takeIf(String::isNotBlank),
