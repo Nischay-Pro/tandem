@@ -310,9 +310,7 @@ private fun LazyListScope.activityTransactionItems(
     val canEdit = isLiveBudget && !state.readOnlyMode
     itemsIndexed(
         sortedTransactions,
-        key = { index, transaction ->
-            "activity:${transaction.recordId ?: "$index:${transaction.dateLabel}:${transaction.payee}:${transaction.amountMinorUnits}"}"
-        },
+        key = ::activityRowKey,
         contentType = { _, _ -> "activity-transaction" },
     ) { index, transaction ->
         val transactionId = transaction.recordId
@@ -323,11 +321,11 @@ private fun LazyListScope.activityTransactionItems(
             selectionMode = selection.selectionMode,
             selected = transactionId != null && transactionId in selection.selectedTransactionIds,
             showDateHeader =
-                state.activitySortOrder.groupsByDate &&
-                    shouldShowActivityDateHeader(
-                        transaction.dateLabel,
-                        sortedTransactions.getOrNull(index - 1)?.dateLabel,
-                    ),
+                shouldShowActivityDateHeader(
+                    transaction.dateLabel,
+                    sortedTransactions.getOrNull(index - 1)?.dateLabel,
+                    state.activitySortOrder.groupsByDate,
+                ),
             showDateInRow = !state.activitySortOrder.groupsByDate,
             showAccount = context.showAccountName,
             showDivider = true,

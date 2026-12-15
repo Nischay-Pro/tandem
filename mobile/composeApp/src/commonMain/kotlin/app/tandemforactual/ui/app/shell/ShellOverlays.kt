@@ -9,6 +9,7 @@ import app.tandemforactual.ui.core.keyboard.shortcutTable
 import app.tandemforactual.ui.core.session.ForgetBankIconsWhenOff
 import app.tandemforactual.ui.core.session.planning.FetchExchangeRatesWhenOn
 import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.restoreTransactionFormBaseline
@@ -97,21 +98,9 @@ private fun DiscardTransactionDialog(ctx: ShellContext) {
     val formRoute = ctx.backStack.lastOrNull()?.route
     val isNewTransaction = formRoute == AppRoute.NEW_TRANSACTION
     val payee = state.transactionPayee.trim().takeIf { it.isNotBlank() }
-    val parsedAmount = state.parseAmountMinorUnits(state.transactionAmount)
-    val amount =
-        when {
-            state.privacyModeEnabled || (isNewTransaction && parsedAmount == 0L) -> null
-            parsedAmount != null -> state.formatCurrency(kotlin.math.abs(parsedAmount))
-            else -> stringResource(Res.string.transaction_discard_current_amount)
-        }
+    val amount = discardAmountLabel(state, isNewTransaction)
     val thisTransaction = stringResource(Res.string.transaction_discard_this_transaction)
-    val transactionSummary =
-        when {
-            amount != null && payee != null -> stringResource(Res.string.transaction_discard_amount_at_payee, amount, payee)
-            amount != null -> amount
-            payee != null -> stringResource(Res.string.transaction_discard_transaction_at_payee, payee)
-            else -> thisTransaction
-        }
+    val transactionSummary = discardTransactionSummary(amount, payee, thisTransaction)
     val changed = payee ?: thisTransaction
     val title = if (isNewTransaction) Res.string.transaction_discard_new_title else Res.string.transaction_discard_changes_title
     DestructiveConfirmationDialog(
@@ -133,3 +122,30 @@ private fun DiscardTransactionDialog(ctx: ShellContext) {
         },
     )
 }
+
+/** The amount to name in the discard prompt, or null when it's hidden or a new transaction has none yet. */
+@Composable
+private fun discardAmountLabel(
+    state: AppState,
+    isNewTransaction: Boolean,
+): String? {
+    val parsedAmount = state.parseAmountMinorUnits(state.transactionAmount)
+    return when {
+        state.privacyModeEnabled || (isNewTransaction && parsedAmount == 0L) -> null
+        parsedAmount != null -> state.formatCurrency(kotlin.math.abs(parsedAmount))
+        else -> stringResource(Res.string.transaction_discard_current_amount)
+    }
+}
+
+@Composable
+private fun discardTransactionSummary(
+    amount: String?,
+    payee: String?,
+    thisTransaction: String,
+): String =
+    when {
+        amount != null && payee != null -> stringResource(Res.string.transaction_discard_amount_at_payee, amount, payee)
+        amount != null -> amount
+        payee != null -> stringResource(Res.string.transaction_discard_transaction_at_payee, payee)
+        else -> thisTransaction
+    }
