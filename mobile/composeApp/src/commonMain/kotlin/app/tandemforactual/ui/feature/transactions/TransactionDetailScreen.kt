@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -199,7 +198,6 @@ private fun TransactionDetailHeader(
     syncDescription: String,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
-        TransactionDetailIcon(merchantIcon, categoryIconChoice, categoryIcon)
         if (showPayee) {
             Text(
                 state.selectedTransactionPayeeName.ifBlank { state.transactionPayee },
@@ -214,7 +212,7 @@ private fun TransactionDetailHeader(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Spacer(Modifier.size(28.dp))
+            TransactionDetailIcon(merchantIcon, categoryIconChoice, categoryIcon)
             Text(
                 state.maskedCurrency(amount),
                 modifier = Modifier.weight(1f),
@@ -224,12 +222,14 @@ private fun TransactionDetailHeader(
                 textAlign = TextAlign.Center,
                 style = tabularTextStyle,
             )
-            Icon(
-                imageVector = if (isSyncedToActual) Lucide.CloudCheck else Lucide.CloudOff,
-                contentDescription = syncDescription,
-                modifier = Modifier.size(28.dp),
-                tint = if (isSyncedToActual) tandemPalette.positive else tandemPalette.muted,
-            )
+            Box(Modifier.size(HEADER_ICON_SIZE), contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = if (isSyncedToActual) Lucide.CloudCheck else Lucide.CloudOff,
+                    contentDescription = syncDescription,
+                    modifier = Modifier.size(28.dp),
+                    tint = if (isSyncedToActual) tandemPalette.positive else tandemPalette.muted,
+                )
+            }
         }
     }
 }
@@ -240,33 +240,33 @@ private fun TransactionDetailIcon(
     categoryIconChoice: String?,
     categoryIcon: ImageVector,
 ) {
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Box(
-            Modifier
-                .size(46.dp)
-                .clip(RoundedCornerShape(TandemShapes.medium))
-                .background(tandemPalette.raised),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (merchantIcon != null) {
-                Image(
-                    painter = painterResource(merchantIcon),
-                    contentDescription = null,
-                    modifier = Modifier.size(38.dp).padding(TandemSpacing.extraSmall),
-                    contentScale = ContentScale.Fit,
-                )
-            } else {
-                SelectedIcon(
-                    categoryIconChoice,
-                    categoryIcon,
-                    Modifier.size(30.dp),
-                    tandemPalette.accent,
-                    tandemPalette.raised,
-                )
-            }
+    Box(
+        Modifier
+            .size(HEADER_ICON_SIZE)
+            .clip(RoundedCornerShape(TandemShapes.medium))
+            .background(tandemPalette.raised),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (merchantIcon != null) {
+            Image(
+                painter = painterResource(merchantIcon),
+                contentDescription = null,
+                modifier = Modifier.size(38.dp).padding(TandemSpacing.extraSmall),
+                contentScale = ContentScale.Fit,
+            )
+        } else {
+            SelectedIcon(
+                categoryIconChoice,
+                categoryIcon,
+                Modifier.size(30.dp),
+                tandemPalette.accent,
+                tandemPalette.raised,
+            )
         }
     }
 }
+
+private val HEADER_ICON_SIZE = 46.dp
 
 /** The account, category, date and notes of a transaction. */
 @Composable
