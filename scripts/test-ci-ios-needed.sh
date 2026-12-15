@@ -41,7 +41,6 @@ for path in \
   mobile/androidApp/build.gradle.kts \
   mobile/androidApp/src/main/kotlin/A.kt \
   mobile/wearApp/src/main/kotlin/A.kt \
-  mobile/wearable-play/src/main/kotlin/A.kt \
   mobile/baselineprofile/src/main/kotlin/A.kt \
   mobile/composeApp/src/androidMain/kotlin/A.kt \
   mobile/composeApp/src/androidMain/res/values/strings.xml \

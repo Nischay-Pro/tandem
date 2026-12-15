@@ -3,17 +3,6 @@ package app.tandemforactual.watch
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 
-/** Data Layer paths and capabilities both apps agree on. */
-object WatchPaths {
-    const val SUMMARY = "/tandem/summary"
-    const val SUMMARY_KEY = "summary"
-    const val SUMMARY_REQUEST = "/tandem/summary-request"
-    const val QUICK_ADD = "/tandem/quick-add"
-    const val QUICK_ADD_RESULT = "/tandem/quick-add-result"
-    const val PHONE_CAPABILITY = "tandem_phone"
-    const val WATCH_CAPABILITY = "tandem_watch"
-}
-
 object WatchCodec {
     const val MAX_SUMMARY_BYTES = 2048
 
@@ -36,14 +25,6 @@ object WatchCodec {
 
     fun decodeSummary(bytes: ByteArray): WatchSummary? =
         decode(WatchSummary.serializer(), bytes)?.takeIf { it.version == WatchSummary.VERSION }
-
-    fun encodeQuickAdd(entry: WatchQuickAdd): ByteArray = encodeWith(WatchQuickAdd.serializer(), entry)
-
-    fun decodeQuickAdd(bytes: ByteArray): WatchQuickAdd? = decode(WatchQuickAdd.serializer(), bytes)
-
-    fun encodeResult(result: WatchQuickAddResult): ByteArray = encodeWith(WatchQuickAddResult.serializer(), result)
-
-    fun decodeResult(bytes: ByteArray): WatchQuickAddResult? = decode(WatchQuickAddResult.serializer(), bytes)
 
     fun encodeQueue(items: List<PendingQuickAdd>): String = watchJson.encodeToString(PendingQuickAdd.listSerializer, items)
 

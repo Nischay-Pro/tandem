@@ -26,6 +26,18 @@ val fuzzTestTasks =
   )
 
 subprojects {
+  configurations.configureEach {
+    val playCore = listOf("ai-delivery", "asset-delivery", "core-common")
+    playCore.forEach { exclude(group = "com.google.android.play", module = it) }
+    resolutionStrategy.eachDependency {
+      val group = requested.group
+      val google = listOf("com.google.android.gms", "com.google.android.play", "com.google.firebase")
+      val banned = google.any { group == it || group.startsWith("$it.") }
+      if (banned && !(group == "com.google.android.play" && requested.name in playCore)) {
+        throw GradleException("$group:${requested.name} is from Google Play or Firebase, which Tandem never uses")
+      }
+    }
+  }
   fuzzTestTasks[name]?.let { testTask ->
     tasks.register<Sync>("fuzzBundle") {
       group = "verification"

@@ -5,6 +5,3 @@ WebSite: https://tandem.nischay.pro
 SourceCode: https://github.com/Nischay-Pro/tandem
 IssueTracker: https://github.com/Nischay-Pro/tandem/issues
 Changelog: https://github.com/Nischay-Pro/tandem/releases
-AntiFeatures:
-  NonFreeDep:
-    en-US: Uses Google Play services to sync with a Wear OS watch.

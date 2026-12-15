@@ -2,6 +2,7 @@ package app.tandemforactual.architecture
 
 import com.lemonappdev.konsist.api.Konsist
 import com.lemonappdev.konsist.api.declaration.KoFileDeclaration
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.fail
 
@@ -14,8 +15,12 @@ class ArchitectureTest {
             .files
             .filter { it.packagee?.name?.startsWith(root) == true }
 
+    private val googlePackages = listOf("com.google.android.gms", "com.google.android.play", "com.google.firebase")
+
+    private val moduleNames = listOf("composeApp", "data", "api-client", "androidApp", "watch-protocol", "wearApp")
+
     private val allModules =
-        listOf("composeApp", "data", "api-client", "androidApp", "watch-protocol", "wearable-play", "wearApp").flatMap { module ->
+        moduleNames.flatMap { module ->
             Konsist.scopeFromProduction(module).files.map { module to it }
         }
 
@@ -106,21 +111,35 @@ class ArchitectureTest {
         )
     }
 
-    /** Google Play services stays in the module a store build can drop, and in the watch app's Data Layer package. */
+    /**
+     * Nothing uses Google Play services, Play libraries or Firebase: no import in any source set, and no build script,
+     * catalog or manifest naming them.
+     */
     @Test
-    fun playServicesStayIsolated() {
-        check(
-            "play-services",
-            allModules
-                .filterNot { (module, file) ->
-                    module == "wearable-play" || (module == "wearApp" && file.pkg().startsWith("app.tandemforactual.wear.link"))
-                }.flatMap { (module, file) ->
+    fun nothingUsesGooglePlayOrFirebase() {
+        val imports =
+            moduleNames.flatMap { module ->
+                Konsist.scopeFromModule(module).files.flatMap { file ->
                     file.imports
                         .map { it.name }
-                        .filter { it.startsWith("com.google.android.gms.") }
+                        .filter { name -> googlePackages.any { name.startsWith("$it.") } }
                         .map { "$module:${file.name} -> $it" }
-                }.distinct(),
-        )
+                }
+            }
+        val mobile = File("..").canonicalFile
+        if (!mobile.resolve("settings.gradle.kts").isFile) fail("Not run from a module of the mobile build: $mobile")
+        val resolutionGuard = mobile.resolve("build.gradle.kts")
+        val named = Regex("""com\.google\.(android\.gms|android\.play|firebase|gms)|play-services|firebase""")
+        val config =
+            mobile
+                .walkTopDown()
+                .maxDepth(GUARDED_FILE_DEPTH)
+                .onEnter { it == mobile || (it.name != "build" && !it.name.startsWith(".")) }
+                .filter { it.name.endsWith(".gradle.kts") || it.name == "libs.versions.toml" || it.name == "AndroidManifest.xml" }
+                .filter { it != resolutionGuard && named.containsMatchIn(it.readText()) }
+                .map { it.relativeTo(mobile).path }
+                .toList()
+        check("google-play", imports + config)
     }
 
     /** The watch app shows what the phone sends; it never reaches the budget, its database or the server. */
@@ -279,5 +298,6 @@ class ArchitectureTest {
     private companion object {
         const val MAX_FILE_LINES = 600
         const val MAX_FUNCTION_LINES = 80
+        const val GUARDED_FILE_DEPTH = 4
     }
 }

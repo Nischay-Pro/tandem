@@ -46,7 +46,8 @@ under **Settings → Server and device**.
   the optional extension sync server or the folder you choose for planning details sync and, if you choose, your Tandem backups.
   They're never sent to Actual.
 - Watch apps get only the summaries and quick-add choices your phone sends
-  them.
+  them. A Wear OS watch gets them over an encrypted Bluetooth link straight
+  from the phone, with no Google services in between.
 - Automation apps such as Tasker, Shortcuts or assistants can add
   transactions or read figures only after you turn that on in Settings.
 - If the app crashes, a report may be kept on the device. It's only sent

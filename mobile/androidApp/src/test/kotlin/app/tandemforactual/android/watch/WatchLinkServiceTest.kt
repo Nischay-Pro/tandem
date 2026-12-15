@@ -127,16 +127,6 @@ class WatchLinkServiceTest {
     }
 
     @Test
-    fun aWatchPairedElsewhereStillCounts() {
-        LinkedWatchCount.pairedElsewhere = true
-        WatchLinkHost.recount(context)
-        settle()
-
-        assertEquals(0, LinkedWatchCount.linked.value)
-        assertTrue(WatchPairing.available.value)
-    }
-
-    @Test
     fun resetDropsAPendingStop() {
         WatchLinkHost.stopWhenUnlinked(context)
         WatchLinkHost.reset(parts, work)

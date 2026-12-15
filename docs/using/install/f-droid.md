@@ -22,7 +22,8 @@ keeps the app up to date.
 F-Droid offers stable releases by default. To get the weekly betas, turn on
 unstable updates in the client's settings.
 
-The F-Droid build is the same app as the Google Play build. If F-Droid reports
-a signature mismatch for an install from Google Play, uninstall that copy first.
+The F-Droid build is the same app as the Google Play build. Neither uses Google
+services, and the Wear OS watch link works with either. If F-Droid reports a
+signature mismatch for an install from Google Play, uninstall that copy first.
 
 Next, [connect to your budget](connect.md).

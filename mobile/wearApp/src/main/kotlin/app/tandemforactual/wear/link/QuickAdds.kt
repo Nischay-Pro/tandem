@@ -8,7 +8,6 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import app.tandemforactual.watch.WatchQuickAdd
-import app.tandemforactual.watch.WatchQuickAddResult
 import app.tandemforactual.watch.WatchState
 import app.tandemforactual.watch.link.LinkSession
 import app.tandemforactual.wear.QUICK_ADD_WORK
@@ -80,20 +79,6 @@ object QuickAdds {
     suspend fun sendNow(context: Context) {
         WatchStore.load(context).updateQueue { it.unlocked() }
         WatchLink.pull(context, force = true)
-    }
-
-    /** An answer that came the old way, through the Data Layer. */
-    fun answered(
-        context: Context,
-        result: WatchQuickAddResult,
-    ) {
-        WatchStore.load(context).updateQueue { it.resolved(result) }
-    }
-
-    /** A new summary that isn't locked frees entries held for an unlock, and sends them. */
-    suspend fun summaryArrived(context: Context) {
-        unlockIfOpen(context)
-        send(context)
     }
 
     internal fun unlockIfOpen(context: Context) {

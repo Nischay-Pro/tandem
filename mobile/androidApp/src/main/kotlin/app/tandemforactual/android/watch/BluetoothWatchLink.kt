@@ -16,7 +16,6 @@ internal class PublishedSummary(
 
 /** Hands linked watches the latest summary; it lives only in memory, and [changed] pushes it to subscribed watches. */
 internal class BluetoothWatchLink(
-    private val store: WatchLinkStore,
     private val changed: () -> Unit,
 ) : WatchLink {
     private val latest = AtomicReference<PublishedSummary?>(null)
@@ -28,24 +27,12 @@ internal class BluetoothWatchLink(
         latest.set(PublishedSummary(summary))
         changed()
     }
-
-    /** Whether any watch is linked; a store that can't be read counts as none. */
-    override suspend fun hasWatch(): Boolean =
-        try {
-            store.watches().isNotEmpty()
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: IllegalStateException) {
-            false
-        } catch (_: IOException) {
-            false
-        }
 }
 
 /**
- * Answers linked watches with what the Play Services path already does: [refresh] publishes a fresh summary when none
- * was published in this process, and [add] adds a quick add. [unlinked] runs after a watch unlinked itself, and [paired]
- * after a new one linked. Platform failures surface as IllegalStateException.
+ * Answers linked watches: [refresh] publishes a fresh summary when none was published in this process, and [add] adds
+ * a quick add. [unlinked] runs after a watch unlinked itself, and [paired] after a new one linked. Platform failures
+ * surface as IllegalStateException.
  */
 internal class BluetoothLinkHandler(
     private val link: BluetoothWatchLink,
@@ -87,15 +74,4 @@ internal class BluetoothLinkHandler(
         refresh()
         return link.published
     }
-}
-
-/** Publishes to every link in turn and finds a watch on any of them. */
-internal class WatchLinks(
-    private val links: List<WatchLink>,
-) : WatchLink {
-    override suspend fun publish(summary: WatchSummary?) {
-        links.forEach { it.publish(summary) }
-    }
-
-    override suspend fun hasWatch(): Boolean = links.any { it.hasWatch() }
 }

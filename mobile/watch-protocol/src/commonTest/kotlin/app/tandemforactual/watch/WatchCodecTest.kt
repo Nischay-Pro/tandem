@@ -72,15 +72,6 @@ class WatchCodecTest {
     }
 
     @Test
-    fun quickAddsAndResultsRoundTrip() {
-        val entry = WatchQuickAdd("entry-1", -1_250, "category-1", "Corner Café", 42)
-        val result = WatchQuickAddResult("entry-1", WatchQuickAddStatus.LOCKED, "Open Tandem to unlock")
-
-        assertEquals(entry, WatchCodec.decodeQuickAdd(WatchCodec.encodeQuickAdd(entry)))
-        assertEquals(result, WatchCodec.decodeResult(WatchCodec.encodeResult(result)))
-    }
-
-    @Test
     fun aSummaryThatCannotFitKeepsOnlyItsShortenedName() {
         val oversized =
             summary(nameLength = 40).copy(

@@ -533,7 +533,6 @@ jobs:
             :watch-protocol:testAndroidHostTest
             :watch-protocol:koverVerify
             :watch-protocol:ktlintCheck
-            :wearable-play:ktlintCheck
             :wearApp:testDebugUnitTest
             :wearApp:compileDebugAndroidTestKotlin
             :wearApp:ktlintCheck
@@ -639,19 +638,6 @@ jobs:
             echo "A dependency added a data sync foreground service; remove it or declare it on Google Play." >&2
             exit 1
           fi
-
-      - name: Keep the capabilities that pair the phone and watch apps
-        run: |
-          set -euo pipefail
-          aapt2="$(find "$ANDROID_HOME/build-tools" -name aapt2 -type f | sort -V | tail -n 1)"
-          for check in androidApp:tandem_phone wearApp:tandem_watch; do
-            apk="$(ls mobile/${check%%:*}/build/outputs/apk/release/*.apk)"
-            capabilities="$("$aapt2" dump resources "$apk" | grep -A2 "array/android_wear_capabilities" || true)"
-            if ! grep -q "${check#*:}" <<<"$capabilities"; then
-              echo "$apk lost android_wear_capabilities, so the phone and watch can't find each other." >&2
-              exit 1
-            fi
-          done
 
       - name: Rebuild from another path, time zone, and locale and require identical APKs
         run: ./scripts/check-android-reproducible.sh
