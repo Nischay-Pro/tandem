@@ -6,6 +6,7 @@ import app.tandemforactual.data.actual.MOVE_CATEGORY_MISSING
 import app.tandemforactual.data.actual.MOVE_OVER_LIMIT
 import app.tandemforactual.data.actual.MOVE_SOURCE_SHORT
 import app.tandemforactual.data.actual.MOVE_TYPE_MISMATCH
+import app.tandemforactual.data.actual.MOVE_UNDER_LIMIT
 import app.tandemforactual.ui.core.CATEGORY_RESTORE_UNAVAILABLE_ERROR_CODE
 import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.IDEMPOTENCY_KEY_REUSED_ERROR_CODE
@@ -30,6 +31,7 @@ import app.tandemforactual.ui.generated.resources.session_move_category_missing
 import app.tandemforactual.ui.generated.resources.session_move_over_limit
 import app.tandemforactual.ui.generated.resources.session_move_source_short
 import app.tandemforactual.ui.generated.resources.session_move_type_mismatch
+import app.tandemforactual.ui.generated.resources.session_move_under_limit
 import app.tandemforactual.ui.generated.resources.session_mutation_hidden_category_missing
 import app.tandemforactual.ui.generated.resources.session_mutation_idempotency_key_reused
 import app.tandemforactual.ui.generated.resources.session_mutation_invalid_request
@@ -114,6 +116,7 @@ private val moveRefusals =
         MOVE_OVER_LIMIT to Res.string.session_move_over_limit,
         MOVE_SOURCE_SHORT to Res.string.session_move_source_short,
         MOVE_TYPE_MISMATCH to Res.string.session_move_type_mismatch,
+        MOVE_UNDER_LIMIT to Res.string.session_move_under_limit,
     )
 
 internal fun budgetMutationFailureMessage(errorCode: String?): UiText =

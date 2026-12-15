@@ -106,31 +106,54 @@ class ActualMoveMoneyUndoTest {
     }
 
     @Test
-    fun movesToAndFromToBudgetChangeOnlyTheCategoryAndWriteActualsLine() {
+    fun aMoveIntoToBudgetWritesActualsLineAndItsUndoRemovesIt() {
         val f = editsFixture()
         val groceries = f.id("categories", "Groceries")
         f.db.execute("DELETE FROM notes WHERE id = ?", "budget-$month")
         f.edits.setBudgetAmount(groceries, month, 1_000)
-        f.edits.moveMoney(month, ACTUAL_TO_BUDGET_ID, groceries, 500, "$5.00")
-        assertEquals(1_500L, f.category(month, groceries).value("budgeted"))
-        f.edits.moveMoney(month, groceries, ACTUAL_TO_BUDGET_ID, 3_000)
-        assertEquals(-1_500L, f.category(month, groceries).value("budgeted"))
-        assertEquals(
-            "- Reassigned $5.00 from To Budget → Groceries on November 21\n- Reassigned 30.00 from Groceries → To Budget on November 21",
-            f.note(),
-        )
+        f.edits.moveMoney(month, groceries, ACTUAL_TO_BUDGET_ID, 3_000, "$30.00")
+        assertEquals(-2_000L, f.category(month, groceries).value("budgeted"))
+        assertEquals("- Reassigned $30.00 from Groceries → To Budget on November 21", f.note())
 
-        f.edits.undoMoveMoney(month, MovedMoney(groceries, ACTUAL_TO_BUDGET_ID, 3_000, 1_500, 0, "$30.00"))
-        assertEquals(1_500L, f.category(month, groceries).value("budgeted"))
-        assertEquals("- Reassigned $5.00 from To Budget → Groceries on November 21", f.note())
-        f.edits.undoMoveMoney(month, MovedMoney(ACTUAL_TO_BUDGET_ID, groceries, 500, 0, 1_000, "$5.00"))
+        f.edits.undoMoveMoney(month, MovedMoney(groceries, ACTUAL_TO_BUDGET_ID, 3_000, 1_000, 0, "$30.00"))
         assertEquals(1_000L, f.category(month, groceries).value("budgeted"))
         assertEquals("", f.note())
 
+        f.edits.moveMoney(month, groceries, ACTUAL_TO_BUDGET_ID, 3_000)
+        f.edits.undoMoveMoney(month, MovedMoney(groceries, ACTUAL_TO_BUDGET_ID, 3_000, 1_000, 0, "$30.00"))
+        assertEquals("", f.note())
+    }
+
+    @Test
+    fun aMoveOutOfToBudgetWritesNoNoteAndMovesNoMoreThanToBudgetHasLikeActual() {
+        val f = editsFixture()
+        val groceries = f.id("categories", "Groceries")
+        f.db.execute("DELETE FROM notes WHERE id = ?", "budget-$month")
+        f.edits.setBudgetAmount(groceries, month, 1_000)
+        f.edits.moveMoney(month, groceries, ACTUAL_TO_BUDGET_ID, 3_000)
+        f.db.execute("DELETE FROM notes WHERE id = ?", "budget-$month")
+        val available = maxOf(f.month(month).value("toBudget") as Long, 0L)
+
+        f.edits.moveMoney(month, ACTUAL_TO_BUDGET_ID, groceries, available + 700, "$99.00")
+        assertEquals(-2_000L + available, f.category(month, groceries).value("budgeted"))
+        f.edits.moveMoney(month, ACTUAL_TO_BUDGET_ID, groceries, 500)
+        assertEquals(-2_000L + available, f.category(month, groceries).value("budgeted"))
+        assertNull(f.note())
+
+        f.edits.setMonthNote(month, "- Reassigned $5.00 from To Budget → Groceries on November 21")
+        f.edits.undoMoveMoney(month, MovedMoney(ACTUAL_TO_BUDGET_ID, groceries, 500, 0, -2_000, "$5.00"))
+        assertEquals(-2_000L, f.category(month, groceries).value("budgeted"))
+        assertEquals("- Reassigned $5.00 from To Budget → Groceries on November 21", f.note())
+    }
+
+    @Test
+    fun movesToBudgetCannotLeaveTheBudgetLimitsOrUseMissingCategories() {
+        val f = editsFixture()
+        val groceries = f.id("categories", "Groceries")
         assertEquals(MOVE_CATEGORY_MISSING, f.code { moveMoney(month, ACTUAL_TO_BUDGET_ID, "missing", 1) })
         assertEquals(MOVE_CATEGORY_MISSING, f.code { moveMoney(month, "missing", ACTUAL_TO_BUDGET_ID, 1) })
         f.edits.setBudgetAmount(groceries, month, -MAX_BUDGET_AMOUNT_MINOR)
-        assertEquals(MOVE_OVER_LIMIT, f.code { moveMoney(month, groceries, ACTUAL_TO_BUDGET_ID, 1) })
+        assertEquals(MOVE_UNDER_LIMIT, f.code { moveMoney(month, groceries, ACTUAL_TO_BUDGET_ID, 1) })
     }
 
     @Test

@@ -45,6 +45,9 @@ const val MOVE_TYPE_MISMATCH = "move_type_mismatch"
 /** The error code of a move refused because the destination would pass the largest amount Actual can assign. */
 const val MOVE_OVER_LIMIT = "move_over_limit"
 
+/** The error code of a move refused because the source would drop below the lowest amount Actual can assign. */
+const val MOVE_UNDER_LIMIT = "move_under_limit"
+
 /** Actual's id for To budget as one side of a move. */
 const val ACTUAL_TO_BUDGET_ID = "to-budget"
 
@@ -73,8 +76,10 @@ private fun refuse(
 private fun budgeted(category: JsonObject?) = category?.value("budgeted") as Long? ?: 0L
 
 /**
- * Actual's `transferCategory`: moves [amount] between two categories, or between one and To budget, which only changes the
- * category's assigned amount, then adds a Reassigned line to the month's note with the amount shown as [noteAmount].
+ * Moves [amount] between two categories, or between one and To budget, which only changes the category's assigned amount.
+ * Like Actual's `transferCategory`, a move out of a category adds a Reassigned line to the month's note, with the amount
+ * shown as [noteAmount]. Like Actual's `transferAvailable`, a move out of To budget writes no note and moves no more than
+ * To budget has, and nothing when it has none.
  */
 fun ActualBudgetEdits.moveMoney(
     month: String,
@@ -93,12 +98,14 @@ fun ActualBudgetEdits.moveMoney(
         refuse(CATEGORY_MISSING, MOVE_CATEGORY_MISSING)
     }
     if (source != null && destination != null) checkMoveBetween(source, destination, amount)
-    if (budgeted(destination) > MAX_BUDGET_AMOUNT_MINOR - amount || budgeted(source) < amount - MAX_BUDGET_AMOUNT_MINOR) {
-        refuse(OVER_LIMIT, MOVE_OVER_LIMIT)
+    val moved = if (source == null) amount.coerceAtMost(monthData(month).value("toBudget") as Long? ?: 0L).coerceAtLeast(0L) else amount
+    if (budgeted(destination) > MAX_BUDGET_AMOUNT_MINOR - moved) refuse(OVER_LIMIT, MOVE_OVER_LIMIT)
+    if (budgeted(source) < moved - MAX_BUDGET_AMOUNT_MINOR) {
+        refuse("The source category would go below the minimum budget amount", MOVE_UNDER_LIMIT)
     }
-    source?.let { setBudget(month, fromCategoryId, budgeted(it) - amount) }
-    destination?.let { setBudget(month, toCategoryId, budgeted(it) + amount) }
-    addMovementNote(month, MovedMoney(fromCategoryId, toCategoryId, amount, 0L, 0L, noteAmount))
+    source?.let { setBudget(month, fromCategoryId, budgeted(it) - moved) }
+    destination?.let { setBudget(month, toCategoryId, budgeted(it) + moved) }
+    if (source != null) addMovementNote(month, MovedMoney(fromCategoryId, toCategoryId, moved, 0L, 0L, noteAmount))
 }
 
 private fun checkMoveBetween(
@@ -116,7 +123,7 @@ private fun checkMoveBetween(
 
 /**
  * Undoes [moveMoney] the way Actual's undo does: each category gets back exactly what it had assigned before, whatever is
- * available now, and the move's Reassigned line leaves the month's note. Sent again after it applied, it changes nothing,
+ * available now, and the Reassigned line of a move out of a category leaves the month's note. Sent again after it applied, it changes nothing,
  * so it never takes out the line of an identical earlier move.
  */
 fun ActualBudgetEdits.undoMoveMoney(
@@ -132,5 +139,5 @@ fun ActualBudgetEdits.undoMoveMoney(
     if (restore.any { it.second !in -MAX_BUDGET_AMOUNT_MINOR..MAX_BUDGET_AMOUNT_MINOR }) fail(BUDGET_AMOUNT_TOO_LARGE)
     val changed = restore.filter { (category, amount) -> getBudget(month, category) != amount }
     changed.forEach { (category, amount) -> setBudget(month, category, amount) }
-    if (changed.isNotEmpty()) removeMovementNote(month, moved)
+    if (changed.isNotEmpty() && moved.fromCategoryId != ACTUAL_TO_BUDGET_ID) removeMovementNote(month, moved)
 }

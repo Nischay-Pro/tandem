@@ -4781,6 +4781,7 @@
     <string name="session_move_over_limit">The category the money was moving to would go past the largest amount Actual can assign, so Tandem didn’t move it.</string>
     <string name="session_move_source_short">The category the money was moving from didn’t have that much available, so Tandem didn’t move it.</string>
     <string name="session_move_type_mismatch">Money can only move between two income categories or two expense categories, so Tandem didn’t move it.</string>
+    <string name="session_move_under_limit">The category the money was moving from would go below the lowest amount Actual can assign, so Tandem didn’t move it.</string>
     <string name="session_mutation_failed_apply_budget_template">Couldn’t apply this template.</string>
     <string name="session_mutation_failed_apply_goal_templates">Couldn’t apply the budget’s templates.</string>
     <string name="session_mutation_failed_category_group_visibility">Couldn’t update this category group’s visibility.</string>
