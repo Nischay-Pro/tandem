@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
 internal enum class ThemeMode {
@@ -84,6 +85,9 @@ internal object TandemTypography {
     val microLineHeight = 13.sp
     val tightLineHeight = 14.sp
     val compactLineHeight = 17.sp
+
+    /** Line height for text that sets only a size, so small text isn't spaced like body text. */
+    val textLineHeight = 1.4.em
     val bodyLineHeight = 20.sp
     val actionLineHeight = 22.sp
     val largeInputLineHeight = 38.sp
