@@ -3,6 +3,7 @@ package app.tandemforactual.ui.feature.sync
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.forgetServerReachability
 import app.tandemforactual.ui.core.state.canSendUnsentWork
 import app.tandemforactual.ui.core.state.unsentWorkRetryDelayMillis
 import kotlin.test.Test
