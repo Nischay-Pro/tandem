@@ -21,6 +21,7 @@ import app.tandemforactual.ui.core.IS_OPERATOR
 import app.tandemforactual.ui.core.PAYEE_ID_FIELD
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.format.scheduleRepeatLabel
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.schedules.manageBudgetSchedule

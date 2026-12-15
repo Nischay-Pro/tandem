@@ -507,6 +507,10 @@ internal const val POST_STAGE = "post"
 internal const val DEFAULT_STAGE = "default"
 internal const val AND_CONDITIONS_OP = "and"
 
+internal const val OR_CONDITIONS_OP = "or"
+
+internal const val LINK_SCHEDULE_ACTION = "link-schedule"
+
 internal const val QIF_EXTENSION = "qif"
 
 internal const val RECEIPTS_CACHE_FOLDER = "receipts"

@@ -2,12 +2,12 @@ package app.tandemforactual.ui.feature.schedules
 
 import app.tandemforactual.data.actual.DiscoveredSchedule
 import app.tandemforactual.ui.core.format.load
+import app.tandemforactual.ui.core.format.ordinal
+import app.tandemforactual.ui.core.format.scheduleRepeatLabel
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.feature.schedules.components.ScheduleDiscoveryState
 import app.tandemforactual.ui.feature.schedules.components.createFields
 import app.tandemforactual.ui.feature.schedules.components.isScheduledBy
-import app.tandemforactual.ui.feature.schedules.components.ordinal
-import app.tandemforactual.ui.feature.schedules.components.scheduleRepeatLabel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

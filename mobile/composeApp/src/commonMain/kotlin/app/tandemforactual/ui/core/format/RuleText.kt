@@ -9,7 +9,9 @@ import app.tandemforactual.ui.core.APPEND_NOTES_ACTION
 import app.tandemforactual.ui.core.CATEGORY_FIELD
 import app.tandemforactual.ui.core.CLEARED_FIELD
 import app.tandemforactual.ui.core.CONDITIONS_FIELD
+import app.tandemforactual.ui.core.CONDITIONS_OP_FIELD
 import app.tandemforactual.ui.core.CONTAINS_OPERATOR
+import app.tandemforactual.ui.core.DATE_FIELD
 import app.tandemforactual.ui.core.DOES_NOT_CONTAIN_OPERATOR
 import app.tandemforactual.ui.core.GTE_OPERATOR
 import app.tandemforactual.ui.core.GT_OPERATOR
@@ -20,6 +22,7 @@ import app.tandemforactual.ui.core.ISAPPROX_OPERATOR
 import app.tandemforactual.ui.core.IS_BETWEEN_OPERATOR
 import app.tandemforactual.ui.core.IS_NOT_OPERATOR
 import app.tandemforactual.ui.core.IS_OPERATOR
+import app.tandemforactual.ui.core.LINK_SCHEDULE_ACTION
 import app.tandemforactual.ui.core.LTE_OPERATOR
 import app.tandemforactual.ui.core.LT_OPERATOR
 import app.tandemforactual.ui.core.MASKED_NAME
@@ -31,20 +34,24 @@ import app.tandemforactual.ui.core.NUM2_FIELD
 import app.tandemforactual.ui.core.ONE_OF_OPERATOR
 import app.tandemforactual.ui.core.OPTIONS_FIELD
 import app.tandemforactual.ui.core.OP_FIELD
+import app.tandemforactual.ui.core.OR_CONDITIONS_OP
 import app.tandemforactual.ui.core.OUTFLOW_FIELD
 import app.tandemforactual.ui.core.PAYEE_FIELD
 import app.tandemforactual.ui.core.POST_STAGE
 import app.tandemforactual.ui.core.PREPEND_NOTES_ACTION
 import app.tandemforactual.ui.core.PRE_STAGE
 import app.tandemforactual.ui.core.RULE_FIELD_KEY
+import app.tandemforactual.ui.core.SCHEDULE_FIELD
 import app.tandemforactual.ui.core.STAGE_FIELD
 import app.tandemforactual.ui.core.VALUE_FIELD
+import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.activity_bulk_mark_cleared
 import app.tandemforactual.ui.generated.resources.budget_undo_set
 import app.tandemforactual.ui.generated.resources.rules_action_append_notes_value
+import app.tandemforactual.ui.generated.resources.rules_action_link_named_schedule
 import app.tandemforactual.ui.generated.resources.rules_action_link_schedule
 import app.tandemforactual.ui.generated.resources.rules_action_mark_not_cleared
 import app.tandemforactual.ui.generated.resources.rules_action_prepend_notes_value
@@ -71,6 +78,8 @@ import app.tandemforactual.ui.generated.resources.rules_condition_one_of
 import app.tandemforactual.ui.generated.resources.rules_condition_other
 import app.tandemforactual.ui.generated.resources.rules_every_transaction
 import app.tandemforactual.ui.generated.resources.rules_field
+import app.tandemforactual.ui.generated.resources.rules_list_comma
+import app.tandemforactual.ui.generated.resources.rules_list_or
 import app.tandemforactual.ui.generated.resources.rules_no_actions
 import app.tandemforactual.ui.generated.resources.rules_noun_field
 import app.tandemforactual.ui.generated.resources.rules_noun_imported_payee
@@ -108,6 +117,7 @@ import app.tandemforactual.ui.generated.resources.templates_delete_transaction
 import app.tandemforactual.ui.generated.resources.transactions_split_transaction
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -181,15 +191,20 @@ internal fun ruleNamesByField(
     categoryRecords: List<BudgetRecordEntity>,
     categoryGroupRecords: List<BudgetRecordEntity>,
     payeeRecords: List<BudgetRecordEntity>,
+    scheduleRecords: List<BudgetRecordEntity> = emptyList(),
 ): Map<String, Map<String, String>> =
     mapOf(
-        ACCOUNT_FIELD to accountRecords.mapNotNull { it.recordName()?.let { name -> it.recordId to name } }.toMap(),
-        CATEGORY_FIELD to categoryRecords.mapNotNull { it.recordName()?.let { name -> it.recordId to name } }.toMap(),
-        "category_group" to categoryGroupRecords.mapNotNull { it.recordName()?.let { name -> it.recordId to name } }.toMap(),
-        PAYEE_FIELD to payeeRecords.mapNotNull { it.recordName()?.let { name -> it.recordId to name } }.toMap(),
+        ACCOUNT_FIELD to accountRecords.namesById(),
+        CATEGORY_FIELD to categoryRecords.namesById(),
+        "category_group" to categoryGroupRecords.namesById(),
+        PAYEE_FIELD to payeeRecords.namesById(),
+        SCHEDULE_FIELD to scheduleRecords.namesById(),
     )
 
-private val ruleNameFields = setOf(PAYEE_FIELD, IMPORTED_PAYEE_COLUMN, ACCOUNT_FIELD, CATEGORY_FIELD, "category_group")
+private fun List<BudgetRecordEntity>.namesById(): Map<String, String> =
+    mapNotNull { it.recordName()?.let { name -> it.recordId to name } }.toMap()
+
+private val ruleNameFields = setOf(PAYEE_FIELD, IMPORTED_PAYEE_COLUMN, ACCOUNT_FIELD, CATEGORY_FIELD, "category_group", SCHEDULE_FIELD)
 
 /** What Privacy Mode hides in rule text: amounts, and the names rules refer to while names are hidden too. */
 internal data class RulePrivacy(
@@ -219,7 +234,8 @@ internal fun ruleText(
             else -> null
         }
     val values = RuleValueText(namesByField, displaySettings, privacy)
-    return RuleText(ruleConditionSummary(conditions, values), ruleActionSummary(actions, values), stage)
+    val anyMatch = body?.stringValue(CONDITIONS_OP_FIELD) == OR_CONDITIONS_OP
+    return RuleText(ruleConditionSummary(conditions, values, anyMatch), ruleActionSummary(actions, values), stage)
 }
 
 /** A condition or action value in words: names for ids, money for amounts, each hidden as [privacy] asks. */
@@ -232,10 +248,12 @@ internal class RuleValueText(
         wireField: String?,
         raw: JsonElement?,
     ): UiText? =
-        when (raw) {
-            is JsonArray -> raw.mapNotNull { primitive(wireField, it as? JsonPrimitive) }.joinToString(", ").asUiText()
-            is JsonPrimitive -> primitive(wireField, raw)?.asUiText()
-            is JsonObject -> range(wireField, raw)
+        when {
+            raw is JsonArray -> raw.mapNotNull { primitive(wireField, it as? JsonPrimitive)?.asUiText() }.joinedWithOr()
+            wireField == DATE_FIELD && raw is JsonObject -> scheduleRepeatLabel(raw.toString())
+            wireField == DATE_FIELD && raw is JsonPrimitive -> raw.contentOrNull?.let { formatLiveDate(it).asUiText() }
+            raw is JsonPrimitive -> primitive(wireField, raw)?.asUiText()
+            raw is JsonObject -> range(wireField, raw)
             else -> null
         }
 
@@ -249,7 +267,7 @@ internal class RuleValueText(
             amount != null && privacy.hideAmounts -> HIDDEN_AMOUNT
             amount != null -> formatCurrency(amount, displaySettings)
             privacy.maskNames && wireField in ruleNameFields -> MASKED_NAME
-            else -> namesByField[wireField]?.get(content) ?: content
+            else -> namesByField[wireField]?.get(content) ?: content.takeIf { wireField != SCHEDULE_FIELD }
         }
     }
 
@@ -266,11 +284,31 @@ internal class RuleValueText(
 /** Joins parts with a middle dot, the way the rules list separates conditions and actions. */
 private fun List<UiText>.joinedWithDots(): UiText? = reduceOrNull { joined, next -> uiText(Res.string.session_dot_pair, joined, next) }
 
+/** Joins parts as a list ending in “or”, such as “A, B or C”. */
+private fun List<UiText>.joinedWithOr(): UiText? {
+    val last = lastOrNull() ?: return null
+    val rest = dropLast(1).reduceOrNull { joined, next -> uiText(Res.string.rules_list_comma, joined, next) } ?: return last
+    return uiText(Res.string.rules_list_or, rest, last)
+}
+
+/** An any-match rule's conditions all naming the same field as “is”, read as one “is one of” condition. */
+private fun List<JsonObject>.asOneOf(): List<JsonObject> {
+    val field = firstOrNull()?.stringValue(RULE_FIELD_KEY)
+    val sameField =
+        size > 1 && all { it.stringValue(RULE_FIELD_KEY) == field && it.stringValue(OP_FIELD) == IS_OPERATOR && it.options() == null }
+    if (!sameField) return this
+    val values = JsonArray(map { it[VALUE_FIELD] ?: JsonNull })
+    return listOf(JsonObject(first() + mapOf(OP_FIELD to JsonPrimitive(ONE_OF_OPERATOR), VALUE_FIELD to values)))
+}
+
+private fun JsonObject.options(): JsonObject? = (this[OPTIONS_FIELD] as? JsonObject)?.takeIf { it.isNotEmpty() }
+
 internal fun ruleConditionSummary(
     conditions: List<JsonObject>,
     values: RuleValueText,
+    anyMatch: Boolean = false,
 ): UiText =
-    conditions
+    (if (anyMatch) conditions.asOneOf() else conditions)
         .map { condition ->
             val wireField = condition.stringValue(RULE_FIELD_KEY)
             val options = condition[OPTIONS_FIELD] as? JsonObject
@@ -289,7 +327,9 @@ internal fun ruleConditionSummary(
                     else -> ruleFieldLabel(wireField)
                 }
             ruleCondition(field, condition.stringValue(OP_FIELD) ?: IS_OPERATOR, values.text(wireField, condition[VALUE_FIELD]))
-        }.joinedWithDots() ?: uiText(Res.string.rules_every_transaction)
+        }.let { if (anyMatch) it.joinedWithOrs() else it.joinedWithDots() } ?: uiText(Res.string.rules_every_transaction)
+
+private fun List<UiText>.joinedWithOrs(): UiText? = reduceOrNull { joined, next -> uiText(Res.string.rules_list_or, joined, next) }
 
 private fun ruleCondition(
     field: UiText,
@@ -316,11 +356,14 @@ internal fun ruleActionSummary(
                 APPEND_NOTES_ACTION -> uiText(Res.string.rules_action_append_notes_value, value)
                 PREPEND_NOTES_ACTION -> uiText(Res.string.rules_action_prepend_notes_value, value)
                 "delete-transaction" -> uiText(Res.string.templates_delete_transaction)
-                "link-schedule" -> uiText(Res.string.rules_action_link_schedule)
+                LINK_SCHEDULE_ACTION -> linkSchedule(values.text(SCHEDULE_FIELD, action[VALUE_FIELD] as? JsonPrimitive))
                 "set-split-amount" -> uiText(Res.string.transactions_split_transaction)
                 else -> setAction(wireField, value)
             }
         }.joinedWithDots() ?: uiText(Res.string.rules_no_actions)
+
+private fun linkSchedule(name: UiText?): UiText =
+    name?.let { uiText(Res.string.rules_action_link_named_schedule, it) } ?: uiText(Res.string.rules_action_link_schedule)
 
 private fun setAction(
     wireField: String?,

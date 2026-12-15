@@ -9,7 +9,7 @@ Rules are Actual's budget rules. They change transactions that match their condi
 1. Open **Settings**.
 2. Tap **Budget rules**.
 
-Each rule shows its conditions, its actions and, when it isn't **Normal**, **Runs first** or **Runs last**. The count above the list says how many rules there are.
+Each rule shows its conditions, its actions and, when it isn't **Normal**, a **Runs first** or **Runs last** badge. Several values for one field read as a list, such as **Payee is one of Noodle House, Pizza Place or Taco Stand**, and conditions of a rule where any match is enough are joined with **or**. A schedule's rule names its schedule and the date it's due, such as **Link to the Rent schedule**. The count above the list says how many rules there are.
 
 - **Find a rule** searches the conditions and actions as you see them.
 - Tap **+** (**Add rule**) to make a new rule.
@@ -29,7 +29,7 @@ Open a payee, category or account and tap **Where is this used?**, then the rule
 4. Under **Then**, set up each action.
 5. Check the preview, then tap **Add rule** or **Save rule**.
 
-Use **Add condition** and **Add action** for more rows. Each row has a remove button once there is more than one. If you close the editor with unsaved changes, Tandem asks before discarding them.
+Use **Add condition** and **Add action** for more rows. Each condition and action has its own numbered group, with a remove button once there is more than one. Rows that open a list end in a chevron. If you close the editor with unsaved changes, Tandem asks before discarding them.
 
 A rule needs at least one condition and one action. If something is missing, Tandem names it when you save, for example **Enter an amount for “Amount”.** or **Add at least one action.**
 
@@ -98,7 +98,15 @@ A rule can set each field only once. Two actions that set the same field show **
 
 ## Preview
 
-While you edit, Tandem shows which transactions the finished conditions match, newest first, from this budget. It looks at your most recent 5,000 transactions, lists the first five, and shows **Matches no transactions yet** or **Matches 50 or more transactions** at the ends of the range. The preview only checks conditions; it doesn't change anything.
+While you edit, Tandem shows which transactions the finished conditions match, newest first, from this budget. It looks at your most recent 5,000 transactions, lists the first five, and shows **Matches no transactions yet** or **Matches 50 or more transactions** at the ends of the range. Tap **Show all** to list every match. When the rule sets a category, payee or account, each match shows what it has now and what the rule would set, such as **Groceries → Eating out**, or **Already Eating out**. The preview only checks conditions; it doesn't change anything.
+
+## Apply a rule to existing transactions
+
+After you save a rule that matches existing transactions, Tandem asks **Apply this rule now?** Tap **Apply to 12 transactions** to make the rule’s changes to the transactions the preview matched, or **Not now** to leave them as they are. Tandem only asks when every action is one it can apply in bulk: setting the category, payee or account, setting cleared, or linking a schedule.
+
+## Rules that belong to a schedule
+
+Actual gives each schedule its own rule, which links matching transactions to the schedule. Opening that rule shows **This rule belongs to the Rent schedule. Change it by editing the schedule.** Tap **Edit schedule** to open it. These rules have no **Delete rule** button; delete the schedule instead.
 
 ## Rules Tandem can't edit
 

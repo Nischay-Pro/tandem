@@ -1,10 +1,13 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.rules
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.DEFAULT_CATEGORY_ACTION
@@ -29,14 +32,18 @@ import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.cards.SurfaceCard
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.TextFieldCard
+import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_cancel
 import app.tandemforactual.ui.generated.resources.accounts_name
 import app.tandemforactual.ui.generated.resources.common_back
 import app.tandemforactual.ui.generated.resources.rules_choose_payee_to_keep
@@ -45,8 +52,10 @@ import app.tandemforactual.ui.generated.resources.rules_confirm_merge_in_alert
 import app.tandemforactual.ui.generated.resources.rules_default_category
 import app.tandemforactual.ui.generated.resources.rules_delete
 import app.tandemforactual.ui.generated.resources.rules_delete_payee
+import app.tandemforactual.ui.generated.resources.rules_merge
 import app.tandemforactual.ui.generated.resources.rules_merge_into_another
 import app.tandemforactual.ui.generated.resources.rules_payee_filter
+import app.tandemforactual.ui.generated.resources.rules_payee_name_taken_merge
 import app.tandemforactual.ui.generated.resources.rules_rename
 import app.tandemforactual.ui.generated.resources.rules_rename_payee
 import app.tandemforactual.ui.generated.resources.rules_save
@@ -54,10 +63,12 @@ import app.tandemforactual.ui.generated.resources.rules_saving
 import app.tandemforactual.ui.generated.resources.sync_mutation_summary_merge_payee
 import app.tandemforactual.ui.generated.resources.usage_where_used
 import com.composables.icons.lucide.Check
+import com.composables.icons.lucide.Folder
 import com.composables.icons.lucide.Link
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Merge
 import com.composables.icons.lucide.Pencil
-import com.composables.icons.lucide.Tags
+import com.composables.icons.lucide.Store
 import com.composables.icons.lucide.Trash2
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
@@ -105,7 +116,7 @@ internal fun ManagePayeeSheet(
                     }
 
                     RENAME_ACTION -> {
-                        RenamePayeeSection(payee, selectedPayee, state, mobileSession, scope)
+                        RenamePayeeSection(payee, selectedPayee, payees, state, mobileSession, scope)
                     }
 
                     MERGE_ACTION -> {
@@ -171,49 +182,100 @@ private fun ManagePayeeSheetHeader(
             when (mode) {
                 RENAME_ACTION -> Lucide.Pencil
                 "usage" -> Lucide.Link
-                else -> Lucide.Tags
+                DEFAULT_CATEGORY_ACTION -> Lucide.Folder
+                MERGE_ACTION, "confirm-merge" -> Lucide.Merge
+                DELETE_ACTION -> Lucide.Trash2
+                else -> Lucide.Store
             },
     )
 }
 
-/** Name field and save button for renaming the payee. */
+/**
+ * Name field and save button for renaming the payee. A name another payee already has offers a merge into that payee
+ * instead, as two payees with one name can't be told apart.
+ */
 @Composable
 private fun RenamePayeeSection(
     payee: ManagePayeeState,
     selectedPayee: Pair<String, String>,
+    payees: List<Pair<String, String>>,
     state: AppState,
     mobileSession: TandemMobileSession,
     scope: CoroutineScope,
 ) {
+    val busy = mobileSession.isPerformingBudgetAction
+    val name = payee.nameDraft.trim()
+    val sameName = payees.payeeNamed(name, exceptId = selectedPayee.first)
     TextFieldCard(stringResource(Res.string.accounts_name), payee.nameDraft, { payee.nameDraft = it })
+    if (sameName != null) {
+        InlineMessage(stringResource(Res.string.rules_payee_name_taken_merge, sameName.second), InlineMessageKind.INFO)
+    }
     budgetActionFeedbackMessage(mobileSession)
-    TandemActionButton(
-        if (mobileSession.isPerformingBudgetAction) stringResource(Res.string.rules_saving) else stringResource(Res.string.rules_save),
-        TandemActionButtonTone.PRIMARY,
-        modifier = Modifier.fillMaxWidth(),
-        icon = Lucide.Check,
-        enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction && payee.nameDraft.isNotBlank(),
-        loading = mobileSession.isPerformingBudgetAction,
+    PayeeSheetActions(
+        saveLabel =
+            stringResource(
+                if (busy) {
+                    Res.string.rules_saving
+                } else if (sameName !=
+                    null
+                ) {
+                    Res.string.rules_merge
+                } else {
+                    Res.string.rules_save
+                },
+            ),
+        saveEnabled = !state.readOnlyMode && !busy && name.isNotEmpty() && name != selectedPayee.second,
+        busy = busy,
+        onCancel = { payee.mode = "menu" },
     ) {
-        scope.launch {
-            val saved =
-                mobileSession.budgetEdits.manageBudgetPayee(
-                    state.selectedBudgetId,
-                    selectedPayee.first,
-                    RENAME_ACTION,
-                    payee.nameDraft,
-                    null,
-                    state.encryptedPassword.takeIf { it.isNotBlank() },
-                )
-            if (saved) payee.sheetVisible = false
+        if (sameName != null) {
+            payee.mergeTargetId = sameName.first
+            payee.mergeReturnMode = RENAME_ACTION
+            payee.mode = "confirm-merge"
+        } else {
+            scope.launch {
+                val saved =
+                    mobileSession.budgetEdits.manageBudgetPayee(
+                        state.selectedBudgetId,
+                        selectedPayee.first,
+                        RENAME_ACTION,
+                        name,
+                        null,
+                        state.encryptedPassword.takeIf { it.isNotBlank() },
+                    )
+                if (saved) payee.sheetVisible = false
+            }
         }
     }
-    TandemActionButton(
-        stringResource(Res.string.common_back),
-        TandemActionButtonTone.NEUTRAL,
-        modifier = Modifier.fillMaxWidth(),
-        enabled = !mobileSession.isPerformingBudgetAction,
-    ) { payee.mode = "menu" }
+}
+
+/** Cancel, which goes back to the payee's actions, beside the sheet's save button. */
+@Composable
+internal fun PayeeSheetActions(
+    saveLabel: String,
+    saveEnabled: Boolean,
+    busy: Boolean,
+    onCancel: () -> Unit,
+    onSave: () -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium), verticalAlignment = Alignment.CenterVertically) {
+        TandemActionButton(
+            stringResource(Res.string.accounts_cancel),
+            TandemActionButtonTone.NEUTRAL,
+            modifier = Modifier.weight(1f),
+            enabled = !busy,
+            onClick = onCancel,
+        )
+        TandemActionButton(
+            saveLabel,
+            TandemActionButtonTone.PRIMARY,
+            modifier = Modifier.weight(1f),
+            icon = Lucide.Check,
+            enabled = saveEnabled,
+            loading = busy,
+            onClick = onSave,
+        )
+    }
 }
 
 /** List of other payees to merge the selected payee into. */
@@ -230,16 +292,17 @@ private fun MergePayeeSection(
         SurfaceCard {
             ListRow(
                 target.second,
-                leading = RowLeading.Icon(Lucide.Tags),
+                leading = RowLeading.Icon(Lucide.Store),
                 onClick = {
                     payee.mergeTargetId = target.first
+                    payee.mergeReturnMode = MERGE_ACTION
                     payee.mode = "confirm-merge"
                 },
             )
         }
     }
     TandemActionButton(
-        stringResource(Res.string.common_back),
+        stringResource(Res.string.accounts_cancel),
         TandemActionButtonTone.NEUTRAL,
         modifier = Modifier.fillMaxWidth(),
     ) { payee.mode = "menu" }
@@ -264,7 +327,7 @@ private fun ManagePayeeMenu(
         ListRow(
             stringResource(Res.string.rules_default_category),
             selectedDefaultCategoryLabel,
-            leading = RowLeading.Icon(Lucide.Tags),
+            leading = RowLeading.Icon(Lucide.Folder),
             onClick = {
                 payee.defaultCategoryDraft = selectedDefaultCategoryId.orEmpty()
                 mobileSession.feedback.clearBudgetActionMessage()
@@ -287,7 +350,7 @@ private fun ManagePayeeMenu(
         stringResource(Res.string.rules_merge_into_another),
         TandemActionButtonTone.NEUTRAL,
         modifier = Modifier.fillMaxWidth(),
-        icon = Lucide.Tags,
+        icon = Lucide.Merge,
         enabled = !state.readOnlyMode && payees.size > 1,
     ) {
         mobileSession.feedback.clearBudgetActionMessage()

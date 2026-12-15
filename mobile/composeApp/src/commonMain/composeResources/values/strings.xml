@@ -3992,6 +3992,7 @@
     <string name="rules_action">Action</string>
     <string name="rules_action_append_notes">Add to end of notes</string>
     <string name="rules_action_append_notes_value">Add “%1$s” to end of notes</string>
+    <string name="rules_action_link_named_schedule">Link to the %1$s schedule</string>
     <string name="rules_action_link_schedule">Link schedule</string>
     <string name="rules_action_mark_not_cleared">Mark not cleared</string>
     <string name="rules_action_number">Action %1$d</string>
@@ -4016,6 +4017,13 @@
     <string name="rules_amount_sign_hint">Use a minus sign for money out, or choose Money out as the field.</string>
     <string name="rules_any_match">Any match</string>
     <string name="rules_any_match_detail">One matching condition is enough.</string>
+    <plurals name="rules_apply_matches">
+        <item quantity="one">Apply to %1$s transaction</item>
+        <item quantity="other">Apply to %1$s transactions</item>
+    </plurals>
+    <string name="rules_apply_matches_message">The rule changes new transactions from now on. It can also change the transactions it already matches.</string>
+    <string name="rules_apply_matches_title">Apply this rule now?</string>
+    <string name="rules_apply_not_now">Not now</string>
     <string name="rules_choose">Choose</string>
     <string name="rules_choose_another">Choose another</string>
     <string name="rules_choose_field">Choose %1$s</string>
@@ -4079,6 +4087,7 @@
         <item quantity="other">%1$d of %2$d rules</item>
     </plurals>
     <string name="rules_default_category">Default category</string>
+    <string name="rules_default_category_detail">This works by adding a rule that gives this payee’s new transactions this category. You can also change the rule on the Rules page.</string>
     <string name="rules_delete">Delete</string>
     <string name="rules_delete_payee">Delete payee?</string>
     <string name="rules_delete_payee_message">Its transactions lose this payee, and rules that name it may stop working.</string>
@@ -4100,6 +4109,8 @@
     <string name="rules_if">If</string>
     <string name="rules_keep_payee">Keep payee</string>
     <string name="rules_keep_rule">Keep rule</string>
+    <string name="rules_list_comma">%1$s, %2$s</string>
+    <string name="rules_list_or">%1$s or %2$s</string>
     <string name="rules_manage_payee">Manage %1$s</string>
     <string name="rules_merge">Merge</string>
     <string name="rules_merge_into_another">Merge into another</string>
@@ -4134,6 +4145,7 @@
     <string name="rules_op_more_than">is more than</string>
     <string name="rules_op_not_one_of">is not one of</string>
     <string name="rules_op_one_of">is one of</string>
+    <string name="rules_owned_by_schedule">This rule belongs to the %1$s schedule. Change it by editing the schedule.</string>
     <string name="rules_pattern">Pattern</string>
     <plurals name="rules_payee_count">
         <item quantity="one">%1$s payee</item>
@@ -4144,8 +4156,11 @@
         <item quantity="other">%1$s of %2$s payees</item>
     </plurals>
     <string name="rules_payee_filter">Payee: %1$s</string>
+    <string name="rules_payee_name_taken">%1$s is already a payee.</string>
+    <string name="rules_payee_name_taken_merge">%1$s is already a payee. Saving merges this payee into it.</string>
     <string name="rules_payees_need_rule">Payees that need a rule</string>
     <string name="rules_payees_need_rule_detail">The bank’s text doesn’t match these names, so imports won’t find them.</string>
+    <string name="rules_preview_change">%1$s → %2$s</string>
     <plurals name="rules_preview_count">
         <item quantity="one">Matches %1$s transaction</item>
         <item quantity="other">Matches %1$s transactions</item>
@@ -4153,6 +4168,7 @@
     <string name="rules_preview_detail">Newest first, from this budget</string>
     <string name="rules_preview_many">Matches 50 or more transactions</string>
     <string name="rules_preview_none">Matches no transactions yet</string>
+    <string name="rules_preview_unchanged">Already %1$s</string>
     <string name="rules_problem_amount">Enter an amount for “%1$s”.</string>
     <string name="rules_problem_both_amounts">Enter both amounts for “%1$s”.</string>
     <string name="rules_problem_both_dates">Choose both dates for “%1$s”.</string>

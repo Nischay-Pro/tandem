@@ -16,6 +16,8 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.sheets.rememberDiscardChangesGuard
@@ -26,6 +28,7 @@ import app.tandemforactual.ui.generated.resources.accounts_cancel
 import app.tandemforactual.ui.generated.resources.accounts_name
 import app.tandemforactual.ui.generated.resources.rules_add_payee
 import app.tandemforactual.ui.generated.resources.rules_adding
+import app.tandemforactual.ui.generated.resources.rules_payee_name_taken
 import app.tandemforactual.ui.generated.resources.tools_add_short
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
@@ -46,6 +49,7 @@ internal fun AddPayeeSheet(
     scope: CoroutineScope,
 ) {
     val busy = mobileSession.isPerformingBudgetAction
+    val sameName = payees.payeeNamed(name)
     val requestDismiss = rememberDiscardChangesGuard(hasChanges = name.isNotBlank()) { onClose() }
     val guardedClose = { if (!busy) requestDismiss() }
     TandemTaskSheet(
@@ -80,7 +84,7 @@ internal fun AddPayeeSheet(
                             !state.readOnlyMode &&
                                 !mobileSession.isPerformingBudgetAction &&
                                 name.isNotBlank() &&
-                                payees.none { it.second.equals(name.trim(), ignoreCase = true) },
+                                sameName == null,
                         loading = mobileSession.isPerformingBudgetAction,
                     ) {
                         scope.launch {
@@ -100,6 +104,9 @@ internal fun AddPayeeSheet(
             },
         ) {
             TextFieldCard(stringResource(Res.string.accounts_name), name, onNameChange)
+            if (sameName != null) {
+                InlineMessage(stringResource(Res.string.rules_payee_name_taken, sameName.second), InlineMessageKind.INFO)
+            }
             budgetActionFeedbackMessage(mobileSession)
         }
     }
