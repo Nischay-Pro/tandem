@@ -10,7 +10,7 @@ import app.tandemforactual.data.store.WatchMonthCategory
 import app.tandemforactual.data.store.WatchSettings
 import app.tandemforactual.data.store.WatchSummaryText
 import app.tandemforactual.data.store.dailyAllowance
-import app.tandemforactual.data.store.dueSchedules
+import app.tandemforactual.data.store.dueBills
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.findRecords
 import app.tandemforactual.data.store.findRecordsByIds
@@ -182,7 +182,7 @@ private suspend fun visibleSummary(
         recentPayees = recent.mapNotNull { it.payeeId?.let(payees::get) }.distinct().take(WatchSummary.MAX_CATEGORIES),
         accountName = watchAccount(repository, budgetId, preferences)?.second,
         bills =
-            dueSchedules(repository, budgetId, todayIso, ActualDates.addDays(todayIso, BILL_DAYS))
+            dueBills(repository, budgetId, todayIso, ActualDates.addDays(todayIso, BILL_DAYS))
                 .take(WatchSummary.MAX_BILLS)
                 .map { WatchBill(it.name, it.date, it.amountMinor) },
         money = watchMoneyFormat(repository.readBudgetDisplaySettings(budgetId)),

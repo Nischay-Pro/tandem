@@ -139,6 +139,7 @@ class NotificationPolicyTest {
             repository.load(
                 listOf(
                     record("schedule", "rent", """{"name":"Rent","next_date":"2026-11-22","amount":-150000}"""),
+                    record("schedule", "pay", """{"name":"Pay","next_date":"2026-11-22","amount":165000}"""),
                     record("schedule", "gym", """{"name":"","next_date":"2026-11-23","amount":{"num1":1,"num2":2}}"""),
                     record("schedule", "late", """{"name":"Later","next_date":"2026-12-30","amount":-1}"""),
                     record("schedule", "past", """{"name":"Past","next_date":"2026-11-01"}"""),

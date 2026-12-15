@@ -160,6 +160,14 @@ suspend fun dueSchedules(
             DueSchedule("${record.recordId}@$next", record.recordId, name, next, (body["amount"] as? JsonPrimitive)?.longOrNull)
         }.sortedBy { it.date }
 
+/** [dueSchedules] that take money out: an income schedule isn't a bill. */
+suspend fun dueBills(
+    repository: LocalBudgetRepository,
+    budgetId: String,
+    from: String,
+    through: String,
+): List<DueSchedule> = dueSchedules(repository, budgetId, from, through).filterNot { (it.amountMinor ?: 0L) > 0L }
+
 /** The schedules in [due] not yet announced under [key]; remembers [due] as announced. */
 suspend fun unannouncedSchedules(
     preferences: AppPreferencesStore,
@@ -183,7 +191,7 @@ suspend fun upcomingBillsAlert(
     policy: NotificationPolicy,
     formatAmount: (Long) -> String,
 ): LocalAlert? {
-    val due = dueSchedules(repository, budgetId, today, ActualDates.addDays(today, policy.billLeadDays))
+    val due = dueBills(repository, budgetId, today, ActualDates.addDays(today, policy.billLeadDays))
     val fresh = unannouncedSchedules(preferences, "internal:announced-bills:$budgetId", due)
     if (fresh.isEmpty()) return null
     val message =

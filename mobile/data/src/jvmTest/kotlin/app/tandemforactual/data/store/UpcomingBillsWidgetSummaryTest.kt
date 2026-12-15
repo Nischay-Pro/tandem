@@ -31,6 +31,7 @@ class UpcomingBillsWidgetSummaryTest {
                         listOf(
                             schedule("phone", """{"name":"Phone","next_date":"2026-12-04","amount":-4500}"""),
                             schedule("rent", """{"name":"Rent","next_date":"2026-11-22","amount":-150000}"""),
+                            schedule("pay", """{"name":"Pay","next_date":"2026-11-23","amount":165000}"""),
                             schedule("later", """{"name":"Later","next_date":"2026-12-30","amount":-1}"""),
                         ),
                 )
