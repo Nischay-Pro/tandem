@@ -2,6 +2,7 @@ package app.tandemforactual.ui.feature.activity
 
 import androidx.compose.ui.unit.em
 import app.tandemforactual.data.database.SearchableBudgetTransaction
+import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.format.MissingNames
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
@@ -23,6 +24,8 @@ import app.tandemforactual.ui.core.ui.activityAmountAnnotatedString
 import app.tandemforactual.ui.core.ui.activityAmountFractionRange
 import app.tandemforactual.ui.core.ui.activityTransactionLeading
 import app.tandemforactual.ui.core.ui.activityTransactionSubtitle
+import app.tandemforactual.ui.core.ui.payeeLeading
+import app.tandemforactual.ui.core.ui.transactionCategoryLabel
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.feature.onboarding.cleanServerAddress
 import app.tandemforactual.ui.feature.onboarding.serverAddressIsValid
@@ -46,6 +49,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.InternalResourceApi
 
 class ActivitySearchTest {
     @Test
@@ -61,9 +66,36 @@ class ActivitySearchTest {
                 notes = "  Weekly groceries  ",
             )
 
-        assertEquals("Weekly groceries · Groceries · Checking", activityTransactionSubtitle(transaction, showAccount = true))
-        assertEquals("Groceries · Checking", activityTransactionSubtitle(transaction.copy(notes = ""), showAccount = true))
-        assertEquals("Groceries", activityTransactionSubtitle(transaction.copy(notes = ""), showAccount = false))
+        assertEquals("Weekly groceries · Groceries · Checking", activityTransactionSubtitle(transaction, showAccount = true, TRANSFER))
+        assertEquals("Groceries · Checking", activityTransactionSubtitle(transaction.copy(notes = ""), showAccount = true, TRANSFER))
+        assertEquals("Groceries", activityTransactionSubtitle(transaction.copy(notes = ""), showAccount = false, TRANSFER))
+    }
+
+    @Test
+    fun transfersBetweenBudgetAccountsReadAsTransfersAndOffBudgetOnesKeepTheirCategory() {
+        val transfer =
+            TransactionItem(
+                payee = "Everyday checking",
+                category = "Uncategorized",
+                dateLabel = "May 14, 2026",
+                amountMinorUnits = 120_000,
+                icon = "E",
+                isTransfer = true,
+            )
+
+        assertEquals(TRANSFER, activityTransactionSubtitle(transfer, showAccount = false, TRANSFER))
+        assertEquals(
+            "Investments",
+            activityTransactionSubtitle(transfer.copy(category = "Investments", categoryId = "cat-1"), showAccount = false, TRANSFER),
+        )
+        assertEquals("Uncategorized", activityTransactionSubtitle(transfer.copy(isTransfer = false), showAccount = false, TRANSFER))
+    }
+
+    @Test
+    fun transactionDetailsLabelBudgetTransfersWithoutACategoryAsTransfers() {
+        assertEquals(TRANSFER, transactionCategoryLabel("Uncategorized", "", isTransfer = true, TRANSFER))
+        assertEquals("Investments", transactionCategoryLabel("Investments", "cat-1", isTransfer = true, TRANSFER))
+        assertEquals("Uncategorized", transactionCategoryLabel("Uncategorized", "", isTransfer = false, TRANSFER))
     }
 
     @Test
@@ -101,6 +133,16 @@ class ActivitySearchTest {
             RowLeading.Account("Chase Checking", fallback = Lucide.ArrowLeftRight),
             activityTransactionLeading(transaction.copy(payee = "Chase Checking", isTransfer = true)),
         )
+    }
+
+    @OptIn(InternalResourceApi::class)
+    @Test
+    fun payeesShowTheirMerchantLogoOrInitialNeverTheCategoryTag() {
+        val logo = DrawableResource("drawable:test_logo", emptySet())
+
+        assertEquals(RowLeading.Merchant(logo), payeeLeading("Costco", logo))
+        assertEquals(RowLeading.Letter("C"), payeeLeading("  costco", null))
+        assertEquals(RowLeading.Letter("?"), payeeLeading(" ", null))
     }
 
     @Test

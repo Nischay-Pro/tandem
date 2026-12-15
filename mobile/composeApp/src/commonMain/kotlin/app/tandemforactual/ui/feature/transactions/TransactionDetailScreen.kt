@@ -52,6 +52,7 @@ import app.tandemforactual.ui.core.ui.ReimbursementCard
 import app.tandemforactual.ui.core.ui.SelectedIcon
 import app.tandemforactual.ui.core.ui.TransactionSyncNotice
 import app.tandemforactual.ui.core.ui.categoryLeading
+import app.tandemforactual.ui.core.ui.transactionCategoryLabel
 import app.tandemforactual.ui.core.ui.transactionSyncOperations
 import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.buttons.SecondaryButton
@@ -85,6 +86,7 @@ import app.tandemforactual.ui.generated.resources.transactions_not_synced_to_act
 import app.tandemforactual.ui.generated.resources.transactions_split
 import app.tandemforactual.ui.generated.resources.transactions_split_categories
 import app.tandemforactual.ui.generated.resources.transactions_synced_to_actual
+import app.tandemforactual.ui.generated.resources.transactions_type_transfer
 import app.tandemforactual.ui.generated.resources.transactions_unavailable
 import app.tandemforactual.ui.generated.resources.transactions_unavailable_detail
 import com.composables.icons.lucide.CalendarDays
@@ -281,7 +283,13 @@ private fun TransactionDetailFields(state: AppState) {
         ListRow(
             stringResource(Res.string.sync_field_category),
             leading = RowLeading.Icon(Lucide.Tags),
-            trailing = state.transactionCategory,
+            trailing =
+                transactionCategoryLabel(
+                    state.transactionCategory,
+                    state.newTransactionCategoryId,
+                    state.selectedTransactionIsTransfer,
+                    stringResource(Res.string.transactions_type_transfer),
+                ),
         )
         DividerLine()
         ListRow(

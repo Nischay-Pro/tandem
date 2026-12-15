@@ -52,6 +52,7 @@ import app.tandemforactual.ui.generated.resources.transaction_row_amount_none
 import app.tandemforactual.ui.generated.resources.transaction_row_amount_spending
 import app.tandemforactual.ui.generated.resources.transaction_row_has_receipt
 import app.tandemforactual.ui.generated.resources.transaction_row_select
+import app.tandemforactual.ui.generated.resources.transactions_type_transfer
 import com.composables.icons.lucide.ArrowLeftRight
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.ExternalLink
@@ -151,7 +152,7 @@ private fun TransactionRowContent(
     onClick: () -> Unit,
 ) {
     val palette = tandemPalette
-    val subtitle = activityTransactionSubtitle(transaction, showAccount)
+    val subtitle = activityTransactionSubtitle(transaction, showAccount, stringResource(Res.string.transactions_type_transfer))
     val secondaryLabel = if (privacyModeEnabled) notesWithForeignAmountHidden(subtitle, HIDDEN_AMOUNT) else subtitle
     val customTrailing =
         activityStyle || extras.syncStatus != null || extras.runningBalance != null || privacyModeEnabled || extras.hasReceipt
@@ -244,29 +245,23 @@ private fun TransactionRowTrailing(
 internal fun activityTransactionSubtitle(
     transaction: TransactionItem,
     showAccount: Boolean,
+    transferLabel: String,
 ): String {
     val note = transaction.notes.trim()
+    val category = transactionCategoryLabel(transaction.category, transaction.categoryId, transaction.isTransfer, transferLabel)
     return listOfNotNull(
         note.takeIf(String::isNotEmpty),
-        transaction.category.takeIf(String::isNotBlank),
+        category.takeIf(String::isNotBlank),
         transaction.account.takeIf { showAccount && it.isNotBlank() },
     ).joinToString(" · ")
 }
 
-internal fun activityTransactionLeading(transaction: TransactionItem): RowLeading {
-    if (transaction.isTransfer) return RowLeading.Account(transaction.payee, fallback = Lucide.ArrowLeftRight)
-    val merchantIcon = transaction.merchantIcon
-    if (merchantIcon != null) {
-        return RowLeading.Merchant(merchantIcon, fallback = transaction.categoryIcon ?: Lucide.Receipt)
+internal fun activityTransactionLeading(transaction: TransactionItem): RowLeading =
+    if (transaction.isTransfer) {
+        RowLeading.Account(transaction.payee, fallback = Lucide.ArrowLeftRight)
+    } else {
+        payeeLeading(transaction.icon.ifBlank { transaction.payee }, transaction.merchantIcon, transaction.categoryIcon ?: Lucide.Receipt)
     }
-    val payeeInitial =
-        transaction.payee
-            .trim()
-            .firstOrNull()
-            ?.uppercaseChar()
-            ?.toString() ?: "?"
-    return RowLeading.Letter(transaction.icon.ifBlank { payeeInitial })
-}
 
 internal fun activityAmountAccessibilityDescription(amountMinorUnits: Long): StringResource =
     when {
