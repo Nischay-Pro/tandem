@@ -108,7 +108,7 @@ internal fun AccountsScreen(
             accountGroupItems(visibleGroups, closedOnly, reorder, state, navigation, mobileSession, merchantIconMatcher, detailInPane)
         }
         if (!closedOnly) {
-            val closedToShow = closedAccountCount.takeIf { accountSearchQuery.isBlank() }
+            val closedToShow = closedAccountCount.takeIf { accountSearchQuery.isBlank() && !state.choosingStatementAccount }
             accountsFooterItems(state, navigation, closedToShow, isRefreshing, model.groups.isNotEmpty()) {
                 addAccountSheet.open(mobileSession)
             }

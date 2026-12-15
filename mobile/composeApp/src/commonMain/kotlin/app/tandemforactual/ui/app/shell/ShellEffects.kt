@@ -24,7 +24,6 @@ import app.tandemforactual.ui.app.consumeSharedReceiptPhoto
 import app.tandemforactual.ui.app.consumeSharedStatement
 import app.tandemforactual.ui.app.consumeSharedText
 import app.tandemforactual.ui.app.isBackPreviewStale
-import app.tandemforactual.ui.app.isTransactionForm
 import app.tandemforactual.ui.app.navigationRoutes
 import app.tandemforactual.ui.core.format.BUILT_IN_PAYMENT_FORMATS
 import app.tandemforactual.ui.core.format.customPaymentFormats
@@ -138,9 +137,7 @@ internal fun NavigationEffects(ctx: ShellContext) {
         }
     }
     SideEffect { mobileSession.feedback.setBudgetActionRoute(ctx.routeEntry) }
-    LaunchedEffect(route) {
-        if (!route.isTransactionForm()) state.receiptScanRequested = false
-    }
+    LaunchedEffect(route) { state.dropRequestsLeftBehind(route) }
     LaunchedEffect(route, mobileSession.isAuthenticated, mobileSession.openIdLoginProofState.addsServer) {
         val connected = mobileSession.apiClient.currentServerUrl.takeIf { mobileSession.isAuthenticated }
         abandonedServerAddressFix(route, state.serverUrl, connected)?.let { changeServerAddress(state, it) }

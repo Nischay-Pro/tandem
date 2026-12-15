@@ -6,8 +6,8 @@ Scan a paper receipt to fill in a new transaction. Tandem reads the photo on thi
 
 ## Scan a receipt
 
-1. Tap **Add transaction**, then **Scan receipt** next to **Split transaction**. You can also start a scan from **Scan a receipt** in the App Menu, the **Scan a receipt** app shortcut on Android or the **Scan receipt** control on iPhone and iPad. From the App Menu, the camera opens straight away, or your photo library on a device without a camera.
-2. Tap **Take a photo**, or **Choose a photo** from your library. On a device without a camera, the library opens straight away.
+1. Tap **Add transaction**, then **Scan receipt** next to **Split transaction**. You can also start a scan from **Scan a receipt** in the App Menu, the **Scan a receipt** app shortcut on Android or the **Scan receipt** control on iPhone and iPad. Started from any of these, or from the iPad menu bar or a keyboard shortcut, the camera opens straight away, or your photo library on a device without a camera.
+2. From the form's button, tap **Take a photo**, or **Choose a photo** from your library. On a device without a camera, the library opens straight away.
 3. While Tandem reads it, the photo shows with **Reading receipt** and "Finding the total, store and date on this device". Tap **Cancel** to stop.
 4. Check what was filled in, then save.
 

@@ -10,7 +10,10 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import app.tandemforactual.ui.app.shell.dropRequestsLeftBehind
+import app.tandemforactual.ui.app.shell.openAccountsList
 import app.tandemforactual.ui.core.platform.PickedStatementFile
+import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.InterfaceMode
@@ -35,6 +38,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -262,5 +266,41 @@ class NavigationEntryPointsTest {
         state.clearBudgetSession()
         assertFalse(state.choosingStatementAccount)
         assertNull(state.statementPickAccountId)
+    }
+
+    @Test
+    fun importOpensTheAccountsListNotAnAccountLeftOpen() {
+        val calls = mutableListOf<String>()
+        val navigation =
+            AppNavigation(
+                open = { calls += "open $it" },
+                reset = {},
+                replaceTop = {},
+                newTransaction = {},
+                selectTab = { calls += "tab $it" },
+                back = {},
+                backToList = {},
+                selectTabRoot = { calls += "root $it" },
+            )
+
+        navigation.openAccountsList(InterfaceMode.ADVANCED)
+        navigation.openAccountsList(InterfaceMode.MINIMAL)
+
+        assertEquals(listOf("root ACCOUNTS", "open ACCOUNTS"), calls)
+    }
+
+    @Test
+    fun requestsAreDroppedOnceTheirScreenIsLeft() {
+        state.choosingStatementAccount = true
+        state.receiptScanRequested = true
+
+        state.dropRequestsLeftBehind(AppRoute.NEW_TRANSACTION)
+        assertTrue(state.receiptScanRequested)
+        state.dropRequestsLeftBehind(AppRoute.ACCOUNTS)
+        assertTrue(state.choosingStatementAccount)
+        assertFalse(state.receiptScanRequested)
+
+        state.dropRequestsLeftBehind(AppRoute.ACCOUNT_DETAIL)
+        assertFalse(state.choosingStatementAccount)
     }
 }

@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import app.tandemforactual.ui.app.AppMenu
 import app.tandemforactual.ui.app.appMenuItems
+import app.tandemforactual.ui.app.isTransactionForm
 import app.tandemforactual.ui.app.navigationRoutes
 import app.tandemforactual.ui.core.LINKED_BANKS_ACCOUNTS_ACTION
 import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
@@ -13,7 +14,9 @@ import app.tandemforactual.ui.core.format.platformAppVersionName
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.syncMomentFormatTemplates
 import app.tandemforactual.ui.core.session.serverUpdateNotices
+import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.InterfaceMode
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.recordBody
@@ -67,8 +70,9 @@ internal fun ShellMenu(chrome: ShellChromeState) {
                     openFromMenu(AppRoute.ACCOUNTS)
                 },
                 onImportStatement = {
+                    state.menuOpen = false
                     state.choosingStatementAccount = true
-                    openFromMenu(AppRoute.ACCOUNTS)
+                    navigation.openAccountsList(state.interfaceMode)
                 },
                 onFeedback = { ctx.uriHandler.openUri("https://github.com/Nischay-Pro/tandem/issues") },
             ),
@@ -84,6 +88,11 @@ internal fun ShellMenu(chrome: ShellChromeState) {
     )
 }
 
+/** The Accounts list itself, not an account left open on its tab. */
+internal fun AppNavigation.openAccountsList(mode: InterfaceMode) {
+    if (AppRoute.ACCOUNTS in navigationRoutes(mode)) selectTabRoot(AppRoute.ACCOUNTS) else open(AppRoute.ACCOUNTS)
+}
+
 private fun ShellContext.openFromMenu(target: AppRoute) {
     state.menuOpen = false
     if (target in navigationRoutes(state.interfaceMode)) {
@@ -91,4 +100,10 @@ private fun ShellContext.openFromMenu(target: AppRoute) {
     } else {
         navigation.open(target)
     }
+}
+
+/** Requests meant for one screen: a receipt scan for the add form, and an import account picked from the Accounts list. */
+internal fun AppState.dropRequestsLeftBehind(route: AppRoute) {
+    if (!route.isTransactionForm()) receiptScanRequested = false
+    if (route != AppRoute.ACCOUNTS) choosingStatementAccount = false
 }
