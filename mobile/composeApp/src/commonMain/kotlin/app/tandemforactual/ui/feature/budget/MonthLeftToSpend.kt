@@ -1,22 +1,10 @@
 package app.tandemforactual.ui.feature.budget
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import app.tandemforactual.data.counting.FlowKind
-import app.tandemforactual.data.counting.countingRange
 import app.tandemforactual.data.planning.CashFlow
-import app.tandemforactual.data.planning.SpendingInsights
+import app.tandemforactual.data.planning.MonthStart
 import app.tandemforactual.data.store.dailyAllowance
-import app.tandemforactual.ui.core.MONTHS_PER_YEAR
-import app.tandemforactual.ui.core.MONTH_LENGTH
 import app.tandemforactual.ui.core.format.daysInMonth
-import app.tandemforactual.ui.core.format.rememberTodayIsoDate
-import app.tandemforactual.ui.core.session.TandemMobileSession
-import app.tandemforactual.ui.core.state.AppCounting
-import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
-import app.tandemforactual.ui.core.state.rememberAppCounting
 
 internal data class StillToSpend(
     val totalMinor: Long,
@@ -25,46 +13,16 @@ internal data class StillToSpend(
 )
 
 /**
- * What's left this month in the categories that spend, ignoring overspent ones, spread over the days left including
- * today. A category that hasn't spent anything in the past year, such as an emergency fund, is savings and left out.
+ * What's left this month: Actual's total balance for the month, the sum of every category's balance, which goes negative
+ * when overspending is bigger than what's left. It's spread over the days left in the month-start period, today included.
  */
 internal fun stillToSpend(
-    groups: List<LiveCategoryGroupSummary>,
-    spendingCategoryIds: Set<String>,
+    totalBalanceMinor: Long,
     todayIso: String,
+    monthStart: MonthStart,
 ): StillToSpend {
-    val total =
-        groups
-            .filterNot { it.isIncome }
-            .flatMap { it.categories }
-            .filter { it.id in spendingCategoryIds }
-            .sumOf { it.balanceMinor.coerceAtLeast(0) }
-    val allowance = dailyAllowance(total, todayIso)
-    return StillToSpend(total, allowance.perDayMinor, allowance.daysLeft)
-}
-
-/** Categories with counted spending in the year up to [today]: the ones whose money is there to be spent. */
-internal fun spendingCategoryIds(
-    counting: AppCounting,
-    today: String,
-): Set<String> {
-    val from = SpendingInsights.shiftMonth(today.take(MONTH_LENGTH), -MONTHS_PER_YEAR) + today.drop(MONTH_LENGTH)
-    return counting
-        .rows(countingRange(from, today, today))
-        .rows
-        .filter { it.kind == FlowKind.SPENDING && it.amountMinor < 0 }
-        .mapNotNullTo(HashSet()) { it.transaction.categoryId }
-}
-
-/** [spendingCategoryIds] for the open budget, or null until its transactions have loaded. */
-@Composable
-internal fun rememberSpendingCategoryIds(
-    state: AppState,
-    mobileSession: TandemMobileSession,
-): Set<String>? {
-    val counting = rememberAppCounting(state, mobileSession)
-    val today = rememberTodayIsoDate()
-    return remember(counting, today) { counting?.let { spendingCategoryIds(it, today) } }
+    val allowance = dailyAllowance(totalBalanceMinor, todayIso, monthStart)
+    return StillToSpend(totalBalanceMinor, allowance.perDayMinor, allowance.daysLeft)
 }
 
 internal data class BillsStillDue(

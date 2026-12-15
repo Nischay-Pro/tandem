@@ -5,6 +5,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.mapSaver
 import androidx.compose.runtime.setValue
 import app.tandemforactual.api.client.TrustedCertificates
+import app.tandemforactual.data.planning.MONTH_START_DAY_KEY
+import app.tandemforactual.data.planning.MONTH_START_PREVIOUS_WORKING_DAY_KEY
 import app.tandemforactual.data.planning.MonthStart
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.NotificationPolicy
@@ -438,8 +440,8 @@ internal class AppState :
             "listPaneFraction" to listPaneFraction?.toString().orEmpty(),
             "homeLayout" to homeLayout,
             BUDGET_CATEGORY_STYLE_KEY to budgetCategoryStyle.name,
-            "monthStartDay" to monthStartDay.toString(),
-            "monthStartPreviousWorkingDay" to monthStartPreviousWorkingDay.toString(),
+            MONTH_START_DAY_KEY to monthStartDay.toString(),
+            MONTH_START_PREVIOUS_WORKING_DAY_KEY to monthStartPreviousWorkingDay.toString(),
             "budgetHideSpentCategories" to budgetHideSpentCategories.toString(),
             "budgetStatusColors" to budgetStatusColors.toString(),
             "budgetGroupTotals" to budgetGroupTotals.toString(),
@@ -505,8 +507,8 @@ internal class AppState :
         listPaneFraction = saved["listPaneFraction"]?.toFloatOrNull()?.takeIf { it > 0f && it < 1f } ?: listPaneFraction
         homeLayout = saved.restoredString("homeLayout", homeLayout)
         budgetCategoryStyle = budgetCategoryStyleNamed(saved[BUDGET_CATEGORY_STYLE_KEY], budgetCategoryStyle)
-        monthStartDay = saved["monthStartDay"]?.toIntOrNull()?.coerceIn(1, MonthStart.MAX_DAY) ?: monthStartDay
-        monthStartPreviousWorkingDay = saved.restoredBoolean("monthStartPreviousWorkingDay", monthStartPreviousWorkingDay)
+        monthStartDay = saved[MONTH_START_DAY_KEY]?.toIntOrNull()?.coerceIn(1, MonthStart.MAX_DAY) ?: monthStartDay
+        monthStartPreviousWorkingDay = saved.restoredBoolean(MONTH_START_PREVIOUS_WORKING_DAY_KEY, monthStartPreviousWorkingDay)
         budgetHideSpentCategories = saved.restoredBoolean("budgetHideSpentCategories", budgetHideSpentCategories)
         budgetStatusColors = saved.restoredBoolean("budgetStatusColors", budgetStatusColors)
         budgetGroupTotals = saved.restoredBoolean("budgetGroupTotals", budgetGroupTotals)

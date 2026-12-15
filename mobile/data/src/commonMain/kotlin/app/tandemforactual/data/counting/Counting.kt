@@ -7,6 +7,8 @@ package app.tandemforactual.data.counting
  * hidden categories and categorized transfers to off-budget accounts included. Uncategorized outflows are reported apart,
  * never as spending. Income is income categories (their own flag or an income group) plus uncategorized deposits, never
  * Starting Balances. Transfers between on-budget accounts never count, and a split counts by its lines, not its parent.
+ * Rows come through Actual's transaction view, which already moves a deleted category's rows to the category they were
+ * transferred to; a row still pointing at a category that no longer exists counts nowhere, as on Actual's budget sheet.
  *
  * Balances and net worth count every row up to the day; closed accounts count for past days but not for today's totals.
  */

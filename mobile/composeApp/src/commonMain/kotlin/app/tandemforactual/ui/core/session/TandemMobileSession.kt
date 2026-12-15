@@ -38,6 +38,7 @@ import app.tandemforactual.ui.core.session.planning.PlanningController
 import app.tandemforactual.ui.core.session.planning.bankSyncSignFlips
 import app.tandemforactual.ui.core.session.schedules.ScheduleActionController
 import app.tandemforactual.ui.core.session.transactions.TransactionController
+import app.tandemforactual.ui.core.state.AppCountingHolder
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_read_only_actual
 import app.tandemforactual.ui.generated.resources.session_read_only_mode
@@ -358,6 +359,9 @@ internal class TandemMobileSession(
 
     var activitySearchRecordsBudgetId by mutableStateOf("")
         internal set
+
+    /** The open budget's shared counting, built off the main thread. */
+    val counting = AppCountingHolder(sessionScope)
 
     override var payeeRecords by mutableStateOf<List<BudgetRecordEntity>>(emptyList())
 

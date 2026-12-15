@@ -70,7 +70,7 @@ internal fun BudgetMonthSummaryCard(
     heldPending: Boolean,
     isLiveBudget: Boolean,
     billsDue: BillsStillDue,
-    spendingCategoryIds: Set<String>?,
+    totalBalanceMinor: Long?,
     sectionSpacing: Dp,
     onOpenHold: () -> Unit,
     onAutoAssign: () -> Unit = {},
@@ -128,7 +128,7 @@ internal fun BudgetMonthSummaryCard(
                         DividerLine()
                         BudgetHoldRow(state, heldForNextMonthMinor, heldPending, onOpenHold)
                     }
-                    BudgetStillToSpendRow(state, groups, isLiveBudget, billsDue, spendingCategoryIds)
+                    BudgetStillToSpendRow(state, isLiveBudget, billsDue, totalBalanceMinor)
                 }
             }
         }
@@ -195,16 +195,15 @@ private fun BudgetHoldRow(
 @Composable
 internal fun BudgetStillToSpendRow(
     state: AppState,
-    groups: List<LiveCategoryGroupSummary>,
     isLiveBudget: Boolean,
     billsDue: BillsStillDue,
-    spendingCategoryIds: Set<String>?,
+    totalBalanceMinor: Long?,
 ) {
     val today = rememberTodayIsoDate()
     val left =
-        spendingCategoryIds
+        totalBalanceMinor
             ?.takeIf { isLiveBudget && state.selectedMonthId == today.take(MONTH_LENGTH) }
-            ?.let { stillToSpend(groups, it, today) }
+            ?.let { stillToSpend(it, today, state.monthStart) }
     if (left != null) {
         DividerLine()
         ListRow(

@@ -95,21 +95,13 @@ private class CashFlowTally(
     val spending = LinkedHashMap<FlowCategory, Long>()
 
     fun add(row: CountedRow) {
-        val categoryId = row.transaction.categoryId
-        val category = categoryId?.let { categories[it] ?: FlowCategory(it, "", "", "", income = false) }
-        when (row.kind) {
-            FlowKind.SPENDING -> {
-                category?.let { spending[it] = (spending[it] ?: 0L) - row.amountMinor }
-            }
-
-            FlowKind.UNCATEGORIZED_OUT -> {
-                Unit
-            }
-
-            else -> {
-                val node = sourceNode(transactions[row.transaction.id], category, source)
-                sources[node.id] = node to (sources[node.id]?.second ?: 0L) + row.amountMinor
-            }
+        if (row.kind == FlowKind.UNCATEGORIZED_OUT) return
+        val category = row.transaction.categoryId?.let(categories::get)
+        if (row.kind == FlowKind.SPENDING) {
+            category?.let { spending[it] = (spending[it] ?: 0L) - row.amountMinor }
+        } else {
+            val node = sourceNode(transactions[row.transaction.id], category, source)
+            sources[node.id] = node to (sources[node.id]?.second ?: 0L) + row.amountMinor
         }
     }
 }

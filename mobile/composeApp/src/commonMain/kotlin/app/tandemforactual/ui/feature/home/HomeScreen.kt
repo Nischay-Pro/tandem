@@ -45,7 +45,6 @@ import app.tandemforactual.ui.design.templates.dashboardItems
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
-import app.tandemforactual.ui.feature.budget.rememberSpendingCategoryIds
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.home_more
 import app.tandemforactual.ui.generated.resources.sync_needs_attention
@@ -87,15 +86,11 @@ internal fun HomeScreen(
 ) {
     val today = rememberTodayIsoDate()
     val tracking = state.isTrackingBudget
-    val spending = rememberSpendingCategoryIds(state, mobileSession)
+    val monthStart = state.monthStart
     val safeToSpend =
-        remember(
-            month,
-            state.selectedMonthId,
-            today,
-            tracking,
-            spending,
-        ) { safeToSpend(month, state.selectedMonthId, today, tracking, spending) }
+        remember(month, state.selectedMonthId, today, tracking, monthStart) {
+            safeToSpend(month, state.selectedMonthId, today, tracking, monthStart)
+        }
     val data =
         rememberHomeData(mobileSession, accounts, month, schedules, transactions, uncategorized).copy(
             hasSafeToSpend =

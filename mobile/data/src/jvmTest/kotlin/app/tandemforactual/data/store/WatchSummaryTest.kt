@@ -3,6 +3,10 @@ package app.tandemforactual.data.store
 import androidx.room3.Room
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.database.openTandemDatabase
+import app.tandemforactual.data.planning.MONTH_START_DAY_KEY
+import app.tandemforactual.data.planning.MONTH_START_PREVIOUS_WORKING_DAY_KEY
+import app.tandemforactual.data.planning.MonthStart
+import app.tandemforactual.data.planning.monthStartOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -239,11 +243,20 @@ class WatchSummaryTest {
 
     @Test
     fun theDailyAllowanceSplitsWhatIsLeftOverTheRestOfTheMonth() {
-        assertEquals(DailyAllowance(6_400, 5), dailyAllowance(32_000, "2026-11-26"))
-        assertEquals(DailyAllowance(1_000, 1), dailyAllowance(1_000, "2026-12-31"))
-        assertEquals(DailyAllowance(1_034, 29), dailyAllowance(30_000, "2028-02-01"))
-        assertEquals(DailyAllowance(-500, 3), dailyAllowance(-500, "2026-11-28"))
-        assertEquals(DailyAllowance(0, 28), dailyAllowance(0, "2027-02-01"))
+        assertEquals(DailyAllowance(6_400, 5), dailyAllowance(32_000, "2026-11-26", CALENDAR))
+        assertEquals(DailyAllowance(1_000, 1), dailyAllowance(1_000, "2026-12-31", CALENDAR))
+        assertEquals(DailyAllowance(1_034, 29), dailyAllowance(30_000, "2028-02-01", CALENDAR))
+        assertEquals(DailyAllowance(-500, 3), dailyAllowance(-500, "2026-11-28", CALENDAR))
+        assertEquals(DailyAllowance(0, 28), dailyAllowance(0, "2027-02-01", CALENDAR))
+    }
+
+    @Test
+    fun theDailyAllowanceFollowsTheSavedMonthStart() {
+        val payday = monthStartOf(mapOf(MONTH_START_DAY_KEY to "25", MONTH_START_PREVIOUS_WORKING_DAY_KEY to "true"))
+        assertEquals(MonthStart(25, previousWorkingDay = true), payday)
+        assertEquals(CALENDAR, monthStartOf(emptyMap()))
+        assertEquals(MonthStart(MonthStart.MAX_DAY, previousWorkingDay = false), monthStartOf(mapOf(MONTH_START_DAY_KEY to "31")))
+        assertEquals(DailyAllowance(10_000, 5), dailyAllowance(50_000, "2026-11-20", MonthStart(25, previousWorkingDay = false)))
     }
 
     @Test
@@ -423,3 +436,5 @@ class WatchSummaryTest {
                 """{"id":"income","name":"Income","is_income":true,"categories":[{"id":"pay","name":"Pay","balance":0}]}]}"""
     }
 }
+
+private val CALENDAR = MonthStart(1, previousWorkingDay = false)

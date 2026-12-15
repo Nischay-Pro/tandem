@@ -57,7 +57,8 @@ internal fun flowKind(
 ): FlowKind? =
     when {
         tx.categoryId == null -> uncategorizedKind(tx)
-        category != null && category.income -> FlowKind.INCOME.takeUnless { category.startingBalances || tx.startingBalance }
+        category == null -> null
+        category.income -> FlowKind.INCOME.takeUnless { category.startingBalances || tx.startingBalance }
         else -> FlowKind.SPENDING.takeIf { spendingCounts(tx, category, options) }
     }
 
@@ -70,10 +71,10 @@ private fun uncategorizedKind(tx: CountedTransaction): FlowKind? =
 
 private fun spendingCounts(
     tx: CountedTransaction,
-    category: CountedCategory?,
+    category: CountedCategory,
     options: CountingOptions,
 ): Boolean {
-    val hiddenOk = options.hiddenCategoriesInSpending || category?.hidden != true
+    val hiddenOk = options.hiddenCategoriesInSpending || !category.hidden
     return hiddenOk && (options.offBudgetTransfersAsSpending || tx.transferAccountId == null)
 }
 

@@ -3,6 +3,7 @@ package app.tandemforactual.ui.feature.home
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import app.tandemforactual.data.planning.MonthStart
 import app.tandemforactual.data.store.dailyAllowance
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
@@ -27,10 +28,10 @@ class SafeToSpendCardTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    private val spending = setOf("food")
+    private val calendar = MonthStart(1, previousWorkingDay = false)
 
     private fun month(
-        left: Long?,
+        food: Long,
         budgeted: Long? = -100_000,
     ) = LiveBudgetMonthSummary(
         null,
@@ -41,36 +42,46 @@ class SafeToSpendCardTest {
             LiveCategoryGroupSummary(
                 "g",
                 "Living",
-                listOfNotNull(
-                    left?.let { LiveCategorySummary("food", "Food", 0, 0, it) },
+                listOf(
+                    LiveCategorySummary("food", "Food", 0, 0, food),
                     LiveCategorySummary("emergency", "Emergency fund", 0, 0, 2_500_000),
                 ),
             ),
         ),
-        totalBalanceMinor = 2_500_000 + (left ?: 0),
+        totalBalanceMinor = food + 2_500_000,
     )
 
     @Test
-    fun isTheBudgetsStillToSpendSplitLikeTheWatch() {
-        val figure = safeToSpend(month(52_000), "2026-12", "2026-12-06", tracking = false, spending)
-        val still = stillToSpend(month(52_000).groups, spending, "2026-12-06")
-        val watch = dailyAllowance(52_000, "2026-12-06")
-        assertEquals(SafeToSpend(still.totalMinor, still.perDayMinor, still.daysLeft), figure)
-        assertEquals(SafeToSpend(52_000, watch.perDayMinor, watch.daysLeft), figure)
-        assertEquals(2_000, figure?.perDayMinor)
+    fun isActualsTotalBalanceSplitLikeTheWatchAndTheBudget() {
+        val month = month(52_000)
+        val figure = safeToSpend(month, "2026-12", "2026-12-06", tracking = false, calendar)
+        val watch = dailyAllowance(2_552_000, "2026-12-06", calendar)
+        val budget = stillToSpend(2_552_000, "2026-12-06", calendar)
+        assertEquals(2_552_000L, month.totalBalanceMinor)
+        assertEquals(SafeToSpend(2_552_000, watch.perDayMinor, watch.daysLeft), figure)
+        assertEquals(SafeToSpend(budget.totalMinor, budget.perDayMinor, budget.daysLeft), figure)
         assertEquals(26, figure?.daysLeft)
-        assertEquals(SafeToSpend(0, 0, 1), safeToSpend(month(-3_000), "2026-12", "2026-12-31", tracking = false, spending))
+        assertEquals(SafeToSpend(-3_000, -3_000, 1), safeToSpend(month(-2_503_000), "2026-12", "2026-12-31", tracking = false, calendar))
+    }
+
+    @Test
+    fun daysToGoFollowTheMonthStart() {
+        val figure = safeToSpend(month(52_000), "2026-12", "2026-12-06", tracking = false, MonthStart(25, previousWorkingDay = false))
+        assertEquals(19, figure?.daysLeft)
     }
 
     @Test
     fun onlyTheCurrentMonthWithAPlanHasAFigure() {
-        assertNull(safeToSpend(null, "2026-12", "2026-12-06", tracking = false, spending))
-        assertNull(safeToSpend(month(52_000), "2026-12", "2026-12-06", tracking = false, null))
-        assertNull(safeToSpend(month(52_000), "2026-11", "2026-12-06", tracking = false, spending))
-        assertNull(safeToSpend(month(-8_000, budgeted = 0), "2026-12", "2026-12-06", tracking = true, spending))
-        assertNull(safeToSpend(month(-8_000, budgeted = null), "2026-12", "2026-12-06", tracking = true, spending))
-        assertEquals(1_000, safeToSpend(month(26_000, budgeted = 90_000), "2026-12", "2026-12-06", tracking = true, spending)?.perDayMinor)
-        assertEquals(0, safeToSpend(month(0, budgeted = 0), "2026-12", "2026-12-06", tracking = false, spending)?.perDayMinor)
+        assertNull(safeToSpend(null, "2026-12", "2026-12-06", tracking = false, calendar))
+        assertNull(safeToSpend(month(52_000), "2026-11", "2026-12-06", tracking = false, calendar))
+        assertNull(safeToSpend(month(52_000).copy(totalBalanceMinor = null), "2026-12", "2026-12-06", tracking = false, calendar))
+        assertNull(safeToSpend(month(-8_000, budgeted = 0), "2026-12", "2026-12-06", tracking = true, calendar))
+        assertNull(safeToSpend(month(-8_000, budgeted = null), "2026-12", "2026-12-06", tracking = true, calendar))
+        assertEquals(
+            100_000,
+            safeToSpend(month(100_000, budgeted = 90_000), "2026-12", "2026-12-06", tracking = true, calendar)?.perDayMinor,
+        )
+        assertEquals(0, safeToSpend(month(-2_500_000, budgeted = 0), "2026-12", "2026-12-06", tracking = false, calendar)?.perDayMinor)
     }
 
     @Test

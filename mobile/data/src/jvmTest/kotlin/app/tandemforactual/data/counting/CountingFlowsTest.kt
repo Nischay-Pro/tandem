@@ -127,10 +127,12 @@ class CountingFlowsTest {
     }
 
     @Test
-    fun aDeletedCategoryStillCountsAsSpending() {
-        val rows = listOf(tx("a", -600, "gone"), tx("b", -400, "gone", transfer = "brokerage"))
-        assertEquals(1_000, flows(rows).spendingByCategory["gone"])
-        assertEquals(600, flows(rows, CountingOptions(offBudgetTransfersAsSpending = false)).spendingMinor)
+    fun aRowInACategoryThatNoLongerExistsCountsNowhere() {
+        val rows = listOf(tx("a", -600, "gone"), tx("b", 400, "gone"), tx("c", -100, "food"))
+        val result = flows(rows)
+        assertEquals(mapOf("food" to 100L), result.spendingByCategory)
+        assertEquals(0, result.incomeMinor)
+        assertEquals(UncategorizedOutflow(0, 0), result.uncategorizedOutflow)
     }
 
     @Test

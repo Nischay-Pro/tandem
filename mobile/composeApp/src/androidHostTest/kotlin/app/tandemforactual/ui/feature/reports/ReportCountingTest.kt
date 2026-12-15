@@ -76,7 +76,7 @@ class ReportCountingTest {
     @Test
     fun spendingByCategoryEqualsTheCountingModule() {
         val window = createReportWindow("2026-12", ReportPeriodMode.MONTH, 1)!!
-        val reports = countedReports(counting, window, "2026-12-15", names)
+        val reports = countedReports(counting, window, "2026-12-15", names, "Unnamed")
         val flows = counting.flows(CountingWindow("2026-12-01", "2026-12-15", soFar = true))
 
         assertEquals(flows, reports.flows)
@@ -86,23 +86,26 @@ class ReportCountingTest {
     }
 
     @Test
-    fun theHubSummaryIsTheModulesSpendingEvenWithARefundHeavyCategory() {
+    fun barsAreNetSoTheSummaryIsTheirSumAndTheModulesSpending() {
         val window = createReportWindow("2026-11", ReportPeriodMode.MONTH, 1)!!
         val refunded =
-            appCountingWith(listOf(row("a", -4_000, "food", date = "2026-11-03"), row("b", 6_000, "saving", date = "2026-11-04")))
-        val reports = countedReports(refunded, window, "2026-12-15", names)
-        val data =
-            ReportDataBundle(reports.categories, reports.monthly, reports.monthly, emptyList(), emptyList(), null, counted = reports.flows)
+            appCountingWith(
+                listOf(
+                    row("a", -4_000, "food", date = "2026-11-03"),
+                    row("b", 6_000, "saving", date = "2026-11-04"),
+                    row("c", -1_000, "nameless", date = "2026-11-05"),
+                ),
+            )
+        val reports = countedReports(refunded, window, "2026-12-15", names, "Unnamed")
+        val data = ReportDataBundle(reports.categories, reports.monthly, reports.monthly, emptyList(), emptyList(), null)
         val flows = refunded.flows(refunded.window("2026-11", "2026-12-15"))
 
-        assertEquals(-2_000, flows.spendingMinor)
+        assertEquals(-1_000, flows.spendingMinor)
+        assertEquals(listOf(4_000L, 1_000L, -6_000L), reports.categories.map(CategorySpendingPoint::spendingMinor))
+        assertEquals(listOf("Food", "Unnamed", "Saving"), reports.categories.map(CategorySpendingPoint::category))
         assertEquals(
             categorySpendingSummary(flows.spendingMinor, reports.categories.size, data::money, ::formatInteger),
             reportSummary(ReportKind.SPENDING_BY_CATEGORY, data),
-        )
-        assertEquals(
-            categorySpendingSummary(4_000, reports.categories.size, data::money, ::formatInteger),
-            reportSummary(ReportKind.SPENDING_BY_CATEGORY, data.copy(counted = null)),
         )
     }
 
@@ -118,7 +121,7 @@ class ReportCountingTest {
             assertEquals(flows.spendingMinor, point.spendingMinor)
         }
         assertEquals(185_000, monthly.last().incomeMinor)
-        assertEquals(countedReports(counting, window, "2026-12-15", names).monthly, monthly)
+        assertEquals(countedReports(counting, window, "2026-12-15", names, "Unnamed").monthly, monthly)
     }
 
     @Test
@@ -180,7 +183,12 @@ class ReportCountingTest {
     private fun appCountingWith(rows: List<SearchableBudgetTransaction>) =
         appCounting(
             rows,
-            CountingRecordSet(emptyList(), emptyList(), emptyList(), emptyList()),
+            CountingRecordSet(
+                listOf("food", "saving", "nameless").map { record("category", it, json = "{}") },
+                emptyList(),
+                emptyList(),
+                emptyList(),
+            ),
             emptyMap(),
             "USD",
             emptyList(),

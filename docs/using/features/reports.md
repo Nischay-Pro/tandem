@@ -40,11 +40,12 @@ The row of pills at the top picks the period every report on the screen uses, ex
 
 The built-in reports follow the same rules:
 
-- Spending is what you spent in your categories in on-budget accounts, as on Actual's budget. A refund in a category lowers that category's spending. A category with more refunds than spending in the period shows as zero in the chart.
+- Spending is what you spent in your categories in on-budget accounts, as on Actual's budget. A refund in a category lowers that category's spending. A category with more refunds than spending in the period shows a negative amount in the list and is left out of the chart. The total is the sum of every category, refunds included.
 - Hidden categories and categorized transfers to off-budget accounts, such as contributions and loan payments, count as spending. Transfers between on-budget accounts never count.
+- A transaction still in a category that was deleted counts nowhere, as on Actual's budget. When you delete a category in Tandem or Actual, its transactions move to the category you choose.
 - Income is money into income categories, whether the category or its group is marked as income, plus deposits that have no category. Starting balances never count.
 - Uncategorized spending isn't in any spending report. A note under the chart says how many uncategorized payments were left out and their total. Use [Budget checkup](checkup.md#uncategorized) to find and categorize them.
-- Periods follow your **Month starts on** setting and stop at today. Amounts in a currency with no exchange rate are left out, and a note says so.
+- Periods follow your **Month starts on** setting and stop at today, and opening Activity from a report shows those same days. Amounts in a currency with no exchange rate are left out, and a note says so.
 - Split transactions count by their split lines, so each line goes to its own category.
 
 ## Spending by category

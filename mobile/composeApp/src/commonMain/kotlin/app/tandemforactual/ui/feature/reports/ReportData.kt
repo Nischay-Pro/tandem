@@ -19,6 +19,8 @@ import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.rememberAppCounting
 import app.tandemforactual.ui.design.feedback.LoadState
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.checkup_unnamed
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -26,6 +28,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import org.jetbrains.compose.resources.stringResource
 
 private const val MAX_CACHED_REPORTS = 24
 
@@ -84,9 +87,10 @@ internal fun rememberReportData(
     val models = reportViewModels?.takeIf { budgetId.isNotBlank() }
     val today = rememberTodayIsoDate()
     val counting = rememberAppCounting(state, mobileSession)
+    val unnamed = stringResource(Res.string.checkup_unnamed)
     val countedFlow =
-        remember(counting, attempt, window, today, categoryNames) {
-            counting?.let { countedReportFlow(it, window, today, categoryNames) } ?: emptyFlow()
+        remember(counting, attempt, window, today, categoryNames, unnamed) {
+            counting?.let { countedReportFlow(it, window, today, categoryNames, unnamed) } ?: emptyFlow()
         }
     val budgetedFlow =
         remember(models, attempt, budgetId, window, categoryNames) {
@@ -172,9 +176,10 @@ internal fun countedReports(
     window: ReportWindow,
     today: String,
     categoryNames: Map<String, String>,
+    unnamed: String,
 ): CountedReports {
     val flows = counting.flows(reportCountingWindow(window, counting.monthStart, today))
-    return CountedReports(countedCategoryPoints(flows, categoryNames), countedMonthlyPoints(counting, window, today), flows)
+    return CountedReports(countedCategoryPoints(flows, categoryNames, unnamed), countedMonthlyPoints(counting, window, today), flows)
 }
 
 private fun countedReportFlow(
@@ -182,8 +187,9 @@ private fun countedReportFlow(
     window: ReportWindow,
     today: String,
     categoryNames: Map<String, String>,
+    unnamed: String,
 ): Flow<Result<CountedReports>> =
-    flow { emit(Result.success(countedReports(counting, window, today, categoryNames))) }
+    flow { emit(Result.success(countedReports(counting, window, today, categoryNames, unnamed))) }
         .catch { error -> emit(Result.failure(error)) }
         .flowOn(Dispatchers.Default)
 

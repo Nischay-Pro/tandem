@@ -7,6 +7,11 @@ import app.tandemforactual.data.planning.ExchangeRate
 import app.tandemforactual.data.planning.MonthStart
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 
 class AppCountingTest {
     private val records =
@@ -82,5 +87,31 @@ class AppCountingTest {
         val balances = counting.balances("2026-12-20")
         assertEquals(610_300, balances.byAccount["checking"])
         assertEquals(0, balances.byAccount["savings"])
+    }
+
+    @Test
+    fun theHolderBuildsOncePerChangeOfTheLoadedData() {
+        val holder = AppCountingHolder(CoroutineScope(Dispatchers.Unconfined))
+        val rows = listOf(row("groceries", -4_000, "food"))
+        val usd = emptyMap<String, String>()
+        val rates = emptyList<ExchangeRate>()
+        val calendar = MonthStart(1, previousWorkingDay = false)
+        val inputs = CountingInputs(rows, records, usd, "USD", rates, calendar)
+
+        assertNull(holder.valueFor(inputs))
+        holder.load(inputs)
+        val built = holder.valueFor(inputs)
+        assertEquals(4_000, built?.flows(CountingWindow("2026-12-01", "2026-12-31", soFar = false))?.spendingMinor)
+        holder.load(CountingInputs(rows, records, usd, "USD", rates, calendar))
+        assertSame(built, holder.valueFor(inputs))
+        assertNull(holder.valueFor(CountingInputs(rows.toList(), records, usd, "USD", rates, calendar)))
+        assertNull(holder.valueFor(CountingInputs(rows, records, usd, "EUR", rates, calendar)))
+        assertFalse(inputs.sameAs(null))
+    }
+
+    @Test
+    fun balancesAreCountedOncePerDay() {
+        assertSame(counting.balances("2026-12-20"), counting.balances("2026-12-20"))
+        assertEquals(0, counting.balances("2026-11-01").byAccount["checking"])
     }
 }

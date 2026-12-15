@@ -68,7 +68,7 @@ internal fun TrackingMonthSummaryCard(
     summaryKey: String,
     groups: List<LiveCategoryGroupSummary>,
     billsDue: BillsStillDue,
-    spendingCategoryIds: Set<String>?,
+    totalBalanceMinor: Long?,
     sectionSpacing: Dp,
 ) {
     val figures = remember(groups) { trackingMonthFigures(groups) }
@@ -116,13 +116,7 @@ internal fun TrackingMonthSummaryCard(
                     DividerLine()
                     TrackingSavedRow(state, figures, savedColor)
                     TrackingOverspentRow(state, figures)
-                    BudgetStillToSpendRow(
-                        state,
-                        groups,
-                        isLiveBudget = true,
-                        billsDue = billsDue,
-                        spendingCategoryIds = spendingCategoryIds,
-                    )
+                    BudgetStillToSpendRow(state, isLiveBudget = true, billsDue = billsDue, totalBalanceMinor = totalBalanceMinor)
                 }
             }
         }

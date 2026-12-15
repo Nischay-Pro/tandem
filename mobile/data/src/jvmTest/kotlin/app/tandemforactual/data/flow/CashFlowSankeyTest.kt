@@ -112,7 +112,7 @@ class CashFlowSankeyTest {
         assertEquals(4_000L, flow.value("category:c_group_income"))
         assertEquals(1_500L, flow.value("category:c_numeric"))
         assertNull(flow.node("category:c_start"))
-        assertEquals(500L, flow.value("category:c_gone"))
+        assertNull(flow.node("category:c_gone"))
     }
 
     @Test
@@ -130,14 +130,13 @@ class CashFlowSankeyTest {
         through: String,
         source: CashFlowSource,
         maxNodes: Int,
-        budget: FormulaBudget = flowBudget(MARCH.filterNot { DELETED_CATEGORY in it }),
+        budget: FormulaBudget = flowBudget(MARCH),
     ): MoneyFlow {
         val rows = Counting.rows(budget.forCounting(emptyMap()), CountingWindow(from, through, soFar = false), USD, CountingOptions())
         return cashFlowSankey(budget, rows.rows, source, maxNodes)
     }
 
     private companion object {
-        const val DELETED_CATEGORY = "c_gone"
         val WHOLE_MARCH = CountingWindow("2026-03-01", "2026-03-31", soFar = false)
         val USD = CountingCurrency("USD", emptyList())
     }

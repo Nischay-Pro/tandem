@@ -23,8 +23,10 @@ Pick which of these show in [Personalize Home](#personalize-home). Each section 
 
 What's left across this month's categories, split evenly over the days left in the month, today included. The large number is today's share. Under it, Tandem shows what's left in total and how many days are left, such as `$420.00 left this month · 14 days to go`.
 
-- **What's left** is the same figure as [You can still spend](budgeting.md#you-can-still-spend) on Budget: what's left in the categories you spend from. Savings categories, such as an emergency fund, and money not yet assigned to a category don't count.
+- **What's left** is Actual's total balance for the month: every category's balance added up, the same figure as [You can still spend](budgeting.md#you-can-still-spend) on Budget. Money not yet assigned to a category doesn't count.
 - **Per day** is what's left divided by the days left, rounded down. It's the same figure your watch shows.
+- **Days to go** follow the **Month starts on** setting, as the reports and forecast do.
+- When the categories add up to less than zero, the card shows that amount in red and reads **Over budget this month**.
 - It only shows while Budget is on the current month. For a tracking budget, it waits until something is budgeted this month, since without a plan all spending would read as over.
 
 Tap the card to open Budget.

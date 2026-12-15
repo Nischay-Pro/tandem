@@ -31,13 +31,14 @@ internal fun reportCountingWindow(
     return countingRange(from, periodEnd(window.endMonthId, monthStart), today)
 }
 
-/** Spending in each category over the report's window, as the counting module counts it. */
+/** Net spending in each category over the report's window, as the counting module counts it; [unnamed] labels a nameless one. */
 internal fun countedCategoryPoints(
     flows: CountedFlows,
     categoryNames: Map<String, String>,
+    unnamed: String,
 ): List<CategorySpendingPoint> =
     flows.spendingByCategory
-        .map { (id, spent) -> CategorySpendingPoint(id, categoryNames[id] ?: id, spent.coerceAtLeast(0L)) }
+        .map { (id, spent) -> CategorySpendingPoint(id, categoryNames[id] ?: unnamed, spent) }
         .sortedWith(compareByDescending<CategorySpendingPoint> { it.spendingMinor }.thenBy { it.category.lowercase() })
 
 /** Money in and out for each month of [window], each month counted over its own period. */

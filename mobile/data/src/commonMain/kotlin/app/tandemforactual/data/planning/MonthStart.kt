@@ -58,7 +58,7 @@ data class MonthStart(
         if (isCalendar) {
             periodDate
         } else {
-            Day.parse(startOf(periodDate.take(MONTH_ID_LENGTH))).plus(periodDate.drop(DAY_OFFSET).toLong() - 1).toString()
+            Day.parse(startOf(IsoText.month(periodDate))).plus(IsoText.dayOfMonth(periodDate) - 1L).toString()
         }
 
     /** [transactions] with their dates moved into periods; dates too short to read stay as they are. */
@@ -75,7 +75,16 @@ data class MonthStart(
         const val MAX_DAY = 28
         private const val SATURDAY = 6
         private const val SUNDAY = 7
-        private const val MONTH_ID_LENGTH = 7
-        private const val DAY_OFFSET = 8
     }
 }
+
+const val MONTH_START_DAY_KEY = "monthStartDay"
+
+const val MONTH_START_PREVIOUS_WORKING_DAY_KEY = "monthStartPreviousWorkingDay"
+
+/** The month start saved in the app's [preferences], or the calendar month when it isn't set. */
+fun monthStartOf(preferences: Map<String, String>): MonthStart =
+    MonthStart(
+        preferences[MONTH_START_DAY_KEY]?.toIntOrNull()?.coerceIn(1, MonthStart.MAX_DAY) ?: 1,
+        preferences[MONTH_START_PREVIOUS_WORKING_DAY_KEY]?.toBooleanStrictOrNull() == true,
+    )
