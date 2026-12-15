@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.core.state
 
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.menu_schedules
 import app.tandemforactual.ui.generated.resources.route_about
 import app.tandemforactual.ui.generated.resources.route_account_detail
 import app.tandemforactual.ui.generated.resources.route_account_options
@@ -73,7 +74,6 @@ import app.tandemforactual.ui.generated.resources.route_retirement_match
 import app.tandemforactual.ui.generated.resources.route_retirement_setup
 import app.tandemforactual.ui.generated.resources.route_review_transactions
 import app.tandemforactual.ui.generated.resources.route_rrsp_room
-import app.tandemforactual.ui.generated.resources.route_schedules
 import app.tandemforactual.ui.generated.resources.route_security_privacy
 import app.tandemforactual.ui.generated.resources.route_server_address
 import app.tandemforactual.ui.generated.resources.route_server_device
@@ -119,7 +119,7 @@ internal enum class AppRoute(
     BUDGET(Res.string.route_budget),
     CATEGORY_GROUP(Res.string.route_category_group),
     CATEGORY_DETAIL(Res.string.route_category_detail),
-    SCHEDULES(Res.string.route_schedules),
+    SCHEDULES(Res.string.menu_schedules),
     BUDGET_RULES(Res.string.route_budget_rules),
     ACCOUNTS(Res.string.route_accounts),
     ACCOUNT_DETAIL(Res.string.route_account_detail),

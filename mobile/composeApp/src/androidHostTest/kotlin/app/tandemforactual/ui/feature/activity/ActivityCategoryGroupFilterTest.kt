@@ -2,6 +2,9 @@ package app.tandemforactual.ui.feature.activity
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -168,5 +171,26 @@ class ActivityCategoryGroupFilterTest {
 
         composeTestRule.onAllNodesWithText("Category group is: Bills").assertCountEquals(2)
         assertEquals(listOf(group), state.activitySearchFilters)
+    }
+
+    @Test
+    fun everySuggestionShowsInFullWithoutAScrollOfItsOwn() {
+        val suggestions = activitySearchSuggestions("bil", records)
+        assertTrue(suggestions.size >= 4)
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                Column {
+                    ActivitySearchSuggestions(AppState(), "bil", emptyList(), suggestions) {}
+                }
+            }
+        }
+
+        composeTestRule.onAllNodes(hasScrollAction()).assertCountEquals(0)
+        val cards = composeTestRule.onAllNodes(hasClickAction())
+        cards.assertCountEquals(suggestions.size)
+        suggestions.indices.forEach { position ->
+            val card = cards[position].assertIsDisplayed().fetchSemanticsNode()
+            assertEquals(card.size.height.toFloat(), card.boundsInRoot.height)
+        }
     }
 }

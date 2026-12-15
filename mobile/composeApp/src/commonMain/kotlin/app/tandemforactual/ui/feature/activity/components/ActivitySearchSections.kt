@@ -9,13 +9,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.material.TextButton
@@ -222,7 +220,7 @@ internal fun ActivitySearchSuggestions(
         }
     } else {
         Column(
-            Modifier.fillMaxWidth().heightIn(max = SUGGESTION_LIST_MAX_HEIGHT).verticalScroll(rememberScrollState()),
+            Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
         ) {
             shownSuggestions.take(MAX_SHOWN_SUGGESTIONS).forEach { suggestion ->
@@ -296,7 +294,5 @@ private fun ActivitySearchResultsTitle(
 }
 
 private const val MAX_SHOWN_SUGGESTIONS = 8
-
-private val SUGGESTION_LIST_MAX_HEIGHT = 176.dp
 
 private const val STACKED_RESULTS_HEADER_FONT_SCALE = 1.3f

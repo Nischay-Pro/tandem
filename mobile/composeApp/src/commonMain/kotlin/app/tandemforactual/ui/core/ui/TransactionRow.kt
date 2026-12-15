@@ -30,6 +30,7 @@ import app.tandemforactual.ui.core.format.formatSignedCurrency
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.design.money.PrivacyAmountText
 import app.tandemforactual.ui.design.money.amountAnnotatedString
+import app.tandemforactual.ui.design.money.amountColor
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowDivider
@@ -169,7 +170,7 @@ private fun TransactionRowContent(
             leading = transactionRowLeading(transaction, activityStyle, selectionMode, selected),
             options =
                 ListRowOptions(
-                    trailingColor = if (transaction.amountMinorUnits > 0) palette.positive else palette.text,
+                    trailingColor = amountColor(transaction.amountMinorUnits > 0),
                 ),
             onClick = onClick,
             onLongClick = onLongClick,
@@ -287,7 +288,7 @@ private fun ActivityTransactionAmount(
     privacyModeEnabled: Boolean,
     fractionDigits: Int,
 ) {
-    val color = if (amountMinorUnits > 0) tandemPalette.positive else tandemPalette.text
+    val color = amountColor(amountMinorUnits > 0)
     if (privacyModeEnabled) {
         PrivacyAmountText(
             value,

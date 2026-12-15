@@ -1,14 +1,14 @@
 # Schedules
 
-![Upcoming bills listing each schedule with its next date, account and amount](../../images/screenshots/pages/page-schedules-light.webp)
+![Schedules listing each schedule with its next date, account and amount](../../images/screenshots/pages/page-schedules-light.webp)
 
-Schedules are Actual's scheduled transactions: bills, subscriptions, pay and other money that comes and goes on a pattern. Tandem shows them as **Upcoming bills**, and lets you post, skip, add, edit and delete them.
+Schedules are Actual's scheduled transactions: bills, subscriptions, pay and other money that comes and goes on a pattern. Tandem lists them on the **Schedules** screen, and lets you post, skip, add, edit and delete them.
 
-## Upcoming bills
+## Schedules screen
 
 Open the menu and tap **Schedules**. The menu shows how many are upcoming.
 
-Each schedule shows its name, its next date and account, and its amount. The list is sorted by next date. A schedule whose next date has passed shows **Overdue** with **Overdue · due** and the date. An amount range shows as two amounts.
+Each schedule shows its name, its next date and account, and its amount. Income shows with a + in green, the way Activity shows it. The list is sorted by next date. A schedule whose next date has passed shows **Overdue** with **Overdue · due** and the date. An amount range shows as two amounts.
 
 - Tap **Find recurring payments** to find bills already in your transactions.
 - Tap **Add schedule** to add one.
@@ -16,7 +16,7 @@ Each schedule shows its name, its next date and account, and its amount. The lis
 
 When there are none you see **No upcoming bills**. On a wide screen the schedule opens beside the list.
 
-Account pages and Activity show a **Scheduled** card with the next few, or how many are **Missed**. Tap **See all** to open Upcoming bills.
+Account pages and Activity show a **Scheduled** card with the next few, or how many are **Missed**. Tap **See all** to open Schedules.
 
 ## Post, skip, edit or delete
 
