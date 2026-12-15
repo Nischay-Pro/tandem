@@ -108,7 +108,7 @@ internal fun AccountsScreen(
             accountGroupItems(visibleGroups, closedOnly, reorder, state, navigation, mobileSession, merchantIconMatcher, detailInPane)
         }
         if (!closedOnly) {
-            val closedToShow = closedAccountCount.takeIf { accountSearchQuery.isBlank() && !state.choosingStatementAccount }
+            val closedToShow = closedAccountsToShow(state, closedAccountCount, accountSearchQuery)
             accountsFooterItems(state, navigation, closedToShow, isRefreshing, model.groups.isNotEmpty()) {
                 addAccountSheet.open(mobileSession)
             }
@@ -116,6 +116,13 @@ internal fun AccountsScreen(
     }
     AddAccountSheet(addAccountSheet, state, mobileSession)
 }
+
+/** The closed accounts link's count, left out while searching or while picking an account to import into. */
+private fun closedAccountsToShow(
+    state: AppState,
+    closedAccountCount: Int,
+    query: String,
+): Int? = closedAccountCount.takeIf { query.isBlank() && !state.choosingStatementAccount }
 
 private fun LazyListScope.noAccountsItem(
     state: AppState,
