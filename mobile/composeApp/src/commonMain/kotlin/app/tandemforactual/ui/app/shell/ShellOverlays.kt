@@ -2,42 +2,17 @@
 
 package app.tandemforactual.ui.app.shell
 
-import androidx.compose.foundation.hoverable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.platform.LocalAccessibilityManager
-import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.app.BudgetSwitchSplash
 import app.tandemforactual.ui.app.navigationTabs
-import app.tandemforactual.ui.core.UNDO_ACTION_NOTICE_MILLIS
-import app.tandemforactual.ui.core.UNDO_NOTICE_MILLIS
-import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.keyboard.shortcutTable
 import app.tandemforactual.ui.core.session.ForgetBankIconsWhenOff
-import app.tandemforactual.ui.core.session.UndoNotice
 import app.tandemforactual.ui.core.session.planning.FetchExchangeRatesWhenOn
-import app.tandemforactual.ui.core.session.transactions.undoNoticeActionLabel
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.restoreTransactionFormBaseline
 import app.tandemforactual.ui.core.ui.FirstSyncRecoveryKeyPrompt
-import app.tandemforactual.ui.design.cards.SurfaceCard
-import app.tandemforactual.ui.design.feedback.FeedbackMessage
-import app.tandemforactual.ui.design.feedback.FeedbackMessageView
-import app.tandemforactual.ui.design.feedback.FeedbackPresentation
-import app.tandemforactual.ui.design.feedback.NoticeHost
-import app.tandemforactual.ui.design.feedback.swipeToDismissNotice
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.sheets.DiscardChangesDialog
 import app.tandemforactual.ui.feature.auth.AppLockGate
@@ -54,8 +29,6 @@ import app.tandemforactual.ui.generated.resources.transaction_discard_new_messag
 import app.tandemforactual.ui.generated.resources.transaction_discard_new_title
 import app.tandemforactual.ui.generated.resources.transaction_discard_this_transaction
 import app.tandemforactual.ui.generated.resources.transaction_discard_transaction_at_payee
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 /** The layers above the scaffold: undo notice, discard dialog, menu and shortcut sheet while unlocked, then the switch cover and lock. */
@@ -71,7 +44,7 @@ internal fun ShellOverlays(
     FetchExchangeRatesWhenOn(state, ctx.mobileSession)
     PublishWatchSummary(ctx, isAppInForeground)
     if (!ctx.contentLocked) {
-        UndoNotice(ctx)
+        UndoNotices(ctx)
         if (shell.showDiscardTransactionDialog) DiscardTransactionDialog(ctx)
         if (shell.showDiscardChangesDialog) {
             DiscardChangesDialog(onKeepEditing = { shell.showDiscardChangesDialog = false }) {
@@ -116,79 +89,6 @@ internal fun ShellOverlays(
         },
     )
 }
-
-@Composable
-private fun UndoNotice(ctx: ShellContext) {
-    val mobileSession = ctx.mobileSession
-    val undoNotice = mobileSession.transactions.undoNotice
-    val accessibility = LocalAccessibilityManager.current
-    val interactions = remember { MutableInteractionSource() }
-    val hovered by interactions.collectIsHoveredAsState()
-    var focused by remember { mutableStateOf(false) }
-    val actionLabel = undoNotice?.let(::undoNoticeActionLabel)?.resolve()
-    LaunchedEffect(undoNotice?.id, hovered || focused) {
-        val shown = undoNotice ?: return@LaunchedEffect
-        if (hovered || focused) return@LaunchedEffect
-        val base = undoNoticeBaseMillis(shown)
-        val timeout =
-            accessibility?.calculateRecommendedTimeoutMillis(
-                base,
-                containsText = true,
-                containsControls = actionLabel != null,
-            ) ?: base
-        delay(timeout)
-        mobileSession.transactions.dismissUndoNotice(shown.id)
-    }
-    NoticeHost(visible = undoNotice != null) {
-        val notice = undoNotice ?: return@NoticeHost
-        key(notice.id) { UndoNoticeCard(ctx, notice, actionLabel, interactions) { focused = it } }
-    }
-}
-
-@Composable
-private fun UndoNoticeCard(
-    ctx: ShellContext,
-    notice: UndoNotice,
-    actionLabel: String?,
-    interactions: MutableInteractionSource,
-    onFocusChanged: (Boolean) -> Unit,
-) {
-    val mobileSession = ctx.mobileSession
-    SurfaceCard(
-        Modifier
-            .swipeToDismissNotice { mobileSession.transactions.dismissUndoNotice(notice.id) }
-            .widthIn(max = 560.dp)
-            .onFocusChanged { onFocusChanged(it.hasFocus) }
-            .hoverable(interactions),
-    ) {
-        FeedbackMessageView(
-            FeedbackMessage(
-                text = notice.message.resolve(),
-                kind = notice.kind,
-                title = notice.title?.resolve(),
-                detail = notice.detail?.resolve(),
-                actionLabel = actionLabel,
-                onAction = {
-                    val route = notice.openRoute
-                    ctx.coroutineScope.launch {
-                        if (route != null) {
-                            mobileSession.transactions.dismissUndoNotice(notice.id)
-                            ctx.navigation.open(route)
-                        } else {
-                            mobileSession.transactions.runUndo(notice)
-                        }
-                    }
-                },
-                onDismiss = { mobileSession.transactions.dismissUndoNotice(notice.id) },
-            ),
-            FeedbackPresentation.BANNER,
-        )
-    }
-}
-
-/** How long a notice stays before timing out: longer when it can undo, so there's time to read it and reach the button. */
-internal fun undoNoticeBaseMillis(notice: UndoNotice): Long =
-    if (notice.transactionIds.isNotEmpty() || notice.undo != null) UNDO_ACTION_NOTICE_MILLIS else UNDO_NOTICE_MILLIS
 
 @Composable
 private fun DiscardTransactionDialog(ctx: ShellContext) {

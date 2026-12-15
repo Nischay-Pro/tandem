@@ -40,10 +40,13 @@ internal fun noticeSwipeDismisses(
 
 /**
  * Lets a floating notice be swiped away either side: it follows the finger and fades as it goes, then slides off and
- * calls [onDismiss], or springs back. Screen readers keep the notice's own close button.
+ * calls [onDismiss], or springs back. Screen readers keep the notice's own close button. It stays put unless [enabled].
  */
 @Composable
-internal fun Modifier.swipeToDismissNotice(onDismiss: () -> Unit): Modifier {
+internal fun Modifier.swipeToDismissNotice(
+    enabled: Boolean = true,
+    onDismiss: () -> Unit,
+): Modifier {
     val haptics = rememberTandemHaptics()
     val reduceMotion = tandemReduceMotion
     var offset by remember { mutableFloatStateOf(0f) }
@@ -57,6 +60,7 @@ internal fun Modifier.swipeToDismissNotice(onDismiss: () -> Unit): Modifier {
             alpha = if (width > 0) (1f - abs(offset) / width).coerceIn(0f, 1f) else 1f
         }.draggable(
             orientation = Orientation.Horizontal,
+            enabled = enabled,
             state =
                 rememberDraggableState { delta ->
                     val before = offset

@@ -29,10 +29,13 @@ class NoticeSwipeTest {
 
     private var dismissed = 0
 
-    private fun showNotice(reduceMotion: Boolean) {
+    private fun showNotice(
+        reduceMotion: Boolean,
+        enabled: Boolean = true,
+    ) {
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = reduceMotion) {
-                Box(Modifier.fillMaxWidth().padding(16.dp).swipeToDismissNotice { dismissed++ }) {
+                Box(Modifier.fillMaxWidth().padding(16.dp).swipeToDismissNotice(enabled) { dismissed++ }) {
                     Text("Transaction deleted", Modifier.fillMaxWidth())
                 }
             }
@@ -91,6 +94,16 @@ class NoticeSwipeTest {
         composeTestRule.onNodeWithText("Transaction deleted").performTouchInput {
             swipeRight(centerX, centerX + 30f, durationMillis = 1_000)
         }
+        composeTestRule.waitForIdle()
+
+        assertEquals(0, dismissed)
+    }
+
+    @Test
+    fun aNoticeBehindTheFrontOneIgnoresSwipes() {
+        showNotice(reduceMotion = true, enabled = false)
+
+        composeTestRule.onNodeWithText("Transaction deleted").performTouchInput { swipeLeft() }
         composeTestRule.waitForIdle()
 
         assertEquals(0, dismissed)

@@ -68,7 +68,7 @@ class ReadOnlyNoticesTest {
             assertEquals(ReadOnlyReason.LOCKED, session.writeLock.reason())
             assertFalse(session.planning.deletePaySchedule("budget-1"))
             assertEquals(uiText(Res.string.read_only_change_not_saved), session.transactions.undoNotice?.message)
-            session.transactions.undoNotice = null
+            session.transactions.dismissUndoNotice(session.transactions.undoNotice!!.id)
             session.refuseWriteInReadOnlyMode()
             assertEquals(AppRoute.SECURITY_PRIVACY, session.transactions.undoNotice?.openRoute)
             session.setReadOnlyMode(enabled = false, sample = true)
