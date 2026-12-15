@@ -3,6 +3,9 @@ package app.tandemforactual.ui.reports
 import androidx.compose.ui.graphics.Color
 import app.tandemforactual.data.formula.FormulaValue
 import app.tandemforactual.data.store.BudgetDashboardCard
+import app.tandemforactual.data.store.SummaryCard
+import app.tandemforactual.data.store.SummaryCardMeta
+import app.tandemforactual.data.store.SummaryKind
 import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.ThemeMode
@@ -11,6 +14,9 @@ import app.tandemforactual.ui.feature.reports.dashboardCardDetail
 import app.tandemforactual.ui.feature.reports.dashboardReport
 import app.tandemforactual.ui.feature.reports.formulaColor
 import app.tandemforactual.ui.feature.reports.formulaText
+import app.tandemforactual.ui.feature.reports.summaryCardMonths
+import app.tandemforactual.ui.feature.reports.summaryColor
+import app.tandemforactual.ui.feature.reports.summaryText
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.reports_dashboard_no_text
 import app.tandemforactual.ui.generated.resources.reports_dashboard_not_drawn
@@ -19,6 +25,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 
 class DashboardsScreenTest {
     @Test
@@ -26,6 +34,7 @@ class DashboardsScreenTest {
         assertEquals(ReportKind.NET_WORTH, dashboardReport("net-worth-card"))
         assertEquals(ReportKind.INCOME_AND_SPENDING, dashboardReport("cash-flow-card"))
         assertEquals(ReportKind.SPENDING_BY_CATEGORY, dashboardReport("spending-card"))
+        assertEquals(ReportKind.BUDGETED_AND_SPENT, dashboardReport("budget-analysis-card"))
         assertNull(dashboardReport("sankey-card"))
         assertEquals(Res.string.reports_dashboard_open_as_report, dashboardCardDetail(card("net-worth-card", null)))
         assertEquals(Res.string.reports_dashboard_not_drawn, dashboardCardDetail(card("calendar-card", null)))
@@ -52,8 +61,29 @@ class DashboardsScreenTest {
         assertNull(formulaColor(null, palette))
     }
 
+    @Test
+    fun summaryCardsShowTheNumberUnsignedAndColouredBySign() {
+        assertTrue(summaryText(SummaryKind.SUM, -123_456.4, null).contains("1,234.56"))
+        assertTrue(summaryText(SummaryKind.AVERAGE_PER_MONTH, 99.5, null).contains("1.00"))
+        assertEquals("46.15%", summaryText(SummaryKind.PERCENTAGE, -46.15, null))
+        val palette = tandemPaletteFor(ThemeMode.LIGHT, systemIsDark = false, accent = AccentChoice.ACTUAL_PURPLE)
+        assertEquals(palette.positive, summaryColor(1.0, palette))
+        assertEquals(palette.negative, summaryColor(-1.0, palette))
+        assertEquals(palette.muted, summaryColor(0.0, palette))
+    }
+
+    @Test
+    fun summaryCardsNameTheirMonths() {
+        val none = JsonArray(emptyList())
+        val meta = SummaryCardMeta(SummaryKind.SUM, JsonObject(emptyMap()), none, null, none, null, false)
+        val one = summaryCardMonths(SummaryCard(meta, "2026-03", "2026-03", 0.0, emptySet()))
+        assertTrue(one.contains("2026") && !one.contains("–"))
+        assertTrue(summaryCardMonths(SummaryCard(meta, "2026-01", "2026-03", 0.0, emptySet())).contains("–"))
+        assertEquals("bad", summaryCardMonths(SummaryCard(meta, "bad", "bad", 0.0, emptySet())))
+    }
+
     private fun card(
         type: String,
         text: String?,
-    ) = BudgetDashboardCard("id", type, "Title", text, 4, null, null)
+    ) = BudgetDashboardCard("id", type, "Title", text, 4, null, null, null)
 }

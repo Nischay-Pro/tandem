@@ -101,7 +101,7 @@ private fun outcomeText(
         }
     }
 
-private const val STORED_MINOR_UNITS_PER_UNIT = 100.0
+internal const val STORED_MINOR_UNITS_PER_UNIT = 100.0
 
 /** A result as Actual's formula card shows it: numbers as money, text as written, nothing for an empty cell. */
 internal fun formulaText(
