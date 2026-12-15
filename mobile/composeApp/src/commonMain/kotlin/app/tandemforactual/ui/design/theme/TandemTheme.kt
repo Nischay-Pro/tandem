@@ -85,8 +85,6 @@ internal object TandemTypography {
     val microLineHeight = 13.sp
     val tightLineHeight = 14.sp
     val compactLineHeight = 17.sp
-
-    /** Line height for text that sets only a size, so small text isn't spaced like body text. */
     val textLineHeight = 1.4.em
     val bodyLineHeight = 20.sp
     val actionLineHeight = 22.sp
