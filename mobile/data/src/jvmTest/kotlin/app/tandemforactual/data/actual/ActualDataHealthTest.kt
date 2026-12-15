@@ -73,14 +73,16 @@ class ActualDataHealthTest {
         val db = ActualDatabase(BundledSQLiteDriver().open(file.path))
         val store = ActualMessageStore(db)
         val writer = ActualWriter(store, store.loadClock(), System::currentTimeMillis) { UUID.randomUUID().toString() }
-        val account = db.first("SELECT id, name FROM accounts")!!
-        val transferPayee = writer.insert("payees", mapOf("name" to "", "transfer_acct" to account["id"]))
-        val atm =
+        val checking = db.first("SELECT id FROM accounts")!!["id"]
+        val savings = writer.insert("accounts", mapOf("name" to "Savings", "offbudget" to 0L, "closed" to 0L))
+        val transferPayee = writer.insert("payees", mapOf("name" to "", "transfer_acct" to savings))
+        writer.insert("payee_mapping", mapOf("id" to transferPayee, "targetId" to transferPayee))
+        val toSavings =
             writer.insert(
                 "transactions",
-                mapOf("acct" to account["id"], "date" to 20260901L, "amount" to 6_000L, "description" to transferPayee, "cleared" to 0L),
+                mapOf("acct" to checking, "date" to 20260901L, "amount" to -6_000L, "description" to transferPayee, "cleared" to 0L),
             )
 
-        assertEquals(account["name"], ActualDataHealth(db).rows(listOf(atm)).single().name)
+        assertEquals("Savings", ActualDataHealth(db).rows(listOf(toSavings)).single().name)
     }
 }

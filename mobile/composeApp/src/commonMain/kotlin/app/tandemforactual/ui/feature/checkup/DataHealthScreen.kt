@@ -140,22 +140,6 @@ internal fun DataHealthScreen(
     RuleFindingActions(state, navigation, mobileSession, openFinding, ruleTexts, { openFinding = null }, { reload++ }) { failure = it }
 }
 
-/** Accounts to reconcile open their account; other rows with actions open their action sheet. */
-private fun actOnRow(
-    issue: HealthIssue,
-    row: HealthRow,
-    state: AppState,
-    navigation: AppNavigation,
-    act: (Pair<HealthIssue, HealthRow>) -> Unit,
-) {
-    if (issue.kind.opensAccount()) {
-        state.selectedAccountId = row.id
-        navigation.open(AppRoute.ACCOUNT_DETAIL)
-    } else {
-        act(issue to row)
-    }
-}
-
 private fun LazyListScope.failureItem(
     text: String,
     onDismiss: () -> Unit,

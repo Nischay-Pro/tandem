@@ -280,14 +280,7 @@ private fun SyncRow(
             MainCloudStatus.WAITING -> Lucide.CloudUpload
             MainCloudStatus.SYNCED -> Lucide.CloudCheck
         }
-    val tint =
-        when (status) {
-            MainCloudStatus.OFF, MainCloudStatus.OFFLINE -> palette.muted
-            MainCloudStatus.SYNCED -> palette.positive
-            MainCloudStatus.SYNCING -> palette.syncing
-            MainCloudStatus.WAITING -> palette.muted
-            MainCloudStatus.ERROR -> palette.negative
-        }
+    val tint = palette.cloudTint(status)
     val fallbackCaption =
         stringResource(
             when (status) {

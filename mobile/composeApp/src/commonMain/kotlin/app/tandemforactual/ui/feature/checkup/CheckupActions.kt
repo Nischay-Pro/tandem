@@ -23,6 +23,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.manageBudgetPayee
 import app.tandemforactual.ui.core.session.transactions.deleteTransactionsWithUndo
 import app.tandemforactual.ui.core.state.AppNavigation
+import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -66,6 +67,22 @@ internal fun HealthIssueKind.hasActions() = this == HealthIssueKind.UNUSED_PAYEE
 
 /** Accounts to reconcile open their account, where Reconcile is. */
 internal fun HealthIssueKind.opensAccount() = this == HealthIssueKind.NOT_RECONCILED
+
+/** Accounts to reconcile open their account; other rows with actions open their action sheet. */
+internal fun actOnRow(
+    issue: HealthIssue,
+    row: HealthRow,
+    state: AppState,
+    navigation: AppNavigation,
+    act: (Pair<HealthIssue, HealthRow>) -> Unit,
+) {
+    if (issue.kind.opensAccount()) {
+        state.selectedAccountId = row.id
+        navigation.open(AppRoute.ACCOUNT_DETAIL)
+    } else {
+        act(issue to row)
+    }
+}
 
 /** Rows of a duplicate group: the same date, amount, account and payee. */
 internal fun duplicatesOf(
