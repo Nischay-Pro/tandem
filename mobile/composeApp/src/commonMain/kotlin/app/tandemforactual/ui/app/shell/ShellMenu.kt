@@ -72,7 +72,7 @@ internal fun ShellMenu(chrome: ShellChromeState) {
                 onImportStatement = {
                     state.menuOpen = false
                     state.choosingStatementAccount = true
-                    navigation.openAccountsList(state.interfaceMode)
+                    navigation.openAccountsList(state.interfaceMode, ctx.route)
                 },
                 onFeedback = { ctx.uriHandler.openUri("https://github.com/Nischay-Pro/tandem/issues") },
             ),
@@ -88,8 +88,12 @@ internal fun ShellMenu(chrome: ShellChromeState) {
     )
 }
 
-/** The Accounts list itself, not an account left open on its tab. */
-internal fun AppNavigation.openAccountsList(mode: InterfaceMode) {
+/** The Accounts list itself, not an account left open on its tab; a list already on screen stays as it is. */
+internal fun AppNavigation.openAccountsList(
+    mode: InterfaceMode,
+    current: AppRoute,
+) {
+    if (current == AppRoute.ACCOUNTS) return
     if (AppRoute.ACCOUNTS in navigationRoutes(mode)) selectTabRoot(AppRoute.ACCOUNTS) else open(AppRoute.ACCOUNTS)
 }
 
@@ -102,8 +106,9 @@ private fun ShellContext.openFromMenu(target: AppRoute) {
     }
 }
 
-/** Requests meant for one screen: a receipt scan for the add form, and an import account picked from the Accounts list. */
+/** Requests meant for one screen: a receipt scan for the add form, and the statement import's account choice. */
 internal fun AppState.dropRequestsLeftBehind(route: AppRoute) {
     if (!route.isTransactionForm()) receiptScanRequested = false
     if (route != AppRoute.ACCOUNTS) choosingStatementAccount = false
+    if (route != AppRoute.ACCOUNTS && route != AppRoute.ACCOUNT_DETAIL) statementPickAccountId = null
 }

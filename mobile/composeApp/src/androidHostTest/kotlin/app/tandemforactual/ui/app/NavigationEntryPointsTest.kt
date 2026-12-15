@@ -3,6 +3,7 @@ package app.tandemforactual.ui.app
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -10,18 +11,21 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import app.tandemforactual.ui.app.shell.AppShellState
+import app.tandemforactual.ui.app.shell.ShellNavigator
+import app.tandemforactual.ui.app.shell.appNavigation
 import app.tandemforactual.ui.app.shell.dropRequestsLeftBehind
 import app.tandemforactual.ui.app.shell.openAccountsList
 import app.tandemforactual.ui.core.platform.PickedStatementFile
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.core.state.AppRouteEntry
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.InterfaceMode
 import app.tandemforactual.ui.core.state.MainCloudStatus
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
-import app.tandemforactual.ui.feature.accounts.ForgetStatementAccountChoice
 import app.tandemforactual.ui.feature.accounts.pendingStatementItem
 import app.tandemforactual.ui.feature.accounts.statementAccountTapped
 import app.tandemforactual.ui.feature.budget.components.BudgetActionDock
@@ -39,6 +43,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -241,29 +247,12 @@ class NavigationEntryPointsTest {
     }
 
     @Test
-    fun leavingAccountsForgetsTheAccountChoice() {
-        var onAccounts by mutableStateOf(true)
-        show { if (onAccounts) ForgetStatementAccountChoice(state) }
-        state.choosingStatementAccount = true
-
-        onAccounts = false
-        composeTestRule.waitForIdle()
-
-        assertFalse(state.choosingStatementAccount)
-    }
-
-    @Test
-    fun switchingBudgetForgetsTheAccountChoice() {
-        show { ForgetStatementAccountChoice(state) }
-        state.choosingStatementAccount = true
-
-        state.selectedBudgetId = "other"
-        composeTestRule.waitForIdle()
-        assertFalse(state.choosingStatementAccount)
-
+    fun closingTheBudgetForgetsTheAccountChoice() {
         state.choosingStatementAccount = true
         state.statementPickAccountId = "checking"
+
         state.clearBudgetSession()
+
         assertFalse(state.choosingStatementAccount)
         assertNull(state.statementPickAccountId)
     }
@@ -283,8 +272,9 @@ class NavigationEntryPointsTest {
                 selectTabRoot = { calls += "root $it" },
             )
 
-        navigation.openAccountsList(InterfaceMode.ADVANCED)
-        navigation.openAccountsList(InterfaceMode.MINIMAL)
+        navigation.openAccountsList(InterfaceMode.ADVANCED, AppRoute.ACCOUNT_DETAIL)
+        navigation.openAccountsList(InterfaceMode.MINIMAL, AppRoute.HOME)
+        navigation.openAccountsList(InterfaceMode.ADVANCED, AppRoute.ACCOUNTS)
 
         assertEquals(listOf("root ACCOUNTS", "open ACCOUNTS"), calls)
     }
@@ -300,7 +290,59 @@ class NavigationEntryPointsTest {
         assertTrue(state.choosingStatementAccount)
         assertFalse(state.receiptScanRequested)
 
+        state.statementPickAccountId = "checking"
         state.dropRequestsLeftBehind(AppRoute.ACCOUNT_DETAIL)
         assertFalse(state.choosingStatementAccount)
+        assertEquals("checking", state.statementPickAccountId)
+
+        state.dropRequestsLeftBehind(AppRoute.HOME)
+        assertNull(state.statementPickAccountId)
+    }
+
+    @Test
+    fun importFromTheMenuKeepsTheAccountsListAndItsPrompt() {
+        val shell =
+            AppShellState(
+                mutableStateListOf(AppRouteEntry(AppRoute.HOME, 1), AppRouteEntry(AppRoute.ACCOUNTS, 2)),
+                mutableStateOf(3L),
+                mutableStateOf(""),
+                mutableStateOf(false),
+            )
+        val navigation = ShellNavigator(shell, state, CoroutineScope(Dispatchers.Unconfined), reduceMotion = true).appNavigation()
+        var listShown by mutableStateOf(true)
+        show { if (listShown) LazyColumn { pendingStatementItem(state) } }
+
+        state.choosingStatementAccount = true
+        navigation.openAccountsList(InterfaceMode.ADVANCED, shell.backStack.last().route)
+        state.dropRequestsLeftBehind(shell.backStack.last().route)
+        listShown = false
+        composeTestRule.waitForIdle()
+        listShown = true
+
+        assertEquals(listOf(1L, 2L), shell.backStack.map { it.id })
+        composeTestRule.onNodeWithText("Pick an account to import into").assertExists()
+    }
+
+    @Test
+    fun importFromAnOpenAccountGoesBackToTheList() {
+        val shell =
+            AppShellState(
+                mutableStateListOf(
+                    AppRouteEntry(AppRoute.HOME, 1),
+                    AppRouteEntry(AppRoute.ACCOUNTS, 2),
+                    AppRouteEntry(AppRoute.ACCOUNT_DETAIL, 3),
+                ),
+                mutableStateOf(4L),
+                mutableStateOf(""),
+                mutableStateOf(false),
+            )
+        val navigation = ShellNavigator(shell, state, CoroutineScope(Dispatchers.Unconfined), reduceMotion = true).appNavigation()
+
+        state.choosingStatementAccount = true
+        navigation.openAccountsList(InterfaceMode.ADVANCED, shell.backStack.last().route)
+        state.dropRequestsLeftBehind(shell.backStack.last().route)
+
+        assertEquals(listOf(AppRoute.HOME, AppRoute.ACCOUNTS), shell.backStack.map { it.route })
+        assertTrue(state.choosingStatementAccount)
     }
 }

@@ -99,7 +99,7 @@ private val shellMenu: List<MenuEntry> =
                 }
             }
         },
-        MenuEntry(280) { ctx ->
+        MenuEntry(285) { ctx ->
             AppMenuItem(Lucide.Settings, uiText(Res.string.route_settings)) { ctx.open(AppRoute.SETTINGS) }
         },
         MenuEntry(290) { ctx ->

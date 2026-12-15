@@ -10,7 +10,7 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 
-/** Loads linked bank accounts, handles actions requested from the app bar and drops a stale import account request. */
+/** Loads linked bank accounts and handles actions requested from the app bar. */
 @Composable
 internal fun AccountsScreenEffects(
     state: AppState,
@@ -28,7 +28,6 @@ internal fun AccountsScreenEffects(
             }
         }
     }
-    ForgetStatementAccountChoice(state)
     LaunchedEffect(state.accountsRequestedAction) {
         when (state.accountsRequestedAction) {
             ADD_ACCOUNTS_ACTION -> addAccountSheet.open(mobileSession)
