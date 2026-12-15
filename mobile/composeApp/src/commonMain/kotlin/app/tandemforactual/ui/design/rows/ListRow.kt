@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material.LocalTextStyle
@@ -47,6 +48,7 @@ import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.feedback.AnimatedStatusText
 import app.tandemforactual.ui.design.feedback.Badge
 import app.tandemforactual.ui.design.feedback.HapticEvent
+import app.tandemforactual.ui.design.feedback.ProgressRing
 import app.tandemforactual.ui.design.feedback.TandemHaptics
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.icons.LogoPainter
@@ -88,7 +90,7 @@ internal fun ListRow(
     val rowMinHeight = if (options.dense) TandemLayout.compactListRowMinHeight else TandemLayout.listRowMinHeight
     val fontScale = LocalDensity.current.fontScale
     val stackTrailing = fontScale >= 1.5f
-    val essentialLeading = options.badge != null || (leading as? RowLeading.Icon)?.showsSelection == true
+    val essentialLeading = options.badge != null || options.leadingRing != null || (leading as? RowLeading.Icon)?.showsSelection == true
     val showLeading = leading != RowLeading.None && (fontScale < LEADING_HIDDEN_FONT_SCALE || essentialLeading)
     val haptics = rememberTandemHaptics()
     val selectLabel = stringResource(Res.string.row_select, title)
@@ -207,21 +209,27 @@ private fun ListRowLeadingTile(
         }
     val resolvedVector = if (artwork.chosenArtwork != null) null else leadingVector(shown, artwork.chosen)
     val tint = (shown as? RowLeading.Icon)?.tint?.takeUnless { options.muted }
-    Box {
-        Box(
-            modifier =
-                Modifier
-                    .size(
-                        if (options.dense) TandemLayout.compactListRowLeadingSize else TandemLayout.listRowLeadingSize,
-                    ).clip(RoundedCornerShape(TandemShapes.medium))
-                    .background(
-                        tint?.copy(alpha = TINT_WASH)?.compositeOver(palette.raised)
-                            ?: logoTileColor(resolvedPainter, if (options.muted) palette.surface else palette.raised, options.muted),
-                    ),
-            contentAlignment = Alignment.Center,
-        ) {
-            ListRowLeadingContent(shown, LeadingGlyph(artwork.photo, resolvedPainter, resolvedVector, tint), options, titleColor)
+    val tileSize = if (options.dense) TandemLayout.compactListRowLeadingSize else TandemLayout.listRowLeadingSize
+    val ring = options.leadingRing
+    val tile =
+        @Composable {
+            Box(
+                modifier =
+                    Modifier
+                        .size(if (ring == null) tileSize else tileSize - (ring.style.stroke + TandemSpacing.xxSmall) * 2)
+                        .clip(if (ring == null) RoundedCornerShape(TandemShapes.medium) else CircleShape)
+                        .background(
+                            tint?.copy(alpha = TINT_WASH)?.compositeOver(palette.raised)
+                                ?: logoTileColor(resolvedPainter, if (options.muted) palette.surface else palette.raised, options.muted),
+                        ),
+                contentAlignment = Alignment.Center,
+            ) {
+                val glyph = LeadingGlyph(artwork.photo, resolvedPainter, resolvedVector, tint)
+                ListRowLeadingContent(shown, glyph, if (ring == null) options else options.copy(dense = true), titleColor)
+            }
         }
+    Box {
+        if (ring == null) tile() else ProgressRing(ring.fraction, ring.color, ring.description, tileSize, ring.style) { tile() }
         options.badge?.let { RowBadgeMark(it) }
     }
 }
