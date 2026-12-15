@@ -50,7 +50,8 @@ private fun TransactionAmountEntryState.enterAmountDigit(
     target: AmountTarget,
     digit: Int,
 ) {
-    val current = if (enterNewOperand) 0L else target.read()
+    val current = if (enterNewOperand || amountSelected) 0L else target.read()
+    amountSelected = false
     if (enterFractionDigit(target, current, digit)) return
     val exceededLimit = amountDigitExceedsLimit(current, digit)
     target.write(appendAmountDigit(current, digit))
@@ -70,6 +71,7 @@ private fun TransactionAmountEntryState.chooseAmountOperator(
     val previous = calculatorAccumulator
     val pending = calculatorOperator
     val currentAmount = target.read()
+    amountSelected = false
     if (previous != null && pending != null && !enterNewOperand) {
         val result = calculateAmountMinorUnits(previous, currentAmount, pending, target.fractionDigits)
         if (result == null) {
@@ -88,6 +90,7 @@ private fun TransactionAmountEntryState.chooseAmountOperator(
 }
 
 private fun TransactionAmountEntryState.calculateAmount(target: AmountTarget) {
+    amountSelected = false
     val previous = calculatorAccumulator
     val operator = calculatorOperator
     if (previous != null && operator != null) {
@@ -112,6 +115,10 @@ private fun TransactionAmountEntryState.calculateAmount(target: AmountTarget) {
 }
 
 private fun TransactionAmountEntryState.deleteAmountDigit(target: AmountTarget) {
+    if (amountSelected) {
+        clearAmount(target)
+        return
+    }
     if (enterNewOperand) {
         calculatorAccumulator = null
         calculatorOperator = null
@@ -148,7 +155,8 @@ private fun TransactionAmountEntryState.removeDigitOrFraction(
 /** Typed digits become whole units and the next ones fill the fraction, as when typing an amount with a decimal point. */
 private fun TransactionAmountEntryState.enterDecimalSeparator(target: AmountTarget) {
     if (target.fractionDigits == 0 || fractionDigitsTyped != null) return
-    val current = if (enterNewOperand) 0L else target.read()
+    val current = if (enterNewOperand || amountSelected) 0L else target.read()
+    amountSelected = false
     val whole = startAmountFraction(current, target.fractionDigits)
     if (whole == null) {
         amountEntryMessage = target.largestAmountMessage()

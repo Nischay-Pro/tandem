@@ -243,13 +243,14 @@ class ActualPostingTest {
         val f = fixture("parity-envelope")
         val id = f.db.first("SELECT id FROM schedules WHERE tombstone = 0")!!["id"] as String
         assertEquals("2026-12-02", f.schedules.nextDate(id))
-        assertFailsWith<ActualEditException> { f.schedules.post(id, "2026-12-01") }
-        assertFailsWith<ActualEditException> { f.schedules.post("missing", "2026-12-02") }
-        val posted = f.schedules.post(id, "2026-12-02")
+        f.today = "2026-12-02"
+        assertFailsWith<ActualEditException> { f.schedules.post(id, "2026-12-01", 0, null) }
+        assertFailsWith<ActualEditException> { f.schedules.post("missing", "2026-12-02", 0, null) }
+        val posted = f.schedules.post(id, "2026-12-02", 0, null)
         val row = f.db.first("SELECT * FROM v_transactions_internal WHERE id = ?", posted)!!
         assertEquals(id, row["schedule"])
         assertEquals(-150000L, row["amount"])
-        f.today = "2026-12-02"
+        assertEquals(posted, f.schedules.post(id, "2026-12-02", 0, null))
         f.schedules.runService(syncSuccess = true)
         assertEquals("2026-12-02", f.schedules.nextDate(id))
         f.today = "2026-12-05"
@@ -290,6 +291,62 @@ class ActualPostingTest {
         assertTrue(account != null)
         f.db.execute("UPDATE accounts SET closed = 1 WHERE name = 'Checking'")
         f.schedules.runService(syncSuccess = true)
+    }
+
+    @Test
+    fun postingEarlyMovesTheScheduleOnAndUndoingPutsItBack() {
+        val f = fixture("parity-envelope")
+        val id = f.db.first("SELECT id FROM schedules WHERE tombstone = 0")!!["id"] as String
+        val linked = { f.db.first("SELECT count(*) AS n FROM v_transactions_internal_alive WHERE schedule = ?", id)!!["n"] }
+        val before = linked()
+        val first = f.schedules.post(id, "2026-12-02", 0, "posted-1")
+        assertEquals("posted-1", first)
+        assertEquals("2027-01-02", f.schedules.nextDate(id))
+        assertEquals(first, f.schedules.post(id, "2026-12-02", 0, "posted-1"))
+        assertFailsWith<ActualEditException> { f.schedules.post(id, "2026-12-02", 0, null) }
+        f.schedules.unpost(id, "2026-12-02", first)
+        assertEquals("2026-12-02", f.schedules.nextDate(id))
+        assertEquals(before, linked())
+        assertNull(f.db.first("SELECT id FROM v_transactions WHERE id = ?", first))
+        f.schedules.unpost(id, "2026-12-02", null)
+        assertEquals(before, linked())
+        assertFailsWith<ActualEditException> { f.schedules.unpost("missing", "2026-12-02", null) }
+
+        f.today = "2026-12-02"
+        val again = f.schedules.post(id, "2026-12-02", 0, null)
+        assertTrue(again != f.schedules.post(id, "2026-12-02", 1, "posted-2"))
+        assertEquals("posted-2", f.schedules.post(id, "2026-12-02", 1, "posted-2"))
+        f.schedules.unpost(id, "2026-12-02", "posted-2")
+        assertEquals((before as Long) + 1, linked())
+
+        f.today = "2026-11-21"
+        val ruleId = f.db.first("SELECT rule FROM schedules WHERE id = ?", id)!!["rule"] as String
+        val conditions = f.db.first("SELECT conditions FROM rules WHERE id = ?", ruleId)!!["conditions"] as String
+        f.db.execute(
+            "UPDATE rules SET conditions = ? WHERE id = ?",
+            Regex(
+                """\{"op":"isapprox","field":"date","value":\{[^}]*\}[^}]*\}""",
+            ).replace(conditions, """{"op":"is","field":"date","value":"2026-12-02"}"""),
+            ruleId,
+        )
+        f.schedules.post(id, "2026-12-02", 1, "posted-3")
+        assertEquals(1L, f.db.first("SELECT completed FROM schedules WHERE id = ?", id)!!["completed"])
+        f.schedules.unpost(id, "2026-12-02", "posted-3")
+        assertEquals(0L, f.db.first("SELECT completed FROM schedules WHERE id = ?", id)!!["completed"])
+    }
+
+    @Test
+    fun undoingAPostThatMatchedAnExistingTransactionKeepsThatTransaction() {
+        val f = fixture("parity-envelope")
+        val id = f.db.first("SELECT id FROM schedules WHERE tombstone = 0")!!["id"] as String
+        f.today = "2026-12-02"
+        val existing = f.schedules.post(id, "2026-12-02", 0, null)
+
+        assertEquals(existing, f.schedules.post(id, "2026-12-02", 0, "never-added"))
+        f.schedules.unpost(id, "2026-12-02", "never-added")
+
+        assertEquals(existing, f.db.first("SELECT id FROM v_transactions WHERE id = ?", existing)!!["id"])
+        assertEquals("2026-12-02", f.schedules.nextDate(id))
     }
 
     @Test

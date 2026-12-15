@@ -9,9 +9,12 @@ import app.tandemforactual.ui.core.search.ActivitySearchRecord
 import app.tandemforactual.ui.core.search.ActivitySortOrder
 import app.tandemforactual.ui.core.search.daysInSearchMonth
 import app.tandemforactual.ui.core.search.isActivitySearchMonthId
+import app.tandemforactual.ui.core.state.ActivitySearchResultCache
 import app.tandemforactual.ui.core.state.TransactionItem
+import app.tandemforactual.ui.feature.activity.components.ActivitySearchMatches
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.activity_search_date
+import kotlin.math.abs
 
 internal fun recentActivitySearchMonthFilters(records: List<ActivitySearchRecord>): List<ActivitySearchFilter> =
     records
@@ -79,33 +82,13 @@ internal fun sortActivitySearchIndices(
     records: List<ActivitySearchRecord>,
     order: ActivitySortOrder,
 ): List<Int> =
-    indices.filter { it in records.indices }.sortedWith { firstIndex, secondIndex ->
-        val first = records[firstIndex]
-        val second = records[secondIndex]
-        val primary =
-            when (order) {
-                ActivitySortOrder.NEWEST_FIRST -> {
-                    second.dateIso.compareTo(first.dateIso)
-                }
-
-                ActivitySortOrder.OLDEST_FIRST -> {
-                    first.dateIso.compareTo(second.dateIso)
-                }
-
-                ActivitySortOrder.AMOUNT_HIGH_TO_LOW -> {
-                    kotlin.math.abs(second.amountMinorUnits).compareTo(kotlin.math.abs(first.amountMinorUnits))
-                }
-
-                ActivitySortOrder.AMOUNT_LOW_TO_HIGH -> {
-                    kotlin.math.abs(first.amountMinorUnits).compareTo(kotlin.math.abs(second.amountMinorUnits))
-                }
-
-                ActivitySortOrder.PAYEE_A_TO_Z -> {
-                    first.payee.compareTo(second.payee, ignoreCase = true)
-                }
-            }
-        if (primary != 0) primary else second.dateIso.compareTo(first.dateIso)
-    }
+    sortedForActivity(
+        indices.filter { it in records.indices },
+        order,
+        { records[it].dateIso },
+        { records[it].amountMinorUnits },
+        { records[it].payee },
+    )
 
 internal fun sortActivityTransactions(
     transactions: List<TransactionItem>,
@@ -114,32 +97,48 @@ internal fun sortActivityTransactions(
     if (order == ActivitySortOrder.NEWEST_FIRST) {
         transactions
     } else {
-        transactions.sortedWith { first, second ->
-            val primary =
-                when (order) {
-                    ActivitySortOrder.NEWEST_FIRST -> {
-                        second.dateIso.compareTo(first.dateIso)
-                    }
-
-                    ActivitySortOrder.OLDEST_FIRST -> {
-                        first.dateIso.compareTo(second.dateIso)
-                    }
-
-                    ActivitySortOrder.AMOUNT_HIGH_TO_LOW -> {
-                        kotlin.math.abs(second.amountMinorUnits).compareTo(kotlin.math.abs(first.amountMinorUnits))
-                    }
-
-                    ActivitySortOrder.AMOUNT_LOW_TO_HIGH -> {
-                        kotlin.math.abs(first.amountMinorUnits).compareTo(kotlin.math.abs(second.amountMinorUnits))
-                    }
-
-                    ActivitySortOrder.PAYEE_A_TO_Z -> {
-                        first.payee.compareTo(second.payee, ignoreCase = true)
-                    }
-                }
-            if (primary != 0) primary else second.dateIso.compareTo(first.dateIso)
-        }
+        sortedForActivity(transactions, order, TransactionItem::dateIso, TransactionItem::amountMinorUnits, TransactionItem::payee)
     }
+
+/**
+ * [items] in the chosen order, given newest first as Actual lists them. Oldest first is that list backwards, so a day's
+ * transactions read in the order they were added; the other orders keep newest first among equals.
+ */
+private fun <T> sortedForActivity(
+    items: List<T>,
+    order: ActivitySortOrder,
+    date: (T) -> String,
+    amount: (T) -> Long,
+    payee: (T) -> String,
+): List<T> {
+    val primary: Comparator<T> =
+        when (order) {
+            ActivitySortOrder.NEWEST_FIRST -> compareByDescending(date)
+            ActivitySortOrder.OLDEST_FIRST -> compareBy(date)
+            ActivitySortOrder.AMOUNT_HIGH_TO_LOW -> compareByDescending { abs(amount(it)) }
+            ActivitySortOrder.AMOUNT_LOW_TO_HIGH -> compareBy { abs(amount(it)) }
+            ActivitySortOrder.PAYEE_A_TO_Z -> Comparator { first, second -> payee(first).compareTo(payee(second), ignoreCase = true) }
+        }
+    val source = if (order == ActivitySortOrder.OLDEST_FIRST) items.asReversed() else items
+    return source.sortedWith(primary.thenByDescending(date))
+}
+
+/**
+ * The results to show before the chosen sort finishes: never the unsorted list in another order, because the results
+ * list keeps its place by row and would jump to wherever the row it was showing ends up.
+ */
+internal fun initialSortedMatches(
+    cachedEvaluation: ActivitySearchResultCache?,
+    matches: ActivitySearchMatches,
+    sortOrder: ActivitySortOrder,
+): ActivitySearchMatches {
+    val cachedSort = cachedEvaluation?.sortedIndices?.takeIf { it.first == sortOrder }?.second
+    return when {
+        sortOrder == ActivitySortOrder.NEWEST_FIRST -> matches
+        cachedSort != null -> ActivitySearchMatches(matches.records, cachedSort)
+        else -> ActivitySearchMatches(matches.records, emptyList())
+    }
+}
 
 internal class ActivityTransactionSortCache {
     private var budgetId: String? = null

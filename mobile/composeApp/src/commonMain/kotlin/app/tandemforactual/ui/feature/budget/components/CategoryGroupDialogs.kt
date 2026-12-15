@@ -10,11 +10,16 @@ import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryCreate
 import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryGroupRename
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
+import app.tandemforactual.ui.core.state.allCategoryGroups
+import app.tandemforactual.ui.core.state.categoriesInGroup
+import app.tandemforactual.ui.core.state.nameClash
 import app.tandemforactual.ui.feature.budget.CategoryGroupNameDialog
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_add_category
+import app.tandemforactual.ui.generated.resources.budget_category_name_taken
 import app.tandemforactual.ui.generated.resources.budget_category_placeholder
 import app.tandemforactual.ui.generated.resources.budget_edit_category_group
+import app.tandemforactual.ui.generated.resources.budget_group_name_taken
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Tag
@@ -72,6 +77,9 @@ internal fun EditCategoryGroupDialog(
             screen.showDeleteGroupDialog = true
         },
         extraContent = { GroupIconPickerRow(state, group) },
+        nameError =
+            nameClash(screen.groupNameDraft, allCategoryGroups(groups, mobileSession.categoryGroupRecords), group.id)
+                ?.let { stringResource(Res.string.budget_group_name_taken, it.name) },
     )
 }
 
@@ -104,6 +112,9 @@ internal fun AddCategoryDialog(
         placeholder = stringResource(Res.string.budget_category_placeholder),
         leadingIcon = Lucide.Tag,
         onDismiss = { screen.showCreateCategoryDialog = false },
+        nameError =
+            nameClash(screen.newCategoryName, categoriesInGroup(group.id, listOf(group), mobileSession.categoryRecords))
+                ?.let { stringResource(Res.string.budget_category_name_taken, it.name) },
         onSave = {
             scope.launch {
                 if (mobileSession.budgetQueue.enqueueBudgetCategoryCreate(

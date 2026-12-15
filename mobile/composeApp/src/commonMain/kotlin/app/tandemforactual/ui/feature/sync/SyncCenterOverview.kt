@@ -36,7 +36,7 @@ internal fun SyncCenterOverview(
         isSyncing = mobileSession.isSyncing,
         connection =
             SyncConnection(
-                serverReachable = mobileSession.isServerReachable,
+                serverReachable = !mobileSession.serverUnreachable,
                 deviceOnline = deviceOnline,
                 serverHost = serverAddressHost(state.serverUrl).takeIf { it.isNotBlank() },
             ),

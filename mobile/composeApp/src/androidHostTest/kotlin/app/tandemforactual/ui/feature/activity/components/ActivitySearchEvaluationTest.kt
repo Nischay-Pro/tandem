@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.feature.activity.components
 
 import app.tandemforactual.ui.core.search.ActivitySearchRecord
+import app.tandemforactual.ui.core.search.ActivitySortOrder
 import app.tandemforactual.ui.core.state.ActivitySearchResultCache
 import app.tandemforactual.ui.core.state.AppState
 import kotlin.test.Test
@@ -16,7 +17,7 @@ class ActivitySearchEvaluationTest {
     fun resultIndicesAlwaysTravelWithTheListTheyPointInto() {
         val before = listOf(record("a"), record("b"), record("c"))
         val after = listOf(record("c"))
-        val evaluation = ActivitySearchEvaluationState(null)
+        val evaluation = ActivitySearchEvaluationState(null, ActivitySortOrder.NEWEST_FIRST)
 
         runBlocking { evaluation.evaluate(state, "", emptyList(), before, emptyList()) }
         assertSame(before, evaluation.matches.records)
@@ -34,7 +35,7 @@ class ActivitySearchEvaluationTest {
     fun quickFiltersArrivingLaterReplaceTheCachedSuggestions() {
         val records = listOf(record("a"))
         val quick = activityQuickFilters(records)
-        val evaluation = ActivitySearchEvaluationState(null)
+        val evaluation = ActivitySearchEvaluationState(null, ActivitySortOrder.NEWEST_FIRST)
 
         runBlocking { evaluation.evaluate(state, "", emptyList(), records, emptyList()) }
         assertTrue(evaluation.suggestions.isEmpty())
@@ -57,7 +58,7 @@ class ActivitySearchEvaluationTest {
     fun aCachedEvaluationStartsWithItsOwnRecords() {
         val records = listOf(record("a"), record("b"))
         val cache = ActivitySearchResultCache("budget", "", emptyList(), records, listOf(1), emptyList())
-        val evaluation = ActivitySearchEvaluationState(cache)
+        val evaluation = ActivitySearchEvaluationState(cache, ActivitySortOrder.NEWEST_FIRST)
 
         assertSame(records, evaluation.sortedMatches.records)
         assertEquals(listOf(1), evaluation.sortedMatches.indices)

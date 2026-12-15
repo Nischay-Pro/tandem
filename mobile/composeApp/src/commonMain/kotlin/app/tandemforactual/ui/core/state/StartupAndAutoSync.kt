@@ -2,6 +2,7 @@
 
 package app.tandemforactual.ui.core.state
 
+import app.tandemforactual.ui.core.MILLIS_PER_MINUTE
 import app.tandemforactual.ui.core.MILLIS_PER_SECOND
 
 internal fun shouldTriggerAutomaticSync(
@@ -35,6 +36,19 @@ internal fun shouldTriggerAutomaticSyncForRouteEntry(
             AppRoute.WELCOME,
         )
 
+/** Whether changes saved on this device can be sent now, whatever the sync-on-open setting says. */
+internal fun canSendUnsentWork(
+    isAuthenticated: Boolean,
+    budgetId: String,
+    readOnly: Boolean,
+    encryptedBudgetNeedsPassword: Boolean,
+    hasEncryptionPassword: Boolean,
+): Boolean = isAuthenticated && budgetId.isNotBlank() && !readOnly && (!encryptedBudgetNeedsPassword || hasEncryptionPassword)
+
+/** The wait before each try to send unsent changes: short at first, doubling after every try, up to a few minutes. */
+internal fun unsentWorkRetryDelayMillis(attempt: Int): Long =
+    (UNSENT_WORK_FIRST_RETRY_MS shl attempt.coerceIn(0, UNSENT_WORK_MAX_DOUBLINGS)).coerceAtMost(UNSENT_WORK_MAX_RETRY_MS)
+
 internal enum class AppStartupDestination {
     WAIT,
     CACHED_BUDGET,
@@ -57,3 +71,7 @@ internal fun resolveAppStartupDestination(
 }
 
 internal const val AUTOMATIC_SYNC_COOLDOWN_MS = 30 * MILLIS_PER_SECOND
+
+private const val UNSENT_WORK_FIRST_RETRY_MS = 2 * MILLIS_PER_SECOND
+private const val UNSENT_WORK_MAX_RETRY_MS = 5 * MILLIS_PER_MINUTE
+private const val UNSENT_WORK_MAX_DOUBLINGS = 8

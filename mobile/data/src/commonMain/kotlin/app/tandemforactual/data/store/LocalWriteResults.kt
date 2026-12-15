@@ -46,19 +46,17 @@ suspend fun LocalBudgetRepository.markWriteConflict(
             }
             applyRemoteUpsert(remoteRecord)
         } else {
-            applyRemoteDelete(
-                BudgetChange.Delete(
-                    operation.budgetId,
-                    operation.recordType,
-                    operation.recordId,
-                    revision = null,
-                ),
+            val generation =
                 database
                     .budgetSyncStateDao()
                     .find(operation.budgetId)
                     ?.generation
-                    .orEmpty(),
+                    .orEmpty()
+            applyRemoteDelete(
+                BudgetChange.Delete(operation.budgetId, operation.recordType, operation.recordId, revision = null),
+                generation,
             )
+            settleTransferPartner(operation, generation)
         }
         val updated =
             operation.copy(
@@ -82,19 +80,17 @@ suspend fun LocalBudgetRepository.markWriteCommitted(
             if (remoteRecord != null) {
                 throw InvalidLocalWriteException("A committed delete cannot return a live record")
             }
-            applyRemoteDelete(
-                BudgetChange.Delete(
-                    operation.budgetId,
-                    operation.recordType,
-                    operation.recordId,
-                    revision = null,
-                ),
+            val generation =
                 database
                     .budgetSyncStateDao()
                     .find(operation.budgetId)
                     ?.generation
-                    .orEmpty(),
+                    .orEmpty()
+            applyRemoteDelete(
+                BudgetChange.Delete(operation.budgetId, operation.recordType, operation.recordId, revision = null),
+                generation,
             )
+            settleTransferPartner(operation, generation)
         } else {
             if (remoteRecord == null) {
                 throw InvalidLocalWriteException("A committed create or update must return a live record")
@@ -164,6 +160,7 @@ internal suspend fun LocalBudgetRepository.restoreRemoteOverlay(operation: Outbo
         records.put(current.restoredFromRemote())
     }
     restoreSplitChildOverlays(records, operation.budgetId, operation.recordType, operation.recordId)
+    restoreTransferPartner(operation)
 }
 
 private fun LocalBudgetRepository.requireInFlight(operation: OutboxOperationEntity) {
