@@ -96,6 +96,18 @@ class SummaryCardsTest {
     }
 
     @Test
+    fun aPercentageRoundsHalvesAsActualDoes() {
+        val rows =
+            listOf(
+                """{"id":"a","account":"main","amount":-2991,"date":"2026-03-01","category":"tea"}""",
+                """{"id":"b","account":"main","amount":160,"date":"2026-03-01","category":"pay"}""",
+            )
+        val content = """{"type":"percentage","divisorConditions":[{"field":"category","op":"is","value":"pay"}]}"""
+        val card = summaryCard(meta("""{"conditions":[{"field":"category","op":"is","value":"tea"}]}""", content), budget(rows), usd)
+        assertEquals(-1869.37, card.value)
+    }
+
+    @Test
     fun slidingWindowsMoveWithToday() {
         val days = summaryCard(meta("""{"timeFrame":{"start":"2026-01-01","end":"2026-01-31","mode":"sliding-window"}}"""), budget(), usd)
         assertEquals("2026-02" to "2026-03", days.startMonth to days.endMonth)

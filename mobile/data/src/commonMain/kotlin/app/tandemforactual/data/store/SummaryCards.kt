@@ -12,6 +12,8 @@ import app.tandemforactual.data.formula.ReportTransaction
 import app.tandemforactual.data.formula.SLIDING_WINDOW
 import app.tandemforactual.data.formula.UnsupportedFormulaException
 import app.tandemforactual.data.formula.field
+import app.tandemforactual.data.planning.WHOLE_BASIS_POINTS
+import app.tandemforactual.data.planning.WHOLE_PERCENT
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -91,7 +93,7 @@ private class SummaryTotals(
             SummaryKind.SUM -> total
             SummaryKind.AVERAGE_PER_TRANSACTION -> if (rows.isEmpty()) 0.0 else total / rows.size
             SummaryKind.AVERAGE_PER_MONTH -> if (rows.isEmpty()) 0.0 else total / monthsCovered()
-            SummaryKind.AVERAGE_PER_YEAR -> if (rows.isEmpty()) 0.0 else total / (daysCovered() / DAYS_PER_YEAR)
+            SummaryKind.AVERAGE_PER_YEAR -> if (rows.isEmpty()) 0.0 else total / (daysCovered() / CivilCalendar.AVERAGE_DAYS_PER_YEAR)
             SummaryKind.PERCENTAGE -> percentage(total, meta)
         }
     }
@@ -101,7 +103,7 @@ private class SummaryTotals(
         meta: SummaryCardMeta,
     ): Double {
         val divisor = total(matching(meta.divisorConditions, meta.divisorConditionsOp, meta.divisorAllTime)).toDouble()
-        return jsMathRound(dividend / divisor * PERCENT * PERCENT) / PERCENT
+        return jsMathRound(dividend / divisor * WHOLE_BASIS_POINTS) / WHOLE_PERCENT
     }
 
     private fun matching(
@@ -135,5 +137,3 @@ private class SummaryTotals(
 }
 
 private const val FULL_MODE = "full"
-private const val DAYS_PER_YEAR = 365.25
-private const val PERCENT = 100.0

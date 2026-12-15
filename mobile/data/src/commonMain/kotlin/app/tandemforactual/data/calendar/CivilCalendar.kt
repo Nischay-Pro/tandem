@@ -3,6 +3,8 @@ package app.tandemforactual.data.calendar
 internal object CivilCalendar {
     const val MONTHS_PER_YEAR = 12
 
+    const val AVERAGE_DAYS_PER_YEAR = 365.25
+
     const val YEAR_TEXT_LENGTH = 4
 
     const val MONTH_TEXT_LENGTH = 7
