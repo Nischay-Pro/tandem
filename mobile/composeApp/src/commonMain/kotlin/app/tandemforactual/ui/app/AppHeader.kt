@@ -42,6 +42,7 @@ import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LocalInterfaceMode
 import app.tandemforactual.ui.core.state.MainCloudStatus
 import app.tandemforactual.ui.core.state.ReportKind
+import app.tandemforactual.ui.core.state.choosePayeeTitle
 import app.tandemforactual.ui.core.state.isBeta
 import app.tandemforactual.ui.core.state.isTab
 import app.tandemforactual.ui.core.state.maskedCurrency
@@ -86,7 +87,7 @@ import com.composables.icons.lucide.Menu
 import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.Settings
-import com.composables.icons.lucide.Tags
+import com.composables.icons.lucide.Store
 import com.composables.icons.lucide.X
 import org.jetbrains.compose.resources.stringResource
 
@@ -315,6 +316,10 @@ private fun appHeaderTitle(
             state.transactionPayee.ifBlank { stringResource(route.title) }
         }
 
+        AppRoute.CHOOSE_PAYEE -> {
+            stringResource(choosePayeeTitle(state))
+        }
+
         AppRoute.ACTIVITY,
         AppRoute.ACTIVITY_SEARCH,
         -> {
@@ -399,7 +404,7 @@ private fun AppHeaderActions(
         AppRoute.CHOOSE_PAYEE -> {
             if (state.selectedBudgetId.isNotBlank() && state.transactionType != TRANSFER) {
                 TandemIconButton(
-                    Lucide.Tags,
+                    Lucide.Store,
                     stringResource(Res.string.route_manage_payees),
                     onClick = { onOpenRoute(AppRoute.MANAGE_PAYEES) },
                 )

@@ -36,6 +36,7 @@ import app.tandemforactual.ui.core.usage.WhereUsedRow
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.Badge
+import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.ListRow
@@ -47,10 +48,13 @@ import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.feature.budget.BudgetItemReorderActions
 import app.tandemforactual.ui.feature.budget.categorySpentMinor
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_add_category
 import app.tandemforactual.ui.generated.resources.budget_amount_available
 import app.tandemforactual.ui.generated.resources.budget_amount_expected
 import app.tandemforactual.ui.generated.resources.budget_amount_remaining
 import app.tandemforactual.ui.generated.resources.budget_edit_category_group
+import app.tandemforactual.ui.generated.resources.budget_group_empty
+import app.tandemforactual.ui.generated.resources.budget_group_empty_detail
 import app.tandemforactual.ui.generated.resources.budget_hero_assigned_this_month
 import app.tandemforactual.ui.generated.resources.budget_hero_budgeted_this_month
 import app.tandemforactual.ui.generated.resources.budget_hero_received_this_month
@@ -133,12 +137,23 @@ internal fun CategoryReorderMessage(
     )
 }
 
-/** Draggable rows for the group's visible categories. */
+/** Draggable rows for the group's visible categories, or a way to add the first one when it has none at all. */
 internal fun LazyListScope.categoryGroupCategoryItems(
     group: LiveCategoryGroupSummary,
     orderedCategories: List<LiveCategorySummary>,
     context: CategoryGroupListContext,
+    hasHiddenCategories: Boolean = false,
 ) {
+    if (orderedCategories.isEmpty() && !hasHiddenCategories) {
+        item(key = "category-group-no-categories:${group.id}") {
+            EmptyStateCard(
+                stringResource(Res.string.budget_group_empty),
+                stringResource(Res.string.budget_group_empty_detail),
+                actionLabel = stringResource(Res.string.budget_add_category).takeIf { context.isLiveBudget && !context.state.readOnlyMode },
+                onAction = context::startAddingCategory,
+            )
+        }
+    }
     items(orderedCategories, key = { "category-group:${group.id}:${it.id}" }) { category ->
         CategoryGroupCategoryCard(group, category, orderedCategories, context)
     }

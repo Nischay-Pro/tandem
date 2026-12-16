@@ -19,10 +19,12 @@ import app.tandemforactual.ui.core.state.HomeModule
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.categoryIconFor
+import app.tandemforactual.ui.core.state.currencyFractionDigitsForDisplay
 import app.tandemforactual.ui.core.state.isTrackingBudget
 import app.tandemforactual.ui.core.state.trackingMonthFigures
 import app.tandemforactual.ui.core.state.uncategorized
 import app.tandemforactual.ui.core.ui.PlanningEditors
+import app.tandemforactual.ui.core.ui.TransactionAmount
 import app.tandemforactual.ui.core.ui.activityTransactionLeading
 import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -102,7 +104,6 @@ internal fun ReviewInboxCard(
     state: AppState,
     navigation: AppNavigation,
     items: List<TransactionItem>,
-    money: @Composable (Long) -> Unit,
 ) {
     SectionCard(
         stringResource(module.title()),
@@ -116,7 +117,7 @@ internal fun ReviewInboxCard(
                 item.payee,
                 listOf(item.dateLabel, item.account).filter(String::isNotBlank).joinToString(" · "),
                 leading = activityTransactionLeading(item),
-                trailingContent = { money(item.amountMinorUnits) },
+                trailingContent = { TransactionAmount(item, state.privacyModeEnabled, state.currencyFractionDigitsForDisplay) },
                 onClick = {
                     openTransaction(state, navigation, item, isLive = true)
                 },
@@ -132,7 +133,6 @@ internal fun RecentActivityCard(
     state: AppState,
     navigation: AppNavigation,
     transactions: List<TransactionItem>,
-    money: @Composable (Long) -> Unit,
 ) {
     SectionCard(
         stringResource(module.title()),
@@ -145,9 +145,7 @@ internal fun RecentActivityCard(
             ListRow(
                 item.payee,
                 item.dateLabel,
-                trailingContent = {
-                    money(item.amountMinorUnits)
-                },
+                trailingContent = { TransactionAmount(item, state.privacyModeEnabled, state.currencyFractionDigitsForDisplay) },
                 onClick = { openTransaction(state, navigation, item, isLive = true) },
                 leading =
                     RowLeading.Payee(
