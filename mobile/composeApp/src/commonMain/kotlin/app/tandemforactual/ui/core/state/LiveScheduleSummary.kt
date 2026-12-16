@@ -9,6 +9,7 @@ import app.tandemforactual.ui.core.AMOUNT_OP_FIELD
 import app.tandemforactual.ui.core.AMOUNT_RANGE_MINOR_FIELD
 import app.tandemforactual.ui.core.CATEGORY_FIELD
 import app.tandemforactual.ui.core.DATE_FIELD
+import app.tandemforactual.ui.core.DATE_OP_FIELD
 import app.tandemforactual.ui.core.FIELDS_FIELD
 import app.tandemforactual.ui.core.IS_OPERATOR
 import app.tandemforactual.ui.core.NAME_FIELD
@@ -84,6 +85,7 @@ internal fun queuedScheduleSummary(
         amountRangeMinor = range,
         amountOp = fields.stringValue(AMOUNT_OP_FIELD) ?: IS_OPERATOR,
         canSkip = false,
+        dateOp = fields.stringValue(DATE_OP_FIELD),
         postsTransaction = fields.booleanValue(POSTS_TRANSACTION_FIELD) == true,
     )
 }

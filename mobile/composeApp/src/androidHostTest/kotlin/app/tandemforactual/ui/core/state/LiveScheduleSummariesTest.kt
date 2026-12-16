@@ -219,7 +219,7 @@ class LiveScheduleSummariesTest {
                     action = "create",
                     patchJson =
                         """{"fields":{"accountId":"checking","payeeId":"club","amountOp":"isbetween",""" +
-                            """"amountRangeMinor":{"num1":-5000,"num2":-4000},"postsTransaction":true,""" +
+                            """"amountRangeMinor":{"num1":-5000,"num2":-4000},"postsTransaction":true,"dateOp":"is",""" +
                             """"date":{"frequency":"monthly","start":"2026-12-03"}}}""",
                 ),
                 scheduleAction(id = "create-broken", recordId = "broken", action = "create", patchJson = """{"fields":{}}"""),
@@ -234,6 +234,7 @@ class LiveScheduleSummariesTest {
         assertEquals(-5_000L to -4_000L, gym.amountRangeMinor)
         assertEquals("Household Checking", gym.accountName)
         assertTrue(gym.postsTransaction)
+        assertEquals("is", gym.dateOp)
         val confirmed = record(type = "schedule", id = "gym", json = """{"id":"gym","name":"Gym","next_date":"2026-12-03"}""")
         assertEquals("Gym", liveScheduleSummaries(listOf(confirmed), payees, accounts, emptyList(), queued, UNNAMED_SCHEDULE).single().name)
     }

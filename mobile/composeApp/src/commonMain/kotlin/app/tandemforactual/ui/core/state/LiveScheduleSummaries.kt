@@ -82,7 +82,7 @@ internal fun liveScheduleSummaries(
             .mapTo(mutableSetOf(), OutboxOperationEntity::recordId)
     return projectedSchedules.values
         .filterNot { it.id in locallyDeletedScheduleIds }
-        .map { it.copy(transferAccountId = it.payeeId?.let(transferAccounts::get), dateOp = it.ruleId?.let(dateOps::get)) }
+        .map { it.copy(transferAccountId = it.payeeId?.let(transferAccounts::get), dateOp = it.ruleId?.let(dateOps::get) ?: it.dateOp) }
         .sortedBy(LiveScheduleSummary::nextDate)
 }
 

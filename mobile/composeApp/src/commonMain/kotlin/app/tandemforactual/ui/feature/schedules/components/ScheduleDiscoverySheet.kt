@@ -16,6 +16,7 @@ import app.tandemforactual.ui.core.AMOUNT_MINOR_FIELD
 import app.tandemforactual.ui.core.AMOUNT_OP_FIELD
 import app.tandemforactual.ui.core.CREATE_ACTION
 import app.tandemforactual.ui.core.DATE_FIELD
+import app.tandemforactual.ui.core.DATE_OP_FIELD
 import app.tandemforactual.ui.core.ISAPPROX_OPERATOR
 import app.tandemforactual.ui.core.IS_OPERATOR
 import app.tandemforactual.ui.core.PAYEE_ID_FIELD
@@ -76,7 +77,7 @@ internal fun DiscoveredSchedule.createFields(): JsonObject =
         put(AMOUNT_OP_FIELD, if (exactAmount) IS_OPERATOR else ISAPPROX_OPERATOR)
         put(AMOUNT_MINOR_FIELD, amountMinor)
         put(DATE_FIELD, Json.parseToJsonElement(dateJson))
-        put("dateOp", if (exactDate) IS_OPERATOR else ISAPPROX_OPERATOR)
+        put(DATE_OP_FIELD, if (exactDate) IS_OPERATOR else ISAPPROX_OPERATOR)
     }
 
 /** Finds recurring payments, previews each one's pattern and next date, and adds the chosen ones as schedules. */
