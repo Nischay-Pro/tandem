@@ -31,8 +31,8 @@ import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
-import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.inputs.PillGrid
+import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -65,7 +65,7 @@ private fun NewJobChoice(
     onChange: (Boolean) -> Unit,
 ) {
     Text(stringResource(Res.string.relocation_new_job), color = tandemPalette.muted, fontSize = TandemTypography.label)
-    FilterPills(
+    WrappingFilterPills(
         listOf(
             true to stringResource(Res.string.relocation_new_job_yes),
             false to stringResource(Res.string.relocation_new_job_no),

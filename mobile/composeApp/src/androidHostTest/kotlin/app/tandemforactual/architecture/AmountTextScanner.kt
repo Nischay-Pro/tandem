@@ -58,6 +58,7 @@ internal object AmountTextScanner {
             "FilterPills" to listOf(Slot("options", 0, "amountLabels")),
             "PillGrid" to listOf(Slot("options", 0, null)),
             "ToggleFilterPills" to listOf(Slot("options", 0, null)),
+            "WrappingFilterPills" to listOf(Slot("options", 0, "amountLabels")),
         )
     private val slotCall = Regex("""(?<![\w.])(${slots.keys.joinToString("|")})\(""")
     private val formatterCallStart = Regex("""^(?:[\w.?]+\?\.let\s*\{\s*(?:\w+\s*->\s*)?)?(?:[\w.]+\??\.)?(\w+)\(""")

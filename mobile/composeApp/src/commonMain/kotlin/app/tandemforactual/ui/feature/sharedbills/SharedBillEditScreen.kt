@@ -38,7 +38,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.ui.UnsavedChangesGuard
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
-import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.templates.PageColumn
@@ -240,7 +240,7 @@ private fun MemberEditor(
                 TextFieldOptions(placeholder = stringResource(Res.string.shared_bills_payment_text_placeholder)),
             )
             Text(stringResource(Res.string.shared_bills_how_often), color = tandemPalette.muted, fontSize = TandemTypography.label)
-            FilterPills(
+            WrappingFilterPills(
                 listOf(
                     1 to stringResource(Res.string.shared_bills_every_month),
                     2 to stringResource(Res.string.shared_bills_every_2_months),

@@ -27,7 +27,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
-import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
@@ -130,7 +130,7 @@ private fun ReimbursementDialog(
             },
         ) {
             if (claimPlans.isNotEmpty()) {
-                FilterPills(claimPlans.map { it.displayName to it.displayName }, from, { name ->
+                WrappingFilterPills(claimPlans.map { it.displayName to it.displayName }, from, { name ->
                     from = name
                     val plan = claimPlans.first { it.displayName == name }
                     claimBy = date?.let { Reimbursement.claimDeadline(plan.id, it) }
