@@ -2,6 +2,7 @@
 
 package app.tandemforactual.ui.core.state
 
+import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.menu_schedules
 import app.tandemforactual.ui.generated.resources.route_about
@@ -93,6 +94,7 @@ import app.tandemforactual.ui.generated.resources.route_sync_center
 import app.tandemforactual.ui.generated.resources.route_sync_preferences
 import app.tandemforactual.ui.generated.resources.route_tags
 import app.tandemforactual.ui.generated.resources.route_transaction_detail
+import app.tandemforactual.ui.generated.resources.route_transfer_to
 import app.tandemforactual.ui.generated.resources.route_uncertain_write
 import app.tandemforactual.ui.generated.resources.route_watch
 import app.tandemforactual.ui.generated.resources.route_welcome
@@ -213,3 +215,11 @@ internal fun AppRoute.isSetupRoute(): Boolean =
             AppRoute.PERSONALIZE,
             AppRoute.SETUP_COMPLETE,
         )
+
+/** The payee picker's title: Transfer to while it picks a transfer's destination account. */
+internal fun choosePayeeTitle(state: AppState): StringResource =
+    if (state.selectedBudgetId.isNotBlank() && state.transactionType == TRANSFER) {
+        Res.string.route_transfer_to
+    } else {
+        AppRoute.CHOOSE_PAYEE.title
+    }

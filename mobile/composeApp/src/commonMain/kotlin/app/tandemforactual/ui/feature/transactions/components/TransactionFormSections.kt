@@ -66,6 +66,10 @@ import app.tandemforactual.ui.generated.resources.transactions_add_note
 import app.tandemforactual.ui.generated.resources.transactions_choose_account
 import app.tandemforactual.ui.generated.resources.transactions_choose_destination_account
 import app.tandemforactual.ui.generated.resources.transactions_choose_source_account
+import app.tandemforactual.ui.generated.resources.transactions_transfer_from
+import app.tandemforactual.ui.generated.resources.transactions_transfer_to
+import com.composables.icons.lucide.ArrowDownLeft
+import com.composables.icons.lucide.ArrowUpRight
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Receipt
@@ -138,19 +142,19 @@ internal fun TransactionFormDetailsCard(
     showCategory: Boolean = true,
     category: TransactionCategoryField? = null,
 ) {
-    val chooseSource = stringResource(Res.string.transactions_choose_source_account)
-    val chooseDestination = stringResource(Res.string.transactions_choose_destination_account)
     SectionCard(title = "") {
         if (state.transactionType == TRANSFER) {
-            TransactionPickerRow(state.transactionAccount, chooseSource, Lucide.WalletCards) {
-                onDismissKeypad()
-                pickers.showAccountPicker = true
-            }
-            DividerLine()
-            TransactionPickerRow(state.transactionPayee, chooseDestination, Lucide.WalletCards) {
-                onDismissKeypad()
-                navigation.open(AppRoute.CHOOSE_PAYEE)
-            }
+            TransferAccountRows(
+                state,
+                onChooseSource = {
+                    onDismissKeypad()
+                    pickers.showAccountPicker = true
+                },
+                onChooseDestination = {
+                    onDismissKeypad()
+                    navigation.open(AppRoute.CHOOSE_PAYEE)
+                },
+            )
         } else {
             TransactionPickerRow(state.transactionPayee, stringResource(Res.string.route_choose_payee), Lucide.Receipt) {
                 onDismissKeypad()
@@ -195,7 +199,8 @@ private fun TransactionDateRow(
 ) {
     BoxWithConstraints {
         val inline = maxWidth >= DAY_STEPPERS_INLINE_WIDTH
-        val steppers: @Composable RowScope.() -> Unit = { DayStepButtons(state.transactionDate) { state.transactionDate = it } }
+        val step: (String) -> Unit = { state.transactionDate = it }
+        val steppers: @Composable RowScope.() -> Unit = { DayStepButtons(state.transactionDate, onDateChange = step) }
         Column {
             TransactionPickerRow(
                 displayTransactionDate(state.transactionDate),
@@ -205,7 +210,12 @@ private fun TransactionDateRow(
                 onClick = onClick,
             )
             if (!inline) {
-                Row(Modifier.align(Alignment.End).padding(end = TandemSpacing.large, bottom = TandemSpacing.small), content = steppers)
+                DayStepButtons(
+                    state.transactionDate,
+                    Modifier.align(Alignment.End).padding(end = TandemSpacing.large, bottom = TandemSpacing.small),
+                    inRow = false,
+                    onDateChange = step,
+                )
             }
         }
     }
@@ -279,5 +289,29 @@ internal fun TransactionToolsRow(content: @Composable RowScope.() -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
         content = content,
+    )
+}
+
+/** A transfer's account rows, labelled From and To once chosen, each with its own direction icon. */
+@Composable
+internal fun TransferAccountRows(
+    state: AppState,
+    onChooseSource: () -> Unit,
+    onChooseDestination: () -> Unit,
+) {
+    TransactionPickerRow(
+        state.transactionAccount,
+        stringResource(Res.string.transactions_choose_source_account),
+        Lucide.ArrowUpRight,
+        label = stringResource(Res.string.transactions_transfer_from),
+        onClick = onChooseSource,
+    )
+    DividerLine()
+    TransactionPickerRow(
+        state.transactionPayee,
+        stringResource(Res.string.transactions_choose_destination_account),
+        Lucide.ArrowDownLeft,
+        label = stringResource(Res.string.transactions_transfer_to),
+        onClick = onChooseDestination,
     )
 }
