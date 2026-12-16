@@ -15,7 +15,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 class ActualScheduleEditsTest {
-    private fun fixture(): Pair<ActualDatabase, ActualScheduleEdits> {
+    private fun fixture(now: () -> Long = System::currentTimeMillis): Pair<ActualDatabase, ActualScheduleEdits> {
         val name = "parity-envelope"
         val entries = ZipArchive.read(checkNotNull(javaClass.getResource("/actual/$name/budget.zip")).readBytes())
         val file =
@@ -37,7 +37,7 @@ class ActualScheduleEditsTest {
                 System.currentTimeMillis()
             }.fullSync(clock, null)
         }
-        val writer = ActualWriter(store, clock, System::currentTimeMillis) { UUID.randomUUID().toString() }
+        val writer = ActualWriter(store, clock, now) { UUID.randomUUID().toString() }
         return db to ActualBudgetEdits(writer, { "2026-11-21" }).schedules
     }
 
@@ -422,6 +422,18 @@ class ActualScheduleEditsTest {
         schedules.edit(id, buildJsonObject { put("accountId", savings) })
         assertEquals("2026-11-30", schedules.nextDate(id))
         schedules.skip(id, "2026-11-30")
+        schedules.edit(id, date(recur { put("interval", 1) }))
+        assertEquals("2026-11-23", schedules.nextDate(id))
+    }
+
+    @Test
+    fun anEditInTheSameMillisecondAsTheLastResetStillDropsASkip() {
+        val (db, schedules) = fixture { 1_800_000_000_000L }
+        val id = db.first("SELECT id FROM schedules WHERE tombstone = 0")!!["id"] as String
+        schedules.edit(id, date(recur { put("interval", 2) }))
+        assertEquals("2026-11-30", schedules.nextDate(id))
+        schedules.skip(id, "2026-11-30")
+        assertEquals("2026-12-14", schedules.nextDate(id))
         schedules.edit(id, date(recur { put("interval", 1) }))
         assertEquals("2026-11-23", schedules.nextDate(id))
     }

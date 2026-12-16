@@ -4,7 +4,10 @@ import kotlinx.serialization.json.JsonObject
 
 internal enum class NextDate { RESET, ADVANCE, REFRESH }
 
-/** `setNextDate`: RESET recomputes the base date after an edit, ADVANCE skips an occurrence, REFRESH follows today. */
+/**
+ * `setNextDate`: RESET recomputes the base date after an edit, ADVANCE skips an occurrence, REFRESH follows today. A
+ * reset stamps a time later than any skip, since a skip only shows while its stamp equals the base one.
+ */
 internal fun ActualScheduleEdits.setNextDate(
     id: String,
     conditions: List<JsonObject>,
@@ -21,13 +24,15 @@ internal fun ActualScheduleEdits.setNextDate(
         } ?: return
     if (next == currentDay) return
     if (mode == NextDate.RESET) {
-        val row = db.first("SELECT id FROM schedules_next_date WHERE schedule_id = ?", id) ?: return
+        val row =
+            db.first("SELECT id, base_next_date_ts, local_next_date_ts FROM schedules_next_date WHERE schedule_id = ?", id) ?: return
+        val latest = listOf(row["base_next_date_ts"], row["local_next_date_ts"]).maxOf { (it as Number?)?.toLong() ?: 0L }
         writer.update(
             "schedules_next_date",
             row["id"] as String,
             linkedMapOf(
                 "base_next_date" to ActualMonths.dateInt(next.toString()),
-                "base_next_date_ts" to writer.nowMillis(),
+                "base_next_date_ts" to maxOf(writer.nowMillis(), latest + 1),
             ),
         )
     } else {

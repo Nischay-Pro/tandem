@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import app.tandemforactual.ui.core.search.ActivitySortOrder
+import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -33,7 +34,13 @@ import org.jetbrains.compose.resources.stringResource
 internal fun shouldShowActivityDateHeader(
     currentDateLabel: String,
     previousDateLabel: String?,
-): Boolean = previousDateLabel != currentDateLabel
+    groupsByDate: Boolean = true,
+): Boolean = groupsByDate && previousDateLabel != currentDateLabel
+
+internal fun activityRowKey(
+    index: Int,
+    transaction: TransactionItem,
+): String = "activity:${transaction.recordId ?: "$index:${transaction.dateLabel}:${transaction.payee}:${transaction.amountMinorUnits}"}"
 
 @Composable
 internal fun ActivitySortControl(

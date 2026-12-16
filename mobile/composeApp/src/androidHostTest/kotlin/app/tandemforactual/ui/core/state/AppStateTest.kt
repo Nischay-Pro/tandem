@@ -139,6 +139,8 @@ class AppStateTest {
             }
 
         assertFalse(transactionFormHasUnsavedChanges(state, AppRoute.NEW_TRANSACTION))
+        state.transactionType = "Transfer"
+        assertFalse(transactionFormHasUnsavedChanges(state, AppRoute.NEW_TRANSACTION))
         state.transactionReceiptPhoto = byteArrayOf(1)
         assertTrue(transactionFormHasUnsavedChanges(state, AppRoute.NEW_TRANSACTION))
         state.transactionPayee = "Corner Market"

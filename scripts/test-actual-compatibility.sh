@@ -12,8 +12,27 @@ container="tandem-actual-compat-$$"
 port="${ACTUAL_COMPAT_HOST_PORT:-55006}"
 password="compatibility-test-only-password"
 
+dump_container_state() {
+  local stop_token
+  stop_token="$(od -An -N16 -tx1 /dev/urandom | tr -d " \n")"
+  echo "::group::Actual container state and logs"
+  echo "::stop-commands::$stop_token"
+  docker inspect --format \
+    'status={{.State.Status}} exit_code={{.State.ExitCode}} oom_killed={{.State.OOMKilled}} restarts={{.RestartCount}} error={{.State.Error}}' \
+    "$container" 2>&1 || true
+  docker logs --tail 200 --timestamps "$container" 2>&1 \
+    | sed -E -e "s/$password/[redacted]/g" -e 's/("?token"?[=:] *"?)[^"&, ]+/\1[redacted]/Ig' || true
+  echo "::$stop_token::"
+  echo "::endgroup::"
+}
+
 cleanup() {
+  local status=$?
+  if [ "$status" -ne 0 ]; then
+    dump_container_state
+  fi
   docker rm --force "$container" >/dev/null 2>&1 || true
+  exit "$status"
 }
 trap cleanup EXIT
 

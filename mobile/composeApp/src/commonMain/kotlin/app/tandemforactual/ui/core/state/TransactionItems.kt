@@ -24,7 +24,7 @@ internal fun liveUncategorizedItems(
     dateLabels: TransactionDateLabels,
     missing: MissingNames,
 ): List<TransactionItem> {
-    val offBudget = accountRecords.filter { it.recordBody().isOffBudgetAccount() }.map { it.recordId }.toSet()
+    val offBudget = offBudgetAccountIds(accountRecords)
     return buildLiveTransactionItems(
         records.filter { it.accountId !in offBudget },
         accountRecords,
@@ -37,6 +37,23 @@ internal fun liveUncategorizedItems(
         missing,
     ).uncategorized()
 }
+
+/** The ids of off-budget accounts, whose transactions never carry a category in Actual. */
+internal fun offBudgetAccountIds(accountRecords: List<BudgetRecordEntity>): Set<String> =
+    accountRecords.filter { it.recordBody().isOffBudgetAccount() }.mapTo(mutableSetOf()) { it.recordId }
+
+/** The category a row shows: blank for an off-budget account's transaction, which has none, else the name or "Uncategorized". */
+internal fun transactionCategoryName(
+    categoryId: String?,
+    accountId: String?,
+    categories: Map<String, String>,
+    offBudgetAccounts: Set<String>,
+): String =
+    when {
+        categoryId != null -> categories[categoryId] ?: categoryId
+        accountId in offBudgetAccounts -> ""
+        else -> "Uncategorized"
+    }
 
 internal fun buildLiveTransactionItems(
     records: List<BudgetRecordEntity>,
@@ -52,6 +69,7 @@ internal fun buildLiveTransactionItems(
     val accounts = accountRecords.namesById()
     val payees = payeeRecords.namesById()
     val categories = categoryRecords.namesById()
+    val offBudget = offBudgetAccountIds(accountRecords)
     val payeeIconCache = mutableMapOf<String, DrawableResource?>()
     return records.mapNotNull { record ->
         val amount = record.amountMinor ?: return@mapNotNull null
@@ -60,7 +78,7 @@ internal fun buildLiveTransactionItems(
         val categoryName =
             when {
                 pendingSplit -> "Split"
-                else -> record.categoryId?.let(categories::get) ?: record.categoryId ?: "Uncategorized"
+                else -> transactionCategoryName(record.categoryId, record.accountId, categories, offBudget)
             }
         val displayedPayee = payeeName ?: record.payeeId ?: missing.payee
         TransactionItem(

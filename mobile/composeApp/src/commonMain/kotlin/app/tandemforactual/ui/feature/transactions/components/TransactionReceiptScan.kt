@@ -108,15 +108,37 @@ internal fun rememberTransactionReceiptScan(
         onScanRequested()
         scan.openScanner()
     }
-    LaunchedEffect(state.pendingReceiptPhoto) {
-        val photo = state.pendingReceiptPhoto ?: return@LaunchedEffect
-        state.pendingReceiptPhoto = null
-        delay(TandemMotion.ROUTE_MILLIS.toLong())
+    PendingHandoffEffect(state.pendingReceiptPhoto, onTaken = { state.pendingReceiptPhoto = null }) { photo ->
         onScanRequested()
         scan.receiptScanner.readPhoto(photo)
     }
     SharedOrderEffect(state, mobileSession, scan)
     return scan
+}
+
+/**
+ * Takes a value handed to the form from outside at once, and uses it after the form has finished arriving. Clearing the
+ * source restarts an effect keyed on it, so the value is kept here and the wait runs on that copy.
+ */
+@Composable
+internal fun <T : Any> PendingHandoffEffect(
+    pending: T?,
+    onTaken: () -> Unit,
+    onReady: suspend (T) -> Unit,
+) {
+    var taken by remember { mutableStateOf<T?>(null) }
+    val ready by rememberUpdatedState(onReady)
+    LaunchedEffect(pending) {
+        if (pending == null) return@LaunchedEffect
+        taken = pending
+        onTaken()
+    }
+    LaunchedEffect(taken) {
+        val value = taken ?: return@LaunchedEffect
+        delay(TandemMotion.ROUTE_MILLIS.toLong())
+        ready(value)
+        taken = null
+    }
 }
 
 /**
@@ -153,11 +175,8 @@ private fun SharedOrderEffect(
     scan: TransactionReceiptScanState,
 ) {
     val filledIn = stringResource(Res.string.transactions_order_filled_in)
-    LaunchedEffect(state.pendingOrderText) {
-        val text = state.pendingOrderText ?: return@LaunchedEffect
-        state.pendingOrderText = null
-        delay(TandemMotion.ROUTE_MILLIS.toLong())
-        val order = parseSharedOrder(text, platformTodayIsoDate()) ?: return@LaunchedEffect
+    PendingHandoffEffect(state.pendingOrderText, onTaken = { state.pendingOrderText = null }) { text ->
+        val order = parseSharedOrder(text, platformTodayIsoDate()) ?: return@PendingHandoffEffect
         scan.receiptLines = order.lines
         val foreign = fillFromOrder(state, mobileSession, order)
         scan.receiptMessage =

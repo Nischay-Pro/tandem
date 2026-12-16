@@ -91,12 +91,19 @@ internal fun ActivitySavedSearchControls(
         )
     }
     if (search.isNotBlank() || filters.isNotEmpty()) {
-        ActivitySaveSearchButton {
-            saveSearch.savedSearchNameDraft =
-                search.trim().ifBlank {
-                    filterLabels.joinToString(" · ").take(MAX_SAVED_SEARCH_NAME_LENGTH)
-                }
-            saveSearch.showSaveSearchDialog = true
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ActivitySearchFilterChips(filters, Modifier.weight(1f)) { state.activitySearchFilters = filters - it }
+            ActivitySaveSearchButton {
+                saveSearch.savedSearchNameDraft =
+                    search.trim().ifBlank {
+                        filterLabels.joinToString(" · ").take(MAX_SAVED_SEARCH_NAME_LENGTH)
+                    }
+                saveSearch.showSaveSearchDialog = true
+            }
         }
     }
 }
@@ -133,11 +140,14 @@ private fun ActivitySavedSearchesRow(
                             color = tandemPalette.text,
                             fontSize = TandemTypography.caption,
                         )
-                        Text(
-                            savedSearch.summary().map { it.resolve() }.joinToString(" · "),
-                            color = tandemPalette.muted,
-                            fontSize = TandemTypography.caption,
-                        )
+                        val summary = savedSearch.summary()
+                        if (summary.isNotEmpty()) {
+                            Text(
+                                summary.map { it.resolve() }.joinToString(" · "),
+                                color = tandemPalette.muted,
+                                fontSize = TandemTypography.caption,
+                            )
+                        }
                     }
                     TandemIconButton(
                         Lucide.X,
@@ -153,15 +163,13 @@ private fun ActivitySavedSearchesRow(
     }
 }
 
-/** The "Save search" button shown while a query or filter is active. */
+/** The "Save search" button shown while a query or filter is active, at the end of the active filters. */
 @Composable
 private fun ActivitySaveSearchButton(onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = onClick) {
-            Icon(Lucide.Plus, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = tandemPalette.accent)
-            Spacer(Modifier.width(TandemSpacing.extraSmall))
-            Text(stringResource(Res.string.activity_save_search), color = tandemPalette.accent, fontSize = TandemTypography.caption)
-        }
+    TextButton(onClick = onClick) {
+        Icon(Lucide.Plus, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = tandemPalette.accent)
+        Spacer(Modifier.width(TandemSpacing.extraSmall))
+        Text(stringResource(Res.string.activity_save_search), color = tandemPalette.accent, fontSize = TandemTypography.caption)
     }
 }
 
@@ -169,10 +177,11 @@ private fun ActivitySaveSearchButton(onClick: () -> Unit) {
 @Composable
 internal fun ActivitySearchFilterChips(
     filters: List<ActivitySearchFilter>,
+    modifier: Modifier = Modifier,
     onRemove: (ActivitySearchFilter) -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -193,7 +202,7 @@ internal fun ActivitySearchSuggestions(
 ) {
     val shownSuggestions =
         if (search.isBlank()) {
-            quickFilters
+            quickFilters.filterNot { isActivitySearchFilterActive(state.activitySearchFilters, it) }
         } else {
             suggestions.filterNot { it.label.resolve().equals(search.trim(), ignoreCase = true) }
         }
@@ -211,8 +220,7 @@ internal fun ActivitySearchSuggestions(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             shownSuggestions.take(MAX_SHOWN_SUGGESTIONS).forEach { suggestion ->
-                val isActive = isActivitySearchFilterActive(state.activitySearchFilters, suggestion)
-                ActivitySearchQuickFilter(suggestion, isActive) {
+                ActivitySearchQuickFilter(suggestion, isActive = false) {
                     state.activitySearchFilters =
                         toggleActivitySearchFilter(state.activitySearchFilters, suggestion)
                 }

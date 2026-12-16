@@ -8,6 +8,7 @@ The **Activity** tab lists every transaction in your budget. Search it, filter i
 
 - Transactions are grouped under date headers. The account name shows when the list has more than one account.
 - Each part of a split shows as its own row.
+- A transaction in an off-budget account shows no category, as in Actual.
 - A row shows its sync status, such as **Waiting** or **Unconfirmed**, until Actual has it. See [Sync status names](../sync-status.md). A receipt icon means it has a receipt photo.
 - When changes are waiting, a card at the top says how many. Tap it to see them. If any need review, it says so and opens [Sync Center](../sync-center.md).
 - Pull down to sync. More transactions load as you scroll; if loading fails, tap **Retry**.
@@ -19,11 +20,11 @@ With no budget open, the tab says **Choose a budget**.
 
 ## Sort
 
-Tap **Sort** above the list and choose **Newest first**, **Oldest first**, **Highest amount**, **Lowest amount** or **Payee A–Z**. Amount sorts compare size only, so spending and income mix. Ties are listed newest first. Any order other than **Newest first** loads all your transactions first.
+Tap **Sort** above the list and choose **Newest first**, **Oldest first**, **Highest amount**, **Lowest amount** or **Payee A–Z**. Amount sorts compare size only, so spending and income mix. Ties are listed newest first. Only **Newest first** and **Oldest first** group rows under date headers. The other orders show each row's date before its category. Any order other than **Newest first** loads all your transactions first.
 
 ## Search transactions
 
-Tap **Search transactions** at the top of Activity, or use the [keyboard shortcut](navigation.md#hardware-keyboard-shortcuts-and-ipad-menu-bar). Type in **Payee, account, category or amount**.
+Tap **Search transactions** at the top of Activity, or use the [keyboard shortcut](navigation.md#hardware-keyboard-shortcuts-and-ipad-menu-bar). Type in **Payee, account, category or amount**. The keyboard opens only for a new, empty search. A search opened with a filter, such as from a payee, tag or category, shows its results without it, and so does a search you come back to.
 
 Plain text finds transactions whose payee, account, category, notes or date contains it. A typed amount, such as `12.50`, also finds transactions of that size, spending or income. Tandem reads the amount in your budget's number format and ignores currency symbols.
 
@@ -56,11 +57,11 @@ While you type, **Suggestions** offers more exact searches. Tap one to add it as
 
 Filters show as chips under the search field. Tap a chip to remove it. A transaction must match every filter and the text. Only one date filter applies at a time; picking another date replaces it.
 
-Before you type, **Quick filters** offers the three most recent months, **Cleared** and **Uncleared**, **Reconciled** and **Unreconciled**, **Approved** and **Unapproved**, **Matched** and **Unmatched**, **Has receipt** and **No receipt**, **Transfer**, and your tags. Only filters your transactions can use are shown, up to eight. Tap one to turn it on or off.
+Before you type, **Quick filters** offers the three most recent months, **Cleared** and **Uncleared**, **Reconciled** and **Unreconciled**, **Approved** and **Unapproved**, **Matched** and **Unmatched**, **Has receipt** and **No receipt**, **Transfer**, and your tags. Only filters your transactions can use are shown, up to eight. Tap one to turn it on. It moves to the active filters above the list, where its cross turns it off.
 
 Reports can open Activity with filters of their own: **Category group**, **Any of** for several payees, categories, groups or accounts, and the **Income** or **Spending** total. **Income** is money in income categories plus uncategorized deposits that aren't transfers. **Spending** is every transaction in your other categories, refunds included. See [Money flow](reports.md#money-flow).
 
-The header shows **Results** and how many match, or **All transactions** with no search. When nothing matches, it says **No matching transactions**.
+The header shows **Results** and how many match, or **All transactions** with no search. Each part of a split counts as one, as in Actual, so the count matches **Transactions** under [Local data and storage](settings.md#local-data-and-storage). When nothing matches, it says **No matching transactions**.
 
 ## Saved searches
 
@@ -69,7 +70,7 @@ The header shows **Results** and how many match, or **All transactions** with no
 3. Enter a **Name** (up to 80 characters). It starts as your text or your filters.
 4. Tap **Save**.
 
-Saved searches appear as cards at the top of **Search transactions**, with their text and how many filters they have. Tap one to run it again. Tap its cross to delete it; you can undo. Saving with an existing name replaces that search.
+Saved searches appear as cards at the top of **Search transactions**, with their text, unless the name already says it, and how many filters they have. Tap one to run it again. Tap its cross to delete it; you can undo. Saving with an existing name replaces that search.
 
 Saved searches belong to the budget and are kept with your encrypted planning details, so they reach your other devices through [extension sync](../tandem-extension.md). They aren't sent to Actual.
 
@@ -79,7 +80,7 @@ When you open an account's transactions, the search has that account as its only
 
 ## Select transactions
 
-Long-press a transaction to start selecting, then tap others. The header shows the total of what you've selected. The bar at the bottom has:
+Long-press a transaction to start selecting, then tap others. The header shows the total of what you've selected, and **Add transaction** hides while you select. The bar at the bottom says how many are selected, such as **2 selected**, with a cross to **Cancel selection**. Back also ends the selection and stays on the page. The bar has:
 
 - **Select all**, or **Deselect all**. On the Activity tab this loads and selects every transaction. In search it selects the results.
 - The pencil to edit the selection.

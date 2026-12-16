@@ -2,15 +2,23 @@ package app.tandemforactual.data.database
 
 import androidx.room3.Dao
 import androidx.room3.Query
+import kotlinx.coroutines.flow.Flow
 
 private const val USAGE_VISIBLE = """localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))"""
 
 private const val USAGE_BODY = "COALESCE(localJson, remoteJson)"
 
+/**
+ * The one rule for counting transactions, as in Actual's transaction view: deleted ones are left out, a split counts its
+ * lines and not their parent, and every account counts, off-budget ones included. [countsAsTransaction] is the same rule.
+ */
 private const val USAGE_LEAF_TRANSACTIONS = """FROM budget_records
-    WHERE budgetId = :budgetId AND recordType = 'transaction' AND isParent = 0
+    WHERE budgetId = :budgetId AND recordType = 'transaction' AND isParent = 0 AND amountMinor IS NOT NULL
       AND $USAGE_VISIBLE"""
+
+/** Whether a visible transaction counts as one, by the same rule as [BudgetUsageDao.countTransactions]. */
+val SearchableBudgetTransaction.countsAsTransaction: Boolean get() = !isParent && amountMinor != null
 
 private const val USAGE_RULE_ITEM_MATCH = """AS item,
         json_each(CASE WHEN item.type = 'object' THEN item.value ELSE '{}' END, '$.value') AS target
@@ -25,6 +33,12 @@ data class PayeeTransactionCount(
 
 @Dao
 interface BudgetUsageDao {
+    @Query("SELECT COUNT(*) $USAGE_LEAF_TRANSACTIONS")
+    suspend fun countTransactions(budgetId: String): Long
+
+    @Query("SELECT COUNT(*) $USAGE_LEAF_TRANSACTIONS")
+    fun observeTransactionCount(budgetId: String): Flow<Long>
+
     @Query("SELECT payeeId, COUNT(*) AS transactions $USAGE_LEAF_TRANSACTIONS AND payeeId IS NOT NULL GROUP BY payeeId")
     suspend fun countTransactionsByPayee(budgetId: String): List<PayeeTransactionCount>
 

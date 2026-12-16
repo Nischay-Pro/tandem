@@ -52,7 +52,9 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.templates_choose_type
 import app.tandemforactual.ui.generated.resources.templates_delete_transaction
 import app.tandemforactual.ui.generated.resources.templates_enter_amount
+import com.composables.icons.lucide.ArrowLeftRight
 import com.composables.icons.lucide.ChevronDown
+import com.composables.icons.lucide.HandCoins
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Receipt
 import com.composables.icons.lucide.Trash2
@@ -145,6 +147,14 @@ internal fun transactionTypeColor(
     else -> palette.negative
 }
 
+/** The type's icon: a receipt for spending, money coming in for income, and arrows both ways for a transfer. */
+internal fun transactionTypeIcon(type: String): ImageVector =
+    when (type) {
+        INCOME -> Lucide.HandCoins
+        TRANSFER -> Lucide.ArrowLeftRight
+        else -> Lucide.Receipt
+    }
+
 @Composable
 internal fun AmountFieldShell(
     fill: Color,
@@ -197,7 +207,7 @@ internal fun TransactionTypeChip(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {
-        Icon(Lucide.Receipt, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = typeTint)
+        Icon(transactionTypeIcon(type), contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = typeTint)
         Text(label, color = typeTint, fontSize = TandemTypography.body, fontWeight = FontWeight.SemiBold)
         Icon(
             Lucide.ChevronDown,

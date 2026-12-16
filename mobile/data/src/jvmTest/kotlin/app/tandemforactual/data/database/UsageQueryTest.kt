@@ -2,11 +2,14 @@ package app.tandemforactual.data.database
 
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import app.tandemforactual.data.store.InvalidLocalWriteException
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.RecordUsage
 import app.tandemforactual.data.store.accountUsage
 import app.tandemforactual.data.store.categoryGroupUsage
 import app.tandemforactual.data.store.categoryUsage
+import app.tandemforactual.data.store.countTransactions
+import app.tandemforactual.data.store.observeTransactionCount
 import app.tandemforactual.data.store.payeeTransactionCounts
 import app.tandemforactual.data.store.payeeUsage
 import app.tandemforactual.data.store.ruleUsage
@@ -16,6 +19,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
 class UsageQueryTest {
@@ -50,6 +54,30 @@ class UsageQueryTest {
             assertEquals(RecordUsage(transactions = 1, rules = 2), repository.payeeUsage(BUDGET, "rent"))
             assertEquals(RecordUsage(), repository.payeeUsage(BUDGET, "unused"))
             assertEquals(mapOf("coffee" to 4L, "rent" to 1L), repository.payeeTransactionCounts(BUDGET))
+        }
+
+    @Test
+    fun theBudgetsTransactionCountMatchesTheSearchRuleForSplitsDeletesAndOffBudgetAccounts() =
+        withRepository { database, repository ->
+            val records =
+                listOf(
+                    transaction("plain", accountId = "checking"),
+                    transaction("split", accountId = "checking", isParent = true),
+                    transaction("split-a", accountId = "checking"),
+                    transaction("split-b", accountId = "checking"),
+                    transaction("brokerage", accountId = "off-budget"),
+                    transaction("deleted-here", localDeleted = true),
+                    transaction("deleted-remote", remoteDeleted = true),
+                    transaction("elsewhere", budgetId = "other"),
+                    transaction("no-amount").copy(amountMinor = null),
+                )
+            database.budgetRecordDao().putAll(records)
+
+            assertEquals(4L, repository.countTransactions(BUDGET))
+            assertEquals(4L, repository.observeTransactionCount(BUDGET).first())
+            val visible = database.budgetRecordDao().findSearchableTransactions(BUDGET)
+            assertEquals(4, visible.count { it.countsAsTransaction })
+            assertFailsWith<InvalidLocalWriteException> { repository.countTransactions("") }
         }
 
     @Test

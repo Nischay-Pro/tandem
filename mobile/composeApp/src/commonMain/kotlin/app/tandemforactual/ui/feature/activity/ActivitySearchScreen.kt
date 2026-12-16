@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -67,7 +68,6 @@ import app.tandemforactual.ui.feature.activity.components.ActivityBulkActions
 import app.tandemforactual.ui.feature.activity.components.ActivityBulkItem
 import app.tandemforactual.ui.feature.activity.components.ActivitySavedSearchControls
 import app.tandemforactual.ui.feature.activity.components.ActivitySearchEvaluationState
-import app.tandemforactual.ui.feature.activity.components.ActivitySearchFilterChips
 import app.tandemforactual.ui.feature.activity.components.ActivitySearchIndexState
 import app.tandemforactual.ui.feature.activity.components.ActivitySearchResultsHeader
 import app.tandemforactual.ui.feature.activity.components.ActivitySearchSelectionTotalEffect
@@ -111,6 +111,9 @@ internal fun ActivitySearchScreen(
     ActivitySearchSelectionTotalEffect(state.selectedBudgetId, isLiveBudget, selection, searchableRecords, onActivitySelectionTotalChanged)
     val resultsListState = LocalRouteLazyListState.current ?: rememberLazyListState()
     SearchQueryChangedEffect(search, filters, selection, resultsListState)
+    val focusRequest = state.activitySearchFocusRequest
+    val focusOnOpen = remember(focusRequest) { searchFocusesOnOpen(state) }
+    LaunchedEffect(focusRequest) { state.activitySearchFocusHandled = focusRequest }
     val onSearchChange: (String) -> Unit = {
         search = it
         state.activitySearchQuery = it
@@ -123,11 +126,10 @@ internal fun ActivitySearchScreen(
             ActivitySearchInput(
                 value = search,
                 onValueChange = onSearchChange,
-                autoFocus = autoFocusSearch,
-                focusRequestKey = state.activitySearchFocusRequest,
+                autoFocus = autoFocusSearch && focusOnOpen,
+                focusRequestKey = focusRequest,
             )
             ActivitySavedSearchControls(state, mobileSession, scope, search, saveSearch, onSearchChange)
-            if (filters.isNotEmpty()) ActivitySearchFilterChips(filters) { state.activitySearchFilters = filters - it }
             val writeError = mobileSession.transactionWriteMessage.takeIf { selection.selectionMode }
             writeError?.let { InlineMessage(it.resolve(), InlineMessageKind.ERROR) }
             ActivitySearchResults(
@@ -150,6 +152,15 @@ internal fun ActivitySearchScreen(
     ActivitySaveSearchSheet(state, mobileSession, scope, saveSearch, search, filters)
     ActivitySearchBulkActions(state, mobileSession, selection, searchableRecords)
 }
+
+/**
+ * Whether opening search should bring up the keyboard: only for a new, blank search. One opened with a filter, such
+ * as from a payee or tag, shows its results, and coming back to a search left open doesn't type into it again.
+ */
+internal fun searchFocusesOnOpen(state: AppState): Boolean =
+    state.activitySearchFocusRequest != state.activitySearchFocusHandled &&
+        state.activitySearchQuery.isBlank() &&
+        state.activitySearchFilters.isEmpty()
 
 private fun cachedSearchEvaluation(
     state: AppState,
@@ -319,7 +330,7 @@ private fun ColumnScope.ActivitySearchResultList(
                     isLiveBudget,
                     todayIso,
                     dateLabels,
-                    showDateHeader = previousDate != record.dateIso,
+                    showDateHeader = state.activitySortOrder.groupsByDate && previousDate != record.dateIso,
                     runningBalance = balances?.getOrNull(position),
                 )
             }
@@ -363,6 +374,7 @@ private fun ActivitySearchResultRow(
         selectionMode = selection.selectionMode,
         selected = transactionId != null && transactionId in selection.selectedTransactionIds,
         showDateHeader = showDateHeader,
+        showDateInRow = !state.activitySortOrder.groupsByDate,
         showAccount = true,
         showDivider = true,
         syncStatus = transactionId?.let { syncOperations[it]?.status },
@@ -411,6 +423,7 @@ private fun BoxScope.ActivitySearchSelectionBar(
     ) {
         val allSelected = visibleTransactionIds.isNotEmpty() && selection.selectedTransactionIds.containsAll(visibleTransactionIds)
         TransactionSelectionFloatingBar(
+            selectedCount = selection.selectedTransactionIds.size,
             allSelected = allSelected,
             canDelete = selection.selectedTransactionIds.isNotEmpty() && !selection.isDeletingSelection,
             isWorking = selection.isDeletingSelection || selection.runningBulkAction != null,
@@ -419,6 +432,7 @@ private fun BoxScope.ActivitySearchSelectionBar(
                 if (allSelected) selection.selectionMode = false
             },
             onDelete = { selection.askingToDelete = true },
+            onClose = selection::clear,
             modifier = Modifier.padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium),
             onEdit = { selection.bulkMenuOpen = true },
         )
