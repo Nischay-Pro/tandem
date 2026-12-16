@@ -1,8 +1,11 @@
 package app.tandemforactual.ui.core.ui
 
+import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.categoryIconVector
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.design.theme.tandemPaletteFor
+import com.composables.icons.lucide.Folder
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.WalletCards
 import kotlin.test.Test
@@ -10,6 +13,16 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class IconLibraryTest {
+    @Test
+    fun aGroupNeverFallsBackToTheCategoryTag() {
+        val state = AppState()
+        assertEquals(Lucide.Folder, state.groupIconFor("group-1", "Test group"))
+        assertEquals(Lucide.Folder, state.groupIconFor("group-2", "Budget categories"))
+        val picked = categoryIconLibrary.first()
+        state.setGroupIconChoice("group-3", picked.key)
+        assertEquals(categoryIconVector(picked.key), state.groupIconFor("group-3", "Test group"))
+    }
+
     @Test
     fun searchMatchesLabelsAndKeysIgnoringCase() {
         val choices =

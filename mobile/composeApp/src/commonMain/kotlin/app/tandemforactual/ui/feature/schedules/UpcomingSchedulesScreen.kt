@@ -1,18 +1,17 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.schedules
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.ui.app.ListDetailPanes
@@ -28,7 +27,8 @@ import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.scheduleCategoryId
 import app.tandemforactual.ui.core.ui.ScheduleDeleteConfirmationDialog
-import app.tandemforactual.ui.design.buttons.TandemIconButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.templates.PageLazyColumn
 import app.tandemforactual.ui.design.theme.TandemBackHandler
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -346,7 +346,7 @@ private fun UpcomingScheduleList(
     }
 }
 
-/** How many schedules there are, and the button to add one. */
+/** How many schedules there are, with buttons to find recurring payments and to add a schedule. */
 @Composable
 private fun ScheduleCountRow(
     count: Int,
@@ -354,29 +354,30 @@ private fun ScheduleCountRow(
     onFind: () -> Unit,
     onAdd: () -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.small), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         Text(
             pluralStringResource(Res.plurals.schedules_count, count, formatInteger(count)),
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.padding(horizontal = TandemSpacing.small),
             color = tandemPalette.muted,
             fontSize = TandemTypography.caption,
         )
-        TandemIconButton(
-            Lucide.CalendarSearch,
-            stringResource(Res.string.schedules_find_recurring),
-            enabled = canAdd,
-            tint = tandemPalette.accent,
-            containerColor = tandemPalette.raised,
-            onClick = onFind,
-        )
-        Spacer(Modifier.width(TandemSpacing.small))
-        TandemIconButton(
-            Lucide.Plus,
-            stringResource(Res.string.schedules_add_schedule),
-            enabled = canAdd,
-            tint = tandemPalette.accent,
-            containerColor = tandemPalette.accentSurface,
-            onClick = onAdd,
-        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+            TandemActionButton(
+                stringResource(Res.string.schedules_find_recurring),
+                TandemActionButtonTone.NEUTRAL,
+                Modifier.weight(1f),
+                icon = Lucide.CalendarSearch,
+                enabled = canAdd,
+                onClick = onFind,
+            )
+            TandemActionButton(
+                stringResource(Res.string.schedules_add_schedule),
+                TandemActionButtonTone.PRIMARY,
+                Modifier.weight(1f),
+                icon = Lucide.Plus,
+                enabled = canAdd,
+                onClick = onAdd,
+            )
+        }
     }
 }
