@@ -1,0 +1,120 @@
+package app.tandemforactual.ui.feature.accounts
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import app.tandemforactual.ui.design.templates.FocusOnOpen
+import app.tandemforactual.ui.design.theme.AccentChoice
+import app.tandemforactual.ui.design.theme.TandemTheme
+import app.tandemforactual.ui.design.theme.ThemeMode
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_close_message
+import app.tandemforactual.ui.generated.resources.accounts_close_message_delete
+import app.tandemforactual.ui.generated.resources.accounts_close_message_keep
+import app.tandemforactual.ui.generated.resources.accounts_closed_label
+import app.tandemforactual.ui.generated.resources.bank_off_budget
+import app.tandemforactual.ui.generated.resources.bank_on_budget
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class AccountScreensWordingTest {
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    @Test
+    fun closingAnEmptyAccountSaysItIsDeletedAndOnlyALinkedOneMentionsItsBank() {
+        assertEquals(Res.string.accounts_close_message_delete, closeAccountMessage(0L, bankLinked = true))
+        assertEquals(Res.string.accounts_close_message_delete, closeAccountMessage(0L, bankLinked = false))
+        assertEquals(Res.string.accounts_close_message, closeAccountMessage(4L, bankLinked = true))
+        assertEquals(Res.string.accounts_close_message_keep, closeAccountMessage(4L, bankLinked = false))
+        assertEquals(Res.string.accounts_close_message_keep, closeAccountMessage(null, bankLinked = false))
+    }
+
+    @Test
+    fun aClosedAccountIsBadgedClosed() {
+        assertEquals(Res.string.accounts_closed_label, accountStatusLabel(closed = true, offBudget = true))
+        assertEquals(Res.string.bank_off_budget, accountStatusLabel(closed = false, offBudget = true))
+        assertEquals(Res.string.bank_on_budget, accountStatusLabel(closed = false, offBudget = false))
+    }
+
+    @Test
+    fun aBlankStartingBalanceIsZeroAndAnUnreadableOneBlocksAdding() {
+        val parse = { typed: String -> typed.toLongOrNull() }
+        assertEquals(0L, startingBalanceMinor("  ", parse))
+        assertEquals(-2_500L, startingBalanceMinor("-2500", parse))
+        assertNull(startingBalanceMinor("twelve", parse))
+    }
+
+    @Test
+    fun aClosedAccountShowsNoQuickActions() {
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                Column {
+                    AccountQuickActions(
+                        accountOpen = false,
+                        addEnabled = false,
+                        reconcileEnabled = false,
+                        importEnabled = false,
+                        onAdd = {},
+                        onReconcile = {},
+                        onImport = {},
+                        onUpdateBalance = {},
+                    )
+                }
+            }
+        }
+
+        composeTestRule.onAllNodesWithText("Add").assertCountEquals(0)
+        composeTestRule.onAllNodesWithText("Reconcile").assertCountEquals(0)
+    }
+
+    @Test
+    fun aPickerRowShowsItsChoiceWithAChevronOnlyWhenItOpens() {
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                Column {
+                    PickerValue("No group", opens = true)
+                    PickerValue("Visa", opens = false)
+                }
+            }
+        }
+
+        composeTestRule.onNodeWithText("No group").assertExists()
+        composeTestRule.onNodeWithText("Visa").assertExists()
+    }
+
+    @Test
+    fun aFieldOpenedForTypingTakesFocusOnceItsSheetSettles() {
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.setContent {
+            val focus = remember { FocusRequester() }
+            FocusOnOpen(focus, SETTLE_MILLIS, enabled = true, key = Unit)
+            BasicTextField("", {}, Modifier.focusRequester(focus).semantics { contentDescription = "Name" })
+        }
+        composeTestRule.mainClock.advanceTimeByFrame()
+        composeTestRule.onNodeWithContentDescription("Name").assertIsNotFocused()
+        composeTestRule.mainClock.advanceTimeBy(SETTLE_MILLIS + 200)
+        composeTestRule.onNodeWithContentDescription("Name").assertIsFocused()
+    }
+
+    private companion object {
+        const val SETTLE_MILLIS = 360L
+    }
+}

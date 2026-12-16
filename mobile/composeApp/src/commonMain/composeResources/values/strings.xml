@@ -146,6 +146,8 @@
     <string name="accounts_close_category">Budget category (optional)</string>
     <string name="accounts_close_future_dated">This account has %1$s in future-dated transactions, so its balance needs to go somewhere before it closes.</string>
     <string name="accounts_close_message">Actual will close this account and unlink its bank connection.</string>
+    <string name="accounts_close_message_delete">This account has no transactions, so it will be deleted.</string>
+    <string name="accounts_close_message_keep">Actual will close this account and keep its transactions.</string>
     <string name="accounts_close_title">Close %1$s?</string>
     <string name="accounts_close_transfer_info">Move the balance to another open account to close this one.</string>
     <string name="accounts_close_transfer_to">Transfer balance to</string>
