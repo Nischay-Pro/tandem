@@ -134,7 +134,7 @@ internal fun accountBalanceLabel(
 internal fun owedAsPositive(
     kind: AccountKind?,
     balanceMinor: Long,
-): Long = if (accountBalanceLabel(kind, balanceMinor) == Res.string.accounts_balance_owed) -balanceMinor else balanceMinor
+): Long = if (accountBalanceLabel(kind, balanceMinor, false) == Res.string.accounts_balance_owed) -balanceMinor else balanceMinor
 
 /** Add, reconcile and import shortcuts for the account. */
 @Composable
