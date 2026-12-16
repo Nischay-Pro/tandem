@@ -42,7 +42,6 @@ import app.tandemforactual.ui.core.TABULAR_NUMERALS
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.theme.TandemIconSize
-import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -156,7 +155,7 @@ private fun TextFieldCardFrame(
     var isFocused by remember { mutableStateOf(false) }
     val multiline = !options.singleLine
     val focusRequester = remember { FocusRequester() }
-    FocusOnOpen(focusRequester, TandemMotion.SHEET_MILLIS.toLong(), options.autoFocus, Unit)
+    FocusOnOpen(focusRequester, 0L, options.autoFocus, Unit)
     FieldFrame(
         label,
         large = options.large,

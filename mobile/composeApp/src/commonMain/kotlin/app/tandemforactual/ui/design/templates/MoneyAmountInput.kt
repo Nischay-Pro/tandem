@@ -29,7 +29,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import app.tandemforactual.ui.core.TABULAR_NUMERALS
-import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -50,7 +49,7 @@ internal fun MoneyAmountInput(
     val focusRequester = remember { FocusRequester() }
     val selectAll = remember { SelectAllOnFocus() }
     val fieldValue = selectAll.value(value)
-    FocusOnOpen(focusRequester, TandemMotion.SHEET_MILLIS.toLong(), autoFocus, Unit)
+    FocusOnOpen(focusRequester, 0L, autoFocus, Unit)
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         FieldLabel(label)
         AmountFieldShell(

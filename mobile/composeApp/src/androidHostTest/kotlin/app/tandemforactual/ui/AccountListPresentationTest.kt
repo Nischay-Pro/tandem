@@ -199,7 +199,7 @@ class AccountListPresentationTest {
 
         val title = composeTestRule.onNodeWithText("Bank accounts").getUnclippedBoundsInRoot()
         val total = composeTestRule.onAllNodesWithText("\$12.00", useUnmergedTree = true).onFirst().getUnclippedBoundsInRoot()
-        val balance = composeTestRule.onNodeWithContentDescription("Balance, \$12.00").getUnclippedBoundsInRoot()
+        val balance = composeTestRule.onNodeWithContentDescription("Balance, \$12.00", useUnmergedTree = true).getUnclippedBoundsInRoot()
         assertEquals(TandemLayout.listRowHorizontalInset.value, title.left.value, 0.5f)
         assertEquals(balance.right.value, total.right.value, 1f)
     }
