@@ -49,12 +49,15 @@ import app.tandemforactual.ui.generated.resources.accounts_balance
 import app.tandemforactual.ui.generated.resources.accounts_balance_owed
 import app.tandemforactual.ui.generated.resources.accounts_choose_a_budget
 import app.tandemforactual.ui.generated.resources.accounts_choose_budget
+import app.tandemforactual.ui.generated.resources.accounts_closed_label
 import app.tandemforactual.ui.generated.resources.accounts_import_statement
 import app.tandemforactual.ui.generated.resources.accounts_open_budget_to_view
 import app.tandemforactual.ui.generated.resources.accounts_quick_import
 import app.tandemforactual.ui.generated.resources.accounts_reconcile
 import app.tandemforactual.ui.generated.resources.accounts_reconcile_account
 import app.tandemforactual.ui.generated.resources.accounts_update_balance
+import app.tandemforactual.ui.generated.resources.bank_off_budget
+import app.tandemforactual.ui.generated.resources.bank_on_budget
 import app.tandemforactual.ui.generated.resources.sync_schedule_title_edit
 import app.tandemforactual.ui.generated.resources.tools_add_short
 import com.composables.icons.lucide.Check
@@ -115,6 +118,17 @@ internal fun AccountDetailHeader(
     )
 }
 
+/** The badge beside the account's icon: Closed for a closed account, as Actual names it, else its budget status. */
+internal fun accountStatusLabel(
+    closed: Boolean,
+    offBudget: Boolean,
+): StringResource =
+    when {
+        closed -> Res.string.accounts_closed_label
+        offBudget -> Res.string.bank_off_budget
+        else -> Res.string.bank_on_budget
+    }
+
 /** The balance hero's label: debts show what is owed, and only on-budget money you hold is called available. */
 internal fun accountBalanceLabel(
     kind: AccountKind?,
@@ -136,10 +150,10 @@ internal fun owedAsPositive(
     balanceMinor: Long,
 ): Long = if (accountBalanceLabel(kind, balanceMinor, false) == Res.string.accounts_balance_owed) -balanceMinor else balanceMinor
 
-/** Add, reconcile and import shortcuts for the account. */
+/** Add, reconcile, import and balance shortcuts for an open account; a closed one takes no new transactions, as in Actual. */
 @Composable
 internal fun AccountQuickActions(
-    showAccountActions: Boolean,
+    accountOpen: Boolean,
     addEnabled: Boolean,
     reconcileEnabled: Boolean,
     importEnabled: Boolean,
@@ -148,6 +162,7 @@ internal fun AccountQuickActions(
     onImport: () -> Unit,
     onUpdateBalance: () -> Unit,
 ) {
+    if (!accountOpen) return
     EqualColumns(TandemSpacing.small, Modifier.fillMaxWidth()) {
         AccountQuickAction(
             Lucide.Plus,
@@ -157,29 +172,27 @@ internal fun AccountQuickActions(
             emphasized = true,
             onClick = onAdd,
         )
-        if (showAccountActions) {
-            AccountQuickAction(
-                Lucide.Check,
-                stringResource(Res.string.accounts_reconcile),
-                stringResource(Res.string.accounts_reconcile_account),
-                enabled = reconcileEnabled,
-                onClick = onReconcile,
-            )
-            AccountQuickAction(
-                Lucide.Receipt,
-                stringResource(Res.string.accounts_quick_import),
-                stringResource(Res.string.accounts_import_statement),
-                enabled = importEnabled,
-                onClick = onImport,
-            )
-            AccountQuickAction(
-                Lucide.Scale,
-                stringResource(Res.string.accounts_balance),
-                stringResource(Res.string.accounts_update_balance),
-                enabled = addEnabled,
-                onClick = onUpdateBalance,
-            )
-        }
+        AccountQuickAction(
+            Lucide.Check,
+            stringResource(Res.string.accounts_reconcile),
+            stringResource(Res.string.accounts_reconcile_account),
+            enabled = reconcileEnabled,
+            onClick = onReconcile,
+        )
+        AccountQuickAction(
+            Lucide.Receipt,
+            stringResource(Res.string.accounts_quick_import),
+            stringResource(Res.string.accounts_import_statement),
+            enabled = importEnabled,
+            onClick = onImport,
+        )
+        AccountQuickAction(
+            Lucide.Scale,
+            stringResource(Res.string.accounts_balance),
+            stringResource(Res.string.accounts_update_balance),
+            enabled = addEnabled,
+            onClick = onUpdateBalance,
+        )
     }
 }
 

@@ -213,7 +213,7 @@ class BreathingAnimationsTest {
     fun startupScreenRendersWithBreathingBrandMark() {
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                StartupScreen()
+                StartupScreen(null) {}
             }
         }
         composeTestRule.onNodeWithContentDescription("Tandem").assertExists()
