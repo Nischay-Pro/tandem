@@ -26,7 +26,7 @@ Category insights compare this month's spending with an even spread of the categ
 - **Spending faster than planned**: spending is more than 10% above the even spread for today's date.
 - **Over budget**: spending is more than the category's money.
 
-Under the status, Tandem shows what's left and about how much a day you can spend for the rest of the month, counting today. On the last day it shows what's left today. Once over, it shows how much more than assigned you spent.
+Under the status, Tandem shows what's left and about how much a day you can spend for the rest of the month, counting today. On the last day it shows what's left today. Once over, it shows how much more than available you spent, counting money carried over from earlier months.
 
 **Last month** shows what the category spent last month. For a month that's already over, it also says how much more or less was spent than the month before.
 

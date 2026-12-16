@@ -82,7 +82,8 @@ class SettingsPagesTest {
 
         row("Every service Tandem contacts").performScrollTo().performClick()
         composeTestRule.onNodeWithText("Services Tandem connects to").assertExists()
-        row("About, help, and licenses").assertIsSelected()
+        row("Connected services").assertIsSelected()
+        row("About, help, and licenses").assert(!isSelected())
     }
 
     @Test

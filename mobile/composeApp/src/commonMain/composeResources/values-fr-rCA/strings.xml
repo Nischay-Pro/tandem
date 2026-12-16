@@ -27,9 +27,6 @@
     <string name="activity_search_remove_filter">Retirer %1$s</string>
     <string name="automation_encrypted">Budgets chiffrés</string>
     <string name="automation_exposed">Ce que les applications peuvent ajouter et consulter</string>
-    <string name="automation_intro">Autorisez des applications comme Tasker à ajouter des transactions ou à consulter votre budget. Les deux options sont désactivées par défaut.</string>
-    <string name="automation_intro_assistants">Autorisez Tasker et les assistants à ajouter des transactions ou à consulter votre budget. Les deux options sont désactivées par défaut.</string>
-    <string name="automation_intro_shortcuts">Autorisez Raccourcis et Siri à ajouter des transactions ou à consulter votre budget. Les deux options sont désactivées par défaut.</string>
     <string name="automation_reads">Consulter les soldes</string>
     <string name="automation_reads_alerts">Après une synchronisation en arrière-plan : une catégorie dépassée, une échéance aujourd’hui ou un échec de synchronisation</string>
     <string name="automation_reads_amounts">Reste à dépenser, budgété, dépensé et prêt à répartir, pour le budget ou une catégorie</string>
@@ -52,7 +49,6 @@
     <string name="automation_title">Automatisation</string>
     <string name="automation_writes">Ajouter des transactions</string>
     <string name="automation_writes_fields">Montant, bénéficiaire, catégorie, compte, date, notes et état confirmé</string>
-    <string name="automation_writes_history">L’Historique des modifications indique l’application</string>
     <string name="automation_writes_limit">Rien ne peut être modifié ni supprimé</string>
     <string name="automation_writes_rules">Les règles d’Actual s’appliquent à chaque ajout</string>
     <string name="automation_writes_short">Ajout</string>
@@ -115,10 +111,8 @@
     <string name="home_layout_detail">Faites glisser les sections dans l’ordre qui vous convient et désactivez celles dont vous n’avez pas besoin.</string>
     <string name="home_layout_goals">Objectifs et priorité</string>
     <string name="home_layout_goals_detail">Modifier ce que l’Accueil vous suggère</string>
-    <string name="home_layout_minimal_note">En mode Épuré, les trois premières sections apparaissent en premier et les autres se trouvent sous Plus pour vous.</string>
     <string name="home_layout_reset">Rétablir l’ordre suggéré</string>
     <string name="home_layout_reset_detail">Revenir à l’ordre proposé selon vos objectifs</string>
-    <string name="home_layout_toggle">Afficher %1$s sur l’Accueil</string>
     <string name="home_layout_when_ready">Une section s’affiche uniquement lorsqu’elle a du contenu à montrer.</string>
     <string name="home_month_budgeted">Budgété</string>
     <string name="home_month_income">Revenus</string>
@@ -182,7 +176,6 @@
     <string name="settings_balance_after_save">Solde après enregistrement</string>
     <string name="settings_balance_after_save_detail">Afficher le reste de la catégorie et le solde du compte lorsque vous ajoutez une transaction</string>
     <string name="settings_budget_preferences">Préférences du budget</string>
-    <string name="settings_budget_preferences_detail">Format des nombres et planification</string>
     <string name="settings_budget_rules">Règles du budget</string>
     <string name="settings_budget_rules_detail">Règles qui classent les transactions</string>
     <string name="settings_connected_services">Services connectés</string>
@@ -196,7 +189,6 @@
     <string name="settings_local_data_detail">Données en cache et modifications en attente</string>
     <string name="settings_manage_payees">Gérer les bénéficiaires</string>
     <string name="settings_notifications_detail">Problèmes de synchronisation et modifications à vérifier</string>
-    <string name="settings_personalize_detail">Sections, ordre et objectifs</string>
     <string name="settings_reset_personalization">Réinitialiser la personnalisation</string>
     <string name="settings_reset_personalization_detail">Revenir à l’Accueil neutre. Les données du budget restent intactes.</string>
     <string name="settings_section_automation_connections">Automatisation &amp; connexions</string>
@@ -332,17 +324,14 @@
     <string name="transaction_date_undated">Sans date</string>
     <string name="transaction_date_yesterday">Hier</string>
     <string name="watch_after_unlock">Envoyer le résumé seulement après déverrouillage</string>
-    <string name="watch_after_unlock_detail">Lorsque le verrouillage de l’application est activé, la montre reçoit les nouveaux chiffres seulement après le déverrouillage de Tandem et affiche Verrouillé jusque-là. Désactivez cette option pour permettre aussi les mises à jour en arrière-plan. Un budget chiffré attend toujours d’être déverrouillé.</string>
     <string name="watch_bill_on_glance">Prochaine facture dans l’aperçu</string>
     <string name="watch_bill_on_glance_detail">Affiche la prochaine facture sous le reste à dépenser, en plus de la page des factures.</string>
     <string name="watch_categories_on_glance">Catégories dans l’aperçu</string>
     <string name="watch_detail">Votre montre affiche le reste à dépenser et vos prochaines factures, et ajoute des transactions par l’entremise de Tandem sur cet appareil. Rien sur la montre ne se connecte ni ne conserve de copie de votre budget.</string>
     <string name="watch_per_day_first">Afficher d’abord un montant par jour</string>
-    <string name="watch_per_day_first_detail">La montre affiche d’abord ce qu’il reste à dépenser réparti sur le reste du mois, par exemple 93 $ par jour. Désactivez cette option pour afficher d’abord le total du mois.</string>
     <string name="watch_pinned">Catégories épinglées</string>
     <string name="watch_pinned_empty">Ouvrez le budget une fois pour choisir ses catégories.</string>
     <string name="watch_quick_add">Ajout rapide depuis la montre</string>
-    <string name="watch_quick_add_detail">Un montant, une catégorie et, au choix, un bénéficiaire récent dans le dernier compte utilisé. Chaque ajout va dans le budget ouvert comme toute nouvelle transaction, et l’Historique des modifications indique la montre. Un budget chiffré ne les accepte qu’après déverrouillage dans Tandem.</string>
     <string name="watch_quick_add_short">Ajout rapide</string>
     <plurals name="watch_status_pinned">
         <item quantity="one">%1$d épinglée</item>

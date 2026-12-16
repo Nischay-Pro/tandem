@@ -73,6 +73,7 @@ import app.tandemforactual.ui.generated.resources.budget_template_full_when_due
 import app.tandemforactual.ui.generated.resources.budget_template_keep_extra
 import app.tandemforactual.ui.generated.resources.budget_template_last_month_income
 import app.tandemforactual.ui.generated.resources.budget_template_months
+import app.tandemforactual.ui.generated.resources.budget_template_no_limit
 import app.tandemforactual.ui.generated.resources.budget_template_percent
 import app.tandemforactual.ui.generated.resources.budget_template_period_day
 import app.tandemforactual.ui.generated.resources.budget_template_period_month
@@ -172,13 +173,10 @@ private fun GoalTemplateFields(
     val decimal = mobileSession.budgetDisplaySettings.amountOptions()
     when (draft.kind) {
         GoalTemplateKind.FIXED -> {
-            TextFieldCard(
-                stringResource(Res.string.budget_template_each_month),
-                draft.amount,
-                { onChange(draft.copy(amount = it)) },
-                decimal,
-            )
-            TextFieldCard(stringResource(Res.string.budget_template_up_to_optional), draft.cap, { onChange(draft.copy(cap = it)) }, decimal)
+            val eachMonth = stringResource(Res.string.budget_template_each_month)
+            TextFieldCard(eachMonth, draft.amount, { onChange(draft.copy(amount = it)) }, decimal)
+            val noLimit = decimal.copy(placeholder = stringResource(Res.string.budget_template_no_limit))
+            TextFieldCard(stringResource(Res.string.budget_template_up_to_optional), draft.cap, { onChange(draft.copy(cap = it)) }, noLimit)
         }
 
         GoalTemplateKind.BY_DATE -> {
@@ -224,8 +222,10 @@ private fun GoalTemplateFields(
             stringResource(Res.string.budget_template_priority_optional),
             draft.priority,
             { onChange(draft.copy(priority = it)) },
-            numberTemplateFieldOptions(stringResource(Res.string.budget_template_priority_placeholder)),
+            numberTemplateFieldOptions(""),
         )
+        val priorityHint = stringResource(Res.string.budget_template_priority_placeholder)
+        Text(priorityHint, color = tandemPalette.muted, fontSize = TandemTypography.caption)
     }
 }
 

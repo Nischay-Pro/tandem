@@ -2,7 +2,7 @@
 
 ![Sync Center with the Extension sync card below the sync status](../images/screenshots/pages/page-sync-center-light.webp)
 
-![Sync preferences with Planning details sync and the Tandem extension service option](../images/screenshots/pages/page-sync-preferences-light.webp)
+![Sync preferences with Planning details sync and the Tandem Extension Sync option](../images/screenshots/pages/page-sync-preferences-light.webp)
 
 Tandem talks directly to your **Actual Budget** server — the exact same way Actual's own web and desktop apps do. You do **not** need any extra server to use Tandem for day-to-day budgeting.
 
@@ -143,7 +143,7 @@ Tandem offers the service once per server, however you typed its address: any an
 
 If you don't run the extension service, planning details can sync through a folder your devices share instead. Choose it under **Settings → Sync preferences → Planning details sync** on each device:
 
-- **WebDAV folder**: a folder on Nextcloud, a NAS or another WebDAV server. If WebDAV isn't set up yet, choosing it opens the setup right there; no backup schedule is needed. Automatic backups use the same folder and password as [Upload to WebDAV](bank-sync/backups.md#webdav-automatic-backup-upload), so changing it in one place changes both.
+- **WebDAV folder**: a folder on Nextcloud, a NAS or another WebDAV server. If WebDAV isn't set up yet, choosing it opens the setup right there; no backup schedule is needed. Automatic backups use the same folder and password as [WebDAV folder](bank-sync/backups.md#webdav-automatic-backup-upload), so changing it in one place changes both.
 - **iCloud Drive or Files folder** (iPhone and iPad): a folder you pick in Files, iCloud Drive included.
 - **Folder on this device** (Android): a folder you pick, such as one a cloud storage app keeps in step with your other devices.
 
