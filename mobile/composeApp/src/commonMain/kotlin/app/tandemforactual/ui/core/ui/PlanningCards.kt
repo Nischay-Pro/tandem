@@ -20,6 +20,7 @@ import app.tandemforactual.ui.core.PERCENT
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.planning.deletePlanningWithUndo
 import app.tandemforactual.ui.core.session.planning.savePlanningWithUndo
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
@@ -156,16 +157,24 @@ internal fun DebtOverviewCard(
     }
 }
 
-/** Saves or deletes a savings goal with the same undo notice as a budget edit. */
-private suspend fun TandemMobileSession.saveGoalWithUndo(
+/** Saves or deletes a savings goal with the same undo notice as a budget edit; undoing a delete saves the goal again. */
+internal suspend fun TandemMobileSession.saveGoalWithUndo(
     budgetId: String,
     goal: SavingsGoal,
     delete: Boolean,
 ) {
-    val message = uiText(if (delete) Res.string.planning_goal_deleted else Res.string.planning_goal_saved, goal.name)
-    savePlanningWithUndo(budgetId, message) {
-        if (delete) planning.deleteSavingsGoal(budgetId, goal.id) else planning.saveSavingsGoal(budgetId, goal)
-        true
+    if (delete) {
+        deletePlanningWithUndo(
+            budgetId,
+            uiText(Res.string.planning_goal_deleted, goal.name),
+            delete = { planning.deleteSavingsGoal(budgetId, goal.id) },
+            restore = { planning.saveSavingsGoal(budgetId, goal) },
+        )
+    } else {
+        savePlanningWithUndo(budgetId, uiText(Res.string.planning_goal_saved, goal.name)) {
+            planning.saveSavingsGoal(budgetId, goal)
+            true
+        }
     }
 }
 
