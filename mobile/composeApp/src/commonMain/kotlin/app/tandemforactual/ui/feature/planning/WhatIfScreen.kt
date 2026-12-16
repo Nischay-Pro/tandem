@@ -149,15 +149,19 @@ internal fun WhatIfScreen(
         secondary = {
             if (debts.isNotEmpty()) WhatIfDebtCard(state, debtExtra, basePlan, newPlan, { monthLabel(today, it) })
             if (goals.isNotEmpty()) WhatIfGoalsCard(state, goals, goalExtra, { it.saved(month, accounts) }, { monthLabel(today, it) })
-            if (debts.isEmpty() && goals.isEmpty()) {
-                EmptyStateCard(
-                    stringResource(Res.string.planning_what_if_empty_title),
-                    stringResource(Res.string.planning_what_if_empty_detail),
-                    actionLabel = stringResource(Res.string.planning_what_if_empty_action),
-                    onAction = { open(AppRoute.DEBT_PAYOFF) },
-                )
-            }
+            if (debts.isEmpty() && goals.isEmpty()) NothingToPlan(open)
         },
+    )
+}
+
+/** No debts or savings goals yet, with a way to add debt details. */
+@Composable
+private fun NothingToPlan(open: (AppRoute) -> Unit) {
+    EmptyStateCard(
+        stringResource(Res.string.planning_what_if_empty_title),
+        stringResource(Res.string.planning_what_if_empty_detail),
+        actionLabel = stringResource(Res.string.planning_what_if_empty_action),
+        onAction = { open(AppRoute.DEBT_PAYOFF) },
     )
 }
 
