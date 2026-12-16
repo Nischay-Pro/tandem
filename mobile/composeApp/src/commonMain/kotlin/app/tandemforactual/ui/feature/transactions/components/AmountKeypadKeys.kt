@@ -27,8 +27,8 @@ internal fun TransactionAmountEntryState.keypadActions(
         onDigit = { digit -> typeIntoAmount(target) { it.withAmountDigit(digit, target.fractionDigits) } },
         onDelete = { deleteAmountDigit(target) },
         onOperator = { chooseAmountOperator(target, it) },
-        onEquals = { calculateAmount(target) },
-        onDone = { if (calculateAmount(target)) onDone() },
+        onEquals = { finishAmountSum(target) },
+        onDone = { if (finishAmountSum(target)) onDone() },
         onDecimal = { typeIntoAmount(target) { it.withDecimalPoint(target.fractionDigits) } },
         onClear = { clearAmount(target) },
     )
@@ -94,8 +94,8 @@ private fun TransactionAmountEntryState.chooseAmountOperator(
     target.write(total)
 }
 
-/** Works out the waiting sum into the amount; false when it can't, such as dividing by zero. */
-private fun TransactionAmountEntryState.calculateAmount(target: AmountTarget): Boolean {
+/** Works out the waiting sum into the amount; false when it can't, such as dividing by zero, with the reason shown. */
+internal fun TransactionAmountEntryState.finishAmountSum(target: AmountTarget): Boolean {
     amountSelected = false
     val sum = expression
     if (sum.operands.isNotEmpty()) {
@@ -120,9 +120,12 @@ private fun TransactionAmountEntryState.deleteAmountDigit(target: AmountTarget) 
     amountEntryMessage = null
     enterNewOperand = false
     val sum = expression
-    if (sum.awaitingOperand) {
-        expression = sum.copy(operators = sum.operators.dropLast(1))
-        sum.amounts(target.fractionDigits)?.lastOrNull()?.let(target.write)
+    val emptyAfterOperator = !sum.awaitingOperand && sum.operands.size > 1 && sum.operands.last() == AmountOperand.Typed("")
+    if (sum.awaitingOperand || emptyAfterOperator) {
+        val operands = if (emptyAfterOperator) sum.operands.dropLast(1) else sum.operands
+        val shorter = AmountExpression(operands, sum.operators.dropLast(1))
+        expression = shorter
+        shorter.amounts(target.fractionDigits)?.lastOrNull()?.let(target.write)
         return
     }
     typeIntoAmount(target) { it.dropLast(1) }

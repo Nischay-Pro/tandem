@@ -153,7 +153,13 @@ internal fun decodeAmountExpression(text: String): AmountExpression {
     val tokens = text.split(' ')
     val operands =
         tokens.filterIndexed { index, _ -> index % 2 == 0 }.map { token ->
-            if (token.first() == SET_PREFIX) AmountOperand.Set(token.drop(1).toLongOrNull() ?: 0L) else AmountOperand.Typed(token.drop(1))
+            if (token.firstOrNull() ==
+                SET_PREFIX
+            ) {
+                AmountOperand.Set(token.drop(1).toLongOrNull() ?: 0L)
+            } else {
+                AmountOperand.Typed(token.drop(1))
+            }
         }
     return AmountExpression(operands, tokens.filterIndexed { index, _ -> index % 2 == 1 })
 }

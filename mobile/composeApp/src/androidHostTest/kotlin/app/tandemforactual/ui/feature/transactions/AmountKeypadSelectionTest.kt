@@ -180,4 +180,19 @@ class AmountKeypadSelectionTest {
         assertEquals(entry.expression, restored.expression)
         assertEquals("3.00 +", restored.pendingExpression(2) { state.formatAmount(it) })
     }
+
+    @Test
+    fun reopeningTheKeypadCarriesOnAWaitingSum() {
+        val state = AppState().apply { transactionAmount = formatAmount(0) }
+        val entry = TransactionAmountEntryState(keypadVisible = true)
+        val actions = entry.keypadActions(state, editing = false) {}
+        actions.onDigit(3)
+        actions.onOperator("+")
+        entry.keypadVisible = false
+
+        entry.showKeypad(3)
+
+        assertEquals("0.03 +", entry.pendingExpression(2) { state.formatAmount(it) })
+        assertFalse(entry.amountSelected)
+    }
 }

@@ -166,5 +166,6 @@ class AmountExpressionTest {
             assertEquals(expression, decodeAmountExpression(expression.encoded()))
         }
         assertEquals(sum("=0"), decodeAmountExpression("sx"))
+        assertEquals(sum("=1 +").withLastOperand(AmountOperand.Typed("")), decodeAmountExpression("s1 + "))
     }
 }

@@ -120,7 +120,7 @@ private fun EditTransactionFormContent(
     val amountMinorUnits = transactionAmountInputMagnitude(parsedAmount ?: state.selectedTransactionAmountMinor)
     val budgetAmountPreview = transactionBudgetAmountPreview(state, parsedAmount)
     val compactSave = transactionFormKeyboardHandling(notesFocused, amountEntry.keypadVisible)
-    val dismissKeypad = dismissKeypadAction(amountEntry)
+    val dismissKeypad = dismissKeypadAction(amountEntry) { foreign.finishSum(state, editing = true) }
     val saveEditTransaction: (String?) -> Unit = { confirmedFutureDate ->
         onSaveTransaction(confirmedFutureDate) { saved -> if (saved) baseline.markSaved(state) }
     }
@@ -159,8 +159,9 @@ private fun EditTransactionFormContent(
                 onDeleteTransaction { deleted -> if (deleted) navigation.backToList() }
             },
             onSave = {
-                dismissKeypad()
-                foreign.unlessRateMissing { confirmations.requestSave(state.transactionDate, budgetAmountPreview, saveEditTransaction) }
+                foreign.saveAfterSum(state, editing = true, dismissKeypad) {
+                    confirmations.requestSave(state.transactionDate, budgetAmountPreview, saveEditTransaction)
+                }
             },
         )
     }

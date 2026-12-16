@@ -63,12 +63,19 @@ internal fun rememberTransactionAmountEntryState(
         TransactionAmountEntryState(keypadVisible)
     }
 
-/** Hides the keypad, the focused field and the software keyboard. */
+/** Works out any waiting sum with [finishSum], then hides the keypad, the focused field and the software keyboard; a sum that can't be worked out keeps the keypad open. */
 @Composable
-internal fun dismissKeypadAction(entry: TransactionAmountEntryState): () -> Unit {
+internal fun dismissKeypadAction(
+    entry: TransactionAmountEntryState,
+    finishSum: () -> Boolean,
+): () -> Unit {
     val focusManager = LocalFocusManager.current
     val softwareKeyboard = LocalSoftwareKeyboardController.current
-    return {
+    return dismiss@{
+        if (!finishSum()) {
+            entry.keypadVisible = true
+            return@dismiss
+        }
         entry.keypadVisible = false
         entry.amountSelected = false
         focusManager.clearFocus()
@@ -84,11 +91,13 @@ internal fun TransactionAmountEntryState.resetCalculator() {
     amountSelected = false
 }
 
-/** Opens the keypad with an entered amount selected, so the next key replaces it as in Actual's amount fields. */
+/** Opens the keypad with an entered amount selected, so the next key replaces it as in Actual's amount fields; a waiting sum carries on. */
 internal fun TransactionAmountEntryState.showKeypad(amountMinor: Long) {
     if (keypadVisible) return
-    resetCalculator()
-    amountSelected = amountMinor != 0L
+    if (expression.operators.isEmpty()) {
+        resetCalculator()
+        amountSelected = amountMinor != 0L
+    }
     keypadVisible = true
 }
 

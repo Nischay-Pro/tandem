@@ -33,6 +33,30 @@ internal class ForeignAmountForm(
         entry.rateRequested = true
     }
 
+    /** What the keypad types into: the foreign amount while there is one, otherwise the transaction's amount. */
+    fun amountTarget(
+        state: AppState,
+        editing: Boolean,
+    ): AmountTarget = if (foreign != null) entry.amountTarget(state, account) else state.amountTarget(editing)
+
+    /** Works out a sum still waiting on the keypad; false, with the reason shown, when it can't be. */
+    fun finishSum(
+        state: AppState,
+        editing: Boolean,
+    ): Boolean = amountEntry.finishAmountSum(amountTarget(state, editing))
+
+    /** Saves once a waiting sum is worked out and the rate is known; a sum that can't be worked out blocks the save and shows why. */
+    fun saveAfterSum(
+        state: AppState,
+        editing: Boolean,
+        dismissKeypad: () -> Unit,
+        save: () -> Unit,
+    ) {
+        if (!finishSum(state, editing)) return
+        dismissKeypad()
+        unlessRateMissing(save)
+    }
+
     /** The amount keypad, typing into the foreign amount while there is one. */
     fun keypad(
         state: AppState,
@@ -41,14 +65,8 @@ internal class ForeignAmountForm(
         onDone: () -> Unit,
     ): @Composable (Modifier) -> Unit =
         { modifier ->
-            val typingForeign = foreign != null
-            val actions =
-                if (typingForeign) {
-                    amountEntry.keypadActions(entry.amountTarget(state, account), onDone)
-                } else {
-                    amountEntry.keypadActions(state, editing, onDone)
-                }
-            TransactionFormKeypad(state, layout, actions, modifier, if (typingForeign) entry.digits else state.amountFractionDigits)
+            val actions = amountEntry.keypadActions(amountTarget(state, editing), onDone)
+            TransactionFormKeypad(state, layout, actions, modifier, if (foreign != null) entry.digits else state.amountFractionDigits)
         }
 }
 

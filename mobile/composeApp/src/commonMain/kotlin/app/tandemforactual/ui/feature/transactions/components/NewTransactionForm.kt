@@ -90,7 +90,7 @@ private fun NewTransactionFormContent(
     val transactionTargetIsValid = newTransactionTargetIsValid(state, mobileSession, offBudget)
     val receiptScan = rememberTransactionReceiptScan(state, mobileSession, isForeground) { amountEntry.keypadVisible = false }
     LaunchedEffect(state.transactionsAddedInARow) { receiptScan.receiptLines = null }
-    val dismissKeypad = dismissKeypadAction(amountEntry)
+    val dismissKeypad = dismissKeypadAction(amountEntry) { foreign.finishSum(state, editing = false) }
     val save = rememberNewTransactionSave(state, offBudget, budgetAmountPreview, dismissKeypad, onCreateTransaction)
     val saveEnabled =
         !mobileSession.isSavingTransaction &&
@@ -118,7 +118,7 @@ private fun NewTransactionFormContent(
                 stringResource(Res.string.transaction_save_add_another),
                 Modifier.fillMaxWidth(),
                 enabled = saveEnabled,
-            ) { foreign.unlessRateMissing { feeSave.beforeSave { save.request(addAnother = true) } } }
+            ) { foreign.saveAfterSum(state, editing = false, {}) { feeSave.beforeSave { save.request(addAnother = true) } } }
         }
         NewTransactionActionBar(
             amountEntry.keypadVisible && !layout.keypadBeside,
@@ -128,7 +128,7 @@ private fun NewTransactionFormContent(
                 dismissKeypad()
                 navigation.back()
             },
-            onSave = { addAnother -> foreign.unlessRateMissing { feeSave.beforeSave { save.request(addAnother) } } },
+            onSave = { addAnother -> foreign.saveAfterSum(state, editing = false, {}) { feeSave.beforeSave { save.request(addAnother) } } },
         )
     }
     ReceiptScanOverlay(receiptScan.scanningReceipt, receiptScan.receiptPreview, receiptScan::cancel)
