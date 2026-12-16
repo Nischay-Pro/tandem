@@ -1,11 +1,6 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.onboarding
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -25,7 +20,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -43,12 +37,11 @@ import app.tandemforactual.ui.design.templates.InfoBubble
 import app.tandemforactual.ui.design.templates.OnboardingLayout
 import app.tandemforactual.ui.design.templates.SetupHeadline
 import app.tandemforactual.ui.design.theme.TandemBrandMark
-import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
+import app.tandemforactual.ui.design.theme.tandemBreathing
 import app.tandemforactual.ui.design.theme.tandemPalette
-import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.setup_access_your_actual_budget_anywhere
 import app.tandemforactual.ui.generated.resources.setup_for_actual_budget
@@ -62,11 +55,7 @@ import org.jetbrains.compose.resources.stringResource
 
 private const val RESTING_ALPHA = 0.8f
 
-private const val BREATH_ALPHA_RANGE = 0.2f
-
 private const val RESTING_SCALE = 0.94f
-
-private const val BREATH_SCALE_RANGE = 0.06f
 
 @Composable
 internal fun WelcomeScreen(
@@ -128,18 +117,10 @@ internal fun WelcomeScreen(
     )
 }
 
+/** The brand mark breathes a few times as the screen opens, then rests, so the screen goes idle; still with reduced motion. */
 @Composable
-private fun WelcomeBrand(modifier: Modifier = Modifier) {
+internal fun WelcomeBrand(modifier: Modifier = Modifier) {
     val palette = tandemPalette
-    val breathing = !tandemReduceMotion
-    val breath by
-        rememberInfiniteTransition(label = "welcome-breath").animateFloat(
-            initialValue = 1f,
-            targetValue = 0f,
-            animationSpec = infiniteRepeatable(tween(1_600, easing = TandemMotion.movementEasing), RepeatMode.Reverse),
-            label = "welcome-breath-phase",
-        )
-    val emphasis = if (breathing) breath else 1f
     Column(
         modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -148,11 +129,7 @@ private fun WelcomeBrand(modifier: Modifier = Modifier) {
         TandemBrandMark(
             Modifier
                 .size(96.dp)
-                .graphicsLayer {
-                    alpha = RESTING_ALPHA + BREATH_ALPHA_RANGE * emphasis
-                    scaleX = RESTING_SCALE + BREATH_SCALE_RANGE * emphasis
-                    scaleY = RESTING_SCALE + BREATH_SCALE_RANGE * emphasis
-                },
+                .tandemBreathing(minScale = RESTING_SCALE, minAlpha = RESTING_ALPHA, label = "welcome-breath"),
         )
         Spacer(Modifier.height(TandemSpacing.small))
         Text(

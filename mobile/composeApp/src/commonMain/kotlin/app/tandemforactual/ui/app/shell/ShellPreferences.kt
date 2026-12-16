@@ -23,6 +23,7 @@ import app.tandemforactual.ui.core.session.planning.LocalPlanningFolders
 import app.tandemforactual.ui.core.session.planning.planningSyncAccess
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.encodeCachedBudgetCatalog
+import app.tandemforactual.ui.core.state.settingsReadRetryDelayMillis
 import app.tandemforactual.ui.core.state.syncPreferences
 import app.tandemforactual.ui.core.watch.WatchPairing
 import app.tandemforactual.ui.generated.resources.Res
@@ -33,6 +34,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.getString
 
 /** Restores and saves app settings, and reports background sync and budget catalog changes to the host. */
@@ -93,6 +95,7 @@ private suspend fun CoroutineScope.persistAppSettings(
                 }
         }
     var storedPreferences: Map<String, String>? = null
+    var failedReads = 0
     while (storedPreferences == null) {
         val retryAtRead = state.settingsStorageRetry
         try {
@@ -100,10 +103,14 @@ private suspend fun CoroutineScope.persistAppSettings(
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
+            failedReads += 1
             state.settingsStorageError = getString(Res.string.shell_settings_load_failed)
-            snapshotFlow { state.settingsStorageRetry }.first { it != retryAtRead }
+            withTimeoutOrNull(settingsReadRetryDelayMillis(failedReads)) {
+                snapshotFlow { state.settingsStorageRetry }.first { it != retryAtRead }
+            }
         }
     }
+    state.settingsStorageError = null
     state
         .persistentSettings()
         .filter { (name, value) -> initialSettings[name] != value }

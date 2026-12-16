@@ -36,6 +36,7 @@ import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.buttons.SetupPrimaryButton
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
@@ -57,6 +58,7 @@ import app.tandemforactual.ui.generated.resources.setup_progress_step
 import app.tandemforactual.ui.generated.resources.setup_server
 import app.tandemforactual.ui.generated.resources.setup_sign_in
 import app.tandemforactual.ui.generated.resources.setup_step_count
+import app.tandemforactual.ui.generated.resources.setup_try_again
 import com.composables.icons.lucide.ChevronLeft
 import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.delay
@@ -64,8 +66,12 @@ import org.jetbrains.compose.resources.stringResource
 
 private const val LOADING_INDICATOR_DELAY_MILLIS = 300L
 
+/** The logo while the app opens; when its settings can't be read yet, why it waits, with a way to try again. */
 @Composable
-internal fun StartupScreen() {
+internal fun StartupScreen(
+    settingsError: String?,
+    onRetry: () -> Unit,
+) {
     val palette = tandemPalette
     var showLoadingIndicator by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -82,6 +88,16 @@ internal fun StartupScreen() {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Spacer(Modifier.height(24.dp))
                 Text(stringResource(Res.string.setup_opening_your_budget), color = palette.muted, fontSize = TandemTypography.body)
+            }
+        }
+        AnimatedReveal(settingsError != null) {
+            Column(
+                Modifier.padding(top = TandemSpacing.extraLarge),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
+            ) {
+                InlineMessage(settingsError.orEmpty(), InlineMessageKind.ERROR)
+                SecondaryButton(stringResource(Res.string.setup_try_again), onClick = onRetry)
             }
         }
     }
