@@ -72,6 +72,7 @@ internal fun DashboardsScreen(
     }
     val formulaResults by rememberFormulaResults(budgetId, mobileSession, pages, state.budgetDisplaySettings)
     val sankeyCards by rememberSankeyCards(budgetId, mobileSession, pages)
+    val summaryCards by rememberSummaryCards(state, mobileSession, pages)
     var selected by remember(budgetId) { mutableStateOf("") }
     val editor = rememberFormulaCardEditorState(budgetId)
     PageColumn(verticalSpacing = TandemSpacing.large) {
@@ -91,6 +92,10 @@ internal fun DashboardsScreen(
 
                 card.sankey != null -> {
                     SankeyCardView(card, sankeyCards[card.id], state.budgetDisplaySettings, state.privacyModeEnabled, onOpenActivity)
+                }
+
+                card.summary != null -> {
+                    SummaryCardView(card, summaryCards[card.id], state.budgetDisplaySettings, state.privacyModeEnabled)
                 }
 
                 else -> {
@@ -193,6 +198,7 @@ internal fun dashboardReport(type: String): ReportKind? =
         "net-worth-card" -> ReportKind.NET_WORTH
         "cash-flow-card" -> ReportKind.INCOME_AND_SPENDING
         "spending-card" -> ReportKind.SPENDING_BY_CATEGORY
+        "budget-analysis-card" -> ReportKind.BUDGETED_AND_SPENT
         else -> null
     }
 

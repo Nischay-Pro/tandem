@@ -1,5 +1,6 @@
 package app.tandemforactual.data.actual
 
+import app.tandemforactual.data.calendar.CivilCalendar
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
@@ -71,11 +72,11 @@ internal class GoalScheduleForecast(
         if (!entry.repeat || entry.completed) return 0.0
         return when (entry.frequency) {
             "daily" -> {
-                entry.perOccurrence * DAYS_PER_YEAR / MONTHS_PER_YEAR / entry.interval
+                entry.perOccurrence * CivilCalendar.AVERAGE_DAYS_PER_YEAR / MONTHS_PER_YEAR / entry.interval
             }
 
             "weekly" -> {
-                entry.perOccurrence * DAYS_PER_YEAR / DAYS_PER_WEEK / MONTHS_PER_YEAR / entry.interval
+                entry.perOccurrence * CivilCalendar.AVERAGE_DAYS_PER_YEAR / DAYS_PER_WEEK / MONTHS_PER_YEAR / entry.interval
             }
 
             else -> {
@@ -189,7 +190,6 @@ internal class GoalScheduleForecast(
     private fun JsonObject.number(key: String) = (this[key] as? JsonPrimitive)?.doubleOrNull ?: 0.0
 
     private companion object {
-        const val DAYS_PER_YEAR = 365.25
         const val DAYS_PER_WEEK = 7
         const val MONTHS_PER_YEAR = 12
         const val PERCENT = 100.0

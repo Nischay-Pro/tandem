@@ -83,7 +83,7 @@ internal class ReportTimeFrame(
     private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotEmpty)
 }
 
-private const val SLIDING_WINDOW = "sliding-window"
+internal const val SLIDING_WINDOW = "sliding-window"
 private const val MONTHS_PER_QUARTER = 3
 
 /** A sliding window with no start begins this many months before the current one. */

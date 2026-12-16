@@ -156,7 +156,7 @@ class FormulaCardEditorTest {
     @Test
     fun editingSavesOverTheCardAndDeletingCanBeUndone() {
         val meta = FormulaCardMeta("Spent", "=1", "", true, null, null)
-        val card = BudgetDashboardCard("card-1", "formula-card", "Spent", null, 4, meta, null)
+        val card = BudgetDashboardCard("card-1", "formula-card", "Spent", null, 4, meta, null, null)
         writes.cards["card-1"] = FormulaCardDraft("Spent", "=1", emptyList())
         editor.openCard("main", card)
         show()

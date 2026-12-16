@@ -195,10 +195,11 @@ Open it from the **Dashboards** link on the Reports screen. If you have more tha
 
 How each kind of card shows:
 
-- Net worth, cash flow and spending cards say **Open it as a Tandem report**. Tap **Open** to see Tandem's [Net worth](#net-worth), [Income and spending](#income-and-spending) or [Spending by category](#spending-by-category) report.
+- Net worth, cash flow, spending and budget analysis cards say **Open it as a Tandem report**. Tap **Open** to see Tandem's [Net worth](#net-worth), [Income and spending](#income-and-spending), [Spending by category](#spending-by-category) or [Budgeted and spent](#budgeted-and-spent) report.
 - Text cards show their text, or **No text yet** when they're empty.
 - Formula cards show their result. See [Formula cards](#formula-cards).
 - Sankey cards show their flow chart, drawn the same way as [Money flow](#money-flow). See [Sankey cards](#sankey-cards).
+- Summary cards show their total, average or percentage. See [Summary cards](#summary-cards).
 - Other cards say "Tandem can’t show this card yet. See it in Actual on the desktop."
 
 ## Sankey cards
@@ -210,6 +211,20 @@ Sankey cards come from Actual's dashboards. Create and edit them in Actual. Tand
 - Under the title, the card shows its months and whether it shows spending or budgeting.
 
 Tap a node or band to see its amount and share, and **View transactions** for its payee, category, category group, account or **Other**, as in [Money flow](#money-flow). A card with a filter Tandem can't apply yet says "This card uses a filter Tandem can’t apply yet. See it in Actual."
+
+## Summary cards
+
+Summary cards come from Actual's dashboards. Create and edit them in Actual. Tandem works out each one on your device with the card's own period and filters, the same way Actual does, and updates it when your transactions change:
+
+- **Sum** adds up the matching transactions, such as total income or total expenses this year.
+- **Average per month** divides that total by the months in the period. While the last month is still running, only the days so far count.
+- **Average per year** divides it by the years in the period, counted in days.
+- **Average per transaction** divides it by the number of matching transactions.
+- **Percentage** divides it by the total of the card's second set of filters, over the same period or over all time.
+
+Under the title, the card shows its months. The number shows without a sign: green when it's positive, red when it's negative and grey when it's zero. When amounts are hidden, the number is hidden too.
+
+Amounts in accounts with another currency are converted at the rate on each transaction's date. Amounts without a rate are left out, and the card says which currencies need one. A card with a filter Tandem can't apply yet says "This card uses a filter Tandem can’t apply yet. See it in Actual." A percentage with nothing to divide by says **No data for this period**.
 
 ## Formula cards
 

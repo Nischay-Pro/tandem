@@ -240,7 +240,7 @@ class MoneyFlowChartTest {
                 conditions = JsonArray(emptyList()),
                 conditionsOp = null,
             )
-        val card = BudgetDashboardCard("card", "sankey-card", "Where it went", null, 4, null, meta)
+        val card = BudgetDashboardCard("card", "sankey-card", "Where it went", null, 4, null, meta, null)
         val drawn = SankeyCard(meta, flow, "2026-01", "2026-03", "2026-01-01", "2026-03-31")
         val shown = mutableStateOf(drawn)
         composeTestRule.setContent {

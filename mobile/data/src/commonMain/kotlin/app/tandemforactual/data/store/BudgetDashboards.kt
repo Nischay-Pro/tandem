@@ -8,7 +8,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
 
-/** A card on a dashboard set up in Actual, with its name and, for text, formula and Sankey cards, what it holds. */
+/** A card on a dashboard set up in Actual, with its name and, for text, formula, Sankey and summary cards, what it holds. */
 data class BudgetDashboardCard(
     val id: String,
     val type: String,
@@ -17,6 +17,7 @@ data class BudgetDashboardCard(
     val width: Long,
     val formula: FormulaCardMeta?,
     val sankey: SankeyCardMeta?,
+    val summary: SummaryCardMeta?,
 )
 
 /** One dashboard page and its cards, top to bottom and left to right as the desktop lays them out. */
@@ -53,6 +54,7 @@ private fun dashboardCard(body: JsonObject): BudgetDashboardCard {
         width = body.number("width"),
         formula = if (type == FORMULA_CARD) formulaCardMeta(meta) else null,
         sankey = if (type == SANKEY_CARD) sankeyCardMeta(meta) else null,
+        summary = if (type == SUMMARY_CARD) summaryCardMeta(meta) else null,
     )
 }
 
@@ -66,11 +68,17 @@ private val DEFAULT_TITLES =
         "cash-flow-card" to "Cash flow",
         "spending-card" to "Monthly spending",
         "markdown-card" to "Text",
-        "summary-card" to "Summary",
+        SUMMARY_CARD to "Summary",
         "calendar-card" to "Calendar",
         "custom-report" to "Custom report",
         FORMULA_CARD to "Formula",
         SANKEY_CARD to "Sankey",
+        "budget-analysis-card" to "Budget analysis",
+        "age-of-money-card" to "Age of money",
+        "crossover-card" to "Crossover point",
+        "monte-carlo-card" to "Monte Carlo analysis",
+        "balance-forecast-card" to "Balance forecast",
     )
 
 private const val SANKEY_CARD = "sankey-card"
+private const val SUMMARY_CARD = "summary-card"
