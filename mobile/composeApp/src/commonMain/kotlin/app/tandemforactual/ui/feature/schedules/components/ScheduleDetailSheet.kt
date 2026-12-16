@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.DELETE_ACTION
@@ -19,6 +20,7 @@ import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.ui.ScheduleActionMenu
 import app.tandemforactual.ui.core.ui.ScheduleDeleteHint
 import app.tandemforactual.ui.core.ui.ScheduleSheetHeader
+import app.tandemforactual.ui.design.rows.rowsAmongFields
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.sheets.rememberDiscardChangesGuard
@@ -94,7 +96,9 @@ internal fun ScheduleDetailPane(
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
     ) {
         ScheduleDetailHeader(mobileSession, dialog, selectedSchedule, close)
-        ScheduleDetailBody(state, mobileSession, selection, dialog, selectedSchedule, scope, editForm)
+        CompositionLocalProvider(*rowsAmongFields) {
+            ScheduleDetailBody(state, mobileSession, selection, dialog, selectedSchedule, scope, editForm)
+        }
     }
 }
 

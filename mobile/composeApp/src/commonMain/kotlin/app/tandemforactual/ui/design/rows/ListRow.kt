@@ -58,6 +58,7 @@ import app.tandemforactual.ui.design.icons.rememberMerchantArtwork
 import app.tandemforactual.ui.design.inputs.pointerHighlight
 import app.tandemforactual.ui.design.money.PrivacyAmountText
 import app.tandemforactual.ui.design.money.amountAnnotatedString
+import app.tandemforactual.ui.design.money.looksLikeAmount
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemLayout
@@ -97,6 +98,7 @@ internal fun ListRow(
     Row(
         modifier =
             modifier
+                .bleedHorizontally(rowBleed)
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = rowMinHeight)
                 .then(if (options.selected) Modifier.background(palette.accentSurface).semantics { selected = true } else Modifier)
@@ -440,7 +442,7 @@ private fun ListRowTrailingText(
             textAlign = TextAlign.End,
             tabularFigures = true,
         )
-    } else {
+    } else if (looksLikeAmount(trailing)) {
         PrivacyAmountText(
             trailing,
             privacyModeEnabled = false,
@@ -449,6 +451,8 @@ private fun ListRowTrailingText(
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.End,
         )
+    } else {
+        Text(trailing, color = color, fontSize = TandemTypography.compactBody, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End)
     }
 }
 

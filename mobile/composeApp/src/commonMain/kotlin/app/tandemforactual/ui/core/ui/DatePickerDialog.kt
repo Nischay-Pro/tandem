@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.Icon
@@ -44,9 +45,9 @@ import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.PeriodStepper
 import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.buttons.SelectableTile
-import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
-import app.tandemforactual.ui.design.buttons.TandemNavigationChevronButton
+import app.tandemforactual.ui.design.buttons.TrailingIconButton
+import app.tandemforactual.ui.design.buttons.TrailingIconButtons
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.FieldFrame
@@ -145,13 +146,19 @@ private fun DatePresets(onSelect: (String) -> Unit) {
 @Composable
 internal fun DayStepButtons(
     date: String,
+    modifier: Modifier = Modifier,
+    inRow: Boolean = true,
+    trailing: @Composable RowScope.() -> Unit = {},
     onDateChange: (String) -> Unit,
 ) {
-    TandemNavigationChevronButton(Lucide.ChevronLeft, stringResource(Res.string.date_picker_previous_day)) {
-        stepIsoDate(date, -1, platformTodayIsoDate())?.let(onDateChange)
-    }
-    TandemNavigationChevronButton(Lucide.ChevronRight, stringResource(Res.string.date_picker_next_day)) {
-        stepIsoDate(date, 1, platformTodayIsoDate())?.let(onDateChange)
+    TrailingIconButtons(modifier, inRow) {
+        TrailingIconButton(Lucide.ChevronLeft, stringResource(Res.string.date_picker_previous_day)) {
+            stepIsoDate(date, -1, platformTodayIsoDate())?.let(onDateChange)
+        }
+        TrailingIconButton(Lucide.ChevronRight, stringResource(Res.string.date_picker_next_day)) {
+            stepIsoDate(date, 1, platformTodayIsoDate())?.let(onDateChange)
+        }
+        trailing()
     }
 }
 
@@ -280,8 +287,9 @@ internal fun DateField(
                     fontSize = TandemTypography.action,
                 )
                 if (date != null) {
-                    if (inline) DayStepButtons(date) { onDateChange(it) }
-                    TandemIconButton(Lucide.X, stringResource(Res.string.date_field_clear, label), onClick = { onDateChange(null) })
+                    val clearLabel = stringResource(Res.string.date_field_clear, label)
+                    val clear: @Composable RowScope.() -> Unit = { TrailingIconButton(Lucide.X, clearLabel) { onDateChange(null) } }
+                    if (inline) DayStepButtons(date, trailing = clear) { onDateChange(it) } else TrailingIconButtons(content = clear)
                 } else {
                     Icon(
                         Lucide.Calendar,
@@ -292,7 +300,7 @@ internal fun DateField(
                 }
             }
             if (date != null && !inline) {
-                Row(Modifier.align(Alignment.End)) { DayStepButtons(date) { onDateChange(it) } }
+                DayStepButtons(date, Modifier.align(Alignment.End).padding(end = TandemSpacing.large), inRow = false) { onDateChange(it) }
             }
         }
     }

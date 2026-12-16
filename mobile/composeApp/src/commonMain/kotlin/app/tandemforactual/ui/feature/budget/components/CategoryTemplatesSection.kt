@@ -32,13 +32,14 @@ import app.tandemforactual.ui.core.ui.noteWithPendingEdit
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
-import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.feature.budget.describeGoalTemplate
 import app.tandemforactual.ui.generated.resources.Res
@@ -124,11 +125,7 @@ private fun TemplatesBody(
     val templates = remember(note) { goalTemplatesFromNote(note) }
     if (templates.isEmpty()) {
         SectionCardBody {
-            Text(
-                stringResource(Res.string.budget_category_templates_none),
-                color = tandemPalette.muted,
-                fontSize = TandemTypography.body,
-            )
+            InlineMessage(stringResource(Res.string.budget_category_templates_none), InlineMessageKind.INFO)
         }
         return
     }

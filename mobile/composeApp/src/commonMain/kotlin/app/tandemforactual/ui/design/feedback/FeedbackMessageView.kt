@@ -37,7 +37,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.TANDEM_STATUS_CHIP_TINT_ALPHA
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
-import app.tandemforactual.ui.design.buttons.TandemIconButton
+import app.tandemforactual.ui.design.buttons.TrailingIconButton
+import app.tandemforactual.ui.design.buttons.TrailingIconButtons
 import app.tandemforactual.ui.design.money.amountAnnotatedString
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.theme.TANDEM_BADGE_OUTLINE_WIDTH
@@ -142,11 +143,10 @@ private fun BannerFeedback(
         modifier =
             modifier
                 .fillMaxWidth()
-                .clip(shape)
-                .background(tone.copy(alpha = TANDEM_STATUS_CHIP_TINT_ALPHA))
+                .background(tone.copy(alpha = TANDEM_STATUS_CHIP_TINT_ALPHA), shape)
                 .padding(
                     start = TandemSpacing.medium,
-                    end = if (message.onDismiss != null) TandemSpacing.extraSmall else TandemSpacing.medium,
+                    end = TandemSpacing.medium,
                     top = TandemSpacing.medium,
                     bottom = TandemSpacing.medium,
                 ),
@@ -161,14 +161,7 @@ private fun BannerFeedback(
         )
         BannerFeedbackText(message, tone, hasAction, simple, textModifier)
         message.onDismiss?.let { dismiss ->
-            TandemIconButton(
-                icon = Lucide.X,
-                contentDescription = stringResource(Res.string.feedback_dismiss),
-                sizeDp = 36,
-                iconSizeDp = 16,
-                tint = palette.muted,
-                onClick = dismiss,
-            )
+            TrailingIconButtons { TrailingIconButton(Lucide.X, stringResource(Res.string.feedback_dismiss), palette.muted, dismiss) }
         }
     }
 }
