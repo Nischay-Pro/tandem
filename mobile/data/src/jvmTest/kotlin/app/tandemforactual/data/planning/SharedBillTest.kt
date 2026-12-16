@@ -231,6 +231,16 @@ class SharedBillTest {
     }
 
     @Test
+    fun aPaymentMarkedNotAShareIsNeverSuggestedAgainAndEditsKeepIt() {
+        val payment = PaymentCandidate("t9", "2026-11-02", 4_000, "Zelle from Alex", "")
+        val dismissed = plan.copy(notShares = listOf("t9"))
+        assertEquals(listOf("t9"), SharedBills.suggestions(plan, listOf(payment)).map { it.candidate.id })
+        assertEquals(emptyList(), SharedBills.suggestions(dismissed, listOf(payment)))
+        assertEquals(dismissed, SharedBill.fromJson("b1", dismissed.toJson()))
+        assertEquals(listOf("t9"), SharedBills.withEdits(dismissed, plan.copy(name = "Phone"), "2026-11").notShares)
+    }
+
+    @Test
     fun buildsARuleThatTagsThePersonsPayments() {
         val rule = SharedBills.rule(plan, alex)
         assertEquals("post", rule.getValue("stage").jsonPrimitive.content)

@@ -5361,7 +5361,7 @@
     <string name="shared_bills_delete_bill">Delete bill</string>
     <string name="shared_bills_delete_message">The bill and its people are removed from Tandem. Payments stay in your accounts.</string>
     <string name="shared_bills_delete_title">Delete %1$s?</string>
-    <string name="shared_bills_dot_missing">missing</string>
+    <string name="shared_bills_dot_missing">not paid</string>
     <string name="shared_bills_dot_not_due">not yet due</string>
     <string name="shared_bills_dot_not_tracked">not tracked</string>
     <string name="shared_bills_dot_paid">paid</string>
@@ -5379,13 +5379,14 @@
         <item quantity="other">Last %1$d months · tap someone to add a payment by hand</item>
     </plurals>
     <string name="shared_bills_how_often">How often they pay</string>
+    <string name="shared_bills_marked_not_a_share">Marked as not a share</string>
     <string name="shared_bills_matches_share">matches their share</string>
     <string name="shared_bills_member_name_placeholder">Their name</string>
     <string name="shared_bills_member_owns">%1$s’s</string>
     <string name="shared_bills_method_check">Check</string>
     <string name="shared_bills_money_in">Money in, last two months</string>
     <string name="shared_bills_money_in_detail">Tap the one from %1$s</string>
-    <string name="shared_bills_month_state">%1$s %2$s</string>
+    <string name="shared_bills_month_state">%1$s, %2$s</string>
     <string name="shared_bills_monthly_share">Monthly share</string>
     <plurals name="shared_bills_months_of_share">
         <item quantity="one">%1$d month of their share</item>
@@ -5407,7 +5408,7 @@
     <string name="shared_bills_payment_intro">Use this when %1$s’s payment wasn’t tagged by a rule, or they paid in cash.</string>
     <string name="shared_bills_payment_note">%1$s from %2$s</string>
     <string name="shared_bills_payment_text">Payment text</string>
-    <string name="shared_bills_payment_text_placeholder">As it appears in your bank, e.g. Zelle from…</string>
+    <string name="shared_bills_payment_text_placeholder">As your bank shows it, like Zelle from Sam</string>
     <plurals name="shared_bills_pays_every">
         <item quantity="one">pays every %1$d month</item>
         <item quantity="other">pays every %1$d months</item>
@@ -5432,6 +5433,7 @@
     <string name="shared_bills_state_partly_paid">%1$s of %2$s</string>
     <string name="shared_bills_suggestions">Might be a share</string>
     <string name="shared_bills_suggestions_detail">Money in that matches what someone owes</string>
+    <string name="shared_bills_tagged_share">Tagged as %1$s’s share</string>
     <string name="shared_bills_tagging">Automatic tagging</string>
     <string name="shared_bills_tagging_create">Create tagging rules</string>
     <string name="shared_bills_tagging_created">Rules created. New payments are tagged as they sync.</string>
