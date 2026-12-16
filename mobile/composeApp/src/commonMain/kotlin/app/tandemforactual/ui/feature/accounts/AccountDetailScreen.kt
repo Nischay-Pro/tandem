@@ -43,8 +43,6 @@ import app.tandemforactual.ui.generated.resources.accounts_close_account
 import app.tandemforactual.ui.generated.resources.accounts_details
 import app.tandemforactual.ui.generated.resources.accounts_not_on_device
 import app.tandemforactual.ui.generated.resources.accounts_see_all
-import app.tandemforactual.ui.generated.resources.bank_off_budget
-import app.tandemforactual.ui.generated.resources.bank_on_budget
 import app.tandemforactual.ui.generated.resources.module_recent_activity
 import app.tandemforactual.ui.generated.resources.route_account_options
 import app.tandemforactual.ui.generated.resources.sync_value_unavailable
@@ -90,7 +88,7 @@ internal fun AccountDetailScreen(
             AccountDetailSummary(state, mobileSession, navigation, liveAccount)
             val entry = accountEntryActions(state, mobileSession, navigation, liveAccount, pickStatementFile)
             AccountQuickActions(
-                showAccountActions = true,
+                accountOpen = !liveAccount.closed,
                 addEnabled = entry.addEnabled,
                 reconcileEnabled = canReconcile(state, liveAccount, activity, reconciliationCandidates),
                 importEnabled = entry.importEnabled,
@@ -126,7 +124,7 @@ private fun AccountDetailSummary(
     navigation: AppNavigation,
     liveAccount: LiveAccountSummary,
 ) {
-    val description = stringResource(if (liveAccount.offBudget) Res.string.bank_off_budget else Res.string.bank_on_budget)
+    val description = stringResource(accountStatusLabel(liveAccount.closed, liveAccount.offBudget))
     val accountCurrency = mobileSession.planning.accountCurrencies[liveAccount.id]
     val shownMinor = liveAccount.balanceMinor?.let { owedAsPositive(liveAccount.kind, it) }
     val balance = shownMinor?.let { state.maskedAccountMoney(it, accountCurrency) } ?: stringResource(Res.string.sync_value_unavailable)

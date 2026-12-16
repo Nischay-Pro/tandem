@@ -30,18 +30,18 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.createBudgetAccount
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
-import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
-import app.tandemforactual.ui.design.templates.CheckBoxRow
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -51,6 +51,7 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_add_account
 import app.tandemforactual.ui.generated.resources.accounts_adding
 import app.tandemforactual.ui.generated.resources.accounts_cancel
+import app.tandemforactual.ui.generated.resources.accounts_current_balance
 import app.tandemforactual.ui.generated.resources.accounts_group
 import app.tandemforactual.ui.generated.resources.accounts_name
 import app.tandemforactual.ui.generated.resources.accounts_name_placeholder
@@ -61,13 +62,14 @@ import app.tandemforactual.ui.generated.resources.common_close
 import com.composables.icons.lucide.FolderKey
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
+import com.composables.icons.lucide.Tags
 import com.composables.icons.lucide.WalletCards
 import com.composables.icons.lucide.X
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
-/** Task sheet for creating a new account with a name, group and off-budget flag. */
+/** Task sheet for creating a new account with a name, current balance, type, group and off-budget flag. */
 @Composable
 internal fun AddAccountSheet(
     sheet: AddAccountSheetState,
@@ -91,21 +93,25 @@ internal fun AddAccountSheet(
                 stringResource(Res.string.accounts_name),
                 sheet.name,
                 { sheet.name = it },
-                TextFieldOptions(placeholder = stringResource(Res.string.accounts_name_placeholder)),
+                TextFieldOptions(placeholder = stringResource(Res.string.accounts_name_placeholder), autoFocus = true),
             )
+            BalanceDraftField(
+                stringResource(Res.string.accounts_current_balance),
+                sheet.balance,
+                mobileSession.isPerformingBudgetAction,
+            ) { sheet.balance = it }
             AccountKindPicker(sheet.kind ?: AccountKind.OTHER, suggested = sheet.kindKey.isBlank() && sheet.name.isNotBlank()) {
                 sheet.kindKey = it.key
             }
             AccountGroupPicker(mobileSession, sheet.groupId) { sheet.groupId = it }
-            SurfaceCard {
-                CheckBoxRow(
-                    stringResource(Res.string.bank_off_budget),
-                    stringResource(Res.string.accounts_off_budget_detail),
-                    checked = sheet.offBudget,
-                    enabled = !mobileSession.isPerformingBudgetAction,
-                    onChange = { sheet.offBudget = it },
-                )
-            }
+            ToggleRow(
+                stringResource(Res.string.bank_off_budget),
+                stringResource(Res.string.accounts_off_budget_detail),
+                checked = sheet.offBudget,
+                enabled = !mobileSession.isPerformingBudgetAction,
+                leadingIcon = Lucide.Tags,
+                onChange = { sheet.offBudget = it },
+            )
             budgetActionFeedbackMessage(mobileSession)
         }
     }
@@ -119,6 +125,7 @@ private fun AddAccountSheetActions(
     mobileSession: TandemMobileSession,
     scope: CoroutineScope,
 ) {
+    val balanceMinor = startingBalanceMinor(sheet.balance) { state.parseAmountMinorUnits(it) }
     Row(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
@@ -137,7 +144,7 @@ private fun AddAccountSheetActions(
             TandemActionButtonTone.PRIMARY,
             Modifier.weight(1f),
             icon = Lucide.Plus,
-            enabled = !mobileSession.isPerformingBudgetAction && sheet.name.isNotBlank(),
+            enabled = !mobileSession.isPerformingBudgetAction && sheet.name.isNotBlank() && balanceMinor != null,
             loading = mobileSession.isPerformingBudgetAction,
         ) {
             scope.launch {
@@ -149,6 +156,7 @@ private fun AddAccountSheetActions(
                         sheet.groupId.ifBlank { null },
                         state.encryptedPassword.takeIf { it.isNotBlank() },
                         sheet.kind,
+                        balanceMinor ?: 0L,
                     )
                 if (created) sheet.visible = false
             }
@@ -208,11 +216,12 @@ private fun AccountGroupPicker(
                 .sortedBy { it.second.lowercase() }
         }
     Box {
+        val groupName = accountGroupOptions.firstOrNull { it.first == groupId }?.second ?: stringResource(Res.string.accounts_no_group)
         ListRow(
             stringResource(Res.string.accounts_group),
-            trailing = accountGroupOptions.firstOrNull { it.first == groupId }?.second ?: stringResource(Res.string.accounts_no_group),
             leading = RowLeading.Icon(Lucide.FolderKey),
             onClick = { accountGroupMenuExpanded = true },
+            trailingContent = { PickerValue(groupName, opens = true) },
         )
         DropdownMenu(
             expanded = accountGroupMenuExpanded,

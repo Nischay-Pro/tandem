@@ -20,6 +20,7 @@ import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.SelectorItem
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.ui.AccountActionDropdown
+import app.tandemforactual.ui.core.usage.UsageState
 import app.tandemforactual.ui.core.usage.UsageSubject
 import app.tandemforactual.ui.core.usage.UsageSummary
 import app.tandemforactual.ui.core.usage.isChecking
@@ -35,6 +36,8 @@ import app.tandemforactual.ui.generated.resources.accounts_close_account
 import app.tandemforactual.ui.generated.resources.accounts_close_category
 import app.tandemforactual.ui.generated.resources.accounts_close_future_dated
 import app.tandemforactual.ui.generated.resources.accounts_close_message
+import app.tandemforactual.ui.generated.resources.accounts_close_message_delete
+import app.tandemforactual.ui.generated.resources.accounts_close_message_keep
 import app.tandemforactual.ui.generated.resources.accounts_close_title
 import app.tandemforactual.ui.generated.resources.accounts_close_transfer_info
 import app.tandemforactual.ui.generated.resources.accounts_close_transfer_to
@@ -42,6 +45,7 @@ import app.tandemforactual.ui.generated.resources.accounts_closing
 import app.tandemforactual.ui.generated.resources.accounts_uncategorized
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Confirmation dialog for closing an account, with a transfer destination when it still holds a balance. */
@@ -69,9 +73,10 @@ internal fun CloseAccountDialog(
             liveAccounts.filter { it.id != liveAccount.id && !it.closed }
         }
     val transferCategories = rememberTransferCategories(mobileSession)
+    val bankLinked = mobileSession.banking.linkedAccountsForBudget(state.selectedBudgetId).any { it.id == liveAccount.id }
     DestructiveConfirmationDialog(
         title = stringResource(Res.string.accounts_close_title, liveAccount.name),
-        message = stringResource(Res.string.accounts_close_message),
+        message = stringResource(closeAccountMessage((usage as? UsageState.Ready)?.usage?.transactions, bankLinked)),
         confirmLabel =
             stringResource(if (mobileSession.isPerformingBudgetAction) Res.string.accounts_closing else Res.string.accounts_close_account),
         dismissLabel = stringResource(Res.string.accounts_cancel),
@@ -195,3 +200,14 @@ private fun holdsBalance(
 ): Boolean = (balances?.second ?: liveAccount.balanceMinor)?.let { it != 0L } ?: false
 
 private fun futureDatedMinor(balances: Pair<Long, Long>?): Long = balances?.let { (today, whole) -> whole - today } ?: 0L
+
+/** Actual deletes an account with no transactions instead of closing it, and unlinks a bank only when there is one. */
+internal fun closeAccountMessage(
+    transactionCount: Long?,
+    bankLinked: Boolean,
+): StringResource =
+    when {
+        transactionCount == 0L -> Res.string.accounts_close_message_delete
+        bankLinked -> Res.string.accounts_close_message
+        else -> Res.string.accounts_close_message_keep
+    }

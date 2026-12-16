@@ -56,22 +56,33 @@ internal enum class AppStartupDestination {
     WELCOME,
 }
 
+/**
+ * Where the app opens. It waits for the app's settings: unread, a device that finished setup looks new, its budget
+ * isn't known to be this sign-in's, and it would go through setup again.
+ */
 internal fun resolveAppStartupDestination(
     cacheDiscoveryComplete: Boolean,
     hasCachedBudget: Boolean,
     preferencesReady: Boolean,
-    preferencesFailed: Boolean,
     sessionRestoreComplete: Boolean,
     isAuthenticated: Boolean,
 ): AppStartupDestination {
-    if (!cacheDiscoveryComplete || !(preferencesReady || preferencesFailed)) return AppStartupDestination.WAIT
+    if (!cacheDiscoveryComplete || !preferencesReady) return AppStartupDestination.WAIT
     if (hasCachedBudget) return AppStartupDestination.CACHED_BUDGET
     if (!sessionRestoreComplete) return AppStartupDestination.WAIT
     return if (isAuthenticated) AppStartupDestination.BUDGET_CHOOSER else AppStartupDestination.WELCOME
 }
+
+/** The wait before reading the app's settings again after a failed read: short at first, doubling, up to a few seconds. */
+internal fun settingsReadRetryDelayMillis(failures: Int): Long =
+    (SETTINGS_READ_FIRST_RETRY_MS shl (failures - 1).coerceIn(0, SETTINGS_READ_MAX_DOUBLINGS)).coerceAtMost(SETTINGS_READ_MAX_RETRY_MS)
 
 internal const val AUTOMATIC_SYNC_COOLDOWN_MS = 30 * MILLIS_PER_SECOND
 
 private const val UNSENT_WORK_FIRST_RETRY_MS = 2 * MILLIS_PER_SECOND
 private const val UNSENT_WORK_MAX_RETRY_MS = 5 * MILLIS_PER_MINUTE
 private const val UNSENT_WORK_MAX_DOUBLINGS = 8
+
+private const val SETTINGS_READ_FIRST_RETRY_MS = 250L
+private const val SETTINGS_READ_MAX_RETRY_MS = 5 * MILLIS_PER_SECOND
+private const val SETTINGS_READ_MAX_DOUBLINGS = 5

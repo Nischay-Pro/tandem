@@ -18,12 +18,16 @@ internal class AddAccountSheetState(
     offBudget: MutableState<Boolean>,
     groupId: MutableState<String>,
     kindKey: MutableState<String>,
+    balance: MutableState<String>,
 ) {
     var visible by visible
     var name by name
     var offBudget by offBudget
     var groupId by groupId
     var kindKey by kindKey
+
+    /** The current balance as typed; blank starts the account at zero. */
+    var balance by balance
 
     /** The kind picked, else one guessed from the name so far. */
     val kind: AccountKind? get() = AccountKind.fromKey(kindKey) ?: guessAccountKind(name)
@@ -33,6 +37,7 @@ internal class AddAccountSheetState(
         offBudget = false
         groupId = ""
         kindKey = ""
+        balance = ""
         mobileSession.feedback.clearBudgetActionMessage()
         visible = true
     }
@@ -45,5 +50,12 @@ internal fun rememberAddAccountSheetState(): AddAccountSheetState {
     val offBudget = rememberSaveable { mutableStateOf(false) }
     val groupId = rememberSaveable { mutableStateOf("") }
     val kindKey = rememberSaveable { mutableStateOf("") }
-    return remember { AddAccountSheetState(visible, name, offBudget, groupId, kindKey) }
+    val balance = rememberSaveable { mutableStateOf("") }
+    return remember { AddAccountSheetState(visible, name, offBudget, groupId, kindKey, balance) }
 }
+
+/** The starting balance in minor units: zero when left blank, null when what was typed isn't an amount. */
+internal fun startingBalanceMinor(
+    typed: String,
+    parse: (String) -> Long?,
+): Long? = if (typed.isBlank()) 0L else parse(typed)

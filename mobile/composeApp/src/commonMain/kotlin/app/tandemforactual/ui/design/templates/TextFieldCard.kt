@@ -15,7 +15,6 @@ import androidx.compose.material.Icon
 import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -156,7 +155,7 @@ private fun TextFieldCardFrame(
     var isFocused by remember { mutableStateOf(false) }
     val multiline = !options.singleLine
     val focusRequester = remember { FocusRequester() }
-    if (options.autoFocus) LaunchedEffect(focusRequester) { runCatching { focusRequester.requestFocus() } }
+    FocusOnOpen(focusRequester, 0L, options.autoFocus, Unit)
     FieldFrame(
         label,
         large = options.large,
