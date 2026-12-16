@@ -143,6 +143,7 @@ private fun activityBulkSources(
             mobileSession.scheduleRecords,
             mobileSession.payeeRecords,
             mobileSession.accountRecords,
+            mobileSession.ruleRecords,
             unnamed = unnamedSchedule,
         ),
     knownTags = mobileSession.activity.activityTransactionRecords.flatMap { noteTags(it.notes) },

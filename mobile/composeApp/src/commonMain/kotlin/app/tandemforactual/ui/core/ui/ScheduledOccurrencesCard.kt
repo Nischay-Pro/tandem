@@ -54,14 +54,16 @@ internal fun rememberRegisterOccurrences(
     val schedules = mobileSession.scheduleRecords
     val payees = mobileSession.payeeRecords
     val accounts = mobileSession.accountRecords
+    val rules = mobileSession.ruleRecords
     val pending = mobileSession.schedules.pendingScheduleActions
     val transactions = mobileSession.transactionRecords
     val unnamed = stringResource(Res.string.schedules_unnamed)
-    return remember(accountId, today, schedules, payees, accounts, pending, transactions, unnamed) {
+    return remember(accountId, today, schedules, payees, accounts, rules, pending, transactions, unnamed) {
         if (accountId == null) {
             emptyList()
         } else {
-            scheduledOccurrences(liveScheduleSummaries(schedules, payees, accounts, pending, unnamed), transactions, accountId, today)
+            val summaries = liveScheduleSummaries(schedules, payees, accounts, rules, pending, unnamed)
+            scheduledOccurrences(summaries, transactions, accountId, today)
         }
     }
 }
