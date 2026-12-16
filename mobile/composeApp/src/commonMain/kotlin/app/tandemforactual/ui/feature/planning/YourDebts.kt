@@ -29,6 +29,7 @@ import app.tandemforactual.ui.generated.resources.planning_debt_kind_card
 import app.tandemforactual.ui.generated.resources.planning_debt_kind_loan
 import app.tandemforactual.ui.generated.resources.planning_debt_minimum_only
 import app.tandemforactual.ui.generated.resources.planning_debt_minimum_short
+import app.tandemforactual.ui.generated.resources.planning_debt_not_counted
 import app.tandemforactual.ui.generated.resources.planning_debt_paid_in_full
 import app.tandemforactual.ui.generated.resources.planning_debt_your_debts
 import app.tandemforactual.ui.generated.resources.planning_debt_your_debts_detail
@@ -124,4 +125,30 @@ private fun MinimumOnlyCost(
         fontSize = TandemTypography.label,
         style = tabularTextStyle,
     )
+}
+
+/** Debts the plan can't count: not paid in full each month, yet missing an APR or a minimum. */
+internal fun debtsWithoutDetails(
+    debts: List<LiveAccountSummary>,
+    termsFor: (LiveAccountSummary) -> DebtTerms?,
+): Int =
+    debts.count { account ->
+        val terms = termsFor(account)
+        when {
+            terms == null -> true
+            terms.paysInFull -> false
+            else -> terms.aprBasisPoints == null || terms.minimumPaymentMinor == null
+        }
+    }
+
+/** How many debts the plan leaves out because their APR or minimum is still missing. */
+@Composable
+internal fun DebtsNotCounted(count: Int) {
+    if (count > 0) {
+        Text(
+            pluralStringResource(Res.plurals.planning_debt_not_counted, count, count),
+            color = tandemPalette.muted,
+            fontSize = TandemTypography.compactBody,
+        )
+    }
 }
