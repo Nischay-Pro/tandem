@@ -92,14 +92,14 @@ This row shows where the optional extension service stands for this budget's pla
 - **Not running on your server**: savings goals and debt details stay on this device. Your budget syncs with Actual as usual.
 - **Off on this device**: you turned planning sync off in [Sync preferences](bank-sync/bank-connections.md#planning-details-sync).
 - **Planning details synced**.
-- **Waiting for the extension service**, **Extension service is busy**: they sync on a later try.
+- **Waiting for Tandem Extension Sync**, **Tandem Extension Sync is busy**: they sync on a later try.
 - **Waiting for your WebDAV folder**: planning details sync through a WebDAV folder, which Tandem couldn't reach. They sync on a later try.
 - **Waiting for your folder**: a file in the chosen iCloud Drive or device folder isn't on this device yet. They sync on a later try.
 - **WebDAV sign-in rejected**: the WebDAV server turned down the saved username or password. Tap the row and set up WebDAV again.
 - **Can't open the planning folder**: Tandem lost permission to the folder you picked. Tap the row and pick it again.
 - **Planning folder not found**: the folder was moved or deleted, or WebDAV is no longer set up. Tap the row and pick or set up a folder again.
 - **Sign in again to sync planning details**: your Actual sign-in expired.
-- **Extension service can't open this budget**.
+- **Tandem Extension Sync can't open this budget**.
 - **Planning storage on your server is full**: new changes stay on this device. Tap the row to open **Receipt photos** and choose a lower storage limit, or ask whoever runs the server to raise it.
 - **Needs your recovery key**: another device already shares planning details for this budget. **Scan QR code** under the row opens the scanner for the QR code that device shows under **Show as QR**, and **Enter recovery key** opens the key field; both are on the [Planning recovery key](security/app-lock.md#planning-recovery-key) page in Settings, which the row also opens. They aren't offered while read-only is on. An encrypted budget shows them too while its planning key is still wrapped under a recovery key, as before Actual encrypted it, until a device that already syncs planning details re-wraps it under the budget's own key. See [How encryption keys work](tandem-extension.md#how-encryption-keys-work). If no device you have holds the key, **Start over without the recovery key** below it deletes the planning details synced so far and syncs this device's again under a new key. See [If you lose every device](tandem-extension.md#if-you-lose-every-device).
 - **Needs the current budget password**: the shared planning key is wrapped under a budget encryption key this device doesn't have open: the budget isn't unlocked on this device yet, or someone changed the budget's password in Actual. Tap the row to download the budget again and unlock it with the current password; no recovery key is offered, since none would help. The row can't be tapped while read-only is on, while a sync is running, or while you're signed out. While this device already has the budget open with the current password, it shows **Planning details use an older budget password** instead.

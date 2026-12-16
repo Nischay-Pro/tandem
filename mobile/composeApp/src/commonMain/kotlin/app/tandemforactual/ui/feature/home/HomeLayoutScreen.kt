@@ -26,8 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.ui.core.session.DragReorderState
 import app.tandemforactual.ui.core.session.dragReorderItemModifier
@@ -72,7 +70,6 @@ import app.tandemforactual.ui.generated.resources.home_layout_more_title
 import app.tandemforactual.ui.generated.resources.home_layout_reset
 import app.tandemforactual.ui.generated.resources.home_layout_reset_detail
 import app.tandemforactual.ui.generated.resources.home_layout_sections
-import app.tandemforactual.ui.generated.resources.home_layout_toggle
 import app.tandemforactual.ui.generated.resources.home_layout_when_ready
 import app.tandemforactual.ui.generated.resources.session_sentence_pair
 import com.composables.icons.lucide.Lucide
@@ -241,7 +238,6 @@ private fun HomeLayoutRow(
 ) {
     val palette = tandemPalette
     val title = stringResource(item.module.title())
-    val toggleLabel = stringResource(Res.string.home_layout_toggle, title)
     val contentAlpha by animateFloatAsState(
         if (item.shown) 1f else 0.55f,
         tandemMotionSpec(tandemReduceMotion, TandemMotion.COLOR_MILLIS),
@@ -258,15 +254,19 @@ private fun HomeLayoutRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
         ) {
-            HomeLayoutRowLabel(item, title, advancedOnlyHint, contentAlpha)
-            Box(
+            Row(
                 Modifier
-                    .sizeIn(minWidth = MIN_TOUCH_TARGET, minHeight = MIN_TOUCH_TARGET)
+                    .weight(1f)
                     .clip(RoundedCornerShape(TandemShapes.control))
-                    .semantics(mergeDescendants = true) { contentDescription = toggleLabel }
                     .toggleable(value = item.shown, role = Role.Switch, onValueChange = onToggle),
-                contentAlignment = Alignment.Center,
-            ) { TandemSwitchTrack(item.shown) }
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+            ) {
+                HomeLayoutRowLabel(item, title, advancedOnlyHint, contentAlpha)
+                Box(Modifier.sizeIn(minWidth = MIN_TOUCH_TARGET, minHeight = MIN_TOUCH_TARGET), contentAlignment = Alignment.Center) {
+                    TandemSwitchTrack(item.shown)
+                }
+            }
             ReorderDragHandle(
                 itemName = title,
                 enabled = canMoveUp || canMoveDown,

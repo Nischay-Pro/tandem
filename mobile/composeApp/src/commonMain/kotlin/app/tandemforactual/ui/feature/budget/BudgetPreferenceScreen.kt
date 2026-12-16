@@ -37,6 +37,7 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_pref_available_amounts
+import app.tandemforactual.ui.generated.resources.budget_pref_available_amounts_detail
 import app.tandemforactual.ui.generated.resources.budget_pref_background_sync_unavailable
 import app.tandemforactual.ui.generated.resources.budget_pref_currency
 import app.tandemforactual.ui.generated.resources.budget_pref_device_locale_fallback
@@ -86,6 +87,7 @@ internal fun BudgetPreferencesScreen(
                 stringResource(
                     if (isTrackingBudget) Res.string.budget_pref_remaining_amounts else Res.string.budget_pref_available_amounts,
                 ),
+                stringResource(Res.string.budget_pref_available_amounts_detail),
                 stringResource(Res.string.budget_pref_from_actual),
                 leading = RowLeading.Icon(Lucide.WalletCards),
             )

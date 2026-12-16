@@ -49,10 +49,9 @@ import app.tandemforactual.ui.generated.resources.accounts_currency
 import app.tandemforactual.ui.generated.resources.accounts_currency_detail
 import app.tandemforactual.ui.generated.resources.accounts_current_balance
 import app.tandemforactual.ui.generated.resources.accounts_loan_terms
-import app.tandemforactual.ui.generated.resources.accounts_name
-import app.tandemforactual.ui.generated.resources.accounts_name_rename_placeholder
+import app.tandemforactual.ui.generated.resources.accounts_off_budget_detail
+import app.tandemforactual.ui.generated.resources.accounts_on_budget_detail
 import app.tandemforactual.ui.generated.resources.accounts_rename
-import app.tandemforactual.ui.generated.resources.accounts_scope
 import app.tandemforactual.ui.generated.resources.bank_off_budget
 import app.tandemforactual.ui.generated.resources.bank_on_budget
 import app.tandemforactual.ui.generated.resources.header_account
@@ -62,7 +61,6 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Percent
 import com.composables.icons.lucide.Tags
-import com.composables.icons.lucide.TextCursorInput
 import com.composables.icons.lucide.WalletCards
 import com.composables.icons.lucide.X
 import kotlinx.coroutines.CoroutineScope
@@ -92,7 +90,7 @@ internal fun AccountOptionsHeader(
     liveAccount?.let { AccountIconPicker(it, state, mobileSession) }
 }
 
-/** The account's name, type, balance, budget status and currency; type and currency can be changed here. */
+/** The account's type, balance, budget status and currency; type and currency can be changed here. */
 @Composable
 internal fun AccountOptionsDetails(
     account: LiveAccountSummary,
@@ -104,13 +102,6 @@ internal fun AccountOptionsDetails(
     onOpenExchangeRates: () -> Unit,
 ) {
     SectionCard(stringResource(Res.string.header_account)) {
-        ListRow(
-            stringResource(Res.string.accounts_name),
-            stringResource(Res.string.accounts_name_rename_placeholder),
-            account.name,
-            leading = RowLeading.Icon(Lucide.TextCursorInput),
-        )
-        DividerLine()
         AccountKindPicker(account.kind, suggested = !account.kindChosen, enabled = editable, onKindChange = onKindChange)
         DividerLine()
         if (account.kind == AccountKind.CREDIT_CARD) {
@@ -126,7 +117,7 @@ internal fun AccountOptionsDetails(
         DividerLine()
         ListRow(
             stringResource(Res.string.accounts_budget_status),
-            stringResource(Res.string.accounts_scope),
+            stringResource(if (account.offBudget) Res.string.accounts_off_budget_detail else Res.string.accounts_on_budget_detail),
             stringResource(if (account.offBudget) Res.string.bank_off_budget else Res.string.bank_on_budget),
             leading = RowLeading.Icon(Lucide.Tags),
         )

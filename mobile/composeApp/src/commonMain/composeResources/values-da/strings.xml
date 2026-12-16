@@ -30,9 +30,6 @@
     <string name="activity_search_remove_filter">Fjern %1$s</string>
     <string name="automation_encrypted">Krypterede budgetter</string>
     <string name="automation_exposed">Hvad apps kan tilføje og se</string>
-    <string name="automation_intro">Lad apps som Tasker tilføje transaktioner eller læse dit budget. Begge er slået fra som standard.</string>
-    <string name="automation_intro_assistants">Lad Tasker og assistenter tilføje transaktioner eller læse dit budget. Begge er slået fra som standard.</string>
-    <string name="automation_intro_shortcuts">Lad Genveje og Siri tilføje transaktioner eller læse dit budget. Begge er slået fra som standard.</string>
     <string name="automation_reads">Læs saldi</string>
     <string name="automation_reads_alerts">Efter baggrundssynkronisering: en kategori over budget, en planlagt betaling med forfald i dag eller en mislykket synkronisering</string>
     <string name="automation_reads_amounts">Tilbage at bruge, budgetteret, brugt og klar til fordeling – for hele budgettet eller én kategori</string>
@@ -55,7 +52,6 @@
     <string name="automation_title">Automatisering</string>
     <string name="automation_writes">Tilføj transaktioner</string>
     <string name="automation_writes_fields">Beløb, betalingsmodtager, kategori, konto, dato, noter og bogført status</string>
-    <string name="automation_writes_history">Ændringshistorik viser appens navn</string>
     <string name="automation_writes_limit">Intet kan ændres eller slettes</string>
     <string name="automation_writes_rules">Actuals regler køres på hver enkelt</string>
     <string name="automation_writes_short">Tilføjelse</string>
@@ -118,12 +114,10 @@
     <string name="home_layout_detail">Træk sektionerne i den rækkefølge, du ønsker, og slå dem fra, du ikke bruger.</string>
     <string name="home_layout_goals">Mål og fokus</string>
     <string name="home_layout_goals_detail">Skift, hvad Hjem foreslår til dig</string>
-    <string name="home_layout_minimal_note">I Enkel vises de første tre sektioner øverst, og resten ligger under Mere til dig.</string>
     <string name="home_layout_more_title">Forslag</string>
     <string name="home_layout_reset">Brug foreslået rækkefølge</string>
     <string name="home_layout_reset_detail">Gå tilbage til rækkefølgen ud fra dine mål</string>
     <string name="home_layout_sections">Sektioner</string>
-    <string name="home_layout_toggle">Vis %1$s på Hjem</string>
     <string name="home_layout_when_ready">En sektion vises først, når der er indhold i den.</string>
     <string name="home_month_budgeted">Budgetteret</string>
     <string name="home_month_income">Indtægt</string>
@@ -187,7 +181,6 @@
     <string name="settings_balance_after_save">Saldo efter registrering</string>
     <string name="settings_balance_after_save_detail">Vis, hvad der er tilbage i kategorien, og kontoens saldo, når du tilføjer en transaktion</string>
     <string name="settings_budget_preferences">Budgetindstillinger</string>
-    <string name="settings_budget_preferences_detail">Talformat og planlægning</string>
     <string name="settings_budget_rules">Budgetregler</string>
     <string name="settings_budget_rules_detail">Regler, der kategoriserer transaktioner</string>
     <string name="settings_connected_services">Tilknyttede tjenester</string>
@@ -202,7 +195,6 @@
     <string name="settings_manage_payees">Administrer betalingsmodtagere</string>
     <string name="settings_notifications">Notifikationer</string>
     <string name="settings_notifications_detail">Synkroniseringsfejl og ændringer til gennemgang</string>
-    <string name="settings_personalize_detail">Sektioner, rækkefølge og mål</string>
     <string name="settings_reset_personalization">Nulstil tilpasning</string>
     <string name="settings_reset_personalization_detail">Tilbage til standardvisning på Hjem. Dine budgetdata bliver ikke rørt.</string>
     <string name="settings_section_automation_connections">Automatisering &amp; forbindelser</string>
@@ -335,17 +327,14 @@
     <string name="transaction_date_undated">Uden dato</string>
     <string name="transaction_date_yesterday">I går</string>
     <string name="watch_after_unlock">Send kun oversigt efter oplåsning</string>
-    <string name="watch_after_unlock_detail">Når applås er slået til, får uret først nye tal, når du har låst Tandem op, og viser Låst indtil da. Slå dette fra, hvis baggrundssynkronisering også må opdatere uret. Krypterede budgetter venter altid på, at du låser dem op.</string>
     <string name="watch_bill_on_glance">Næste regning på oversigten</string>
     <string name="watch_bill_on_glance_detail">Viser næste regning under tilbage at bruge – og på regningssiden.</string>
     <string name="watch_categories_on_glance">Kategorier på oversigten</string>
     <string name="watch_detail">Uret viser, hvad du har tilbage at bruge, og dine næste regninger, og kan tilføje transaktioner via Tandem på denne enhed. Uret logger aldrig ind og gemmer ingen kopi af dit budget.</string>
     <string name="watch_per_day_first">Vis beløb pr. dag øverst</string>
-    <string name="watch_per_day_first_detail">Uret viser først, hvad der er tilbage fordelt på resten af måneden – f.eks. 93 kr. om dagen. Slå dette fra for at vise månedens samlede beløb øverst.</string>
     <string name="watch_pinned">Fastgjorte kategorier</string>
     <string name="watch_pinned_empty">Åbn budgettet én gang for at vælge kategorier.</string>
     <string name="watch_quick_add">Hurtig tilføjelse fra uret</string>
-    <string name="watch_quick_add_detail">Beløb, kategori og eventuelt en nylig betalingsmodtager – til den konto, du brugte sidst. Det lander i det åbne budget ligesom enhver anden transaktion, og Ændringshistorik viser uret. Et krypteret budget modtager dem først, når du låser det op i Tandem.</string>
     <string name="watch_quick_add_short">Hurtig tilføjelse</string>
     <plurals name="watch_status_pinned">
         <item quantity="one">%1$d fastgjort</item>

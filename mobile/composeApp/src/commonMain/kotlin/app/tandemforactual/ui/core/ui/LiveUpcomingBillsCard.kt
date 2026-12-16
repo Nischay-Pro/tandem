@@ -5,6 +5,7 @@ package app.tandemforactual.ui.core.ui
 import androidx.compose.material.Icon
 import androidx.compose.runtime.Composable
 import app.tandemforactual.ui.core.format.amountLabel
+import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.transactionDateLabels
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -21,7 +22,7 @@ import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.module_upcoming_bills
-import app.tandemforactual.ui.generated.resources.upcoming_bills_scheduled
+import app.tandemforactual.ui.generated.resources.schedules_count
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.pluralStringResource
@@ -41,7 +42,7 @@ internal fun LiveUpcomingBillsCard(
     val sheet = rememberScheduleActionsSheetState(state.selectedBudgetId)
     CollapsibleSectionCard(
         stringResource(Res.string.module_upcoming_bills),
-        pluralStringResource(Res.plurals.upcoming_bills_scheduled, schedules.size, schedules.size),
+        pluralStringResource(Res.plurals.schedules_count, schedules.size, formatInteger(schedules.size)),
         expanded = expanded,
         onToggleExpanded = { state.toggleBudgetSection(sectionKey) },
     ) {
