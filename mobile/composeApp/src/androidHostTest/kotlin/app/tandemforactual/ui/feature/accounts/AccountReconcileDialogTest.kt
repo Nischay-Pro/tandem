@@ -3,6 +3,8 @@ package app.tandemforactual.ui.feature.accounts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasAnyDescendant
@@ -13,6 +15,7 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import app.tandemforactual.data.store.BudgetDisplaySettings
@@ -84,14 +87,56 @@ class AccountReconcileDialogTest {
     }
 
     @Test
-    fun theStatementBalanceGetsThousandsSeparatorsWhenFocusLeaves() {
+    fun flippingTheSignKeepsTheStatementBalanceFormatted() {
         showDialog()
+        typeStatementBalance()
 
-        composeTestRule.onNodeWithContentDescription("Statement balance").performClick().performTextReplacement("7155.37")
-        composeTestRule.runOnIdle { assertEquals("7155.37", statement) }
         composeTestRule.onNodeWithContentDescription("Make the balance negative").performClick()
 
         composeTestRule.runOnIdle { assertEquals("-7,155.37", statement) }
+    }
+
+    @Test
+    fun theKeyboardDoneKeyLeavesTheStatementBalanceFormatted() {
+        showDialog()
+        typeStatementBalance()
+
+        composeTestRule.onNodeWithContentDescription("Statement balance").performImeAction().assertIsNotFocused()
+
+        composeTestRule.runOnIdle { assertEquals("7,155.37", statement) }
+    }
+
+    @Test
+    fun tappingElsewhereInTheSheetLeavesTheStatementBalanceFormatted() {
+        showDialog()
+        typeStatementBalance()
+
+        composeTestRule.onNodeWithText("Everyday checking").performClick()
+
+        composeTestRule.onNodeWithContentDescription("Statement balance").assertIsNotFocused()
+        composeTestRule.runOnIdle { assertEquals("7,155.37", statement) }
+    }
+
+    @Test
+    fun tickingARowLeavesTheStatementBalanceFormatted() {
+        showDialog()
+        typeStatementBalance()
+
+        composeTestRule.onNodeWithText("Cash wallet").performClick()
+
+        composeTestRule.runOnIdle {
+            assertEquals("7,155.37", statement)
+            assertEquals(setOf("transfer"), selected)
+        }
+    }
+
+    private fun typeStatementBalance() {
+        composeTestRule
+            .onNodeWithContentDescription("Statement balance")
+            .performClick()
+            .assertIsFocused()
+            .performTextReplacement("7155.37")
+        composeTestRule.runOnIdle { assertEquals("7155.37", statement) }
     }
 
     @Test

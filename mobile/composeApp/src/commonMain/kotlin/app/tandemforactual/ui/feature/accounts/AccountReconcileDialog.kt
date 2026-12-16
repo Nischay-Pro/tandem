@@ -1,28 +1,36 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.accounts
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import app.tandemforactual.ui.core.AFTER_AMOUNT_SYMBOL_POSITION
@@ -120,7 +128,7 @@ internal fun AccountReconcileDialog(
         onDismissRequest = requestDismiss,
         onDismissed = onDismiss,
     ) {
-        SurfaceCard(Modifier.fillMaxSize()) {
+        SurfaceCard(Modifier.fillMaxSize().clearsFocusOnTap()) {
             Column(Modifier.fillMaxSize()) {
                 LazyColumn(
                     Modifier.weight(1f),
@@ -222,7 +230,8 @@ private fun StatementBalanceField(
                     currencySymbolAfter = currencySettings?.currencySymbolPosition == AFTER_AMOUNT_SYMBOL_POSITION,
                     currencySymbolSpace = currencySettings?.currencySpaceBetweenAmountAndSymbol == true,
                     amountFractionDigits = currencySettings?.currencyFractionDigits ?: 2,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
                     onFocusedChange = { focused ->
                         if (!focused) onStatementBalanceChange(state.formattedStatementBalance(statementBalance))
                     },
@@ -245,6 +254,26 @@ private fun StatementBalanceField(
             onStatementBalanceChange(toggleStatementBalanceSign(state.formattedStatementBalance(statementBalance)))
         }
     }
+    ClearFocusWhenKeyboardHides()
+}
+
+/** Leaves the focused field when the keyboard closes, since closing it with Back keeps the focus. */
+@Composable
+private fun ClearFocusWhenKeyboardHides() {
+    val focusManager = LocalFocusManager.current
+    val keyboardShown = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    var keyboardWasShown by remember { mutableStateOf(false) }
+    LaunchedEffect(keyboardShown) {
+        if (keyboardWasShown && !keyboardShown) focusManager.clearFocus()
+        keyboardWasShown = keyboardShown
+    }
+}
+
+/** A tap on the sheet outside any control leaves the focused field. */
+@Composable
+private fun Modifier.clearsFocusOnTap(): Modifier {
+    val focusManager = LocalFocusManager.current
+    return pointerInput(focusManager) { detectTapGestures { focusManager.clearFocus() } }
 }
 
 /** The projected cleared balance and how far it is from the statement, pinned above the actions. */
@@ -304,6 +333,7 @@ private fun ReconcileTransactionRow(
     val id = transaction.recordId.orEmpty()
     val checked = id in selectedIds
     val haptics = rememberTandemHaptics()
+    val focusManager = LocalFocusManager.current
     ListRow(
         transaction.payee,
         transactionRowSubtitle(transaction, showDate = true),
@@ -311,6 +341,7 @@ private fun ReconcileTransactionRow(
         options = ListRowOptions(dense = true, showChevron = false),
         modifier =
             Modifier.toggleable(value = checked, enabled = enabled, role = Role.Checkbox) {
+                focusManager.clearFocus()
                 haptics.perform(HapticEvent.SELECTION)
                 onSelectedChange(id, it)
             },
