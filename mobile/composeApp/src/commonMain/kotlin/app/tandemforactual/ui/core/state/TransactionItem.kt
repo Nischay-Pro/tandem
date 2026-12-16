@@ -33,3 +33,6 @@ internal data class TransactionItem(
 /** Transactions still waiting for a category: not transfers, and not split parents whose lines carry the categories. */
 internal fun List<TransactionItem>.uncategorized() =
     filter { it.categoryId == null && !it.isTransfer && !it.isSplitParent && !it.isPendingSplit }
+
+/** Whether the row at [index] opens a new day, so a short list shows each date heading once. */
+internal fun List<TransactionItem>.startsDateGroup(index: Int): Boolean = index == 0 || this[index - 1].dateLabel != this[index].dateLabel

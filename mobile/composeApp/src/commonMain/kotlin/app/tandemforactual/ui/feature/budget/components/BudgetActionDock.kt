@@ -138,7 +138,8 @@ private fun rememberActionDockScrolledAway(routeListState: LazyListState?): Bool
         snapshotFlow { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }.collect { current ->
             val step = scrollStep(previous, current, dockThresholdPx)
             travel = if (step == 0f || (step > 0) == (travel > 0)) travel + step else step
-            actionDockScrolledAway = floatingActionsHidden(actionDockScrolledAway, travel, current, dockThresholdPx)
+            actionDockScrolledAway =
+                floatingActionsHidden(actionDockScrolledAway, travel, current, dockThresholdPx, !listState.canScrollForward)
             previous = current
         }
     }

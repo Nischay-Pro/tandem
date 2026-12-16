@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.design.icons
 
+import app.tandemforactual.data.actual.LinkedAccount
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.ui.core.format.formatDateAtEpochMilliseconds
 import app.tandemforactual.ui.core.format.keepTogether
@@ -19,6 +20,7 @@ import app.tandemforactual.ui.generated.resources.accounts_balance_unavailable_a
 import app.tandemforactual.ui.generated.resources.accounts_closed_label
 import app.tandemforactual.ui.generated.resources.accounts_subtitle_off_budget
 import app.tandemforactual.ui.generated.resources.bank_not_synced_yet
+import app.tandemforactual.ui.generated.resources.bank_off_budget
 import app.tandemforactual.ui.generated.resources.sync_last_synced_at
 import com.composables.icons.lucide.Banknote
 import com.composables.icons.lucide.CarFront
@@ -188,24 +190,19 @@ class MerchantIconMatchingTest {
     }
 
     @Test
-    fun accountSubtitleOnlyAddsTheOffBudgetTagWhenItAddsInformation() {
+    fun accountSubtitleShowsBankSyncOnlyForLinkedAccounts() {
         val synced = uiText(Res.string.sync_last_synced_at, keepTogether(formatDateAtEpochMilliseconds(0)))
-        assertEquals(
-            uiText(Res.string.accounts_subtitle_off_budget, uiText(Res.string.bank_not_synced_yet)),
-            accountListSubtitle(LiveAccountSummary("off", "Tracking", 100, AccountKind.INVESTMENT, true), null),
-        )
-        assertEquals(
-            uiText(Res.string.accounts_subtitle_off_budget, synced),
-            accountListSubtitle(LiveAccountSummary("off", "Tracking", 100, AccountKind.INVESTMENT, true), 0),
-        )
-        assertEquals(synced, accountListSubtitle(LiveAccountSummary("on", "Checking", 100, AccountKind.BANK, false), 0))
-        assertEquals(
-            uiText(Res.string.bank_not_synced_yet),
-            accountListSubtitle(LiveAccountSummary("on", "Checking", 100, AccountKind.BANK, false), null),
-        )
+        val offBudget = LiveAccountSummary("off", "Tracking", 100, AccountKind.INVESTMENT, true)
+        val checking = LiveAccountSummary("on", "Checking", 100, AccountKind.BANK, false)
+        val linked = LinkedAccount("on", "Checking", "goCardless", "provider-1", "bank-1", "Bank", "2026-01-01", lastSyncMillis = 0)
+        assertEquals(uiText(Res.string.bank_off_budget), accountListSubtitle(offBudget, null))
+        assertEquals(uiText(Res.string.accounts_subtitle_off_budget, synced), accountListSubtitle(offBudget, linked))
+        assertEquals(synced, accountListSubtitle(checking, linked))
+        assertEquals(uiText(Res.string.bank_not_synced_yet), accountListSubtitle(checking, linked.copy(lastSyncMillis = null)))
+        assertNull(accountListSubtitle(checking, null))
         assertEquals(
             uiText(Res.string.accounts_closed_label),
-            accountListSubtitle(LiveAccountSummary("closed", "Closed", 0, AccountKind.SAVINGS, false, closed = true), 0),
+            accountListSubtitle(LiveAccountSummary("closed", "Closed", 0, AccountKind.SAVINGS, false, closed = true), linked),
         )
     }
 

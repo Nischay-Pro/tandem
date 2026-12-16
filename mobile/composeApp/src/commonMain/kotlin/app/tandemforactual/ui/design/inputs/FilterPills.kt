@@ -73,12 +73,13 @@ internal fun <T> FilterPills(
     amountLabels: Boolean = false,
 ) {
     val scroll = rememberScrollState()
-    val offsets = remember { mutableStateMapOf<Int, Int>() }
+    val bounds = remember { mutableStateMapOf<Int, IntRange>() }
     val index = options.indexOfFirst { it.first == selected }
-    val density = LocalDensity.current
-    LaunchedEffect(index, offsets[index]) {
-        val x = offsets[index] ?: return@LaunchedEffect
-        scroll.animateScrollTo((x - with(density) { TandemSpacing.large.roundToPx() }).coerceAtLeast(0))
+    val marginPx = with(LocalDensity.current) { TandemSpacing.large.roundToPx() }
+    LaunchedEffect(index, bounds[index], scroll.viewportSize) {
+        val pill = bounds[index] ?: return@LaunchedEffect
+        val target = pillScrollTarget(pill, scroll.value, scroll.viewportSize, marginPx)
+        if (target != scroll.value) scroll.animateScrollTo(target.coerceIn(0, scroll.maxValue))
     }
     Row(
         modifier.wheelScrollsHorizontally(scroll, tandemReduceMotion).horizontalScroll(scroll).padding(contentPadding),
@@ -86,12 +87,34 @@ internal fun <T> FilterPills(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         options.forEachIndexed { i, (value, label) ->
-            Box(Modifier.onGloballyPositioned { offsets[i] = it.positionInParent().x.toInt() }) {
+            Box(
+                Modifier.onGloballyPositioned {
+                    val x = it.positionInParent().x.toInt()
+                    bounds[i] = x until x + it.size.width
+                },
+            ) {
                 FilterPill(label, value == selected, amount = amountLabels) { onSelect(value) }
             }
         }
     }
 }
+
+/**
+ * Where the pill row should scroll so the [pill] is in view: unchanged while it already shows whole, otherwise just far
+ * enough to bring it in with [marginPx] beside it. Jumping the selected pill to the start would cut off the ones before it.
+ */
+internal fun pillScrollTarget(
+    pill: IntRange,
+    scrolled: Int,
+    viewport: Int,
+    marginPx: Int,
+): Int =
+    when {
+        viewport <= 0 -> scrolled
+        pill.first < scrolled -> pill.first - marginPx
+        pill.last + 1 > scrolled + viewport -> pill.last + 1 - viewport + marginPx
+        else -> scrolled
+    }
 
 /**
  * The same choices as [FilterPills], in rows of up to [columns]; fewer when a word would not fit, so every option shows whole.

@@ -28,7 +28,9 @@ import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.formatMomentAtEpochMilliseconds
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.syncMomentFormatTemplates
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.keyboard.TypingState
+import app.tandemforactual.ui.core.platform.DeviceConnectivity
 import app.tandemforactual.ui.core.platform.ShakeListener
 import app.tandemforactual.ui.core.security.hidesContentInAppSwitcher
 import app.tandemforactual.ui.core.session.budget.budgetMutationsWaitingForConnection
@@ -56,6 +58,7 @@ import app.tandemforactual.ui.design.theme.isDarkTheme
 import app.tandemforactual.ui.feature.sync.conflictPayeeTitle
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.shell_sample_caption
+import app.tandemforactual.ui.generated.resources.sync_status_offline_title
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 
@@ -77,16 +80,24 @@ internal class ShellChromeState(
         sampleCaption: String,
         templates: MomentFormatTemplates = MomentFormatTemplates.ENGLISH,
     ): UiText? =
-        if (isDemoBudgetId(ctx.state.selectedBudgetId)) {
-            sampleCaption.asUiText()
-        } else {
-            headerSyncCaption(
-                mainCloudStatus,
-                ctx.mobileSession.pendingWrites.map { it.status },
-                ctx.mobileSession.localSyncState?.lastSyncedAtEpochMs,
-                headerClockMs.value,
-                formatMoment = { moment, now -> formatMomentAtEpochMilliseconds(moment, now, templates) },
-            )
+        when {
+            isDemoBudgetId(ctx.state.selectedBudgetId) -> {
+                sampleCaption.asUiText()
+            }
+
+            mainCloudStatus == MainCloudStatus.OFFLINE -> {
+                uiText(Res.string.sync_status_offline_title)
+            }
+
+            else -> {
+                headerSyncCaption(
+                    mainCloudStatus,
+                    ctx.mobileSession.pendingWrites.map { it.status },
+                    ctx.mobileSession.localSyncState?.lastSyncedAtEpochMs,
+                    headerClockMs.value,
+                    formatMoment = { moment, now -> formatMomentAtEpochMilliseconds(moment, now, templates) },
+                )
+            }
         }
 }
 
@@ -111,7 +122,8 @@ internal fun ShellFrame(
         onBackProgress = ctx.navigator::updateBackGesture,
     )
     val headerClockMs = rememberHeaderClock(ctx, isAppInForeground)
-    val chrome = ShellChromeState(ctx, window, mainCloudStatus(ctx), headerClockMs)
+    val deviceOnline by DeviceConnectivity.online.collectAsState()
+    val chrome = ShellChromeState(ctx, window, mainCloudStatus(ctx, deviceOnline == false), headerClockMs)
     val tabletopFold by ctx.env.tabletopFold.collectAsState()
     val noticeClearance = remember { NoticeClearance() }
     val typing = remember { TypingState() }
@@ -170,7 +182,10 @@ internal fun headerClockDelayMs(
     return (HEADER_CLOCK_TICK_MS - phase).coerceAtLeast(MIN_HEADER_CLOCK_DELAY_MS)
 }
 
-internal fun mainCloudStatus(ctx: ShellContext): MainCloudStatus {
+internal fun mainCloudStatus(
+    ctx: ShellContext,
+    deviceOffline: Boolean,
+): MainCloudStatus {
     val mobileSession = ctx.mobileSession
     val state = ctx.state
     return resolveMainCloudStatus(
@@ -185,7 +200,7 @@ internal fun mainCloudStatus(ctx: ShellContext): MainCloudStatus {
         hasSuccessfulSync = mobileSession.localSyncState?.lastSyncedAtEpochMs != null,
         hasPendingBudgetChanges = mobileSession.budgetQueue.pendingBudgetMutationCount(state.selectedBudgetId) > 0,
         budgetChangesWaitingForConnection = mobileSession.budgetQueue.budgetMutationsWaitingForConnection(state.selectedBudgetId),
-    )
+    ).offlineWhen(deviceOffline)
 }
 
 /** The app header for [headerRoute], with the sync status, budget switcher and short-window add action. */
