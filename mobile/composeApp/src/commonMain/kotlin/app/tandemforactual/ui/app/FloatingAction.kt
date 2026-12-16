@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
@@ -118,3 +119,7 @@ internal fun FloatingAction(
         }
     }
 }
+
+/** True while the page's last item, often its own buttons, shows but sits where the floating button would cover it. */
+internal fun LazyListState.footUnderFloatingAction(): Boolean =
+    canScrollForward && layoutInfo.visibleItemsInfo.lastOrNull()?.index == layoutInfo.totalItemsCount - 1

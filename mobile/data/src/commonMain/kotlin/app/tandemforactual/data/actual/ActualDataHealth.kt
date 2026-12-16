@@ -79,14 +79,18 @@ class ActualDataHealth(
         vararg args: Any?,
     ): List<HealthRow> = rows(db.query(sql, *args).map { it["id"] as String }.distinct())
 
-    /** Names transactions, accounts or payees by id for display, transactions with their date, amount and account. */
+    /**
+     * Names transactions, accounts or payees by id for display, transactions with their date, amount and account. A
+     * transfer's payee has no name of its own, so it is named for the other account, as Actual shows it.
+     */
     fun rows(found: List<String>): List<HealthRow> =
         found.chunked(SQL_PARAMETERS_PER_QUERY).flatMap { chunk ->
             val marks = chunk.joinToString { "?" }
             db
                 .query(
-                    "SELECT t.id, p.name AS name, t.date, t.amount, a.name AS account FROM v_transactions t " +
-                        "LEFT JOIN payees p ON p.id = t.payee LEFT JOIN accounts a ON a.id = t.account WHERE t.id IN ($marks) " +
+                    "SELECT t.id, COALESCE(NULLIF(p.name, ''), ta.name) AS name, t.date, t.amount, a.name AS account " +
+                        "FROM v_transactions t LEFT JOIN payees p ON p.id = t.payee LEFT JOIN accounts ta ON ta.id = p.transfer_acct " +
+                        "LEFT JOIN accounts a ON a.id = t.account WHERE t.id IN ($marks) " +
                         "UNION ALL SELECT id, name, NULL, NULL, NULL FROM accounts WHERE id IN ($marks) " +
                         "UNION ALL SELECT id, name, NULL, NULL, NULL FROM payees WHERE id IN ($marks) ORDER BY 3 DESC",
                     *(chunk + chunk + chunk).toTypedArray(),

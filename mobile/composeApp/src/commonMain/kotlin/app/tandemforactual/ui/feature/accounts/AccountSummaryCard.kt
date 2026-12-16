@@ -255,7 +255,7 @@ private fun AccountSummaryText(
             fontWeight = FontWeight.Medium,
         )
         Text(
-            "${account.kind.label} · ${account.status}",
+            listOf(account.kind.label, account.status).filter(String::isNotBlank).joinToString(" · "),
             color = palette.muted,
             fontSize = TandemTypography.caption,
         )

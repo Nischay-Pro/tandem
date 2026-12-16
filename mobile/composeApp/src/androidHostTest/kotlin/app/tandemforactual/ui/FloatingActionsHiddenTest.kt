@@ -11,16 +11,17 @@ class FloatingActionsHiddenTest {
     private val threshold = 120f
 
     @Test
-    fun hidesOnlyAfterADeliberateScroll() {
-        assertFalse(floatingActionsHidden(false, 60f, 3 to 200, threshold))
-        assertTrue(floatingActionsHidden(false, 120f, 3 to 200, threshold))
-        assertTrue(floatingActionsHidden(true, -60f, 3 to 140, threshold))
-        assertFalse(floatingActionsHidden(true, -120f, 3 to 80, threshold))
+    fun hidesAfterADeliberateScrollAndStaysAwayMidList() {
+        assertFalse(floatingActionsHidden(false, 60f, 3 to 200, threshold, atEnd = false))
+        assertTrue(floatingActionsHidden(false, 120f, 3 to 200, threshold, atEnd = false))
+        assertTrue(floatingActionsHidden(true, -60f, 3 to 140, threshold, atEnd = false))
+        assertTrue(floatingActionsHidden(true, -120f, 3 to 80, threshold, atEnd = false))
     }
 
     @Test
-    fun theTopAlwaysShowsTheButtons() {
-        assertFalse(floatingActionsHidden(true, 500f, 0 to 40, threshold))
+    fun theTopAndTheEndShowTheButtons() {
+        assertFalse(floatingActionsHidden(true, 500f, 0 to 40, threshold, atEnd = false))
+        assertFalse(floatingActionsHidden(true, 500f, 9 to 40, threshold, atEnd = true))
     }
 
     @Test
