@@ -25,7 +25,7 @@ import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
-import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.AccentChoice
@@ -116,7 +116,7 @@ private fun AutomationSetupPage(
                 Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                     TextFieldCard(field.label, value, { values[field.key] = it }, TextFieldOptions(placeholder = field.hint))
                     if (field.choices.isNotEmpty()) {
-                        FilterPills(choicesFor(field.choices, value).map { it to it }, value, { values[field.key] = it })
+                        WrappingFilterPills(choicesFor(field.choices, value).map { it to it }, value, { values[field.key] = it })
                     }
                 }
             }
