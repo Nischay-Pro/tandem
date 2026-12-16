@@ -53,7 +53,7 @@ If you change someone's payment text, the card asks for a new rule for them. Tan
 The bill's card shows each person for the last 6 months.
 
 - A badge for this month: **Paid**, an amount such as "$20.00 of $40.00" when partly paid, **Not due yet**, **Not paid** or **Not tracked**.
-- One dot per month, coloured the same way: green for paid, amber for partly paid, red for not paid, grey for not due yet or not tracked.
+- One dot per month, coloured the same way as the badge: green for paid, amber for partly paid, red for not paid, and grey for a month that doesn't apply, such as before the bill or the person started, a month between someone's payments, or this month before the due day. Screen readers read each dot as the month and its state, for example "December, not paid".
 - A line under the name:
   - **Paid through** a month, when they have paid ahead past this month.
   - Otherwise **Paid in full N months in a row**, counting back from last month.
@@ -81,10 +81,10 @@ For someone who pays every few months, the months in a payment cycle aren't coun
 
 If the payee or notes mention a person's name or payment text, only that person is offered. Otherwise everyone whose share fits is.
 
-- Tap the person's button (for example **Alex's**) to tag the payment for them.
-- Tap **Not a share** to hide the suggestion while you're on this screen.
+- Tap the person's button (for example **Alex’s**) to tag the payment for them. Tandem adds the bill's and the person's tags to its notes, the same way a tagging rule does, so it counts toward their share at once and syncs to Actual.
+- Tap **Not a share** to stop suggesting that payment for this bill. Tandem remembers it with the bill, so it stays hidden after you leave the screen or restart the app.
 
-Nothing is tagged until you tap.
+Both show a notice with **Undo**. Nothing is tagged until you tap.
 
 ## Add a payment by hand
 

@@ -6,9 +6,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.planning.PaymentSuggestion
@@ -47,28 +47,34 @@ internal fun SuggestedPayments(
     bill: SharedBill,
     liveTransactions: List<TransactionItem>,
 ) {
-    val dismissed = remember(bill.id) { mutableStateListOf<String>() }
-    val suggestions =
-        SharedBills
-            .suggestions(bill, paymentCandidates(liveTransactions))
-            .filterNot { it.candidate.id in dismissed }
-            .take(MAX_SUGGESTIONS)
+    val saving = remember(bill.id) { mutableStateListOf<String>() }
+    val all = SharedBills.suggestions(bill, paymentCandidates(liveTransactions))
+    val offered = all.map { it.candidate.id }
+    LaunchedEffect(offered) { saving.retainAll(offered.toSet()) }
+    val suggestions = all.filterNot { it.candidate.id in saving }.take(MAX_SUGGESTIONS)
     if (suggestions.isEmpty() || state.readOnlyMode) return
-    val scope = rememberCoroutineScope()
+
+    fun save(
+        id: String,
+        write: suspend () -> Boolean,
+    ) {
+        if (id in saving) return
+        saving += id
+        mobileSession.sessionScope.launch { if (!write()) saving -= id }
+    }
     SectionCard(
         stringResource(Res.string.shared_bills_suggestions),
         stringResource(Res.string.shared_bills_suggestions_detail),
     ) {
         suggestions.forEachIndexed { index, suggestion ->
             if (index > 0) DividerLine()
-            val id = suggestion.candidate.id
-            SuggestionRow(state, suggestion, { dismissed += id }) { member ->
-                if (id in dismissed) return@SuggestionRow
-                dismissed += id
-                scope.launch {
-                    if (!mobileSession.tagPayment(state, bill, member, suggestion.candidate)) dismissed -= id
-                }
-            }
+            val payment = suggestion.candidate
+            SuggestionRow(
+                state,
+                suggestion,
+                onDismiss = { save(payment.id) { mobileSession.dismissShare(state, bill, payment.id) } },
+                onTag = { member -> save(payment.id) { mobileSession.confirmShare(state, bill, member, payment) } },
+            )
         }
     }
 }
