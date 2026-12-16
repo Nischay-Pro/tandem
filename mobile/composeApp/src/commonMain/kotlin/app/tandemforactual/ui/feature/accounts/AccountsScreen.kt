@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import app.tandemforactual.data.actual.LinkedAccount
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.ui.core.format.budgetCurrencyCode
 import app.tandemforactual.ui.core.format.convertedBalance
@@ -71,7 +72,8 @@ internal fun AccountsScreen(
     val reorder = rememberAccountReorder(state, mobileSession, liveAccounts)
     val accountOrderIds = reorder.drag.displayOrder ?: reorder.drag.currentOrder(reorder.queuedOrder)
     val orderedLiveAccounts = remember(liveAccounts, accountOrderIds) { orderAccountsForList(liveAccounts, accountOrderIds) }
-    AccountSortEffect(state, reorder, orderedLiveAccounts)
+    val savedOrder = remember(liveAccounts, accountOrderIds) { savedAccountOrder(liveAccounts, accountOrderIds) }
+    AccountSortEffect(state, reorder, savedOrder)
     val runBankSync = bankSyncAction(state, mobileSession, scope, isRefreshing)
     val isLiveBudget = state.selectedBudgetId.isNotBlank()
     val model = rememberAccountListModel(state, mobileSession, isLiveBudget, orderedLiveAccounts)
@@ -202,8 +204,8 @@ private fun rememberAccountListModel(
     orderedLiveAccounts: List<LiveAccountSummary>,
 ): AccountListUi {
     val unavailable = stringResource(Res.string.sync_value_unavailable)
-    val lastSyncedAtEpochMs = mobileSession.localSyncState?.lastSyncedAtEpochMs
-    val subtitles = orderedLiveAccounts.associate { it.id to accountListSubtitle(it, lastSyncedAtEpochMs).resolve() }
+    val bankLinks = mobileSession.banking.linkedAccountsForBudget(state.selectedBudgetId).associateBy(LinkedAccount::id)
+    val subtitles = orderedLiveAccounts.associate { it.id to accountListSubtitle(it, bankLinks[it.id])?.resolve().orEmpty() }
     val groupNames = AccountKind.entries.associateWith { stringResource(it.groupNameResource) }
     val closedGroupName = stringResource(Res.string.accounts_closed_label)
     return remember(
@@ -222,7 +224,6 @@ private fun rememberAccountListModel(
                 orderedLiveAccounts
                     .groupBy(::liveAccountGroup)
                     .entries
-                    .sortedBy { accountGroupOrder(it.key) }
                     .map { (kind, accounts) ->
                         AccountListGroupUi(
                             kind,

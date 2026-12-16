@@ -83,6 +83,7 @@ import app.tandemforactual.ui.generated.resources.route_settings
 import app.tandemforactual.ui.generated.resources.route_sync_center
 import app.tandemforactual.ui.generated.resources.sync_center_server_update_badge
 import app.tandemforactual.ui.generated.resources.sync_saved_on_this_device
+import app.tandemforactual.ui.generated.resources.sync_status_offline_title
 import com.composables.icons.lucide.ArrowLeftRight
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.CloudAlert
@@ -273,23 +274,20 @@ private fun SyncRow(
     val palette = tandemPalette
     val icon =
         when (status) {
-            MainCloudStatus.OFF -> Lucide.CloudOff
+            MainCloudStatus.OFF, MainCloudStatus.OFFLINE -> Lucide.CloudOff
             MainCloudStatus.ERROR -> Lucide.CloudAlert
             MainCloudStatus.SYNCING -> Lucide.CloudSync
             MainCloudStatus.WAITING -> Lucide.CloudUpload
             MainCloudStatus.SYNCED -> Lucide.CloudCheck
         }
-    val tint =
-        when (status) {
-            MainCloudStatus.OFF -> palette.muted
-            MainCloudStatus.SYNCED -> palette.positive
-            MainCloudStatus.SYNCING -> palette.syncing
-            MainCloudStatus.WAITING -> palette.muted
-            MainCloudStatus.ERROR -> palette.negative
-        }
+    val tint = palette.cloudTint(status)
     val fallbackCaption =
         stringResource(
-            if (status == MainCloudStatus.OFF) Res.string.sync_saved_on_this_device else Res.string.menu_synced,
+            when (status) {
+                MainCloudStatus.OFF -> Res.string.sync_saved_on_this_device
+                MainCloudStatus.OFFLINE -> Res.string.sync_status_offline_title
+                else -> Res.string.menu_synced
+            },
         )
     ListRow(
         caption ?: fallbackCaption,
