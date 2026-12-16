@@ -8,6 +8,7 @@ import app.tandemforactual.ui.core.AMOUNT_FIELD
 import app.tandemforactual.ui.core.AMOUNT_MINOR_FIELD
 import app.tandemforactual.ui.core.AMOUNT_OP_FIELD
 import app.tandemforactual.ui.core.AMOUNT_RANGE_MINOR_FIELD
+import app.tandemforactual.ui.core.CONDITIONS_FIELD
 import app.tandemforactual.ui.core.CREATE_ACTION
 import app.tandemforactual.ui.core.DATE_FIELD
 import app.tandemforactual.ui.core.DELETE_ACTION
@@ -19,15 +20,18 @@ import app.tandemforactual.ui.core.IS_OPERATOR
 import app.tandemforactual.ui.core.NAME_FIELD
 import app.tandemforactual.ui.core.NUM1_FIELD
 import app.tandemforactual.ui.core.NUM2_FIELD
+import app.tandemforactual.ui.core.OP_FIELD
 import app.tandemforactual.ui.core.PAYEE_FIELD
 import app.tandemforactual.ui.core.PAYEE_ID_FIELD
 import app.tandemforactual.ui.core.POSTS_TRANSACTION_FIELD
 import app.tandemforactual.ui.core.QUEUED_STATUS
+import app.tandemforactual.ui.core.RULE_FIELD_KEY
 import app.tandemforactual.ui.core.SENDING_STATUS
 import app.tandemforactual.ui.core.START_FIELD
 import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -38,6 +42,7 @@ internal fun liveScheduleSummaries(
     scheduleRecords: List<BudgetRecordEntity>,
     payeeRecords: List<BudgetRecordEntity>,
     accountRecords: List<BudgetRecordEntity>,
+    ruleRecords: List<BudgetRecordEntity>,
     pendingActions: List<OutboxOperationEntity> = emptyList(),
     unnamed: String,
 ): List<LiveScheduleSummary> {
@@ -47,6 +52,7 @@ internal fun liveScheduleSummaries(
         payeeRecords
             .mapNotNull { payee -> payee.recordBody()?.stringValue(TRANSFER_ACCT_COLUMN)?.let { payee.recordId to it } }
             .toMap()
+    val dateOps = ruleDateOps(ruleRecords)
     val baseSchedules =
         scheduleRecords
             .mapNotNull { record -> baseScheduleSummary(record, payees, accounts, unnamed) }
@@ -76,9 +82,18 @@ internal fun liveScheduleSummaries(
             .mapTo(mutableSetOf(), OutboxOperationEntity::recordId)
     return projectedSchedules.values
         .filterNot { it.id in locallyDeletedScheduleIds }
-        .map { it.copy(transferAccountId = it.payeeId?.let(transferAccounts::get)) }
+        .map { it.copy(transferAccountId = it.payeeId?.let(transferAccounts::get), dateOp = it.ruleId?.let(dateOps::get) ?: it.dateOp) }
         .sortedBy(LiveScheduleSummary::nextDate)
 }
+
+/** The comparison each rule's date condition uses, by rule id. */
+private fun ruleDateOps(ruleRecords: List<BudgetRecordEntity>): Map<String, String> =
+    ruleRecords
+        .mapNotNull { record ->
+            val conditions = record.recordBody()?.get(CONDITIONS_FIELD) as? JsonArray ?: return@mapNotNull null
+            val date = conditions.mapNotNull { it as? JsonObject }.firstOrNull { it.stringValue(RULE_FIELD_KEY) == DATE_FIELD }
+            date?.stringValue(OP_FIELD)?.let { record.recordId to it }
+        }.toMap()
 
 private fun baseScheduleSummary(
     record: BudgetRecordEntity,
