@@ -372,6 +372,14 @@ internal class AppState :
         experienceSettingsJson = encodeExperienceSettings(all + (selectedBudgetId to change(all[selectedBudgetId] ?: ExperienceSettings())))
     }
 
+    /** Gives a budget opened after setup the personalization already chosen, so it isn't asked again per budget. */
+    fun inheritExperience() {
+        val all = decodeExperienceSettings(experienceSettingsJson)
+        if (selectedBudgetId in all) return
+        val chosen = all.values.lastOrNull() ?: return
+        experienceSettingsJson = encodeExperienceSettings(all + (selectedBudgetId to chosen))
+    }
+
     fun resetExperience() {
         experienceSettingsJson = encodeExperienceSettings(decodeExperienceSettings(experienceSettingsJson) - selectedBudgetId)
     }

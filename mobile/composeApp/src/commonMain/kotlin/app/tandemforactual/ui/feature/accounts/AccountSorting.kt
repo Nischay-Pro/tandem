@@ -2,19 +2,6 @@ package app.tandemforactual.ui.feature.accounts
 
 import app.tandemforactual.ui.core.state.AccountSort
 import app.tandemforactual.ui.core.state.LiveAccountSummary
-import app.tandemforactual.ui.core.state.liveAccountGroup
-
-/** Applies [sort] within each account group, keeping the groups and, for ties, the current order. */
-internal fun sortAccountsWithinGroups(
-    accounts: List<LiveAccountSummary>,
-    sort: AccountSort,
-): List<LiveAccountSummary> =
-    accounts.sortedWith(
-        compareBy<LiveAccountSummary>(
-            { accountGroupOrder(liveAccountGroup(it)) },
-            ::actualSection,
-        ).then(sort.comparator()),
-    )
 
 /**
  * Actual's sidebar section: on budget, off budget, then closed. Actual numbers accounts across all sections, so lists
@@ -51,9 +38,9 @@ private fun AccountSort.comparator(): Comparator<LiveAccountSummary> =
         AccountSort.BALANCE_DESCENDING -> compareByDescending { it.balanceMinor ?: Long.MIN_VALUE }
     }
 
-/** The sort [accounts] are already in, so the menu can tick it; null once they were arranged by hand. */
-internal fun activeAccountSort(accounts: List<LiveAccountSummary>): AccountSort? {
-    if (accounts.size < 2) return null
-    val ids = accounts.map { it.id }
-    return AccountSort.entries.firstOrNull { sort -> sortAccountsWithinGroups(accounts, sort).map { it.id } == ids }
+/** The sort the [saved] order is in, so the menu can tick it; null once the accounts were arranged by hand. */
+internal fun activeAccountSort(saved: List<LiveAccountSummary>): AccountSort? {
+    if (saved.size < 2) return null
+    val ids = saved.map { it.id }
+    return AccountSort.entries.firstOrNull { sort -> sortAccountsForBudget(saved, sort).map { it.id } == ids }
 }

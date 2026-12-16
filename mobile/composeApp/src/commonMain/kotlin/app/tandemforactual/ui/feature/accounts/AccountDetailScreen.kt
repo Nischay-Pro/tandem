@@ -24,6 +24,8 @@ import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LocalRouteScrollState
 import app.tandemforactual.ui.core.state.MerchantIconMatcherPack
 import app.tandemforactual.ui.core.state.TransactionItem
+import app.tandemforactual.ui.core.state.formatAmount
+import app.tandemforactual.ui.core.state.startsDateGroup
 import app.tandemforactual.ui.core.ui.ScheduledOccurrencesCard
 import app.tandemforactual.ui.core.ui.TransactionRow
 import app.tandemforactual.ui.core.ui.rememberRegisterOccurrences
@@ -93,7 +95,7 @@ internal fun AccountDetailScreen(
                 reconcileEnabled = canReconcile(state, liveAccount, activity, reconciliationCandidates),
                 importEnabled = entry.importEnabled,
                 onAdd = entry.addTransaction,
-                onReconcile = { reconcile.open(mobileSession) },
+                onReconcile = { reconcile.open(mobileSession, activity.clearedBalanceMinor?.let { state.formatAmount(it) }.orEmpty()) },
                 onImport = entry.importStatement,
                 onUpdateBalance = { balanceUpdate.value = true },
             )
@@ -219,9 +221,10 @@ private fun AccountRecentActivity(
             action = stringResource(Res.string.accounts_see_all),
             onClick = { openAccountActivity(state, navigation, liveAccount.id, liveAccount.name) },
         ) {
-            shownAccountActivity.take(ACTIVITY_PREVIEW_ROWS).forEachIndexed { index, item ->
+            val shown = shownAccountActivity.take(ACTIVITY_PREVIEW_ROWS)
+            shown.forEachIndexed { index, item ->
                 if (index > 0) DividerLine()
-                TransactionRow(item, state.privacyModeEnabled) {
+                TransactionRow(item, state.privacyModeEnabled, showDateHeader = shown.startsDateGroup(index)) {
                     onOpenTransaction()
                     openTransaction(state, navigation, item, isLive = true)
                 }
