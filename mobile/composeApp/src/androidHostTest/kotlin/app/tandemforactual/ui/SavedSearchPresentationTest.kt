@@ -40,6 +40,7 @@ class SavedSearchPresentationTest {
         assertEquals(emptyList(), saved.copy(filters = listOf(SavedSearchFilter("GONE", "", ""))).activityFilters())
         assertEquals(listOf("“cafe”".asUiText(), pluralUiText(Res.plurals.activity_saved_search_filters, 1, 1)), saved.summary())
         assertEquals(listOf(uiText(Res.string.activity_search_all_transactions)), SavedSearch("s2", "Empty").summary())
+        assertEquals(emptyList(), SavedSearch("s4", "Coffee", " coffee ").summary())
         assertEquals(
             listOf(pluralUiText(Res.plurals.activity_saved_search_filters, 3, 3)),
             SavedSearch("s3", "x", " ", List(3) { SavedSearchFilter("TAG", "$it", "$it") }).summary(),

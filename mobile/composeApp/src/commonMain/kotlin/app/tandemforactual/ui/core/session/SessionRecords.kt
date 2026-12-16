@@ -2,7 +2,7 @@ package app.tandemforactual.ui.core.session
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import app.tandemforactual.data.store.countVisibleRecords
+import app.tandemforactual.data.store.countTransactions
 import app.tandemforactual.data.store.findRecentRecords
 import app.tandemforactual.data.store.findRecordIds
 import app.tandemforactual.data.store.findRecords
@@ -38,8 +38,7 @@ internal suspend fun TandemMobileSession.loadCachedBudgetRecords(budgetId: Strin
     localSyncState = localRepository.readSyncState(budgetId)
     transactionRecords = localRepository.findRecentRecords(budgetId, TRANSACTION_RECORD, limit = 50)
     uncategorizedTransactionRecords = localRepository.findUncategorizedTransactions(budgetId)
-    cachedTransactionCount =
-        localRepository.countVisibleRecords(budgetId, TRANSACTION_RECORD).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+    cachedTransactionCount = localRepository.countTransactions(budgetId).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
     accountRecords = localRepository.findRecords(budgetId, ACCOUNT_RECORD)
     accountGroupRecords = localRepository.findRecords(budgetId, ACCOUNT_GROUP_RECORD)
     scheduleRecords = localRepository.findRecords(budgetId, SCHEDULE_RECORD)

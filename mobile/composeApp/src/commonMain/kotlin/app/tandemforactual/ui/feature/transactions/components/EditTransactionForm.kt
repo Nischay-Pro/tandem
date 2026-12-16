@@ -99,6 +99,22 @@ internal fun EditTransactionForm(
     }
 }
 
+/** Saves the edit and, once it's saved, marks the form clean and closes it. */
+private fun editSaveAction(
+    state: AppState,
+    navigation: AppNavigation,
+    baseline: EditTransactionBaseline,
+    onSaveTransaction: (String?, (Boolean) -> Unit) -> Unit,
+): (String?) -> Unit =
+    { confirmedFutureDate ->
+        onSaveTransaction(confirmedFutureDate) { saved ->
+            if (saved) {
+                baseline.markSaved(state)
+                navigation.back()
+            }
+        }
+    }
+
 @Composable
 private fun EditTransactionFormContent(
     state: AppState,
@@ -121,9 +137,7 @@ private fun EditTransactionFormContent(
     val budgetAmountPreview = transactionBudgetAmountPreview(state, parsedAmount)
     val compactSave = transactionFormKeyboardHandling(notesFocused, amountEntry.keypadVisible)
     val dismissKeypad = dismissKeypadAction(amountEntry)
-    val saveEditTransaction: (String?) -> Unit = { confirmedFutureDate ->
-        onSaveTransaction(confirmedFutureDate) { saved -> if (saved) baseline.markSaved(state) }
-    }
+    val saveEditTransaction = editSaveAction(state, navigation, baseline, onSaveTransaction)
     val hasChanges = baseline.hasChanges(state, parsedAmount)
     SavedFeedbackTimer(baseline)
     TransactionFormScaffold(

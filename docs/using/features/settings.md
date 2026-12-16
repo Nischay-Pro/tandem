@@ -81,7 +81,7 @@ Under Planning, a note explains rollover. For an envelope budget: "Unused money 
 This page shows the copy of the open budget saved on this device:
 
 - **Cached records**: how many records are saved here and **Available offline**.
-- **On this device**: the number of **Transactions** and **Accounts**, the **Pending changes** waiting to sync, and what **Needs review**. When other changes need attention, such as an edit Actual rejected, they're counted too. The card's subtitle says whether the copy is **Ready**, **Syncing**, **Not synced** yet or **Needs attention**.
+- **On this device**: the number of **Transactions**, **Accounts**, **Payees**, **Categories and groups** and **Budget months**, which add up to the cached records. Transactions are counted as in Actual and as Activity counts them: each part of a split counts, the split itself doesn't, and deleted ones are left out. Then the **Pending changes** waiting to sync, and what **Needs review**. When other changes need attention, such as an edit Actual rejected, they're counted too. The card's subtitle says whether the copy is **Ready**, **Syncing**, **Not synced** yet or **Needs attention**.
 - When edits haven't been sent yet, Tandem notes that **Pending edits stay on this device.**
 
 Under **Storage**, **Remove from this device** deletes this device's copy, including any saved password for it. Your budget in Actual isn't changed, and you can download it again from your server.

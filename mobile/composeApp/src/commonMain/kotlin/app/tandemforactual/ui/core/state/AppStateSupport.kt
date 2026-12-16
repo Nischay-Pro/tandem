@@ -88,7 +88,6 @@ private fun newTransactionHasChanges(
         state.transactionCategory.isNotBlank() ||
         state.newTransactionCategoryId.isNotBlank() ||
         state.transactionDate != state.newTransactionInitialDate ||
-        state.transactionType != SPENDING ||
         state.transactionNotes.isNotBlank() ||
         state.transactionSplit != null ||
         state.transactionReceiptPhoto != null

@@ -310,9 +310,7 @@ private fun LazyListScope.activityTransactionItems(
     val canEdit = isLiveBudget && !state.readOnlyMode
     itemsIndexed(
         sortedTransactions,
-        key = { index, transaction ->
-            "activity:${transaction.recordId ?: "$index:${transaction.dateLabel}:${transaction.payee}:${transaction.amountMinorUnits}"}"
-        },
+        key = ::activityRowKey,
         contentType = { _, _ -> "activity-transaction" },
     ) { index, transaction ->
         val transactionId = transaction.recordId
@@ -326,7 +324,9 @@ private fun LazyListScope.activityTransactionItems(
                 shouldShowActivityDateHeader(
                     transaction.dateLabel,
                     sortedTransactions.getOrNull(index - 1)?.dateLabel,
+                    state.activitySortOrder.groupsByDate,
                 ),
+            showDateInRow = !state.activitySortOrder.groupsByDate,
             showAccount = context.showAccountName,
             showDivider = true,
             syncStatus = transactionId?.let { syncOperations[it]?.status },
@@ -371,6 +371,7 @@ private fun BoxScope.ActivitySelectionBar(
                 !mobileSession.activity.hasMoreActivityTransactions &&
                 selection.selectedTransactionIds.containsAll(selectableIds)
         TransactionSelectionFloatingBar(
+            selectedCount = selection.selectedTransactionIds.size,
             allSelected = allSelected,
             canDelete = selection.selectedTransactionIds.isNotEmpty() && !selection.isDeletingSelection,
             isWorking = selection.isSelectingAll || selection.runningBulkAction != null,
@@ -385,6 +386,7 @@ private fun BoxScope.ActivitySelectionBar(
                 }
             },
             onDelete = { selection.askingToDelete = true },
+            onClose = selection::clear,
             modifier =
                 Modifier
                     .padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium),

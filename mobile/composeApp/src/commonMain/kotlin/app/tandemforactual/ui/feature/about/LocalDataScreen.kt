@@ -44,17 +44,20 @@ import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.templates.AmountHero
 import app.tandemforactual.ui.design.templates.AnimatedErrorMessage
-import app.tandemforactual.ui.design.templates.Heading
 import app.tandemforactual.ui.design.templates.InfoBubble
 import app.tandemforactual.ui.design.templates.PageColumn
+import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.local_data_available_offline
+import app.tandemforactual.ui.generated.resources.local_data_budget_months
 import app.tandemforactual.ui.generated.resources.local_data_cached_records
+import app.tandemforactual.ui.generated.resources.local_data_categories_and_groups
 import app.tandemforactual.ui.generated.resources.local_data_choose_budget
 import app.tandemforactual.ui.generated.resources.local_data_detail
 import app.tandemforactual.ui.generated.resources.local_data_needs_review_detail
@@ -72,7 +75,7 @@ import app.tandemforactual.ui.generated.resources.local_data_remove_message
 import app.tandemforactual.ui.generated.resources.local_data_remove_title
 import app.tandemforactual.ui.generated.resources.local_data_storage
 import app.tandemforactual.ui.generated.resources.local_data_this_budget
-import app.tandemforactual.ui.generated.resources.local_data_title
+import app.tandemforactual.ui.generated.resources.menu_payees
 import app.tandemforactual.ui.generated.resources.nav_accounts
 import app.tandemforactual.ui.generated.resources.server_back_up_first
 import app.tandemforactual.ui.generated.resources.setup_cancel
@@ -81,10 +84,13 @@ import app.tandemforactual.ui.generated.resources.sync_needs_attention
 import app.tandemforactual.ui.generated.resources.sync_needs_review
 import app.tandemforactual.ui.generated.resources.sync_summary_pending
 import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_sending
+import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.CloudAlert
 import com.composables.icons.lucide.CloudSync
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Receipt
+import com.composables.icons.lucide.Store
+import com.composables.icons.lucide.Tags
 import com.composables.icons.lucide.Trash2
 import com.composables.icons.lucide.WalletCards
 import kotlinx.coroutines.CoroutineScope
@@ -104,9 +110,9 @@ internal fun LocalDataScreen(
     var removeError by remember { mutableStateOf<String?>(null) }
     val hasSelectedBudget = state.selectedBudgetId.isNotBlank()
     PageColumn {
-        Heading(
-            stringResource(Res.string.local_data_title),
+        InlineMessage(
             stringResource(if (hasSelectedBudget) Res.string.local_data_detail else Res.string.local_data_choose_budget),
+            InlineMessageKind.INFO,
         )
         AmountHero(
             stringResource(Res.string.local_data_cached_records),
@@ -167,9 +173,31 @@ private fun LocalStorageSection(onRemove: () -> Unit) {
         ListRow(
             stringResource(Res.string.local_data_remove),
             stringResource(Res.string.local_data_remove_detail),
-            leading = RowLeading.Icon(Lucide.Trash2),
+            leading = RowLeading.Icon(Lucide.Trash2, tint = tandemPalette.negative),
+            options = ListRowOptions(titleColor = tandemPalette.negative),
             onClick = onRemove,
         )
+    }
+}
+
+/** Each kind of cached record, adding up to the cached records total. */
+@Composable
+private fun LocalRecordRows(mobileSession: TandemMobileSession) {
+    val rows =
+        listOf(
+            Triple(Res.string.sync_history_filter_transactions, Lucide.Receipt, mobileSession.cachedTransactionCount),
+            Triple(Res.string.nav_accounts, Lucide.WalletCards, mobileSession.accountRecords.size),
+            Triple(Res.string.menu_payees, Lucide.Store, mobileSession.payeeRecords.size),
+            Triple(
+                Res.string.local_data_categories_and_groups,
+                Lucide.Tags,
+                mobileSession.categoryRecords.size + mobileSession.categoryGroupRecords.size,
+            ),
+            Triple(Res.string.local_data_budget_months, Lucide.CalendarDays, mobileSession.budgetMonthIds.size),
+        )
+    rows.forEachIndexed { index, (label, icon, count) ->
+        if (index > 0) DividerLine()
+        ListRow(stringResource(label), trailing = formatInteger(count), leading = RowLeading.Icon(icon))
     }
 }
 
@@ -183,17 +211,7 @@ private fun LocalDataDeviceSection(
     val conflictCount = mobileSession.pendingWrites.count { it.status == CONFLICT_STATUS }
     val attentionCount = mobileSession.pendingWrites.count { it.status == UNCERTAIN_STATUS || it.status == REJECTED_STATUS }
     SectionCard(stringResource(Res.string.local_data_on_device), stringResource(syncStatus), animateDetail = true) {
-        ListRow(
-            stringResource(Res.string.sync_history_filter_transactions),
-            trailing = formatInteger(mobileSession.cachedTransactionCount),
-            leading = RowLeading.Icon(Lucide.Receipt),
-        )
-        DividerLine()
-        ListRow(
-            stringResource(Res.string.nav_accounts),
-            trailing = formatInteger(mobileSession.accountRecords.size),
-            leading = RowLeading.Icon(Lucide.WalletCards),
-        )
+        LocalRecordRows(mobileSession)
         DividerLine()
         ListRow(
             stringResource(Res.string.sync_summary_pending),

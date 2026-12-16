@@ -43,6 +43,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.TransactionPickerRow
@@ -60,12 +61,14 @@ import app.tandemforactual.ui.generated.resources.transactions_split_amount_for
 import app.tandemforactual.ui.generated.resources.transactions_split_assigned
 import app.tandemforactual.ui.generated.resources.transactions_split_incomplete
 import app.tandemforactual.ui.generated.resources.transactions_split_left
+import app.tandemforactual.ui.generated.resources.transactions_split_left_to_split
 import app.tandemforactual.ui.generated.resources.transactions_split_over
 import app.tandemforactual.ui.generated.resources.transactions_split_remove
 import app.tandemforactual.ui.generated.resources.transactions_split_this_part
 import app.tandemforactual.ui.generated.resources.transactions_split_transaction
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
+import com.composables.icons.lucide.Scale
 import com.composables.icons.lucide.Split
 import com.composables.icons.lucide.Tags
 import com.composables.icons.lucide.X
@@ -125,10 +128,20 @@ internal fun TransactionSplitCard(
             }
         }
         DividerLine()
+        val addCategory = stringResource(Res.string.transactions_split_add_category)
+        TransactionPickerRow(addCategory, addCategory, Lucide.Plus, trailing = {}) {
+            state.transactionSplit = split.addLine(if (remaining > 0) state.formatAmount(remaining) else "")
+        }
+        DividerLine()
         ListRow(
-            stringResource(Res.string.transactions_split_add_category),
-            leading = RowLeading.Icon(Lucide.Plus),
-            onClick = { state.transactionSplit = split.addLine(if (remaining > 0) state.formatAmount(remaining) else "") },
+            stringResource(Res.string.transactions_split_left_to_split),
+            trailing = state.formatAmount(remaining),
+            leading = RowLeading.Icon(Lucide.Scale),
+            options =
+                ListRowOptions(
+                    trailingColor = if (remaining < 0) tandemPalette.negative else null,
+                    showChevron = false,
+                ),
         )
     }
 }

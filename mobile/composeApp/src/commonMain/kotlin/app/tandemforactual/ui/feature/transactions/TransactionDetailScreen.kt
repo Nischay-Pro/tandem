@@ -17,6 +17,7 @@ import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -47,6 +48,7 @@ import app.tandemforactual.ui.core.state.maskAmount
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.selectedTransactionScheduleSeed
+import app.tandemforactual.ui.core.state.transactionWithParent
 import app.tandemforactual.ui.core.ui.ReimbursementCard
 import app.tandemforactual.ui.core.ui.SelectedIcon
 import app.tandemforactual.ui.core.ui.TransactionSyncNotice
@@ -146,12 +148,17 @@ internal fun TransactionDetailScreen(
         }
         TransactionDetailFields(state)
         OriginalPayeeText(state, mobileSession)
-        val split = rememberTransactionSplit(state, mobileSession)
+        val records = rememberShownTransactionRecords(state, mobileSession)
+        val split = rememberTransactionSplit(state, mobileSession, records)
+        val wholeTransactionId = split?.parent?.recordId ?: state.selectedTransactionRecordId
         split?.let { TransactionSplitParts(state, it) }
         ReimbursementCard(state, mobileSession, navigation)
-        TransactionReceiptCard(state, mobileSession, split?.parent?.recordId ?: state.selectedTransactionRecordId)
-        EditTransactionButton(state, mobileSession, navigation, split)
+        TransactionReceiptCard(state, mobileSession, wholeTransactionId)
+        EditTransactionButton(state, mobileSession, navigation, split, transactionIsReconciled(records, state.selectedTransactionRecordId))
         TransactionFollowUpActions(state, navigation, isSplit = split != null)
+        DeleteTransactionButton(state, mobileSession, wholeTransactionId, transactionIsReconciled(records, wholeTransactionId)) {
+            navigation.back()
+        }
     }
 }
 
@@ -326,9 +333,9 @@ private fun EditTransactionButton(
     mobileSession: TandemMobileSession,
     navigation: AppNavigation,
     split: LoadedSplit?,
+    reconciled: Boolean,
 ) {
     var confirming by remember(state.selectedTransactionRecordId) { mutableStateOf(false) }
-    val reconciled = transactionIsReconciled(mobileSession.transactionRecords, state.selectedTransactionRecordId)
 
     fun edit() {
         split?.let {
@@ -349,15 +356,30 @@ private fun EditTransactionButton(
     }
 }
 
+/** The shown transaction and its split parent, read by id so any age is found, ahead of the recent records. */
+@Composable
+private fun rememberShownTransactionRecords(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+): List<BudgetRecordEntity> {
+    val budgetId = state.selectedBudgetId
+    val recordId = state.selectedTransactionRecordId
+    val shown by produceState(emptyList<BudgetRecordEntity>(), budgetId, recordId, mobileSession.transactionRecords) {
+        value = mobileSession.repository?.transactionWithParent(budgetId, recordId).orEmpty()
+    }
+    return remember(shown, mobileSession.transactionRecords) { shown + mobileSession.transactionRecords }
+}
+
 /** The whole split the shown transaction belongs to, if it belongs to one. */
 @Composable
 private fun rememberTransactionSplit(
     state: AppState,
     mobileSession: TandemMobileSession,
+    records: List<BudgetRecordEntity>,
 ): LoadedSplit? =
-    remember(state.selectedTransactionRecordId, mobileSession.transactionRecords, mobileSession.categoryRecords) {
+    remember(state.selectedTransactionRecordId, records, mobileSession.categoryRecords) {
         val categories = mobileSession.categoryRecords.associate { it.recordId to it.recordName() }
-        findSplit(mobileSession.transactionRecords, state.selectedTransactionRecordId, { categories[it] }) {
+        findSplit(records, state.selectedTransactionRecordId, { categories[it] }) {
             formatAmount(it, state.budgetDisplaySettings)
         }
     }

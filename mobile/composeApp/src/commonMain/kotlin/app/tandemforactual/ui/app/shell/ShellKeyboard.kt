@@ -20,6 +20,7 @@ import app.tandemforactual.ui.core.keyboard.ShortcutScope
 import app.tandemforactual.ui.core.keyboard.TypingState
 import app.tandemforactual.ui.core.keyboard.keyPress
 import app.tandemforactual.ui.core.keyboard.match
+import app.tandemforactual.ui.core.navigation.openGeneralActivitySearch
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.design.theme.dispatchEscapeAsBack
 import org.jetbrains.compose.resources.stringResource
@@ -75,7 +76,7 @@ internal fun ShellContext.runShortcut(
 
 private fun ShellContext.runShellCommand(action: ShortcutAction) {
     when (action) {
-        ShortcutAction.SEARCH -> navigation.open(AppRoute.ACTIVITY_SEARCH)
+        ShortcutAction.SEARCH -> openGeneralActivitySearch(state, navigation)
         ShortcutAction.SYNC -> budgetActions.syncNow()
         ShortcutAction.BACK -> navigation.back()
         ShortcutAction.SETTINGS -> navigation.selectTab(AppRoute.SETTINGS)

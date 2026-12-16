@@ -393,8 +393,9 @@ private fun BoxScope.RouteFloatingActions(
             remember(routeLazyListState) {
                 derivedStateOf { routeLazyListState.footUnderFloatingAction() }
             }
+        val selecting = ctx.state.activitySelecting || ctx.budgetScoped.activitySelectionTotalMinor != null
         AnimatedVisibility(
-            visible = !addOverPageFoot,
+            visible = !addOverPageFoot && !selecting,
             modifier =
                 Modifier
                     .align(Alignment.BottomEnd)
