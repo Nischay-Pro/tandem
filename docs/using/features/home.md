@@ -69,7 +69,7 @@ When an on-budget card owes something, **Pay a card** at the bottom opens that c
 
 ### Savings goals
 
-Each goal's progress toward its target, with **Add goal** to add one. See [Goal timeline](goal-timeline.md#how-much-a-goal-has-saved).
+Each goal's progress toward its target, with **Add goal** to add one. A goal that isn't linked to a category or account yet shows its target, such as `Target $500.00`, and its target date when it has one. Deleting your last goal turns the card back into its **Set up** card in the same place. See [Goal timeline](goal-timeline.md#how-much-a-goal-has-saved).
 
 ### This month
 
@@ -102,7 +102,7 @@ Each shared bill, by name, with who has paid this month: **Everyone has paid**, 
 
 ## Set up cards
 
-**Debt overview** and **Savings goals** need details Actual doesn't hold. Until they have something to show, they appear as a card with **Set up** when they match a goal you chose. Once you've arranged Home yourself in **Personalize Home**, they appear whenever they're switched on. **Set up** on Savings goals opens a new goal. On Debt overview it opens Accounts.
+**Debt overview** and **Savings goals** need details Actual doesn't hold. Until they have something to show, they appear as a card with **Set up** when they match a goal you chose or you added them in **Suggested for you**. Once you've arranged Home yourself in **Personalize Home**, they appear whenever they're switched on. A **Set up** card sits in the section's own place, so Home's order stays the same when the section gets something to show or loses it. **Set up** on Savings goals opens a new goal. On Debt overview it opens Accounts.
 
 ## Personalize Home
 
@@ -131,7 +131,7 @@ Until you arrange Home yourself, Tandem orders it from your goals:
 4. The rest of each goal's sections.
 5. **Accounts**, **Budget** and **Recent activity**.
 
-Without goals, Home shows **Accounts**, **Budget** and **Recent activity**. Sections with something to show come before **Set up** cards.
+Without goals, Home shows **Accounts**, **Budget** and **Recent activity**.
 
 Each goal suggests these sections, first one first:
 
@@ -143,7 +143,7 @@ Each goal suggests these sections, first one first:
 
 ## Minimal and Advanced on Home
 
-In Advanced mode, every section shows in order. In Minimal mode, the first three sections with something to show lead, and the rest sit under **More for you**. **Net worth** shows only in Advanced mode. See [Minimal mode vs. Advanced mode](navigation.md#minimal-mode-vs-advanced-mode).
+In Advanced mode, every section shows in order. In Minimal mode, the first three sections lead, **Set up** cards included, and the rest sit under **More for you**. When the Review inbox or To budget card shows at the top instead, the next section takes its place. **Net worth** shows only in Advanced mode. See [Minimal mode vs. Advanced mode](navigation.md#minimal-mode-vs-advanced-mode).
 
 ## Personalize Tandem
 

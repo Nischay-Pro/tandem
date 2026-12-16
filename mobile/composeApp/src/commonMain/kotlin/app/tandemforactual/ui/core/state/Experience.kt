@@ -155,7 +155,8 @@ private fun HomeModule.ready(data: HomeData): Boolean =
 /**
  * Orders Home deterministically: pinned modules, then the emphasis goal's first module, then the first module of each
  * other chosen goal, then the rest, unless the person arranged Home themselves. Modules without data become setup prompts
- * when they need details, and are left out when they would only be empty. Minimal shows at most three prominently.
+ * in the same place when they need details, and are left out when they would only be empty, so a card never moves when
+ * its data comes or goes. Minimal shows the first three prominently.
  */
 internal fun planHome(
     settings: ExperienceSettings,
@@ -166,21 +167,19 @@ internal fun planHome(
     val goals = if (settings.personalizationDeferred) emptySet() else settings.selectedGoals
     val arranged = settings.moduleOrder.isNotEmpty()
     val ordered = if (arranged) arrangedOrder(settings).filter { it in allowed } else suggestedOrder(settings, allowed)
+    val chosen = { module: HomeModule -> arranged || module in settings.pinnedModules || module.goals.any { it in goals } }
     val entries =
         ordered.mapNotNull { module ->
             when {
                 module.ready(data) -> HomeEntry.Ready(module)
-                module.needsSetup && (arranged || module.goals.any { it in goals }) -> HomeEntry.Setup(module)
+                module.needsSetup && chosen(module) -> HomeEntry.Setup(module)
                 else -> null
             }
         }
-    val ready = entries.filterIsInstance<HomeEntry.Ready>()
-    val sorted = if (arranged) entries else ready + entries.filterIsInstance<HomeEntry.Setup>()
     return if (mode == InterfaceMode.MINIMAL) {
-        val prominent = ready.take(MINIMAL_PROMINENT_MODULES)
-        HomePlan(prominent, sorted - prominent.toSet())
+        HomePlan(entries.take(MINIMAL_PROMINENT_MODULES), entries.drop(MINIMAL_PROMINENT_MODULES))
     } else {
-        HomePlan(sorted, emptyList())
+        HomePlan(entries, emptyList())
     }
 }
 
