@@ -34,7 +34,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.TandemHaptics
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
-import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.inputs.PillGrid
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
@@ -216,10 +216,11 @@ private fun AssignQuickFillPills(
             AssignQuickFill.COVER_OVERSPENDING to stringResource(Res.string.budget_fill_cover_overspending),
             AssignQuickFill.ALL_TO_BUDGET to stringResource(Res.string.budget_fill_all_to_budget),
         )
-    FilterPills<AssignQuickFill?>(
+    PillGrid<AssignQuickFill?>(
         options = fills.map { (fill, _) -> fill to labels.getValue(fill) },
         selected = fills.firstOrNull { it.second == draftMinor }?.first,
         onSelect = { fill -> fills.firstOrNull { it.first == fill }?.let { onFill(it.second) } },
+        columns = 2,
     )
 }
 

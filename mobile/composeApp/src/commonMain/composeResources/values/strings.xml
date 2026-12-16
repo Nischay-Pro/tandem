@@ -1488,6 +1488,7 @@
     <string name="budget_template_period_week">Week</string>
     <string name="budget_template_priority_optional">Priority (optional)</string>
     <string name="budget_template_priority_placeholder">Lower numbers are funded first</string>
+    <string name="budget_template_removed_notice">Removed “%1$s”</string>
     <string name="budget_template_repeat_yearly">Repeat every year</string>
     <string name="budget_template_target">Target</string>
     <string name="budget_template_this_month">Template %1$s this month</string>
@@ -1501,6 +1502,8 @@
         <item quantity="one">%1$d category with templates. All already have amounts.</item>
         <item quantity="other">%1$d categories with templates. All already have amounts.</item>
     </plurals>
+    <string name="budget_templates_applied_notice">Assigned %2$s → %3$s in %1$s</string>
+    <string name="budget_templates_applied_unchanged">%1$s already has what its templates ask for</string>
     <string name="budget_templates_fill_empty">Fill empty</string>
     <string name="budget_templates_fix_notes">Fix these notes before applying templates.</string>
     <string name="budget_templates_in_notes">Templates in category notes</string>
