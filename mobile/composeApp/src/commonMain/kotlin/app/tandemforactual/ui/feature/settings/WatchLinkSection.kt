@@ -32,6 +32,7 @@ import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_dot_pair
+import app.tandemforactual.ui.generated.resources.session_sentence_pair
 import app.tandemforactual.ui.generated.resources.watch_link_a_watch
 import app.tandemforactual.ui.generated.resources.watch_link_cancel
 import app.tandemforactual.ui.generated.resources.watch_link_forget
@@ -80,7 +81,12 @@ internal fun LinkedWatchesSection(
             AnimatedReveal(watches.unlinkFailed) {
                 InlineMessage(stringResource(Res.string.watch_link_unlink_failed), InlineMessageKind.ERROR)
             }
-            InlineMessage(stringResource(Res.string.watch_link_note), InlineMessageKind.INFO)
+            val note = stringResource(Res.string.watch_link_note)
+            val noWatches = (watches.state as? LinkedWatchesState.Loaded)?.watches?.isEmpty() == true
+            InlineMessage(
+                if (noWatches) stringResource(Res.string.session_sentence_pair, stringResource(Res.string.watch_link_none), note) else note,
+                InlineMessageKind.INFO,
+            )
             TandemActionButton(
                 stringResource(Res.string.watch_link_a_watch),
                 TandemActionButtonTone.PRIMARY,
@@ -128,9 +134,6 @@ private fun LinkedWatchRows(
         }
     }
     if (state is LinkedWatchesState.Loaded) {
-        if (state.watches.isEmpty()) {
-            SectionCardBody { InlineMessage(stringResource(Res.string.watch_link_none), InlineMessageKind.INFO) }
-        }
         state.watches.forEachIndexed { index, watch ->
             if (index > 0) DividerLine()
             LinkedWatchRow(watch, nowEpochMs) { onUnlink(watch) }

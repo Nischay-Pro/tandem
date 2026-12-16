@@ -29,7 +29,7 @@ If it can't, Tandem says why, for example:
 ## Automatic backups
 
 1. Under **Automatic backups**, tap **Back up**.
-2. Choose **Daily**, **Every 3 days**, **Weekly** or **Monthly**. Choose **Off** to stop.
+2. Choose **Daily**, **Every 3 days**, **Weekly** or **Monthly**. Choose **Off** to stop. A note above the choices says where backups go: a folder you choose on this device, and WebDAV too if you set that up.
 3. If you haven't picked a place yet, Tandem asks for a folder. You can change it any time under **Save to**.
 
 Tandem keeps the newest seven backups of each budget in the folder and deletes older ones. It writes each file under a temporary name first, so a half-written backup never looks complete.
@@ -74,9 +74,9 @@ Encrypted backups use AES-256-GCM, with the key derived from your passphrase by 
 
 ## WebDAV automatic backup upload
 
-Automatic backups can also be copied to a WebDAV folder, such as one on Nextcloud, ownCloud, Synology or another NAS. **Upload to WebDAV** shows under **Automatic backups** once a schedule is on.
+Automatic backups can also be copied to a WebDAV folder, such as one on Nextcloud, ownCloud, Synology or another NAS. **WebDAV folder** shows under **Automatic backups** once a schedule is on.
 
-1. Tap **Upload to WebDAV**.
+1. Tap **WebDAV folder**.
 2. Enter the **Folder address**, for example `https://cloud.example/remote.php/dav/files/sam/Tandem`. Use an `https://` address, or `http://` only on your local network.
 3. Enter your **Username** and **Password**.
 4. Tap **Check and save**. Tandem signs in and checks the folder, creating it if it doesn't exist yet. The password is kept in this device's secure storage.
@@ -85,7 +85,7 @@ Each automatic backup is then uploaded to that folder too, and older copies ther
 
 Under **Back up using**, choose **Wi-Fi only** or **Wi-Fi or mobile data** for WebDAV uploads. Hotspots and metered Wi-Fi count as mobile data, and on iPhone and iPad so does Wi-Fi in Low Data Mode. Until a suitable network is there, the status says the upload is waiting, for example _Saved to the folder, and the WebDAV upload is waiting for Wi-Fi_. Backups saved to a folder on the device don't use the network.
 
-To stop, open **Upload to WebDAV** and tap **Stop uploading**. Tandem forgets the folder and its password. Copies already on the server stay there.
+To stop, open **WebDAV folder** and tap **Stop uploading**. Tandem forgets the folder and its password. Copies already on the server stay there.
 
 If the check fails, Tandem says what went wrong, such as _The WebDAV username or password was rejected_ or _Couldn't reach the WebDAV server_.
 

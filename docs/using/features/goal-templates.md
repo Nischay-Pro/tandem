@@ -65,7 +65,7 @@ Both buttons are off when a note has an error that stops templates from running.
 The same amount every month.
 
 - **Each month**: the amount to budget.
-- **Up to (optional)**: the most the category may hold. Tandem budgets less if the category would go over it.
+- **Up to (optional)**: the most the category may hold. Tandem budgets less if the category would go over it. Empty, it reads **No limit**.
 
 ### Save by a date
 
@@ -130,4 +130,4 @@ The category shows as on track once its balance reaches the goal.
 
 ## Priority
 
-**Priority (optional)** sets the order templates run in: lower numbers are funded first. Once there's nothing left to budget, templates later in the order get less, or nothing. **Remainder** and **Balance goal** have no priority: remainders always run last.
+**Priority (optional)** sets the order templates run in: lower numbers are funded first, as the note under the field says. Once there's nothing left to budget, templates later in the order get less, or nothing. **Remainder** and **Balance goal** have no priority: remainders always run last.

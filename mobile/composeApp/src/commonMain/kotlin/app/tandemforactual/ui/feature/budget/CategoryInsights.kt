@@ -13,7 +13,7 @@ import app.tandemforactual.ui.generated.resources.budget_over_budget
 import app.tandemforactual.ui.generated.resources.budget_pace_ahead
 import app.tandemforactual.ui.generated.resources.budget_pace_left_per_day
 import app.tandemforactual.ui.generated.resources.budget_pace_left_today
-import app.tandemforactual.ui.generated.resources.budget_pace_more_than_assigned
+import app.tandemforactual.ui.generated.resources.budget_pace_more_than_available
 import app.tandemforactual.ui.generated.resources.budget_pace_on_track
 import org.jetbrains.compose.resources.StringResource
 
@@ -117,7 +117,7 @@ internal fun categoryPaceDetail(
     format: (Long) -> String,
 ): UiText =
     when {
-        pace.status == CategoryPaceStatus.OVER -> uiText(Res.string.budget_pace_more_than_assigned, format(-pace.remainingMinor))
+        pace.status == CategoryPaceStatus.OVER -> uiText(Res.string.budget_pace_more_than_available, format(-pace.remainingMinor))
         pace.daysLeft == 0 -> uiText(Res.string.budget_pace_left_today, format(pace.remainingMinor))
         else -> uiText(Res.string.budget_pace_left_per_day, format(pace.remainingMinor), format(pace.remainingMinor / (pace.daysLeft + 1)))
     }

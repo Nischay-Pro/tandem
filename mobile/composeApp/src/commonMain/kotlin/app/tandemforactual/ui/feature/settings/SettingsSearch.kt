@@ -19,6 +19,10 @@ import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.automation_title
+import app.tandemforactual.ui.generated.resources.backup_automatic_section
+import app.tandemforactual.ui.generated.resources.backup_encrypt
+import app.tandemforactual.ui.generated.resources.backup_now
+import app.tandemforactual.ui.generated.resources.backup_restore_from_file
 import app.tandemforactual.ui.generated.resources.home_customize
 import app.tandemforactual.ui.generated.resources.mode_advanced
 import app.tandemforactual.ui.generated.resources.recovery_key_title
@@ -36,6 +40,7 @@ import app.tandemforactual.ui.generated.resources.settings_local_data
 import app.tandemforactual.ui.generated.resources.settings_manage_payees
 import app.tandemforactual.ui.generated.resources.settings_notifications
 import app.tandemforactual.ui.generated.resources.settings_permissions
+import app.tandemforactual.ui.generated.resources.settings_receipts_backups
 import app.tandemforactual.ui.generated.resources.settings_receipts_title
 import app.tandemforactual.ui.generated.resources.settings_search_keywords_about
 import app.tandemforactual.ui.generated.resources.settings_search_keywords_appearance
@@ -66,10 +71,13 @@ import app.tandemforactual.ui.generated.resources.settings_server_device
 import app.tandemforactual.ui.generated.resources.settings_sync_preferences
 import app.tandemforactual.ui.generated.resources.settings_tags
 import app.tandemforactual.ui.generated.resources.watch_title
+import com.composables.icons.lucide.ArchiveRestore
 import com.composables.icons.lucide.Bell
 import com.composables.icons.lucide.BookOpen
+import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.CloudSync
 import com.composables.icons.lucide.Database
+import com.composables.icons.lucide.DatabaseBackup
 import com.composables.icons.lucide.FileDown
 import com.composables.icons.lucide.Globe
 import com.composables.icons.lucide.Hash
@@ -77,6 +85,7 @@ import com.composables.icons.lucide.Info
 import com.composables.icons.lucide.KeyRound
 import com.composables.icons.lucide.Languages
 import com.composables.icons.lucide.ListChecks
+import com.composables.icons.lucide.LockKeyhole
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Palette
 import com.composables.icons.lucide.Receipt
@@ -181,6 +190,7 @@ private fun budgetEntries(): List<SettingsEntry> {
 
 private fun privacyAndDataEntries(includeRecoveryKey: Boolean): List<SettingsEntry> {
     val data = Res.string.settings_section_your_data
+    val export = Res.string.settings_export_backup
     return listOfNotNull(
         SettingsEntry(
             Res.string.settings_security,
@@ -203,6 +213,10 @@ private fun privacyAndDataEntries(includeRecoveryKey: Boolean): List<SettingsEnt
             AppRoute.EXPORT,
             Res.string.settings_search_keywords_export,
         ),
+        SettingsEntry(Res.string.backup_now, export, Lucide.DatabaseBackup, AppRoute.EXPORT),
+        SettingsEntry(Res.string.backup_automatic_section, export, Lucide.CalendarClock, AppRoute.EXPORT),
+        SettingsEntry(Res.string.backup_encrypt, export, Lucide.LockKeyhole, AppRoute.EXPORT),
+        SettingsEntry(Res.string.backup_restore_from_file, export, Lucide.ArchiveRestore, AppRoute.EXPORT),
         SettingsEntry(
             Res.string.settings_local_data,
             data,
@@ -222,6 +236,7 @@ private fun receiptPhotoEntries(): List<SettingsEntry> =
             AppRoute.RECEIPT_PHOTOS,
             Res.string.settings_search_keywords_receipts,
         ),
+        SettingsEntry(Res.string.settings_receipts_backups, Res.string.settings_receipts_title, Lucide.Receipt, AppRoute.RECEIPT_PHOTOS),
     )
 
 private fun connectionAndSupportEntries(includeWatch: Boolean): List<SettingsEntry> {
@@ -278,7 +293,11 @@ internal fun SettingsSearchField(
         stringResource(Res.string.settings_search_label),
         query,
         onQueryChange,
-        TextFieldOptions(placeholder = stringResource(Res.string.settings_search_placeholder), leadingIcon = Lucide.Search),
+        TextFieldOptions(
+            placeholder = stringResource(Res.string.settings_search_placeholder),
+            leadingIcon = Lucide.Search,
+            onClear = { onQueryChange("") },
+        ),
     )
 }
 

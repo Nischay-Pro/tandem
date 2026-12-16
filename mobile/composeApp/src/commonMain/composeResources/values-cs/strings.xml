@@ -31,9 +31,6 @@
     <string name="activity_search_remove_filter">Odebrat %1$s</string>
     <string name="automation_encrypted">Šifrované rozpočty</string>
     <string name="automation_exposed">Co aplikace mohou přidávat a číst</string>
-    <string name="automation_intro">Umožněte aplikacím jako Tasker přidávat transakce nebo číst rozpočet. Obojí je ve výchozím stavu vypnuté.</string>
-    <string name="automation_intro_assistants">Umožněte aplikaci Tasker a asistentům přidávat transakce nebo číst rozpočet. Obojí je ve výchozím stavu vypnuté.</string>
-    <string name="automation_intro_shortcuts">Umožněte Zkratkám a Siri přidávat transakce nebo číst rozpočet. Obojí je ve výchozím stavu vypnuté.</string>
     <string name="automation_reads">Čtení zůstatků</string>
     <string name="automation_reads_alerts">Po synchronizaci na pozadí: překročený rozpočet kategorie, dnešní splatná platba nebo chyba synchronizace</string>
     <string name="automation_reads_amounts">Zbývá k utracení, rozpočtováno, utraceno a k rozdělení — pro celý rozpočet nebo vybranou kategorii</string>
@@ -56,7 +53,6 @@
     <string name="automation_title">Automatizace</string>
     <string name="automation_writes">Přidávání transakcí</string>
     <string name="automation_writes_fields">Částka, příjemce, kategorie, účet, datum, poznámka a stav zaúčtování</string>
-    <string name="automation_writes_history">V Historii změn se uvede název aplikace</string>
     <string name="automation_writes_limit">Nic nelze upravit ani smazat</string>
     <string name="automation_writes_rules">Na každou transakci se uplatní pravidla z Actual</string>
     <string name="automation_writes_short">Přidávání</string>
@@ -122,12 +118,10 @@
     <string name="home_layout_detail">Přetáhněte sekce do požadovaného pořadí a vypněte ty, které nepotřebujete.</string>
     <string name="home_layout_goals">Cíle a zaměření</string>
     <string name="home_layout_goals_detail">Upravit, co obrazovka Domů upřednostňuje</string>
-    <string name="home_layout_minimal_note">V režimu Jednoduchý jsou nahoře první tři sekce a zbytek najdete v části Další možnosti.</string>
     <string name="home_layout_more_title">Návrhy</string>
     <string name="home_layout_reset">Použít navržené pořadí</string>
     <string name="home_layout_reset_detail">Vrátit pořadí navržené podle cílů</string>
     <string name="home_layout_sections">Sekce</string>
-    <string name="home_layout_toggle">Zobrazit %1$s na obrazovce Domů</string>
     <string name="home_layout_when_ready">Sekce se zobrazí, až když má co ukázat.</string>
     <string name="home_month_budgeted">Rozpočtováno</string>
     <string name="home_month_income">Příjmy</string>
@@ -194,7 +188,6 @@
     <string name="settings_balance_after_save">Zůstatek po uložení</string>
     <string name="settings_balance_after_save_detail">Po přidání transakce ukáže zůstatek v kategorii i na účtu</string>
     <string name="settings_budget_preferences">Nastavení rozpočtu</string>
-    <string name="settings_budget_preferences_detail">Formát čísel a plánování</string>
     <string name="settings_budget_rules">Pravidla rozpočtu</string>
     <string name="settings_budget_rules_detail">Automatické třídění transakcí</string>
     <string name="settings_connected_services">Propojené služby</string>
@@ -209,7 +202,6 @@
     <string name="settings_manage_payees">Správa příjemců</string>
     <string name="settings_notifications">Oznámení</string>
     <string name="settings_notifications_detail">Chyby synchronizace a změny ke kontrole</string>
-    <string name="settings_personalize_detail">Sekce, pořadí a cíle</string>
     <string name="settings_reset_personalization">Obnovit výchozí rozvržení</string>
     <string name="settings_reset_personalization_detail">Vrátí výchozí obrazovku Domů. Data rozpočtu zůstanou nedotčená.</string>
     <string name="settings_section_automation_connections">Automatizace a připojení</string>
@@ -347,17 +339,14 @@
     <string name="transaction_date_undated">Bez data</string>
     <string name="transaction_date_yesterday">Včera</string>
     <string name="watch_after_unlock">Poslat přehled až po odemčení</string>
-    <string name="watch_after_unlock_detail">Když je zapnutý zámek aplikace, hodinky dostanou nová čísla až po odemčení aplikace Tandem a do té doby ukazují Zamčeno. Po vypnutí je mohou aktualizovat i synchronizace na pozadí. Šifrovaný rozpočet vždy čeká na odemčení.</string>
     <string name="watch_bill_on_glance">Další platba v přehledu</string>
     <string name="watch_bill_on_glance_detail">Zobrazí nadcházející platbu pod zbývající částkou k utracení i na obrazovce plateb.</string>
     <string name="watch_categories_on_glance">Kategorie v přehledu</string>
     <string name="watch_detail">Hodinky ukazují, kolik zbývá k utracení a jaké platby vás čekají, a přidávají transakce přes Tandem v tomto zařízení. V hodinkách se nic nepřihlašuje ani se tam neukládá kopie rozpočtu.</string>
     <string name="watch_per_day_first">Nejprve částka na den</string>
-    <string name="watch_per_day_first_detail">Hodinky nejdřív ukážou zbývající částku rozpočítanou do konce měsíce, například 93 Kč na den. Po vypnutí zobrazí jako první celkovou částku za měsíc.</string>
     <string name="watch_pinned">Připnuté kategorie</string>
     <string name="watch_pinned_empty">Pro výběr kategorií nejprve jednou otevřete rozpočet.</string>
     <string name="watch_quick_add">Rychlé přidání z hodinek</string>
-    <string name="watch_quick_add_detail">Částka, kategorie a volitelně nedávný příjemce na naposledy použitý účet. Každý záznam se uloží do otevřeného rozpočtu jako běžná transakce a v Historii změn se uvedou hodinky. Šifrovaný rozpočet je přijme až po odemčení v aplikaci Tandem.</string>
     <string name="watch_quick_add_short">Rychlé přidání</string>
     <plurals name="watch_status_pinned">
         <item quantity="one">Připnuto: %1$d</item>

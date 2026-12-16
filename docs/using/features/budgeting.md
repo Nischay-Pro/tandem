@@ -159,7 +159,7 @@ Your amounts for the other type are kept and come back if you switch again. See 
 
 ## Copy last month
 
-**Copy last month** replaces this month's budgeted amounts with last month's. Tandem asks first. Tap **Copy**.
+**Copy last month** replaces this month's budgeted amounts with last month's. A category with no amount set last month keeps its own, and hidden categories are left alone. Tandem asks first and says how many categories change and what this month's budgeted total goes from and to. You can undo it from [Change history](change-history.md). Tap **Copy**.
 
 Hidden categories are skipped. In an envelope budget, income categories are skipped too.
 

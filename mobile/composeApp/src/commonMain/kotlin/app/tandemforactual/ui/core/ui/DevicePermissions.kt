@@ -54,6 +54,10 @@ import app.tandemforactual.ui.generated.resources.permissions_not_now_named
 import app.tandemforactual.ui.generated.resources.permissions_notifications
 import app.tandemforactual.ui.generated.resources.permissions_notifications_reason
 import app.tandemforactual.ui.generated.resources.permissions_title
+import app.tandemforactual.ui.generated.resources.settings_permissions_detail
+import app.tandemforactual.ui.generated.resources.settings_permissions_detail_all
+import app.tandemforactual.ui.generated.resources.settings_permissions_detail_background
+import app.tandemforactual.ui.generated.resources.settings_permissions_detail_local_network
 import com.composables.icons.lucide.Bell
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.RefreshCw
@@ -184,4 +188,20 @@ private fun DevicePermissionRow(
             )
         }
     }
+}
+
+/** What the permissions page lists on this device, in a line, for its row in Settings. */
+@Composable
+internal fun devicePermissionsSummary(state: AppState): String {
+    val allowed = rememberDeviceAccess(onHomeNetwork(state.serverUrl) || onHomeNetwork(state.localServerUrl)).allowed
+    val background = DeviceAccess.BACKGROUND in allowed
+    val localNetwork = DeviceAccess.LOCAL_NETWORK in allowed
+    return stringResource(
+        when {
+            background && localNetwork -> Res.string.settings_permissions_detail_all
+            background -> Res.string.settings_permissions_detail_background
+            localNetwork -> Res.string.settings_permissions_detail_local_network
+            else -> Res.string.settings_permissions_detail
+        },
+    )
 }

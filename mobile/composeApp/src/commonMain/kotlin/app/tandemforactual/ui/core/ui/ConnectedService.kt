@@ -1,4 +1,4 @@
-package app.tandemforactual.ui.feature.about
+package app.tandemforactual.ui.core.ui
 
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.tandemforactual.ui.generated.resources.Res
@@ -11,6 +11,8 @@ import app.tandemforactual.ui.generated.resources.about_service_browser
 import app.tandemforactual.ui.generated.resources.about_service_browser_detail
 import app.tandemforactual.ui.generated.resources.about_service_coinlore
 import app.tandemforactual.ui.generated.resources.about_service_coinlore_detail
+import app.tandemforactual.ui.generated.resources.about_service_extension
+import app.tandemforactual.ui.generated.resources.about_service_extension_detail
 import app.tandemforactual.ui.generated.resources.about_service_frankfurter
 import app.tandemforactual.ui.generated.resources.about_service_frankfurter_detail
 import app.tandemforactual.ui.generated.resources.about_service_if_set_up
@@ -24,6 +26,7 @@ import com.composables.icons.lucide.ArrowLeftRight
 import com.composables.icons.lucide.Bitcoin
 import com.composables.icons.lucide.ChartNoAxesCombined
 import com.composables.icons.lucide.Cloud
+import com.composables.icons.lucide.CloudSync
 import com.composables.icons.lucide.ExternalLink
 import com.composables.icons.lucide.Landmark
 import com.composables.icons.lucide.Lucide
@@ -44,6 +47,12 @@ internal val connectedServices =
             Res.string.about_service_actual_detail,
             Lucide.Server,
             Res.string.about_service_always,
+        ),
+        ConnectedService(
+            Res.string.about_service_extension,
+            Res.string.about_service_extension_detail,
+            Lucide.CloudSync,
+            Res.string.about_service_if_set_up,
         ),
         ConnectedService(
             Res.string.about_service_frankfurter,
