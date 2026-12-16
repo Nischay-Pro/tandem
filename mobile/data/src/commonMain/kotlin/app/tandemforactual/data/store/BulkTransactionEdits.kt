@@ -80,6 +80,34 @@ fun planBulkEdit(
     return BulkEditPlan(changes.values.toList(), owners.size - changes.size)
 }
 
+/**
+ * Plans several [edits] as one change, such as a rule's actions: each edit sees the fields the earlier ones set, and
+ * each transaction gets one set of fields carrying all of them.
+ */
+fun planBulkEdits(
+    selected: List<BulkTarget>,
+    edits: List<BulkTransactionEdit>,
+    context: BulkEditContext = BulkEditContext(),
+): BulkEditPlan {
+    var targets = selected
+    val merged = LinkedHashMap<String, Pair<BulkTarget, JsonObject>>()
+    val owners = mutableSetOf<String>()
+    for (edit in edits) {
+        val plan = planBulkEdit(targets, edit, context)
+        owners += targets.map { if (edit.parentOwned()) (it.parent ?: it).id else it.id }
+        plan.changes.forEach { (target, fields) ->
+            val before = merged[target.id]
+            merged[target.id] = (before?.first ?: target) to JsonObject(before?.second.orEmpty() + fields)
+        }
+        val changed = plan.changes.associate { (target, fields) -> target.id to fields }
+        targets = targets.map { it.withFields(changed) }
+    }
+    return BulkEditPlan(merged.values.toList(), owners.size - merged.size)
+}
+
+private fun BulkTarget.withFields(changed: Map<String, JsonObject>): BulkTarget =
+    copy(body = changed[id]?.let { JsonObject(body + it) } ?: body, parent = parent?.withFields(changed))
+
 private fun BulkTransactionEdit.parentOwned() = this is BulkTransactionEdit.SetCleared || this is BulkTransactionEdit.MoveToAccount
 
 private fun bulkFields(

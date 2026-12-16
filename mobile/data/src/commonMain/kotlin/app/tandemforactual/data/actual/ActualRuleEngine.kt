@@ -91,7 +91,7 @@ class ActualRuleEngine(
         val loaded = ActualRules.load(listOf(RuleWire.row(wire)), emptyMap()).firstOrNull() ?: return emptyList()
         val parsed = EngineRule.conditionsOnly(loaded)
         return source
-            .recent(PREVIEW_WINDOW)
+            .recent(RULE_PREVIEW_WINDOW)
             .filter { parsed.matches(source.prepare(it)) }
             .take(limit)
             .map { it["id"] as String }
@@ -140,7 +140,6 @@ class ActualRuleEngine(
     }
 }
 
-private const val PREVIEW_WINDOW = 5000
 private val RULE_ONLY_FIELDS =
     setOf(
         "payee_name",

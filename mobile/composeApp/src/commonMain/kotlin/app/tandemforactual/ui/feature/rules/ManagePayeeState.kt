@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.MERGE_ACTION
 
 /** Selected payee, sheet visibility, sheet mode and the drafts edited in the manage-payee sheet. */
 internal class ManagePayeeState(
@@ -15,6 +16,7 @@ internal class ManagePayeeState(
     nameDraft: MutableState<String>,
     mergeTargetId: MutableState<String?>,
     defaultCategoryDraft: MutableState<String>,
+    mergeReturnMode: MutableState<String>,
 ) {
     var selectedPayeeId by selectedPayeeId
     var mode by mode
@@ -22,6 +24,9 @@ internal class ManagePayeeState(
     var nameDraft by nameDraft
     var mergeTargetId by mergeTargetId
     var defaultCategoryDraft by defaultCategoryDraft
+
+    /** The sheet mode a merge alert goes back to when dismissed: the payee list, or the rename that found the same name. */
+    var mergeReturnMode by mergeReturnMode
 }
 
 @Composable
@@ -32,5 +37,6 @@ internal fun rememberManagePayeeState(budgetId: String): ManagePayeeState {
     val nameDraft = rememberSaveable(budgetId, selectedPayeeId.value) { mutableStateOf("") }
     val mergeTargetId = rememberSaveable(budgetId, selectedPayeeId.value) { mutableStateOf<String?>(null) }
     val defaultCategoryDraft = rememberSaveable(budgetId, selectedPayeeId.value) { mutableStateOf("") }
-    return ManagePayeeState(selectedPayeeId, mode, sheetVisible, nameDraft, mergeTargetId, defaultCategoryDraft)
+    val mergeReturnMode = rememberSaveable(budgetId, selectedPayeeId.value) { mutableStateOf(MERGE_ACTION) }
+    return ManagePayeeState(selectedPayeeId, mode, sheetVisible, nameDraft, mergeTargetId, defaultCategoryDraft, mergeReturnMode)
 }

@@ -13,7 +13,9 @@ import app.tandemforactual.ui.app.ScreenContext
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.feature.activity.ActivitySearchScreen
 import app.tandemforactual.ui.feature.rules.BudgetRulesScreen
 import app.tandemforactual.ui.feature.rules.ManagePayeesScreen
@@ -83,6 +85,7 @@ internal val rulesScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit> =
                                 mobileSession.categoryRecords,
                                 mobileSession.categoryGroupRecords,
                                 mobileSession.payeeRecords,
+                                mobileSession.scheduleRecords,
                                 state.budgetDisplaySettings,
                                 canAddRules = !state.readOnlyMode,
                                 onOpenRule = { ruleId -> state.ruleEditorRuleId = ruleId },
@@ -91,13 +94,24 @@ internal val rulesScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit> =
                                 onClearReferenceFilter = { state.rulesReferenceFilter = null },
                                 hideAmounts = state.privacyModeEnabled,
                             )
-                            if (!detailInPane) RuleEditorSheet(state, mobileSession)
+                            if (!detailInPane) RuleEditorSheet(state, mobileSession) { openRuleSchedule(state, navigation, it) }
                         },
-                        detail = { PaneContent { RuleEditorPane(state, mobileSession) } },
+                        detail = { PaneContent { RuleEditorPane(state, mobileSession) { openRuleSchedule(state, navigation, it) } } },
                     )
                 }
             },
     )
+
+/** Closes the rule editor and opens the editor of the schedule the rule belongs to. */
+private fun openRuleSchedule(
+    state: AppState,
+    navigation: AppNavigation,
+    scheduleId: String,
+) {
+    state.ruleEditorRuleId = null
+    state.pendingScheduleEditId = scheduleId
+    if (!navigation.openSchedule(scheduleId)) state.pendingScheduleEditId = null
+}
 
 /** This feature's entries in the full-screen menu. */
 internal val rulesMenu: List<MenuEntry> =

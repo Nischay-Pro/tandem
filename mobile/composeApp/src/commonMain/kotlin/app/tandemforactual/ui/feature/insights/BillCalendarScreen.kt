@@ -99,7 +99,7 @@ internal fun BillCalendarScreen(
     var selected by rememberSaveable(monthId) { mutableStateOf(if (today.startsWith(monthId)) today else null) }
     val onBudgetIds = liveAccounts.filter { !it.offBudget && !it.closed }.mapTo(mutableSetOf(), LiveAccountSummary::id)
     val events =
-        remember(schedules, monthId, onBudgetIds, converter) {
+        remember(schedules, monthId, onBudgetIds, converter, today) {
             val first = "$monthId-01"
             val last = "$monthId-${SpendingInsights.daysInMonth(monthId).toString().padStart(2, '0')}"
             schedules
@@ -116,7 +116,7 @@ internal fun BillCalendarScreen(
                     val counted = amount * (sign ?: 0)
                     CashFlow
                         .scheduleDates(schedule.dateValueJson, first, last)
-                        .filter { it.startsWith(monthId) }
+                        .filter { it.startsWith(monthId) && (it < today || it >= schedule.nextDate) }
                         .map { BillEvent(it, schedule.name, schedule.payeeId, display, counted, schedule.bringsMoneyIn(sign ?: 1)) }
                 }.sortedBy { it.date }
         }

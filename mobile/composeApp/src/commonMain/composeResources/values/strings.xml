@@ -2588,7 +2588,7 @@
     <string name="module_savings_goals_detail">Progress toward what you’re saving for</string>
     <string name="module_shared_bills">Shared bills</string>
     <string name="module_shared_bills_detail">Who has paid their share this month</string>
-    <string name="module_upcoming_bills">Upcoming bills</string>
+    <string name="module_upcoming_bills">Upcoming schedules</string>
     <string name="module_upcoming_bills_detail">Scheduled payments from Actual</string>
     <string name="money_flow_band">%1$s to %2$s</string>
     <string name="money_flow_band_description">%1$s to %2$s: %3$s, %4$s of the total</string>
@@ -3994,6 +3994,7 @@
     <string name="rules_action">Action</string>
     <string name="rules_action_append_notes">Add to end of notes</string>
     <string name="rules_action_append_notes_value">Add “%1$s” to end of notes</string>
+    <string name="rules_action_link_named_schedule">Link to the %1$s schedule</string>
     <string name="rules_action_link_schedule">Link schedule</string>
     <string name="rules_action_mark_not_cleared">Mark not cleared</string>
     <string name="rules_action_number">Action %1$d</string>
@@ -4018,6 +4019,15 @@
     <string name="rules_amount_sign_hint">Use a minus sign for money out, or choose Money out as the field.</string>
     <string name="rules_any_match">Any match</string>
     <string name="rules_any_match_detail">One matching condition is enough.</string>
+    <string name="rules_applied">Rule applied</string>
+    <plurals name="rules_apply_matches">
+        <item quantity="one">Apply to %1$s transaction</item>
+        <item quantity="other">Apply to %1$s transactions</item>
+    </plurals>
+    <string name="rules_apply_matches_message">The rule changes new transactions from now on. It can also change the transactions it already matches.</string>
+    <string name="rules_apply_matches_title">Apply this rule now?</string>
+    <string name="rules_apply_newest_only">Only the newest %1$s transactions were checked, so older ones that match stay as they are.</string>
+    <string name="rules_apply_not_now">Not now</string>
     <string name="rules_choose">Choose</string>
     <string name="rules_choose_another">Choose another</string>
     <string name="rules_choose_field">Choose %1$s</string>
@@ -4081,6 +4091,7 @@
         <item quantity="other">%1$d of %2$d rules</item>
     </plurals>
     <string name="rules_default_category">Default category</string>
+    <string name="rules_default_category_detail">This works by adding a rule that gives this payee’s new transactions this category. You can also change the rule on the Rules page.</string>
     <string name="rules_delete">Delete</string>
     <string name="rules_delete_payee">Delete payee?</string>
     <string name="rules_delete_payee_message">Its transactions lose this payee, and rules that name it may stop working.</string>
@@ -4102,6 +4113,8 @@
     <string name="rules_if">If</string>
     <string name="rules_keep_payee">Keep payee</string>
     <string name="rules_keep_rule">Keep rule</string>
+    <string name="rules_list_comma">%1$s, %2$s</string>
+    <string name="rules_list_or">%1$s or %2$s</string>
     <string name="rules_manage_payee">Manage %1$s</string>
     <string name="rules_merge">Merge</string>
     <string name="rules_merge_into_another">Merge into another</string>
@@ -4136,6 +4149,7 @@
     <string name="rules_op_more_than">is more than</string>
     <string name="rules_op_not_one_of">is not one of</string>
     <string name="rules_op_one_of">is one of</string>
+    <string name="rules_owned_by_schedule">This rule belongs to the %1$s schedule. Change it by editing the schedule.</string>
     <string name="rules_pattern">Pattern</string>
     <plurals name="rules_payee_count">
         <item quantity="one">%1$s payee</item>
@@ -4146,8 +4160,11 @@
         <item quantity="other">%1$s of %2$s payees</item>
     </plurals>
     <string name="rules_payee_filter">Payee: %1$s</string>
+    <string name="rules_payee_name_taken">%1$s is already a payee.</string>
+    <string name="rules_payee_name_taken_merge">%1$s is already a payee. Saving merges this payee into it.</string>
     <string name="rules_payees_need_rule">Payees that need a rule</string>
     <string name="rules_payees_need_rule_detail">The bank’s text doesn’t match these names, so imports won’t find them.</string>
+    <string name="rules_preview_change">%1$s → %2$s</string>
     <plurals name="rules_preview_count">
         <item quantity="one">Matches %1$s transaction</item>
         <item quantity="other">Matches %1$s transactions</item>
@@ -4155,6 +4172,7 @@
     <string name="rules_preview_detail">Newest first, from this budget</string>
     <string name="rules_preview_many">Matches 50 or more transactions</string>
     <string name="rules_preview_none">Matches no transactions yet</string>
+    <string name="rules_preview_unchanged">Already %1$s</string>
     <string name="rules_problem_amount">Enter an amount for “%1$s”.</string>
     <string name="rules_problem_both_amounts">Enter both amounts for “%1$s”.</string>
     <string name="rules_problem_both_dates">Choose both dates for “%1$s”.</string>
@@ -4223,7 +4241,7 @@
     <string name="savings_goals_saved_of_target_monthly">%1$s of %2$s · about %3$s a month</string>
     <string name="schedule_delete">Delete</string>
     <string name="schedule_delete_hint">Confirm deleting this schedule in the alert.</string>
-    <string name="schedule_delete_message">Remove %1$s from upcoming bills?</string>
+    <string name="schedule_delete_message">Remove %1$s from your schedules?</string>
     <string name="schedule_delete_title">Delete schedule?</string>
     <string name="schedule_deleted_notice">Schedule %1$s deleted</string>
     <string name="schedule_deleting">Deleting…</string>
@@ -4239,6 +4257,7 @@
     <string name="schedule_post_again_message">%1$s already has a transaction for %2$s. Post another one?</string>
     <string name="schedule_post_again_title">Already posted</string>
     <string name="schedule_posted_notice">Posted %1$s</string>
+    <string name="schedule_skipped_notice">Skipped %2$s for %1$s</string>
     <string name="scheduled_adds_automatically">%1$s · Adds automatically</string>
     <string name="scheduled_due_today">Due today</string>
     <string name="scheduled_missed">Missed</string>
@@ -4256,7 +4275,7 @@
     <string name="schedules_amount_between">Between two amounts</string>
     <string name="schedules_amount_exact">Exact amount</string>
     <string name="schedules_amount_rule">Amount rule</string>
-    <string name="schedules_choose_bill">Choose a bill</string>
+    <string name="schedules_choose_bill">Choose a schedule</string>
     <string name="schedules_choose_bill_detail">Post it, skip it or change it here.</string>
     <string name="schedules_choose_end_date">Choose end date</string>
     <plurals name="schedules_count">
@@ -4269,6 +4288,7 @@
     </plurals>
     <string name="schedules_discovery_choose">Choose payments to add</string>
     <string name="schedules_discovery_failed">Couldn’t look through this budget’s transactions.</string>
+    <string name="schedules_discovery_intro">Tap each payment you want to schedule, then add them. Payments that already have a schedule aren’t shown.</string>
     <string name="schedules_discovery_next">Next %1$s</string>
     <string name="schedules_discovery_none">No recurring payments found</string>
     <string name="schedules_discovery_none_detail">Payments to the same payee, for a similar amount, at a regular interval show here.</string>
@@ -4279,6 +4299,7 @@
     <string name="schedules_error_account_missing">Choose an account.</string>
     <string name="schedules_error_amount_invalid">Enter a valid amount.</string>
     <string name="schedules_error_amount_out_of_range">Schedule amounts must be within the supported limit.</string>
+    <string name="schedules_error_check_fields">Fix the problem shown above, then save again.</string>
     <string name="schedules_error_end_date_before_start">The end date must be on or after the start date.</string>
     <string name="schedules_error_end_date_invalid">Choose a valid end date.</string>
     <string name="schedules_error_interval_invalid">Repeat interval must be between 1 and 999.</string>
@@ -4303,7 +4324,7 @@
     <string name="schedules_next_dates">Next: %1$s</string>
     <string name="schedules_no_category">No category</string>
     <string name="schedules_no_upcoming_dates">No upcoming dates</string>
-    <string name="schedules_none_upcoming">No upcoming bills</string>
+    <string name="schedules_none_upcoming">No upcoming schedules</string>
     <string name="schedules_none_upcoming_detail">Add a schedule for rent, subscriptions or pay, or find the ones already in your transactions.</string>
     <string name="schedules_number_of_repeats">Number of repeats</string>
     <string name="schedules_ordinal_1">1st</string>
@@ -5157,7 +5178,7 @@
     <string name="setup_add_your_actual_budget_server">Add your Actual Budget server address to continue.</string>
     <string name="setup_address_home_network">Home network address</string>
     <string name="setup_address_used_before">Used before</string>
-    <string name="setup_alerts_bills">Upcoming bills</string>
+    <string name="setup_alerts_bills">Upcoming schedules</string>
     <string name="setup_alerts_bills_detail">Before a scheduled bill is due</string>
     <string name="setup_alerts_overspending">Overspending</string>
     <string name="setup_alerts_overspending_detail">When a category goes over budget this month</string>
@@ -6158,6 +6179,7 @@
     <string name="sync_schedule_action_post">Post</string>
     <string name="sync_schedule_action_skip">Skip</string>
     <string name="sync_schedule_action_unpost">Undo post</string>
+    <string name="sync_schedule_action_unskip">Undo skip</string>
     <string name="sync_schedule_fallback_name">scheduled transaction</string>
     <string name="sync_schedule_fallback_title">Scheduled transaction</string>
     <string name="sync_schedule_summary_create">Add a new scheduled item</string>
@@ -6167,12 +6189,14 @@
     <string name="sync_schedule_summary_review">Review this scheduled change</string>
     <string name="sync_schedule_summary_skip">Skip the next payment</string>
     <string name="sync_schedule_summary_unpost">Remove the posted payment from Actual</string>
+    <string name="sync_schedule_summary_unskip">Put the skipped date back in Actual</string>
     <string name="sync_schedule_title_create">Add %1$s</string>
     <string name="sync_schedule_title_delete">Delete %1$s</string>
     <string name="sync_schedule_title_edit">Edit %1$s</string>
     <string name="sync_schedule_title_post">Post %1$s</string>
     <string name="sync_schedule_title_skip">Skip %1$s</string>
     <string name="sync_schedule_title_unpost">Undo posting %1$s</string>
+    <string name="sync_schedule_title_unskip">Undo skipping %1$s</string>
     <string name="sync_scheduled_payment">Scheduled payment</string>
     <string name="sync_section_activity">Activity</string>
     <string name="sync_section_budget">Budget</string>
@@ -6386,6 +6410,7 @@
     <string name="transactions_add_again">Add again</string>
     <string name="transactions_add_note">Add a note</string>
     <string name="transactions_amount_format_hint">Enter an amount using this budget’s number format.</string>
+    <string name="transactions_amount_too_many_decimals">Too many decimals for this budget. Enter an amount such as %1$s.</string>
     <string name="transactions_amount_use_comma">Use a comma for decimals in this budget, such as %1$s.</string>
     <string name="transactions_amount_use_period">Use a period for decimals in this budget, such as %1$s.</string>
     <string name="transactions_amount_whole_only">This budget doesn’t use decimals. Enter a whole amount, such as 12.</string>

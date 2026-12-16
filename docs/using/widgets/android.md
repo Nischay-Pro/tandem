@@ -1,6 +1,6 @@
 # Android widgets
 
-![Tandem's Android widgets with demo amounts: Budget in small, medium and large, Quick add, Left to spend as a single amount and as a list, Net worth, Account balances, Upcoming bills, Monthly spending, and the Budget and Left to spend widgets sized for a flip phone's cover screen](../../images/screenshots/pages/page-widgets-android-light.webp)
+![Tandem's Android widgets with demo amounts: Budget in small, medium and large, Quick add, Left to spend as a single amount and as a list, Net worth, Account balances, Upcoming schedules, Monthly spending, and the Budget and Left to spend widgets sized for a flip phone's cover screen](../../images/screenshots/pages/page-widgets-android-light.webp)
 
 Tandem includes **7 Home Screen widgets** on Android, plus cover-screen variants for foldable devices (such as Samsung Galaxy Z Flip cover screens) and a system **Quick Settings Tile**.
 
@@ -11,7 +11,7 @@ Tandem includes **7 Home Screen widgets** on Android, plus cover-screen variants
 | **Budget**                   | Small, Medium, Large + **Samsung Cover** (`Budget for the cover screen`) | Ready to assign (or Saved in Tracking mode), spent this month, and a quick-add button.                                    |
 | **Left to spend** (Category) | Resizable + **Samsung Cover** (`Left to spend for the cover screen`)     | Remaining balance this month for the categories you pick, highlighting overspent categories.                              |
 | **Net worth**                | Resizable                                                                | Total net worth across your open accounts, along with Assets and Debts totals.                                            |
-| **Upcoming bills**           | Resizable                                                                | Scheduled bills due in the next two weeks, ordered soonest first. Tap a bill to open it in Tandem, ready to post or skip. |
+| **Upcoming schedules**       | Resizable                                                                | Scheduled bills due in the next two weeks, ordered soonest first. Tap a bill to open it in Tandem, ready to post or skip. |
 | **Monthly spending**         | Resizable                                                                | This month’s total spending compared against last month, plus your top spending categories.                               |
 | **Account balances**         | Resizable                                                                | Current balances of the specific accounts you choose during widget setup.                                                 |
 | **Quick add**                | Compact button                                                           | One-tap shortcut to start a new transaction directly in a chosen account.                                                 |

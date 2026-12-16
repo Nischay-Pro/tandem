@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.state
 
+import app.tandemforactual.data.actual.scheduleMatchStartDate
 import app.tandemforactual.data.actual.upcomingScheduleDates
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.ui.core.DATE_FIELD
@@ -10,8 +11,6 @@ import app.tandemforactual.ui.core.format.parseIsoDate
 
 /** Actual's default "upcoming length": scheduled transactions due within a week show in the register. */
 internal const val UPCOMING_SCHEDULE_DAYS = DAYS_PER_WEEK
-
-private const val PAID_EARLY_DAYS = 2
 
 internal enum class OccurrenceStatus { MISSED, DUE, UPCOMING }
 
@@ -59,10 +58,11 @@ internal fun scheduledOccurrences(
         }.sortedWith(compareBy({ it.date }, { it.schedule.name.lowercase() }))
 }
 
-/** Whether a linked transaction on or after the schedule's next date, or up to two days before it, already pays it. */
+/** Whether a linked transaction already pays the schedule's next date, with Actual's window for early payments. */
 internal fun LiveScheduleSummary.isPaidBy(linkedDates: List<String>): Boolean {
-    val next = dayNumber(nextDate) ?: return false
-    return linkedDates.any { (dayNumber(it) ?: Long.MIN_VALUE) >= next - PAID_EARLY_DAYS }
+    if (parseIsoDate(nextDate) == null) return false
+    val from = scheduleMatchStartDate(nextDate, dateValueJson, dateOp, postsTransaction)
+    return linkedDates.any { it >= from }
 }
 
 /** The dates of the transactions linked to [scheduleId]. */

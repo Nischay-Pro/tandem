@@ -1,5 +1,9 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.actual.ActualDates
+import app.tandemforactual.data.actual.EARLY_PAYMENT_DAYS
+import app.tandemforactual.data.actual.owedScheduleDate
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -37,19 +41,71 @@ private suspend fun openSchedules(
     budgetId: String,
     from: String,
     through: String,
-): List<Pair<DueSchedule, Boolean>> =
-    repository
-        .findRecords(budgetId, "schedule")
-        .mapNotNull { record ->
+): List<Pair<DueSchedule, Boolean>> {
+    val open =
+        repository.findRecords(budgetId, "schedule").mapNotNull { record ->
             val body = record.body() ?: return@mapNotNull null
             if ((body["completed"] as? JsonPrimitive)?.booleanOrNull == true) return@mapNotNull null
-            val next = (body["next_date"] as? JsonPrimitive)?.contentOrNull ?: return@mapNotNull null
-            if (next < from || next > through) return@mapNotNull null
-            val name = (body["name"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() } ?: "A scheduled payment"
+            val next = body.text("next_date")?.takeIf { it <= through } ?: return@mapNotNull null
+            Triple(record.recordId, body, next)
+        }
+    val earliest = open.minOfOrNull { it.third } ?: return emptyList()
+    val linked = repository.scheduleLinkedDates(budgetId, ActualDates.addDays(earliest, -EARLY_PAYMENT_DAYS))
+    val dateOps = repository.scheduleDateOps(budgetId, open.mapNotNull { it.second.text("rule") })
+    return open
+        .mapNotNull { (id, body, stored) ->
+            val next =
+                body.owedDate(stored, dateOps[body.text("rule")], linked[id].orEmpty(), from)?.takeIf { it in from..through }
+                    ?: return@mapNotNull null
+            val name = body.text("name")?.takeIf { it.isNotBlank() } ?: "A scheduled payment"
             val amount = body["amount"]
-            val due = DueSchedule("${record.recordId}@$next", record.recordId, name, next, (amount as? JsonPrimitive)?.longOrNull)
-            due to isIncome(amount)
+            DueSchedule("$id@$next", id, name, next, (amount as? JsonPrimitive)?.longOrNull) to isIncome(amount)
         }.sortedBy { it.first.date }
+}
+
+/** The dates of the transactions dated [from] on that are linked to a schedule, by schedule id. */
+suspend fun LocalBudgetRepository.scheduleLinkedDates(
+    budgetId: String,
+    from: String,
+): Map<String, List<String>> =
+    findRecords(budgetId, "transaction", fromDate = from)
+        .mapNotNull { record ->
+            val body = record.body() ?: return@mapNotNull null
+            val schedule = body.text("schedule") ?: return@mapNotNull null
+            body.text("date")?.let { schedule to it }
+        }.groupBy({ it.first }, { it.second })
+
+/**
+ * The comparison each schedule rule's date condition uses, by rule id: `is` needs the exact date, while Actual's
+ * default `isapprox` also counts a payment up to two days early.
+ */
+suspend fun LocalBudgetRepository.scheduleDateOps(
+    budgetId: String,
+    ruleIds: Collection<String>,
+): Map<String, String> =
+    findRecordsByIds(budgetId, "rule", ruleIds)
+        .mapNotNull { record ->
+            val conditions = record.body()?.get("conditions") as? JsonArray ?: return@mapNotNull null
+            val date = conditions.mapNotNull { it as? JsonObject }.firstOrNull { it.text("field") == "date" }
+            date?.text("op")?.let { record.recordId to it }
+        }.toMap()
+
+private fun JsonObject.owedDate(
+    stored: String,
+    dateOp: String?,
+    linkedDates: List<String>,
+    today: String,
+): String? =
+    owedScheduleDate(
+        stored,
+        this["date"]?.toString() ?: JsonPrimitive(stored).toString(),
+        dateOp,
+        (this["posts_transaction"] as? JsonPrimitive)?.booleanOrNull == true,
+        linkedDates,
+        today,
+    )
+
+private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
 
 private fun isIncome(amount: JsonElement?): Boolean =
     when (amount) {
