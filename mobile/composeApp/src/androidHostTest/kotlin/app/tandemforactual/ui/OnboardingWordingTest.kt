@@ -298,10 +298,33 @@ class OnboardingWordingTest {
         composeTestRule.runOnIdle { syncComplete.value = true }
         composeTestRule.onNodeWithText("Done").assertIsEnabled().performClick()
         assertEquals(AppRoute.PERMISSIONS, route.value)
+        assertFalse(state.hasCompletedSyncOnboarding)
         state.permissionsReviewed = true
         assertEquals(AppRoute.PERSONALIZE, nextSetupRoute(state))
         state.updateExperience { it.copy(personalizationDeferred = true) }
         assertEquals(AppRoute.SETUP_COMPLETE, nextSetupRoute(state))
+    }
+
+    @Test
+    fun openingAnotherBudgetAfterSetupGoesStraightHomeWithTheSamePersonalization() {
+        val state = AppState().apply { selectedBudgetId = "first" }
+        state.updateExperience { it.copy(personalizationDeferred = true) }
+        state.hasCompletedSyncOnboarding = true
+        state.selectedBudgetId = "second"
+        var tab: AppRoute? = null
+        var opened: AppRoute? = null
+        val navigation = noOpNavigation().copy(open = { opened = it }, selectTab = { tab = it })
+
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                FirstSyncCompletionAction(state, navigation, syncComplete = true, onComplete = {})
+            }
+        }
+
+        composeTestRule.onNodeWithText("Done").performClick()
+        assertEquals(AppRoute.HOME, tab)
+        assertEquals(null, opened)
+        assertTrue(state.experience?.personalizationDeferred == true)
     }
 
     @Test
@@ -321,6 +344,7 @@ class OnboardingWordingTest {
         composeTestRule.onNodeWithText("Continue").performClick()
         assertEquals(AppRoute.HOME, tab)
         assertEquals(ExperienceSettings(personalizationDeferred = true), state.experience)
+        assertTrue(state.hasCompletedSyncOnboarding)
     }
 
     @Test

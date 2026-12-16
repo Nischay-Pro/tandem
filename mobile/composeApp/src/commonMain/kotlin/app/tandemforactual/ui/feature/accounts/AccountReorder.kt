@@ -169,14 +169,14 @@ internal class AccountReorder(
 internal fun AccountSortEffect(
     state: AppState,
     reorder: AccountReorder,
-    ordered: List<LiveAccountSummary>,
+    saved: List<LiveAccountSummary>,
 ) {
     val requested =
         state.accountsRequestedAction?.removePrefix("sort:")?.takeIf {
             state.accountsRequestedAction?.startsWith("sort:") ==
                 true
         }
-    LaunchedEffect(ordered) { state.accountsActiveSort = activeAccountSort(ordered) }
+    LaunchedEffect(saved) { state.accountsActiveSort = activeAccountSort(saved) }
     LaunchedEffect(requested) {
         if (requested == null) return@LaunchedEffect
         state.accountsRequestedAction = null
@@ -185,6 +185,6 @@ internal fun AccountSortEffect(
             return@LaunchedEffect
         }
         val sort = AccountSort.entries.firstOrNull { it.name == requested } ?: return@LaunchedEffect
-        reorder.applySort(sort, ordered)
+        reorder.applySort(sort, saved)
     }
 }
