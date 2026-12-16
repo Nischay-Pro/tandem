@@ -101,21 +101,7 @@ internal fun ReimbursementCard(
         }
     }
     SectionCard(title = "") {
-        ListRow(
-            when {
-                existing == null -> stringResource(Res.string.reimbursement_expect)
-                existing.received -> stringResource(Res.string.reimbursement_card_received)
-                else -> stringResource(Res.string.reimbursement_pending)
-            },
-            existing?.let {
-                listOfNotNull(
-                    it.from?.let { from -> stringResource(Res.string.reimbursement_card_from, from) },
-                    state.maskedCurrency(it.amountMinor),
-                ).joinToString(" · ")
-            } ?: stringResource(Res.string.reimbursement_expect_detail),
-            leading = RowLeading.Icon(if (existing?.received == true) Lucide.CircleCheck else Lucide.HandCoins),
-            onClick = { editing = true },
-        )
+        ReimbursementSummaryRow(state, existing) { editing = true }
         if (existing != null) TrackedReimbursementRows(state.readOnlyMode, existing, navigation, save)
     }
     val remove: (Reimbursement) -> Unit = { item ->
@@ -129,6 +115,29 @@ internal fun ReimbursementCard(
         val actions = ReimbursementDialogActions(save, existing?.let { item -> { remove(item) } })
         ReimbursementDialog(state, mobileSession, amount, existing, actions) { editing = false }
     }
+}
+
+@Composable
+private fun ReimbursementSummaryRow(
+    state: AppState,
+    existing: Reimbursement?,
+    onClick: () -> Unit,
+) {
+    ListRow(
+        when {
+            existing == null -> stringResource(Res.string.reimbursement_expect)
+            existing.received -> stringResource(Res.string.reimbursement_card_received)
+            else -> stringResource(Res.string.reimbursement_pending)
+        },
+        existing?.let {
+            listOfNotNull(
+                it.from?.let { from -> stringResource(Res.string.reimbursement_card_from, from) },
+                state.maskedCurrency(it.amountMinor),
+            ).joinToString(" · ")
+        } ?: stringResource(Res.string.reimbursement_expect_detail),
+        leading = RowLeading.Icon(if (existing?.received == true) Lucide.CircleCheck else Lucide.HandCoins),
+        onClick = onClick,
+    )
 }
 
 /** What the reimbursement dialog does with its answers; [remove] is null until the purchase is tracked. */
