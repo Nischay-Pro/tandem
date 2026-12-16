@@ -5,7 +5,6 @@ package app.tandemforactual.ui.design.templates
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -14,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,8 +44,9 @@ import app.tandemforactual.ui.generated.resources.templates_calculate
 import app.tandemforactual.ui.generated.resources.templates_clear_amount
 import app.tandemforactual.ui.generated.resources.templates_decimal_separator
 import app.tandemforactual.ui.generated.resources.templates_delete_digit
-import app.tandemforactual.ui.generated.resources.templates_done
 import app.tandemforactual.ui.generated.resources.templates_finish_amount
+import com.composables.icons.lucide.Check
+import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -70,34 +72,19 @@ internal fun TransactionAmountKeypad(
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val sidePadding =
                 ((maxWidth - KEYPAD_NARROW_WIDTH) / 4 + TandemSpacing.small).coerceIn(TandemSpacing.small, TandemSpacing.large)
-            val endPadding = ((maxHeight - MIN_TOUCH_TARGET * KEYPAD_ROWS) / 2).coerceIn(TandemSpacing.xxSmall, TandemSpacing.medium)
-            Column(Modifier.fillMaxSize().padding(horizontal = sidePadding, vertical = endPadding)) {
-                AmountKeypadRow {
-                    DigitKeys(listOf(7, 8, 9), actions)
-                    OperatorKeys(listOf("÷", "×"), actions)
-                    DeleteKey(actions)
-                }
-                AmountKeypadRow {
-                    DigitKeys(listOf(4, 5, 6), actions)
-                    OperatorKeys(listOf("−", "+"), actions)
-                    AmountPadKey(
-                        "=",
-                        Modifier.weight(1f),
-                        AmountPadKeyStyle.EQUALS,
-                        stringResource(Res.string.templates_calculate),
-                        onClick = actions.onEquals,
-                    )
-                }
-                AmountKeypadRow {
-                    DigitKeys(listOf(1, 2, 3, 0), actions)
-                    DecimalKey(actions, decimalSeparator)
-                    AmountPadKey(
-                        stringResource(Res.string.templates_done),
-                        Modifier.weight(1f),
-                        AmountPadKeyStyle.DONE,
-                        stringResource(Res.string.templates_finish_amount),
-                        onClick = actions.onDone,
-                    )
+            val rows = keypadLayoutFor(maxWidth - sidePadding * 2)
+            val endPadding = ((maxHeight - MIN_TOUCH_TARGET * rows.size) / 2).coerceIn(TandemSpacing.xxSmall, TandemSpacing.medium)
+            val rowHeight = maxOf(MIN_TOUCH_TARGET, (maxHeight - endPadding * 2) / rows.size)
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = sidePadding, vertical = endPadding),
+            ) {
+                rows.forEach { row ->
+                    Row(Modifier.fillMaxWidth().height(rowHeight)) {
+                        row.forEach { key -> AmountKeypadCell(key, actions, decimalSeparator) }
+                    }
                 }
             }
         }
@@ -105,36 +92,86 @@ internal fun TransactionAmountKeypad(
 }
 
 private val KEYPAD_NARROW_WIDTH = 280.dp
-private const val KEYPAD_ROWS = 3
+private const val DELETE_KEY = "⌫"
+private const val DECIMAL_KEY = "."
+private const val DONE_KEY = "done"
+private val keypadOperators = listOf("÷", "×", "−", "+")
 
-/** One row of the keypad's grid, where every key takes the same share of the width. */
-@Composable
-private fun ColumnScope.AmountKeypadRow(content: @Composable RowScope.() -> Unit) {
-    Row(Modifier.weight(1f).fillMaxWidth(), content = content)
-}
+/** Every key the same size: six columns when they fit at full touch size, otherwise five, otherwise four. */
+private val keypadLayouts =
+    listOf(
+        listOf(
+            listOf("7", "8", "9", "÷", "×", DELETE_KEY),
+            listOf("4", "5", "6", "−", "+", "="),
+            listOf("1", "2", "3", "0", DECIMAL_KEY, DONE_KEY),
+        ),
+        listOf(
+            listOf("7", "8", "9", "÷", "×"),
+            listOf("4", "5", "6", "−", "+"),
+            listOf("1", "2", "3", null, "="),
+            listOf(DECIMAL_KEY, "0", DELETE_KEY, null, DONE_KEY),
+        ),
+        listOf(
+            listOf("÷", "×", "−", "+"),
+            listOf("7", "8", "9", DELETE_KEY),
+            listOf("4", "5", "6", "="),
+            listOf("1", "2", "3", DONE_KEY),
+            listOf(DECIMAL_KEY, "0", null, null),
+        ),
+    )
+
+internal fun keypadLayoutFor(width: Dp): List<List<String?>> =
+    keypadLayouts.firstOrNull { width / it.first().size >= MIN_TOUCH_TARGET } ?: keypadLayouts.last()
 
 @Composable
-private fun RowScope.DigitKeys(
-    digits: List<Int>,
+private fun RowScope.AmountKeypadCell(
+    key: String?,
     actions: AmountKeypadActions,
+    decimalSeparator: Char,
 ) {
-    digits.forEach { digit -> AmountPadKey(digit.toString(), Modifier.weight(1f)) { actions.onDigit(digit) } }
-}
+    val onDecimal = actions.onDecimal
+    val digit = key?.singleOrNull()?.digitToIntOrNull()
+    when {
+        key == null -> {
+            Spacer(Modifier.weight(1f).fillMaxHeight())
+        }
 
-@Composable
-private fun RowScope.OperatorKeys(
-    operators: List<String>,
-    actions: AmountKeypadActions,
-) {
-    operators.forEach { operator ->
-        AmountPadKey(operator, Modifier.weight(1f), AmountPadKeyStyle.OPERATOR) { actions.onOperator(operator) }
+        digit != null -> {
+            AmountPadKey(key, Modifier.weight(1f)) { actions.onDigit(digit) }
+        }
+
+        key in keypadOperators -> {
+            AmountPadKey(key, Modifier.weight(1f), AmountPadKeyStyle.OPERATOR) { actions.onOperator(key) }
+        }
+
+        key == DELETE_KEY -> {
+            DeleteKey(actions)
+        }
+
+        key == DONE_KEY -> {
+            DoneKey(actions)
+        }
+
+        key == DECIMAL_KEY -> {
+            DecimalKey(onDecimal, decimalSeparator)
+        }
+
+        else -> {
+            AmountPadKey(
+                key,
+                Modifier.weight(1f),
+                AmountPadKeyStyle.EQUALS,
+                stringResource(Res.string.templates_calculate),
+                onClick = actions.onEquals,
+            )
+        }
     }
 }
 
 @Composable
 private fun RowScope.DeleteKey(actions: AmountKeypadActions) {
     AmountPadKey(
-        "⌫",
+        DELETE_KEY,
         Modifier.weight(1f),
         accessibilityLabel = stringResource(Res.string.templates_delete_digit),
         onLongClick = actions.onClear,
@@ -146,10 +183,9 @@ private fun RowScope.DeleteKey(actions: AmountKeypadActions) {
 /** The decimal separator, or an empty cell of the same size when the currency has no fraction. */
 @Composable
 private fun RowScope.DecimalKey(
-    actions: AmountKeypadActions,
+    onDecimal: (() -> Unit)?,
     decimalSeparator: Char,
 ) {
-    val onDecimal = actions.onDecimal
     if (onDecimal == null) {
         Spacer(Modifier.weight(1f).fillMaxHeight())
         return
@@ -160,6 +196,13 @@ private fun RowScope.DecimalKey(
         accessibilityLabel = stringResource(Res.string.templates_decimal_separator),
         onClick = onDecimal,
     )
+}
+
+/** Done is a tick, so it fits its key at any text size; its label is read out. */
+@Composable
+private fun RowScope.DoneKey(actions: AmountKeypadActions) {
+    val label = stringResource(Res.string.templates_finish_amount)
+    AmountPadKey(label, Modifier.weight(1f), AmountPadKeyStyle.DONE, label, icon = Lucide.Check, onClick = actions.onDone)
 }
 
 /** Routes a hardware key to the keypad: digits, either decimal mark, + − × ÷ and =, Backspace, and Enter to finish. */

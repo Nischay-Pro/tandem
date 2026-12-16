@@ -60,7 +60,7 @@ The amount keypad opens when you add a transaction. Tap the amount to open it ag
 - Digits fill in from the right, so `1`, `2`, `5`, `0` gives `12.50`.
 - Tap the decimal key to type a plain decimal instead: `1`, `2`, decimal key, `5` also gives `12.50`. A budget without decimals has no decimal key.
 - Tap delete to remove the last digit. Long-press it to clear the amount.
-- Use **+**, **−**, **×** and **÷** to work out a sum, then **=** to put the result in the amount. The sum so far shows above the amount, such as `3.00 +`. **Done** works out any waiting sum and closes the keypad.
+- Use **+**, **−**, **×** and **÷** to work out a sum, then **=** to put the result in the amount. The sum so far shows above the amount, such as `3.00 +`. The tick key works out any waiting sum and closes the keypad.
 - A sum is worked out from left to right. Once any number in it has a decimal key, every number in it is a plain decimal: `3 + .21` gives `3.21` and `12 + 3.5` gives `15.50`. Without one, digits fill in from the right, so `100 + 250` gives `3.50`.
 - With a hardware keyboard, type digits, `.` or `,`, `+`, `-`, `*`, `/` and `=`.
 

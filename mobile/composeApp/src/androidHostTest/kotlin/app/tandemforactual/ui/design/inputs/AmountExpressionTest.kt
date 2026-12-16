@@ -47,7 +47,7 @@ class AmountExpressionTest {
         assertEquals(0L, evaluate("."))
         assertEquals(1_200L, evaluate("12."))
         assertEquals(5L, evaluate(".05"))
-        assertEquals(0L, evaluate(""))
+        assertEquals(0L, AmountExpression(listOf(AmountOperand.Typed(""))).evaluate(2))
     }
 
     @Test
