@@ -7,6 +7,7 @@ import app.tandemforactual.ui.core.MONTH_LENGTH
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
+import app.tandemforactual.ui.core.state.isTrackingBudget
 import app.tandemforactual.ui.core.state.stillToSpend
 
 /** Actual's total balance for the month and its even split over the days left. */
