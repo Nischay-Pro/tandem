@@ -1,9 +1,11 @@
 package app.tandemforactual.data.actual
 
+/** `account-create`: with a non-zero [balance], a cleared Starting Balance transaction dated today, as Actual adds. */
 fun ActualBudgetEdits.createAccount(
     name: String,
     offBudget: Boolean,
     accountGroupId: String?,
+    balance: Long = 0L,
 ): String =
     writer.batch {
         if (accountGroupId != null &&
@@ -25,8 +27,28 @@ fun ActualBudgetEdits.createAccount(
             )
         insertPayee(linkedMapOf("name" to "", "transfer_acct" to id))
         if (accountGroupId != null) writer.update("accounts", id, mapOf("account_group_id" to accountGroupId))
+        if (balance != 0L) addStartingBalance(id, offBudget, balance)
         id
     }
+
+private fun ActualBudgetEdits.addStartingBalance(
+    accountId: String,
+    offBudget: Boolean,
+    balance: Long,
+) {
+    val (payee, category) = startingBalancePayee(writer)
+    transactions.insert(
+        linkedMapOf(
+            "account" to accountId,
+            "amount" to balance,
+            "category" to if (offBudget) null else category,
+            "payee" to payee,
+            "date" to today(),
+            "cleared" to true,
+            "starting_balance_flag" to true,
+        ),
+    )
+}
 
 /** Creates a budget account for a bank or card account and links it at once; its first sync sets the starting balance. */
 fun ActualBudgetEdits.createLinkedAccount(
