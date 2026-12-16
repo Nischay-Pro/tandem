@@ -84,7 +84,7 @@ Switching to **Transfer** clears the payee, category and any split. Switching ba
 3. Tap **Add a category** for more parts. A new part starts with whatever is still unassigned.
 4. Tap the cross next to a part to remove it. A split always keeps at least two parts.
 
-When you leave a part's amount, it shows in your budget's format, such as `18.00`. If exactly one other part is still empty, it gets whatever is left, as Actual's **Use remaining** does.
+When you leave a part's amount, it shows in your budget's format, such as `18.00`. While you type a part's amount, **Use remaining** fills it with whatever the other parts leave of the total, as in Actual. Tandem never changes an amount you typed on its own.
 
 The card shows how much is left to assign, how much the parts go over the total, or **Every part is assigned**. Its last row, **Left to split**, shows the amount not yet given to a part, as in Actual. It turns red when the parts go over the total. A split saves only when it has at least two parts, every part has a category and a non-zero amount, and the parts add up to the total exactly. A part with a negative amount runs the other way, such as a refund inside a purchase.
 

@@ -2,11 +2,8 @@
 
 package app.tandemforactual.ui.feature.transactions.components
 
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -14,7 +11,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
 import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -22,14 +18,12 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
-import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.inputs.transactionAmountInputMagnitude
 import app.tandemforactual.ui.design.templates.FloatingTransactionSave
 import app.tandemforactual.ui.feature.transactions.TransactionAccountPickerDialog
 import app.tandemforactual.ui.generated.resources.Res
-import app.tandemforactual.ui.generated.resources.setup_cancel
 import app.tandemforactual.ui.generated.resources.swipe_delete
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2
@@ -195,11 +189,7 @@ private fun EditTransactionActionBar(
     onSave: () -> Unit,
 ) {
     TransactionFormActionBar(keypadVisible) {
-        SecondaryButton(
-            stringResource(Res.string.setup_cancel),
-            Modifier.widthIn(min = 112.dp).width(IntrinsicSize.Max),
-            onClick = onCancel,
-        )
+        TransactionFormCancelButton(onCancel)
         Spacer(Modifier.weight(1f))
         FloatingTransactionSave(enabled = saveEnabled, saved = saved, onClick = onSave)
     }

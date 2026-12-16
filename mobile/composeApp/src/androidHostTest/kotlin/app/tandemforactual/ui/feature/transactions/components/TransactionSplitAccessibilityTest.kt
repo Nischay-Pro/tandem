@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.feature.transactions.components
 
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -68,7 +69,7 @@ class TransactionSplitAccessibilityTest {
     }
 
     @Test
-    fun leavingAPartFormatsItFillsTheLastEmptyPartAndShowsTheCurrency() {
+    fun leavingAPartFormatsItAndUseRemainingFillsTheFocusedPart() {
         val state =
             AppState().apply {
                 transactionSplit = TransactionSplitDraft(listOf(SplitLine(1, "30", "food", "Food"), SplitLine(2, "", "home", "Home")))
@@ -85,11 +86,18 @@ class TransactionSplitAccessibilityTest {
         composeTestRule.onNodeWithContentDescription("Amount for Home").performClick()
         composeTestRule.waitForIdle()
 
+        assertEquals(listOf(state.formatAmount(1_800), ""), state.transactionSplit?.lines?.map { it.amountText })
+        composeTestRule.onNodeWithText("${state.formatCurrency(3_200)} left to assign").assertExists()
+
+        composeTestRule.onNodeWithText("Use remaining: ${state.formatCurrency(3_200)}").performClick()
+        composeTestRule.waitForIdle()
+
         assertEquals(
             listOf(state.formatAmount(1_800), state.formatAmount(3_200)),
             state.transactionSplit?.lines?.map { it.amountText },
         )
         composeTestRule.onNodeWithText("Every part is assigned").assertExists()
+        composeTestRule.onNodeWithText("Use remaining: ${state.formatCurrency(3_200)}").assertIsNotEnabled()
         composeTestRule.onNodeWithText(state.formatCurrency(0)).assertExists()
     }
 

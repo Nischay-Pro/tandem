@@ -47,9 +47,11 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LocalRouteScrollState
 import app.tandemforactual.ui.core.state.SplitLine
 import app.tandemforactual.ui.core.state.TransactionSplitDraft
+import app.tandemforactual.ui.core.state.finishAmount
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
+import app.tandemforactual.ui.core.state.remainingFor
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.money.tabularTextStyle
@@ -78,6 +80,7 @@ import app.tandemforactual.ui.generated.resources.transactions_split_over
 import app.tandemforactual.ui.generated.resources.transactions_split_remove
 import app.tandemforactual.ui.generated.resources.transactions_split_this_part
 import app.tandemforactual.ui.generated.resources.transactions_split_transaction
+import app.tandemforactual.ui.generated.resources.transactions_split_use_remaining
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Scale
@@ -138,9 +141,7 @@ internal fun TransactionSplitCard(
                 state,
                 line,
                 removable = split.lines.size > 2,
-                onFinishAmount = {
-                    state.transactionSplit = state.transactionSplit?.finishAmount(line.key, totalMinor, parse, state::formatAmount)
-                },
+                useRemaining = SplitUseRemaining(split.remainingFor(line.key, totalMinor, parse), enabled = remaining != 0L),
             ) {
                 onDismissKeypad()
                 state.transactionSplit = split.choosingCategoryFor(line.key)
@@ -180,13 +181,51 @@ private fun splitStatus(
         else -> stringResource(Res.string.transactions_split_over, state.formatCurrency(-remaining))
     }
 
-/** A line's category and its share of the amount, with a way to drop the line when there are more than two. */
+/** What a part would hold to use up the rest of the total, and whether anything is left to use. */
+private class SplitUseRemaining(
+    val amountMinor: Long,
+    val enabled: Boolean,
+)
+
+/**
+ * A line's category and its share of the amount, with a way to drop the line when there are more than two. While its
+ * amount is being typed, "Use remaining" fills in the rest of the total, as in Actual.
+ */
 @Composable
 private fun SplitLineRow(
     state: AppState,
     line: SplitLine,
     removable: Boolean,
-    onFinishAmount: () -> Unit,
+    useRemaining: SplitUseRemaining,
+    onChooseCategory: () -> Unit,
+) {
+    val parse = state::parseAmountMinorUnits
+    val focus =
+        rememberSplitAmountFocus {
+            state.transactionSplit = state.transactionSplit?.finishAmount(line.key, parse, state::formatAmount)
+        }
+    Column(Modifier.bringIntoViewRequester(focus.requester)) {
+        SplitLineFields(state, line, removable, focus, onChooseCategory)
+        if (focus.focused) {
+            TandemActionButton(
+                stringResource(Res.string.transactions_split_use_remaining, state.formatCurrency(useRemaining.amountMinor)),
+                TandemActionButtonTone.NEUTRAL,
+                Modifier.fillMaxWidth().padding(bottom = TandemSpacing.small),
+                icon = Lucide.Split,
+                enabled = useRemaining.enabled,
+            ) {
+                state.transactionSplit = state.transactionSplit?.setAmount(line.key, state.formatAmount(useRemaining.amountMinor))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SplitLineFields(
+    state: AppState,
+    line: SplitLine,
+    removable: Boolean,
+    focus: SplitAmountFocus,
     onChooseCategory: () -> Unit,
 ) {
     Row(
@@ -202,7 +241,7 @@ private fun SplitLineRow(
                 onClick = onChooseCategory,
             )
         }
-        SplitAmountField(state, line.amountText, line.categoryName, onFinishAmount) { text ->
+        SplitAmountField(state, line.amountText, line.categoryName, focus) { text ->
             state.transactionSplit = state.transactionSplit?.setAmount(line.key, text)
         }
         if (removable) {
@@ -229,11 +268,10 @@ private fun SplitAmountField(
     state: AppState,
     value: String,
     categoryName: String,
-    onFinish: () -> Unit,
+    focus: SplitAmountFocus,
     onValueChange: (String) -> Unit,
 ) {
     val palette = tandemPalette
-    val focus = rememberSplitAmountFocus(onFinish)
     val shape = RoundedCornerShape(TandemShapes.control)
     val description =
         stringResource(
@@ -242,7 +280,6 @@ private fun SplitAmountField(
         )
     Column(
         Modifier
-            .bringIntoViewRequester(focus.requester)
             .width(112.dp)
             .defaultMinSize(minHeight = 48.dp)
             .clip(shape)
@@ -292,7 +329,7 @@ private fun SplitAmountField(
     }
 }
 
-/** Whether a part's amount field has focus, and how it's kept in view above the save bar while the keyboard opens. */
+/** Whether a part's amount field has focus, and how the part is kept in view above the save bar while the keyboard opens. */
 private class SplitAmountFocus(
     val requester: BringIntoViewRequester,
 ) {

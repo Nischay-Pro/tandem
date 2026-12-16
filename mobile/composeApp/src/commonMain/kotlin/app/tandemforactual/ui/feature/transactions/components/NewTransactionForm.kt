@@ -154,6 +154,16 @@ private fun NewTransactionTools(
     NewTransactionReceiptPhoto(state)
 }
 
+/** The form's Cancel, the same width whether adding or editing. */
+@Composable
+internal fun TransactionFormCancelButton(onCancel: () -> Unit) {
+    SecondaryButton(
+        stringResource(Res.string.setup_cancel),
+        Modifier.widthIn(min = 112.dp).width(IntrinsicSize.Max),
+        onClick = onCancel,
+    )
+}
+
 /** Cancel on the left, save on the right; long-pressing save is a shortcut for Save and add another. */
 @Composable
 private fun NewTransactionActionBar(
@@ -163,11 +173,7 @@ private fun NewTransactionActionBar(
     onSave: (addAnother: Boolean) -> Unit,
 ) {
     TransactionFormActionBar(keypadVisible) {
-        SecondaryButton(
-            stringResource(Res.string.setup_cancel),
-            Modifier.widthIn(min = 112.dp).width(IntrinsicSize.Max),
-            onClick = onCancel,
-        )
+        TransactionFormCancelButton(onCancel)
         Spacer(Modifier.weight(1f))
         FloatingTransactionSave(
             enabled = saveEnabled,
