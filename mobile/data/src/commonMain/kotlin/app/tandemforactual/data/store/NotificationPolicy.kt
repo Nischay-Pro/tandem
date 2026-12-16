@@ -169,7 +169,7 @@ suspend fun upcomingBillsAlert(
         }
     return LocalAlert(
         AlertKind.UPCOMING_BILLS,
-        "Upcoming bills",
+        "Upcoming schedules",
         message,
         urgent =
             policy.timeSensitiveBills && fresh.any { it.date == today },

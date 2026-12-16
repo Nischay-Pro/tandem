@@ -87,7 +87,7 @@ class SetupChoicesTest {
         showStep(state, { allowed }) { listOf(notifications(allowed) { asked++ }) }
 
         composeTestRule.onNodeWithText("Not allowed").assertExists()
-        composeTestRule.onNodeWithText("Upcoming bills").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Upcoming schedules").assertDoesNotExist()
         composeTestRule.onNodeWithContentDescription("Allow Notifications").performScrollTo().performClick()
         assertEquals(1, asked)
         allowed = true
@@ -96,9 +96,9 @@ class SetupChoicesTest {
         composeTestRule.onNodeWithText("Allowed").assertExists()
         composeTestRule.onNodeWithContentDescription("Allow Notifications").assertDoesNotExist()
         composeTestRule.onNodeWithText("Overspending").performScrollTo().assertIsOff()
-        composeTestRule.onNodeWithText("Upcoming bills").performScrollTo().assertIsOff()
+        composeTestRule.onNodeWithText("Upcoming schedules").performScrollTo().assertIsOff()
         assertFalse(state.upcomingBillAlerts || state.overspendingAlerts || state.uncategorizedAlerts)
-        composeTestRule.onNodeWithText("Upcoming bills").performClick().assertIsOn()
+        composeTestRule.onNodeWithText("Upcoming schedules").performClick().assertIsOn()
         assertTrue(state.upcomingBillAlerts)
     }
 
@@ -152,7 +152,7 @@ class SetupChoicesTest {
         val state = AppState().apply { selectedBudgetId = "budget-1" }
         showFirstSync(state)
 
-        composeTestRule.onNodeWithText("Upcoming bills").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Upcoming schedules").assertDoesNotExist()
         composeTestRule
             .onNodeWithText("Add transactions")
             .performScrollTo()

@@ -15,6 +15,38 @@ import kotlinx.coroutines.runBlocking
 
 class LocalOperationQueuesTest : LocalBudgetRepositoryFixtures() {
     @Test
+    fun discardingAConflictedSkipDropsTheUnskipWaitingBehindIt() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 200L }
+                val skip =
+                    LocalScheduleActionOutboxItem(
+                        operationId = "schedule-skip-1",
+                        budgetId = BUDGET,
+                        scheduleId = "schedule-1",
+                        action = "skip",
+                        payloadJson = """{"expectedNextDate":"2026-11-15"}""",
+                        createdAtEpochMs = 100L,
+                    )
+                repository.enqueueScheduleAction(skip)
+                assertTrue(repository.beginScheduleAction(skip.operationId))
+                repository.markScheduleActionConflict(skip.operationId, "schedule_changed")
+                repository.enqueueScheduleAction(skip.copy(operationId = "schedule-unskip-1", action = "unskip"))
+                repository.enqueueScheduleAction(skip.copy(operationId = "other-unskip", scheduleId = "schedule-2", action = "unskip"))
+
+                repository.discardWrite(skip.operationId)
+
+                assertEquals("discarded", database.outboxDao().find("schedule-unskip-1")?.status)
+                assertEquals(listOf("other-unskip"), repository.readScheduleActionQueue().map { it.operationId })
+                repository.discardWrite("other-unskip")
+                assertEquals("discarded", database.outboxDao().find("other-unskip")?.status)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
     fun scheduleActionsQueueInOrderAndRetainIdempotency() =
         runBlocking {
             val database = newDatabase()

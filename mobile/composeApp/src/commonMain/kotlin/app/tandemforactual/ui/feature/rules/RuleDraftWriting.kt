@@ -14,6 +14,7 @@ import app.tandemforactual.ui.core.NUM1_FIELD
 import app.tandemforactual.ui.core.NUM2_FIELD
 import app.tandemforactual.ui.core.ONE_OF_OPERATOR
 import app.tandemforactual.ui.core.OP_FIELD
+import app.tandemforactual.ui.core.OR_CONDITIONS_OP
 import app.tandemforactual.ui.core.OUTFLOW_FIELD
 import app.tandemforactual.ui.core.RULE_FIELD_KEY
 import app.tandemforactual.ui.core.STAGE_FIELD
@@ -52,7 +53,7 @@ internal fun RuleDraft.toRequestBody(parseAmount: (String) -> Long?): Result<Jso
         Result.success(
             buildJsonObject {
                 put(STAGE_FIELD, stage.wire)
-                put(CONDITIONS_OP_FIELD, if (matchAll) AND_CONDITIONS_OP else "or")
+                put(CONDITIONS_OP_FIELD, if (matchAll) AND_CONDITIONS_OP else OR_CONDITIONS_OP)
                 put(CONDITIONS_FIELD, buildJsonArray { conditions.forEach { add(it.toWire(parseAmount)) } })
                 put(ACTIONS_FIELD, buildJsonArray { actions.forEach { add(it.toWire()) } })
             },
@@ -84,7 +85,7 @@ internal fun RuleDraft.toPreviewBody(parseAmount: (String) -> Long?): JsonObject
     val ready = conditions.filter { it.problem(parseAmount) == null }
     if (ready.isEmpty()) return null
     return buildJsonObject {
-        put(CONDITIONS_OP_FIELD, if (matchAll) AND_CONDITIONS_OP else "or")
+        put(CONDITIONS_OP_FIELD, if (matchAll) AND_CONDITIONS_OP else OR_CONDITIONS_OP)
         put(CONDITIONS_FIELD, buildJsonArray { ready.forEach { add(it.toWire(parseAmount)) } })
     }
 }

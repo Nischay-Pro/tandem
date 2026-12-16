@@ -122,6 +122,7 @@ class PrivacyMaskTest {
                 categoryRecords = emptyList(),
                 categoryGroupRecords = emptyList(),
                 payeeRecords = listOf(record("payee", "p1", """{"id":"p1","name":"Corner Cafe"}""", "Corner Cafe")),
+                scheduleRecords = emptyList(),
                 displaySettings = usd,
                 canAddRules = false,
                 onOpenRule = {},

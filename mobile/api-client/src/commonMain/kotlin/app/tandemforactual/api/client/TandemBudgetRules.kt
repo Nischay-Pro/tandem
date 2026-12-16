@@ -12,13 +12,14 @@ import app.tandemforactual.data.actual.renamePayee
 import app.tandemforactual.data.actual.restore
 import app.tandemforactual.data.actual.setPayeeDefaultCategory
 import app.tandemforactual.data.actual.unpost
+import app.tandemforactual.data.actual.unskip
 import app.tandemforactual.data.actual.updateRule
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
 /**
- * [action] is rename, edit, create, skip, post, unpost, delete or restore; [fields] carries an edit's changes or a new
+ * [action] is rename, edit, create, skip, unskip, post, unpost, delete or restore; [fields] carries an edit's changes or a new
  * schedule or the id a post gives its transaction, and [expectedPosted] how many transactions a post found already
  * linked on its date.
  */
@@ -34,7 +35,7 @@ suspend fun TandemApiClient.manageBudgetSchedule(
     idempotencyKeyOverride: String? = null,
     expectedPosted: Int = 0,
 ) {
-    require(action !in setOf("post", "skip", "unpost") || !expectedNextDate.isNullOrBlank()) {
+    require(action !in setOf("post", "skip", "unpost", "unskip") || !expectedNextDate.isNullOrBlank()) {
         "Posting or skipping a schedule requires its displayed next date"
     }
     edit(budgetId, encryptionPassword) { edits ->
@@ -45,6 +46,7 @@ suspend fun TandemApiClient.manageBudgetSchedule(
             "skip" -> edits.schedules.skip(scheduleId, expectedNextDate!!)
             "post" -> edits.schedules.post(scheduleId, expectedNextDate!!, expectedPosted, postedTransactionId(fields))
             "unpost" -> edits.schedules.unpost(scheduleId, expectedNextDate!!, postedTransactionId(fields))
+            "unskip" -> edits.schedules.unskip(scheduleId, expectedNextDate!!)
             "delete" -> edits.schedules.delete(scheduleId)
             "restore" -> edits.schedules.restore(scheduleId)
             else -> throw ActualEditException("Choose a schedule action")

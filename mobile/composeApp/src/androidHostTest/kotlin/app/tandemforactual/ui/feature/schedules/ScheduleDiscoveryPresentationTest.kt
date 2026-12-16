@@ -2,10 +2,12 @@ package app.tandemforactual.ui.feature.schedules
 
 import app.tandemforactual.data.actual.DiscoveredSchedule
 import app.tandemforactual.ui.core.format.load
+import app.tandemforactual.ui.core.format.ordinal
+import app.tandemforactual.ui.core.format.scheduleRepeatLabel
+import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.feature.schedules.components.ScheduleDiscoveryState
 import app.tandemforactual.ui.feature.schedules.components.createFields
-import app.tandemforactual.ui.feature.schedules.components.ordinal
-import app.tandemforactual.ui.feature.schedules.components.scheduleRepeatLabel
+import app.tandemforactual.ui.feature.schedules.components.isScheduledBy
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -75,6 +77,15 @@ class ScheduleDiscoveryPresentationTest {
             ),
             found.createFields(),
         )
+    }
+
+    @Test
+    fun paymentsThatAlreadyHaveAScheduleAreLeftOut() {
+        val pay = LiveScheduleSummary("s", "Alex pay", "2026-12-15", "\"2026-12-15\"", "card", "Card", "employer", 1, null, "is", false)
+        val weekly = """{"frequency":"weekly","start":"2026-10-26"}"""
+        assertTrue(DiscoveredSchedule("card", "employer", 1, true, weekly, true).isScheduledBy(listOf(pay)))
+        assertFalse(DiscoveredSchedule("savings", "employer", 1, true, weekly, true).isScheduledBy(listOf(pay)))
+        assertFalse(DiscoveredSchedule("card", "landlord", 1, true, weekly, true).isScheduledBy(listOf(pay)))
     }
 
     @Test
