@@ -27,8 +27,8 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
-import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.inputs.PillGrid
+import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.ConfirmedDestructiveButton
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmation
@@ -138,7 +138,7 @@ private fun periodProblem(
 private fun PeriodPlaceCard(draft: PeriodDraft) {
     SectionCard(stringResource(Res.string.residence_period)) {
         Column(Modifier.padding(TandemSpacing.large), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
-            FilterPills(PeriodKind.entries.map { it to it.displayLabel() }, draft.kind, { draft.kind = it })
+            WrappingFilterPills(PeriodKind.entries.map { it to it.displayLabel() }, draft.kind, { draft.kind = it })
             PillGrid(countries.map { it to it.displayName() }, draft.region, { draft.region = it }, columns = 2, flag = { it.flagCode })
         }
     }
@@ -158,7 +158,7 @@ private fun PeriodDatesCard(
                 onYear = { draft.fromYear = it },
                 onMonth = { draft.fromMonth = it },
             )
-            FilterPills(
+            WrappingFilterPills(
                 listOf(
                     true to stringResource(Res.string.residence_still_there),
                     false to stringResource(Res.string.residence_ended),
