@@ -118,6 +118,7 @@ private fun AccountAndScheduleEffects(
         mobileSession.scheduleRecords,
         mobileSession.payeeRecords,
         accountRecords,
+        mobileSession.ruleRecords,
         mobileSession.schedules.pendingScheduleActions,
         unnamedSchedule,
         mobileSession.transactionRecords,
@@ -125,10 +126,11 @@ private fun AccountAndScheduleEffects(
     ) {
         val schedules = mobileSession.scheduleRecords
         val payees = mobileSession.payeeRecords
+        val rules = mobileSession.ruleRecords
         val pendingScheduleActions = mobileSession.schedules.pendingScheduleActions
         shell.liveSchedules =
             withContext(Dispatchers.Default) {
-                liveScheduleSummaries(schedules, payees, accountRecords, pendingScheduleActions, unnamedSchedule)
+                liveScheduleSummaries(schedules, payees, accountRecords, rules, pendingScheduleActions, unnamedSchedule)
                     .owedOnly(mobileSession.repository, state.selectedBudgetId, today)
             }
     }
