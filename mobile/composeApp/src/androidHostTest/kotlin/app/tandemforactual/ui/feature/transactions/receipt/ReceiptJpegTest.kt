@@ -25,16 +25,18 @@ class ReceiptJpegTest {
         val width = 2_250
         val height = 4_000
         val random = Random(7)
-        val pixels =
-            IntArray(width * height) { index ->
-                val x = index % width
+        val photo = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val row = IntArray(width)
+        for (y in 0 until height) {
+            for (x in 0 until width) {
                 val onPaper = x in 450 until 1_800
                 val base = if (onPaper) 236 else 96
                 val grain = random.nextInt(-8, 9)
                 val value = (base + grain).coerceIn(0, 255)
-                if (onPaper) Color.rgb(value, value - 3, value - 10) else Color.rgb(value - 20, value - 10, value)
+                row[x] = if (onPaper) Color.rgb(value, value - 3, value - 10) else Color.rgb(value - 20, value - 10, value)
             }
-        val photo = Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888).copy(Bitmap.Config.ARGB_8888, true)
+            photo.setPixels(row, 0, width, 0, y, width, 1)
+        }
         val paint =
             Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = Color.rgb(30, 30, 30)
@@ -62,9 +64,15 @@ class ReceiptJpegTest {
         val size = decoded.width * decoded.height
         val before = IntArray(size).also { reference.getPixels(it, 0, decoded.width, 0, 0, decoded.width, decoded.height) }
         val after = IntArray(size).also { decoded.getPixels(it, 0, decoded.width, 0, 0, decoded.width, decoded.height) }
-        val text = before.indices.filter { Color.red(before[it]) < DARK }
-        val kept = text.count { Color.red(after[it]) < DARK + 30 }
-        return kept.toDouble() / text.size
+        var text = 0
+        var kept = 0
+        for (index in before.indices) {
+            if (Color.red(before[index]) < DARK) {
+                text++
+                if (Color.red(after[index]) < DARK + 30) kept++
+            }
+        }
+        return kept.toDouble() / text
     }
 
     private fun isGrey(jpeg: ByteArray): Boolean {

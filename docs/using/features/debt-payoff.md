@@ -10,7 +10,7 @@ Open it from the App Menu: **Debt payoff**.
 
 Every open account with a balance owed, such as a credit card or loan, appears under **Your debts**, unless you've marked it **Not a debt**.
 
-To be planned, a debt needs an APR and a minimum payment. Cards you pay in full each month are listed as **Paid in full each month · no interest** and left out of the plan.
+To be planned, a debt needs an APR and a minimum payment. Cards you pay in full each month are listed as **Paid in full each month · no interest** and left out of the plan. Debts still missing an APR or a minimum are left out too, and the top of the plan says how many, such as **Not counting 1 debt without details**.
 
 - **No debts to plan**: no open account has a balance owed.
 - **Add your debt details**: you have debts, but none has both an APR and a minimum yet. Tap one under **Your debts** to add them.
@@ -36,7 +36,7 @@ For a credit card you carry a balance on, **Your debts** also shows what paying 
 ## Choose a strategy and an extra amount
 
 1. Choose **Highest interest first** (the default) or **Smallest balance first**.
-2. Under **Extra each month**, choose how much to pay on top of the minimums: **None** or one of five amounts scaled to your minimums. Tandem starts on the second amount.
+2. Under **Extra each month**, choose how much to pay on top of the minimums: **None** or one of five amounts scaled to your minimums. Tandem starts on **None** until you choose an amount.
 
 **Highest interest first** (avalanche) puts the extra on the debt with the highest APR. When two have the same APR, the smaller balance goes first. It usually costs the least interest.
 
@@ -57,7 +57,7 @@ Estimates use only the APR and minimums you entered, compounded monthly. Promoti
 
 ## Your plan
 
-At the top, **Debt-free by** shows the month your last debt is paid off, with how many months that takes and the total interest. **Already debt-free** means nothing is left to pay. **Not with these payments** means the payments don't cover the interest; add more each month.
+At the top, **Debt-free by** shows the month your last debt is paid off, with how many months that takes and the total interest. If some debts have no APR or minimum yet, a line under it says how many the plan doesn't count. **Already debt-free** means nothing is left to pay. **Not with these payments** means the payments don't cover the interest; add more each month.
 
 The chart shows the **Total owed each month until debt-free**. Drag across it to see what you'd owe after a given month.
 
@@ -68,4 +68,4 @@ The tiles under it compare:
 
 ## Payoff order
 
-**Payoff order** lists your debts in the order the extra goes to them, each with its APR, minimum and the month it's **Paid off**.
+**Payoff order** lists your debts in the order the extra goes to them, each with the month it's **Paid off**, its APR and its minimum.

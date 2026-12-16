@@ -93,6 +93,7 @@ internal fun SetupStepHeader(
     navigation: AppNavigation,
     optional: Boolean = false,
     onBack: (() -> Unit)? = null,
+    showProgress: Boolean = true,
 ) {
     val palette = tandemPalette
     val activeStep = step.coerceIn(1, 4)
@@ -116,18 +117,11 @@ internal fun SetupStepHeader(
             )
             Spacer(Modifier.weight(1f))
             LanguageButton()
-            Text(
-                if (optional) {
-                    stringResource(Res.string.setup_optional)
-                } else {
-                    stringResource(Res.string.setup_step_count, twoDigits(activeStep), twoDigits(stepNames.size))
-                },
-                color = palette.muted,
-                fontSize = TandemTypography.label,
-                fontWeight = FontWeight.Medium,
-            )
+            if (showProgress) {
+                SetupStepCount(optional, activeStep, stepNames.size)
+            }
         }
-        if (!optional) {
+        if (showProgress && !optional) {
             Row(
                 Modifier
                     .padding(start = TandemSpacing.medium)
@@ -151,6 +145,24 @@ internal fun SetupStepHeader(
 }
 
 @Composable
+private fun SetupStepCount(
+    optional: Boolean,
+    activeStep: Int,
+    stepCount: Int,
+) {
+    Text(
+        if (optional) {
+            stringResource(Res.string.setup_optional)
+        } else {
+            stringResource(Res.string.setup_step_count, twoDigits(activeStep), twoDigits(stepCount))
+        },
+        color = tandemPalette.muted,
+        fontSize = TandemTypography.label,
+        fontWeight = FontWeight.Medium,
+    )
+}
+
+@Composable
 internal fun SignInTransportWarning(serverUrl: String) {
     signInHttpTransportWarning(serverUrl)?.let { warning ->
         InlineMessage(warning.resolve(), InlineMessageKind.WARNING)
@@ -168,7 +180,8 @@ internal fun FirstSyncCompletionAction(
     SetupPrimaryButton(actionLabel, modifier = Modifier.fillMaxWidth(), enabled = syncComplete) {
         state.pendingBudgetSelectionOrigin = null
         onComplete()
-        continueSetup(state, navigation)
+        state.inheritExperience()
+        if (state.hasCompletedSyncOnboarding) navigation.selectTab(AppRoute.HOME) else continueSetup(state, navigation)
     }
 }
 

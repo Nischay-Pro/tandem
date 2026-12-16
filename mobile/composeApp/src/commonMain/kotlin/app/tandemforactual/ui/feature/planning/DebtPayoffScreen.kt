@@ -18,7 +18,6 @@ import app.tandemforactual.data.planning.DebtPlan
 import app.tandemforactual.data.planning.DebtTerms
 import app.tandemforactual.data.planning.PayoffStrategy
 import app.tandemforactual.data.planning.PlanningMath
-import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
 import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.monthLabel
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
@@ -39,7 +38,7 @@ import app.tandemforactual.ui.design.charts.AreaChart
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
-import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
@@ -88,8 +87,6 @@ import app.tandemforactual.ui.generated.resources.planning_debt_vs_minimums
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-private val EXTRA_STEP_UNITS = listOf(0L, 1L, 2L, 5L, 10L, 20L)
-
 /** Plans paying off every debt with a known APR and minimum, comparing highest-interest-first with smallest-balance-first. */
 @Composable
 internal fun DebtPayoffScreen(
@@ -112,7 +109,7 @@ internal fun DebtPayoffScreen(
     val paidInFull = debts.filter { termsFor(it)?.paysInFull == true }
     val ready = debtInputs(debts.filterNot { it in paidInFull }, ::termsFor)
     val extraSteps = remember(ready) { debtPayoffExtraSteps(ready.sumOf(DebtInput::minimumMinor)) }
-    val extra = chosenExtra?.takeIf { it in extraSteps } ?: extraSteps[2]
+    val extra = debtPayoffExtra(chosenExtra, extraSteps)
     val plan = remember(ready, extra, strategy) { PlanningMath.plan(ready, extra, strategy) }
     val other =
         remember(ready, extra, strategy) {
@@ -128,7 +125,10 @@ internal fun DebtPayoffScreen(
     PageColumns(
         primary = {
             val currentBalance = ready.sumOf(DebtInput::balanceMinor)
-            DebtPayoffSummary(state, plan, scrub, currentBalance, { monthLabel(today, it) })
+            Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
+                DebtPayoffSummary(state, plan, scrub, currentBalance, { monthLabel(today, it) })
+                DebtsNotCounted(debtsWithoutDetails(debts, ::termsFor))
+            }
             plan?.let { DebtPayoffChart(state, today, currentBalance, it, scrub) { index -> scrub = index } }
             DebtPayoffControls(state, strategy, extraSteps, extra, { strategy = it }, { chosenExtra = it })
             if (plan != null) DebtPayoffComparison(state, plan, other, minimumsOnly, ready.size, strategy)
@@ -183,18 +183,6 @@ private fun DebtsNotReady(
     }
 }
 
-/** Extra-payment choices scaled to the debts' minimums, so they make sense in any currency. */
-internal fun debtPayoffExtraSteps(minimumTotalMinor: Long): List<Long> {
-    val target = maxOf(HUNDREDTHS_PER_UNIT, minimumTotalMinor / 10)
-    val unit =
-        generateSequence(1L) { it * 10 }
-            .takeWhile { it <= target }
-            .flatMap { sequenceOf(it, it * 2, it * 5) }
-            .filter { it in HUNDREDTHS_PER_UNIT..target }
-            .max()
-    return EXTRA_STEP_UNITS.map { it * unit }
-}
-
 /** Total owed each month until every debt is paid off, scrubbable to a month. */
 @Composable
 private fun DebtPayoffChart(
@@ -231,7 +219,7 @@ private fun DebtPayoffControls(
     onExtraChange: (Long) -> Unit,
 ) {
     val palette = tandemPalette
-    FilterPills(
+    WrappingFilterPills(
         listOf(
             PayoffStrategy.AVALANCHE to stringResource(Res.string.planning_debt_highest_interest_first),
             PayoffStrategy.SNOWBALL to stringResource(Res.string.planning_debt_smallest_balance_first),
@@ -247,17 +235,8 @@ private fun DebtPayoffControls(
             fontWeight = FontWeight.SemiBold,
         )
         val none = stringResource(Res.string.planning_debt_extra_none)
-        FilterPills(
-            extraSteps.map {
-                it to
-                    if (it ==
-                        0L
-                    ) {
-                        none
-                    } else {
-                        "+${state.formatCurrency(it)}"
-                    }
-            },
+        WrappingFilterPills(
+            extraSteps.map { it to if (it == 0L) none else "+${state.formatCurrency(it)}" },
             extra,
             onExtraChange,
             amountLabels = true,
@@ -401,14 +380,16 @@ private fun PayoffOrderCard(
             if (index > 0) DividerLine()
             val account = debts.first { it.id == id }
             val term = terms.first { it.accountId == id }
-            ListRow(
-                "${index + 1}. ${account.name}",
+            val paidOff = stringResource(Res.string.planning_debt_paid_off, monthLabel(plan.payoffMonth.getValue(id)))
+            val aprMinimum =
                 stringResource(
                     Res.string.planning_debt_apr_minimum,
                     formatRateBasisPoints(term.aprBasisPoints!!),
                     state.maskedCurrency(term.minimumPaymentMinor!!),
-                ),
-                stringResource(Res.string.planning_debt_paid_off, monthLabel(plan.payoffMonth.getValue(id))),
+                )
+            ListRow(
+                "${index + 1}. ${account.name}",
+                "$paidOff · $aprMinimum",
                 leading = RowLeading.Account(account.name),
                 onClick = { onEdit(account) },
             )

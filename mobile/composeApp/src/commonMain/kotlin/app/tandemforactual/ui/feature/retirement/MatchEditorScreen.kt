@@ -44,7 +44,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
-import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.PageColumn
@@ -249,7 +249,7 @@ private fun MatchPresetPills(
     tiers: MutableList<TierDraft>,
     match: EmployerMatch,
 ) {
-    FilterPills(
+    WrappingFilterPills(
         matchPresets.mapIndexed { index, (label, _) -> index to stringResource(label) },
         matchPresets.indexOfFirst { it.second.tiers == match.tiers },
         { index ->
@@ -298,7 +298,7 @@ private fun MatchTiersCard(tiers: MutableList<TierDraft>) {
                             { tier.size = it.filter(Char::isDigit).take(MAX_WHOLE_AMOUNT_DIGITS) },
                             numbers,
                         )
-                        FilterPills(
+                        WrappingFilterPills(
                             listOf(
                                 MatchBand.PERCENT_OF_SALARY to stringResource(Res.string.retirement_match_band_percent),
                                 MatchBand.AMOUNT to stringResource(Res.string.retirement_match_band_amount),

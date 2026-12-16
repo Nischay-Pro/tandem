@@ -39,8 +39,8 @@ import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
-import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.inputs.PillGrid
+import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemIconSize
@@ -114,7 +114,7 @@ internal fun AdvancedMatchCard(
             ) {
                 InlineMessage(stringResource(Res.string.retirement_vesting_intro), InlineMessageKind.INFO)
                 val current = Vesting(steps.mapNotNull { it.toStep() })
-                FilterPills(
+                WrappingFilterPills(
                     vestingPresets.mapIndexed { index, (label, _) -> index to stringResource(label) },
                     vestingPresets.indexOfFirst { it.second == current },
                     { index ->

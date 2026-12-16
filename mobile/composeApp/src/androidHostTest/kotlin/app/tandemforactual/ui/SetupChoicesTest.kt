@@ -175,6 +175,16 @@ class SetupChoicesTest {
         composeTestRule.onNodeWithText("Add transactions").assertDoesNotExist()
     }
 
+    @Test
+    fun openingAnotherBudgetAfterSetupLeavesTheAppWideExtrasAlone() {
+        val state = AppState().apply { selectedBudgetId = "budget-2" }
+        state.hasCompletedSyncOnboarding = true
+        showFirstSync(state)
+
+        composeTestRule.onNodeWithText("Add transactions").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Connections to other services").assertDoesNotExist()
+    }
+
     private fun showFirstSync(state: AppState) {
         val mobileSession = TandemMobileSession(TandemApiClient(), null, { 0L })
         composeTestRule.setContent {

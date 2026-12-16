@@ -30,7 +30,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
-import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
@@ -69,7 +69,7 @@ internal fun PlanLimitsScreen(
     val relief = remember(state.selectedBudgetId) { UkReliefDraft { planning.ukPensionRelief } }
     PageColumn(verticalSpacing = TandemSpacing.large) {
         InlineMessage(stringResource(Res.string.retirement_limits_intro), InlineMessageKind.INFO)
-        FilterPills(listOf(0, 1).map { it to planYearPillLabel(it).resolve() }, step, { step = it })
+        WrappingFilterPills(listOf(0, 1).map { it to planYearPillLabel(it).resolve() }, step, { step = it })
         profiles.forEach { profile -> PlanLimitField(profile, step, today, status, drafts) }
         if (allowances.uk != null) {
             UkAllowanceFields(allowances)
