@@ -194,9 +194,9 @@ Bank sync runs on your Actual server, so your Actual budget rules apply to new t
 
 Under **Settings → Sync preferences**:
 
-- **Sync when opening a budget**: check for server changes when you return to a budget.
+- **Sync while a budget is open**: check for server changes when you open a budget or come back to Tandem, then every minute while it's open.
 - **Schedule background sync**: sync about every six hours, even when Tandem is closed. For an encrypted budget, see [Encrypted budgets](#encrypted-budgets) below. If the device no longer has the budget's password (for example, after it changed in Actual), background sync stops and Tandem asks you to turn it on again. Devices that can't sync in the background say so instead.
-- **Sync over**: the network automatic syncs use: **Wi-Fi**, **Mobile**, or **Both**. Hotspots and metered Wi-Fi count as mobile data.
+- **Sync over**: the network automatic syncs use: **Wi-Fi**, **Mobile data**, or **Both**. Hotspots and metered Wi-Fi count as mobile data.
 
 Manual **Sync now** and on-demand bank syncs are always available on any connection. **Sync Center** at the bottom opens [Sync Center](../sync-center.md).
 
@@ -207,8 +207,8 @@ On Android, a sync that runs while Tandem is closed shows a silent progress noti
 **Planning details sync** chooses where this device shares savings goals, debt details and other [Tandem extension](../tandem-extension.md) records. Each device chooses for itself, and the choice isn't shared:
 
 - **Off**: planning details stay on this device.
-- **Tandem extension service** (the default): through your server, when it runs Tandem's extension service.
-- **WebDAV folder**: through the same folder and password as [Upload to WebDAV](backups.md#webdav-automatic-backup-upload), without the extension service. If it isn't set up yet, choosing it opens the setup.
+- **Tandem Extension Sync** (the default): through your server, when it runs Tandem Extension Sync.
+- **WebDAV folder**: through the same folder and password as [WebDAV folder](backups.md#webdav-automatic-backup-upload), without the extension service. If it isn't set up yet, choosing it opens the setup.
 - **iCloud Drive or Files folder** (iPhone and iPad) or **Folder on this device** (Android): through a folder you pick, which your cloud storage keeps in step.
 
 See [Sync through a shared folder](../tandem-extension.md#5-sync-through-a-shared-folder). Changing the choice syncs straight away.

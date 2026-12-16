@@ -19,6 +19,8 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.ui.WebDavFolderSetup
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -42,6 +44,7 @@ import app.tandemforactual.ui.generated.resources.backup_network_webdav
 import app.tandemforactual.ui.generated.resources.backup_network_wifi
 import app.tandemforactual.ui.generated.resources.backup_save_to
 import app.tandemforactual.ui.generated.resources.backup_schedule_title
+import app.tandemforactual.ui.generated.resources.backup_schedule_where
 import app.tandemforactual.ui.generated.resources.backup_webdav_not_set_up
 import app.tandemforactual.ui.generated.resources.backup_webdav_upload
 import app.tandemforactual.ui.generated.resources.session_backup_summary_off
@@ -152,6 +155,7 @@ private fun ScheduleChoice(
     onChoose: (Int?) -> Unit,
 ) {
     ChoiceSheet(visible, stringResource(Res.string.backup_schedule_title), onDismiss) {
+        InlineMessage(stringResource(Res.string.backup_schedule_where), InlineMessageKind.INFO)
         ChoiceRow(stringResource(Res.string.session_backup_summary_off), selected = !settings.enabled) { onChoose(null) }
         BACKUP_INTERVALS.forEach { (hours, label) ->
             ChoiceRow(stringResource(label), selected = settings.enabled && settings.intervalHours == hours) { onChoose(hours) }

@@ -81,7 +81,7 @@ internal val settingsScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
             },
         AppRoute.CONNECTED_SERVICES to
             @Composable { ctx ->
-                ConnectedServicesScreen(ctx.state, ctx.navigation)
+                ConnectedServicesScreen(ctx.state)
             },
         AppRoute.WATCH to
             @Composable { ctx ->

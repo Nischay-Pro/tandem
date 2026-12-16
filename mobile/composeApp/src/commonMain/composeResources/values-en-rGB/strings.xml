@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="automation_intro">Let apps like Tasker add transactions or read your budget. Both are off by default.</string>
-    <string name="automation_intro_assistants">Let Tasker and assistants add transactions or read your budget. Both are off by default.</string>
-    <string name="automation_intro_shortcuts">Let Shortcuts and Siri add transactions or read your budget. Both are off by default.</string>
     <string name="decide_connect_detail">Start with a simple Home. Personalise any time in Settings.</string>
     <string name="decide_personalize">Personalise Tandem</string>
     <string name="goal_analysis">Analyse my finances</string>
@@ -18,12 +15,8 @@
     <string name="settings_about">About, help and licences</string>
     <string name="settings_about_detail">Version and open-source licences</string>
     <string name="settings_budget_rules_detail">Rules that categorise transactions</string>
-    <string name="settings_personalize_detail">Sections, order and goals</string>
     <string name="settings_reset_personalization">Reset personalisation</string>
     <string name="setup_access_your_actual_budget_anywhere">Connect to Actual. Keep your finances organised, wherever you are.</string>
     <string name="setup_this_is_not_your_actual">This is not your Actual sign-in password. Tandem only keeps it while the app is unlocked.</string>
-    <string name="watch_after_unlock_detail">With app lock on, the watch only gets new numbers after you unlock Tandem, and shows Locked until then. Turn this off to let background syncs update it too. An encrypted budget always waits for you to unlock it.</string>
     <string name="watch_per_day_first">Lead with a daily amount</string>
-    <string name="watch_per_day_first_detail">The watch shows what’s left split over the rest of the month first, such as £93 a day. Turn this off to lead with the month’s total.</string>
-    <string name="watch_quick_add_detail">An amount, a category and optionally a recent payee, to the account you used last. Each one goes to the open budget like any other new transaction, and Change History names the watch. An encrypted budget only takes them after you unlock it in Tandem.</string>
 </resources>

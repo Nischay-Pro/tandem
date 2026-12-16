@@ -47,11 +47,13 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.field_clear
 import app.tandemforactual.ui.generated.resources.field_hide_secret
 import app.tandemforactual.ui.generated.resources.field_show_secret
 import com.composables.icons.lucide.Eye
 import com.composables.icons.lucide.EyeOff
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.X
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -289,6 +291,7 @@ private fun TextFieldDecoration(
             }
             innerTextField()
         }
+        options.onClear?.let { ClearFieldButton(value, label, it) }
         if (options.isSecret) {
             TandemIconButton(
                 if (secretRevealed) Lucide.EyeOff else Lucide.Eye,
@@ -299,4 +302,22 @@ private fun TextFieldDecoration(
             ) { onToggleSecret() }
         }
     }
+}
+
+/** Empties a field that offers clearing, shown once it holds text. */
+@Composable
+private fun ClearFieldButton(
+    value: String,
+    label: String,
+    onClear: () -> Unit,
+) {
+    if (value.isEmpty()) return
+    TandemIconButton(
+        Lucide.X,
+        stringResource(Res.string.field_clear, label),
+        sizeDp = 32,
+        iconSizeDp = 18,
+        tint = tandemPalette.muted,
+        onClick = onClear,
+    )
 }
