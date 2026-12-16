@@ -3,6 +3,7 @@ package app.tandemforactual.ui
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import app.tandemforactual.ui.app.MainCloudStatusButton
+import app.tandemforactual.ui.app.cloudTint
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.MainCloudStatus
@@ -11,6 +12,7 @@ import app.tandemforactual.ui.core.state.resolveMainCloudStatus
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
+import app.tandemforactual.ui.design.theme.tandemPaletteFor
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_list_comma
 import app.tandemforactual.ui.generated.resources.sync_cloud_attention
@@ -147,5 +149,22 @@ class MainCloudStatusButtonTest {
         }
 
         composeTestRule.onNodeWithContentDescription("Everything synced").assertExists()
+    }
+
+    @Test
+    fun cloudTintFollowsTheSyncState() {
+        val palette = tandemPaletteFor(ThemeMode.LIGHT, systemIsDark = false, accent = AccentChoice.ACTUAL_PURPLE)
+
+        assertEquals(
+            listOf(palette.muted, palette.muted, palette.muted, palette.positive, palette.syncing, palette.negative),
+            listOf(
+                MainCloudStatus.OFF,
+                MainCloudStatus.OFFLINE,
+                MainCloudStatus.WAITING,
+                MainCloudStatus.SYNCED,
+                MainCloudStatus.SYNCING,
+                MainCloudStatus.ERROR,
+            ).map(palette::cloudTint),
+        )
     }
 }
