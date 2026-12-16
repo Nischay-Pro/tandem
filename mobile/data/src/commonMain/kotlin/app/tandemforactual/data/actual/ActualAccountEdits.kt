@@ -31,25 +31,6 @@ fun ActualBudgetEdits.createAccount(
         id
     }
 
-private fun ActualBudgetEdits.addStartingBalance(
-    accountId: String,
-    offBudget: Boolean,
-    balance: Long,
-) {
-    val (payee, category) = startingBalancePayee(writer)
-    transactions.insert(
-        linkedMapOf(
-            "account" to accountId,
-            "amount" to balance,
-            "category" to if (offBudget) null else category,
-            "payee" to payee,
-            "date" to today(),
-            "cleared" to true,
-            "starting_balance_flag" to true,
-        ),
-    )
-}
-
 /** Creates a budget account for a bank or card account and links it at once; its first sync sets the starting balance. */
 fun ActualBudgetEdits.createLinkedAccount(
     name: String,
