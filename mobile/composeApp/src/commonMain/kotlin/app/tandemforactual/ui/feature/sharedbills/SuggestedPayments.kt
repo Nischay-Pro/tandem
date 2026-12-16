@@ -39,10 +39,7 @@ import org.jetbrains.compose.resources.stringResource
 
 private const val MAX_SUGGESTIONS = 5
 
-/**
- * Untagged money in that matches someone's share, offered for a one-tap tag; nothing is tagged without asking. The
- * writes run in the session's scope, so they finish even when this card or the screen goes away.
- */
+/** Untagged money in that matches someone's share, offered for a one-tap tag; nothing is tagged without asking. */
 @Composable
 internal fun SuggestedPayments(
     state: AppState,

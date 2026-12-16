@@ -228,4 +228,22 @@ class SharedBillSuggestionsTest {
                     .notShares,
             )
         }
+
+    @Test
+    fun twoPaymentsMarkedFromTheSameScreenAreBothRemembered(): Unit =
+        runBlocking {
+            val store = checkNotNull(session.planning.planningStore(budgetId))
+            store.save(bill)
+
+            assertTrue(session.dismissShare(state, bill, "t1"))
+            assertTrue(session.dismissShare(state, bill, "t2"))
+            assertEquals(
+                listOf("t1", "t2"),
+                store
+                    .sharedBills()
+                    .first()
+                    .single()
+                    .notShares,
+            )
+        }
 }

@@ -5,6 +5,7 @@ import app.tandemforactual.data.planning.SharedBill
 import app.tandemforactual.data.planning.SharedBillMember
 import app.tandemforactual.data.planning.SharedBills
 import app.tandemforactual.data.planning.TaggedPayment
+import app.tandemforactual.data.planning.sharedBills
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.INCOME
 import app.tandemforactual.ui.core.format.formatAmount
@@ -20,6 +21,7 @@ import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.shared_bills_marked_not_a_share
 import app.tandemforactual.ui.generated.resources.shared_bills_tagged_share
+import kotlinx.coroutines.flow.first
 
 /** Rewrites an incoming payment's notes, then syncs so the budget file has the tags too. */
 internal suspend fun TandemMobileSession.retagPayment(
@@ -83,7 +85,9 @@ internal suspend fun TandemMobileSession.dismissShare(
     paymentId: String,
 ): Boolean =
     savePlanningWithUndo(state.selectedBudgetId, uiText(Res.string.shared_bills_marked_not_a_share)) {
-        planning.saveSharedBill(state.selectedBudgetId, bill.copy(notShares = (bill.notShares + paymentId).distinct()))
+        val saved = planning.planningStore(state.selectedBudgetId)?.sharedBills()?.first()
+        val current = saved?.firstOrNull { it.id == bill.id } ?: bill
+        planning.saveSharedBill(state.selectedBudgetId, current.copy(notShares = (current.notShares + paymentId).distinct()))
     }
 
 /** Takes [bill]'s tags off a payment read from the budget file; [localId] is the device's id for it. */
