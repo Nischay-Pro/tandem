@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.design.feedback.TextWithBadge
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
@@ -106,21 +107,8 @@ internal fun ChoiceCard(
     ) {
         if (icon != null) ChoiceIcon(icon, selected)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+            TextWithBadge(badge) {
                 Text(title, color = palette.text, fontSize = TandemTypography.action, fontWeight = FontWeight.SemiBold)
-                if (badge != null) {
-                    Text(
-                        badge,
-                        Modifier
-                            .clip(
-                                CircleShape,
-                            ).background(palette.accent.copy(alpha = 0.16f))
-                            .padding(horizontal = TandemSpacing.small, vertical = TandemSpacing.xxSmall),
-                        color = palette.accent,
-                        fontSize = TandemTypography.micro,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
             }
             if (detail != null) Text(detail, color = palette.muted, fontSize = TandemTypography.compactBody)
         }
