@@ -12,7 +12,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -30,6 +29,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import app.tandemforactual.ui.core.TABULAR_NUMERALS
+import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -50,7 +50,7 @@ internal fun MoneyAmountInput(
     val focusRequester = remember { FocusRequester() }
     val selectAll = remember { SelectAllOnFocus() }
     val fieldValue = selectAll.value(value)
-    if (autoFocus) LaunchedEffect(focusRequester) { runCatching { focusRequester.requestFocus() } }
+    FocusOnOpen(focusRequester, TandemMotion.SHEET_MILLIS.toLong(), autoFocus, Unit)
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         FieldLabel(label)
         AmountFieldShell(

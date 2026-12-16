@@ -15,7 +15,6 @@ import androidx.compose.material.Icon
 import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,6 +42,7 @@ import app.tandemforactual.ui.core.TABULAR_NUMERALS
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.theme.TandemIconSize
+import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -156,7 +156,7 @@ private fun TextFieldCardFrame(
     var isFocused by remember { mutableStateOf(false) }
     val multiline = !options.singleLine
     val focusRequester = remember { FocusRequester() }
-    if (options.autoFocus) LaunchedEffect(focusRequester) { runCatching { focusRequester.requestFocus() } }
+    FocusOnOpen(focusRequester, TandemMotion.SHEET_MILLIS.toLong(), options.autoFocus, Unit)
     FieldFrame(
         label,
         large = options.large,
