@@ -154,8 +154,7 @@ private fun TransactionRowContent(
     onClick: () -> Unit,
 ) {
     val palette = tandemPalette
-    val subtitle =
-        activityTransactionSubtitle(transaction, showAccount, stringResource(Res.string.transactions_type_transfer), extras.showDate)
+    val subtitle = transactionRowSubtitle(transaction, showAccount, extras.showDate)
     val secondaryLabel = if (privacyModeEnabled) notesWithForeignAmountHidden(subtitle, HIDDEN_AMOUNT) else subtitle
     val customTrailing =
         activityStyle || extras.syncStatus != null || extras.runningBalance != null || privacyModeEnabled || extras.hasReceipt
@@ -262,6 +261,14 @@ internal fun activityTransactionSubtitle(
         transaction.account.takeIf { showAccount && it.isNotBlank() },
     ).joinToString(" · ")
 }
+
+/** The subtitle Activity gives [transaction], which names a transfer as one. */
+@Composable
+internal fun transactionRowSubtitle(
+    transaction: TransactionItem,
+    showAccount: Boolean = false,
+    showDate: Boolean = false,
+): String = activityTransactionSubtitle(transaction, showAccount, stringResource(Res.string.transactions_type_transfer), showDate)
 
 internal fun activityTransactionLeading(transaction: TransactionItem): RowLeading =
     if (transaction.isTransfer) {
