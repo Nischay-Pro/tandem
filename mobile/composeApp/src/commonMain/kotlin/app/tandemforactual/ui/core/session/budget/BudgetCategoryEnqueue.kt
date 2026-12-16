@@ -12,7 +12,14 @@ import app.tandemforactual.ui.core.session.budget.BudgetEdits
 import app.tandemforactual.ui.core.session.enqueueIfMissing
 import app.tandemforactual.ui.core.session.resolveCategoryGroupId
 import app.tandemforactual.ui.core.session.resolveCategoryId
+import app.tandemforactual.ui.core.state.NamedItem
+import app.tandemforactual.ui.core.state.allCategoryGroups
+import app.tandemforactual.ui.core.state.nameClash
+import app.tandemforactual.ui.core.state.recordCategoriesInGroup
+import app.tandemforactual.ui.core.state.recordCategoryGroupId
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_category_name_taken
+import app.tandemforactual.ui.generated.resources.budget_group_name_taken
 import app.tandemforactual.ui.generated.resources.session_category_group_name_invalid
 import app.tandemforactual.ui.generated.resources.session_category_name_invalid
 import app.tandemforactual.ui.generated.resources.session_choose_category_group
@@ -23,6 +30,7 @@ import app.tandemforactual.ui.generated.resources.session_open_budget_before_del
 import app.tandemforactual.ui.generated.resources.session_open_budget_before_rename_category
 import app.tandemforactual.ui.generated.resources.session_open_budget_before_rename_group
 import kotlin.uuid.Uuid
+import org.jetbrains.compose.resources.StringResource
 
 internal suspend fun BudgetEditQueue.enqueueBudgetCategoryVisibilityChange(
     budgetId: String,
@@ -61,6 +69,8 @@ internal suspend fun BudgetEditQueue.enqueueBudgetCategoryGroupCreate(
         host.feedback.budgetActionMessage = uiText(Res.string.session_category_group_name_invalid)
         return null
     }
+    val groupClash = nameClash(cleanName, allCategoryGroups(emptyList(), host.categoryGroupRecords))
+    if (refuseTakenName(groupClash, Res.string.budget_group_name_taken)) return null
     if (budgetId.isBlank()) {
         host.feedback.budgetActionMessage = uiText(Res.string.session_open_budget_before_add_group)
         return null
@@ -102,6 +112,8 @@ internal suspend fun BudgetEditQueue.enqueueBudgetCategoryGroupRename(
         host.feedback.budgetActionMessage = uiText(Res.string.session_category_group_name_invalid)
         return false
     }
+    val groupClash = nameClash(cleanName, allCategoryGroups(emptyList(), host.categoryGroupRecords), groupId)
+    if (refuseTakenName(groupClash, Res.string.budget_group_name_taken)) return false
     if (budgetId.isBlank() || groupId.isBlank()) {
         host.feedback.budgetActionMessage = uiText(Res.string.session_open_budget_before_rename_group)
         return false
@@ -167,6 +179,8 @@ internal suspend fun BudgetEditQueue.enqueueBudgetCategoryCreate(
         host.feedback.budgetActionMessage = uiText(Res.string.session_category_name_invalid)
         return null
     }
+    val clash = nameClash(cleanName, recordCategoriesInGroup(groupId, host.categoryRecords, hiddenOnly = false))
+    if (refuseTakenName(clash, Res.string.budget_category_name_taken)) return null
     if (budgetId.isBlank() || groupId.isBlank()) {
         host.feedback.budgetActionMessage = uiText(Res.string.session_open_budget_before_add_category)
         return null
@@ -208,6 +222,10 @@ internal suspend fun BudgetEditQueue.enqueueBudgetCategoryRename(
         host.feedback.budgetActionMessage = uiText(Res.string.session_category_name_invalid)
         return false
     }
+    val siblings =
+        recordCategoryGroupId(categoryId, host.categoryRecords)
+            ?.let { recordCategoriesInGroup(it, host.categoryRecords, hiddenOnly = false) }
+    if (refuseTakenName(nameClash(cleanName, siblings.orEmpty(), categoryId), Res.string.budget_category_name_taken)) return false
     if (budgetId.isBlank() || categoryId.isBlank()) {
         host.feedback.budgetActionMessage = uiText(Res.string.session_open_budget_before_rename_category)
         return false
@@ -338,4 +356,14 @@ internal suspend fun BudgetEditQueue.enqueueBudgetCategoryGroupVisibilityChange(
             ),
         )
     }
+}
+
+/** Refuses a name another item already uses, as Actual does, and says which one. */
+private fun BudgetEditQueue.refuseTakenName(
+    clash: NamedItem?,
+    message: StringResource,
+): Boolean {
+    clash ?: return false
+    host.feedback.budgetActionMessage = uiText(message, clash.name)
+    return true
 }

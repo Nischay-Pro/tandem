@@ -58,6 +58,21 @@ class LiveBudgetModelsTest {
     }
 
     @Test
+    fun balancesFromTheLocalLedgerIncludeUnsentEdits() {
+        val records =
+            listOf(
+                record(type = "account", id = "checking", name = "Checking", json = """{"id":"checking","balance_current":12500}"""),
+                record(type = "account", id = "savings", name = "Savings", json = """{"id":"savings","balance_current":4000}"""),
+            )
+
+        val accounts = liveAccountSummaries(records, ledgerBalances = mapOf("checking" to 11_500L))
+
+        assertEquals(11_500L, accounts.first { it.id == "checking" }.balanceMinor)
+        assertEquals(0L, accounts.first { it.id == "savings" }.balanceMinor)
+        assertEquals(12_500L, liveAccountSummaries(records).first { it.id == "checking" }.balanceMinor)
+    }
+
+    @Test
     fun aCardNetworkShowsOnlyOnACreditCard() {
         val accounts =
             liveAccountSummaries(

@@ -63,13 +63,16 @@ internal fun TransactionAmountHeader(
     val budgetAmountPreview = transactionBudgetAmountPreview(state, parsedAmount)
     val transactionFieldError = (transactionAmountInputErrorMessage(state, parsedAmount) ?: amountEntry.amountEntryMessage)?.resolve()
     val entry = foreign.entry.takeIf { foreign.foreign != null }
+    val format: (Long) -> String = { minor -> entry?.let { state.formatForeignAmount(minor, it.digits) } ?: state.formatAmount(minor) }
     TransactionAmountField(
-        amount = entry?.let { state.formatForeignAmount(it.amountMinor, it.digits) } ?: state.formatAmount(amountMinorUnits),
+        amount = format(entry?.amountMinor ?: amountMinorUnits),
         amountMinorUnits = entry?.amountMinor ?: amountMinorUnits,
         transactionType = state.transactionType,
         showCursor = amountEntry.keypadVisible,
         fractionDigits = entry?.digits ?: state.amountFractionDigits,
-        onShowKeypad = { amountEntry.keypadVisible = true },
+        onShowKeypad = { amountEntry.showKeypad(entry?.amountMinor ?: amountMinorUnits) },
+        selected = amountEntry.amountSelected,
+        expression = amountEntry.pendingExpression(format),
     )
     budgetAmountPreview?.takeIf { entry == null }?.let { BodyText(stringResource(Res.string.transactions_budget_format, it)) }
     val transactionActionError = mobileSession.transactionWriteMessage?.resolve()

@@ -432,7 +432,7 @@ class LocalBudgetSnapshotsTest : LocalBudgetRepositoryFixtures() {
                 val pendingCreate = repository.readPendingWrites(BUDGET).single { it.operationId == "create-1" }
                 val localCreate = assertNotNull(repository.findRecord(BUDGET, "transaction", "txn-local"))
                 assertEquals(
-                    listOf("txn-1", "txn-local"),
+                    listOf("txn-local", "txn-1"),
                     repository.findRecords(BUDGET, "transaction").map { it.recordId },
                 )
                 assertEquals("queued", pendingCreate.status)

@@ -47,7 +47,13 @@ internal suspend fun TandemMobileSession.clearDeviceSession() {
     authenticatedDevice = null
     budgets = emptyList()
     budgetCatalogLoaded = false
-    isServerReachable = false
+    forgetServerReachability()
     budgetError = null
     clearStoredCredential()
+}
+
+/** Back to not knowing whether the server answers, so nothing reports it unreachable before the next attempt. */
+internal fun TandemMobileSession.forgetServerReachability() {
+    isServerReachable = false
+    serverReachabilityKnown = false
 }

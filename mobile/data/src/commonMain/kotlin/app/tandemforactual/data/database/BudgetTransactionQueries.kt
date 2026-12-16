@@ -12,7 +12,7 @@ interface BudgetTransactionQueries {
     WHERE budgetId = :budgetId AND recordType = 'transaction'
       AND localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
-    ORDER BY recordDate DESC, recordId ASC
+    ORDER BY recordDate DESC, sortOrder DESC, recordId ASC
     """,
     )
     fun observeSearchableTransactions(budgetId: String): Flow<List<SearchableBudgetTransaction>>
@@ -25,7 +25,7 @@ interface BudgetTransactionQueries {
     WHERE budgetId = :budgetId AND recordType = 'transaction'
       AND localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
-    ORDER BY recordDate DESC, recordId ASC
+    ORDER BY recordDate DESC, sortOrder DESC, recordId ASC
     """,
     )
     suspend fun findSearchableTransactions(budgetId: String): List<SearchableBudgetTransaction>
@@ -37,7 +37,7 @@ interface BudgetTransactionQueries {
       AND categoryId IS NULL AND isParent = 0 AND (transfer IS NULL OR transfer = 0)
       AND localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
-    ORDER BY recordDate DESC, recordId ASC
+    ORDER BY recordDate DESC, sortOrder DESC, recordId ASC
     """,
     )
     fun observeUncategorizedTransactions(budgetId: String): Flow<List<BudgetRecordEntity>>
@@ -63,7 +63,7 @@ interface BudgetTransactionQueries {
     WHERE budgetId = :budgetId AND recordType = 'transaction' AND accountId = :accountId
       AND localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
-    ORDER BY recordDate DESC, recordId ASC
+    ORDER BY recordDate DESC, sortOrder DESC, recordId ASC
     LIMIT :limit
     OFFSET :offset
     """,
@@ -81,14 +81,16 @@ interface BudgetTransactionQueries {
     WHERE budgetId = :budgetId AND recordType = 'transaction'
       AND localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
-      AND recordDate <= :cursorDate AND NOT (recordDate = :cursorDate AND recordId <= :cursorId)
-    ORDER BY recordDate DESC, recordId ASC
+      AND recordDate <= :cursorDate
+      AND NOT (recordDate = :cursorDate AND (sortOrder > :cursorSortOrder OR (sortOrder = :cursorSortOrder AND recordId <= :cursorId)))
+    ORDER BY recordDate DESC, sortOrder DESC, recordId ASC
     LIMIT :limit
     """,
     )
     suspend fun findDatedTransactionPage(
         budgetId: String,
         cursorDate: String,
+        cursorSortOrder: Double,
         cursorId: String,
         limit: Int,
     ): List<BudgetRecordEntity>

@@ -190,7 +190,21 @@ internal class TandemMobileSession(
     var budgetCatalogVersion by mutableStateOf(0)
         internal set
 
-    override var isServerReachable by mutableStateOf(false)
+    private var serverReachableState by mutableStateOf(false)
+
+    /** Whether any call has told us if the server answers since launch or sign-out. */
+    var serverReachabilityKnown by mutableStateOf(false)
+        internal set
+
+    override var isServerReachable: Boolean
+        get() = serverReachableState
+        set(value) {
+            serverReachableState = value
+            serverReachabilityKnown = true
+        }
+
+    /** Only a failed attempt counts: before the first one, the server is not shown as unreachable. */
+    val serverUnreachable: Boolean get() = serverReachabilityKnown && !serverReachableState
 
     var hasCachedSnapshot by mutableStateOf(false)
         internal set
