@@ -16,6 +16,8 @@ The welcome screen offers:
 
 If you were signed out, for example because the server ended your session, the welcome screen says why.
 
+Once setup is done, Tandem opens to your budget every time, even after the app was closed mid-task or the device restarted. It reads its settings first; if they can't be read yet, it keeps trying, shows **Couldn’t load app settings. Try again.** with **Try again**, and waits instead of starting setup again. The logo on the welcome screen breathes a few times as it opens and then rests, and stays still with reduced motion.
+
 ## Enter your server address
 
 1. On **Connect to your server.**, type the address you use for Actual into **Server URL**, such as `budget.example.com` or `192.168.1.20:5006`.

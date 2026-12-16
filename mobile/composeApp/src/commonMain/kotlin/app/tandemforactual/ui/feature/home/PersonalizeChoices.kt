@@ -25,6 +25,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -34,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.feedback.TextWithBadge
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemMotion
+import app.tandemforactual.ui.design.theme.TandemPalette
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -48,6 +51,12 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import org.jetbrains.compose.resources.stringResource
 
+/** A choice's icon tile: an accent wash on the card, so it shows on a white card too, and a stronger one once chosen. */
+internal fun choiceIconFill(
+    palette: TandemPalette,
+    selected: Boolean,
+): Color = palette.accent.copy(alpha = if (selected) SELECTED_ICON_WASH else ICON_WASH).compositeOver(palette.surface)
+
 @Composable
 private fun ChoiceIcon(
     icon: ImageVector,
@@ -60,14 +69,14 @@ private fun ChoiceIcon(
                 40.dp,
             ).clip(
                 RoundedCornerShape(TandemShapes.control),
-            ).background(if (selected) palette.accent.copy(alpha = 0.18f) else palette.raised),
+            ).background(choiceIconFill(palette, selected)),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             icon,
             contentDescription = null,
             modifier = Modifier.size(TandemIconSize.medium),
-            tint = if (selected) palette.accent else palette.muted,
+            tint = palette.accent,
         )
     }
 }
@@ -176,3 +185,7 @@ internal fun AddChip(added: Boolean) {
         )
     }
 }
+
+private const val ICON_WASH = 0.12f
+
+private const val SELECTED_ICON_WASH = 0.18f
