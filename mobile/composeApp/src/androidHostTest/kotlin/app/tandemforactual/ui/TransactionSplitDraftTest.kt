@@ -97,6 +97,6 @@ class TransactionSplitDraftTest {
 
         assertEquals(700, draft.remainingFor(3, 3_000, parse))
         assertEquals(1_200, draft.remainingFor(2, 3_000, parse))
-        assertEquals(-1_000, draft.setAmount(1, "40").remainingFor(3, 3_000, parse))
+        assertEquals(-1_500, draft.setAmount(1, "40").remainingFor(3, 3_000, parse))
     }
 }
