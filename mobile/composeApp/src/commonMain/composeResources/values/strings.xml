@@ -3030,6 +3030,7 @@
     <string name="planning_what_if_debt_extra">%1$s extra a month</string>
     <string name="planning_what_if_debt_free">Debt-free</string>
     <string name="planning_what_if_earned">If I earned each month</string>
+    <string name="planning_what_if_empty_action">Open Debt payoff</string>
     <string name="planning_what_if_empty_detail">What-if shows how changes move your debt-free date and goal dates.</string>
     <string name="planning_what_if_empty_title">Add a debt or a savings goal</string>
     <string name="planning_what_if_goals_shared">%1$s a month shared between them</string>

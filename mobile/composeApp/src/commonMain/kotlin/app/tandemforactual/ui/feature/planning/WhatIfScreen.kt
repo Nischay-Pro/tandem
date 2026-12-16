@@ -27,6 +27,7 @@ import app.tandemforactual.ui.core.format.monthLabel
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
@@ -61,6 +62,7 @@ import app.tandemforactual.ui.generated.resources.planning_what_if_debt
 import app.tandemforactual.ui.generated.resources.planning_what_if_debt_extra
 import app.tandemforactual.ui.generated.resources.planning_what_if_debt_free
 import app.tandemforactual.ui.generated.resources.planning_what_if_earned
+import app.tandemforactual.ui.generated.resources.planning_what_if_empty_action
 import app.tandemforactual.ui.generated.resources.planning_what_if_empty_detail
 import app.tandemforactual.ui.generated.resources.planning_what_if_empty_title
 import app.tandemforactual.ui.generated.resources.planning_what_if_goals_shared
@@ -94,6 +96,7 @@ internal fun WhatIfScreen(
     mobileSession: TandemMobileSession,
     liveAccounts: List<LiveAccountSummary>,
     month: LiveBudgetMonthSummary?,
+    open: (AppRoute) -> Unit,
 ) {
     if (month == null) {
         OpenMonthFirst()
@@ -150,6 +153,8 @@ internal fun WhatIfScreen(
                 EmptyStateCard(
                     stringResource(Res.string.planning_what_if_empty_title),
                     stringResource(Res.string.planning_what_if_empty_detail),
+                    actionLabel = stringResource(Res.string.planning_what_if_empty_action),
+                    onAction = { open(AppRoute.DEBT_PAYOFF) },
                 )
             }
         },
