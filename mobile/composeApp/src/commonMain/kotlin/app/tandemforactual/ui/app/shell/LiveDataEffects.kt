@@ -39,6 +39,7 @@ import app.tandemforactual.ui.core.state.liveAccountSummaries
 import app.tandemforactual.ui.core.state.liveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.liveScheduleSummaries
 import app.tandemforactual.ui.core.state.liveUncategorizedItems
+import app.tandemforactual.ui.core.state.owedOnly
 import app.tandemforactual.ui.core.state.pendingTransactionActivity
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.withPendingActivity
@@ -90,6 +91,7 @@ private fun AccountAndScheduleEffects(
     val accountKinds = mobileSession.planning.accountKinds
     val cardNetworks = mobileSession.planning.accountCardNetworks
     val unnamedSchedule = stringResource(Res.string.schedules_unnamed)
+    val today = rememberTodayIsoDate()
     val accountGroups = mobileSession.accountGroupRecords
     val ledgerBalances = rememberLedgerBalances(mobileSession, state.selectedBudgetId)
     LaunchedEffect(
@@ -118,6 +120,8 @@ private fun AccountAndScheduleEffects(
         accountRecords,
         mobileSession.schedules.pendingScheduleActions,
         unnamedSchedule,
+        mobileSession.transactionRecords,
+        today,
     ) {
         val schedules = mobileSession.scheduleRecords
         val payees = mobileSession.payeeRecords
@@ -125,6 +129,7 @@ private fun AccountAndScheduleEffects(
         shell.liveSchedules =
             withContext(Dispatchers.Default) {
                 liveScheduleSummaries(schedules, payees, accountRecords, pendingScheduleActions, unnamedSchedule)
+                    .owedOnly(mobileSession.repository, state.selectedBudgetId, today)
             }
     }
 }

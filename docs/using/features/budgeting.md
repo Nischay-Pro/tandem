@@ -18,7 +18,7 @@ From top to bottom, the screen shows:
 - **Essentials**: the categories you added to Essentials. See [Categories](categories.md#essentials).
 - **Months side by side**, on wide windows. See [Months side by side](#months-side-by-side).
 - Your category groups and their categories. Tap a group's name to open it, or its arrow to collapse it. Tap a category to open it. See [Categories](categories.md).
-- Upcoming bills from your schedules, and **Recent activity** with your latest three transactions.
+- Upcoming schedules, and **Recent activity** with your latest three transactions.
 
 If the month has no budget yet, Budget shows **No plan for this month**. Sync a month that exists in Actual, or pick another month.
 
