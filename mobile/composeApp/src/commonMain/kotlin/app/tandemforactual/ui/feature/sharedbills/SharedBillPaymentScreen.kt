@@ -37,7 +37,7 @@ import app.tandemforactual.ui.design.feedback.EmptyState
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
-import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -102,7 +102,7 @@ internal fun SharedBillPaymentScreen(
     val error = mobileSession.transactionWriteMessage?.resolve()
     PageColumn(verticalSpacing = TandemSpacing.large) {
         InlineMessage(stringResource(Res.string.shared_bills_payment_intro, member.name), InlineMessageKind.INFO)
-        FilterPills(
+        WrappingFilterPills(
             listOf(
                 PaymentSource.ACCOUNTS to stringResource(Res.string.shared_bills_source_account),
                 PaymentSource.CASH to stringResource(Res.string.shared_bills_source_cash),
@@ -196,7 +196,7 @@ private fun PaymentAccountChoice(
         )
     } else {
         Text(stringResource(Res.string.shared_bills_account), color = tandemPalette.muted, fontSize = TandemTypography.label)
-        FilterPills(accounts.map { it.id to it.name }, accountId, onChoose)
+        WrappingFilterPills(accounts.map { it.id to it.name }, accountId, onChoose)
     }
 }
 
@@ -230,7 +230,7 @@ private fun RecordPayment(
         stringResource(Res.string.shared_bills_payment_detail, member.name),
     ) {
         Column(Modifier.padding(TandemSpacing.large), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
-            FilterPills(
+            WrappingFilterPills(
                 methods,
                 how,
                 { how = it },

@@ -28,7 +28,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
-import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.CompactActionButton
@@ -297,7 +297,7 @@ private fun LargeTransactionAlerts(
         askOnEnable(it)
     }
     RevealedOption(state.largeTransactionAlerts) {
-        FilterPills(
+        WrappingFilterPills(
             LARGE_TRANSACTION_STEPS.map { it to state.formatCurrency(it) },
             state.largeTransactionMinor,
             { state.largeTransactionMinor = it },
@@ -336,7 +336,7 @@ private fun BillAlertOptions(
         askOnEnable(it)
     }
     RevealedOption(state.upcomingBillAlerts) {
-        FilterPills(BILL_LEAD_DAY_CHOICES.map { it to billLeadLabel(it) }, state.billLeadDays, { state.billLeadDays = it })
+        WrappingFilterPills(BILL_LEAD_DAY_CHOICES.map { it to billLeadLabel(it) }, state.billLeadDays, { state.billLeadDays = it })
     }
     AnimatedReveal(state.upcomingBillAlerts && timeSensitiveAlertsSupported) {
         Column {
@@ -387,7 +387,7 @@ private fun QuietHoursSection(state: AppState) {
             quiet != null,
         ) { state.quietHours = if (it) QUIET_HOURS_PRESETS.first().encode() else "" }
         RevealedOption(quiet != null) {
-            FilterPills(QUIET_HOURS_PRESETS.map { it to quietHoursLabel(it) }, quiet ?: QUIET_HOURS_PRESETS.first(), {
+            WrappingFilterPills(QUIET_HOURS_PRESETS.map { it to quietHoursLabel(it) }, quiet ?: QUIET_HOURS_PRESETS.first(), {
                 state.quietHours = it.encode()
             })
         }

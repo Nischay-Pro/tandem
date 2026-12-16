@@ -27,7 +27,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
-import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
@@ -153,14 +153,14 @@ private fun PaymentTermsFields(
         stringResource(Res.string.debt_terms_apr),
         values.apr,
         onAprChange,
-        TextFieldOptions(placeholder = "19.99", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)),
+        TextFieldOptions(keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)),
     )
-    TextFieldCard(stringResource(Res.string.debt_terms_minimum_payment), values.minimum, onMinimumChange, settings.amountOptions())
+    TextFieldCard(stringResource(Res.string.debt_terms_minimum_payment), values.minimum, onMinimumChange, settings.debtAmountOptions())
     TextFieldCard(
         stringResource(Res.string.debt_terms_due_day),
         values.dueDay,
         onDueDayChange,
-        TextFieldOptions(placeholder = "12", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)),
+        TextFieldOptions(keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)),
     )
 }
 
@@ -183,9 +183,9 @@ private fun CardTermsFields(
         stringResource(Res.string.debt_terms_statement_close_day),
         values.closeDay,
         onCloseDayChange,
-        TextFieldOptions(placeholder = "24", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)),
+        TextFieldOptions(keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)),
     )
-    TextFieldCard(stringResource(Res.string.debt_terms_credit_limit), values.limit, onLimitChange, settings.amountOptions())
+    TextFieldCard(stringResource(Res.string.debt_terms_credit_limit), values.limit, onLimitChange, settings.debtAmountOptions())
     ListRow(
         stringResource(Res.string.debt_terms_debt_category),
         values.debtCategory ?: stringResource(Res.string.debt_terms_debt_category_none),
@@ -233,7 +233,7 @@ private fun DebtKindPills(
     onKindChange: (DebtKind) -> Unit,
     onPaysInFullChange: (Boolean) -> Unit,
 ) {
-    FilterPills(
+    WrappingFilterPills(
         listOf(
             DebtKind.CARD to stringResource(Res.string.account_kind_credit_card),
             DebtKind.LOAN to stringResource(Res.string.account_kind_loan),
@@ -243,7 +243,7 @@ private fun DebtKindPills(
         onKindChange,
     )
     if (kind == DebtKind.CARD) {
-        FilterPills(
+        WrappingFilterPills(
             listOf(
                 false to stringResource(Res.string.debt_terms_carry_balance),
                 true to stringResource(Res.string.debt_terms_pay_in_full),
@@ -253,5 +253,7 @@ private fun DebtKindPills(
         )
     }
 }
+
+private fun BudgetDisplaySettings?.debtAmountOptions() = amountOptions().copy(placeholder = "")
 
 private const val MAX_APR_INPUT_LENGTH = 6
