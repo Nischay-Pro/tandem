@@ -174,7 +174,7 @@ private fun DashboardCardSlot(
         card.sankey != null -> SankeyCardView(card, results.sankeys[card.id], settings, hideAmounts, onOpenActivity)
         card.summary != null -> SummaryCardView(card, results.summaries[card.id], settings, hideAmounts)
         card.type == CALENDAR_CARD -> CalendarCardView(card, results.calendars[card.id], settings, hideAmounts)
-        card.type == AGE_OF_MONEY_CARD -> DashboardAgeOfMoneyView(card, results.ages[card.id])
+        card.type == AGE_OF_MONEY_CARD -> DashboardAgeOfMoneyView(card, results.ages[card.id], hideAmounts)
         else -> DashboardCardView(card, onOpenReport)
     }
 }

@@ -23,6 +23,7 @@ import app.tandemforactual.data.store.AgeOfMoneyCardData
 import app.tandemforactual.data.store.AgeOfMoneyCardPoint
 import app.tandemforactual.data.store.AgeOfMoneyTrend
 import app.tandemforactual.data.store.BudgetDashboardCard
+import app.tandemforactual.ui.core.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.format.displayTransactionDate
 import app.tandemforactual.ui.core.format.formatMonth
 import app.tandemforactual.ui.core.format.formatShortMonth
@@ -41,6 +42,7 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_net_worth_missing_rates
 import app.tandemforactual.ui.generated.resources.insights_days
 import app.tandemforactual.ui.generated.resources.money_flow_card_unsupported
+import app.tandemforactual.ui.generated.resources.privacy_amount_hidden
 import app.tandemforactual.ui.generated.resources.reports_age_of_money_card_trend
 import app.tandemforactual.ui.generated.resources.reports_age_of_money_declining
 import app.tandemforactual.ui.generated.resources.reports_age_of_money_improving
@@ -60,6 +62,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun DashboardAgeOfMoneyView(
     card: BudgetDashboardCard,
     result: AgeOfMoneyCardData?,
+    hideAmounts: Boolean,
 ) {
     SectionCard(card.title, result?.let { dashboardMonthsLabel(it.startMonth, it.endMonth) }) {
         SectionCardBody {
@@ -79,7 +82,7 @@ internal fun DashboardAgeOfMoneyView(
                 }
 
                 else -> {
-                    AgeOfMoneyCardContent(result, days, points)
+                    AgeOfMoneyCardContent(result, days, points, hideAmounts)
                 }
             }
             val missingRates = result?.missingRates.orEmpty()
@@ -93,21 +96,26 @@ internal fun DashboardAgeOfMoneyView(
     }
 }
 
-/** The age in days, coloured as Actual colours it, and the line; touching the line shows that period's age instead. */
+/**
+ * The age in days, coloured as Actual colours it, and the line; touching the line shows that period's age instead. While
+ * amounts are hidden, the ages are hidden too, as Actual's privacy filter hides them.
+ */
 @Composable
 private fun AgeOfMoneyCardContent(
     result: AgeOfMoneyCardData,
     days: Int,
     points: List<AgeOfMoneyCardPoint>,
+    hideAmounts: Boolean,
 ) {
     val palette = tandemPalette
     var scrub by remember(points) { mutableStateOf<Int?>(null) }
     val touched = scrub?.let(points::getOrNull)
     val shown = touched?.days ?: days
-    val pointDays = points.map { pluralStringResource(Res.plurals.insights_days, it.days, it.days) }
+    val hidden = stringResource(Res.string.privacy_amount_hidden)
+    val pointDays = points.map { if (hideAmounts) hidden else pluralStringResource(Res.plurals.insights_days, it.days, it.days) }
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         Text(
-            pluralStringResource(Res.plurals.insights_days, shown, shown),
+            if (hideAmounts) HIDDEN_AMOUNT else pluralStringResource(Res.plurals.insights_days, shown, shown),
             color = ageOfMoneyColor(shown, palette),
             fontSize = TandemTypography.pageTitle,
             fontWeight = FontWeight.SemiBold,

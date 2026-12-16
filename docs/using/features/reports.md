@@ -249,7 +249,7 @@ Age of Money cards come from Actual's dashboards. Create and edit them in Actual
 
 - Money coming into your on-budget accounts fills buckets, oldest first. Each payment takes from the oldest money left, and its age is the days since the last bucket it took from.
 - The card shows the average age of your last 10 payments in its period, in days: green from 30 days, amber from 14 days and red below that. Under it, the card says whether the age is **Improving**, **Declining** or **Stable**, from the last two points on the line.
-- The line shows that average at the end of each month, week or day, as the card is set up in Actual. Weekly and daily lines stop at today. Touch the line to see a point's age.
+- The line shows that average at the end of each month, week or day, as the card is set up in Actual. Weekly and daily lines stop at today. Touch the line to see a point's age. When amounts are hidden, the ages are hidden too, as in Actual.
 - Without a saved period, the card covers the last six months.
 - Transfers between on-budget accounts don't count, since the money stays in your budget. Transfers to and from off-budget accounts do. When the card filters by account, transfers to or from on-budget accounts the filter leaves out count too.
 
