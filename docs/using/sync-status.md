@@ -21,7 +21,7 @@ and does not handle budget edits.)
 
 ## Where statuses show
 
-- **Header**: under the budget name, such as **Synced just now**, **Synced 5 min ago**, **Waiting to sync · 2 changes**, **Syncing…**, **Couldn't sync** or **3 changes need review**. Tap it to open [Sync Center](sync-center.md).
+- **Header**: under the budget name, such as **Synced just now**, **Synced 5 min ago**, **Waiting to sync · 2 changes**, **Syncing…**, **Couldn't sync**, **You’re offline** or **3 changes need review**. The cloud icon beside it turns to a crossed-out cloud as soon as this device loses its network, without waiting for a sync to fail. Tap it to open [Sync Center](sync-center.md).
 - **Transactions**: a transaction with an unsent edit shows a small chip: **Waiting**, **Syncing**, **Unconfirmed**, **Rejected** or **Needs review**. Its details show a note you can tap.
 - **Activity**: a card says how many changes are waiting to sync (tap for [Pending changes](offline-sync-and-conflicts.md#pending-changes)) or need review (tap for Sync Center).
 - **Budget**: a card appears when changes were **Rejected** or have **Status unknown**, with **Review** or **Check status**.

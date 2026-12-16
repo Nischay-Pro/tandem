@@ -21,9 +21,12 @@ internal class AccountReconcileState(
     var clearedChoices by clearedChoices
     var statementBalance by statementBalance
 
-    fun open(mobileSession: TandemMobileSession) {
+    fun open(
+        mobileSession: TandemMobileSession,
+        clearedBalanceText: String,
+    ) {
         clearedChoices = emptyMap()
-        statementBalance = ""
+        statementBalance = clearedBalanceText
         mobileSession.clearTransactionWriteMessage()
         showDialog = true
     }

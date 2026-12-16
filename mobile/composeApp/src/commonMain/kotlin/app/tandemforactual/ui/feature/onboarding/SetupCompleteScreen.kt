@@ -77,6 +77,7 @@ internal fun SetupCompleteScreen(
         actions = {
             SetupPrimaryButton(stringResource(Res.string.setup_open_budget), modifier = Modifier.fillMaxWidth()) {
                 state.pendingBudgetSelectionOrigin = null
+                state.hasCompletedSyncOnboarding = true
                 navigation.selectTab(AppRoute.HOME)
             }
             Text(
