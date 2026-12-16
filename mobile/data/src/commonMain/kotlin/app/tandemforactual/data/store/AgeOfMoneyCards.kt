@@ -2,6 +2,7 @@ package app.tandemforactual.data.store
 
 import app.tandemforactual.data.actual.ActualDates
 import app.tandemforactual.data.actual.ActualMonths
+import app.tandemforactual.data.actual.Day
 import app.tandemforactual.data.actual.jsMathRound
 import app.tandemforactual.data.calendar.CivilCalendar
 import app.tandemforactual.data.flow.SPEND_WINDOW
@@ -189,13 +190,9 @@ private fun ageTrend(points: List<AgeOfMoneyCardPoint>): AgeOfMoneyTrend {
 }
 
 /** The Monday on or before [date], as Actual's weekly periods start. */
-private fun mondayOf(date: String): String =
-    ActualDates.addDays(date, -(dayNumber(date) + EPOCH_DAYS_AFTER_MONDAY).mod(CivilCalendar.DAYS_PER_WEEK))
+private fun mondayOf(date: String): String = ActualDates.addDays(date, 1 - Day.parse(date).weekday)
 
 private fun dayNumber(date: String): Long = ActualDates.dayNumber(ActualDates.toInt(date))
-
-/** 1970-01-01, day zero, was a Thursday: three days after a Monday. */
-private const val EPOCH_DAYS_AFTER_MONDAY = 3
 
 /** The line counts as steady while it moves by this many days or fewer. */
 private const val STABLE_DAYS = 2
