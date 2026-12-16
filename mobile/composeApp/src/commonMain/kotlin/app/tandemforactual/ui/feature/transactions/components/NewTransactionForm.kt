@@ -93,7 +93,7 @@ private fun NewTransactionFormContent(
     val dismissKeypad = dismissKeypadAction(amountEntry) { foreign.finishSum(state, editing = false) }
     val save = rememberNewTransactionSave(state, offBudget, budgetAmountPreview, dismissKeypad, onCreateTransaction)
     val canSave = { foreign.needsRate || newTransactionCanSave(state, offBudget, transferDestination) }
-    val saveEnabled = !mobileSession.isSavingTransaction && canSave()
+    val saveEnabled = !mobileSession.isSavingTransaction && (amountEntry.sumWaiting || canSave())
     TransactionFormScaffold(
         layout,
         amountEntry.keypadVisible,

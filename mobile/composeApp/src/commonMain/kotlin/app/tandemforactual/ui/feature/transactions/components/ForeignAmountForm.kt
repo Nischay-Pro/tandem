@@ -62,7 +62,7 @@ internal class ForeignAmountForm(
         canSave: () -> Boolean,
         save: () -> Unit,
     ) {
-        val sumWaiting = amountEntry.expression.operators.isNotEmpty()
+        val sumWaiting = amountEntry.sumWaiting
         if (!finishSum(state, editing)) return
         dismissKeypad()
         if (sumWaiting && !canSave()) {

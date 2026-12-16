@@ -29,6 +29,9 @@ internal class TransactionAmountEntryState(
     var amountEntryMessage by mutableStateOf(amountEntryMessage)
     var amountSelected by mutableStateOf(amountSelected)
 
+    /** A sum waits on the keypad: Save works it out first and checks the result, so Save stays on for it. */
+    val sumWaiting: Boolean get() = expression.operators.isNotEmpty()
+
     companion object {
         val Saver: Saver<TransactionAmountEntryState, Any> =
             listSaver(

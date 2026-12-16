@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -259,13 +260,12 @@ class PendingSumSaveTest {
         assertTrue(saved.isEmpty())
         assertEquals("8.00", state.transactionAmount)
 
-        composeTestRule.onNodeWithTag(AMOUNT_KEYPAD_TAG).performKeyInput {
-            pressKey(Key.NumPadSubtract)
-            pressKey(Key.Three)
-            pressKey(Key.Period)
-        }
+        composeTestRule.onNodeWithContentDescription("−").performClick()
+        composeTestRule.onNodeWithContentDescription("3").performClick()
+        composeTestRule.onNodeWithContentDescription("Decimal separator").performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithContentDescription("Save transaction").performClick()
+        assertEquals("3.00", state.transactionAmount)
+        composeTestRule.onNodeWithContentDescription("Save transaction").assertIsEnabled().performClick()
         composeTestRule.waitForIdle()
         assertEquals(listOf("5.00"), saved)
     }

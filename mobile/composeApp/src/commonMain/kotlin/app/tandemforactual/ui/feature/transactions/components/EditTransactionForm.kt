@@ -160,9 +160,9 @@ private fun EditTransactionFormContent(
         EditTransactionActionBar(
             amountEntry.keypadVisible && !layout.keypadBeside,
             deleteEnabled = !mobileSession.isSavingTransaction,
-            saveVisible = hasChanges || baseline.savedFeedback,
+            saveVisible = hasChanges || amountEntry.sumWaiting || baseline.savedFeedback,
             compactSave = compactSave || baseline.savedFeedback,
-            saveEnabled = !mobileSession.isSavingTransaction && editCanSave(state, baseline, foreign),
+            saveEnabled = !mobileSession.isSavingTransaction && (amountEntry.sumWaiting || editCanSave(state, baseline, foreign)),
             saved = baseline.savedFeedback,
             onDelete = {
                 dismissKeypad()
