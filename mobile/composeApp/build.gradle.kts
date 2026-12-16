@@ -245,6 +245,7 @@ val prepareRobolectricSdk =
 
 tasks.withType<Test>().configureEach {
   jvmArgs("--add-opens=java.base/jdk.internal.access=ALL-UNNAMED")
+  maxHeapSize = "2g"
   inputs
     .files(
       fileTree(rootDir) {
