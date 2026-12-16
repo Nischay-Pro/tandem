@@ -15,12 +15,8 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.ui.core.DELETE_ACTION
 import app.tandemforactual.ui.core.format.resolve
-import app.tandemforactual.ui.core.format.uiText
-import app.tandemforactual.ui.core.search.ActivitySearchField
-import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
-import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.MerchantIconMatcherPack
 import app.tandemforactual.ui.core.state.defaultCategoryRulesByPayee
@@ -29,17 +25,11 @@ import app.tandemforactual.ui.core.ui.ActivitySearchInput
 import app.tandemforactual.ui.core.ui.payeeLeading
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.rows.ListRow
-import app.tandemforactual.ui.design.rows.ListRowAction
-import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.templates.PageLazyColumn
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.rules_find_payee
-import app.tandemforactual.ui.generated.resources.rules_manage_payee
 import app.tandemforactual.ui.generated.resources.rules_multiple_rules
 import app.tandemforactual.ui.generated.resources.rules_no_default
-import app.tandemforactual.ui.generated.resources.rules_payee_filter
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Pencil
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.stringResource
@@ -88,7 +78,7 @@ internal fun ManagePayeesScreen(
         when {
             payees.isEmpty() -> noPayeesItem()
             visiblePayees.isEmpty() -> noMatchingPayeesItem()
-            else -> payeeItems(visiblePayees, payee, defaultCategories, state, navigation, mobileSession, merchantIconMatcher)
+            else -> payeeItems(visiblePayees, payee, defaultCategories, mobileSession, merchantIconMatcher)
         }
     }
 
@@ -144,48 +134,28 @@ private fun defaultCategoryLabel(
         else -> categoryOptions.firstOrNull { it.first == defaults.singleOrNull() }?.second ?: stringResource(Res.string.rules_no_default)
     }
 
-/** Payee rows that open activity search on tap and the manage sheet from the edit action. */
+/** Payee rows that open the manage sheet, where the payee's transactions and rules are a tap away. */
 private fun LazyListScope.payeeItems(
     visiblePayees: List<Pair<String, String>>,
     payee: ManagePayeeState,
     defaultCategories: Map<String, List<String>>,
-    state: AppState,
-    navigation: AppNavigation,
     mobileSession: TandemMobileSession,
     merchantIconMatcher: MerchantIconMatcherPack?,
 ) {
     items(visiblePayees.size, key = { index -> visiblePayees[index].first }) { index ->
         val (payeeId, name) = visiblePayees[index]
-        val filterLabel = uiText(Res.string.rules_payee_filter, name)
-        val openManagePayee = {
-            payee.selectedPayeeId = payeeId
-            payee.sheetVisible = true
-            payee.nameDraft = name
-            payee.mergeTargetId = null
-            payee.defaultCategoryDraft = defaultCategories[payeeId]?.singleOrNull().orEmpty()
-            payee.mode = "menu"
-            mobileSession.feedback.clearBudgetActionMessage()
-        }
         SurfaceCard {
             ListRow(
                 name,
                 leading = payeeLeading(name, merchantIconMatcher?.iconFor(name)),
-                options =
-                    ListRowOptions(
-                        trailingAction =
-                            ListRowAction(
-                                Lucide.Pencil,
-                                stringResource(Res.string.rules_manage_payee, name),
-                                enabled = !state.readOnlyMode,
-                                onClick = openManagePayee,
-                            ),
-                    ),
                 onClick = {
-                    state.activitySearchQuery = ""
-                    state.activitySearchFocusRequest += 1
-                    state.activitySearchFilters =
-                        listOf(ActivitySearchFilter(ActivitySearchField.PAYEE_CONTAINS, payeeId, filterLabel))
-                    navigation.open(AppRoute.ACTIVITY_SEARCH)
+                    payee.selectedPayeeId = payeeId
+                    payee.sheetVisible = true
+                    payee.nameDraft = name
+                    payee.mergeTargetId = null
+                    payee.defaultCategoryDraft = defaultCategories[payeeId]?.singleOrNull().orEmpty()
+                    payee.mode = "menu"
+                    mobileSession.feedback.clearBudgetActionMessage()
                 },
             )
         }

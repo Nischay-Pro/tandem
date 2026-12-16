@@ -37,7 +37,7 @@ To leave without saving, tap **Cancel** or go back. If you've typed something, T
 - Pick **No payee** to leave it empty.
 - Type a name that isn't in the list, then tap **Add** with that name, or press Done on the keyboard, to create the payee.
 - Press Done when only one payee matches to pick it.
-- The tag button at the top opens **Manage payees**. See [Payees](payees.md).
+- The shop button at the top opens **Manage payees**. See [Payees](payees.md).
 
 When the transaction has no category yet, picking a payee fills one in: the payee's [default category](payees.md#default-category), or else the category last used with that payee.
 
@@ -73,7 +73,7 @@ Tandem reads amounts in your budget's number format. If what you typed doesn't f
 
 ## Transfers
 
-Choose **Transfer** as the type. The rows change to **Choose source account** and **Choose destination account**. The destination list shows only your other accounts. A transfer has no payee, category or split.
+Choose **Transfer** as the type. The rows change to **Choose source account** and **Choose destination account**, labelled **From** and **To** once chosen. The destination list, titled **Transfer to**, shows only your other accounts. A transfer has no payee, category or split.
 
 Switching to **Transfer** clears the payee, category and any split. Switching back clears the destination.
 

@@ -176,7 +176,7 @@ private fun TransactionRowContent(
             onLongClick = onLongClick,
             trailingContent =
                 if (customTrailing) {
-                    { TransactionRowTrailing(transaction, amountText, privacyModeEnabled, extras) }
+                    { TransactionRowTrailing(transaction, privacyModeEnabled, extras) }
                 } else {
                     null
                 },
@@ -209,7 +209,6 @@ private data class TrailingExtras(
 @Composable
 private fun TransactionRowTrailing(
     transaction: TransactionItem,
-    amountText: String,
     privacyModeEnabled: Boolean,
     extras: TrailingExtras,
 ) {
@@ -226,9 +225,8 @@ private fun TransactionRowTrailing(
                     tint = tandemPalette.muted,
                 )
             }
-            ActivityTransactionAmount(
-                amountText,
-                amountMinorUnits = transaction.amountMinorUnits,
+            TransactionAmount(
+                transaction,
                 privacyModeEnabled = privacyModeEnabled,
                 fractionDigits =
                     transaction.displaySettings
@@ -281,13 +279,15 @@ internal fun activityAmountAnnotatedString(
     fractionDigits: Int,
 ): AnnotatedString = amountAnnotatedString(value, fractionDigits)
 
+/** [transaction]'s amount as Activity shows it: signed, with small cents, in the income colour when money comes in. */
 @Composable
-private fun ActivityTransactionAmount(
-    value: String,
-    amountMinorUnits: Long,
+internal fun TransactionAmount(
+    transaction: TransactionItem,
     privacyModeEnabled: Boolean,
     fractionDigits: Int,
 ) {
+    val value = formatSignedCurrency(transaction.amountMinorUnits, transaction.displaySettings)
+    val amountMinorUnits = transaction.amountMinorUnits
     val color = amountColor(amountMinorUnits > 0)
     if (privacyModeEnabled) {
         PrivacyAmountText(
