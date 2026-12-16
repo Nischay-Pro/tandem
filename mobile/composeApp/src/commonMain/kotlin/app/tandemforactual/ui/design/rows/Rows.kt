@@ -240,7 +240,7 @@ internal fun SectionCard(
 /** Fields, messages and buttons inside a [SectionCard], inset like its title; rows go straight in the card instead. */
 @Composable
 internal fun SectionCardBody(content: @Composable ColumnScope.() -> Unit) {
-    CompositionLocalProvider(LocalRowsFillCard provides false) {
+    CompositionLocalProvider(*rowsAmongFields) {
         Column(
             Modifier.fillMaxWidth().padding(TandemSpacing.large),
             verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),

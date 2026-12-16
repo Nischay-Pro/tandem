@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,6 +28,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.design.rows.bleedHorizontally
+import app.tandemforactual.ui.design.rows.rowBleed
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -43,15 +46,17 @@ internal fun TransactionPickerRow(
     value: String,
     placeholder: String,
     icon: ImageVector,
+    label: String? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     val palette = tandemPalette
-    val label = value.ifBlank { placeholder }
-    val description = stringResource(Res.string.templates_picker_description, placeholder, label)
+    val shown = value.ifBlank { placeholder }
+    val description = stringResource(Res.string.templates_picker_description, label ?: placeholder, shown)
     Row(
         modifier =
             Modifier
+                .bleedHorizontally(rowBleed)
                 .fillMaxWidth()
                 .heightIn(min = 62.dp)
                 .clickable(role = Role.Button, onClickLabel = placeholder, onClick = onClick)
@@ -66,13 +71,17 @@ internal fun TransactionPickerRow(
         ) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(TandemIconSize.large), tint = palette.accent)
         }
-        Text(
-            label,
-            modifier = Modifier.weight(1f),
-            color = if (value.isBlank()) palette.muted else palette.text,
-            fontSize = TandemTypography.body,
-            fontWeight = if (value.isBlank()) FontWeight.Normal else FontWeight.Medium,
-        )
+        Column(Modifier.weight(1f)) {
+            if (label != null && value.isNotBlank()) {
+                Text(label, color = palette.muted, fontSize = TandemTypography.caption)
+            }
+            Text(
+                shown,
+                color = if (value.isBlank()) palette.muted else palette.text,
+                fontSize = TandemTypography.body,
+                fontWeight = if (value.isBlank()) FontWeight.Normal else FontWeight.Medium,
+            )
+        }
         if (trailing != null) {
             trailing()
         } else {
