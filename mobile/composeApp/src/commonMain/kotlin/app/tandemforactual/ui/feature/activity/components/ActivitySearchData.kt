@@ -242,10 +242,11 @@ internal fun activityQuickFilters(searchableRecords: List<ActivitySearchRecord>)
             .forEach { tag -> add(ActivitySearchFilter(ActivitySearchField.TAG, tag, uiText(Res.string.activity_search_tag, tag))) }
     }
 
-/** Result indices together with the record list they point into. */
+/** Result indices in [order], together with the record list they point into. */
 internal class ActivitySearchMatches(
     val records: List<ActivitySearchRecord>,
     val indices: List<Int>,
+    val order: ActivitySortOrder = ActivitySortOrder.NEWEST_FIRST,
 )
 
 /** The matching result indices, in list order and in the chosen sort, plus refinement suggestions. */
@@ -337,7 +338,7 @@ internal fun rememberActivitySearchEvaluation(
             evaluation.sortedMatches = matches
         } else {
             val sorted = withContext(Dispatchers.Default) { sortActivitySearchIndices(matches.indices, matches.records, selectedSortOrder) }
-            evaluation.sortedMatches = ActivitySearchMatches(matches.records, sorted)
+            evaluation.sortedMatches = ActivitySearchMatches(matches.records, sorted, selectedSortOrder)
             state.activitySearchResultCache?.takeIf { it.indices === matches.indices }?.let { cache ->
                 state.activitySearchResultCache = cache.copy(sortedIndices = selectedSortOrder to sorted)
             }

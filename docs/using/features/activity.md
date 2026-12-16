@@ -20,7 +20,7 @@ With no budget open, the tab says **Choose a budget**.
 
 ## Sort
 
-Tap **Sort** above the list and choose **Newest first**, **Oldest first**, **Highest amount**, **Lowest amount** or **Payee A–Z**. Amount sorts compare size only, so spending and income mix. Ties are listed newest first. Only **Newest first** and **Oldest first** group rows under date headers. The other orders show each row's date before its category. Any order other than **Newest first** loads all your transactions first.
+Tap **Sort** above the list and choose **Newest first**, **Oldest first**, **Highest amount**, **Lowest amount** or **Payee A–Z**. Amount sorts compare size only, so spending and income mix. Ties are listed newest first. Only **Newest first** and **Oldest first** group rows under date headers. The other orders show each row's date before its category. Any order other than **Newest first** loads all your transactions first. The list and search results start at the top of the new order, so **Oldest first** opens on your earliest transaction.
 
 ## Search transactions
 
