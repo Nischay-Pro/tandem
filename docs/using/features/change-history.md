@@ -8,7 +8,7 @@ Tandem reads the history from Actual, so open the budget while connected. If it 
 
 ## Read the list
 
-Changes are grouped by day, with **Today** for today. Each change has a short title, such as "Added transaction Coffee · 4.50", "Changed amount and date on Groceries · 52.10" or "Deleted 3 transactions". A transaction is named by its payee and amount, and other records by their name. A change that touched several kinds of records reads "Changed 4 items".
+Changes are grouped by day, with **Today** for today. Each change has a short title, such as "Added transaction Coffee · 4.50", "Edited Groceries · 52.10: amount and date" or "Deleted 3 transactions". A transaction is named by its payee and amount, and other records by their name. A budget change names the category, the month and the amounts, such as "Changed Groceries in December 2026 from 40.00 to 45.00". A note names what it belongs to, such as "Changed the note on Groceries". A rule has no name, so its title lists what changed in words, such as "Edited rule: conditions and actions". A change that touched several kinds of records reads "Changed 4 items".
 
 Changes to Tandem's own planning records, such as savings goals, shared bills and transaction templates, are listed with the budget's changes. They carry an **Extension** label with a puzzle icon, and read like "Savings goal ‘House’ target changed from €10,000 to €12,000". Each save is one change, however many fields it set, such as "Added holding Bond index fund" or "Added store order Online Marketplace". See [Extension Sync](../tandem-extension.md).
 

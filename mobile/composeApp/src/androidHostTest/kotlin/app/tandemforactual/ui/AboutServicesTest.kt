@@ -4,11 +4,11 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import app.tandemforactual.ui.core.state.AppNavigation
+import app.tandemforactual.ui.core.ui.connectedServices
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.feature.about.AboutScreen
-import app.tandemforactual.ui.feature.about.connectedServices
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.jetbrains.compose.resources.stringResource
@@ -36,6 +36,7 @@ class AboutServicesTest {
         assertEquals(
             listOf(
                 "Your Actual server",
+                "Tandem Extension Sync",
                 "Frankfurter",
                 "Yahoo Finance",
                 "CoinLore",

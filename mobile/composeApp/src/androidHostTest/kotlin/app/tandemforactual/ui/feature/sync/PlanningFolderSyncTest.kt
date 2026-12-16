@@ -128,7 +128,7 @@ class PlanningFolderSyncTest {
             PlanningSyncBackend.OFF,
             AppState().apply { restorePersistentSettings(state.persistentSettings()) }.planningSyncBackend,
         )
-        composeTestRule.onNodeWithText("Uses your server when it runs Tandem’s extension service.").performScrollTo().performClick()
+        composeTestRule.onNodeWithText("Uses your server when it runs Tandem Extension Sync.").performScrollTo().performClick()
         composeTestRule.waitUntil(5_000) { state.planningSyncBackend == PlanningSyncBackend.GATEWAY }
     }
 

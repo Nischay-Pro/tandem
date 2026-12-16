@@ -91,7 +91,7 @@ class ExternalConnectionsTest {
         val state = AppState()
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                ConnectedServicesScreen(state, navigation)
+                ConnectedServicesScreen(state)
             }
         }
 
@@ -109,6 +109,19 @@ class ExternalConnectionsTest {
         composeTestRule.onNodeWithText("What’s shared").performScrollTo().performClick()
         composeTestRule.onNodeWithText("The bank sees that your device asked, nothing about your budget").assertExists()
         composeTestRule.onNodeWithText("Only currency codes and dates are sent").assertExists()
+    }
+
+    @Test
+    fun everyServiceTandemContactsOpensTheListOnThisPage() {
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                ConnectedServicesScreen(AppState())
+            }
+        }
+
+        composeTestRule.onNodeWithText("Every service Tandem contacts").performScrollTo().performClick()
+        composeTestRule.onNodeWithText("Services Tandem connects to").assertExists()
+        composeTestRule.onNodeWithText("Tandem Extension Sync").performScrollTo().assertExists()
     }
 
     @Test
@@ -162,7 +175,7 @@ class ExternalConnectionsTest {
         val state = AppState()
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                ConnectedServicesScreen(state, navigation)
+                ConnectedServicesScreen(state)
             }
         }
 

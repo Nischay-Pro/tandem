@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.platformAppVersionName
 import app.tandemforactual.ui.core.session.LocalCrashReports
 import app.tandemforactual.ui.core.session.LocalShareText
+import app.tandemforactual.ui.core.session.SUPPORTED_ACTUAL_RELEASES
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -56,6 +57,7 @@ import app.tandemforactual.ui.generated.resources.about_project
 import app.tandemforactual.ui.generated.resources.about_project_license
 import app.tandemforactual.ui.generated.resources.about_supported_server
 import app.tandemforactual.ui.generated.resources.about_supported_server_detail
+import app.tandemforactual.ui.generated.resources.about_supported_server_range
 import app.tandemforactual.ui.generated.resources.about_tagline
 import app.tandemforactual.ui.generated.resources.about_title
 import app.tandemforactual.ui.generated.resources.about_version
@@ -99,7 +101,7 @@ internal fun AboutScreen(
             ListRow(
                 stringResource(Res.string.about_supported_server),
                 stringResource(Res.string.about_supported_server_detail),
-                SUPPORTED_ACTUAL_SERVER_VERSION,
+                supportedActualServers(),
                 leading = RowLeading.Icon(Lucide.Server),
             )
             DividerLine()
@@ -151,4 +153,10 @@ private fun CrashReportsSection() {
     }
 }
 
-private const val SUPPORTED_ACTUAL_SERVER_VERSION = "26.12.0"
+/** The oldest and newest Actual release Tandem supports, such as “26.11 to 26.12”. */
+@Composable
+private fun supportedActualServers(): String {
+    val oldest = SUPPORTED_ACTUAL_RELEASES.first().substringBeforeLast('.')
+    val newest = SUPPORTED_ACTUAL_RELEASES.last().substringBeforeLast('.')
+    return if (oldest == newest) oldest else stringResource(Res.string.about_supported_server_range, oldest, newest)
+}
