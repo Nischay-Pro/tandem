@@ -36,7 +36,7 @@ import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.buttons.SetupPrimaryButton
 import app.tandemforactual.ui.design.feedback.BodyText
-import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.templates.Heading
 import app.tandemforactual.ui.design.templates.OnboardingLayout
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -248,7 +248,7 @@ private fun AboutYouStep(
     )
     if (showFamily) {
         Text(stringResource(Res.string.retirement_setup_health_coverage), color = palette.muted, fontSize = TandemTypography.label)
-        FilterPills(
+        WrappingFilterPills(
             listOf(
                 false to stringResource(Res.string.retirement_setup_just_me),
                 true to stringResource(Res.string.retirement_setup_family),

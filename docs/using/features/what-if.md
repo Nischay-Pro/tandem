@@ -26,7 +26,7 @@ If no month is open, Tandem shows **Open a budget month first**.
 2. Under **If I spent each month**, pick a change to your spending.
 3. If you have both debts and savings goals, choose under **And put what's left toward**: **All to debt**, **Mostly debt** (75%), **Half and half** (the default), **Mostly goals** (25% to debt) or **All to goals**.
 
-Each row offers **No change** and three steps up and down. The steps are about 5%, 10% and 20% of the larger of your typical income and spending, rounded to amounts people would type (such as 50, 100, 250 or 500). When you have no income or spending recorded, the steps are based on a typical monthly income for your budget's currency.
+Each row offers **No change** and three steps up and down, wrapping onto more lines so every choice shows. The steps are about 5%, 10% and 20% of the larger of your typical income and spending, rounded to amounts people would type (such as 50, 100, 250 or 500). When you have no income or spending recorded, the steps are based on a typical monthly income for your budget's currency.
 
 For an amount that isn't offered, tap **− Custom** or **+ Custom**, enter the **Amount each month** in **Custom decrease** or **Custom increase**, and tap **Apply**. The pill then shows your amount.
 
@@ -51,6 +51,6 @@ What a goal has saved comes from its linked category. See [Goal timeline](goal-t
 
 ## When there's nothing to show
 
-With no debts or savings goals, Tandem shows **Add a debt or a savings goal**. Add APRs and minimums in [Debt payoff](debt-payoff.md) or goals in [Goal timeline](goal-timeline.md).
+With no debts or savings goals, Tandem shows **Add a debt or a savings goal**. Tap **Open Debt payoff** to add APRs and minimums there, or add goals in [Goal timeline](goal-timeline.md).
 
 Accounts in another currency are converted to your budget's currency. If a rate is missing, Tandem says which currency needs one and leaves those accounts out.

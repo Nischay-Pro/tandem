@@ -2906,6 +2906,10 @@
     <string name="planning_debt_never_paid_off">Never paid off</string>
     <string name="planning_debt_none_detail">Accounts with a balance owed, like credit cards and loans, appear here.</string>
     <string name="planning_debt_none_title">No debts to plan</string>
+    <plurals name="planning_debt_not_counted">
+        <item quantity="one">Not counting %1$d debt without details</item>
+        <item quantity="other">Not counting %1$d debts without details</item>
+    </plurals>
     <string name="planning_debt_not_with_payments">Not with these payments</string>
     <string name="planning_debt_note">Estimates use the APR and minimums you entered, compounded monthly. Promotional rates and fees aren’t included.</string>
     <string name="planning_debt_owed_after">Owed after %1$s</string>
@@ -3032,6 +3036,7 @@
     <string name="planning_what_if_debt_extra">%1$s extra a month</string>
     <string name="planning_what_if_debt_free">Debt-free</string>
     <string name="planning_what_if_earned">If I earned each month</string>
+    <string name="planning_what_if_empty_action">Open Debt payoff</string>
     <string name="planning_what_if_empty_detail">What-if shows how changes move your debt-free date and goal dates.</string>
     <string name="planning_what_if_empty_title">Add a debt or a savings goal</string>
     <string name="planning_what_if_goals_shared">%1$s a month shared between them</string>

@@ -27,6 +27,7 @@ import app.tandemforactual.ui.core.format.monthLabel
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
@@ -35,7 +36,7 @@ import app.tandemforactual.ui.core.ui.MissingRatesMessage
 import app.tandemforactual.ui.core.ui.saved
 import app.tandemforactual.ui.design.cards.IntroCard
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
-import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
@@ -61,6 +62,7 @@ import app.tandemforactual.ui.generated.resources.planning_what_if_debt
 import app.tandemforactual.ui.generated.resources.planning_what_if_debt_extra
 import app.tandemforactual.ui.generated.resources.planning_what_if_debt_free
 import app.tandemforactual.ui.generated.resources.planning_what_if_earned
+import app.tandemforactual.ui.generated.resources.planning_what_if_empty_action
 import app.tandemforactual.ui.generated.resources.planning_what_if_empty_detail
 import app.tandemforactual.ui.generated.resources.planning_what_if_empty_title
 import app.tandemforactual.ui.generated.resources.planning_what_if_goals_shared
@@ -94,6 +96,7 @@ internal fun WhatIfScreen(
     mobileSession: TandemMobileSession,
     liveAccounts: List<LiveAccountSummary>,
     month: LiveBudgetMonthSummary?,
+    open: (AppRoute) -> Unit,
 ) {
     if (month == null) {
         OpenMonthFirst()
@@ -146,13 +149,19 @@ internal fun WhatIfScreen(
         secondary = {
             if (debts.isNotEmpty()) WhatIfDebtCard(state, debtExtra, basePlan, newPlan, { monthLabel(today, it) })
             if (goals.isNotEmpty()) WhatIfGoalsCard(state, goals, goalExtra, { it.saved(month, accounts) }, { monthLabel(today, it) })
-            if (debts.isEmpty() && goals.isEmpty()) {
-                EmptyStateCard(
-                    stringResource(Res.string.planning_what_if_empty_title),
-                    stringResource(Res.string.planning_what_if_empty_detail),
-                )
-            }
+            if (debts.isEmpty() && goals.isEmpty()) NothingToPlan(open)
         },
+    )
+}
+
+/** No debts or savings goals yet, with a way to add debt details. */
+@Composable
+private fun NothingToPlan(open: (AppRoute) -> Unit) {
+    EmptyStateCard(
+        stringResource(Res.string.planning_what_if_empty_title),
+        stringResource(Res.string.planning_what_if_empty_detail),
+        actionLabel = stringResource(Res.string.planning_what_if_empty_action),
+        onAction = { open(AppRoute.DEBT_PAYOFF) },
     )
 }
 
@@ -246,7 +255,7 @@ private fun WhatIfControls(
                 fontSize = TandemTypography.body,
                 fontWeight = FontWeight.Medium,
             )
-            FilterPills(
+            WrappingFilterPills(
                 listOf(
                     PERCENT to stringResource(Res.string.planning_what_if_all_debt),
                     MOSTLY_DEBT_PERCENT to stringResource(Res.string.planning_what_if_mostly_debt),
