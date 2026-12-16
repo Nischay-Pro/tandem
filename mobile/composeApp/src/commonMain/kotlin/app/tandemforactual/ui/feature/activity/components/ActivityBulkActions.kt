@@ -5,6 +5,7 @@ package app.tandemforactual.ui.feature.activity.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -28,6 +29,7 @@ import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.rows.RowMenuAction
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
+import app.tandemforactual.ui.design.theme.TandemBackHandler
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.generated.resources.Res
@@ -44,7 +46,10 @@ import com.composables.icons.lucide.Trash2
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** The bulk menu, its pickers, the reconciled check and the running action for the selected transactions. */
+/**
+ * The bulk menu, its pickers, the reconciled check and the running action for the selected transactions. Back while
+ * selecting ends the selection and stays on the page.
+ */
 @Composable
 internal fun ActivityBulkActions(
     state: AppState,
@@ -52,6 +57,9 @@ internal fun ActivityBulkActions(
     selection: ActivitySelectionState,
     items: List<ActivityBulkItem>,
 ) {
+    TandemBackHandler(enabled = selection.selectionMode, onBack = selection::clear, onBackProgress = { _, _ -> })
+    LaunchedEffect(selection.selectionMode) { state.activitySelecting = selection.selectionMode }
+    DisposableEffect(selection) { onDispose { state.activitySelecting = false } }
     ActivityBulkMenu(
         visible = selection.bulkMenuOpen && items.isNotEmpty(),
         items = items,

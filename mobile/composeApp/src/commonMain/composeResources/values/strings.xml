@@ -2442,7 +2442,9 @@
     <string name="loan_payment_note_transfer">Loan payment</string>
     <string name="loan_payment_partly_recorded">The transfer into %1$s is recorded. Record again to add the rest.</string>
     <string name="local_data_available_offline">Available offline</string>
+    <string name="local_data_budget_months">Budget months</string>
     <string name="local_data_cached_records">Cached records</string>
+    <string name="local_data_categories_and_groups">Categories and groups</string>
     <string name="local_data_choose_budget">Choose a budget to view the cache.</string>
     <string name="local_data_delete_confirm">Delete</string>
     <string name="local_data_delete_from_server">Delete from server</string>
@@ -2467,7 +2469,6 @@
     <string name="local_data_remove_title">Remove %1$s from this device?</string>
     <string name="local_data_storage">Storage</string>
     <string name="local_data_this_budget">this budget</string>
-    <string name="local_data_title">Local copy</string>
     <string name="lock_budget_use_biometrics">%1$s is encrypted. Use %2$s to open it.</string>
     <string name="lock_unlock_with">Unlock with %1$s.</string>
     <string name="lock_unlock_with_button">Unlock with %1$s</string>
@@ -4471,6 +4472,11 @@
     <string name="security_shake_to_hide_detail">Shake the phone to turn Hide budget amounts on or off</string>
     <string name="security_two_finger_tap">Two-finger double tap</string>
     <string name="security_two_finger_tap_detail">Turns Hide budget amounts on or off from any screen</string>
+    <string name="selection_cancel">Cancel selection</string>
+    <plurals name="selection_count">
+        <item quantity="one">%1$s selected</item>
+        <item quantity="other">%1$s selected</item>
+    </plurals>
     <string name="selection_delete">Delete selected transactions</string>
     <string name="selection_deselect_all">Deselect all</string>
     <string name="selection_edit">Edit selected transactions</string>
@@ -6578,6 +6584,7 @@
     </plurals>
     <string name="transactions_split_incomplete">Complete each part before saving</string>
     <string name="transactions_split_left">%1$s left to assign</string>
+    <string name="transactions_split_left_to_split">Left to split</string>
     <string name="transactions_split_over">%1$s more than the total</string>
     <string name="transactions_split_remove">Remove %1$s</string>
     <string name="transactions_split_this_part">this part</string>

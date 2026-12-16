@@ -1,5 +1,17 @@
 package app.tandemforactual.data.store
 
+import kotlinx.coroutines.flow.Flow
+
+/** How many transactions the budget holds, counted as Actual counts them. */
+suspend fun LocalBudgetRepository.countTransactions(budgetId: String): Long {
+    requireIdentifier(budgetId, "budgetId")
+    return database.budgetUsageDao().countTransactions(budgetId)
+}
+
+/** [countTransactions], kept up to date. */
+fun LocalBudgetRepository.observeTransactionCount(budgetId: String): Flow<Long> =
+    database.budgetUsageDao().observeTransactionCount(budgetId).stabilized()
+
 suspend fun LocalBudgetRepository.payeeUsage(
     budgetId: String,
     payeeId: String,

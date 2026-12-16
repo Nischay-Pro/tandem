@@ -7,12 +7,11 @@ import app.tandemforactual.data.store.BudgetSyncProtocolException
 import app.tandemforactual.data.store.BudgetSyncRemoteException
 import app.tandemforactual.data.store.BudgetSyncSummary
 import app.tandemforactual.data.store.LocalBudgetRepository
-import app.tandemforactual.data.store.countVisibleRecords
+import app.tandemforactual.data.store.countTransactions
 import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.data.store.readSyncState
 import app.tandemforactual.ui.core.ADDRESS_UNREACHABLE_ERROR_CODE
 import app.tandemforactual.ui.core.IDENTITY_MISMATCH_ERROR_CODE
-import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.format.serverAddressHost
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.budget.hasPendingTransactionDependency
@@ -164,7 +163,7 @@ private suspend fun TandemMobileSession.finishSuccessfulSync(
     refreshServerCapabilities()
     schedules.retryQueuedScheduleActions()
     lastSyncSummary = summary
-    val transactionCount = localRepository.countVisibleRecords(budgetId, TRANSACTION_RECORD).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+    val transactionCount = localRepository.countTransactions(budgetId).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
     if (!background) syncPresentation = syncPresentation.saving(transactionCount)
     when {
         !background || summary.changedAnything() -> loadLocalRecords(budgetId)

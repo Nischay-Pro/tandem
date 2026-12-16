@@ -1,12 +1,17 @@
 package app.tandemforactual.ui.core.state
 
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.ui.core.AMOUNT_FIELD
 import app.tandemforactual.ui.core.CATEGORY_FIELD
 import app.tandemforactual.ui.core.ID_FIELD
 import app.tandemforactual.ui.core.INCOME
+import app.tandemforactual.ui.core.PARENT_ID_COLUMN
+import app.tandemforactual.ui.core.PARENT_ID_FIELD
 import app.tandemforactual.ui.core.SPENDING
 import app.tandemforactual.ui.core.SUBTRANSACTIONS_FIELD
+import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -50,6 +55,18 @@ internal fun findSplit(
             )
         }
     return LoadedSplit(parent, lines).takeIf { lines.isNotEmpty() }
+}
+
+/** The saved transaction [recordId] and, for a split part, its parent, looked up by id so older transactions are found too. */
+internal suspend fun LocalBudgetRepository.transactionWithParent(
+    budgetId: String,
+    recordId: String,
+): List<BudgetRecordEntity> {
+    suspend fun live(id: String) = findRecord(budgetId, TRANSACTION_RECORD, id)?.takeUnless { it.localDeleted || it.remoteDeleted }
+    val record = live(recordId) ?: return emptyList()
+    val body = record.recordBody()
+    val parent = (body?.stringValue(PARENT_ID_FIELD) ?: body?.stringValue(PARENT_ID_COLUMN))?.let { live(it) }
+    return listOfNotNull(record, parent)
 }
 
 private fun JsonObject.id(): String? = (this[ID_FIELD] as? JsonPrimitive)?.contentOrNull

@@ -48,6 +48,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** In-memory session state. Device credentials use a platform store; budget passwords are never persisted. */
 internal class TandemMobileSession(
@@ -433,7 +434,10 @@ internal class TandemMobileSession(
 
     val canEditRules: Boolean get() = serverCapabilities?.supports("rule-edit") == true
 
-    override suspend fun loadLocalRecords(budgetId: String) = loadCachedBudgetRecords(budgetId)
+    /** One reload at a time, so a reload that read before a sync can't put back the edits that sync just sent. */
+    private val localRecordsMutex = Mutex()
+
+    override suspend fun loadLocalRecords(budgetId: String) = localRecordsMutex.withLock { loadCachedBudgetRecords(budgetId) }
 
     override suspend fun isCurrentIdentityCacheOwner(): Boolean = ownsBudgetCache()
 
