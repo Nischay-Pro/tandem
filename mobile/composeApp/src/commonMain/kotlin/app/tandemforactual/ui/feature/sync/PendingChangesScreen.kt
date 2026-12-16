@@ -42,6 +42,7 @@ import app.tandemforactual.ui.core.PAYEE_ID_FIELD
 import app.tandemforactual.ui.core.POST_ACTION
 import app.tandemforactual.ui.core.SKIP_ACTION
 import app.tandemforactual.ui.core.UNPOST_ACTION
+import app.tandemforactual.ui.core.UNSKIP_ACTION
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -88,6 +89,7 @@ import app.tandemforactual.ui.generated.resources.sync_schedule_action_edit
 import app.tandemforactual.ui.generated.resources.sync_schedule_action_post
 import app.tandemforactual.ui.generated.resources.sync_schedule_action_skip
 import app.tandemforactual.ui.generated.resources.sync_schedule_action_unpost
+import app.tandemforactual.ui.generated.resources.sync_schedule_action_unskip
 import app.tandemforactual.ui.generated.resources.sync_scheduled_payment
 import app.tandemforactual.ui.generated.resources.sync_section_activity
 import app.tandemforactual.ui.generated.resources.sync_section_budget
@@ -411,6 +413,7 @@ private fun pendingScheduleSummary(
             SKIP_ACTION -> stringResource(Res.string.sync_schedule_action_skip)
             POST_ACTION -> stringResource(Res.string.sync_schedule_action_post)
             UNPOST_ACTION -> stringResource(Res.string.sync_schedule_action_unpost)
+            UNSKIP_ACTION -> stringResource(Res.string.sync_schedule_action_unskip)
             EDIT_ACTION -> stringResource(Res.string.sync_schedule_action_edit)
             CREATE_ACTION -> stringResource(Res.string.sync_schedule_action_create)
             DELETE_ACTION -> stringResource(Res.string.sync_value_delete)

@@ -60,7 +60,12 @@ suspend fun ActualDirectBudget.taggedPayments(
 
 suspend fun ActualDirectBudget.discoverSchedules(today: String): List<DiscoveredSchedule> = locked { findSchedules(db, today) }
 
-suspend fun ActualDirectBudget.previewRule(rule: JsonObject): List<HealthRow> =
-    locked { ActualDataHealth(db).rows(ActualRuleEngine(db) { error("A preview never creates payees") }.preview(rule)) }
+suspend fun ActualDirectBudget.previewRule(
+    rule: JsonObject,
+    limit: Int,
+): List<HealthRow> =
+    locked {
+        ActualDataHealth(db).rows(ActualRuleEngine(db) { error("A preview never creates payees") }.preview(rule, limit))
+    }
 
 private const val QUERY_CHUNK = 500

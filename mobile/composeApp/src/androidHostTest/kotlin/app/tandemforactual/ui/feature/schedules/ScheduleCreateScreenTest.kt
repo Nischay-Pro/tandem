@@ -63,7 +63,7 @@ class ScheduleCreateScreenTest {
     @Config(qualifiers = WindowPresets.PHONE)
     fun addOpensANewScheduleOnAPhone() {
         show(AppState().apply { selectedBudgetId = "budget" })
-        composeTestRule.onNodeWithText("No upcoming bills").assertExists()
+        composeTestRule.onNodeWithText("No upcoming schedules").assertExists()
         composeTestRule.onNodeWithContentDescription("Add schedule").performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("New schedule").assertExists()

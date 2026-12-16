@@ -34,25 +34,28 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2
 import org.jetbrains.compose.resources.stringResource
 
-/** The where-used row and the delete button under a saved rule. */
+/** The where-used row and, unless the rule belongs to a schedule, the delete button under a saved rule. */
 @Composable
 internal fun RuleManageActions(
     state: AppState,
     mobileSession: TandemMobileSession,
     ruleId: String,
     canDelete: Boolean,
+    deletable: Boolean,
     onDelete: () -> Unit,
 ) {
     var showUsage by remember(ruleId) { mutableStateOf(false) }
     SurfaceCard { WhereUsedRow { showUsage = true } }
-    TandemActionButton(
-        stringResource(Res.string.rules_delete_rule),
-        TandemActionButtonTone.DESTRUCTIVE,
-        Modifier.fillMaxWidth(),
-        icon = Lucide.Trash2,
-        enabled = canDelete,
-        onClick = onDelete,
-    )
+    if (deletable) {
+        TandemActionButton(
+            stringResource(Res.string.rules_delete_rule),
+            TandemActionButtonTone.DESTRUCTIVE,
+            Modifier.fillMaxWidth(),
+            icon = Lucide.Trash2,
+            enabled = canDelete,
+            onClick = onDelete,
+        )
+    }
     WhereUsedSheet(
         visible = showUsage,
         mobileSession = mobileSession,

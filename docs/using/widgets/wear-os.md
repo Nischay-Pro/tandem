@@ -1,6 +1,6 @@
 # Wear OS app
 
-![Wear OS showing Tandem glance, tile, upcoming bills, and quick add screens](../../images/screenshots/wear-os-showcase.webp)
+![Wear OS showing Tandem glance, tile, upcoming schedules, and quick add screens](../../images/screenshots/wear-os-showcase.webp)
 
 The Wear OS app links to Tandem on your Android phone directly over Bluetooth, and that link is encrypted end to end between the two devices. Nothing on the watch signs in to Actual or stores a full copy of your budget — the watch only receives lightweight summaries and sends quick-added transactions back to Tandem on your phone. See [Install on a Wear OS watch](../install/wear-os.md) to install it.
 

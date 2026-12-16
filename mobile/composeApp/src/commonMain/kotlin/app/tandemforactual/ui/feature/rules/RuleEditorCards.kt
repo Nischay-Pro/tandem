@@ -13,6 +13,7 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -37,7 +38,10 @@ internal fun RuleStageCard(
     onDraftChange: (RuleDraft) -> Unit,
 ) {
     SectionCard(stringResource(Res.string.rules_run_order)) {
-        Column(Modifier.padding(TandemSpacing.medium), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+        Column(
+            Modifier.padding(horizontal = TandemLayout.listRowHorizontalInset, vertical = TandemSpacing.medium),
+            verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+        ) {
             SegmentedSelector(RuleStage.entries.map { stringResource(it.label) to (it == draft.stage) }) {
                 onDraftChange(draft.copy(stage = RuleStage.entries[it]))
             }
@@ -56,7 +60,10 @@ internal fun RuleConditionsCard(
     onEdited: () -> Unit,
 ) {
     SectionCard(stringResource(Res.string.rules_if)) {
-        Column(Modifier.padding(TandemSpacing.medium), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+        Column(
+            Modifier.padding(horizontal = TandemLayout.listRowHorizontalInset, vertical = TandemSpacing.medium),
+            verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+        ) {
             SegmentedSelector(
                 listOf(
                     stringResource(Res.string.rules_all_match) to draft.matchAll,

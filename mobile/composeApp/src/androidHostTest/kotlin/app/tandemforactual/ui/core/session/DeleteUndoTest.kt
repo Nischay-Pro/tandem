@@ -18,7 +18,9 @@ import app.tandemforactual.ui.core.INVALID_REQUEST_ERROR_CODE
 import app.tandemforactual.ui.core.POST_ACTION
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.RESTORE_ACTION
+import app.tandemforactual.ui.core.SKIP_ACTION
 import app.tandemforactual.ui.core.UNPOST_ACTION
+import app.tandemforactual.ui.core.UNSKIP_ACTION
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.budget.deletedCategoryIdsFor
 import app.tandemforactual.ui.core.session.budget.restoreBudgetCategory
@@ -27,6 +29,7 @@ import app.tandemforactual.ui.core.session.feedback.recordBudgetActionOutcome
 import app.tandemforactual.ui.core.session.schedules.scheduleRestoreRefusal
 import app.tandemforactual.ui.core.session.schedules.undoScheduleDelete
 import app.tandemforactual.ui.core.session.schedules.undoSchedulePost
+import app.tandemforactual.ui.core.session.schedules.undoScheduleSkip
 import app.tandemforactual.ui.core.session.transactions.undoNoticeActionLabel
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppRouteEntry
@@ -34,15 +37,18 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.categoryIconChoice
+import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.setCategoryIconChoice
 import app.tandemforactual.ui.core.ui.deleteScheduleWithUndo
 import app.tandemforactual.ui.core.ui.postScheduleWithUndo
+import app.tandemforactual.ui.core.ui.skipScheduleWithUndo
 import app.tandemforactual.ui.feature.budget.components.deleteCategoryWithUndo
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_category_deleted_notice
 import app.tandemforactual.ui.generated.resources.read_only_change_not_saved
 import app.tandemforactual.ui.generated.resources.schedule_deleted_notice
 import app.tandemforactual.ui.generated.resources.schedule_posted_notice
+import app.tandemforactual.ui.generated.resources.schedule_skipped_notice
 import app.tandemforactual.ui.generated.resources.session_category_restore_changed
 import app.tandemforactual.ui.generated.resources.session_category_restore_name_taken
 import app.tandemforactual.ui.generated.resources.session_category_restore_unavailable
@@ -87,6 +93,33 @@ class DeleteUndoTest {
 
                 assertTrue(session.schedules.undoScheduleDelete("budget-1", "rent", null))
                 assertEquals(listOf(RESTORE_ACTION to QUEUED_STATUS), repository.readScheduleActionQueue().map { it.action to it.status })
+                session.stopWork()
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun undoingAScheduleSkipDropsTheWaitingSkipOrQueuesAnUnskip(): Unit =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 1_000L }
+                seedCachedBudget(repository, AppPreferencesStore(database), withPendingWrite = false)
+                val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
+
+                assertTrue(session.skipScheduleWithUndo("budget-1", rent, null))
+                val skip = repository.readScheduleActionQueue().single()
+                assertEquals(SKIP_ACTION to QUEUED_STATUS, skip.action to skip.status)
+                val notice = checkNotNull(session.transactions.undoNotice)
+                assertEquals(uiText(Res.string.schedule_skipped_notice, "Rent", formatLiveDate("2026-12-01")), notice.message)
+                session.transactions.runUndo(notice)
+                assertEquals(emptyList(), repository.readScheduleActionQueue())
+
+                assertTrue(session.schedules.undoScheduleSkip("budget-1", "rent", "2026-12-01", null))
+                val unskip = repository.readScheduleActionQueue().single()
+                assertEquals(UNSKIP_ACTION to QUEUED_STATUS, unskip.action to unskip.status)
+                assertTrue(unskip.patchJson.contains(""""expectedNextDate":"2026-12-01""""))
                 session.stopWork()
             } finally {
                 database.close()

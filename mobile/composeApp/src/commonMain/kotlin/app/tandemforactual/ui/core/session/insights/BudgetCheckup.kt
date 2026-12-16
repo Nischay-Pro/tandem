@@ -34,6 +34,7 @@ internal interface BudgetCheckup {
         budgetId: String,
         rule: JsonObject,
         encryptionPassword: String?,
+        limit: Int,
     ): List<HealthRow>?
 
     suspend fun loadDataHealth(
@@ -74,7 +75,8 @@ internal class ApiBudgetCheckup(
         budgetId: String,
         rule: JsonObject,
         encryptionPassword: String?,
-    ): List<HealthRow>? = expectedResult { apiClient.previewBudgetRule(budgetId, rule, encryptionPassword) }.getOrNull()
+        limit: Int,
+    ): List<HealthRow>? = expectedResult { apiClient.previewBudgetRule(budgetId, rule, encryptionPassword, limit) }.getOrNull()
 
     override suspend fun loadDataHealth(
         budgetId: String,

@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.actual.DiscoveredSchedule
+import app.tandemforactual.ui.core.state.LiveScheduleSummary
 
 /** The recurring payments found in the budget's history and which of them to add as schedules. */
 internal class ScheduleDiscoveryState {
@@ -32,3 +33,7 @@ internal class ScheduleDiscoveryState {
         if (selected.isEmpty()) visible = false
     }
 }
+
+/** Whether a schedule already pays this payee from this account, so finding it again would add a duplicate. */
+internal fun DiscoveredSchedule.isScheduledBy(schedules: List<LiveScheduleSummary>): Boolean =
+    schedules.any { it.payeeId == payeeId && it.accountId == accountId }

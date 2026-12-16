@@ -66,7 +66,8 @@ suspend fun TandemApiClient.previewBudgetRule(
     budgetId: String,
     rule: JsonObject,
     encryptionPassword: String?,
-): List<HealthRow> = call { budget(budgetId, encryptionPassword).previewRule(rule) }
+    limit: Int,
+): List<HealthRow> = call { budget(budgetId, encryptionPassword).previewRule(rule, limit) }
 
 suspend fun TandemApiClient.budgetDataHealth(
     budgetId: String,
