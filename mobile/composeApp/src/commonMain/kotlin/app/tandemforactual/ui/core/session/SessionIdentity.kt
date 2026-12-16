@@ -4,7 +4,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.serverIdentity
+import app.tandemforactual.ui.core.state.settingsReadRetryDelayMillis
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 
 internal fun TandemMobileSession.signedInBudgetCacheOwner(): String? {
     val device = authenticatedDevice ?: return null
@@ -29,11 +31,23 @@ internal suspend fun TandemMobileSession.ownsBudgetCache(): Boolean {
     val device = authenticatedDevice ?: return false
     val serverUrl = apiClient.currentServerUrl ?: return false
     val store = preferencesStore ?: return true
-    return try {
-        store.read()[AppPreferencesStore.ACTIVE_SERVER_KEY] == serverIdentity(serverUrl, device.principalId)
-    } catch (error: CancellationException) {
-        throw error
-    } catch (_: Exception) {
-        false
+    return readSettingsPatiently { store.read() }[AppPreferencesStore.ACTIVE_SERVER_KEY] == serverIdentity(serverUrl, device.principalId)
+}
+
+/**
+ * Reads the app's settings, waiting and reading again after a failed read as start-up does. Guessing instead would hide
+ * this sign-in's budgets and send the app back to the budget chooser.
+ */
+internal suspend fun <T> readSettingsPatiently(read: suspend () -> T): T {
+    var failures = 0
+    while (true) {
+        try {
+            return read()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            failures += 1
+            delay(settingsReadRetryDelayMillis(failures))
+        }
     }
 }
