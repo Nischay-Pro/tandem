@@ -101,14 +101,16 @@ internal fun AccountBalanceDialog(
                 }
             },
         ) {
-            BalanceDraftField(draft, saving) { draft = it }
+            BalanceDraftField(stringResource(Res.string.accounts_new_balance), draft, saving) { draft = it }
             BalanceAdjustmentText(state, target, adjustment)
         }
     }
 }
 
+/** An amount field with a sign button, so a balance owed is easy to enter. */
 @Composable
-private fun BalanceDraftField(
+internal fun BalanceDraftField(
+    label: String,
     draft: String,
     saving: Boolean,
     onDraftChange: (String) -> Unit,
@@ -122,7 +124,7 @@ private fun BalanceDraftField(
     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         Box(Modifier.weight(1f)) {
             TextFieldCard(
-                stringResource(Res.string.accounts_new_balance),
+                label,
                 draft,
                 onDraftChange,
                 TextFieldOptions(keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)),

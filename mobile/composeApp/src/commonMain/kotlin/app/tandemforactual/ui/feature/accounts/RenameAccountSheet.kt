@@ -88,7 +88,12 @@ internal fun RenameAccountSheet(
                 },
             ) {
                 val placeholder = stringResource(Res.string.accounts_name_rename_placeholder)
-                TextFieldCard(stringResource(Res.string.accounts_name), value, onValueChange, TextFieldOptions(placeholder = placeholder))
+                TextFieldCard(
+                    stringResource(Res.string.accounts_name),
+                    value,
+                    onValueChange,
+                    TextFieldOptions(placeholder = placeholder, autoFocus = true),
+                )
                 budgetActionFeedbackMessage(mobileSession)
             }
         }
