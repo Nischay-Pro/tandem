@@ -12,11 +12,15 @@ import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryGroupCreate
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
+import app.tandemforactual.ui.core.state.allCategoryGroups
+import app.tandemforactual.ui.core.state.nameClash
 import app.tandemforactual.ui.feature.budget.CategoryGroupNameDialog
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_create_group
 import app.tandemforactual.ui.generated.resources.budget_group_description
 import app.tandemforactual.ui.generated.resources.budget_group_name
+import app.tandemforactual.ui.generated.resources.budget_group_name_taken
 import app.tandemforactual.ui.generated.resources.budget_group_placeholder
 import app.tandemforactual.ui.generated.resources.budget_new_category_group
 import com.composables.icons.lucide.Lucide
@@ -34,11 +38,12 @@ internal fun CreateCategoryGroupDialog(
     onNameChange: (String) -> Unit,
     isIncome: Boolean,
     onIncomeChange: (Boolean) -> Unit,
-    groupIds: List<String>,
+    groups: List<LiveCategoryGroupSummary>,
     onDismiss: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     var isCreatingCategoryGroup by rememberSaveable(state.selectedBudgetId) { mutableStateOf(false) }
+    val clash = nameClash(name, allCategoryGroups(groups, mobileSession.categoryGroupRecords))
     CategoryGroupNameDialog(
         visible = visible,
         title = stringResource(Res.string.budget_new_category_group),
@@ -64,6 +69,7 @@ internal fun CreateCategoryGroupDialog(
         onIncomeChange = onIncomeChange,
         saveLabel = stringResource(Res.string.budget_create_group),
         onDismiss = onDismiss,
+        nameError = clash?.let { stringResource(Res.string.budget_group_name_taken, it.name) },
         onSave = {
             if (!isCreatingCategoryGroup) {
                 isCreatingCategoryGroup = true
@@ -73,7 +79,7 @@ internal fun CreateCategoryGroupDialog(
                                 state.selectedBudgetId,
                                 name,
                                 isIncome,
-                                groupIds,
+                                groups.map { it.id },
                                 state.encryptedPassword.takeIf { it.isNotBlank() },
                             ) != null
                         ) {

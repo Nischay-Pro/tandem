@@ -12,7 +12,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 
-private const val TRANSACTION_RECORD_TYPE = "transaction"
+internal const val TRANSACTION_RECORD_TYPE = "transaction"
 
 /**
  * Keeps split child overlays in `budget_records` consistent with optimistic parent writes so
@@ -210,6 +210,7 @@ internal fun BudgetRecordEntity.restoredFromRemote(): BudgetRecordEntity {
         matched = searchMetadata?.matched,
         transfer = searchMetadata?.transfer,
         isParent = searchMetadata?.isParent ?: false,
+        sortOrder = searchMetadata?.sortOrder ?: 0.0,
     )
 }
 

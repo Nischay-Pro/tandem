@@ -18,10 +18,12 @@ import app.tandemforactual.data.store.reasonFor
 import app.tandemforactual.data.store.returnScheduleActionToQueue
 import app.tandemforactual.ui.core.CACHE_OWNER_FIELD
 import app.tandemforactual.ui.core.CREATE_ACTION
+import app.tandemforactual.ui.core.DATED_SCHEDULE_ACTIONS
 import app.tandemforactual.ui.core.DELETE_ACTION
 import app.tandemforactual.ui.core.EDIT_ACTION
 import app.tandemforactual.ui.core.ENCRYPTED_FIELD
 import app.tandemforactual.ui.core.EXPECTED_NEXT_DATE_FIELD
+import app.tandemforactual.ui.core.EXPECTED_POSTED_FIELD
 import app.tandemforactual.ui.core.FIELDS_FIELD
 import app.tandemforactual.ui.core.INVALID_DEVICE_CREDENTIAL_ERROR_CODE
 import app.tandemforactual.ui.core.MILLIS_PER_SECOND
@@ -30,13 +32,11 @@ import app.tandemforactual.ui.core.NETWORK_ERROR_CODE
 import app.tandemforactual.ui.core.OPERATION_IN_PROGRESS_ERROR_CODE
 import app.tandemforactual.ui.core.OPERATION_RESULT_UNAVAILABLE_ERROR_CODE
 import app.tandemforactual.ui.core.OPERATION_UNCERTAIN_ERROR_CODE
-import app.tandemforactual.ui.core.POST_ACTION
 import app.tandemforactual.ui.core.QUEUE_RESTORE_RETRY_MILLIS
 import app.tandemforactual.ui.core.RESTORE_ACTION
 import app.tandemforactual.ui.core.SCHEDULE_CHANGED_ERROR_CODE
 import app.tandemforactual.ui.core.SIGN_IN_EXPIRED_ERROR_CODE
 import app.tandemforactual.ui.core.SIGN_IN_REQUIRED_ERROR_CODE
-import app.tandemforactual.ui.core.SKIP_ACTION
 import app.tandemforactual.ui.core.session.expectedResult
 import app.tandemforactual.ui.core.session.indicatesTandemReachable
 import app.tandemforactual.ui.core.session.recoverExpected
@@ -48,6 +48,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -133,6 +134,7 @@ internal class ScheduleActionSender(
             val encryptionPassword: String?,
             val expectedNextDate: String?,
             val fields: JsonObject?,
+            val expectedPosted: Int,
         ) : Prepared
     }
 
@@ -146,7 +148,7 @@ internal class ScheduleActionSender(
         val fields = payload[FIELDS_FIELD] as? JsonObject
         val validAction =
             when (request.action) {
-                POST_ACTION, SKIP_ACTION -> !expectedNextDate.isNullOrBlank()
+                in DATED_SCHEDULE_ACTIONS -> !expectedNextDate.isNullOrBlank()
                 EDIT_ACTION, CREATE_ACTION -> fields != null
                 DELETE_ACTION, RESTORE_ACTION -> true
                 else -> false
@@ -163,7 +165,8 @@ internal class ScheduleActionSender(
         }
         controller.refreshScheduleActionQueue(request.budgetId)
         val name = payload[NAME_FIELD]?.jsonPrimitive?.contentOrNull
-        return Prepared.Ready(localRepository, name, encryptionPassword, expectedNextDate, fields)
+        val expectedPosted = payload[EXPECTED_POSTED_FIELD]?.jsonPrimitive?.intOrNull ?: 0
+        return Prepared.Ready(localRepository, name, encryptionPassword, expectedNextDate, fields, expectedPosted)
     }
 
     /** Sends one action to Actual and records the outcome. Returns true when sending should pause until a retry. */
@@ -203,6 +206,7 @@ internal class ScheduleActionSender(
                 fields = ready.fields,
                 expectedNextDate = ready.expectedNextDate,
                 idempotencyKeyOverride = request.operationId,
+                expectedPosted = ready.expectedPosted,
             )
         }
         // Once the server/direct budget commit succeeded, never let post-commit bookkeeping re-queue a committed action.

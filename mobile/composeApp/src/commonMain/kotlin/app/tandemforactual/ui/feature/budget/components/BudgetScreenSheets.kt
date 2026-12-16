@@ -47,7 +47,7 @@ internal fun BudgetScreenSheets(
             onNameChange = { dialogs.categoryGroupNameDraft = it },
             isIncome = dialogs.newCategoryGroupIsIncome,
             onIncomeChange = { dialogs.newCategoryGroupIsIncome = it },
-            groupIds = displayGroups.map { it.id },
+            groups = displayGroups,
             onDismiss = { dialogs.showCreateCategoryGroup = false },
         )
     }

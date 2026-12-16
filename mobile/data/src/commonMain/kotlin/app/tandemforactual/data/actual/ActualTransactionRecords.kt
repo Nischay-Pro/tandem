@@ -64,6 +64,7 @@ internal class ActualTransactionRecords(
             "isParent" to jsonBool(row["is_parent"]),
             "isChild" to jsonBool(row["is_child"]),
             "parentId" to jsonString(row["parent_id"]),
+            TRANSACTION_SORT_ORDER_FIELD to jsonNumber(row["sort_order"]),
             "subtransactions" to JsonArray(subtransactions),
         )
     }

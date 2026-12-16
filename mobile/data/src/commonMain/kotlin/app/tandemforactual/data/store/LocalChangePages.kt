@@ -168,6 +168,7 @@ internal fun RemoteBudgetRecord.toEntity(
         matched = searchMetadata?.matched,
         transfer = searchMetadata?.transfer,
         isParent = searchMetadata?.isParent ?: false,
+        sortOrder = searchMetadata?.sortOrder ?: 0.0,
     )
 }
 
@@ -181,5 +182,6 @@ internal fun RemoteBudgetRecord.toEntity(current: BudgetRecordEntity?): BudgetRe
         payeeId = current.payeeId,
         amountMinor = current.amountMinor,
         budgetMonth = current.budgetMonth,
+        sortOrder = current.sortOrder,
     )
 }

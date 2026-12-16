@@ -791,9 +791,10 @@
         "isParent": false,
         "isChild": false,
         "parentId": null,
+        "sortOrder": 1795285730830,
         "subtransactions": []
       },
-      "revision": "3a30b55a989261d11ca5a47d601dcbf7d71e98e126422e24b83f46a4a67230fe"
+      "revision": "cfe16d5360cff7c701619ae873ac52d3ae120c8c7fe9e86f4b8ffe29cee5aabb"
     },
     {
       "type": "transaction",
@@ -816,9 +817,10 @@
         "isParent": false,
         "isChild": false,
         "parentId": null,
+        "sortOrder": 1795285728855,
         "subtransactions": []
       },
-      "revision": "93e12098e0f35f7b0245c4c6a4f561e48d9d70437e0964d021ca470c08cf0fa2"
+      "revision": "9cd5dbe24fb321caf3582c91d4017ee1f3cf2880d270a5ab2fab1de457872d31"
     },
     {
       "type": "transaction",
@@ -841,9 +843,10 @@
         "isParent": false,
         "isChild": false,
         "parentId": null,
+        "sortOrder": 1795285729879,
         "subtransactions": []
       },
-      "revision": "99df84156f2c2b89ba880567da385962df3fbd3adaee8f84ed916acecc700104"
+      "revision": "dbd5ee5c5470f141f56cfbcfcbb160e2183cdd99350bbbf2d9c903cac391397e"
     },
     {
       "type": "transaction",
@@ -866,9 +869,10 @@
         "isParent": false,
         "isChild": false,
         "parentId": null,
+        "sortOrder": 1795285730903,
         "subtransactions": []
       },
-      "revision": "8a177cba0a44eb9ab0a8efd6687686c34f10a54cfa0be68717669033015cf653"
+      "revision": "2af1a28db31e9a3a7b5b07f0fce57a92ed8af298b0f442c67fb6bec38de628d1"
     },
     {
       "type": "transaction",
@@ -891,9 +895,10 @@
         "isParent": false,
         "isChild": false,
         "parentId": null,
+        "sortOrder": 1795285727831,
         "subtransactions": []
       },
-      "revision": "05b378c8780adedad5f04f95e14cf66fee04959f08fb9a332e3c2d6c54d9066d"
+      "revision": "7efe353bb4e0752dbf108940499f7e54d17680eeb742933609d410eea3297b2f"
     }
   ]
 }

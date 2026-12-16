@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
@@ -59,6 +60,43 @@ internal fun TextFieldCard(
     value: String,
     onValueChange: (String) -> Unit,
     options: TextFieldOptions = TextFieldOptions(),
+) {
+    if (options.selectsAllOnFocus) {
+        NumberTextFieldCard(label, value, onValueChange, options)
+    } else {
+        PlainTextFieldCard(label, value, onValueChange, options)
+    }
+}
+
+/** A number field: focusing it selects the whole value, so typing replaces a prefilled amount. */
+@Composable
+private fun NumberTextFieldCard(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    options: TextFieldOptions,
+) {
+    val selectAll = remember { SelectAllOnFocus() }
+    val fieldValue = selectAll.value(value)
+    TextFieldCard(
+        label,
+        fieldValue,
+        { onValueChange(selectAll.change(fieldValue, it)) },
+        options.copy(
+            onFocusedChange = { focused ->
+                selectAll.focusChanged(focused, value)
+                options.onFocusedChange?.invoke(focused)
+            },
+        ),
+    )
+}
+
+@Composable
+private fun PlainTextFieldCard(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    options: TextFieldOptions,
 ) = TextFieldCardFrame(label, value, options) { field ->
     BasicTextField(
         value = value,
@@ -179,6 +217,12 @@ private fun textFieldKeyboardActions(options: TextFieldOptions): KeyboardActions
 /** A large field or one shown with a currency or fraction digits holds an amount, drawn with figures of equal width. */
 private val TextFieldOptions.holdsAmount: Boolean
     get() = large || !currencySymbol.isNullOrBlank() || amountFractionDigits != null
+
+/** Amount and number fields select their value on focus, as Actual's amount inputs do. */
+internal val TextFieldOptions.selectsAllOnFocus: Boolean
+    get() = !isSecret && (holdsAmount || keyboardOptions?.keyboardType in numberKeyboards)
+
+private val numberKeyboards = setOf(KeyboardType.Decimal, KeyboardType.Number)
 
 private fun textFieldVisualTransformation(
     options: TextFieldOptions,

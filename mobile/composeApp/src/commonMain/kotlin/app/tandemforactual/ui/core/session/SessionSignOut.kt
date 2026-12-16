@@ -276,7 +276,7 @@ private suspend fun TandemMobileSession.clearSignedOutState() {
     cachedBudgets = emptyList()
     budgetCatalogLoaded = false
     budgetCatalogVersion += 1
-    isServerReachable = false
+    forgetServerReachability()
     hasCachedSnapshot = false
     cachedSnapshotBudgetId = ""
     isCredentialStored = false

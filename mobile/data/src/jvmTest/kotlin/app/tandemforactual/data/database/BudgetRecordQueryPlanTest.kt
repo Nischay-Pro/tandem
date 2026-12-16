@@ -26,9 +26,9 @@ class BudgetRecordQueryPlanTest {
                 plan(
                     connection,
                     "SELECT * FROM budget_records WHERE budgetId = 'b' AND recordType = 'transaction' AND accountId = 'a' " +
-                        "AND localDeleted = 0 ORDER BY recordDate DESC, recordId ASC LIMIT 50 OFFSET 100",
+                        "AND localDeleted = 0 ORDER BY recordDate DESC, sortOrder DESC, recordId ASC LIMIT 50 OFFSET 100",
                 )
-            assertTrue(page.any { "accountId_recordDate_recordId" in it }, page.toString())
+            assertTrue(page.any { "accountId_recordDate_sortOrder_recordId" in it }, page.toString())
             assertFalse(page.any { "TEMP B-TREE" in it }, page.toString())
             assertEquals(
                 50,
@@ -110,15 +110,15 @@ class BudgetRecordQueryPlanTest {
                 plan(
                     connection,
                     "SELECT categoryId FROM budget_records WHERE budgetId = 'b' AND recordType = 'transaction' AND payeeId = 'p' " +
-                        "AND localDeleted = 0 ORDER BY recordDate DESC, recordId ASC LIMIT 1",
+                        "AND localDeleted = 0 ORDER BY recordDate DESC, sortOrder DESC, recordId ASC LIMIT 1",
                 )
-            assertTrue(payeeLatest.any { "payeeId_recordDate_recordId" in it }, payeeLatest.toString())
+            assertTrue(payeeLatest.any { "payeeId_recordDate_sortOrder_recordId" in it }, payeeLatest.toString())
             assertFalse(payeeLatest.any { "TEMP B-TREE" in it }, payeeLatest.toString())
             val ranged =
                 plan(
                     connection,
                     "SELECT * FROM budget_records WHERE budgetId = 'b' AND recordType = 'transaction' AND recordDate >= '2026-02-01' " +
-                        "AND localDeleted = 0 ORDER BY recordDate DESC, recordId ASC",
+                        "AND localDeleted = 0 ORDER BY recordDate DESC, sortOrder DESC, recordId ASC",
                 )
             assertTrue(ranged.any { "recordDate>?" in it || "recordDate>=?" in it }, ranged.toString())
         }
