@@ -43,6 +43,7 @@ import app.tandemforactual.ui.core.state.isBudgetSectionCollapsed
 import app.tandemforactual.ui.core.state.isCategoryPinned
 import app.tandemforactual.ui.core.state.isTrackingBudget
 import app.tandemforactual.ui.core.state.presentBudgetAssignment
+import app.tandemforactual.ui.core.state.startsDateGroup
 import app.tandemforactual.ui.core.state.toggleBudgetSection
 import app.tandemforactual.ui.core.ui.AutoAssignSheet
 import app.tandemforactual.ui.core.ui.LiveUpcomingBillsCard
@@ -424,9 +425,10 @@ private fun LazyListScope.budgetActivityItems(
                 expanded = recentExpanded,
                 onToggleExpanded = { state.toggleBudgetSection(recentSectionKey) },
             ) {
-                recentTransactions.take(RECENT_ACTIVITY_ROWS).forEachIndexed { index, transaction ->
+                val shown = recentTransactions.take(RECENT_ACTIVITY_ROWS)
+                shown.forEachIndexed { index, transaction ->
                     if (index > 0) DividerLine()
-                    TransactionRow(transaction, state.privacyModeEnabled) {
+                    TransactionRow(transaction, state.privacyModeEnabled, showDateHeader = shown.startsDateGroup(index)) {
                         openTransaction(
                             state,
                             navigation,

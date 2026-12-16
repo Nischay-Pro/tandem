@@ -5219,6 +5219,7 @@
     <string name="setup_available_on_this_server">Available on this server</string>
     <string name="setup_back">Back</string>
     <string name="setup_back_to_previous_setup_step">Back to previous setup step</string>
+    <string name="setup_budget_current">Current</string>
     <string name="setup_budget_encryption_password">Budget encryption password</string>
     <string name="setup_budget_is_encrypted">%1$s is encrypted. Enter the separate password you use to open it in Actual.</string>
     <string name="setup_budget_is_ready">%1$s is ready. Your first offline copy is saved on this device.</string>

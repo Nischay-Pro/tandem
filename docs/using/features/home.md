@@ -149,7 +149,7 @@ In Advanced mode, every section shows in order. In Minimal mode, the first three
 
 ## Personalize Tandem
 
-The first time you open a budget, Tandem asks **Want Tandem tailored to you?** You can run it again from **Personalize Home → Goals and focus**. It has up to five steps:
+The first time you set up Tandem, it asks **Want Tandem tailored to you?** A budget you open later starts with the choices you already made, and you can change them for that budget. You can run it again from **Personalize Home → Goals and focus**. It has up to five steps:
 
 1. Choose **Personalize Tandem**, or **Just connect to Actual** to start with a simple Home. Tap **Continue**.
 2. **What would you like to do with your money?** Pick as many as you like: **Stay organized**, **Get control of my spending**, **Pay down debt**, **Save for something** or **Analyze my finances**.
