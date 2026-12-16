@@ -9,8 +9,6 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,6 +45,8 @@ import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.feedback.ProgressBar
 import app.tandemforactual.ui.design.feedback.ProgressBarStyle
 import app.tandemforactual.ui.design.money.PrivacyAmountText
+import app.tandemforactual.ui.design.rows.LabeledAmount
+import app.tandemforactual.ui.design.rows.MetaLine
 import app.tandemforactual.ui.design.templates.tandemListItemModifier
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemMotion
@@ -68,7 +68,6 @@ import app.tandemforactual.ui.generated.resources.budget_heading_expected
 import app.tandemforactual.ui.generated.resources.budget_open_named
 import app.tandemforactual.ui.generated.resources.budget_word_received
 import app.tandemforactual.ui.generated.resources.budget_word_remaining
-import app.tandemforactual.ui.generated.resources.session_dot_pair
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.StringResource
@@ -142,7 +141,6 @@ internal fun LazyItemScope.BudgetGroupCard(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RowScope.BudgetGroupHeading(
     state: AppState,
@@ -183,45 +181,21 @@ private fun RowScope.BudgetGroupHeading(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BudgetGroupHeadingTotals(
     state: AppState,
     group: LiveCategoryGroupSummary,
     headingAmount: Pair<Long, StringResource>,
 ) {
-    val palette = tandemPalette
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall),
-        itemVerticalAlignment = Alignment.CenterVertically,
-    ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            PrivacyAmountText(
-                state.formatCurrency(headingAmount.first),
-                privacyModeEnabled = state.privacyModeEnabled,
-                fractionDigits = state.currencyFractionDigitsForDisplay,
-                color = palette.muted,
-                fontSize = TandemTypography.caption,
-            )
-            Text(
-                stringResource(headingAmount.second),
-                color = palette.muted,
-                fontSize = TandemTypography.caption,
-            )
-        }
-        Text(
-            stringResource(
-                Res.string.session_dot_pair,
-                "",
-                categoryCountLabel(group.categories.size).resolve(),
-            ).trimStart(),
-            color = palette.muted,
-            fontSize = TandemTypography.caption,
-        )
-    }
+    val label = stringResource(headingAmount.second)
+    val amount = state.formatCurrency(headingAmount.first)
+    val count = categoryCountLabel(group.categories.size).resolve()
+    MetaLine(
+        listOf<@Composable () -> Unit>(
+            { LabeledAmount(label, amount, state.privacyModeEnabled, state.currencyFractionDigitsForDisplay, amountFirst = true) },
+            { Text(count, color = tandemPalette.muted, fontSize = TandemTypography.caption) },
+        ),
+    )
 }
 
 @Composable

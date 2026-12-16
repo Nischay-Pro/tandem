@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -25,7 +26,11 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.TouchTarget
@@ -84,6 +89,38 @@ internal fun TagPill(
     }
 }
 
+/** A `#tag` drawn inside a note's text, in [TagPill]'s colours; it fills the placeholder [noteTagChipSize] gives it. */
+@Composable
+internal fun NoteTagChip(
+    name: String,
+    color: Color?,
+    hidden: Boolean,
+    style: TextStyle,
+) {
+    val palette = tandemPalette
+    val swatch = color ?: palette.accent
+    Row(
+        Modifier
+            .fillMaxSize()
+            .alpha(if (hidden) HIDDEN_ALPHA else 1f)
+            .clip(RoundedCornerShape(TandemShapes.pill))
+            .background(swatch.copy(alpha = TAG_WASH).compositeOver(palette.raised))
+            .padding(horizontal = NOTE_TAG_PADDING),
+        horizontalArrangement = Arrangement.spacedBy(NOTE_TAG_GAP),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(NOTE_TAG_DOT).clip(CircleShape).background(swatch))
+        Text("#$name", color = palette.text, style = style, maxLines = 1, softWrap = false)
+    }
+}
+
+/** The size of a [NoteTagChip] whose label measures [label]. */
+internal fun Density.noteTagChipSize(label: IntSize): DpSize =
+    DpSize(
+        label.width.toDp() + NOTE_TAG_PADDING * 2 + NOTE_TAG_DOT + NOTE_TAG_GAP,
+        label.height.toDp() + TandemSpacing.xxSmall * 2,
+    )
+
 /** A round swatch to pick [color] with; the chosen one carries a ring. */
 @Composable
 internal fun ColorSwatch(
@@ -115,4 +152,7 @@ internal fun ColorSwatch(
 }
 
 private const val TAG_WASH = 0.18f
+private val NOTE_TAG_PADDING = TandemSpacing.small
+private val NOTE_TAG_GAP = TandemSpacing.extraSmall
+private val NOTE_TAG_DOT = TandemSpacing.small - TandemSpacing.xxSmall
 private const val HIDDEN_ALPHA = 0.5f

@@ -30,6 +30,7 @@ import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.money.amountAnnotatedString
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
@@ -171,7 +172,7 @@ private fun SpendingTrendsHeadline(
             fontSize = TandemTypography.body,
         )
         Text(
-            state.maskedCurrency(report.total.currentMinor),
+            amountAnnotatedString(state.maskedCurrency(report.total.currentMinor)),
             color = palette.text,
             fontSize = TandemTypography.heroTitle,
             fontWeight = FontWeight.SemiBold,
@@ -182,7 +183,7 @@ private fun SpendingTrendsHeadline(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                 TrendBadge(report.total.direction, report.total.changeBasisPoints)
                 Text(
-                    changeSentence(state, report.total.changeMinor, report.total.direction, comparedWith),
+                    amountAnnotatedString(changeSentence(state, report.total.changeMinor, report.total.direction, comparedWith)),
                     color = palette.muted,
                     fontSize = TandemTypography.compactBody,
                     style = tabularTextStyle,
@@ -228,7 +229,7 @@ private fun CategoryTrendsSection(
                         verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall),
                     ) {
                         Text(
-                            state.maskedCurrency(trend.currentMinor),
+                            amountAnnotatedString(state.maskedCurrency(trend.currentMinor)),
                             color = palette.text,
                             fontSize = TandemTypography.body,
                             fontWeight = FontWeight.Medium,

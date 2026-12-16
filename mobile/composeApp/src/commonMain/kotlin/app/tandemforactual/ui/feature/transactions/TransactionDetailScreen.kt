@@ -49,6 +49,7 @@ import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.selectedTransactionScheduleSeed
 import app.tandemforactual.ui.core.ui.ReimbursementCard
 import app.tandemforactual.ui.core.ui.SelectedIcon
+import app.tandemforactual.ui.core.ui.TaggedNoteText
 import app.tandemforactual.ui.core.ui.TransactionSyncNotice
 import app.tandemforactual.ui.core.ui.categoryLeading
 import app.tandemforactual.ui.core.ui.transactionCategoryLabel
@@ -59,7 +60,6 @@ import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
-import app.tandemforactual.ui.design.rows.NoteText
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.ReconciledEditConfirmationDialog
@@ -144,7 +144,7 @@ internal fun TransactionDetailScreen(
         AnimatedVisibility(syncOperation != null) {
             syncOperation?.let { TransactionSyncNotice(it, state, navigation) }
         }
-        TransactionDetailFields(state)
+        TransactionDetailFields(state, mobileSession)
         OriginalPayeeText(state, mobileSession)
         val split = rememberTransactionSplit(state, mobileSession)
         split?.let { TransactionSplitParts(state, it) }
@@ -272,7 +272,10 @@ private val HEADER_ICON_SIZE = 46.dp
 
 /** The account, category, date and notes of a transaction. */
 @Composable
-private fun TransactionDetailFields(state: AppState) {
+private fun TransactionDetailFields(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+) {
     SectionCard(title = "") {
         ListRow(
             stringResource(Res.string.sync_field_account),
@@ -307,7 +310,13 @@ private fun TransactionDetailFields(state: AppState) {
                 if (notes.isBlank()) {
                     null
                 } else {
-                    { NoteText(if (state.privacyModeEnabled) notesWithForeignAmountHidden(notes, HIDDEN_AMOUNT) else notes) }
+                    {
+                        TaggedNoteText(
+                            if (state.privacyModeEnabled) notesWithForeignAmountHidden(notes, HIDDEN_AMOUNT) else notes,
+                            mobileSession,
+                            state.selectedBudgetId,
+                        )
+                    }
                 },
         )
     }

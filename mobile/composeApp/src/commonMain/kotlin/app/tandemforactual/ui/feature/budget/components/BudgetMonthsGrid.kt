@@ -45,6 +45,7 @@ import app.tandemforactual.ui.generated.resources.budget_grid_set_zero
 import app.tandemforactual.ui.generated.resources.budget_move_money
 import app.tandemforactual.ui.generated.resources.budget_open_category
 import app.tandemforactual.ui.generated.resources.budget_today_progress
+import com.composables.icons.lucide.ArrowLeftRight
 import com.composables.icons.lucide.Copy
 import com.composables.icons.lucide.ExternalLink
 import com.composables.icons.lucide.Lucide
@@ -53,7 +54,6 @@ import com.composables.icons.lucide.Receipt
 import com.composables.icons.lucide.RotateCcw
 import com.composables.icons.lucide.ShieldCheck
 import com.composables.icons.lucide.Sparkles
-import com.composables.icons.lucide.WalletCards
 import org.jetbrains.compose.resources.stringResource
 
 private val TODAY_TRACK = 2.dp
@@ -128,7 +128,7 @@ private fun moveMoneyActions(
     val overspent = (cells.data.amounts(key)?.balance ?: 0L).takeIf { it < 0L }
     return listOfNotNull(
         overspent?.let { RowMenuAction(stringResource(Res.string.budget_fill_cover_overspending), Lucide.ShieldCheck) { request(-it) } },
-        RowMenuAction(stringResource(Res.string.budget_move_money), Lucide.WalletCards) { request(0L) },
+        RowMenuAction(stringResource(Res.string.budget_move_money), Lucide.ArrowLeftRight) { request(0L) },
     )
 }
 

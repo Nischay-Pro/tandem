@@ -455,6 +455,17 @@ private fun ListRowTrailingText(
     }
 }
 
+/** The chevron of a row that opens something, for custom trailing content to end with. */
+@Composable
+internal fun RowChevron() {
+    Icon(
+        Lucide.ChevronRight,
+        contentDescription = null,
+        modifier = Modifier.size(TandemIconSize.medium).clearAndSetSemantics { testTag = LIST_ROW_CHEVRON_TAG },
+        tint = tandemPalette.muted,
+    )
+}
+
 /** Chevron and trailing action of a list row. */
 @Composable
 private fun ListRowTrailing(
@@ -463,14 +474,7 @@ private fun ListRowTrailing(
     trailingContent: (@Composable () -> Unit)?,
 ) {
     val palette = tandemPalette
-    if (trailingContent == null && showChevron) {
-        Icon(
-            Lucide.ChevronRight,
-            contentDescription = null,
-            modifier = Modifier.size(TandemIconSize.medium).clearAndSetSemantics { testTag = LIST_ROW_CHEVRON_TAG },
-            tint = palette.muted,
-        )
-    }
+    if (trailingContent == null && showChevron) RowChevron()
     options.trailingAction?.let { action ->
         TandemIconButton(
             icon = action.icon,

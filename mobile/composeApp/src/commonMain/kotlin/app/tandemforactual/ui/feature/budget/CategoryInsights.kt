@@ -15,6 +15,7 @@ import app.tandemforactual.ui.generated.resources.budget_pace_left_per_day
 import app.tandemforactual.ui.generated.resources.budget_pace_left_today
 import app.tandemforactual.ui.generated.resources.budget_pace_more_than_available
 import app.tandemforactual.ui.generated.resources.budget_pace_on_track
+import kotlin.math.roundToLong
 import org.jetbrains.compose.resources.StringResource
 
 internal enum class CategoryPaceStatus(
@@ -119,8 +120,11 @@ internal fun categoryPaceDetail(
     when {
         pace.status == CategoryPaceStatus.OVER -> uiText(Res.string.budget_pace_more_than_available, format(-pace.remainingMinor))
         pace.daysLeft == 0 -> uiText(Res.string.budget_pace_left_today, format(pace.remainingMinor))
-        else -> uiText(Res.string.budget_pace_left_per_day, format(pace.remainingMinor), format(pace.remainingMinor / (pace.daysLeft + 1)))
+        else -> uiText(Res.string.budget_pace_left_per_day, format(pace.remainingMinor), format(perDayMinor(pace)))
     }
+
+/** What's left spread over the rest of the month, counting today, to the nearest cent. */
+private fun perDayMinor(pace: CategoryPace): Long = (pace.remainingMinor.toDouble() / (pace.daysLeft + 1)).roundToLong()
 
 /** Last month's spending, compared with this month once this month is over. */
 internal fun lastMonthSpendingDetail(
