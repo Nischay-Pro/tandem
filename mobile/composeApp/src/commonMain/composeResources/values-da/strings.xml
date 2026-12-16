@@ -162,7 +162,6 @@
     <string name="module_savings_goals_detail">Så langt er du med det, du sparer op til</string>
     <string name="module_shared_bills">Fælles regninger</string>
     <string name="module_shared_bills_detail">Hvem der har betalt sin del i denne måned</string>
-    <string name="module_upcoming_bills">Kommende regninger</string>
     <string name="module_upcoming_bills_detail">Planlagte betalinger fra Actual</string>
     <string name="nav_accounts">Konti</string>
     <string name="nav_activity">Aktivitet</string>

@@ -164,7 +164,6 @@
     <string name="module_savings_goals_detail">Progresso do que você está guardando</string>
     <string name="module_shared_bills">Contas compartilhadas</string>
     <string name="module_shared_bills_detail">Quem já pagou sua parte neste mês</string>
-    <string name="module_upcoming_bills">Próximas contas</string>
     <string name="module_upcoming_bills_detail">Pagamentos agendados no Actual</string>
     <string name="nav_accounts">Contas</string>
     <string name="nav_activity">Atividade</string>

@@ -93,7 +93,7 @@
   <string name="watch_unlink_confirm">Unlink this watch?</string>
   <string name="watch_unlink_detail">The watch forgets your budget and anything still waiting to send.</string>
   <string name="watch_unlinked_not_told">Your phone was out of reach. Remove this watch in Tandem on your phone too.</string>
-  <string name="watch_upcoming_bills">Upcoming bills</string>
+  <string name="watch_upcoming_bills">Upcoming schedules</string>
   <plurals name="watch_waiting">
     <item quantity="one">%1$d transaction waiting for your phone</item>
     <item quantity="other">%1$d transactions waiting for your phone</item>

@@ -73,7 +73,7 @@ surfaces:
   home-section:SHARED_BILLS:
     docs: using/features/home.md#shared-bills
   home-section:UPCOMING_BILLS:
-    docs: using/features/home.md#upcoming-bills
+    docs: using/features/home.md#upcoming-schedules
   ios-app-shortcut:*:
     docs: using/automations/apple-shortcuts.md#app-intents-reference
   ios-control:*:
@@ -172,7 +172,7 @@ surfaces:
     label: New transactions to categorize
   notification:UPCOMING_BILLS:
     docs: using/features/appearance.md#granular-notifications-and-quiet-hours
-    label: Upcoming bills
+    label: Upcoming schedules
   qs-tile:QuickAddTileService:
     docs: using/widgets/android.md#android-quick-settings-tile-and-app-shortcuts
   report-insight:AGE_OF_MONEY:

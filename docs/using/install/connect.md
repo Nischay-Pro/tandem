@@ -124,7 +124,7 @@ While the first sync runs, you can turn on optional extras. All start off.
 
 Next, **Don't miss a thing** lists the permissions you might otherwise miss, each with why it helps and **Allowed** or **Not allowed**. Tap **Allow** for the system prompt, or for its settings page if the prompt can't be shown again, or **Not now**. Nothing here is required. What's listed depends on your device:
 
-- **Notifications** (iOS and Android 13 or later). Allowing them turns no alert on. Once allowed, three alerts appear, all off until you choose: **Upcoming bills**, **Overspending** and **New transactions to categorize**.
+- **Notifications** (iOS and Android 13 or later). Allowing them turns no alert on. Once allowed, three alerts appear, all off until you choose: **Upcoming schedules**, **Overspending** and **New transactions to categorize**.
 - **Local network**, only when your server address is on your home network (Android 17 or later).
 - **Background sync**: on Android, set battery use to **Unrestricted** in App info; on iOS, turn on **Background App Refresh**.
 

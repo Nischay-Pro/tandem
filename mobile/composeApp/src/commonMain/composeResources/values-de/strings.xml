@@ -162,7 +162,6 @@
     <string name="module_savings_goals_detail">Dein Fortschritt auf dem Weg zu deinen Zielen</string>
     <string name="module_shared_bills">Geteilte Ausgaben</string>
     <string name="module_shared_bills_detail">Wer diesen Monat seinen Anteil schon gezahlt hat</string>
-    <string name="module_upcoming_bills">Anstehende Zahlungen</string>
     <string name="module_upcoming_bills_detail">Geplante Zahlungen aus Actual</string>
     <string name="nav_accounts">Konten</string>
     <string name="nav_activity">Umsätze</string>

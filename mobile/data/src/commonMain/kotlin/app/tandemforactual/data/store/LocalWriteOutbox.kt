@@ -83,10 +83,36 @@ suspend fun LocalBudgetRepository.discardWrite(operationId: String): OutboxOpera
                 updatedAtEpochMs = now(),
             )
         outbox.put(discarded)
+        discardUndoBehind(operation)
         restoreRemoteOverlay(operation)
         reapplyNewestUnresolvedWrite(operation)
         discarded
     }
+
+/** The undo each schedule action can have queued behind it, such as an unskip waiting on a skip. */
+private val SCHEDULE_UNDO_ACTIONS = mapOf("skip" to "unskip", "post" to "unpost")
+
+/**
+ * Discards the waiting undo of a discarded schedule [action]: with the action gone there is nothing to take back, and
+ * sending the undo would move the schedule back.
+ */
+private suspend fun LocalBudgetRepository.discardUndoBehind(action: OutboxOperationEntity) {
+    val undo = SCHEDULE_UNDO_ACTIONS[action.action]
+    if (action.recordType != SCHEDULE_ACTION_RECORD_TYPE || undo == null) return
+    val outbox = database.outboxDao()
+    outbox
+        .findByRecordType(SCHEDULE_ACTION_RECORD_TYPE)
+        .filter { it.budgetId == action.budgetId && it.recordId == action.recordId && it.action == undo && it.status == "queued" }
+        .forEach {
+            outbox.put(
+                it.copy(
+                    status = LocalWriteStatus.DISCARDED.name.lowercase(),
+                    lastErrorCode = "discarded-by-user",
+                    updatedAtEpochMs = now(),
+                ),
+            )
+        }
+}
 
 /** Puts a new record the user just discarded back in the queue, so deleting an unsent transaction can be undone. */
 suspend fun LocalBudgetRepository.restoreDiscardedCreate(operationId: String): OutboxOperationEntity {

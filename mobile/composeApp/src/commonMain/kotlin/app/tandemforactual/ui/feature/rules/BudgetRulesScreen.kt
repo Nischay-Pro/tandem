@@ -68,6 +68,7 @@ internal fun BudgetRulesScreen(
     categoryRecords: List<BudgetRecordEntity>,
     categoryGroupRecords: List<BudgetRecordEntity>,
     payeeRecords: List<BudgetRecordEntity>,
+    scheduleRecords: List<BudgetRecordEntity>,
     displaySettings: BudgetDisplaySettings?,
     canAddRules: Boolean,
     onOpenRule: (String) -> Unit,
@@ -78,8 +79,8 @@ internal fun BudgetRulesScreen(
 ) {
     var searchQuery by rememberSaveable { mutableStateOf("") }
     val namesByField =
-        remember(accountRecords, categoryRecords, categoryGroupRecords, payeeRecords) {
-            ruleNamesByField(accountRecords, categoryRecords, categoryGroupRecords, payeeRecords)
+        remember(accountRecords, categoryRecords, categoryGroupRecords, payeeRecords, scheduleRecords) {
+            ruleNamesByField(accountRecords, categoryRecords, categoryGroupRecords, payeeRecords, scheduleRecords)
         }
     val activeRules = remember(rules, referenceFilter) { activeRules(rules, referenceFilter) }
     val privacy = RulePrivacy(hideAmounts, LocalMaskNames.current)
@@ -139,9 +140,8 @@ private fun LazyListScope.ruleItems(
                     ListRow(
                         rule.conditions.resolve(),
                         rule.actions.resolve(),
-                        rule.stage?.resolve(),
                         leading = RowLeading.Icon(Lucide.ListChecks),
-                        options = ListRowOptions(trailingColor = tandemPalette.muted),
+                        options = ListRowOptions(titleBadge = rule.stage?.resolve()),
                         onClick = { onOpenRule(rule.id) },
                     )
                 }

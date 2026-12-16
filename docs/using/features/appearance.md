@@ -39,9 +39,9 @@ Open **Settings → Notifications** to choose which alerts you want. Every alert
 
 ### Money
 
-- **Upcoming bills**: before a scheduled bill is due. Choose **1 day ahead**, **3 days ahead** (the default) or **7 days ahead**. Each payment is announced once. A skipped or moved payment is announced again for its new date. With several due, one alert names the first and counts the rest.
-- **Break through Focus** (iPhone and iPad): shows while **Upcoming bills** is on. Bills due today arrive as time-sensitive notifications.
-- **Card payments due**: credit cards with a due day and a balance owed, as many days ahead as Upcoming bills.
+- **Upcoming schedules**: before a scheduled bill is due. Choose **1 day ahead**, **3 days ahead** (the default) or **7 days ahead**. Each payment is announced once. A skipped or moved payment is announced again for its new date. With several due, one alert names the first and counts the rest.
+- **Break through Focus** (iPhone and iPad): shows while **Upcoming schedules** is on. Bills due today arrive as time-sensitive notifications.
+- **Card payments due**: credit cards with a due day and a balance owed, as many days ahead as Upcoming schedules.
 - **Receipt photo clean-up**: when old receipt photos are deleted to keep within your [receipt photo settings](../bank-sync/receipt-scanning.md#receipt-photos). The alert opens the **Receipt photos** page.
 - **Overspending alerts**: when a category goes over budget this month.
 - **Subscription price went up**: when a subscription charges more than before. Each rise is announced once, and the alert opens Subscriptions.

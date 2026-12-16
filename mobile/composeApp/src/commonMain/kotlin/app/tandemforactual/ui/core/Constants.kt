@@ -259,9 +259,10 @@ internal const val RENAME_ACTION = "rename"
 internal const val RESTORE_ACTION = "restore"
 internal const val SKIP_ACTION = "skip"
 internal const val UNPOST_ACTION = "unpost"
+internal const val UNSKIP_ACTION = "unskip"
 
 /** Schedule actions that name the occurrence they act on by its date. */
-internal val DATED_SCHEDULE_ACTIONS = setOf(POST_ACTION, SKIP_ACTION, UNPOST_ACTION)
+internal val DATED_SCHEDULE_ACTIONS = setOf(POST_ACTION, SKIP_ACTION, UNPOST_ACTION, UNSKIP_ACTION)
 
 internal const val ADD_ACCOUNTS_ACTION = "add"
 internal const val APPEND_NOTES_ACTION = "append-notes"
@@ -522,6 +523,10 @@ internal const val LEARN_CATEGORIES_COLUMN = "learn_categories"
 internal const val GOAL_DEF_COLUMN = "goal_def"
 internal const val BUDGET_NOTE_PREFIX = "budget-"
 internal const val ACCOUNT_NOTE_PREFIX = "account-"
+
+internal const val OR_CONDITIONS_OP = "or"
+
+internal const val LINK_SCHEDULE_ACTION = "link-schedule"
 
 internal const val QIF_EXTENSION = "qif"
 

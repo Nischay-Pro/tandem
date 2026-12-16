@@ -1,6 +1,6 @@
 # Apple Watch app
 
-![Apple Watch showing Tandem glance, upcoming bills, and quick add screens](../../images/screenshots/apple-watch-showcase.webp)
+![Apple Watch showing Tandem glance, upcoming schedules, and quick add screens](../../images/screenshots/apple-watch-showcase.webp)
 
 The Apple Watch app is bundled with the iOS app. After installing Tandem on iPhone, add it from the iPhone **Watch** app under **Available apps**. Just like Wear OS, the Apple Watch never stores your server credentials or full budget — it receives compact summaries from Tandem on iPhone.
 

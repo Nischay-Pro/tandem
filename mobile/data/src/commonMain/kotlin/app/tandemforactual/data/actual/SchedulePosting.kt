@@ -41,6 +41,33 @@ fun ActualScheduleEdits.unpost(
     if (schedule.value("next_date") != postedDate) setNextDateTo(id, Day.parse(postedDate))
 }
 
+/**
+ * Takes back a skip: returns the schedule to [skippedDate], the date the skip moved it past. A schedule already back on
+ * that date is left as it is. One that has moved on since, by a post, a payment or a changed date, is refused as
+ * changed, so a paid date never comes back as due.
+ */
+fun ActualScheduleEdits.unskip(
+    id: String,
+    skippedDate: String,
+) = writer.batch {
+    val schedule = schedules().active(id) ?: changed()
+    val current = schedule.value("next_date")
+    if (current == skippedDate) return@batch
+    val dateValue = ruleConditions(schedule).firstOrNull(::isDateCondition)?.get("value")
+    val skippedTo = ActualRecurrence.nextDateAfter(dateValue, Day.parse(skippedDate))?.toString()
+    if (current != skippedTo) changed()
+    setNextDateTo(id, Day.parse(skippedDate))
+}
+
+/** The conditions of [schedule]'s own rule, where its date pattern lives. */
+private fun ActualScheduleEdits.ruleConditions(schedule: JsonObject): List<JsonObject> =
+    ActualRules
+        .load(db.query("SELECT * FROM rules WHERE id = ? AND tombstone = 0", schedule.value("rule")), emptyMap())
+        .single()
+        .getValue("conditions")
+        .jsonArray
+        .map { it.jsonObject }
+
 private fun ActualScheduleEdits.linkedOn(
     id: String,
     date: String,
@@ -57,13 +84,7 @@ private fun ActualScheduleEdits.advanceEarlyPost(schedule: JsonObject) {
     val next = Day.parse(schedule.value("next_date") as String)
     if (next <= Day.parse(today())) return
     val id = schedule.value("id") as String
-    val conditions =
-        ActualRules
-            .load(db.query("SELECT * FROM rules WHERE id = ? AND tombstone = 0", schedule.value("rule")), emptyMap())
-            .single()
-            .getValue("conditions")
-            .jsonArray
-            .map { it.jsonObject }
+    val conditions = ruleConditions(schedule)
     val dateValue = conditions.firstOrNull(::isDateCondition)?.get("value") ?: return
     if (ActualRecurrence.nextDateAfter(dateValue, next)?.takeIf { it > next } != null) {
         setNextDate(id, conditions, NextDate.ADVANCE)
