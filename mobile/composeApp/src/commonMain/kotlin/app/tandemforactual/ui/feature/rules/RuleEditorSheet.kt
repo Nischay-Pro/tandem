@@ -79,6 +79,7 @@ private fun ruleEditorTitle(ruleId: String): String =
 internal fun RuleEditorPane(
     state: AppState,
     mobileSession: TandemMobileSession,
+    onEditSchedule: (String) -> Unit,
 ) {
     val ruleId = state.ruleEditorRuleId ?: return
     var hasChanges by remember { mutableStateOf(false) }
@@ -91,7 +92,7 @@ internal fun RuleEditorPane(
             onClose = close,
             modifier = Modifier.padding(horizontal = TandemSpacing.screen, vertical = TandemSpacing.medium),
         )
-        RuleEditorContent(state, mobileSession, ruleId, { hasChanges = it }, onDone = { state.ruleEditorRuleId = null })
+        RuleEditorContent(state, mobileSession, ruleId, { hasChanges = it }, onEditSchedule, onDone = { state.ruleEditorRuleId = null })
     }
 }
 
@@ -99,6 +100,7 @@ internal fun RuleEditorPane(
 internal fun RuleEditorSheet(
     state: AppState,
     mobileSession: TandemMobileSession,
+    onEditSchedule: (String) -> Unit,
 ) {
     val target = state.ruleEditorRuleId
     var shownRuleId by remember { mutableStateOf("") }
@@ -117,7 +119,10 @@ internal fun RuleEditorSheet(
                 onClose = close,
                 modifier = Modifier.padding(horizontal = TandemSpacing.screen, vertical = TandemSpacing.medium),
             )
-            RuleEditorContent(state, mobileSession, shownRuleId, { hasChanges = it }, onDone = { state.ruleEditorRuleId = null })
+            RuleEditorContent(state, mobileSession, shownRuleId, { hasChanges = it }, onEditSchedule, onDone = {
+                state.ruleEditorRuleId =
+                    null
+            })
         }
     }
 }
@@ -128,51 +133,38 @@ private fun RuleEditorContent(
     mobileSession: TandemMobileSession,
     ruleId: String,
     onHasChanges: (Boolean) -> Unit,
+    onEditSchedule: (String) -> Unit,
     onDone: () -> Unit,
 ) {
     val record = mobileSession.ruleRecords.firstOrNull { it.recordId == ruleId }
     val formatAmount: (Long) -> String = { formatAmount(it, state.budgetDisplaySettings) }
-    val existing = remember(record) { record?.recordBody()?.toRuleDraftOrNull(formatAmount) }
+    val body = remember(record) { record?.recordBody() }
+    val existing = remember(body) { body?.toRuleDraftOrNull(formatAmount) }
+    val scheduleId = remember(body) { body?.owningScheduleId() }
     val unsupported = ruleId.isNotBlank() && record != null && existing == null
     val initial = existing ?: RuleDraft()
     var draft by remember(ruleId, existing == null) { mutableStateOf(initial) }
     SideEffect { onHasChanges(!unsupported && draft != initial) }
-    var error by remember(ruleId) { mutableStateOf<UiText?>(null) }
     var confirmDelete by remember(ruleId) { mutableStateOf(false) }
     val busy = mobileSession.isPerformingBudgetAction
     val canAct = mobileSession.canEditRules && !state.readOnlyMode && !busy
     val scope = rememberCoroutineScope()
     val password = state.encryptedPassword.takeIf { it.isNotBlank() }
-    val choices = rememberRuleChoices(mobileSession)
-    val dateRanges = ActualRelease.of(mobileSession.serverVersions?.actual).dateRanges
-
     RuleEditorColumn {
         if (!mobileSession.canEditRules) {
             InlineMessage(stringResource(Res.string.rules_editor_update_server), InlineMessageKind.WARNING)
         }
-        if (unsupported) {
-            InlineMessage(
-                stringResource(Res.string.rules_editor_unsupported),
-                InlineMessageKind.WARNING,
-            )
-        } else {
-            RuleStageCard(draft) { draft = it }
-            RuleConditionsCard(draft, choices, dateRanges, { draft = it }, { error = null })
-            RuleActionsCard(draft, choices, { draft = it }, { error = null })
-            RulePreview(state, mobileSession, draft)
-            RuleEditorMessages(error, mobileSession)
-            SaveRuleButton(isNew = ruleId.isBlank(), enabled = canAct, busy = busy) {
-                val body =
-                    draft.toRequestBody { text -> state.parseAmountMinorUnits(text) }.getOrElse {
-                        error = (it as? RuleDraftProblem)?.text ?: uiText(Res.string.rules_problem_unreadable)
-                        return@SaveRuleButton
-                    }
-                scope.launch {
-                    if (saveRule(mobileSession, state.selectedBudgetId, ruleId, body, password)) onDone()
-                }
+        when {
+            scheduleId != null -> RuleOwnedByScheduleNotice(scheduleId, mobileSession.scheduleRecords, onEditSchedule)
+            unsupported -> InlineMessage(stringResource(Res.string.rules_editor_unsupported), InlineMessageKind.WARNING)
+            else -> RuleDraftEditor(state, mobileSession, ruleId, draft, canAct, { draft = it }, onDone)
+        }
+        if (ruleId.isNotBlank()) {
+            RuleManageActions(state, mobileSession, ruleId, canAct, deletable = scheduleId == null) {
+                confirmDelete =
+                    true
             }
         }
-        if (ruleId.isNotBlank()) RuleManageActions(state, mobileSession, ruleId, canAct) { confirmDelete = true }
     }
     if (confirmDelete) {
         val usage = rememberRecordUsage(mobileSession, state.selectedBudgetId, UsageSubject.RULE, ruleId)
@@ -182,6 +174,40 @@ private fun RuleEditorContent(
                 confirmDelete = false
                 if (deleted) onDone()
             }
+        }
+    }
+}
+
+/** The stage, conditions, actions and preview of a rule this editor can change, and its save button. */
+@Composable
+private fun RuleDraftEditor(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    ruleId: String,
+    draft: RuleDraft,
+    canAct: Boolean,
+    onDraftChange: (RuleDraft) -> Unit,
+    onDone: () -> Unit,
+) {
+    var error by remember(ruleId) { mutableStateOf<UiText?>(null) }
+    val scope = rememberCoroutineScope()
+    val password = state.encryptedPassword.takeIf { it.isNotBlank() }
+    val choices = rememberRuleChoices(mobileSession)
+    val dateRanges = ActualRelease.of(mobileSession.serverVersions?.actual).dateRanges
+    val apply = rememberApplyRuleOffer(state, mobileSession)
+    RuleStageCard(draft, onDraftChange)
+    RuleConditionsCard(draft, choices, dateRanges, onDraftChange, { error = null })
+    RuleActionsCard(draft, choices, onDraftChange, { error = null })
+    RulePreview(state, mobileSession, draft, choices)
+    RuleEditorMessages(error, mobileSession)
+    SaveRuleButton(isNew = ruleId.isBlank(), enabled = canAct, busy = mobileSession.isPerformingBudgetAction) {
+        val body =
+            draft.toRequestBody { text -> state.parseAmountMinorUnits(text) }.getOrElse {
+                error = (it as? RuleDraftProblem)?.text ?: uiText(Res.string.rules_problem_unreadable)
+                return@SaveRuleButton
+            }
+        scope.launch {
+            if (saveRule(mobileSession, state.selectedBudgetId, ruleId, body, password)) apply.offer(body, onDone)
         }
     }
 }

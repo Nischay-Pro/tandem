@@ -1,13 +1,9 @@
-package app.tandemforactual.ui.feature.schedules.components
+package app.tandemforactual.ui.core.format
 
 import app.tandemforactual.ui.core.FREQUENCY_FIELD
 import app.tandemforactual.ui.core.START_FIELD
 import app.tandemforactual.ui.core.TYPE_FIELD
 import app.tandemforactual.ui.core.VALUE_FIELD
-import app.tandemforactual.ui.core.format.UiText
-import app.tandemforactual.ui.core.format.asUiText
-import app.tandemforactual.ui.core.format.pluralUiText
-import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.bank_sync_every_day

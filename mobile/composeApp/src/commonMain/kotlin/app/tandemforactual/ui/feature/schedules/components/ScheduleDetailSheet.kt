@@ -21,6 +21,7 @@ import app.tandemforactual.ui.core.ui.ScheduleDeleteHint
 import app.tandemforactual.ui.core.ui.ScheduleSheetHeader
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
+import app.tandemforactual.ui.design.sheets.rememberDiscardChangesGuard
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import kotlinx.coroutines.CoroutineScope
 
@@ -33,19 +34,20 @@ internal fun ScheduleDetailSheet(
     dialog: ScheduleDialogState,
     selectedSchedule: LiveScheduleSummary?,
     scope: CoroutineScope,
+    editChanged: Boolean,
     editForm: @Composable () -> Unit,
 ) {
+    val dismiss =
+        rememberDiscardChangesGuard(dialog.dialogMode == EDIT_ACTION && editChanged) {
+            selection.showScheduleEditor = false
+            dialog.showDeleteScheduleConfirmation = false
+            selection.selectedScheduleId = null
+            dialog.dialogMode = "menu"
+            state.pendingScheduleToOpenId = null
+        }
     TandemTaskSheet(
         visible = selection.showScheduleEditor && selectedSchedule != null,
-        onDismissRequest = {
-            if (!mobileSession.isPerformingBudgetAction) {
-                selection.showScheduleEditor = false
-                dialog.showDeleteScheduleConfirmation = false
-                selection.selectedScheduleId = null
-                dialog.dialogMode = "menu"
-                state.pendingScheduleToOpenId = null
-            }
-        },
+        onDismissRequest = { if (!mobileSession.isPerformingBudgetAction) dismiss() },
         onDismissed = {
             dialog.showDeleteScheduleConfirmation = false
             selection.selectedScheduleId = null
@@ -57,7 +59,7 @@ internal fun ScheduleDetailSheet(
             SheetCard(
                 maxWidth = 480.dp,
                 header = {
-                    ScheduleDetailHeader(state, mobileSession, selection, dialog, selectedSchedule)
+                    ScheduleDetailHeader(mobileSession, dialog, selectedSchedule, dismiss)
                 },
             ) {
                 ScheduleDetailBody(state, mobileSession, selection, dialog, selectedSchedule, scope, editForm)
@@ -75,8 +77,15 @@ internal fun ScheduleDetailPane(
     dialog: ScheduleDialogState,
     selectedSchedule: LiveScheduleSummary,
     scope: CoroutineScope,
+    editChanged: Boolean,
     editForm: @Composable () -> Unit,
 ) {
+    val close =
+        rememberDiscardChangesGuard(dialog.dialogMode == EDIT_ACTION && editChanged) {
+            selection.showScheduleEditor = false
+            state.pendingScheduleToOpenId = null
+            dialog.dialogMode = "menu"
+        }
     Column(
         Modifier
             .fillMaxSize()
@@ -84,7 +93,7 @@ internal fun ScheduleDetailPane(
             .padding(horizontal = TandemSpacing.screen, vertical = TandemSpacing.large),
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
     ) {
-        ScheduleDetailHeader(state, mobileSession, selection, dialog, selectedSchedule)
+        ScheduleDetailHeader(mobileSession, dialog, selectedSchedule, close)
         ScheduleDetailBody(state, mobileSession, selection, dialog, selectedSchedule, scope, editForm)
     }
 }
@@ -127,15 +136,10 @@ private fun ScheduleDetailBody(
 
 @Composable
 private fun ScheduleDetailHeader(
-    state: AppState,
     mobileSession: TandemMobileSession,
-    selection: ScheduleSelectionState,
     dialog: ScheduleDialogState,
     selectedSchedule: LiveScheduleSummary,
+    onClose: () -> Unit,
 ) {
-    ScheduleSheetHeader(mobileSession, selectedSchedule.name, editing = dialog.dialogMode == EDIT_ACTION) {
-        selection.showScheduleEditor = false
-        state.pendingScheduleToOpenId = null
-        dialog.dialogMode = "menu"
-    }
+    ScheduleSheetHeader(mobileSession, selectedSchedule.name, editing = dialog.dialogMode == EDIT_ACTION, onClose = onClose)
 }

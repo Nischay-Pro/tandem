@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Text
@@ -15,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.ACCOUNT_FIELD
 import app.tandemforactual.ui.core.IS_BETWEEN_OPERATOR
 import app.tandemforactual.ui.core.MATCHES_OPERATOR
@@ -60,6 +62,8 @@ import com.composables.icons.lucide.Trash2
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
+private const val REMOVE_BUTTON_SIZE = 36
+
 @Composable
 private fun RuleItemHeader(
     title: String,
@@ -67,13 +71,24 @@ private fun RuleItemHeader(
     removeLabel: String,
     onRemove: () -> Unit,
 ) {
-    if (!removable) return
     Row(
-        Modifier.fillMaxWidth().padding(start = TandemLayout.listRowHorizontalInset, end = TandemSpacing.small, top = TandemSpacing.small),
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = REMOVE_BUTTON_SIZE.dp)
+            .padding(start = TandemLayout.listRowHorizontalInset, end = TandemSpacing.small, top = TandemSpacing.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(title, Modifier.weight(1f), color = tandemPalette.muted, fontSize = TandemTypography.caption, fontWeight = FontWeight.SemiBold)
-        TandemIconButton(Lucide.Trash2, removeLabel, sizeDp = 36, iconSizeDp = 18, tint = tandemPalette.muted, onClick = onRemove)
+        if (removable) {
+            TandemIconButton(
+                Lucide.Trash2,
+                removeLabel,
+                sizeDp = REMOVE_BUTTON_SIZE,
+                iconSizeDp = 18,
+                tint = tandemPalette.muted,
+                onClick = onRemove,
+            )
+        }
     }
 }
 
@@ -138,7 +153,11 @@ private fun RuleConditionValueFields(
 ) {
     val field = condition.field
     Column(
-        Modifier.padding(start = TandemSpacing.medium, end = TandemSpacing.medium, bottom = TandemSpacing.medium),
+        Modifier.padding(
+            start = TandemLayout.listRowHorizontalInset,
+            end = TandemLayout.listRowHorizontalInset,
+            bottom = TandemSpacing.medium,
+        ),
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {
         if (field.usesAmount) {
@@ -244,41 +263,63 @@ internal fun RuleActionEditor(
             val next = RuleActionKind.valueOf(it.first())
             if (next != action.kind) onChange(RuleActionDraft(next))
         }
-        val kind = action.kind
-        when {
-            kind == RuleActionKind.SET_CLEARED -> {
-                Column(Modifier.padding(start = TandemSpacing.medium, end = TandemSpacing.medium, bottom = TandemSpacing.medium)) {
-                    SegmentedSelector(
-                        listOf(
-                            stringResource(Res.string.sync_value_cleared) to action.cleared,
-                            stringResource(Res.string.rules_not_cleared) to !action.cleared,
-                        ),
-                    ) {
-                        onChange(action.copy(cleared = it == 0))
-                    }
+        RuleActionValue(action, choices, onChange)
+    }
+}
+
+/** What the action sets: cleared or not, a category, payee or account, or the notes text. */
+@Composable
+private fun RuleActionValue(
+    action: RuleActionDraft,
+    choices: RuleChoices,
+    onChange: (RuleActionDraft) -> Unit,
+) {
+    val kind = action.kind
+    when {
+        kind == RuleActionKind.SET_CLEARED -> {
+            Column(
+                Modifier.padding(
+                    start = TandemLayout.listRowHorizontalInset,
+                    end = TandemLayout.listRowHorizontalInset,
+                    bottom = TandemSpacing.medium,
+                ),
+            ) {
+                SegmentedSelector(
+                    listOf(
+                        stringResource(Res.string.sync_value_cleared) to action.cleared,
+                        stringResource(Res.string.rules_not_cleared) to !action.cleared,
+                    ),
+                ) {
+                    onChange(action.copy(cleared = it == 0))
                 }
             }
+        }
 
-            kind.usesId -> {
-                DividerLine()
-                val field = kind.field!!
-                RuleChoiceField(
-                    stringResource(ruleActionFieldLabel(field)),
-                    choices.name(field, action.id) ?: stringResource(Res.string.rules_choose),
-                    choices.options(field),
-                    selectedIds = setOfNotNull(action.id.takeIf { it.isNotBlank() }),
-                ) { onChange(action.copy(id = it.first())) }
-            }
+        kind.usesId -> {
+            DividerLine()
+            val field = kind.field!!
+            RuleChoiceField(
+                stringResource(ruleActionFieldLabel(field)),
+                choices.name(field, action.id) ?: stringResource(Res.string.rules_choose),
+                choices.options(field),
+                selectedIds = setOfNotNull(action.id.takeIf { it.isNotBlank() }),
+            ) { onChange(action.copy(id = it.first())) }
+        }
 
-            else -> {
-                Column(Modifier.padding(start = TandemSpacing.medium, end = TandemSpacing.medium, bottom = TandemSpacing.medium)) {
-                    TextFieldCard(
-                        stringResource(Res.string.sync_field_notes),
-                        action.text,
-                        { onChange(action.copy(text = it)) },
-                        TextFieldOptions(singleLine = false),
-                    )
-                }
+        else -> {
+            Column(
+                Modifier.padding(
+                    start = TandemLayout.listRowHorizontalInset,
+                    end = TandemLayout.listRowHorizontalInset,
+                    bottom = TandemSpacing.medium,
+                ),
+            ) {
+                TextFieldCard(
+                    stringResource(Res.string.sync_field_notes),
+                    action.text,
+                    { onChange(action.copy(text = it)) },
+                    TextFieldOptions(singleLine = false),
+                )
             }
         }
     }

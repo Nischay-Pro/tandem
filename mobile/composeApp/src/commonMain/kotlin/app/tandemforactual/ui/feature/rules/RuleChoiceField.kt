@@ -1,19 +1,25 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.rules
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.Icon
+import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.PICKER_SEARCH_THRESHOLD
 import app.tandemforactual.ui.core.ui.ActivitySearchInput
@@ -24,6 +30,7 @@ import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -33,6 +40,7 @@ import app.tandemforactual.ui.generated.resources.rules_done
 import app.tandemforactual.ui.generated.resources.rules_find_field
 import app.tandemforactual.ui.generated.resources.rules_selected
 import com.composables.icons.lucide.Check
+import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.stringResource
 
@@ -53,10 +61,10 @@ internal fun RuleChoiceField(
     val doneLabel = stringResource(Res.string.rules_done)
     ListRow(
         label,
-        trailing = selectedLabel,
         leading = RowLeading.None,
         options = ListRowOptions(dense = true),
         onClick = { expanded = true },
+        trailingContent = { RuleChoiceValue(selectedLabel) },
     )
     val close = {
         expanded = false
@@ -96,6 +104,22 @@ internal fun RuleChoiceField(
                 }
             }
         }
+    }
+}
+
+/** The chosen value and a chevron, so the row reads as one that opens a list. */
+@Composable
+private fun RuleChoiceValue(selectedLabel: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            selectedLabel,
+            Modifier.weight(1f, fill = false),
+            color = tandemPalette.text,
+            fontSize = TandemTypography.compactBody,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.End,
+        )
+        Icon(Lucide.ChevronRight, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = tandemPalette.muted)
     }
 }
 

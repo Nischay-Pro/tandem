@@ -9,6 +9,7 @@ import app.tandemforactual.ui.core.session.budget.manageBudgetPayee
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_cancel
 import app.tandemforactual.ui.generated.resources.rules_choose_another
 import app.tandemforactual.ui.generated.resources.rules_merge
 import app.tandemforactual.ui.generated.resources.rules_merge_payees_message
@@ -50,10 +51,19 @@ internal fun MergePayeesDialog(
                 mobileSession.feedback::retryBudgetAction
             },
         confirmLabel = stringResource(if (mobileSession.isPerformingBudgetAction) Res.string.rules_merging else Res.string.rules_merge),
-        dismissLabel = stringResource(Res.string.rules_choose_another),
+        dismissLabel =
+            stringResource(
+                if (payee.mergeReturnMode ==
+                    MERGE_ACTION
+                ) {
+                    Res.string.rules_choose_another
+                } else {
+                    Res.string.accounts_cancel
+                },
+            ),
         enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction && mergeTarget != null,
         onDismissRequest = {
-            if (!mobileSession.isPerformingBudgetAction) payee.mode = MERGE_ACTION
+            if (!mobileSession.isPerformingBudgetAction) payee.mode = payee.mergeReturnMode
         },
         onConfirm = {
             scope.launch {
@@ -66,7 +76,7 @@ internal fun MergePayeesDialog(
                         mergeTarget?.first,
                         state.encryptedPassword.takeIf { it.isNotBlank() },
                     )
-                if (merged) payee.sheetVisible = false else payee.mode = MERGE_ACTION
+                if (merged) payee.sheetVisible = false else payee.mode = payee.mergeReturnMode
             }
         },
     )

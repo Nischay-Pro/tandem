@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.format
 
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.state.formatLiveDate
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -38,7 +39,7 @@ class RuleTextTest {
                 )
 
             assertEquals(
-                "Amount is -$12.50 · Money out is between $10.00 and $50.00 · Payee is one of Corner Cafe, Bakery · Notes contains 1250",
+                "Amount is -$12.50 · Money out is between $10.00 and $50.00 · Payee is one of Corner Cafe or Bakery · Notes contains 1250",
                 text.conditions.load(),
             )
             assertEquals("Set amount to $3.00 · Set payee to Corner Cafe", text.actions.load())
@@ -90,7 +91,7 @@ class RuleTextTest {
             assertEquals("Money in is at most $1.00 · Date weird x", text.conditions.load())
             assertEquals(
                 "Add “a” to end of notes · Add “b” to start of notes · Delete transaction · Link schedule · Split transaction · " +
-                    "Mark cleared · Mark not cleared · Set date to 2026-01-01",
+                    "Mark cleared · Mark not cleared · Set date to ${formatLiveDate("2026-01-01")}",
                 text.actions.load(),
             )
             assertEquals("Runs first", text.stage?.load())
@@ -125,6 +126,48 @@ class RuleTextTest {
 
             assertEquals("Amount is between ••• and ••• · Imported payee contains ••••• · Notes contains rent", text.conditions.load())
             assertEquals("Set category to •••••", text.actions.load())
+        }
+
+    @Test
+    fun anyMatchRulesReadWithOrAndScheduleRulesNameTheirSchedule(): Unit =
+        runBlocking {
+            val names =
+                mapOf(
+                    "payee" to mapOf("p1" to "Noodle House", "p2" to "Pizza Place", "p3" to "Taco Stand"),
+                    "schedule" to mapOf("s1" to "Rent"),
+                )
+            val oneOf =
+                ruleText(
+                    rule(
+                        """
+                        {"conditionsOp":"or","conditions":[
+                          {"field":"payee","op":"is","value":"p1"},{"field":"payee","op":"is","value":"p2"},
+                          {"field":"payee","op":"is","value":"p3"}
+                        ],"actions":[{"op":"link-schedule","value":"s1"}]}
+                        """,
+                    ),
+                    names,
+                    usd,
+                )
+            assertEquals("Payee is one of Noodle House, Pizza Place or Taco Stand", oneOf.conditions.load())
+            assertEquals("Link to the Rent schedule", oneOf.actions.load())
+            val mixed =
+                ruleText(
+                    rule(
+                        """
+                        {"conditionsOp":"or","conditions":[
+                          {"field":"payee","op":"is","value":"p1"},{"field":"notes","op":"contains","value":"lunch"},
+                          {"field":"date","op":"isapprox","value":{"frequency":"monthly","start":"2026-07-05"}}
+                        ]}
+                        """,
+                    ),
+                    names,
+                    usd,
+                )
+            assertEquals(
+                "Payee is Noodle House or Notes contains lunch or Date is about Every month on the 5th",
+                mixed.conditions.load(),
+            )
         }
 
     private fun rule(json: String): JsonObject = Json.parseToJsonElement(json.trimIndent()).jsonObject
