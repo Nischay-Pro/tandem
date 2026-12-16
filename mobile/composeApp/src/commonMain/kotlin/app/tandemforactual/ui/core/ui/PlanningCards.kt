@@ -41,6 +41,7 @@ import app.tandemforactual.ui.generated.resources.debt_overview_estimate
 import app.tandemforactual.ui.generated.resources.debt_overview_minimum_too_low
 import app.tandemforactual.ui.generated.resources.debt_terms_summary_apr
 import app.tandemforactual.ui.generated.resources.module_debt_overview
+import app.tandemforactual.ui.generated.resources.planning_debt_saved
 import app.tandemforactual.ui.generated.resources.planning_goal_deleted
 import app.tandemforactual.ui.generated.resources.planning_goal_saved
 import app.tandemforactual.ui.generated.resources.planning_sync_budget_password_detail
@@ -178,6 +179,18 @@ internal suspend fun TandemMobileSession.saveGoalWithUndo(
     }
 }
 
+/** Saves a debt's terms with the same notice and undo as a savings goal. */
+internal suspend fun TandemMobileSession.saveDebtTermsWithUndo(
+    budgetId: String,
+    terms: DebtTerms,
+    accountName: String,
+) {
+    savePlanningWithUndo(budgetId, uiText(Res.string.planning_debt_saved, accountName)) {
+        planning.saveDebtTerms(budgetId, terms)
+        true
+    }
+}
+
 /** Opens the planning sheets from Home and saves through the session. */
 @Composable
 internal fun rememberPlanningEditors(
@@ -209,7 +222,8 @@ internal fun rememberPlanningEditors(
         settings,
         month?.groups.orEmpty().flatMap { it.categories },
         onSave = { terms ->
-            scope.launch { mobileSession.planning.saveDebtTerms(state.selectedBudgetId, terms) }
+            val name = editors.debtAccount?.name.orEmpty()
+            scope.launch { mobileSession.saveDebtTermsWithUndo(state.selectedBudgetId, terms, name) }
             editors.debtAccount = null
         },
         onDismiss = { editors.debtAccount = null },

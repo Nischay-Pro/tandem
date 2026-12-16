@@ -59,33 +59,45 @@ internal class PlanningUndo(
 
     /**
      * Writes back the values [entries] replaced as new changes with fresh timestamps, so an undo syncs like any edit and
-     * the history keeps both. A field changed again since is left as it is, as Actual's undo does.
+     * the history keeps both. A field changed again since is left as it is, as Actual's undo does, and a record deleted
+     * since stays deleted unless the change being undone is that deletion. A private record's messages are forgotten when
+     * it is deleted, so undoing its deletion restores it from the history alone.
      */
     private suspend fun revert(
         cipher: PlanningCipher,
         entries: List<PlanningHistoryEntity>,
     ): UndoResult {
-        var reverted = 0
-        var skipped = 0
+        var result = UndoResult(0, 0)
         for ((recordId, written) in entries.mapNotNull(cipher::openHistory).groupBy { it.entry.recordId }) {
             val rows = dao.messagesFor(budgetId, recordId)
-            val restore = linkedMapOf<String, CrdtValue>()
-            for (writes in written.groupBy { it.entry.field to it.entry.shared }.values) {
-                val last = writes.last().entry
-                if (rows.any { it.field == last.field && it.shared == last.shared && it.timestamp == last.timestamp }) {
-                    restore[last.field] = writes.first().before
-                    reverted++
-                } else {
-                    skipped++
-                }
+            val now = cells.values(cipher, rows.filter { !it.shared }.ifEmpty { rows })
+            if (!isLive(now) && written.none { it.entry.field == TOMBSTONE }) {
+                result = result.copy(missing = result.missing + 1)
+                continue
             }
-            if (restore.isEmpty()) continue
-            val fields = cells.values(cipher, rows.filter { !it.shared }.ifEmpty { rows }) + restore
-            val body = cells.recordBody(fields)
-            val tombstone = fields[TOMBSTONE]
-            val deleted = body.isEmpty() || tombstone == CrdtValue.Null || tombstone == CrdtValue.Number(1.0)
-            log.writeLocked(cipher, written.first().entry.recordType, recordId, body, deleted)
+            val restore = linkedMapOf<String, CrdtValue>()
+            val groups = written.groupBy { it.entry.field to it.entry.shared }.values
+            val forgotten = written.any { it.entry.field == TOMBSTONE && !it.entry.shared } && rows.none { !it.shared }
+            val kept = groups.filter { writes -> forgotten || writes.last().entry.isNewestIn(rows) }
+            kept.forEach { writes -> restore[writes.last().entry.field] = writes.first().before }
+            result = result.copy(reverted = result.reverted + kept.size, skipped = result.skipped + groups.size - kept.size)
+            if (restore.isNotEmpty()) write(cipher, written.first().entry.recordType, recordId, now + restore)
         }
-        return UndoResult(reverted, skipped)
+        return result
+    }
+
+    private fun PlanningHistoryEntity.isNewestIn(rows: List<PlanningMessageEntity>) =
+        rows.any { it.field == field && it.shared == shared && it.timestamp == timestamp }
+
+    private suspend fun write(
+        cipher: PlanningCipher,
+        recordType: String,
+        recordId: String,
+        fields: Map<String, CrdtValue>,
+    ) {
+        val body = cells.recordBody(fields)
+        val tombstone = fields[TOMBSTONE]
+        val deleted = body.isEmpty() || tombstone == CrdtValue.Null || tombstone == CrdtValue.Number(1.0)
+        log.writeLocked(cipher, recordType, recordId, body, deleted)
     }
 }

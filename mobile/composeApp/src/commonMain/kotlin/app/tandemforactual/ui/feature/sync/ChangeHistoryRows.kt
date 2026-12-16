@@ -56,6 +56,7 @@ import app.tandemforactual.ui.generated.resources.sync_history_error_title
 import app.tandemforactual.ui.generated.resources.sync_history_hide_details
 import app.tandemforactual.ui.generated.resources.sync_history_show_details
 import app.tandemforactual.ui.generated.resources.sync_history_undo_action
+import app.tandemforactual.ui.generated.resources.sync_history_undone_label
 import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.FileText
 import com.composables.icons.lucide.LayoutDashboard
@@ -96,7 +97,7 @@ internal fun LazyListScope.changeSetItems(
             lastDay = day
             item(key = "day-$day") { DayHeader(day) }
         }
-        item(key = if (set.extension) "extension-${set.id}" else set.id) { row(set) }
+        item(key = set.key) { row(set) }
     }
 }
 
@@ -150,6 +151,7 @@ internal fun ChangeRow(
     texts: ChangeTexts,
     deviceLabel: String,
     expanded: Boolean,
+    undone: Boolean,
     canUndo: Boolean,
     undoing: Boolean,
     onToggle: () -> Unit,
@@ -167,19 +169,21 @@ internal fun ChangeRow(
                 onClick = onToggle,
             ).padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.medium),
     ) {
-        ChangeRowHeader(set, texts, deviceLabel)
+        ChangeRowHeader(set, texts, if (undone) stringResource(Res.string.sync_history_undone_label, deviceLabel) else deviceLabel)
         AnimatedReveal(visible = expanded) {
             Column(Modifier.padding(top = TandemSpacing.medium), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                 ChangeRowDetails(set, texts)
-                TandemActionButton(
-                    stringResource(Res.string.sync_history_undo_action),
-                    TandemActionButtonTone.NEUTRAL,
-                    Modifier.fillMaxWidth().padding(top = TandemSpacing.small),
-                    icon = Lucide.Undo2,
-                    enabled = canUndo && !undoing,
-                    loading = undoing,
-                    onClick = onUndo,
-                )
+                if (!undone) {
+                    TandemActionButton(
+                        stringResource(Res.string.sync_history_undo_action),
+                        TandemActionButtonTone.NEUTRAL,
+                        Modifier.fillMaxWidth().padding(top = TandemSpacing.small),
+                        icon = Lucide.Undo2,
+                        enabled = canUndo && !undoing,
+                        loading = undoing,
+                        onClick = onUndo,
+                    )
+                }
             }
         }
     }
