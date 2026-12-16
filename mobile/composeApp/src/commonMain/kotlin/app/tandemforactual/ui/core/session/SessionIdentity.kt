@@ -31,23 +31,37 @@ internal suspend fun TandemMobileSession.ownsBudgetCache(): Boolean {
     val device = authenticatedDevice ?: return false
     val serverUrl = apiClient.currentServerUrl ?: return false
     val store = preferencesStore ?: return true
-    return readSettingsPatiently { store.read() }[AppPreferencesStore.ACTIVE_SERVER_KEY] == serverIdentity(serverUrl, device.principalId)
+    return readSettingsOr(false) { store.read()[AppPreferencesStore.ACTIVE_SERVER_KEY] == serverIdentity(serverUrl, device.principalId) }
 }
 
 /**
- * Reads the app's settings, waiting and reading again after a failed read as start-up does. Guessing instead would hide
- * this sign-in's budgets and send the app back to the budget chooser.
+ * Reads the app's settings, reading again a few times with start-up's backoff before giving up with the last error. Edits,
+ * syncs and server switches wait on this, some holding the sync lock, so it never waits for long.
  */
 internal suspend fun <T> readSettingsPatiently(read: suspend () -> T): T {
-    var failures = 0
-    while (true) {
+    repeat(SETTINGS_READ_RETRIES) { retry ->
         try {
             return read()
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
-            failures += 1
-            delay(settingsReadRetryDelayMillis(failures))
+            delay(settingsReadRetryDelayMillis(retry + 1))
         }
     }
+    return read()
 }
+
+/** [readSettingsPatiently], or [fallback] when the settings still can't be read. */
+internal suspend fun <T> readSettingsOr(
+    fallback: T,
+    read: suspend () -> T,
+): T =
+    try {
+        readSettingsPatiently(read)
+    } catch (error: CancellationException) {
+        throw error
+    } catch (_: Exception) {
+        fallback
+    }
+
+private const val SETTINGS_READ_RETRIES = 4
