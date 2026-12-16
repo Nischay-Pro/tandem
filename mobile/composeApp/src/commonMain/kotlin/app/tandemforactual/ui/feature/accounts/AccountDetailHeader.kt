@@ -130,6 +130,12 @@ internal fun accountBalanceLabel(
     }
 }
 
+/** A debt's balance as the hero shows it under Balance owed: what is owed, without a minus sign. */
+internal fun owedAsPositive(
+    kind: AccountKind?,
+    balanceMinor: Long,
+): Long = if (accountBalanceLabel(kind, balanceMinor) == Res.string.accounts_balance_owed) -balanceMinor else balanceMinor
+
 /** Add, reconcile and import shortcuts for the account. */
 @Composable
 internal fun AccountQuickActions(

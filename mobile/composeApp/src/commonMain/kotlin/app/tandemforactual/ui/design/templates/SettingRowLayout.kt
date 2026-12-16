@@ -28,6 +28,8 @@ import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.ui.design.money.amountAnnotatedString
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.ListRowBody
+import app.tandemforactual.ui.design.rows.bleedHorizontally
+import app.tandemforactual.ui.design.rows.rowBleed
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -50,6 +52,7 @@ internal fun SettingRowLayout(
     Row(
         modifier =
             Modifier
+                .bleedHorizontally(rowBleed)
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = TandemLayout.listRowMinHeight)
                 .then(interactionModifier)

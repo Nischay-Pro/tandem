@@ -13,4 +13,11 @@ internal class CategoryGroupListContext(
     val reorder: CategoryGroupReorder,
     val isLiveBudget: Boolean,
     val isTrackingBudget: Boolean,
-)
+) {
+    /** Opens Add category with an empty name and no message left from before. */
+    fun startAddingCategory() {
+        screen.newCategoryName = ""
+        mobileSession.feedback.clearBudgetActionMessage()
+        screen.showCreateCategoryDialog = true
+    }
+}

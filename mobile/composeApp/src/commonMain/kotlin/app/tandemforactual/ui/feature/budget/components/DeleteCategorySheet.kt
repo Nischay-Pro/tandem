@@ -56,7 +56,6 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_cancel
 import app.tandemforactual.ui.generated.resources.budget_category_deleted_notice
 import app.tandemforactual.ui.generated.resources.budget_continue
-import app.tandemforactual.ui.generated.resources.budget_delete
 import app.tandemforactual.ui.generated.resources.budget_delete_category
 import app.tandemforactual.ui.generated.resources.budget_delete_category_message
 import app.tandemforactual.ui.generated.resources.budget_delete_named
@@ -230,7 +229,7 @@ internal fun DeleteCategoryConfirmation(
                 sheets.deleteDestinationId?.let { id -> deleteDestinations.firstOrNull { it.id == id }?.name }
                     ?: stringResource(Res.string.budget_unassigned),
             ),
-        confirmLabel = stringResource(Res.string.budget_delete),
+        confirmLabel = stringResource(Res.string.budget_delete_category),
         dismissLabel = stringResource(Res.string.budget_keep_category),
         enabled = !state.readOnlyMode && !usage.isChecking,
         content = { UsageSummary(usage, UsageSubject.CATEGORY) },

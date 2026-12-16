@@ -85,7 +85,7 @@ For a tracking budget, this month's **Saved**: income received minus what you sp
 
 ### Recent activity
 
-Your four latest transactions. A split shows its lines, as Activity does. **See all** opens Activity.
+Your four latest transactions, with income in green with a +, as Activity shows them. A split shows its lines. **See all** opens Activity.
 
 ### Net worth
 

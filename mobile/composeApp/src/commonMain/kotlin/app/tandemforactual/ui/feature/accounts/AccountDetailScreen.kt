@@ -128,10 +128,9 @@ private fun AccountDetailSummary(
 ) {
     val description = stringResource(if (liveAccount.offBudget) Res.string.bank_off_budget else Res.string.bank_on_budget)
     val accountCurrency = mobileSession.planning.accountCurrencies[liveAccount.id]
-    val balance =
-        liveAccount.balanceMinor?.let { state.maskedAccountMoney(it, accountCurrency) }
-            ?: stringResource(Res.string.sync_value_unavailable)
-    val converted = mobileSession.approximateInBudgetCurrency(state, liveAccount.id, liveAccount.balanceMinor)
+    val shownMinor = liveAccount.balanceMinor?.let { owedAsPositive(liveAccount.kind, it) }
+    val balance = shownMinor?.let { state.maskedAccountMoney(it, accountCurrency) } ?: stringResource(Res.string.sync_value_unavailable)
+    val converted = mobileSession.approximateInBudgetCurrency(state, liveAccount.id, shownMinor)
     AccountDetailHeader(liveAccount.name, description, balance, converted, liveAccount, !state.readOnlyMode) {
         navigation.open(AppRoute.ACCOUNT_OPTIONS)
     }

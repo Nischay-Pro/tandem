@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -42,7 +41,12 @@ internal fun ReconciledEditConfirmationDialog(
                     horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    SecondaryButton(stringResource(Res.string.reconciled_edit_cancel), Modifier.weight(1f), onClick = onDismissRequest)
+                    TandemActionButton(
+                        stringResource(Res.string.reconciled_edit_cancel),
+                        TandemActionButtonTone.NEUTRAL,
+                        Modifier.weight(1f),
+                        onClick = onDismissRequest,
+                    )
                     TandemActionButton(
                         stringResource(Res.string.reconciled_edit_confirm),
                         TandemActionButtonTone.DESTRUCTIVE,
