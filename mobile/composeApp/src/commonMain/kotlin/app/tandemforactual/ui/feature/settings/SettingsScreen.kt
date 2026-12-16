@@ -19,6 +19,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.InterfaceMode
 import app.tandemforactual.ui.core.state.LocalPaneDetailRoute
 import app.tandemforactual.ui.core.ui.GettingStartedSheet
+import app.tandemforactual.ui.core.ui.devicePermissionsSummary
 import app.tandemforactual.ui.core.ui.externalConnectionsStatus
 import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
@@ -58,7 +59,6 @@ import app.tandemforactual.ui.generated.resources.settings_manage_payees_detail
 import app.tandemforactual.ui.generated.resources.settings_notifications
 import app.tandemforactual.ui.generated.resources.settings_notifications_detail
 import app.tandemforactual.ui.generated.resources.settings_permissions
-import app.tandemforactual.ui.generated.resources.settings_permissions_detail
 import app.tandemforactual.ui.generated.resources.settings_personalize_detail
 import app.tandemforactual.ui.generated.resources.settings_receipts_title
 import app.tandemforactual.ui.generated.resources.settings_section_automation_connections
@@ -197,7 +197,7 @@ private fun GeneralSection(
         DividerLine()
         SettingsPageRow(
             stringResource(Res.string.settings_permissions),
-            stringResource(Res.string.settings_permissions_detail),
+            devicePermissionsSummary(state),
             Lucide.ShieldCheck,
             AppRoute.APP_PERMISSIONS,
             navigation,

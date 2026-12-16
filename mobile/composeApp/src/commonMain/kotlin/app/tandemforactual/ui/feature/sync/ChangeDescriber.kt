@@ -4,8 +4,6 @@ package app.tandemforactual.ui.feature.sync
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import app.tandemforactual.data.actual.ChangeSet
 import app.tandemforactual.data.actual.CrdtValue
 import app.tandemforactual.data.actual.RowChange
@@ -14,8 +12,6 @@ import app.tandemforactual.ui.core.AMOUNT_FIELD
 import app.tandemforactual.ui.core.BUDGETED_FIELD
 import app.tandemforactual.ui.core.CARRYOVER_FIELD
 import app.tandemforactual.ui.core.CATEGORIES_FIELD
-import app.tandemforactual.ui.core.CATEGORY_FIELD
-import app.tandemforactual.ui.core.CAT_GROUP_COLUMN
 import app.tandemforactual.ui.core.CLEARED_FIELD
 import app.tandemforactual.ui.core.CLOSED_FIELD
 import app.tandemforactual.ui.core.COMPACT_DATE_LENGTH
@@ -29,47 +25,21 @@ import app.tandemforactual.ui.core.IS_INCOME_COLUMN
 import app.tandemforactual.ui.core.IS_PARENT_FIELD
 import app.tandemforactual.ui.core.NAME_FIELD
 import app.tandemforactual.ui.core.NOTES_FIELD
-import app.tandemforactual.ui.core.NOTE_FIELD
 import app.tandemforactual.ui.core.OFFBUDGET_FIELD
 import app.tandemforactual.ui.core.PARENT_ID_COLUMN
 import app.tandemforactual.ui.core.RECONCILED_FIELD
 import app.tandemforactual.ui.core.SORT_ORDER_COLUMN
 import app.tandemforactual.ui.core.TOMBSTONE_FIELD
 import app.tandemforactual.ui.core.TRANSACTIONS_FIELD
-import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
 import app.tandemforactual.ui.core.YEAR_LENGTH
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.generated.resources.Res
-import app.tandemforactual.ui.generated.resources.sync_conflict_fields_pair
-import app.tandemforactual.ui.generated.resources.sync_field_account
-import app.tandemforactual.ui.generated.resources.sync_field_amount
-import app.tandemforactual.ui.generated.resources.sync_field_category
-import app.tandemforactual.ui.generated.resources.sync_field_cleared
-import app.tandemforactual.ui.generated.resources.sync_field_date
-import app.tandemforactual.ui.generated.resources.sync_field_notes
-import app.tandemforactual.ui.generated.resources.sync_field_payee
 import app.tandemforactual.ui.generated.resources.sync_history_added
 import app.tandemforactual.ui.generated.resources.sync_history_changed_items
-import app.tandemforactual.ui.generated.resources.sync_history_changed_on
-import app.tandemforactual.ui.generated.resources.sync_history_changed_on_a
 import app.tandemforactual.ui.generated.resources.sync_history_deleted
-import app.tandemforactual.ui.generated.resources.sync_history_field_budgeted
-import app.tandemforactual.ui.generated.resources.sync_history_field_carryover
-import app.tandemforactual.ui.generated.resources.sync_history_field_cat_group
-import app.tandemforactual.ui.generated.resources.sync_history_field_closed
-import app.tandemforactual.ui.generated.resources.sync_history_field_goal
-import app.tandemforactual.ui.generated.resources.sync_history_field_hidden
-import app.tandemforactual.ui.generated.resources.sync_history_field_imported_description
-import app.tandemforactual.ui.generated.resources.sync_history_field_is_income
-import app.tandemforactual.ui.generated.resources.sync_history_field_name
-import app.tandemforactual.ui.generated.resources.sync_history_field_offbudget
-import app.tandemforactual.ui.generated.resources.sync_history_field_reconciled
-import app.tandemforactual.ui.generated.resources.sync_history_field_tombstone
-import app.tandemforactual.ui.generated.resources.sync_history_field_transfer_acct
-import app.tandemforactual.ui.generated.resources.sync_history_fields_more
 import app.tandemforactual.ui.generated.resources.sync_history_no
 import app.tandemforactual.ui.generated.resources.sync_history_noun_account
 import app.tandemforactual.ui.generated.resources.sync_history_noun_budget_amount
@@ -96,6 +66,8 @@ internal class ChangeDescriber(
     private val names: Map<String, String>,
     private val state: AppState,
 ) {
+    private val sentence = EditedRowSentence(names) { state.maskedCurrency(it) }
+
     @Composable
     fun title(set: ChangeSet): String {
         val rows = set.rows
@@ -116,16 +88,7 @@ internal class ChangeDescriber(
             }
 
             else -> {
-                val fields = row.fields.map { label(it.column).lowercase() }.distinct()
-                val shown =
-                    when (fields.size) {
-                        0 -> ""
-                        1 -> fields.single()
-                        else -> stringResource(Res.string.sync_conflict_fields_pair, fields[0], fields[1])
-                    }
-                val changed = if (fields.size > 2) stringResource(Res.string.sync_history_fields_more, shown) else shown
-                subject?.let { stringResource(Res.string.sync_history_changed_on, changed, it) }
-                    ?: stringResource(Res.string.sync_history_changed_on_a, changed, noun(row.dataset))
+                sentence.title(row, subject, noun(row.dataset))
             }
         }
     }
@@ -136,7 +99,7 @@ internal class ChangeDescriber(
             .filter { it.column !in HIDDEN_COLUMNS }
             .map { field ->
                 val after = format(field.column, field.after)
-                label(field.column) to (field.before?.let { "${format(field.column, it)} → $after" } ?: after)
+                sentence.label(field.column, row.dataset) to (field.before?.let { "${format(field.column, it)} → $after" } ?: after)
             }
 
     @Composable
@@ -188,10 +151,6 @@ internal class ChangeDescriber(
     }
 
     @Composable
-    private fun label(column: String) =
-        columnLabels[column]?.let { stringResource(it) } ?: column.replace('_', ' ').replaceFirstChar(Char::uppercaseChar)
-
-    @Composable
     private fun format(
         column: String,
         value: CrdtValue,
@@ -214,7 +173,7 @@ internal class ChangeDescriber(
             }
 
             else -> {
-                value.text()?.let { names[it] ?: it } ?: value.display()
+                sentence.ruleValue(column, value) ?: value.text()?.let { names[it] ?: it } ?: value.display()
             }
         }
 
@@ -255,28 +214,3 @@ private fun compactDateText(value: CrdtValue): String? =
             it
         }
     }
-
-private val columnLabels =
-    mapOf(
-        AMOUNT_FIELD to Res.string.sync_field_amount,
-        BUDGETED_FIELD to Res.string.sync_history_field_budgeted,
-        CATEGORY_FIELD to Res.string.sync_field_category,
-        DESCRIPTION_FIELD to Res.string.sync_field_payee,
-        "acct" to Res.string.sync_field_account,
-        NOTES_FIELD to Res.string.sync_field_notes,
-        NOTE_FIELD to Res.string.sync_field_notes,
-        DATE_FIELD to Res.string.sync_field_date,
-        CLEARED_FIELD to Res.string.sync_field_cleared,
-        RECONCILED_FIELD to Res.string.sync_history_field_reconciled,
-        TOMBSTONE_FIELD to Res.string.sync_history_field_tombstone,
-        HIDDEN_FIELD to Res.string.sync_history_field_hidden,
-        NAME_FIELD to Res.string.sync_history_field_name,
-        CARRYOVER_FIELD to Res.string.sync_history_field_carryover,
-        "goal" to Res.string.sync_history_field_goal,
-        CAT_GROUP_COLUMN to Res.string.sync_history_field_cat_group,
-        IS_INCOME_COLUMN to Res.string.sync_history_field_is_income,
-        OFFBUDGET_FIELD to Res.string.sync_history_field_offbudget,
-        CLOSED_FIELD to Res.string.sync_history_field_closed,
-        TRANSFER_ACCT_COLUMN to Res.string.sync_history_field_transfer_acct,
-        "imported_description" to Res.string.sync_history_field_imported_description,
-    )

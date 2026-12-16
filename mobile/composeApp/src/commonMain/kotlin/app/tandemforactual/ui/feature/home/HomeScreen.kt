@@ -204,16 +204,19 @@ private fun HomeDashboard(
     }
 }
 
-/** Cards already pinned at the top of Home are left out of the arranged modules below. */
+/**
+ * Cards already pinned at the top of Home are left out of the arranged modules below, and the next modules move up into
+ * their prominent places, so whether a pinned card shows never moves the others.
+ */
 internal fun pinHomeCards(
     plan: HomePlan,
     omitBudgetSummary: Boolean = false,
 ): HomePlan {
     val omitted = if (omitBudgetSummary) setOf(HomeModule.REVIEW_INBOX, HomeModule.BUDGET_SUMMARY) else setOf(HomeModule.REVIEW_INBOX)
-    return HomePlan(
-        plan.prominent.filterNot { it.module in omitted },
-        plan.more.filterNot { it.module in omitted },
-    )
+    val prominent = plan.prominent.filterNot { it.module in omitted }
+    val more = plan.more.filterNot { it.module in omitted }
+    val lifted = plan.prominent.size - prominent.size
+    return HomePlan(prominent + more.take(lifted), more.drop(lifted))
 }
 
 /** The review inbox sits at the top of Home under the budget total, so it is left out of the arranged modules. */

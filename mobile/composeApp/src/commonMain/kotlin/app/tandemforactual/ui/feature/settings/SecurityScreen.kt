@@ -72,6 +72,14 @@ import app.tandemforactual.ui.generated.resources.security_shake_to_hide
 import app.tandemforactual.ui.generated.resources.security_shake_to_hide_detail
 import app.tandemforactual.ui.generated.resources.security_two_finger_tap
 import app.tandemforactual.ui.generated.resources.security_two_finger_tap_detail
+import com.composables.icons.lucide.CaseSensitive
+import com.composables.icons.lucide.EyeOff
+import com.composables.icons.lucide.LockKeyhole
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.PencilOff
+import com.composables.icons.lucide.Pointer
+import com.composables.icons.lucide.ScanFace
+import com.composables.icons.lucide.Vibrate
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -89,13 +97,24 @@ internal fun SecurityScreen(
                 title = stringResource(Res.string.security_hide_amounts),
                 subtitle = stringResource(Res.string.security_hide_amounts_detail),
                 checked = state.privacyModeEnabled,
+                leadingIcon = Lucide.EyeOff,
                 onChange = { state.privacyModeEnabled = it },
+            )
+            DividerLine()
+            ToggleRow(
+                title = stringResource(Res.string.security_hide_names),
+                subtitle = stringResource(Res.string.security_hide_names_detail),
+                checked = state.privacyMaskNames,
+                enabled = state.privacyModeEnabled,
+                leadingIcon = Lucide.CaseSensitive,
+                onChange = { state.privacyMaskNames = it },
             )
             DividerLine()
             ToggleRow(
                 title = stringResource(Res.string.security_two_finger_tap),
                 subtitle = stringResource(Res.string.security_two_finger_tap_detail),
                 checked = state.hideAmountsGesture,
+                leadingIcon = Lucide.Pointer,
                 onChange = { state.hideAmountsGesture = it },
             )
             DividerLine()
@@ -103,34 +122,8 @@ internal fun SecurityScreen(
                 title = stringResource(Res.string.security_shake_to_hide),
                 subtitle = stringResource(Res.string.security_shake_to_hide_detail),
                 checked = state.hideAmountsShake,
+                leadingIcon = Lucide.Vibrate,
                 onChange = { state.hideAmountsShake = it },
-            )
-            DividerLine()
-            ToggleRow(
-                title = stringResource(Res.string.security_hide_names),
-                subtitle = stringResource(Res.string.security_hide_names_detail),
-                checked = state.privacyMaskNames,
-                onChange = { state.privacyMaskNames = it },
-            )
-            DividerLine()
-            ListRow(
-                stringResource(Res.string.security_encrypted_budget),
-                when {
-                    !state.selectedBudgetEncrypted -> stringResource(Res.string.security_encrypted_budget_not_used)
-                    state.encryptedPassword.isNotBlank() -> stringResource(Res.string.security_encrypted_budget_unlocked_detail)
-                    else -> stringResource(Res.string.security_encrypted_budget_locked_detail)
-                },
-                when {
-                    !state.selectedBudgetEncrypted -> null
-                    state.encryptedPassword.isNotBlank() -> stringResource(Res.string.security_encrypted_budget_unlocked)
-                    else -> stringResource(Res.string.security_encrypted_budget_locked)
-                },
-                leading = RowLeading.None,
-                options =
-                    ListRowOptions(
-                        showChevron = false,
-                        trailingColor = if (state.encryptedPassword.isNotBlank()) tandemPalette.positive else tandemPalette.warning,
-                    ),
             )
         }
         AnimatedErrorMessage(mobileSession.credentialStorageError?.resolve())
@@ -164,8 +157,11 @@ private fun AppAccessSection(
                     },
                 ),
             checked = state.lockEditing,
+            leadingIcon = Lucide.PencilOff,
             onChange = { on -> if (on) confirmReadOnly = true else state.lockEditing = false },
         )
+        DividerLine()
+        EncryptedBudgetRow(state)
     }
     if (confirmReadOnly) {
         ReadOnlyConfirmation(
@@ -193,6 +189,30 @@ private fun ReadOnlyConfirmation(
         content = { lines.forEach { BodyText(it.resolve()) } },
         onDismissRequest = onDismiss,
         onConfirm = onConfirm,
+    )
+}
+
+/** Whether the open budget is encrypted in Actual, and whether it is unlocked on this device. */
+@Composable
+private fun EncryptedBudgetRow(state: AppState) {
+    ListRow(
+        stringResource(Res.string.security_encrypted_budget),
+        when {
+            !state.selectedBudgetEncrypted -> stringResource(Res.string.security_encrypted_budget_not_used)
+            state.encryptedPassword.isNotBlank() -> stringResource(Res.string.security_encrypted_budget_unlocked_detail)
+            else -> stringResource(Res.string.security_encrypted_budget_locked_detail)
+        },
+        when {
+            !state.selectedBudgetEncrypted -> null
+            state.encryptedPassword.isNotBlank() -> stringResource(Res.string.security_encrypted_budget_unlocked)
+            else -> stringResource(Res.string.security_encrypted_budget_locked)
+        },
+        leading = RowLeading.Icon(Lucide.LockKeyhole),
+        options =
+            ListRowOptions(
+                showChevron = false,
+                trailingColor = if (state.encryptedPassword.isNotBlank()) tandemPalette.positive else tandemPalette.warning,
+            ),
     )
 }
 
@@ -238,6 +258,7 @@ private fun BiometricUnlockToggle(state: AppState) {
         subtitle = biometricUnlockSubtitle(state, authenticator != null, biometricAvailable, canStoreSecrets, biometricName),
         checked = state.biometricLockEnabled,
         enabled = canEnable || state.biometricLockEnabled,
+        leadingIcon = Lucide.ScanFace,
         onChange = { enable ->
             when {
                 authenticator == null -> {

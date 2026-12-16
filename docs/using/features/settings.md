@@ -58,9 +58,9 @@ These rows show only for your own budgets, not the sample.
 
 ## Budget preferences
 
-- **Number format**: reads **Uses Actual budget settings** when a budget is open, or **Device locale fallback** without one. The **Currency** comes from the **Selected Actual budget**, or follows the device locale without one. **Start of week** always follows the device locale.
+- **Currency and calendar**: reads **Uses Actual budget settings** when a budget is open, or **Device locale fallback** without one. The **Currency** comes from the **Selected Actual budget**, or follows the device locale without one. **Start of week** always follows the device locale.
 - **Budget type**: shows while a budget is open. Switch between **Envelope** and **Tracking**. Tandem asks first and says what changes. Your amounts for the other type are kept and come back if you switch again.
-- **Planning**: how category amounts show comes **From the Actual budget**: **Available category amounts** for an envelope budget, **Remaining category amounts** for a tracking one.
+- **Planning**: **Available category amounts** for an envelope budget, or **Remaining category amounts** for a tracking one, read **From Actual**: what each category has left is worked out the same way Actual does.
 - **Roll overspending into next month** (envelope) or **Roll the balance into next month** (tracking): set **Per category**. Turn it on for a category from its page in Budget.
 
 Under Planning, a note explains rollover. For an envelope budget: "Unused money always stays in its category. Overspending rollover only changes where a shortfall comes from." For a tracking budget: "Without rollover, each month starts from its own plan. With it, a category's leftover or overspending carries forward."
@@ -117,7 +117,7 @@ Tandem only contacts services other than your Actual server when you turn them o
 - **Look up investment prices**: looks up the latest delayed price of each holding's ticker from Yahoo Finance. Only tickers are sent, never amounts or account details.
 - **Look up crypto prices**: looks up the price of each coin you track from CoinLore, a free crypto data service. Only coin IDs and search text are sent, never amounts or account details. See [Crypto](crypto.md#prices).
 
-**What's shared** sums up what each one sends. **Every service Tandem contacts** opens **About, help, and licenses**. See [Accounts](accounts.md) for where exchange rates and investment prices are used.
+**What's shared** sums up what each one sends. **Every service Tandem contacts** lists each service Tandem can reach and when, the same list as in **About, help, and licenses**. See [Accounts](accounts.md) for where exchange rates and investment prices are used.
 
 ## Support
 
@@ -129,8 +129,8 @@ Tandem only contacts services other than your Actual server when you turn them o
 This row opens **About and help**:
 
 - The app's **Version**, and a note that your budget stays on this device and works offline. Tandem isn't affiliated with, endorsed by or supported by Actual Budget.
-- **Project**: the **Supported Actual server** version this release needs, and the **Open-source license**, GNU AGPL-3.0-or-later.
-- **Services Tandem connects to**: every service Tandem can contact, and when. **Your Actual server** always, which is also how bank sync runs. **Frankfurter**, **Yahoo Finance**, **CoinLore** and **Bank websites** only if you turn them on in Connected services. **Your WebDAV server** only if you set up backup upload. **Pages in your browser** only when you tap something that opens one, such as OpenID sign-in, linking a bank or **Share feedback**. Nothing else is contacted, and there's no tracking or analytics.
+- **Project**: **Supported Actual servers**, the oldest and newest Actual release this version of Tandem works with, and the **Open-source license**, GNU AGPL-3.0-or-later.
+- **Services Tandem connects to**: every service Tandem can contact, and when. **Your Actual server** always, which is also how bank sync runs. **Tandem Extension Sync** only if your server runs it and planning details sync through it. **Frankfurter**, **Yahoo Finance**, **CoinLore** and **Bank websites** only if you turn them on in Connected services. **Your WebDAV server** only if you set up a WebDAV folder. **Pages in your browser** only when you tap something that opens one, such as OpenID sign-in, linking a bank or **Share feedback**. Nothing else is contacted, and there's no tracking or analytics.
 - **Crash reports**: see [below](#crash-reports).
 - **Open-source licenses**: opens **Licenses**, the libraries, models and merchant icons Tandem uses, with their licenses. Search by library, icon, license or source. Each icon lists where it came from.
 
