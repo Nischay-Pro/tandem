@@ -1,5 +1,6 @@
 package app.tandemforactual.ui
 
+import app.tandemforactual.data.actual.LinkedAccount
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.APP_LANGUAGE_LOCALE_KEY
@@ -368,10 +369,11 @@ class IosLocaleFormattingTest {
         val offBudget = LiveAccountSummary("tracking", "Tracking", 4_500, AccountKind.INVESTMENT, offBudget = true)
 
         val synced = uiText(Res.string.sync_last_synced_at, keepTogether(formatDateAtEpochMilliseconds(1_794_087_360_000)))
-        assertEquals(synced, accountListSubtitle(checking, 1_794_087_360_000))
-        assertEquals(uiText(Res.string.bank_not_synced_yet), accountListSubtitle(checking, null))
-        assertEquals(uiText(Res.string.accounts_subtitle_off_budget, synced), accountListSubtitle(offBudget, 1_794_087_360_000))
-        assertEquals(uiText(Res.string.accounts_closed_label), accountListSubtitle(closed, 1_794_087_360_000))
+        val link = LinkedAccount("checking", "Checking", "goCardless", "provider-1", "bank-1", "Bank", "2026-01-01", 1_794_087_360_000)
+        assertEquals(synced, accountListSubtitle(checking, link))
+        assertEquals(uiText(Res.string.bank_not_synced_yet), accountListSubtitle(checking, link.copy(lastSyncMillis = null)))
+        assertEquals(uiText(Res.string.accounts_subtitle_off_budget, synced), accountListSubtitle(offBudget, link))
+        assertEquals(uiText(Res.string.accounts_closed_label), accountListSubtitle(closed, link))
     }
 
     private fun assertParsesTypedDecimals(

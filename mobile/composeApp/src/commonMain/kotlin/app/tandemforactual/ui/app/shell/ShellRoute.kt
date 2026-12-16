@@ -36,6 +36,7 @@ import app.tandemforactual.ui.app.FloatingSyncAction
 import app.tandemforactual.ui.app.FloatingTransactionAction
 import app.tandemforactual.ui.app.LocalWindowHinge
 import app.tandemforactual.ui.app.WindowHinge
+import app.tandemforactual.ui.app.footUnderFloatingAction
 import app.tandemforactual.ui.app.showsBottomNavigation
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.SENDING_STATUS
@@ -388,8 +389,13 @@ private fun BoxScope.RouteFloatingActions(
             remember(routeScrollState, routeLazyListState) {
                 derivedStateOf { routeScrollState.value > 72 || routeLazyListState.firstVisibleItemIndex > 0 }
             }
+        val addOverPageFoot by
+            remember(routeLazyListState) {
+                derivedStateOf { routeLazyListState.footUnderFloatingAction() }
+            }
+        val selecting = ctx.state.activitySelecting || ctx.budgetScoped.activitySelectionTotalMinor != null
         AnimatedVisibility(
-            visible = !ctx.state.activitySelecting && ctx.budgetScoped.activitySelectionTotalMinor == null,
+            visible = !addOverPageFoot && !selecting,
             modifier =
                 Modifier
                     .align(Alignment.BottomEnd)
