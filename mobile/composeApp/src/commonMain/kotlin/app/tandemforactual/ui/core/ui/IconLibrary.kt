@@ -32,6 +32,7 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.allDrawableResources
 import com.composables.icons.lucide.Folder
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Tags
 import org.jetbrains.compose.resources.DrawableResource
 
 /** Every symbol a category or category group can show, by the name it's saved under. */
@@ -107,11 +108,14 @@ internal fun AppState.categoryLeading(
 
 internal fun groupIconKey(groupId: String): String = "group:$groupId"
 
-/** The symbol picked for a category group, else one that fits its name. */
+/** The symbol picked for a category group, else one that fits its name, else a folder; never the tag that marks a category. */
 internal fun AppState.groupIconFor(
     groupId: String,
     groupName: String,
-): ImageVector = categoryIconChoice(groupIconKey(groupId))?.let(::categoryIconVector) ?: financeIcon(groupName) ?: Lucide.Folder
+): ImageVector =
+    categoryIconChoice(groupIconKey(groupId))?.let(::categoryIconVector)
+        ?: financeIcon(groupName)?.takeUnless { it == Lucide.Tags }
+        ?: Lucide.Folder
 
 internal fun AppState.groupIconChoice(groupId: String): String? = categoryIconChoice(groupIconKey(groupId))
 

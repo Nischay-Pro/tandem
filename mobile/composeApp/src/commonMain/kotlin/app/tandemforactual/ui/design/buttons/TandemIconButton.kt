@@ -14,6 +14,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.CircleShape
@@ -31,14 +33,19 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import app.tandemforactual.ui.design.feedback.TandemLoadingIndicator
 import app.tandemforactual.ui.design.inputs.pointerHighlight
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemPalette
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
@@ -166,4 +173,40 @@ private fun IconButtonGlyph(
             Icon(icon, contentDescription = null, modifier = Modifier.size(iconSizeDp.dp), tint = tint)
         }
     }
+}
+
+/**
+ * Icon buttons at the end of a row or field, drawn with [TandemIconSize.medium] glyphs. Their touch targets reach past
+ * the buttons' own space into the row's padding, so the last glyph ends on the same edge as the chevrons and values
+ * around it and the row keeps its usual height. Pass [inRow] false when they sit on a line of their own.
+ */
+@Composable
+internal fun TrailingIconButtons(
+    modifier: Modifier = Modifier,
+    inRow: Boolean = true,
+    content: @Composable RowScope.() -> Unit,
+) {
+    Row(modifier.trailingTouchTargets(inRow), verticalAlignment = Alignment.CenterVertically, content = content)
+}
+
+private fun Modifier.trailingTouchTargets(inRow: Boolean): Modifier =
+    layout { measurable, constraints ->
+        val overhang = ((MIN_TOUCH_TARGET - TandemIconSize.medium) / 2).roundToPx()
+        val horizontal = overhang * 2
+        val vertical = if (inRow) horizontal else 0
+        val placeable = measurable.measure(constraints.offset(horizontal = horizontal, vertical = vertical))
+        layout(constraints.constrainWidth(placeable.width - horizontal), constraints.constrainHeight(placeable.height - vertical)) {
+            placeable.place(-overhang, -vertical / 2)
+        }
+    }
+
+/** A [TandemIconButton] sized for [TrailingIconButtons]. */
+@Composable
+internal fun TrailingIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    tint: Color? = null,
+    onClick: () -> Unit,
+) {
+    TandemIconButton(icon, contentDescription, iconSizeDp = TandemIconSize.medium.value.toInt(), tint = tint, onClick = onClick)
 }
