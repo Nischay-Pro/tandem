@@ -2,10 +2,7 @@
 
 package app.tandemforactual.ui.feature.home
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.format.BudgetCurrencyConverter
 import app.tandemforactual.ui.core.format.formatCurrency
@@ -22,8 +19,6 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
-import app.tandemforactual.ui.design.theme.TandemTypography
-import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.home_card_accounts
 import app.tandemforactual.ui.generated.resources.home_card_budget
@@ -70,12 +65,7 @@ internal fun CategoryProgressCard(
                 categoryBalanceLine(category.balanceMinor, state.privacyModeEnabled)?.let { (line, amount) ->
                     stringResource(line, formatCurrency(amount, settings))
                 },
-                trailingContent = {
-                    Column(horizontalAlignment = Alignment.End) {
-                        money(-category.activityMinor)
-                        Text(stringResource(Res.string.home_month_spent), color = tandemPalette.muted, fontSize = TandemTypography.caption)
-                    }
-                },
+                trailingContent = { SpentAmount { money(-category.activityMinor) } },
                 leading = RowLeading.Category(category.id, category.name),
                 options = ListRowOptions(showChevron = false),
             )
