@@ -33,9 +33,9 @@ import app.tandemforactual.ui.core.importing.statementDayDistance
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
-import app.tandemforactual.ui.design.feedback.Badge
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.feedback.TextWithBadge
 import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -223,16 +223,12 @@ private fun StatementReviewRow(
             options = ListRowOptions(showChevron = false, selected = expanded, animateChanges = true),
             onClick = onToggle,
             subtitleContent = {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-                ) {
+                TextWithBadge(statementActionLabel(row, action).resolve(), badgeColor = statusColor(action)) {
                     Text(
                         "${displayTransactionDate(row.row.date)} · ${review.rowLabel(row.index).resolve()}",
                         color = tandemPalette.muted,
                         fontSize = TandemTypography.caption,
                     )
-                    Badge(statementActionLabel(row, action).resolve(), statusColor(action))
                 }
             },
         )
