@@ -2,11 +2,11 @@ package app.tandemforactual.ui
 
 import app.tandemforactual.data.planning.MonthStart
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
+import app.tandemforactual.ui.core.state.StillToSpend
+import app.tandemforactual.ui.core.state.stillToSpend
 import app.tandemforactual.ui.feature.budget.BillsStillDue
-import app.tandemforactual.ui.feature.budget.StillToSpend
 import app.tandemforactual.ui.feature.budget.billsStillDue
 import app.tandemforactual.ui.feature.budget.canQuickAssign
-import app.tandemforactual.ui.feature.budget.stillToSpend
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

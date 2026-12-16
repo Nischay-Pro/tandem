@@ -3,7 +3,7 @@ package app.tandemforactual.ui.feature.home
 import app.tandemforactual.data.planning.MonthStart
 import app.tandemforactual.ui.core.MONTH_LENGTH
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
-import app.tandemforactual.ui.feature.budget.stillToSpend
+import app.tandemforactual.ui.core.state.stillToSpend
 
 /** Actual's total balance for the month and its even split over the days left. */
 internal data class SafeToSpend(

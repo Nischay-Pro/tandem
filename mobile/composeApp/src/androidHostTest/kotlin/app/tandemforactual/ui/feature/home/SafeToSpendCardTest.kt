@@ -9,10 +9,10 @@ import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.LiveCategorySummary
+import app.tandemforactual.ui.core.state.stillToSpend
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
-import app.tandemforactual.ui.feature.budget.stillToSpend
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

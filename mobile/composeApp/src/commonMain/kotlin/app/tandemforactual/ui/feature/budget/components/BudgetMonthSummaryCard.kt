@@ -25,6 +25,7 @@ import app.tandemforactual.ui.core.state.categoryCountLabel
 import app.tandemforactual.ui.core.state.currencyFractionDigitsForDisplay
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.isBudgetSectionCollapsed
+import app.tandemforactual.ui.core.state.stillToSpend
 import app.tandemforactual.ui.core.state.toggleBudgetSection
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.money.PrivacyAmountText
@@ -40,7 +41,6 @@ import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.design.theme.tandemRevealEnter
 import app.tandemforactual.ui.design.theme.tandemRevealExit
 import app.tandemforactual.ui.feature.budget.BillsStillDue
-import app.tandemforactual.ui.feature.budget.stillToSpend
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.bills_still_due
 import app.tandemforactual.ui.generated.resources.bills_still_due_overdue
