@@ -47,6 +47,7 @@ class LiveScheduleSummariesTest {
                     record(type = "payee", id = "utility", name = "Electric Company"),
                 ),
                 listOf(record(type = "account", id = "checking", name = "Household Checking")),
+                emptyList(),
                 unnamed = UNNAMED_SCHEDULE,
             )
 
@@ -93,6 +94,7 @@ class LiveScheduleSummariesTest {
                 schedules,
                 listOf(record(type = "payee", id = "landlord", name = "North Apartments")),
                 listOf(record(type = "account", id = "checking", name = "Household Checking")),
+                emptyList(),
                 queuedActions,
                 UNNAMED_SCHEDULE,
             )
@@ -142,6 +144,41 @@ class LiveScheduleSummariesTest {
     }
 
     @Test
+    fun anExactDateScheduleIsOwedAlikeInTheAccountCardAndUpcoming() {
+        val monthly = """{"frequency":"monthly","start":"2026-11-15"}"""
+        val schedules =
+            listOf("exact", "approx").map { id ->
+                record(
+                    type = "schedule",
+                    id = id,
+                    json =
+                        """{"id":"$id","name":"$id","account":"checking","amount":-1000,""" +
+                            """"next_date":"2026-12-15","date":$monthly,"rule":"r-$id"}""",
+                )
+            }
+        val rules =
+            listOf(
+                record(type = "rule", id = "r-exact", json = """{"conditions":[{"field":"date","op":"is","value":$monthly}]}"""),
+                record(type = "rule", id = "r-approx", json = """{"conditions":[{"field":"date","op":"isapprox","value":$monthly}]}"""),
+                record(type = "rule", id = "r-amount", json = """{"conditions":[{"field":"amount","op":"is","value":-1000}]}"""),
+                record(type = "rule", id = "r-plain", json = """{"stage":null}"""),
+            )
+        val transactions =
+            listOf("exact", "approx").map { id ->
+                record(type = "transaction", id = "t-$id", json = """{"id":"t-$id","schedule":"$id","date":"2026-12-14"}""")
+            }
+
+        val summaries = liveScheduleSummaries(schedules, emptyList(), emptyList(), rules, unnamed = UNNAMED_SCHEDULE)
+        val card = scheduledOccurrences(summaries, transactions, "checking", "2026-12-14")
+        val linked = summaries.associate { it.id to linkedScheduleDates(transactions, it.id) }
+        val upcoming = summaries.owedBy(linked, "2026-12-14")
+
+        assertEquals(mapOf("exact" to "is", "approx" to "isapprox"), summaries.associate { it.id to it.dateOp })
+        assertEquals(listOf("exact" to "2026-12-15"), card.map { it.schedule.id to it.date })
+        assertEquals(listOf("exact"), upcoming.filter { it.nextDate == "2026-12-15" }.map { it.id })
+    }
+
+    @Test
     fun aScheduleToATransferPayeeKnowsTheAccountItMovesMoneyTo() {
         val schedules =
             listOf(
@@ -158,7 +195,7 @@ class LiveScheduleSummariesTest {
                 record(type = "payee", id = "landlord", name = "North Apartments"),
             )
 
-        val upcoming = liveScheduleSummaries(schedules, payees, emptyList(), unnamed = UNNAMED_SCHEDULE)
+        val upcoming = liveScheduleSummaries(schedules, payees, emptyList(), emptyList(), unnamed = UNNAMED_SCHEDULE)
 
         assertEquals(listOf(null, "savings"), upcoming.map { it.transferAccountId })
     }
@@ -167,7 +204,7 @@ class LiveScheduleSummariesTest {
     fun aScheduleWithoutANameOrPayeeUsesTheGivenName() {
         val schedules = listOf(record(type = "schedule", id = "bare", json = """{"id":"bare","next_date":"2026-12-01"}"""))
 
-        val upcoming = liveScheduleSummaries(schedules, emptyList(), emptyList(), unnamed = UNNAMED_SCHEDULE)
+        val upcoming = liveScheduleSummaries(schedules, emptyList(), emptyList(), emptyList(), unnamed = UNNAMED_SCHEDULE)
 
         assertEquals(listOf(UNNAMED_SCHEDULE), upcoming.map { it.name })
     }
@@ -190,7 +227,7 @@ class LiveScheduleSummariesTest {
         val payees = listOf(record(type = "payee", id = "club", name = "Climbing club"))
         val accounts = listOf(record(type = "account", id = "checking", name = "Household Checking"))
 
-        val gym = liveScheduleSummaries(emptyList(), payees, accounts, queued, UNNAMED_SCHEDULE).single()
+        val gym = liveScheduleSummaries(emptyList(), payees, accounts, emptyList(), queued, UNNAMED_SCHEDULE).single()
 
         assertEquals("Climbing club", gym.name)
         assertEquals("2026-12-03", gym.nextDate)
@@ -198,7 +235,7 @@ class LiveScheduleSummariesTest {
         assertEquals("Household Checking", gym.accountName)
         assertTrue(gym.postsTransaction)
         val confirmed = record(type = "schedule", id = "gym", json = """{"id":"gym","name":"Gym","next_date":"2026-12-03"}""")
-        assertEquals("Gym", liveScheduleSummaries(listOf(confirmed), payees, accounts, queued, UNNAMED_SCHEDULE).single().name)
+        assertEquals("Gym", liveScheduleSummaries(listOf(confirmed), payees, accounts, emptyList(), queued, UNNAMED_SCHEDULE).single().name)
     }
 }
 
