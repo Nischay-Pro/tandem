@@ -29,7 +29,7 @@ class ExperienceTest {
         assertEquals(HomeModule.MONTH_SUMMARY, plan.modules().first())
         assertTrue(HomeModule.NET_WORTH in plan.modules())
         assertTrue(plan.more.isEmpty())
-        assertTrue(plan.prominent.takeLastWhile { it is HomeEntry.Setup }.isNotEmpty())
+        assertTrue(plan.prominent.any { it is HomeEntry.Setup })
     }
 
     @Test
@@ -37,7 +37,7 @@ class ExperienceTest {
         val settings = ExperienceSettings().withGoals(setOf(FinancialGoal.DEBT))
         val plan = planHome(settings, InterfaceMode.MINIMAL, everything)
         assertEquals(HomeModule.UPCOMING_BILLS, plan.modules().first())
-        assertEquals(HomeEntry.Setup(HomeModule.DEBT_OVERVIEW), plan.more.last())
+        assertEquals(HomeEntry.Setup(HomeModule.DEBT_OVERVIEW), plan.prominent[1])
         val withDebt = planHome(settings, InterfaceMode.MINIMAL, everything.copy(hasDebtAccounts = true))
         assertTrue(HomeEntry.Ready(HomeModule.DEBT_OVERVIEW) in withDebt.prominent)
     }
@@ -118,8 +118,8 @@ class ExperienceTest {
         assertEquals(layout, homeLayout(arranged).take(4))
         assertEquals(HomeModule.entries.size, homeLayout(arranged).size)
         val minimal = planHome(arranged, InterfaceMode.MINIMAL, everything)
-        assertEquals(listOf(HomeModule.RECENT_ACTIVITY, HomeModule.BUDGET_SUMMARY), minimal.modules().take(2))
-        assertEquals(HomeEntry.Setup(HomeModule.DEBT_OVERVIEW), minimal.more.first())
+        assertEquals(listOf(HomeModule.DEBT_OVERVIEW, HomeModule.RECENT_ACTIVITY, HomeModule.BUDGET_SUMMARY), minimal.modules())
+        assertEquals(HomeEntry.Setup(HomeModule.DEBT_OVERVIEW), minimal.prominent.first())
         val saved = mapOf("b" to arranged)
         assertEquals(saved, decodeExperienceSettings(encodeExperienceSettings(saved)))
         assertEquals(homeLayout(start), homeLayout(arranged.withSuggestedHome()))
@@ -131,5 +131,22 @@ class ExperienceTest {
         assertTrue(HomeModule.SAFE_TO_SPEND !in planHome(settings, InterfaceMode.ADVANCED, everything).modules())
         val ready = planHome(settings, InterfaceMode.ADVANCED, everything.copy(hasSafeToSpend = true))
         assertTrue(HomeModule.SAFE_TO_SPEND in ready.modules())
+    }
+
+    @Test
+    fun aChosenSavingsGoalsCardKeepsItsPlaceWithOrWithoutGoals() {
+        val settings =
+            ExperienceSettings()
+                .withGoals(setOf(FinancialGoal.ORGANIZE, FinancialGoal.SPENDING))
+                .copy(pinnedModules = listOf(HomeModule.SAVINGS_GOALS))
+        val data = everything.copy(uncategorizedCount = 0, hasSafeToSpend = true)
+        InterfaceMode.entries.forEach { mode ->
+            val withGoal = planHome(settings, mode, data.copy(savingsGoalCount = 1))
+            val withoutGoals = planHome(settings, mode, data)
+            assertEquals(HomeEntry.Ready(HomeModule.SAVINGS_GOALS), withGoal.prominent.first())
+            assertEquals(HomeEntry.Setup(HomeModule.SAVINGS_GOALS), withoutGoals.prominent.first())
+            assertEquals(withGoal.modules(), withoutGoals.modules())
+            assertEquals(withGoal.more.map { it.module }, withoutGoals.more.map { it.module })
+        }
     }
 }
