@@ -26,7 +26,7 @@ import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
-import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -219,7 +219,7 @@ private fun CustomInterval(
             { count = it.filter(Char::isDigit).take(MAX_SYNC_INTERVAL_DIGITS) },
             TextFieldOptions(keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)),
         )
-        FilterPills(SYNC_INTERVAL_UNITS.reversed().map { it.minutes to stringResource(it.name) }, unit, { unit = it })
+        WrappingFilterPills(SYNC_INTERVAL_UNITS.reversed().map { it.minutes to stringResource(it.name) }, unit, { unit = it })
         if (raised) {
             Text(
                 stringResource(Res.string.bank_sync_minimum, ActualBankSync.MIN_SYNC_INTERVAL_MINUTES),

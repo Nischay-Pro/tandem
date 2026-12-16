@@ -176,6 +176,25 @@ internal fun <T> ToggleFilterPills(
     }
 }
 
+/** The single choice of [FilterPills], wrapping onto more rows so every choice shows whole inside a card or sheet. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun <T> WrappingFilterPills(
+    options: List<Pair<T, String>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    amountLabels: Boolean = false,
+) {
+    FlowRow(
+        modifier,
+        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+        verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
+    ) {
+        options.forEach { (value, label) -> FilterPill(label, value == selected, amount = amountLabels) { onSelect(value) } }
+    }
+}
+
 @Composable
 private fun FilterPill(
     label: String,

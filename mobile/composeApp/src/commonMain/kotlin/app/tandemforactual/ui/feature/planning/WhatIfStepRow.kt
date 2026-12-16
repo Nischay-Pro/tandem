@@ -22,7 +22,7 @@ import app.tandemforactual.ui.core.ui.amountOptions
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
-import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -62,7 +62,7 @@ internal fun WhatIfStepRow(
     val selected = selectedStep(steps, value)
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         Text(title, color = tandemPalette.text, fontSize = TandemTypography.body, fontWeight = FontWeight.Medium)
-        FilterPills(options, selected, { choice ->
+        WrappingFilterPills(options, selected, { choice ->
             when (choice) {
                 WhatIfSteps.CUSTOM_LESS -> onCustom(false)
                 WhatIfSteps.CUSTOM_MORE -> onCustom(true)
