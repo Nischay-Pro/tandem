@@ -11,6 +11,7 @@ import app.tandemforactual.data.store.discardWrite
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.readBudgetMutationQueue
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.ui.core.BALANCE_FIELD
 import app.tandemforactual.ui.core.TO_BUDGET_ID
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.pluralUiText
@@ -263,6 +264,8 @@ class SessionBudgetWritesTest {
                         .single()
                         .displayName,
                 )
+                val created = operations.single { it.kind == BudgetReorderKind.CREATE_ACCOUNT }
+                assertEquals(-25_000L, parseQueuePayload(created.payloadJson)?.longValue(BALANCE_FIELD))
             } finally {
                 database.close()
             }
@@ -340,7 +343,7 @@ class SessionBudgetWritesTest {
         assertTrue(session.budgetEdits.holdBudgetForNextMonth("budget-1", "2026-11", 500, null))
         assertTrue(session.budgetEdits.resetBudgetHold("budget-1", "2026-11", null))
         assertTrue(session.budgetEdits.moveBudgetMoney("budget-1", "2026-11", "category-1", "category-2", 250, null))
-        assertTrue(session.budgetEdits.createBudgetAccount("budget-1", "Travel card", false, null, null))
+        assertTrue(session.budgetEdits.createBudgetAccount("budget-1", "Travel card", false, null, null, balanceMinor = -25_000))
         assertTrue(session.budgetEdits.closeBudgetAccount("budget-1", "account-1", null, null, null))
         assertTrue(session.budgetEdits.renameBudgetAccount("budget-1", "account-1", "Daily checking", null))
         assertTrue(session.budgetEdits.reopenBudgetAccount("budget-1", "account-1", null))

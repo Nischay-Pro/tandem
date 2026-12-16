@@ -24,7 +24,7 @@ internal val onboardingScreens: Map<AppRoute, @Composable (ScreenContext) -> Uni
         AppRoute.STARTUP to
             @Composable { ctx ->
                 with(ctx) {
-                    StartupScreen()
+                    StartupScreen(state.settingsStorageError.takeUnless { state.settingsStorageReady }) { state.settingsStorageRetry += 1 }
                 }
             },
         AppRoute.WELCOME to

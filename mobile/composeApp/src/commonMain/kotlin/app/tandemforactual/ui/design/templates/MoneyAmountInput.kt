@@ -12,7 +12,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -50,7 +49,7 @@ internal fun MoneyAmountInput(
     val focusRequester = remember { FocusRequester() }
     val selectAll = remember { SelectAllOnFocus() }
     val fieldValue = selectAll.value(value)
-    if (autoFocus) LaunchedEffect(focusRequester) { runCatching { focusRequester.requestFocus() } }
+    FocusOnOpen(focusRequester, 0L, autoFocus, Unit)
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         FieldLabel(label)
         AmountFieldShell(

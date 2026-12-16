@@ -105,7 +105,6 @@ internal fun StartupEffects(
         shell.cacheDiscoveryComplete,
         mobileSession.cachedBudgets,
         state.settingsStorageReady,
-        state.settingsStorageError,
         state.selectedBudgetId,
         state.cachedBudgetCatalogJson,
         shell.sessionRestoreComplete,
@@ -149,7 +148,6 @@ private fun startupDestination(
         cacheDiscoveryComplete = shell.cacheDiscoveryComplete,
         hasCachedBudget = mobileSession.cachedBudgets.isNotEmpty() || hasEncryptedStore,
         preferencesReady = state.settingsStorageReady,
-        preferencesFailed = state.settingsStorageError != null,
         sessionRestoreComplete = shell.sessionRestoreComplete,
         isAuthenticated = mobileSession.isAuthenticated,
     )

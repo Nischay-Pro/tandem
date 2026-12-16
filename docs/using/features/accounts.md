@@ -14,7 +14,7 @@ More on specific tasks and account kinds:
 
 ## Account register and organization
 
-The **Accounts** screen lists every open account in the budget, grouped by type: **Bank accounts**, **Savings**, **Credit cards**, **Cash**, **Investments**, **Loans**, **Mortgages** and **Other**. Each group header shows the group's total. Each account shows its name, its type, **Off budget** when it is excluded from the budget, and its balance. An account linked to a bank also shows when the bank last synced it, or **Not synced yet**.
+The **Accounts** screen lists every open account in the budget, grouped by type: **Bank accounts**, **Savings**, **Credit cards**, **Cash**, **Investments**, **Loans**, **Mortgages** and **Other**. Each group header shows the group's name and total, lined up with the account icons and balances below it. Each account shows its name, its type, **Off budget** when it is excluded from the budget, and its balance. An account linked to a bank also shows when the bank last synced it, or **Not synced yet**.
 
 A small badge on an account's icon shows its bank link: **Linked to a bank**, **Bank sync is behind** (no bank sync for more than three days), or **Bank sync failed**. See [Bank sync](../bank-sync/bank-connections.md). When the account's recent imports look like they have the wrong sign, the badge shows **Amounts may be reversed** instead, unless bank sync failed.
 
@@ -22,7 +22,7 @@ Pull down on the list to run bank sync for linked accounts. When a sync or impor
 
 ### Find an account
 
-- Tap the search button in the header, or tap the **Accounts** tab again, to **Search accounts**. Search matches the account's name, type, sync status and group.
+- Tap the search button in the header, or tap the **Accounts** tab again, to **Search accounts**. The search field is ready to type in, with the keyboard up. Search matches the account's name, type, sync status and group.
 - Use the chips above the list to show only **Bank** (bank, savings and cash), **Credit**, **Loans** (loans and mortgages) or **Other** (investments and other) accounts. **All** shows everything.
 
 If nothing matches, Tandem shows **No matching accounts**.
@@ -65,17 +65,18 @@ A budget with no accounts shows **No accounts yet** with **Sync now** (to load a
 ## Add an account
 
 1. Tap **Add account** in the header menu or at the bottom of the list.
-2. Enter a **Name**, for example "Checking". Names can be up to 100 characters.
-3. Check the **Type**. Tandem suggests one from the name and says **Suggested from the name**. For example, "mortgage" or "heloc" suggests **Mortgage**, "visa" or "card" suggests **Credit card**, "ISA" or "emergency" suggests **Savings**, and "401k", "IRA", "RRSP" or "TFSA" suggests **Investment**. If nothing in the name hints at a type, it says **Choose what this account is**.
-4. Optionally pick an **Account group**, or leave it as **No group**.
-5. Turn on **Off budget** if the account should be **Excluded from the budget**, such as an investment or a loan.
-6. Tap **Add account**.
+2. Enter a **Name**, for example "Checking". The field is ready to type in when the sheet opens. Names can be up to 100 characters.
+3. Enter the **Current balance**, or leave it blank to start at zero. The plus/minus button flips the sign, for a card or loan that owes money. As in Actual, a balance other than zero is added as a cleared **Starting Balance** transaction dated today. On budget, it goes to the **Starting Balances** income category, or the first income category when there is none; off budget, it has no category.
+4. Check the **Type**. Tandem suggests one from the name and says **Suggested from the name**. For example, "mortgage" or "heloc" suggests **Mortgage**, "visa" or "card" suggests **Credit card**, "ISA" or "emergency" suggests **Savings**, and "401k", "IRA", "RRSP" or "TFSA" suggests **Investment**. If nothing in the name hints at a type, it says **Choose what this account is**.
+5. Optionally pick an **Account group**, or leave it as **No group**. **Type** and **Account group** open a list of choices.
+6. Turn on the **Off budget** switch if the account should be **Excluded from the budget**, such as an investment or a loan.
+7. Tap **Add account**.
 
 The new account is added to Actual on the next sync.
 
 ## The account screen
 
-Tap an account to open it. The top shows its icon, name, **On budget** or **Off budget**, and its balance. The balance label depends on the type:
+Tap an account to open it. The top shows its icon, name, **On budget** or **Off budget** (**Closed** for a closed account), and its balance. The balance label depends on the type:
 
 - **Available balance** for on-budget money you hold.
 - **Balance owed** for a credit card, loan or mortgage that owes money, shown without a minus sign.
@@ -92,7 +93,7 @@ Four buttons sit under the balance:
 - **Import**: import a statement file. See [Statement imports](../bank-sync/statement-imports.md).
 - **Balance**: set the balance by hand. See [below](#update-the-balance).
 
-They are off for a closed account and in read-only mode. **Reconcile** is also off when every transaction is already reconciled.
+They are off in read-only mode. **Reconcile** is also off when every transaction is already reconciled. A closed account has none of them, since Actual takes no new transactions in a closed account; reopen it first.
 
 ### Register
 
@@ -142,7 +143,7 @@ The tag lives in Actual's data, so what's waiting is the same on every device an
 
 Open an account and tap the pencil at the top, or **Account options** at the bottom. From here you can:
 
-- **Rename account**: tap the pencil next to the name, enter the new **Name** and tap **Save**.
+- **Rename account**: tap the pencil next to the name, enter the new **Name** and tap **Save**. The name field is ready to type in, with the keyboard up.
 - **Icon**: pick a symbol for the account, or **Automatic** to use the icon for its type. **Choose a photo** uses a square photo instead; the photo stays on this device. **Remove photo** goes back to the icon.
 - **Type**: **Bank account**, **Savings**, **Credit card**, **Cash**, **Investment**, **Loan**, **Mortgage** or **Other**. Until you pick one, Tandem shows its guess with **Suggested from the name**. The type is kept in Tandem's planning details, not in Actual.
 - **Card network**: for a credit card, **Visa**, **Mastercard**, **American Express**, **Discover**, **JCB**, **Diners Club** or **None**. You pick it; Tandem never reads card numbers.
@@ -162,7 +163,7 @@ With **Settings → Connected services → Show bank logos** on, linked accounts
 3. If the account still has a balance, choose an account under **Transfer balance to**. Tandem moves the balance there before closing. You can also pick a **Budget category (optional)** for the transfer; it defaults to **Uncategorized**.
 4. Tap **Close account**.
 
-Actual closes the account and unlinks its bank connection. If the account has future-dated transactions, Tandem says so and counts them in the balance to move.
+The dialog says what will happen. An account with no transactions is deleted, as in Actual: **This account has no transactions, so it will be deleted.** Otherwise Actual closes it and keeps its transactions, and unlinks its bank connection when it has one. If the account has future-dated transactions, Tandem says so and counts them in the balance to move.
 
 To reopen a closed account, open it from **Closed accounts**, go to **Account options** and tap **Reopen account**.
 

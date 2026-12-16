@@ -1,9 +1,11 @@
 package app.tandemforactual.data.actual
 
+/** `account-create`: with a non-zero [balance], a cleared Starting Balance transaction dated today, as Actual adds. */
 fun ActualBudgetEdits.createAccount(
     name: String,
     offBudget: Boolean,
     accountGroupId: String?,
+    balance: Long = 0L,
 ): String =
     writer.batch {
         if (accountGroupId != null &&
@@ -25,6 +27,7 @@ fun ActualBudgetEdits.createAccount(
             )
         insertPayee(linkedMapOf("name" to "", "transfer_acct" to id))
         if (accountGroupId != null) writer.update("accounts", id, mapOf("account_group_id" to accountGroupId))
+        if (balance != 0L) addStartingBalance(id, offBudget, balance)
         id
     }
 
