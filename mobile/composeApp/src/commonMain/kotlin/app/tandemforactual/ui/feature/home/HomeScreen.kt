@@ -84,13 +84,8 @@ internal fun HomeScreen(
     uncategorized: List<TransactionItem> = emptyList(),
     onSyncNow: () -> Unit = {},
 ) {
-    val today = rememberTodayIsoDate()
     val tracking = state.isTrackingBudget
-    val monthStart = state.monthStart
-    val safeToSpend =
-        remember(month, state.selectedMonthId, today, tracking, monthStart) {
-            safeToSpend(month, state.selectedMonthId, today, tracking, monthStart)
-        }
+    val safeToSpend = rememberSafeToSpend(state, month)
     val data =
         rememberHomeData(mobileSession, accounts, month, schedules, transactions, uncategorized).copy(
             hasSafeToSpend =

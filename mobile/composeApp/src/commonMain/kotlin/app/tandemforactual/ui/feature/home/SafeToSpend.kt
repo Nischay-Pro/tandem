@@ -1,7 +1,11 @@
 package app.tandemforactual.ui.feature.home
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import app.tandemforactual.data.planning.MonthStart
 import app.tandemforactual.ui.core.MONTH_LENGTH
+import app.tandemforactual.ui.core.format.rememberTodayIsoDate
+import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.stillToSpend
 
@@ -29,4 +33,18 @@ internal fun safeToSpend(
     if (tracking && (month.totalBudgetedMinor ?: 0L) == 0L) return null
     val left = stillToSpend(total, todayIso, monthStart)
     return SafeToSpend(left.totalMinor, left.perDayMinor, left.daysLeft)
+}
+
+/** What's safe to spend in the selected month, today, or null when Home has no figure for it. */
+@Composable
+internal fun rememberSafeToSpend(
+    state: AppState,
+    month: LiveBudgetMonthSummary?,
+): SafeToSpend? {
+    val today = rememberTodayIsoDate()
+    val tracking = state.isTrackingBudget
+    val monthStart = state.monthStart
+    return remember(month, state.selectedMonthId, today, tracking, monthStart) {
+        safeToSpend(month, state.selectedMonthId, today, tracking, monthStart)
+    }
 }
