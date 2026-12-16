@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 
 /** Someone who pays you back their share of a [SharedBill], recognized by text in their incoming payments. */
@@ -91,6 +92,8 @@ data class SharedBill(
     val dueDay: Int? = null,
     /** The first month tracked (yyyy-MM); earlier months without payments aren't counted as missed. */
     val startMonth: String,
+    /** Payments marked as not a share, by transaction id, so they aren't suggested again. */
+    val notShares: List<String> = emptyList(),
 ) {
     fun toJson(): JsonObject =
         jsonOf(
@@ -99,6 +102,7 @@ data class SharedBill(
             "members" to JsonArray(members.map { it.toJson() }),
             "dueDay" to (dueDay?.let(::JsonPrimitive) ?: kotlinx.serialization.json.JsonNull),
             "startMonth" to JsonPrimitive(startMonth),
+            "notShares" to JsonArray(notShares.map(::JsonPrimitive)),
         )
 
     companion object {
@@ -115,6 +119,7 @@ data class SharedBill(
                 members = (body["members"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let(SharedBillMember::fromJson) },
                 dueDay = body.int("dueDay"),
                 startMonth = body.text("startMonth") ?: return null,
+                notShares = (body["notShares"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull },
             )
 
         /** A tag Actual accepts: lowercase letters, digits and dashes, or [fallback] when [name] has none of them. */
@@ -261,7 +266,7 @@ object SharedBills {
                     }
                 member.copy(startMonth = before.startMonth, earlierShares = earlier)
             }
-        return edited.copy(members = members, startMonth = existing.startMonth)
+        return edited.copy(members = members, startMonth = existing.startMonth, notShares = existing.notShares)
     }
 
     /** The last month [member] has paid for in full, when that's this month or later. */
@@ -286,7 +291,8 @@ object SharedBills {
         candidates: List<PaymentCandidate>,
     ): List<PaymentSuggestion> =
         candidates
-            .filter { it.amountMinor > 0 && !TaggedPayment(it.id, it.date, it.amountMinor, it.notes).hasTag(bill.tag) }
+            .filter { it.amountMinor > 0 && it.id !in bill.notShares }
+            .filterNot { TaggedPayment(it.id, it.date, it.amountMinor, it.notes).hasTag(bill.tag) }
             .mapNotNull { candidate ->
                 val fits = bill.members.filter { monthsCovered(it, candidate.amountMinor) != null }
                 val named = fits.filter { namedIn(it, "${candidate.payee} ${candidate.notes}") }

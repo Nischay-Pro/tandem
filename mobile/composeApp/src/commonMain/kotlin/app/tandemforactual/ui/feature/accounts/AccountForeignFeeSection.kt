@@ -37,7 +37,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
-import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
@@ -188,7 +188,7 @@ private fun ForeignFeeFormFields(
         TextFieldOptions(placeholder = "0", keyboardOptions = decimal),
     )
     Text(stringResource(Res.string.foreign_fee_split), color = tandemPalette.text, fontSize = TandemTypography.body)
-    FilterPills(
+    WrappingFilterPills(
         listOf(ForeignFeeSplit.UNSET, ForeignFeeSplit.SEPARATE, ForeignFeeSplit.INCLUDED).map { it to stringResource(splitName(it)) },
         form.split,
         { form.split = it },

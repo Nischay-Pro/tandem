@@ -24,7 +24,7 @@ import app.tandemforactual.ui.core.MAX_WHOLE_AMOUNT_DIGITS
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
-import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
@@ -156,7 +156,7 @@ internal fun UkAllowanceFields(drafts: AllowanceDrafts) {
         pounds.copy(placeholder = stringResource(Res.string.retirement_optional)),
     )
     Text(stringResource(Res.string.retirement_limits_uk_mpaa), color = palette.muted, fontSize = TandemTypography.label)
-    FilterPills(
+    WrappingFilterPills(
         listOf(
             false to stringResource(Res.string.retirement_limits_uk_mpaa_none),
             true to stringResource(Res.string.retirement_limits_uk_mpaa_applies),
@@ -165,7 +165,7 @@ internal fun UkAllowanceFields(drafts: AllowanceDrafts) {
         { drafts.mpaa = it },
     )
     Text(stringResource(Res.string.retirement_limits_uk_relief), color = palette.muted, fontSize = TandemTypography.label)
-    FilterPills(
+    WrappingFilterPills(
         listOf(
             false to stringResource(Res.string.retirement_limits_uk_net_pay),
             true to stringResource(Res.string.retirement_limits_uk_relief_at_source),

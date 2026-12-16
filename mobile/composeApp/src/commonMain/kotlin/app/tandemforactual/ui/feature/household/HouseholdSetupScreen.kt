@@ -30,7 +30,7 @@ import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.ui.UnsavedChangesGuard
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
-import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
@@ -203,7 +203,7 @@ private fun AccountsCard(
         Column(Modifier.padding(TandemSpacing.large), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
             accounts.forEach { account ->
                 Text(account.name, color = tandemPalette.text, fontSize = TandemTypography.label)
-                FilterPills(options, draft.owners[account.id].orEmpty(), { owner -> draft.setOwner(account.id, owner) })
+                WrappingFilterPills(options, draft.owners[account.id].orEmpty(), { owner -> draft.setOwner(account.id, owner) })
             }
         }
     }

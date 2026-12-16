@@ -25,10 +25,10 @@ internal fun shareStateColor(
     palette: TandemPalette,
 ): Color =
     when (state) {
-        ShareState.PAID -> palette.positive
+        ShareState.PAID -> palette.approve
         ShareState.PARTLY_PAID -> palette.warning
         ShareState.NOT_YET_DUE -> palette.muted
-        ShareState.MISSING -> palette.negative
+        ShareState.MISSING -> palette.decline
         ShareState.NOT_TRACKED -> palette.muted
     }
 

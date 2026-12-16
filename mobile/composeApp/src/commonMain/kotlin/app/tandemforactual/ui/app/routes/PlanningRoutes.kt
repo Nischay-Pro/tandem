@@ -37,7 +37,7 @@ internal val planningScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
         AppRoute.WHAT_IF to
             @Composable { ctx ->
                 with(ctx) {
-                    WhatIfScreen(state, mobileSession, liveAccounts, liveBudgetMonth)
+                    WhatIfScreen(state, mobileSession, liveAccounts, liveBudgetMonth, navigation.open)
                 }
             },
         AppRoute.EXTRA_MONEY to
