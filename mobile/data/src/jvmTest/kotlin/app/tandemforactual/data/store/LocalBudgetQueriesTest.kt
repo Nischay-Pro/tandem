@@ -63,6 +63,41 @@ class LocalBudgetQueriesTest : LocalBudgetRepositoryFixtures() {
         }
 
     @Test
+    fun clearedAccountBalanceCountsEveryClearedTransactionEverAsActualDoes() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                repository.applySnapshot(
+                    BUDGET,
+                    GENERATION,
+                    "c1",
+                    listOf(
+                        cleared("opening", "2020-01-01", 8_000L, """"startingBalance":true,"cleared":true"""),
+                        cleared("old-spend", "2021-06-30", -2_500L, """"cleared":true"""),
+                        cleared("future-spend", "2099-12-31", -500L, """"cleared":true"""),
+                        cleared("atm-in", "2026-12-05", 6_000L, """"cleared":false,"transferId":"atm-out""""),
+                        cleared("split", "2026-12-06", -900L, """"cleared":true,"isParent":true"""),
+                        cleared("split-a", "2026-12-06", -400L, """"cleared":true,"isChild":true"""),
+                        cleared("split-b", "2026-12-06", -500L, """"cleared":true,"isChild":true"""),
+                    ),
+                )
+
+                assertEquals(4_100L, repository.observeClearedAccountBalance(BUDGET, "checking").first())
+                assertEquals(10_100L, repository.readAccountBalance(BUDGET, "checking", "2099-12-31"))
+            } finally {
+                database.close()
+            }
+        }
+
+    private fun cleared(
+        id: String,
+        date: String,
+        amount: Long,
+        flags: String,
+    ) = transaction(recordId = id, date = date, amountMinor = amount, bodyJson = """{"id":"$id","amount":$amount,$flags}""")
+
+    @Test
     fun findRecordsByIdsBatchesLargeSelectionsAndReturnsOnlyVisibleRows() =
         runBlocking {
             val database = newDatabase()

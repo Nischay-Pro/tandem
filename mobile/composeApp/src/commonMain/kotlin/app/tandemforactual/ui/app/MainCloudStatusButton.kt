@@ -5,12 +5,14 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.state.MainCloudStatus
 import app.tandemforactual.ui.core.state.mainCloudStatusAccessibilityDescription
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.theme.TandemMotion
+import app.tandemforactual.ui.design.theme.TandemPalette
 import app.tandemforactual.ui.design.theme.rememberBreathingEmphasis
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -38,14 +40,7 @@ internal fun MainCloudStatusButton(
     val palette = tandemPalette
     val cloudTint by
         animateColorAsState(
-            targetValue =
-                when (syncStatus) {
-                    MainCloudStatus.OFF -> palette.muted
-                    MainCloudStatus.SYNCED -> palette.positive
-                    MainCloudStatus.SYNCING -> palette.syncing
-                    MainCloudStatus.WAITING -> palette.muted
-                    MainCloudStatus.ERROR -> palette.negative
-                },
+            targetValue = palette.cloudTint(syncStatus),
             animationSpec = tandemMotionSpec(tandemReduceMotion, TandemMotion.COLOR_MILLIS),
             label = "cloud-tint",
         )
@@ -64,7 +59,7 @@ internal fun MainCloudStatusButton(
             },
         icon =
             when (syncStatus) {
-                MainCloudStatus.OFF -> Lucide.CloudOff
+                MainCloudStatus.OFF, MainCloudStatus.OFFLINE -> Lucide.CloudOff
                 MainCloudStatus.ERROR -> Lucide.CloudAlert
                 MainCloudStatus.WAITING -> Lucide.CloudUpload
                 else -> Lucide.Cloud
@@ -76,3 +71,11 @@ internal fun MainCloudStatusButton(
         tint = cloudTint,
     )
 }
+
+internal fun TandemPalette.cloudTint(status: MainCloudStatus): Color =
+    when (status) {
+        MainCloudStatus.OFF, MainCloudStatus.OFFLINE, MainCloudStatus.WAITING -> muted
+        MainCloudStatus.SYNCED -> positive
+        MainCloudStatus.SYNCING -> syncing
+        MainCloudStatus.ERROR -> negative
+    }

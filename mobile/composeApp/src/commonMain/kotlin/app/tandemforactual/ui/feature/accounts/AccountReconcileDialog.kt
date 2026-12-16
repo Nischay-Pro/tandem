@@ -78,9 +78,8 @@ import app.tandemforactual.ui.generated.resources.sync_value_unavailable
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.CircleDashed
+import com.composables.icons.lucide.Diff
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Minus
-import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Scale
 import org.jetbrains.compose.resources.stringResource
 
@@ -234,7 +233,7 @@ private fun StatementBalanceField(
             )
         }
         TandemIconButton(
-            if (negative) Lucide.Minus else Lucide.Plus,
+            Lucide.Diff,
             signLabel,
             sizeDp = 52,
             iconSizeDp = 20,
@@ -273,8 +272,9 @@ private fun ReconcileBalanceSummary(
         )
         ListRow(
             stringResource(Res.string.accounts_reconcile_difference),
-            subtitle = differenceMinor?.let { stringResource(differenceStatus(balanceMatches)) },
-            trailing = differenceMinor?.let { state.maskedAccountMoney(it, accountCurrency) } ?: "—",
+            subtitle =
+                stringResource(differenceMinor?.let { differenceStatus(balanceMatches) } ?: Res.string.accounts_reconcile_enter_balance),
+            trailing = differenceMinor?.let { state.maskedAccountMoney(it, accountCurrency) },
             leading =
                 if (balanceMatches) {
                     RowLeading.Icon(Lucide.CircleCheck, palette.positive)

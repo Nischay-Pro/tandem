@@ -24,6 +24,20 @@ class AppStateTest {
     }
 
     @Test
+    fun aBudgetOpenedAfterSetupKeepsThePersonalizationAlreadyChosen() {
+        val state = AppState().apply { selectedBudgetId = "first" }
+        state.inheritExperience()
+        assertNull(state.experience)
+        state.updateExperience { it.withGoals(setOf(FinancialGoal.DEBT)) }
+        state.selectedBudgetId = "second"
+        state.inheritExperience()
+        assertEquals(setOf(FinancialGoal.DEBT), state.experience?.selectedGoals)
+        state.updateExperience { it.withGoals(setOf(FinancialGoal.SAVINGS)) }
+        state.inheritExperience()
+        assertEquals(setOf(FinancialGoal.SAVINGS), state.experience?.selectedGoals)
+    }
+
+    @Test
     fun personalizationDoesNotRepeatItsTitleInTheRouteHeader() {
         assertFalse(shouldRenderRouteHeader(AppRoute.PERSONALIZE, hasStationaryTabShell = true))
         assertFalse(shouldRenderStandaloneRouteHeader(AppRoute.PERSONALIZE))
@@ -99,6 +113,12 @@ class AppStateTest {
         assertEquals(MainCloudStatus.ERROR, status(persistedSyncStatus = "FAILED"))
         assertEquals(MainCloudStatus.ERROR, status(pendingWriteStatuses = listOf("conflict")))
         assertEquals(MainCloudStatus.ERROR, status(persistedSyncStatus = "IDLE", hasSuccessfulSync = false))
+        assertEquals(MainCloudStatus.OFFLINE, status().offlineWhen(deviceOffline = true))
+        assertEquals(MainCloudStatus.SYNCED, status().offlineWhen(deviceOffline = false))
+        assertEquals(MainCloudStatus.OFFLINE, status(pendingWriteStatuses = listOf("queued")).offlineWhen(deviceOffline = true))
+        assertEquals(MainCloudStatus.ERROR, status(pendingWriteStatuses = listOf("conflict")).offlineWhen(deviceOffline = true))
+        assertEquals(MainCloudStatus.OFF, status(syncEnabled = false).offlineWhen(deviceOffline = true))
+        assertEquals(MainCloudStatus.SYNCING, status(isSyncing = true).offlineWhen(deviceOffline = true))
     }
 
     @Test

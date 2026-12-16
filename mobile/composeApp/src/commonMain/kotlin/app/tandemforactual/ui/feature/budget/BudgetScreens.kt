@@ -108,18 +108,19 @@ internal fun scrollStep(
     }
 
 /**
- * Floating actions slide away after a deliberate scroll forward so they don't cover amounts, and return after a
- * deliberate scroll back or at the top. Smaller movements keep the current state so the buttons don't flicker.
+ * Floating actions slide away after a deliberate scroll forward so they don't cover amounts, and come back only at the
+ * top or once the list's end, padded clear of them, is reached. Coming back mid-list would cover the amounts again.
  */
 internal fun floatingActionsHidden(
     hidden: Boolean,
     travel: Float,
     current: Pair<Int, Int>,
     thresholdPx: Float,
+    atEnd: Boolean,
 ): Boolean =
     when {
         current.first == 0 && current.second < thresholdPx -> false
+        atEnd -> false
         travel >= thresholdPx -> true
-        travel <= -thresholdPx -> false
         else -> hidden
     }

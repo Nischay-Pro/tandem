@@ -44,11 +44,11 @@ Transactions dated after today that didn't come from a schedule, so the date may
 
 ### Uncleared for over a month
 
-Transactions in open on-budget accounts that are more than 30 days old and still not cleared. Check them against your bank and clear them.
+Transactions in open on-budget accounts that are more than 30 days old and still not cleared. Each shows its payee, or for a transfer the other account. Check them against your bank and clear them.
 
 ### Accounts to reconcile
 
-Open accounts with transactions but no reconciled transaction in the last 60 days. See [Reconcile](reconcile.md).
+Open accounts with transactions but no reconciled transaction in the last 60 days. Tap one to open the account and reconcile it. See [Reconcile](reconcile.md).
 
 ### Without a payee
 
