@@ -37,6 +37,7 @@ import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.setup_budget_current
 import app.tandemforactual.ui.generated.resources.setup_budgets
 import app.tandemforactual.ui.generated.resources.setup_connect_this_device_to_your
 import app.tandemforactual.ui.generated.resources.setup_encrypted
@@ -45,7 +46,6 @@ import app.tandemforactual.ui.generated.resources.setup_get_started
 import app.tandemforactual.ui.generated.resources.setup_loading_budgets
 import app.tandemforactual.ui.generated.resources.setup_no_budgets_available
 import app.tandemforactual.ui.generated.resources.setup_on_this_server
-import app.tandemforactual.ui.generated.resources.setup_open
 import app.tandemforactual.ui.generated.resources.setup_saved_on_this_device
 import app.tandemforactual.ui.generated.resources.setup_sign_in_to_this_server
 import app.tandemforactual.ui.generated.resources.setup_try_again
@@ -153,7 +153,7 @@ private fun SwitchBudgetRow(
             !onServer -> stringResource(Res.string.setup_saved_on_this_device)
             else -> stringResource(Res.string.setup_on_this_server)
         },
-        if (current) stringResource(Res.string.setup_open) else null,
+        if (current) stringResource(Res.string.setup_budget_current) else null,
         leading = RowLeading.Icon(if (budget.isEncrypted) Lucide.LockKeyhole else Lucide.WalletCards),
         options = ListRowOptions(trailingColor = tandemPalette.accent),
         onClick = onClick,

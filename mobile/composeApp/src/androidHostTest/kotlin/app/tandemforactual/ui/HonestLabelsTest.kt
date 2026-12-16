@@ -31,12 +31,13 @@ class HonestLabelsTest {
 
     @Test
     fun debtAccountsShowWhatIsOwed() {
-        assertEquals(Res.string.accounts_balance_owed, accountBalanceLabel(AccountKind.CREDIT_CARD, -12_000))
-        assertEquals(Res.string.accounts_balance_owed, accountBalanceLabel(AccountKind.MORTGAGE, null))
-        assertEquals(Res.string.accounts_balance, accountBalanceLabel(AccountKind.LOAN, 500))
-        assertEquals(Res.string.accounts_balance, accountBalanceLabel(AccountKind.BANK, -100))
-        assertEquals(Res.string.accounts_available_balance, accountBalanceLabel(AccountKind.BANK, 2_500))
-        assertEquals(Res.string.accounts_available_balance, accountBalanceLabel(null, null))
+        assertEquals(Res.string.accounts_balance_owed, accountBalanceLabel(AccountKind.CREDIT_CARD, -12_000, offBudget = false))
+        assertEquals(Res.string.accounts_balance_owed, accountBalanceLabel(AccountKind.MORTGAGE, null, offBudget = false))
+        assertEquals(Res.string.accounts_balance, accountBalanceLabel(AccountKind.LOAN, 500, offBudget = false))
+        assertEquals(Res.string.accounts_balance, accountBalanceLabel(AccountKind.BANK, -100, offBudget = false))
+        assertEquals(Res.string.accounts_available_balance, accountBalanceLabel(AccountKind.BANK, 2_500, offBudget = false))
+        assertEquals(Res.string.accounts_available_balance, accountBalanceLabel(null, null, offBudget = false))
+        assertEquals(Res.string.accounts_balance, accountBalanceLabel(AccountKind.INVESTMENT, 2_500, offBudget = true))
     }
 
     @Test

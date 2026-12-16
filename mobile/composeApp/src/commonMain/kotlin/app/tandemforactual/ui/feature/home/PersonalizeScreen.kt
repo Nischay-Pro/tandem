@@ -123,7 +123,7 @@ internal fun PersonalizeScreen(
         transitionSpec = { personalizeStepTransition(reduceMotion, forward = targetState.ordinal > initialState.ordinal) },
         label = "personalize-step",
     ) { current ->
-        val finish = { finishPersonalizing(navigation) }
+        val finish = { finishPersonalizing(state, navigation) }
         when (current) {
             PersonalizeStep.DECIDE -> {
                 DecideStep(state, back, finish) { go(PersonalizeStep.GOALS) }
@@ -161,7 +161,13 @@ internal fun PersonalizeScreen(
 }
 
 /** After personalization, setup ends on Home; from Settings it returns to where it started. */
-private fun finishPersonalizing(navigation: AppNavigation) = navigation.reset(AppRoute.HOME)
+private fun finishPersonalizing(
+    state: AppState,
+    navigation: AppNavigation,
+) {
+    state.hasCompletedSyncOnboarding = true
+    navigation.reset(AppRoute.HOME)
+}
 
 internal enum class PersonalizeStep { DECIDE, GOALS, EMPHASIS, MODE, TOOLS }
 
