@@ -32,7 +32,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
-import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
@@ -187,7 +187,7 @@ private fun PensionCard(
         Column(Modifier.padding(TandemSpacing.large), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
             if (startAges.size > 1) {
                 val options = startAges.map { it to stringResource(Res.string.retirement_pensions_start_at, it) }
-                FilterPills(options, age ?: startAges.first(), { onAgeChange(it) })
+                WrappingFilterPills(options, age ?: startAges.first(), { onAgeChange(it) })
             }
             if (startAges.isEmpty()) {
                 TextFieldCard(

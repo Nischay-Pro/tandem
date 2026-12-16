@@ -32,7 +32,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
-import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.sheets.ConfirmedDestructiveButton
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmation
 import app.tandemforactual.ui.design.sheets.SheetCard
@@ -130,7 +130,7 @@ internal fun DepositTermsSheet(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 ),
             )
-            FilterPills(compoundingLabels(), compounding, { compounding = it })
+            WrappingFilterPills(compoundingLabels(), compounding, { compounding = it })
             TextFieldCard(
                 stringResource(Res.string.accounts_deposit_added_monthly),
                 contribution,
