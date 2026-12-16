@@ -83,7 +83,7 @@ private fun NewTransactionFormContent(
     val feeSave = rememberForeignFeeSave(state, mobileSession, foreign, offBudget) { feeCategories(receiptCategories()) }
     NewTransactionKeypadEffects(state, layout, amountEntry)
     var notesFocused by remember { mutableStateOf(false) }
-    val compactSave = transactionFormKeyboardHandling(notesFocused, amountEntry.keypadVisible)
+    TransactionFormKeyboardHandling(notesFocused, amountEntry.keypadVisible)
     val parsedAmountMinorUnits = state.parseAmountMinorUnits(state.transactionAmount)
     val amountMinorUnits = transactionAmountInputMagnitude(parsedAmountMinorUnits)
     val budgetAmountPreview = transactionBudgetAmountPreview(state, parsedAmountMinorUnits)
@@ -122,7 +122,6 @@ private fun NewTransactionFormContent(
         }
         NewTransactionActionBar(
             amountEntry.keypadVisible && !layout.keypadBeside,
-            compactSave,
             saveEnabled = saveEnabled,
             onCancel = {
                 dismissKeypad()
@@ -159,7 +158,6 @@ private fun NewTransactionTools(
 @Composable
 private fun NewTransactionActionBar(
     keypadVisible: Boolean,
-    compactSave: Boolean,
     saveEnabled: Boolean,
     onCancel: () -> Unit,
     onSave: (addAnother: Boolean) -> Unit,
@@ -172,7 +170,6 @@ private fun NewTransactionActionBar(
         )
         Spacer(Modifier.weight(1f))
         FloatingTransactionSave(
-            compact = compactSave,
             enabled = saveEnabled,
             onClick = { onSave(false) },
             onLongClick = { onSave(true) },

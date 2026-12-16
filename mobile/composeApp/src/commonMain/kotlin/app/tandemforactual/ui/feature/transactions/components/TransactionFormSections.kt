@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
@@ -77,12 +76,12 @@ import com.composables.icons.lucide.Tags
 import com.composables.icons.lucide.WalletCards
 import org.jetbrains.compose.resources.stringResource
 
-/** Scrolls notes into view while they are focused, hides the software keyboard while the keypad shows, and reports whether the save button should be compact. */
+/** Scrolls notes into view while they are focused, and hides the software keyboard while the keypad shows. */
 @Composable
-internal fun transactionFormKeyboardHandling(
+internal fun TransactionFormKeyboardHandling(
     notesFocused: Boolean,
     keypadVisible: Boolean,
-): Boolean {
+) {
     val softwareKeyboard = LocalSoftwareKeyboardController.current
     val routeScrollState = LocalRouteScrollState.current
     LaunchedEffect(notesFocused) {
@@ -90,15 +89,11 @@ internal fun transactionFormKeyboardHandling(
             routeScrollState?.let { scroll -> snapshotFlow { scroll.maxValue }.collect { scroll.scrollTo(it) } }
         }
     }
-    val compactSave by remember(routeScrollState) {
-        derivedStateOf { (routeScrollState?.value ?: 0) > 72 }
-    }
     LaunchedEffect(keypadVisible) {
         if (keypadVisible) {
             softwareKeyboard?.hide()
         }
     }
-    return compactSave
 }
 
 /** The scrolling form body; tapping outside a field dismisses the keypad. */

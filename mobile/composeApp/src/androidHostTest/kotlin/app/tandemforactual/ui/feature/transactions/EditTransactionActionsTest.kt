@@ -1,0 +1,79 @@
+package app.tandemforactual.ui.feature.transactions
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.ui.core.SPENDING
+import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.state.AppNavigation
+import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.formatAmount
+import app.tandemforactual.ui.design.theme.AccentChoice
+import app.tandemforactual.ui.design.theme.TandemTheme
+import app.tandemforactual.ui.design.theme.ThemeMode
+import app.tandemforactual.ui.feature.transactions.components.EditTransactionForm
+import app.tandemforactual.ui.feature.transactions.components.TransactionFormPickerState
+import kotlin.test.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+class EditTransactionActionsTest {
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun cancelAndSaveStayInTheBarAndDeleteSitsAtTheEndOfTheForm() {
+        var backs = 0
+        var deletes = 0
+        val state =
+            AppState().apply {
+                selectedTransactionRecordId = "lunch"
+                selectedTransactionAccountId = "checking"
+                selectedTransactionAmountMinor = -1_005L
+                selectedTransactionNotes = "Lunch"
+                newTransactionAccountId = "checking"
+                transactionType = SPENDING
+                transactionAmount = formatAmount(1_005)
+                transactionNotes = "Lunch"
+                selectedTransactionDate = transactionDate
+            }
+        val navigation =
+            AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = { backs++ }, backToList = {})
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                EditTransactionForm(
+                    state,
+                    navigation,
+                    TandemMobileSession(TandemApiClient(), null, { 0L }),
+                    emptyList(),
+                    TransactionFormPickerState(),
+                    onSaveTransaction = { _, _ -> },
+                    onDeleteTransaction = { deletes++ },
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Cancel").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Save transaction").assertIsDisplayed().assertIsNotEnabled()
+
+        state.transactionNotes = "Lunch with Sam"
+        composeTestRule.onNodeWithContentDescription("Save transaction").assertIsEnabled()
+
+        composeTestRule.onNodeWithText("Cancel").performClick()
+        assertEquals(1, backs)
+
+        composeTestRule.onNodeWithText("Delete").performScrollTo().performClick()
+        assertEquals(1, deletes)
+    }
+}

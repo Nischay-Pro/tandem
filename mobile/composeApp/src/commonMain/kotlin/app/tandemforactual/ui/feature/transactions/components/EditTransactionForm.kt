@@ -2,9 +2,11 @@
 
 package app.tandemforactual.ui.feature.transactions.components
 
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -12,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
 import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -19,16 +22,14 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
+import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.inputs.transactionAmountInputMagnitude
 import app.tandemforactual.ui.design.templates.FloatingTransactionSave
-import app.tandemforactual.ui.design.theme.TandemSpacing
-import app.tandemforactual.ui.design.theme.tandemFadeEnter
-import app.tandemforactual.ui.design.theme.tandemFadeExit
-import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.feature.transactions.TransactionAccountPickerDialog
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.setup_cancel
 import app.tandemforactual.ui.generated.resources.swipe_delete
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2
@@ -135,7 +136,7 @@ private fun EditTransactionFormContent(
     val parsedAmount = state.parseAmountMinorUnits(state.transactionAmount)
     val amountMinorUnits = transactionAmountInputMagnitude(parsedAmount ?: state.selectedTransactionAmountMinor)
     val budgetAmountPreview = transactionBudgetAmountPreview(state, parsedAmount)
-    val compactSave = transactionFormKeyboardHandling(notesFocused, amountEntry.keypadVisible)
+    TransactionFormKeyboardHandling(notesFocused, amountEntry.keypadVisible)
     val dismissKeypad = dismissKeypadAction(amountEntry)
     val saveEditTransaction = editSaveAction(state, navigation, baseline, onSaveTransaction)
     val hasChanges = baseline.hasChanges(state, parsedAmount)
@@ -159,18 +160,19 @@ private fun EditTransactionFormContent(
                 notesFocused = focused
                 if (focused) amountEntry.keypadVisible = false
             }
+            EditTransactionDeleteButton(enabled = !mobileSession.isSavingTransaction) {
+                dismissKeypad()
+                onDeleteTransaction { deleted -> if (deleted) navigation.backToList() }
+            }
         }
         EditTransactionActionBar(
             amountEntry.keypadVisible && !layout.keypadBeside,
-            deleteEnabled = !mobileSession.isSavingTransaction,
-            saveVisible = hasChanges || baseline.savedFeedback,
-            compactSave = compactSave || baseline.savedFeedback,
             saveEnabled =
                 hasChanges && !mobileSession.isSavingTransaction && editAmountIsValid(state, parsedAmount, amountMinorUnits, foreign),
             saved = baseline.savedFeedback,
-            onDelete = {
+            onCancel = {
                 dismissKeypad()
-                onDeleteTransaction { deleted -> if (deleted) navigation.backToList() }
+                navigation.back()
             },
             onSave = {
                 dismissKeypad()
@@ -183,36 +185,40 @@ private fun EditTransactionFormContent(
     TransactionSaveConfirmationDialogs(confirmations, budgetAmountPreview, saveEditTransaction)
 }
 
-/** Delete on the left; save on the right while there are changes or "Saved" is showing. */
+/** Cancel on the left and save on the right, as when adding a transaction; save turns on once something changes. */
 @Composable
 private fun EditTransactionActionBar(
     keypadVisible: Boolean,
-    deleteEnabled: Boolean,
-    saveVisible: Boolean,
-    compactSave: Boolean,
     saveEnabled: Boolean,
     saved: Boolean,
-    onDelete: () -> Unit,
+    onCancel: () -> Unit,
     onSave: () -> Unit,
 ) {
     TransactionFormActionBar(keypadVisible) {
-        TandemActionButton(
-            stringResource(Res.string.swipe_delete),
-            TandemActionButtonTone.DESTRUCTIVE,
-            modifier = Modifier.weight(1f),
-            icon = Lucide.Trash2,
-            enabled = deleteEnabled,
-            onClick = onDelete,
+        SecondaryButton(
+            stringResource(Res.string.setup_cancel),
+            Modifier.widthIn(min = 112.dp).width(IntrinsicSize.Max),
+            onClick = onCancel,
         )
-        if (saveVisible) Spacer(Modifier.width(TandemSpacing.small))
-        AnimatedVisibility(
-            visible = saveVisible,
-            enter = tandemFadeEnter(tandemReduceMotion),
-            exit = tandemFadeExit(tandemReduceMotion),
-        ) {
-            FloatingTransactionSave(compact = compactSave, enabled = saveEnabled, saved = saved, onClick = onSave)
-        }
+        Spacer(Modifier.weight(1f))
+        FloatingTransactionSave(enabled = saveEnabled, saved = saved, onClick = onSave)
     }
+}
+
+/** Deletes the transaction, at the end of the form and away from Save. */
+@Composable
+private fun EditTransactionDeleteButton(
+    enabled: Boolean,
+    onDelete: () -> Unit,
+) {
+    TandemActionButton(
+        stringResource(Res.string.swipe_delete),
+        TandemActionButtonTone.DESTRUCTIVE,
+        Modifier.fillMaxWidth(),
+        icon = Lucide.Trash2,
+        enabled = enabled,
+        onClick = onDelete,
+    )
 }
 
 /** Picks the edited transaction's account. */

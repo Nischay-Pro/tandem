@@ -44,8 +44,8 @@ import app.tandemforactual.ui.core.state.categoryIconChoice
 import app.tandemforactual.ui.core.state.categoryIconFor
 import app.tandemforactual.ui.core.state.findSplit
 import app.tandemforactual.ui.core.state.loadSplitForEdit
-import app.tandemforactual.ui.core.state.maskAmount
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.selectedTransactionScheduleSeed
 import app.tandemforactual.ui.core.state.transactionWithParent
@@ -146,10 +146,10 @@ internal fun TransactionDetailScreen(
         AnimatedVisibility(syncOperation != null) {
             syncOperation?.let { TransactionSyncNotice(it, state, navigation) }
         }
-        TransactionDetailFields(state)
-        OriginalPayeeText(state, mobileSession)
         val records = rememberShownTransactionRecords(state, mobileSession)
         val split = rememberTransactionSplit(state, mobileSession, records)
+        TransactionDetailFields(state, isSplitParent = split?.parent?.recordId == state.selectedTransactionRecordId)
+        OriginalPayeeText(state, mobileSession)
         val wholeTransactionId = split?.parent?.recordId ?: state.selectedTransactionRecordId
         split?.let { TransactionSplitParts(state, it) }
         ReimbursementCard(state, mobileSession, navigation)
@@ -277,9 +277,12 @@ private fun TransactionDetailIcon(
 
 private val HEADER_ICON_SIZE = 46.dp
 
-/** The account, category, date and notes of a transaction. */
+/** The account, category, date and notes of a transaction; a split's own category row reads "Split", as in Actual. */
 @Composable
-private fun TransactionDetailFields(state: AppState) {
+private fun TransactionDetailFields(
+    state: AppState,
+    isSplitParent: Boolean,
+) {
     SectionCard(title = "") {
         ListRow(
             stringResource(Res.string.sync_field_account),
@@ -291,12 +294,16 @@ private fun TransactionDetailFields(state: AppState) {
             stringResource(Res.string.sync_field_category),
             leading = RowLeading.Icon(Lucide.Tags),
             trailing =
-                transactionCategoryLabel(
-                    state.transactionCategory,
-                    state.newTransactionCategoryId,
-                    state.selectedTransactionIsTransfer,
-                    stringResource(Res.string.transactions_type_transfer),
-                ),
+                if (isSplitParent) {
+                    stringResource(Res.string.transactions_split)
+                } else {
+                    transactionCategoryLabel(
+                        state.transactionCategory,
+                        state.newTransactionCategoryId,
+                        state.selectedTransactionIsTransfer,
+                        stringResource(Res.string.transactions_type_transfer),
+                    )
+                },
         )
         DividerLine()
         ListRow(
@@ -390,6 +397,7 @@ private fun TransactionSplitParts(
     state: AppState,
     split: LoadedSplit,
 ) {
+    val spending = (split.parent.amountMinor ?: 0L) < 0
     SectionCard(
         stringResource(Res.string.transactions_split),
         pluralStringResource(Res.plurals.transactions_split_categories, split.lines.size, split.lines.size),
@@ -398,7 +406,7 @@ private fun TransactionSplitParts(
             if (index > 0) DividerLine()
             ListRow(
                 line.categoryName.ifBlank { stringResource(Res.string.sync_value_uncategorized) },
-                trailing = state.maskAmount(line.amountText),
+                trailing = state.maskedCurrency((state.parseAmountMinorUnits(line.amountText) ?: 0L).let { if (spending) -it else it }),
                 leading = state.categoryLeading(line.categoryId, line.categoryName),
             )
         }
