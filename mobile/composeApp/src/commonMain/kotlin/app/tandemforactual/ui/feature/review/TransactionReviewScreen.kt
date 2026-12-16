@@ -36,7 +36,7 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.TransactionItem
-import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.state.maskedSignedCurrency
 import app.tandemforactual.ui.core.state.uncategorized
 import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.buttons.SecondaryButton
@@ -128,7 +128,7 @@ internal fun TransactionReviewScreen(
         pendingCount = queue.pending.size,
         skippedCount = queue.skipped.size,
         current = current,
-        amountText = current?.let { state.maskedCurrency(it.amountMinorUnits) }.orEmpty(),
+        amountText = current?.let { state.maskedSignedCurrency(it.amountMinorUnits) }.orEmpty(),
         suggestedCategory = suggestion?.let(categoryName),
         readOnly = state.readOnlyMode,
         onSkip = { queue = queue.skip() },
@@ -182,7 +182,7 @@ private fun ReviewScreenBody(
                 onSkip = onSkip,
                 onAccept = onAccept,
                 acceptEnabled = !readOnly,
-                modifier = Modifier.weight(1f).fillMaxWidth(),
+                modifier = Modifier.weight(1f, fill = false).fillMaxWidth(),
             )
             ReviewButtons(
                 accept,
