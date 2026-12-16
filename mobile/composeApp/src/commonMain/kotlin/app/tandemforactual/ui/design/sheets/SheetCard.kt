@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.SHEET_CARD_BODY_TAG
 import app.tandemforactual.ui.design.cards.SurfaceCard
-import app.tandemforactual.ui.design.rows.LocalRowsFillCard
+import app.tandemforactual.ui.design.rows.rowsAmongFields
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemPalette
 
@@ -86,7 +86,7 @@ private fun SheetCardSection(
     modifier: Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    CompositionLocalProvider(LocalRowsFillCard provides false) {
+    CompositionLocalProvider(*rowsAmongFields) {
         Column(
             modifier.fillMaxWidth().padding(horizontal = TandemSpacing.large),
             verticalArrangement = Arrangement.spacedBy(spacing),
