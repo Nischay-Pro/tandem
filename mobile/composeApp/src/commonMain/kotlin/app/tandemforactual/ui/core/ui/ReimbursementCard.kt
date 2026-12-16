@@ -9,7 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -79,7 +78,10 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** The reimbursement row on a purchase's detail screen, with a dialog to say who owes what. */
+/**
+ * The reimbursement row on a purchase's detail screen, with a dialog to say who owes what. Saves run in the session's
+ * scope, so they finish after the screen closes.
+ */
 @Composable
 internal fun ReimbursementCard(
     state: AppState,
@@ -88,14 +90,14 @@ internal fun ReimbursementCard(
 ) {
     val amount = state.selectedTransactionAmountMinor ?: return
     if (amount >= 0 || state.selectedTransactionIsTransfer) return
-    val scope = rememberCoroutineScope()
+    val budgetId = state.selectedBudgetId
     val existing = mobileSession.planning.reimbursements.firstOrNull { it.transactionId == state.selectedTransactionRecordId }
     var editing by remember(state.selectedTransactionRecordId) { mutableStateOf(false) }
     val purchase = stringResource(Res.string.reimbursement_purchase)
     val save: (Reimbursement, StringResource) -> Unit = { item, message ->
         editing = false
-        scope.launch {
-            mobileSession.saveReimbursementWithUndo(state.selectedBudgetId, item, uiText(message, item.description ?: purchase))
+        mobileSession.sessionScope.launch {
+            mobileSession.saveReimbursementWithUndo(budgetId, item, uiText(message, item.description ?: purchase))
         }
     }
     SectionCard(title = "") {
@@ -118,9 +120,9 @@ internal fun ReimbursementCard(
     }
     val remove: (Reimbursement) -> Unit = { item ->
         editing = false
-        scope.launch {
+        mobileSession.sessionScope.launch {
             val message = uiText(Res.string.reimbursement_removed, item.description ?: purchase)
-            mobileSession.removeReimbursementWithUndo(state.selectedBudgetId, item.transactionId, message)
+            mobileSession.removeReimbursementWithUndo(budgetId, item.transactionId, message)
         }
     }
     if (editing) {

@@ -1,5 +1,8 @@
 package app.tandemforactual.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -11,6 +14,7 @@ import app.tandemforactual.data.planning.Reimbursement
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.setReadOnlyMode
+import app.tandemforactual.ui.core.session.stopWork
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -29,6 +33,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.junit.After
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -56,12 +61,19 @@ class ReimbursementTrackingTest {
         AppNavigation(open = { opened += it }, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {})
     private val tracked = Reimbursement("t1", 2_399, "Work", "Online Marketplace", "2026-12-01")
 
+    private var shown by mutableStateOf(true)
+
+    @After
+    fun stopSessionWork() = runBlocking { session.stopWork() }
+
     private fun only() = session.planning.reimbursements.singleOrNull()
 
     private fun show() {
         with(session.planning) { databases.scope().observe(BUDGET) }
         composeTestRule.setContent {
-            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) { ReimbursementCard(state, session, navigation) }
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                if (shown) ReimbursementCard(state, session, navigation)
+            }
         }
     }
 
@@ -87,6 +99,16 @@ class ReimbursementTrackingTest {
 
         runBlocking { notice.undo!!.invoke() }
         composeTestRule.waitUntil(5_000) { session.planning.reimbursements.isEmpty() }
+    }
+
+    @Test
+    fun trackingFinishesWhenThePurchaseClosesRightAway() {
+        show()
+        trackFromTheCard()
+        shown = false
+
+        composeTestRule.waitUntil(5_000) { session.planning.reimbursements == listOf(tracked) }
+        assertNotNull(session.transactions.undoNotice)
     }
 
     @Test
