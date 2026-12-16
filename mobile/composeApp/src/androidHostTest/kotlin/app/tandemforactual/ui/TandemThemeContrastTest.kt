@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import app.tandemforactual.data.planning.ShareState
 import app.tandemforactual.ui.core.TANDEM_STATUS_CHIP_TINT_ALPHA
+import app.tandemforactual.ui.design.feedback.badgeTint
 import app.tandemforactual.ui.design.templates.appBackgroundBrush
 import app.tandemforactual.ui.design.templates.tandemSwitchThumbColor
 import app.tandemforactual.ui.design.theme.AccentChoice
@@ -241,6 +242,23 @@ class TandemThemeContrastTest {
                     wcagContrastRatio(color, badgeSurface) >= 4.5f,
                     "Not tracked badge text is below 4.5:1 in $name on $surface",
                 )
+            }
+        }
+    }
+
+    @Test
+    fun paidIsGreenAndNotPaidIsRedAndBothStayReadableOnCards() {
+        everyPalette.forEach { (name, palette) ->
+            assertEquals(palette.approve, shareStateColor(ShareState.PAID, palette), "Paid should be green in $name")
+            assertEquals(palette.decline, shareStateColor(ShareState.MISSING, palette), "Not paid should be red in $name")
+            listOf(ShareState.PAID, ShareState.MISSING).forEach { state ->
+                val color = shareStateColor(state, palette)
+                listOf(palette.surface, palette.raised).forEach { surface ->
+                    assertTrue(
+                        wcagContrastRatio(color, badgeTint(color).compositeOver(surface)) >= 4.5f,
+                        "$state badge text is below 4.5:1 in $name on $surface",
+                    )
+                }
             }
         }
     }
