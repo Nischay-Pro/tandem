@@ -45,6 +45,38 @@ internal suspend fun TandemMobileSession.savePlanningWithUndo(
     return true
 }
 
+/** Runs a planning [delete] and offers [restore] as its undo, since deleting a private record leaves no history to revert. */
+internal suspend fun TandemMobileSession.deletePlanningWithUndo(
+    budgetId: String,
+    message: UiText,
+    delete: suspend () -> Unit,
+    restore: suspend () -> Unit,
+): Boolean {
+    planning.writableStore(budgetId) ?: return false
+    delete()
+    offerRecordUndo(budgetId, message, RecordUndo(delete, restore), redo = false)
+    return true
+}
+
+private class RecordUndo(
+    val delete: suspend () -> Unit,
+    val restore: suspend () -> Unit,
+)
+
+private fun TandemMobileSession.offerRecordUndo(
+    budgetId: String,
+    message: UiText,
+    record: RecordUndo,
+    redo: Boolean,
+) {
+    val label = uiText(if (redo) Res.string.session_redo else Res.string.session_undo)
+    transactions.showUndoNotice(message, budgetId, label) {
+        if (redo) record.delete() else record.restore()
+        val done = uiText(if (redo) Res.string.planning_change_redone else Res.string.planning_change_undone)
+        offerRecordUndo(budgetId, done, record, redo = !redo)
+    }
+}
+
 private fun TandemMobileSession.offerPlanningUndo(
     budgetId: String,
     mark: String,
