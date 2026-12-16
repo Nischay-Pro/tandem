@@ -1,5 +1,6 @@
 package app.tandemforactual.data.formula
 
+import app.tandemforactual.data.counting.TRANSFER_ACCOUNT_KEYS
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -26,6 +27,8 @@ class FormulaBudget(
     private val payeeNames = payees.associate { it.field("id") to it.field("name") }
     private val categoryNames = categories.associate { it.field("id") to it.field("name") }
     private val accountById = accounts.associateBy { it.field("id") }
+    private val transferAccountOf =
+        payees.associate { payee -> payee.field("id") to TRANSFER_ACCOUNT_KEYS.firstNotNullOfOrNull { payee.field(it) } }
 
     /** Transactions as Actual's queries count them: split lines in place of the transaction they split. */
     internal val transactions: List<ReportTransaction> =
@@ -78,6 +81,9 @@ class FormulaBudget(
                 ),
         )
     }
+
+    /** The account a transfer payee moves money to, or null for any other payee. */
+    internal fun transferAccount(payee: String?): JsonObject? = accountById[transferAccountOf[payee]]
 
     /** One card's named queries over this budget, as its formula reads them. */
     fun card(queries: JsonObject?): FormulaData = FormulaCardData(this, queries ?: JsonObject(emptyMap()))

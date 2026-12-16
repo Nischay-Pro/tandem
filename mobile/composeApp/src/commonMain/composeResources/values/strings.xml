@@ -3223,11 +3223,16 @@
     <string name="report_view_transactions">View transactions</string>
     <string name="reports_add_transaction">Add transaction</string>
     <string name="reports_age_of_money">Age of Money</string>
+    <string name="reports_age_of_money_card_trend">Age of Money over the card’s period</string>
+    <string name="reports_age_of_money_declining">Declining</string>
     <string name="reports_age_of_money_explain">Explain Age of Money</string>
     <string name="reports_age_of_money_help">How long money sits before you spend it. Tandem spends your oldest income first and averages the age of the money behind your last 10 payments.</string>
+    <string name="reports_age_of_money_improving">Improving</string>
+    <string name="reports_age_of_money_incomplete">Some spending had no recorded income left to pay for it, so this figure is incomplete.</string>
     <string name="reports_age_of_money_month_end">At the end of %1$s</string>
     <string name="reports_age_of_money_not_enough">Not enough history yet</string>
     <string name="reports_age_of_money_not_enough_detail">Age of Money shows once the income you’ve recorded covers your recent spending.</string>
+    <string name="reports_age_of_money_stable">Stable</string>
     <string name="reports_age_of_money_today">Today</string>
     <string name="reports_age_of_money_trend">Age of Money at the end of each month</string>
     <string name="reports_assets_amount">Assets: %1$s</string>
@@ -3236,6 +3241,11 @@
     <string name="reports_by_account">%1$s by account</string>
     <string name="reports_by_category">%1$s by category</string>
     <string name="reports_by_payee">%1$s by payee</string>
+    <string name="reports_calendar_day_description">%1$s: income %2$s, expenses %3$s</string>
+    <string name="reports_calendar_day_expenses">Expenses %1$s (%2$s)</string>
+    <string name="reports_calendar_day_income">Income %1$s (%2$s)</string>
+    <string name="reports_calendar_expenses">Expenses</string>
+    <string name="reports_calendar_income">Income</string>
     <string name="reports_chart">Chart</string>
     <string name="reports_chart_description">%1$s. %2$s %3$s</string>
     <string name="reports_chart_point_budgeted_spent">%1$s: budgeted %2$s, spent %3$s</string>
@@ -3260,6 +3270,7 @@
         <item quantity="one">%1$d transaction across %2$d %3$s</item>
         <item quantity="other">%1$d transactions across %2$d %3$s</item>
     </plurals>
+    <string name="reports_dashboard_custom_report">This card shows one of Actual’s custom reports. Tandem keeps its own custom reports apart from Actual’s, so see this one in Actual on the desktop.</string>
     <string name="reports_dashboard_empty">No cards on this dashboard</string>
     <string name="reports_dashboard_empty_detail">Add a formula card below, or add other cards in Actual on the desktop and sync to see them here.</string>
     <string name="reports_dashboard_formula_error">Formula error: %1$s</string>

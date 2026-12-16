@@ -200,7 +200,10 @@ How each kind of card shows:
 - Formula cards show their result. See [Formula cards](#formula-cards).
 - Sankey cards show their flow chart, drawn the same way as [Money flow](#money-flow). See [Sankey cards](#sankey-cards).
 - Summary cards show their total, average or percentage. See [Summary cards](#summary-cards).
-- Other cards say "Tandem can’t show this card yet. See it in Actual on the desktop."
+- Calendar cards show each day's money in and out. See [Calendar cards](#calendar-cards).
+- Age of Money cards show how long your money sits before you spend it. See [Age of Money cards](#age-of-money-cards).
+- Custom report cards show one of Actual's custom reports. Tandem keeps its own [custom reports](#custom-reports) apart from Actual's, so the card says to see it in Actual on the desktop.
+- Other cards, such as crossover, Monte Carlo and balance forecast cards, say "Tandem can’t show this card yet. See it in Actual on the desktop."
 
 ## Sankey cards
 
@@ -225,6 +228,32 @@ Summary cards come from Actual's dashboards. Create and edit them in Actual. Tan
 Under the title, the card shows its months. The number shows without a sign: green when it's positive, red when it's negative and grey when it's zero. When amounts are hidden, the number is hidden too.
 
 Amounts in accounts with another currency are converted at the rate on each transaction's date. Amounts without a rate are left out, and the card says which currencies need one. A card with a filter Tandem can't apply yet says "This card uses a filter Tandem can’t apply yet. See it in Actual." A percentage with nothing to divide by says **No data for this period**.
+
+## Calendar cards
+
+Calendar cards come from Actual's dashboards. Create and edit them in Actual. Tandem works out each one on your device with the card's own period and filters, the same way Actual does, and updates it when your transactions change:
+
+- Without a saved period, the card shows this month, or up to the month of your latest transaction if that's later.
+- Each day has two bars: money in on the left in green and money out on the right in red. A bar's height is that day's share of the month's money in or out, and a day with any shows a faint tint.
+- Above the days, the month shows its total money in and out.
+- When the card covers more than one month, it opens on the last one. Use the arrows to step through the others.
+- Tap a day to see its money in and out and each one's share of the month. Tap it again to hide them.
+
+Transfers count, as they do in Actual. Weeks start on the first day of the week for your language and region. When amounts are hidden, the totals and shares are hidden too.
+
+Amounts in accounts with another currency are converted at the rate on each transaction's date. Amounts without a rate are left out, and the card says which currencies need one. A card with a filter Tandem can't apply yet says "This card uses a filter Tandem can’t apply yet. See it in Actual."
+
+## Age of Money cards
+
+Age of Money cards come from Actual's dashboards. Create and edit them in Actual. Tandem works out each one on your device the same way Actual's card does, and updates it when your transactions change. It's worked out differently from Tandem's own [Age of Money](age-of-money.md) card on the Reports screen, so the two can differ:
+
+- Money coming into your on-budget accounts fills buckets, oldest first. Each payment takes from the oldest money left, and its age is the days since the last bucket it took from.
+- The card shows the average age of your last 10 payments in its period, in days: green from 30 days, amber from 14 days and red below that. Under it, the card says whether the age is **Improving**, **Declining** or **Stable**, from the last two points on the line.
+- The line shows that average at the end of each month, week or day, as the card is set up in Actual. Weekly and daily lines stop at today. Touch the line to see a point's age.
+- Without a saved period, the card covers the last six months.
+- Transfers between on-budget accounts don't count, since the money stays in your budget. Transfers to and from off-budget accounts do. When the card filters by account, transfers to or from on-budget accounts the filter leaves out count too.
+
+If some spending had no recorded income left to pay for it, the card says its figure is incomplete. With no payments in the period, it says Age of Money shows once your recorded income covers your recent spending. Amounts in accounts with another currency are converted at the rate on each transaction's date, and the card names any currency without a rate. A card with a filter Tandem can't apply yet says "This card uses a filter Tandem can’t apply yet. See it in Actual."
 
 ## Formula cards
 

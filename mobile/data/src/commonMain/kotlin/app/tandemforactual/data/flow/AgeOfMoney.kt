@@ -42,7 +42,8 @@ private class AgeSpend(
     val covered: Boolean,
 )
 
-private const val SPEND_WINDOW = 10
+/** Age of Money averages over this many of the latest payments. */
+internal const val SPEND_WINDOW = 10
 private val ISO_DATE = Regex("""\d{4}-\d{2}-\d{2}""")
 private val SKIPPED_FLAGS = listOf("isParent", "is_parent", "startingBalance", "starting_balance_flag")
 

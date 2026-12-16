@@ -8,7 +8,10 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
 
-/** A card on a dashboard set up in Actual, with its name and, for text, formula, Sankey and summary cards, what it holds. */
+/**
+ * A card on a dashboard set up in Actual, with its name and, for text, formula, Sankey, summary, calendar and Age of Money
+ * cards, what it holds.
+ */
 data class BudgetDashboardCard(
     val id: String,
     val type: String,
@@ -18,6 +21,7 @@ data class BudgetDashboardCard(
     val formula: FormulaCardMeta?,
     val sankey: SankeyCardMeta?,
     val summary: SummaryCardMeta?,
+    val report: DashboardReportMeta?,
 )
 
 /** One dashboard page and its cards, top to bottom and left to right as the desktop lays them out. */
@@ -55,6 +59,7 @@ private fun dashboardCard(body: JsonObject): BudgetDashboardCard {
         formula = if (type == FORMULA_CARD) formulaCardMeta(meta) else null,
         sankey = if (type == SANKEY_CARD) sankeyCardMeta(meta) else null,
         summary = if (type == SUMMARY_CARD) summaryCardMeta(meta) else null,
+        report = if (type == CALENDAR_CARD || type == AGE_OF_MONEY_CARD) dashboardReportMeta(meta) else null,
     )
 }
 
@@ -69,12 +74,12 @@ private val DEFAULT_TITLES =
         "spending-card" to "Monthly spending",
         "markdown-card" to "Text",
         SUMMARY_CARD to "Summary",
-        "calendar-card" to "Calendar",
-        "custom-report" to "Custom report",
+        CALENDAR_CARD to "Calendar",
+        CUSTOM_REPORT_CARD to "Custom report",
         FORMULA_CARD to "Formula",
         SANKEY_CARD to "Sankey",
         "budget-analysis-card" to "Budget analysis",
-        "age-of-money-card" to "Age of money",
+        AGE_OF_MONEY_CARD to "Age of Money",
         "crossover-card" to "Crossover point",
         "monte-carlo-card" to "Monte Carlo analysis",
         "balance-forecast-card" to "Balance forecast",
@@ -82,3 +87,12 @@ private val DEFAULT_TITLES =
 
 private const val SANKEY_CARD = "sankey-card"
 private const val SUMMARY_CARD = "summary-card"
+
+/** Actual's type for a calendar card: each day's money in and out. */
+const val CALENDAR_CARD = "calendar-card"
+
+/** Actual's type for an Age of Money card. */
+const val AGE_OF_MONEY_CARD = "age-of-money-card"
+
+/** Actual's type for a card that shows one of Actual's custom reports. */
+const val CUSTOM_REPORT_CARD = "custom-report"
