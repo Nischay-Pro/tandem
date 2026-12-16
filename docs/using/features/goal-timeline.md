@@ -17,13 +17,13 @@ Goals are a Tandem planning record. They sync end-to-end encrypted when you use 
 5. **Keep private** keeps the goal on this device, so others on this budget won't see it. Turn it off to share it.
 6. Tap **Save**.
 
-To delete a goal, open it and tap **Delete**, then **Delete goal**. Its target and date are removed; your transactions and categories stay. A shared goal is removed for everyone on the budget.
+To delete a goal, open it and tap **Delete**, then **Delete goal**. Its target and date are removed; your transactions and categories stay. A shared goal is removed for everyone on the budget. Tap **Undo** on the notice to bring the goal back as it was, with its name, target, date, category and sharing.
 
 ## How much a goal has saved
 
 A goal's progress is its linked category's balance this month. A negative balance counts as nothing saved. A goal without a category shows **not linked to a balance** and counts as nothing saved, so the timeline plans for the whole target.
 
-On Home, the **Savings goals** card shows each goal's saved amount of its target with a progress bar. When the goal has a target date, it also shows **about** how much **a month** you'd need: what's left divided by the months until the target date, rounded up. A part month counts as a whole one, and a date that has passed counts as one month. With amounts hidden, the card shows the percentage saved instead.
+On Home, the **Savings goals** card shows each goal's saved amount of its target with a progress bar. When the goal has a target date, it also shows **about** how much **a month** you'd need: what's left divided by the months until the target date, rounded up. A part month counts as a whole one, and a date that has passed counts as one month. With amounts hidden, the card shows the percentage saved instead. A goal without a linked category or account shows its target instead, such as `Target $500.00`, and its target date when it has one. With amounts hidden, it reads **Link a category or account to track progress**.
 
 ## Plan the timeline
 
