@@ -13,7 +13,8 @@ port="${ACTUAL_COMPAT_HOST_PORT:-55006}"
 password="compatibility-test-only-password"
 
 dump_container_state() {
-  local stop_token="actual-compat-$$-$RANDOM"
+  local stop_token
+  stop_token="$(od -An -N16 -tx1 /dev/urandom | tr -d " \n")"
   echo "::group::Actual container state and logs"
   echo "::stop-commands::$stop_token"
   docker inspect --format \
