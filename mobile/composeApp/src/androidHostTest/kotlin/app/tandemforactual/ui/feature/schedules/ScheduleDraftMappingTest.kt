@@ -1,5 +1,7 @@
 package app.tandemforactual.ui.feature.schedules
 
+import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.ScheduleSeed
 import app.tandemforactual.ui.feature.schedules.components.ScheduleDraftProblem
@@ -9,11 +11,15 @@ import app.tandemforactual.ui.feature.schedules.components.SchedulePattern
 import app.tandemforactual.ui.feature.schedules.components.savedAmounts
 import app.tandemforactual.ui.feature.schedules.components.scheduleDraftValues
 import app.tandemforactual.ui.feature.schedules.components.scheduleFields
+import app.tandemforactual.ui.feature.schedules.components.typedAmountProblem
 import app.tandemforactual.ui.feature.schedules.components.validationError
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.transactions_amount_too_many_decimals
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -129,5 +135,21 @@ class ScheduleDraftMappingTest {
         assertEquals("amount", draft.validationError(limit + 1, null, nameRequired = false)?.field)
         assertEquals("maximum", draft.validationError(100, limit + 1, nameRequired = false)?.field)
         assertEquals("amount", draft.validationError(Long.MIN_VALUE, null, nameRequired = false)?.field)
+    }
+
+    @Test
+    fun anAmountWithTooManyDecimalsIsFlaggedAsItIsTyped() {
+        val usd = BudgetDisplaySettings("USD", "$", 2, "comma-dot", false, "before", false)
+        assertNull(typedAmountProblem("", usd))
+        assertNull(typedAmountProblem("45.00", usd))
+        assertEquals(uiText(Res.string.transactions_amount_too_many_decimals, "12.00"), typedAmountProblem("45.006", usd))
+    }
+
+    @Test
+    fun theDraftKnowsWhenItWasEdited() {
+        val draft = ScheduleEditDraft(ScheduleDraftValues(amount = "45.00"))
+        assertFalse(draft.hasChanges)
+        draft.amountDraft = "45.01"
+        assertTrue(draft.hasChanges)
     }
 }

@@ -16,6 +16,7 @@ import app.tandemforactual.ui.core.IS_BETWEEN_OPERATOR
 import app.tandemforactual.ui.core.IS_OPERATOR
 import app.tandemforactual.ui.core.NAME_FIELD
 import app.tandemforactual.ui.core.PAYEE_FIELD
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
@@ -45,6 +46,7 @@ import app.tandemforactual.ui.generated.resources.schedules_amount_approx
 import app.tandemforactual.ui.generated.resources.schedules_amount_between
 import app.tandemforactual.ui.generated.resources.schedules_amount_exact
 import app.tandemforactual.ui.generated.resources.schedules_amount_rule
+import app.tandemforactual.ui.generated.resources.schedules_error_check_fields
 import app.tandemforactual.ui.generated.resources.schedules_maximum_amount
 import app.tandemforactual.ui.generated.resources.schedules_minimum_amount
 import app.tandemforactual.ui.generated.resources.schedules_money_in
@@ -95,6 +97,7 @@ internal fun ScheduleEditForm(
         stringResource(Res.string.schedules_add_automatically_detail),
         checked = draft.postsTransactionDraft,
     ) { draft.postsTransactionDraft = it }
+    if (draft.editErrorField != null) InlineMessage(stringResource(Res.string.schedules_error_check_fields), InlineMessageKind.ERROR)
     budgetActionFeedbackMessage(mobileSession)
     ScheduleEditActions(mobileSession.isPerformingBudgetAction, saveLabel, onSave, onCancel)
 }
@@ -136,6 +139,22 @@ internal fun ScheduleFieldError(
         scheduleFieldErrorMessage(draft.editError, draft.editErrorField, field)?.let { stringResource(it.message) },
         owner = FeedbackMessageOwner.Field(field),
     )
+}
+
+/** What's wrong with an amount as it's typed, such as too many decimals, or else the problem found on save. */
+@Composable
+private fun ScheduleAmountError(
+    state: AppState,
+    draft: ScheduleEditDraft,
+    text: String,
+    field: String,
+) {
+    val typing = typedAmountProblem(text, state.budgetDisplaySettings)
+    if (typing == null) {
+        ScheduleFieldError(draft, field)
+    } else {
+        FieldErrorMessage(typing.resolve(), owner = FeedbackMessageOwner.Field(field))
+    }
 }
 
 @Composable
@@ -188,7 +207,7 @@ private fun ScheduleAmountFields(
         },
         amountOptions,
     )
-    ScheduleFieldError(draft, AMOUNT_FIELD)
+    ScheduleAmountError(state, draft, draft.amountDraft, AMOUNT_FIELD)
     val exact = stringResource(Res.string.schedules_amount_exact)
     val approx = stringResource(Res.string.schedules_amount_approx)
     val between = stringResource(Res.string.schedules_amount_between)
@@ -214,6 +233,6 @@ private fun ScheduleAmountFields(
             },
             amountOptions,
         )
-        ScheduleFieldError(draft, "maximum")
+        ScheduleAmountError(state, draft, draft.amountMaxDraft, "maximum")
     }
 }

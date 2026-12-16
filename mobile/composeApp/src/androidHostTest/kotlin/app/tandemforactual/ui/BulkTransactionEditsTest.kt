@@ -15,15 +15,18 @@ import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.transactions.applyBulkEdit
+import app.tandemforactual.ui.core.session.transactions.applyBulkEdits
 import app.tandemforactual.ui.core.session.transactions.deleteTransactionsWithUndo
 import app.tandemforactual.ui.core.session.transactions.duplicateTransactions
 import app.tandemforactual.ui.core.session.transactions.mergeTransactions
 import app.tandemforactual.ui.core.session.transactions.updateTransaction
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.rules_applied
 import app.tandemforactual.ui.generated.resources.session_bulk_marked_cleared
 import app.tandemforactual.ui.generated.resources.session_bulk_merge_amounts_differ
 import app.tandemforactual.ui.generated.resources.session_bulk_message_unchanged
 import app.tandemforactual.ui.generated.resources.session_bulk_transaction_count
+import app.tandemforactual.ui.generated.resources.session_dot_pair
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -128,6 +131,31 @@ class BulkTransactionEditsTest {
                     uiText(Res.string.session_bulk_marked_cleared),
                     pluralUiText(Res.plurals.session_bulk_transaction_count, 2, "2"),
                     "1",
+                ),
+                session.transactions.undoNotice?.message,
+            )
+
+            undo()
+            assertTrue(queued().isEmpty())
+        }
+
+    @Test
+    fun aRuleWithTwoActionsIsOneActionAndOneUndoTakesBothBack() =
+        withBudget {
+            val edits = listOf(BulkTransactionEdit.SetCategory("food"), BulkTransactionEdit.SetCleared(true))
+            assertTrue(session.transactions.applyBulkEdits(BUDGET, listOf("t1", "t2"), edits, uiText(Res.string.rules_applied)))
+            val writes = queued()
+            assertEquals(setOf("t1", "t2"), writes.map { it.recordId }.toSet())
+            assertEquals(1, writes.mapNotNull { bulkGroupOf(it.idempotencyKey) }.distinct().size)
+            writes.forEach {
+                assertEquals("food", it.patch()["category"]?.jsonPrimitive?.content)
+                assertEquals("true", it.patch()["cleared"]?.jsonPrimitive?.content)
+            }
+            assertEquals(
+                uiText(
+                    Res.string.session_dot_pair,
+                    uiText(Res.string.rules_applied),
+                    pluralUiText(Res.plurals.session_bulk_transaction_count, 2, "2"),
                 ),
                 session.transactions.undoNotice?.message,
             )

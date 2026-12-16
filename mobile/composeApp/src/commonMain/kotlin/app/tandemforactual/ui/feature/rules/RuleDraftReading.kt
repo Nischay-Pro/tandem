@@ -15,6 +15,7 @@ import app.tandemforactual.ui.core.NUM2_FIELD
 import app.tandemforactual.ui.core.ONE_OF_OPERATOR
 import app.tandemforactual.ui.core.OPTIONS_FIELD
 import app.tandemforactual.ui.core.OP_FIELD
+import app.tandemforactual.ui.core.OR_CONDITIONS_OP
 import app.tandemforactual.ui.core.OUTFLOW_FIELD
 import app.tandemforactual.ui.core.POST_STAGE
 import app.tandemforactual.ui.core.PRE_STAGE
@@ -40,7 +41,7 @@ internal fun JsonObject.toRuleDraftOrNull(formatAmount: (Long) -> String): RuleD
         }
     val matchAll =
         when ((this[CONDITIONS_OP_FIELD] as? JsonPrimitive)?.contentOrNull) {
-            "or" -> false
+            OR_CONDITIONS_OP -> false
             null, AND_CONDITIONS_OP -> true
             else -> return null
         }

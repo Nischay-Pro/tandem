@@ -70,6 +70,30 @@ class BulkTransactionEditsTest {
     }
 
     @Test
+    fun severalEditsBecomeOneSetOfFieldsForEachTransaction() {
+        val result =
+            planBulkEdits(
+                listOf(lineA, plain),
+                listOf(BulkTransactionEdit.SetCategory("bills"), BulkTransactionEdit.SetCleared(false)),
+                context,
+            )
+        val fields = result.fields()
+        assertEquals(setOf("a", "t"), fields.keys)
+        assertEquals(setOf("category", "cleared"), fields.getValue("t").keys)
+        assertEquals(JsonPrimitive("bills"), fields.getValue("a")["category"])
+        assertEquals(1, result.skipped)
+
+        val again =
+            planBulkEdits(
+                listOf(plain),
+                listOf(BulkTransactionEdit.SetCategory("food"), BulkTransactionEdit.AddTag("#work"), BulkTransactionEdit.AddTag("#home")),
+            )
+        assertEquals(JsonPrimitive("lunch #work #home"), again.fields().getValue("t")["notes"])
+        assertEquals(setOf("notes"), again.fields().getValue("t").keys)
+        assertEquals(BulkEditPlan(emptyList(), 1), planBulkEdits(listOf(plain), listOf(BulkTransactionEdit.SetCategory("food"))))
+    }
+
+    @Test
     fun payeesSchedulesAndTagsApplyToEachLine() {
         val payee = plan(BulkTransactionEdit.SetPayee("cafe"), lineA, lineB).fields()
         assertEquals(setOf("a", "b"), payee.keys)

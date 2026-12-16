@@ -39,6 +39,7 @@ import app.tandemforactual.ui.core.RECONCILED_FIELD
 import app.tandemforactual.ui.core.REJECTED_STATUS
 import app.tandemforactual.ui.core.SKIP_ACTION
 import app.tandemforactual.ui.core.UNPOST_ACTION
+import app.tandemforactual.ui.core.UNSKIP_ACTION
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetMutationStatusLabel
@@ -88,12 +89,14 @@ import app.tandemforactual.ui.generated.resources.sync_schedule_summary_post
 import app.tandemforactual.ui.generated.resources.sync_schedule_summary_review
 import app.tandemforactual.ui.generated.resources.sync_schedule_summary_skip
 import app.tandemforactual.ui.generated.resources.sync_schedule_summary_unpost
+import app.tandemforactual.ui.generated.resources.sync_schedule_summary_unskip
 import app.tandemforactual.ui.generated.resources.sync_schedule_title_create
 import app.tandemforactual.ui.generated.resources.sync_schedule_title_delete
 import app.tandemforactual.ui.generated.resources.sync_schedule_title_edit
 import app.tandemforactual.ui.generated.resources.sync_schedule_title_post
 import app.tandemforactual.ui.generated.resources.sync_schedule_title_skip
 import app.tandemforactual.ui.generated.resources.sync_schedule_title_unpost
+import app.tandemforactual.ui.generated.resources.sync_schedule_title_unskip
 import app.tandemforactual.ui.generated.resources.sync_transaction_fallback
 import app.tandemforactual.ui.generated.resources.sync_value_uncategorized
 import com.composables.icons.lucide.ChevronRight
@@ -325,6 +328,7 @@ private fun scheduleActionTitle(
         SKIP_ACTION -> stringResource(Res.string.sync_schedule_title_skip, name)
         POST_ACTION -> stringResource(Res.string.sync_schedule_title_post, name)
         UNPOST_ACTION -> stringResource(Res.string.sync_schedule_title_unpost, name)
+        UNSKIP_ACTION -> stringResource(Res.string.sync_schedule_title_unskip, name)
         EDIT_ACTION -> stringResource(Res.string.sync_schedule_title_edit, name)
         CREATE_ACTION -> stringResource(Res.string.sync_schedule_title_create, name)
         DELETE_ACTION -> stringResource(Res.string.sync_schedule_title_delete, name)
@@ -345,6 +349,7 @@ private fun scheduleActionSummary(
             SKIP_ACTION -> stringResource(Res.string.sync_schedule_summary_skip)
             POST_ACTION -> stringResource(Res.string.sync_schedule_summary_post)
             UNPOST_ACTION -> stringResource(Res.string.sync_schedule_summary_unpost)
+            UNSKIP_ACTION -> stringResource(Res.string.sync_schedule_summary_unskip)
             DELETE_ACTION -> stringResource(Res.string.sync_schedule_summary_delete)
             EDIT_ACTION -> stringResource(Res.string.sync_schedule_summary_edit)
             CREATE_ACTION -> stringResource(Res.string.sync_schedule_summary_create)

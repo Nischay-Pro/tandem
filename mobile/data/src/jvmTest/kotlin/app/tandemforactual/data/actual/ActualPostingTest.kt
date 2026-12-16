@@ -336,6 +336,48 @@ class ActualPostingTest {
     }
 
     @Test
+    fun undoingASkipPutsTheSkippedDateBack() {
+        val f = fixture("parity-envelope")
+        val id = f.db.first("SELECT id FROM schedules WHERE tombstone = 0")!!["id"] as String
+        f.schedules.skip(id, "2026-12-02")
+        assertEquals("2027-01-02", f.schedules.nextDate(id))
+        f.schedules.unskip(id, "2026-12-02")
+        assertEquals("2026-12-02", f.schedules.nextDate(id))
+        f.schedules.unskip(id, "2026-12-02")
+        assertEquals("2026-12-02", f.schedules.nextDate(id))
+        assertEquals("schedule_changed", assertFailsWith<ActualEditException> { f.schedules.unskip("missing", "2026-12-02") }.code)
+    }
+
+    @Test
+    fun undoingASkipAfterTheScheduleMovedOnIsRefused() {
+        val f = fixture("parity-envelope")
+        val id = f.db.first("SELECT id FROM schedules WHERE tombstone = 0")!!["id"] as String
+        f.schedules.skip(id, "2026-12-02")
+        f.schedules.post(id, "2027-01-02", 0, "posted-after-skip")
+        assertEquals("2027-02-02", f.schedules.nextDate(id))
+        assertEquals("schedule_changed", assertFailsWith<ActualEditException> { f.schedules.unskip(id, "2026-12-02") }.code)
+        assertEquals("2027-02-02", f.schedules.nextDate(id))
+    }
+
+    @Test
+    fun undoingASkipAfterTheDatePatternChangedIsRefused() {
+        val f = fixture("parity-envelope")
+        val id = f.db.first("SELECT id FROM schedules WHERE tombstone = 0")!!["id"] as String
+        f.schedules.skip(id, "2026-12-02")
+        val ruleId = f.db.first("SELECT rule FROM schedules WHERE id = ?", id)!!["rule"] as String
+        val conditions = f.db.first("SELECT conditions FROM rules WHERE id = ?", ruleId)!!["conditions"] as String
+        f.db.execute(
+            "UPDATE rules SET conditions = ? WHERE id = ?",
+            Regex(
+                """\{"op":"isapprox","field":"date","value":\{[^}]*\}[^}]*\}""",
+            ).replace(conditions, """{"op":"is","field":"date","value":"2026-12-20"}"""),
+            ruleId,
+        )
+        assertEquals("schedule_changed", assertFailsWith<ActualEditException> { f.schedules.unskip(id, "2026-12-02") }.code)
+        assertEquals("2027-01-02", f.schedules.nextDate(id))
+    }
+
+    @Test
     fun undoingAPostThatMatchedAnExistingTransactionKeepsThatTransaction() {
         val f = fixture("parity-envelope")
         val id = f.db.first("SELECT id FROM schedules WHERE tombstone = 0")!!["id"] as String

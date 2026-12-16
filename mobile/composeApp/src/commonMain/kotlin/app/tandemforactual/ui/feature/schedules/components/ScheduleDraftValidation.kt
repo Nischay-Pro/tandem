@@ -3,13 +3,17 @@ package app.tandemforactual.ui.feature.schedules.components
 import app.tandemforactual.data.actual.MAX_REPEAT_INTERVAL
 import app.tandemforactual.data.actual.MAX_SCHEDULE_NAME_LENGTH
 import app.tandemforactual.data.actual.MAX_SCHEDULE_OCCURRENCES
+import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.ACCOUNT_FIELD
 import app.tandemforactual.ui.core.AMOUNT_FIELD
 import app.tandemforactual.ui.core.IS_BETWEEN_OPERATOR
 import app.tandemforactual.ui.core.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
 import app.tandemforactual.ui.core.NAME_FIELD
 import app.tandemforactual.ui.core.PAYEE_FIELD
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.format.parseIsoDate
+import app.tandemforactual.ui.core.format.transactionAmountInputError
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.schedules_error_account_missing
 import app.tandemforactual.ui.generated.resources.schedules_error_amount_invalid
@@ -50,6 +54,17 @@ internal enum class ScheduleDraftProblem(
     END_DATE_INVALID(Res.string.schedules_error_end_date_invalid),
     END_DATE_BEFORE_START(Res.string.schedules_error_end_date_before_start),
 }
+
+/** What's wrong with a typed amount, such as too many decimals for the budget's currency; null while empty or valid. */
+internal fun typedAmountProblem(
+    text: String,
+    displaySettings: BudgetDisplaySettings?,
+): UiText? =
+    if (text.isBlank() || parseAmountMinorUnits(text, displaySettings) != null) {
+        null
+    } else {
+        transactionAmountInputError(text, displaySettings)
+    }
 
 /** The first problem with the draft, checked in the order the fields appear. */
 internal fun ScheduleEditDraft.validationError(

@@ -206,7 +206,11 @@ class TandemBudgetEditsTest {
                 put("amountMinor", -1)
             },
         )
-        client.manageBudgetSchedule("group", schedule.id, "skip", null, null, expectedNextDate = nextDate(budget, schedule.id))
+        val skipDate = nextDate(budget, schedule.id)
+        client.manageBudgetSchedule("group", schedule.id, "skip", null, null, expectedNextDate = skipDate)
+        client.manageBudgetSchedule("group", schedule.id, "unskip", null, null, expectedNextDate = skipDate)
+        assertEquals(skipDate, nextDate(budget, schedule.id))
+        client.manageBudgetSchedule("group", schedule.id, "skip", null, null, expectedNextDate = skipDate)
         val postDate = nextDate(budget, schedule.id)
         val postId = buildJsonObject { put(SCHEDULE_POST_TRANSACTION_ID_FIELD, "6f1c2a0e-0000-4000-8000-000000000001") }
         client.manageBudgetSchedule("group", schedule.id, "post", null, null, postId, expectedNextDate = postDate)
@@ -345,7 +349,8 @@ class TandemBudgetEditsTest {
                             """{"conditionsOp":"or","conditions":[{"op":"gt","field":"amount","type":"number","value":-100000000}]}""",
                         ).jsonObject,
                     null,
-                ).isNotEmpty(),
+                    1,
+                ).size == 1,
         )
         assertTrue(client.exportBudgetTransactions("group", "2000-01-01", "2099-12-31", null).startsWith("Date,Account"))
         assertTrue(

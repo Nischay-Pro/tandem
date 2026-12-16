@@ -104,7 +104,7 @@ internal fun UpcomingSchedulesScreen(
         list = { detailInPane ->
             UpcomingScheduleList(state, mobileSession, schedules, selection, dialog, detailInPane, discovery, dateLabels)
             if (!detailInPane) {
-                ScheduleDetailSheet(state, mobileSession, selection, dialog, selectedSchedule, scope, editForm)
+                ScheduleDetailSheet(state, mobileSession, selection, dialog, selectedSchedule, scope, editDraft.hasChanges, editForm)
                 ScheduleCreateSheet(mobileSession, selection, createDraft.values() != selection.createValues, createForm)
             }
         },
@@ -117,6 +117,7 @@ internal fun UpcomingSchedulesScreen(
                 selectedSchedule,
                 createDraft.values() != selection.createValues,
                 scope,
+                editDraft.hasChanges,
                 editForm,
                 createForm,
             )
@@ -126,7 +127,7 @@ internal fun UpcomingSchedulesScreen(
         ScheduleDeleteDialog(state, mobileSession, selectedSchedule, selection, dialog)
     }
     ScheduleEditDatePicker(if (selection.creating) createDraft else editDraft)
-    ScheduleDiscovery(state, mobileSession, discovery, accounts, payeeRecords)
+    ScheduleDiscovery(state, mobileSession, discovery, schedules, accounts, payeeRecords)
 }
 
 @Composable
@@ -187,12 +188,27 @@ private fun ScheduleDetailContent(
     selectedSchedule: LiveScheduleSummary?,
     createDirty: Boolean,
     scope: CoroutineScope,
+    editChanged: Boolean,
     editForm: @Composable () -> Unit,
     createForm: @Composable () -> Unit,
 ) {
     when {
-        selection.creating -> ScheduleCreatePane(mobileSession, selection, createDirty, createForm)
-        selectedSchedule != null -> ScheduleDetailPane(state, mobileSession, selection, dialog, selectedSchedule, scope, editForm)
+        selection.creating -> {
+            ScheduleCreatePane(mobileSession, selection, createDirty, createForm)
+        }
+
+        selectedSchedule != null -> {
+            ScheduleDetailPane(
+                state,
+                mobileSession,
+                selection,
+                dialog,
+                selectedSchedule,
+                scope,
+                editChanged,
+                editForm,
+            )
+        }
     }
 }
 
@@ -201,12 +217,13 @@ private fun ScheduleDiscovery(
     state: AppState,
     mobileSession: TandemMobileSession,
     discovery: ScheduleDiscoveryState,
+    schedules: List<LiveScheduleSummary>,
     accounts: List<LiveAccountSummary>,
     payeeRecords: List<BudgetRecordEntity>,
 ) {
     val payeeFallback = stringResource(Res.string.sync_field_payee)
     val accountFallback = stringResource(Res.string.sync_field_account)
-    ScheduleDiscoverySheet(state, mobileSession, discovery) { found ->
+    ScheduleDiscoverySheet(state, mobileSession, discovery, schedules) { found ->
         val payee = payeeRecords.firstOrNull { it.recordId == found.payeeId }?.recordName() ?: payeeFallback
         payee to (accounts.firstOrNull { it.id == found.accountId }?.name ?: accountFallback)
     }

@@ -133,7 +133,7 @@ const FEATURES: FeatureItem[] = [
     badge: "Every Screen",
     title: "Widgets, Wear OS and Apple Watch",
     description:
-      "Check left-to-spend, upcoming bills, net worth, and account balances from Android, Samsung Cover, iOS Home and Lock Screen widgets, Wear OS tiles, and Apple Watch complications.",
+      "Check left-to-spend, upcoming schedules, net worth, and account balances from Android, Samsung Cover, iOS Home and Lock Screen widgets, Wear OS tiles, and Apple Watch complications.",
     to: "/docs/using/widgets",
     linkLabel: "Widgets and watch apps →",
   },
@@ -239,28 +239,28 @@ const DEVICE_SHOTS: DeviceShot[] = [
     label: "Apple Watch",
     title: "Apple Watch on your wrist",
     description:
-      "Check your left-to-spend balance, see upcoming bills, and log quick purchases right from Apple Watch — plus complications and Smart Stack bill-day relevance.",
+      "Check your left-to-spend balance, see upcoming schedules, and log quick purchases right from Apple Watch — plus complications and Smart Stack bill-day relevance.",
     bullets: [
       "Glance view with per-day allowance and pinned categories",
-      "Upcoming bills screen and due-day Smart Stack widgets",
+      "Upcoming schedules screen and due-day Smart Stack widgets",
       "Fast keypad Quick Add synced back to your iPhone",
     ],
     lightSrc: "screenshots/apple-watch-showcase.webp",
-    alt: "Apple Watch showing Tandem glance, upcoming bills, and quick add screens",
+    alt: "Apple Watch showing Tandem glance, upcoming schedules, and quick add screens",
   },
   {
     id: "wear-os",
     label: "Wear OS",
     title: "Wear OS app, Tiles, and Complications",
     description:
-      "Glance at your budget tile, check upcoming bills, or log an expense by keypad or voice on Wear OS watches.",
+      "Glance at your budget tile, check upcoming schedules, or log an expense by keypad or voice on Wear OS watches.",
     bullets: [
       "Native Wear OS Tiles for Left to Spend and Next Bill",
       "Watch-face complications with category picker",
       "Keypad and voice Quick Add straight from your wrist",
     ],
     lightSrc: "screenshots/wear-os-showcase.webp",
-    alt: "Wear OS showing Tandem glance, tile, upcoming bills, and quick add screens",
+    alt: "Wear OS showing Tandem glance, tile, upcoming schedules, and quick add screens",
   },
 ];
 
@@ -290,9 +290,8 @@ const CAPABILITY_GROUPS: CapabilityGroup[] = [
       "Envelope or tracking budgets, rules, schedules, and payee cleanup, all editable from your phone with the full change history a tap away.",
     lightSrc: "screenshots/features/rules-schedules-payees-light.webp",
     darkSrc: "screenshots/features/rules-schedules-payees-dark.webp",
-    alt: "Tandem Budget Rules, Upcoming Bills Schedules, Payees, and Bill Calendar screens",
-    caption:
-      "Budget Rules · Upcoming Bills and Schedules · Payees · Bill Calendar",
+    alt: "Tandem Budget Rules, Upcoming Schedules, Payees, and Bill Calendar screens",
+    caption: "Budget Rules · Upcoming Schedules · Payees · Bill Calendar",
     items: [
       {
         name: "Envelope and Tracking Budgets",

@@ -5,7 +5,9 @@ import app.tandemforactual.ui.core.DELETE_ACTION
 import app.tandemforactual.ui.core.POST_ACTION
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.RESTORE_ACTION
+import app.tandemforactual.ui.core.SKIP_ACTION
 import app.tandemforactual.ui.core.UNPOST_ACTION
+import app.tandemforactual.ui.core.UNSKIP_ACTION
 import app.tandemforactual.ui.core.session.recoverExpected
 import kotlinx.serialization.json.JsonObject
 
@@ -35,6 +37,19 @@ internal suspend fun ScheduleActionController.undoSchedulePost(
 ): Boolean =
     dropWaiting(budgetId, scheduleId, POST_ACTION) ||
         manageBudgetSchedule(budgetId, scheduleId, UNPOST_ACTION, null, encryptionPassword, transaction, expectedNextDate = postedDate)
+
+/**
+ * Takes back a skip of [skippedDate]: one still waiting on this device is dropped, and one already sent is followed by
+ * an unskip that returns the schedule to that date.
+ */
+internal suspend fun ScheduleActionController.undoScheduleSkip(
+    budgetId: String,
+    scheduleId: String,
+    skippedDate: String,
+    encryptionPassword: String?,
+): Boolean =
+    dropWaiting(budgetId, scheduleId, SKIP_ACTION) ||
+        manageBudgetSchedule(budgetId, scheduleId, UNSKIP_ACTION, null, encryptionPassword, expectedNextDate = skippedDate)
 
 private suspend fun ScheduleActionController.dropWaiting(
     budgetId: String,
