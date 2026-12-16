@@ -69,7 +69,6 @@
     <string name="settings_balance_after_save">సేవ్ చేసిన తర్వాత బ్యాలెన్స్</string>
     <string name="settings_balance_after_save_detail">లావాదేవీ జోడించినప్పుడు వర్గంలో మిగిలిన మొత్తం మరియు ఖాతా బ్యాలెన్స్ చూపించు</string>
     <string name="settings_budget_preferences">బడ్జెట్ సెట్టింగ్‌లు</string>
-    <string name="settings_budget_preferences_detail">సంఖ్యలు చూపించే విధానం, బడ్జెట్ ప్రణాళిక</string>
     <string name="settings_budget_rules">బడ్జెట్ నియమాలు</string>
     <string name="settings_budget_rules_detail">లావాదేవీలను వర్గీకరించే నియమాలు</string>
     <string name="settings_getting_started">ప్రారంభ మార్గదర్శిని</string>

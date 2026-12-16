@@ -61,7 +61,7 @@ When an encrypted budget is unlocked, tap the menu button in the Budget header a
 
 ## Encrypted budget
 
-The **Encrypted budget** row at the end of **Settings → Privacy and security** shows the open budget's state:
+The **Encrypted budget** row at the end of **App access** in **Settings → Privacy and security** shows the open budget's state:
 
 - **Not used by this budget**: the budget isn't encrypted in Actual.
 - **Unlocked**: **Unlocked for this session**.

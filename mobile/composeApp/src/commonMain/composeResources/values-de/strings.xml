@@ -31,9 +31,6 @@
     <string name="activity_search_remove_filter">%1$s entfernen</string>
     <string name="automation_encrypted">Verschlüsselte Budgets</string>
     <string name="automation_exposed">Was andere Apps hinzufügen und sehen dürfen</string>
-    <string name="automation_intro">Erlaube Apps wie Tasker, Buchungen anzulegen oder dein Budget auszulesen. Beides ist standardmäßig aus.</string>
-    <string name="automation_intro_assistants">Erlaube Tasker und Assistenten, Buchungen anzulegen oder dein Budget auszulesen. Beides ist standardmäßig aus.</string>
-    <string name="automation_intro_shortcuts">Erlaube Kurzbefehlen und Siri, Buchungen anzulegen oder dein Budget auszulesen. Beides ist standardmäßig aus.</string>
     <string name="automation_reads">Kontostände lesen</string>
     <string name="automation_reads_alerts">Nach dem Hintergrund-Sync: Kategorie über dem Budget, heute fällige Zahlung oder fehlgeschlagener Sync</string>
     <string name="automation_reads_amounts">Noch verfügbar, budgetiert, ausgegeben und zuzuteilen – für das gesamte Budget oder eine Kategorie</string>
@@ -56,7 +53,6 @@
     <string name="automation_title">Automatisierung</string>
     <string name="automation_writes">Buchungen hinzufügen</string>
     <string name="automation_writes_fields">Betrag, Zahlungspartner, Kategorie, Konto, Datum, Notizen und Buchungsstatus</string>
-    <string name="automation_writes_history">Der Änderungsverlauf nennt die jeweilige App</string>
     <string name="automation_writes_limit">Vorhandene Einträge können weder geändert noch gelöscht werden</string>
     <string name="automation_writes_rules">Die Regeln aus Actual werden auf jede Buchung angewendet</string>
     <string name="automation_writes_short">Hinzufügen</string>
@@ -119,12 +115,10 @@
     <string name="home_layout_detail">Ziehe Bereiche in deine gewünschte Reihenfolge und blende aus, was du nicht brauchst.</string>
     <string name="home_layout_goals">Ziele &amp; Fokus</string>
     <string name="home_layout_goals_detail">Anpassen, was dir auf der Startseite vorgeschlagen wird</string>
-    <string name="home_layout_minimal_note">In „Minimal“ stehen die ersten drei Bereiche oben, alle weiteren unter „Mehr entdecken“.</string>
     <string name="home_layout_more_title">Vorschläge</string>
     <string name="home_layout_reset">Vorgeschlagene Reihenfolge nutzen</string>
     <string name="home_layout_reset_detail">Zurück zur Reihenfolge passend zu deinen Zielen</string>
     <string name="home_layout_sections">Bereiche</string>
-    <string name="home_layout_toggle">%1$s auf der Startseite anzeigen</string>
     <string name="home_layout_when_ready">Ein Bereich erscheint erst, sobald es dort etwas zu sehen gibt.</string>
     <string name="home_month_budgeted">Budgetiert</string>
     <string name="home_month_income">Einnahmen</string>
@@ -192,7 +186,6 @@
     <string name="settings_balance_after_save">Kontostand nach dem Speichern</string>
     <string name="settings_balance_after_save_detail">Zeigt beim Anlegen einer Buchung an, was in der Kategorie übrig bleibt und wie hoch dein Kontostand ist</string>
     <string name="settings_budget_preferences">Budgeteinstellungen</string>
-    <string name="settings_budget_preferences_detail">Zahlenformat und Planung</string>
     <string name="settings_budget_rules">Budgetregeln</string>
     <string name="settings_budget_rules_detail">Regeln zur automatischen Kategorisierung</string>
     <string name="settings_connected_services">Verbundene Dienste</string>
@@ -207,7 +200,6 @@
     <string name="settings_manage_payees">Zahlungspartner verwalten</string>
     <string name="settings_notifications">Benachrichtigungen</string>
     <string name="settings_notifications_detail">Sync-Probleme und Änderungen zur Prüfung</string>
-    <string name="settings_personalize_detail">Bereiche, Reihenfolge und Ziele</string>
     <string name="settings_reset_personalization">Personalisierung zurücksetzen</string>
     <string name="settings_reset_personalization_detail">Zurück zur neutralen Startseite. Deine Budgetdaten bleiben erhalten.</string>
     <string name="settings_section_automation_connections">Automatisierung &amp; Verbindungen</string>
@@ -338,17 +330,14 @@
     <string name="transaction_date_undated">Ohne Datum</string>
     <string name="transaction_date_yesterday">Gestern</string>
     <string name="watch_after_unlock">Übersicht erst nach dem Entsperren senden</string>
-    <string name="watch_after_unlock_detail">Bei aktiver App-Sperre erhält deine Watch neue Zahlen erst, nachdem du Tandem entsperrt hast, und zeigt bis dahin „Gesperrt“ an. Schalte das aus, damit auch der Hintergrund-Sync sie aktualisiert. Ein verschlüsseltes Budget wartet immer, bis du es entsperrst.</string>
     <string name="watch_bill_on_glance">Nächste Zahlung in der Kurzübersicht</string>
     <string name="watch_bill_on_glance_detail">Zeigt die nächste fällige Zahlung unter dem verfügbaren Betrag sowie in der Zahlungsübersicht an.</string>
     <string name="watch_categories_on_glance">Kategorien in der Kurzübersicht</string>
     <string name="watch_detail">Deine Watch zeigt an, wie viel noch verfügbar ist und welche Zahlungen anstehen, und legt Buchungen über Tandem auf diesem Gerät an. Auf der Watch erfolgt keine Anmeldung und es wird keine Kopie deines Budgets gespeichert.</string>
     <string name="watch_per_day_first">Tagesbudget zuerst anzeigen</string>
-    <string name="watch_per_day_first_detail">Die Watch zeigt zuerst an, wie viel dir pro Tag im restlichen Monat bleibt – z. B. 93 € pro Tag. Schalte das aus, um stattdessen mit dem Monatsrestbetrag zu starten.</string>
     <string name="watch_pinned">Angepinnte Kategorien</string>
     <string name="watch_pinned_empty">Öffne das Budget einmal, um Kategorien auszuwählen.</string>
     <string name="watch_quick_add">Schnelleingabe über die Watch</string>
-    <string name="watch_quick_add_detail">Betrag, Kategorie und optional ein kürzlicher Empfänger für das zuletzt genutzte Konto. Jede Buchung landet wie gewohnt im offenen Budget und der Änderungsverlauf nennt die Watch. Ein verschlüsseltes Budget übernimmt sie erst, wenn du es in Tandem entsperrst.</string>
     <string name="watch_quick_add_short">Schnelleingabe</string>
     <plurals name="watch_status_pinned">
         <item quantity="one">%1$d angepinnt</item>
