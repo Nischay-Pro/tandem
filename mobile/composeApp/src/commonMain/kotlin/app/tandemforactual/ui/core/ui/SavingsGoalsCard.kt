@@ -22,6 +22,7 @@ import app.tandemforactual.data.planning.PlanningMath
 import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.PERCENT
+import app.tandemforactual.ui.core.format.displayTransactionDate
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
@@ -42,6 +43,8 @@ import app.tandemforactual.ui.generated.resources.savings_goals_link_hint
 import app.tandemforactual.ui.generated.resources.savings_goals_percent_saved
 import app.tandemforactual.ui.generated.resources.savings_goals_saved_of_target
 import app.tandemforactual.ui.generated.resources.savings_goals_saved_of_target_monthly
+import app.tandemforactual.ui.generated.resources.savings_goals_target
+import app.tandemforactual.ui.generated.resources.savings_goals_target_by
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.PiggyBank
 import org.jetbrains.compose.resources.stringResource
@@ -107,7 +110,7 @@ internal fun SavingsGoalsCard(
     }
 }
 
-/** How far along a goal is, in words: what to link, the share saved while amounts are hidden, or saved of target. */
+/** How far along a goal is, in words: its target until it is linked, the share saved while amounts are hidden, or saved of target. */
 @Composable
 private fun savingsGoalDetail(
     goal: SavingsGoal,
@@ -118,8 +121,14 @@ private fun savingsGoalDetail(
     settings: BudgetDisplaySettings?,
 ): String =
     when {
-        saved == null -> {
+        saved == null && privacy -> {
             stringResource(Res.string.savings_goals_link_hint)
+        }
+
+        saved == null -> {
+            val target = formatCurrency(goal.targetMinor, settings)
+            goal.targetDate?.let { stringResource(Res.string.savings_goals_target_by, target, displayTransactionDate(it)) }
+                ?: stringResource(Res.string.savings_goals_target, target)
         }
 
         privacy -> {
