@@ -2,6 +2,8 @@
 
 package app.tandemforactual.ui.feature.schedules.components
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -29,6 +31,7 @@ import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.templates.ToggleRow
+import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.feature.schedules.scheduleFieldErrorMessage
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_cancel
@@ -53,6 +56,8 @@ import app.tandemforactual.ui.generated.resources.schedules_no_category
 import app.tandemforactual.ui.generated.resources.schedules_saving
 import app.tandemforactual.ui.generated.resources.sync_field_account
 import app.tandemforactual.ui.generated.resources.sync_field_payee
+import com.composables.icons.lucide.Check
+import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.stringResource
 
 /** The schedule form: name, direction and amount, account, payee, category, repetition and auto-add, then save or cancel. */
@@ -94,21 +99,35 @@ internal fun ScheduleEditForm(
     ) { draft.postsTransactionDraft = it }
     if (draft.editErrorField != null) InlineMessage(stringResource(Res.string.schedules_error_check_fields), InlineMessageKind.ERROR)
     budgetActionFeedbackMessage(mobileSession)
-    TandemActionButton(
-        if (mobileSession.isPerformingBudgetAction) stringResource(Res.string.schedules_saving) else saveLabel,
-        TandemActionButtonTone.PRIMARY,
-        modifier = Modifier.fillMaxWidth(),
-        enabled = !mobileSession.isPerformingBudgetAction,
-        loading = mobileSession.isPerformingBudgetAction,
-        onClick = onSave,
-    )
-    TandemActionButton(
-        stringResource(Res.string.accounts_cancel),
-        TandemActionButtonTone.NEUTRAL,
-        modifier = Modifier.fillMaxWidth(),
-        enabled = !mobileSession.isPerformingBudgetAction,
-        onClick = onCancel,
-    )
+    ScheduleEditActions(mobileSession.isPerformingBudgetAction, saveLabel, onSave, onCancel)
+}
+
+/** Cancel and save side by side, as every other sheet has them. */
+@Composable
+private fun ScheduleEditActions(
+    saving: Boolean,
+    saveLabel: String,
+    onSave: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+        TandemActionButton(
+            stringResource(Res.string.accounts_cancel),
+            TandemActionButtonTone.NEUTRAL,
+            modifier = Modifier.weight(1f),
+            enabled = !saving,
+            onClick = onCancel,
+        )
+        TandemActionButton(
+            if (saving) stringResource(Res.string.schedules_saving) else saveLabel,
+            TandemActionButtonTone.PRIMARY,
+            modifier = Modifier.weight(1f),
+            icon = Lucide.Check,
+            enabled = !saving,
+            loading = saving,
+            onClick = onSave,
+        )
+    }
 }
 
 @Composable

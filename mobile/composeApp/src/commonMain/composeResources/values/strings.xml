@@ -79,6 +79,7 @@
     <string name="about_tagline">A local-first app for Actual Budget.</string>
     <string name="about_tandem_app">Tandem for Actual</string>
     <string name="about_tandem_app_detail">This app</string>
+    <string name="about_tandem_app_license">AGPL-3.0-or-later</string>
     <string name="about_title">About Tandem</string>
     <string name="about_version">Version %1$s</string>
     <string name="accent_clarity_green">Clarity green</string>
@@ -1130,7 +1131,7 @@
     <string name="budget_category_not_in_plan_detail">This category isn’t in the saved plan for %1$s.</string>
     <string name="budget_category_note">Category note</string>
     <string name="budget_category_note_placeholder">What this category is for</string>
-    <string name="budget_category_placeholder">Groceries</string>
+    <string name="budget_category_placeholder">Hobbies</string>
     <string name="budget_category_templates_none">No templates. Add one and Tandem budgets this category the way Actual does.</string>
     <string name="budget_choose_a_budget">Choose a budget</string>
     <string name="budget_choose_budget">Choose budget</string>
@@ -1212,6 +1213,8 @@
     <string name="budget_grid_set_zero">Set to zero</string>
     <string name="budget_grid_unchanged">Unchanged</string>
     <string name="budget_group_description">Keep related categories together under one heading.</string>
+    <string name="budget_group_empty">No categories yet</string>
+    <string name="budget_group_empty_detail">Add a category to plan and track spending in this group.</string>
     <string name="budget_group_name">Group name</string>
     <string name="budget_group_name_placeholder">Essentials</string>
     <string name="budget_group_name_taken">There’s already a category group named “%1$s”. It may be hidden.</string>
@@ -4004,6 +4007,7 @@
     <string name="route_sync_preferences">Sync preferences</string>
     <string name="route_tags">Tags</string>
     <string name="route_transaction_detail">Transaction details</string>
+    <string name="route_transfer_to">Transfer to</string>
     <string name="route_uncertain_write">Review change</string>
     <string name="route_watch">Watch</string>
     <string name="route_welcome">Tandem</string>
@@ -4133,7 +4137,6 @@
     <string name="rules_keep_rule">Keep rule</string>
     <string name="rules_list_comma">%1$s, %2$s</string>
     <string name="rules_list_or">%1$s or %2$s</string>
-    <string name="rules_manage_payee">Manage %1$s</string>
     <string name="rules_merge">Merge</string>
     <string name="rules_merge_into_another">Merge into another</string>
     <string name="rules_merge_payees_message">Move transactions from %1$s to %2$s?</string>
@@ -6579,6 +6582,8 @@
     <string name="transactions_take_photo">Take a photo</string>
     <string name="transactions_template_change_failed">Tandem couldn’t update your templates on this device. Try again.</string>
     <string name="transactions_template_removed">Template for %1$s removed</string>
+    <string name="transactions_transfer_from">From</string>
+    <string name="transactions_transfer_to">To</string>
     <string name="transactions_type_income">Income</string>
     <string name="transactions_type_spending">Spending</string>
     <string name="transactions_type_transfer">Transfer</string>
