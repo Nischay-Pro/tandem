@@ -12,7 +12,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -54,8 +53,9 @@ internal fun DestructiveConfirmationDialog(
                     horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    SecondaryButton(
+                    TandemActionButton(
                         dismissLabel,
+                        TandemActionButtonTone.NEUTRAL,
                         Modifier.weight(1f),
                         enabled = dismissEnabled,
                         onClick = dismiss,

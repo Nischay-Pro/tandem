@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -51,6 +49,8 @@ import app.tandemforactual.ui.core.ui.AccountIconTile
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.icons.logoTileColor
 import app.tandemforactual.ui.design.icons.rememberMerchantArtwork
+import app.tandemforactual.ui.design.money.amountAnnotatedString
+import app.tandemforactual.ui.design.money.amountColor
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemMotion
@@ -107,7 +107,7 @@ internal fun ReviewCard(
         val progress = swipeProgress(offset.value, width)
         Box(
             Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .graphicsLayer {
                     translationX = offset.value
                     rotationZ = if (reduceMotion) 0f else progress * MAX_SWIPE_TILT_DEGREES
@@ -146,7 +146,7 @@ internal fun ReviewCard(
                 },
         ) {
             ReviewCardFace(item, amount, footer)
-            SwipeHint(progress, acceptLabel)
+            SwipeHint(progress, acceptLabel, Modifier.matchParentSize())
         }
     }
 }
@@ -167,7 +167,7 @@ private fun ReviewCardFace(
     val shape = RoundedCornerShape(TandemShapes.capsule)
     Column(
         Modifier
-            .fillMaxSize()
+            .fillMaxWidth()
             .clip(shape)
             .background(palette.raised)
             .border(1.dp, palette.border, shape)
@@ -182,11 +182,10 @@ private fun ReviewCardFace(
                 fontSize = TandemTypography.compactBody,
             )
         }
-        Spacer(Modifier.weight(1f))
         Detail(Lucide.CalendarDays, item.dateLabel)
         Text(
-            amount,
-            color = if (item.amountMinorUnits > 0) palette.positive else palette.text,
+            amountAnnotatedString(amount),
+            color = amountColor(item.amountMinorUnits > 0),
             fontSize = TandemTypography.heroTitle,
             fontWeight = FontWeight.Bold,
             style = tabularTextStyle,
@@ -218,7 +217,6 @@ private fun ReviewCardFace(
                 fontSize = TandemTypography.compactBody,
             )
         }
-        Spacer(Modifier.weight(1f))
         footer()
     }
 }
@@ -242,6 +240,7 @@ private fun Detail(
 private fun SwipeHint(
     progress: Float,
     acceptLabel: String,
+    modifier: Modifier,
 ) {
     if (progress == 0f) return
     val palette = tandemPalette
@@ -258,8 +257,7 @@ private fun SwipeHint(
     val mark by animateColorAsState(if (decided) markContent else tint, colorSpec, label = "review-swipe-mark")
     val shape = RoundedCornerShape(TandemShapes.capsule)
     Box(
-        Modifier
-            .fillMaxSize()
+        modifier
             .clip(shape)
             .background(tint.copy(alpha = 0.42f * abs(progress)))
             .border(2.dp, tint.copy(alpha = abs(progress)), shape)
