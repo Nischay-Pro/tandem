@@ -137,7 +137,7 @@ The camera and biometric unlock are asked for only when you first use them. Chan
 
 If your server also runs the optional [Tandem Extension Sync](../tandem-extension.md) service, **You're all set.** also shows **Tandem Extension Sync found on your server**. Tap **Turn on** to sync planning details through it, or **Skip** to keep them on this device. If another device already shares the budget's planning details, Tandem then asks for its recovery key: **Scan QR code** or **Enter recovery key** finishes setup and opens the [Planning recovery key](../security/app-lock.md#planning-recovery-key) page in **Settings** with the scanner or the key field. Either answer settles it for that server, and you can change it later under **Settings → Sync preferences → Planning details sync**. Tandem finds the service with the same version check it makes after every sign-in, on your own server only, and shows nothing when the server doesn't run it or doesn't answer in time.
 
-Setup doesn't otherwise ask how Tandem syncs. Background sync and **Sync over** (**Wi-Fi**, **Mobile** or **Both**) are under **Settings → Sync preferences**. See [Bank sync](../bank-sync/bank-connections.md#configurable-sync-intervals).
+Setup doesn't otherwise ask how Tandem syncs. Background sync and **Sync over** (**Wi-Fi**, **Mobile data** or **Both**) are under **Settings → Sync preferences**. See [Bank sync](../bank-sync/bank-connections.md#configurable-sync-intervals).
 
 ## Try sample data
 

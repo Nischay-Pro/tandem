@@ -65,6 +65,7 @@ import app.tandemforactual.ui.generated.resources.notifications_large_transactio
 import app.tandemforactual.ui.generated.resources.notifications_money
 import app.tandemforactual.ui.generated.resources.notifications_needs_review
 import app.tandemforactual.ui.generated.resources.notifications_needs_review_detail
+import app.tandemforactual.ui.generated.resources.notifications_off_note
 import app.tandemforactual.ui.generated.resources.notifications_other_devices
 import app.tandemforactual.ui.generated.resources.notifications_other_devices_detail
 import app.tandemforactual.ui.generated.resources.notifications_overspending
@@ -107,8 +108,10 @@ internal fun NotificationsScreen(
         val askOnEnable: (Boolean) -> Unit = { on ->
             if (on && notificationPermissionEnabled != true) onRequestNotificationPermission?.invoke()
         }
-        SyncAndSafetySection(state, askOnEnable)
-        MoneyAlertsSection(state, askOnEnable)
+        val alertsEnabled = notificationPermissionEnabled != false
+        if (!alertsEnabled) InfoBubble(stringResource(Res.string.notifications_off_note))
+        SyncAndSafetySection(state, alertsEnabled, askOnEnable)
+        MoneyAlertsSection(state, alertsEnabled, askOnEnable)
         QuietHoursSection(state)
         if (state.privacyModeEnabled) InfoBubble(stringResource(Res.string.notifications_hide_amounts_note))
     }
@@ -118,6 +121,7 @@ internal fun NotificationsScreen(
 @Composable
 private fun SyncAndSafetySection(
     state: AppState,
+    enabled: Boolean,
     askOnEnable: (Boolean) -> Unit,
 ) {
     SectionCard(stringResource(Res.string.notifications_sync_and_safety)) {
@@ -125,6 +129,7 @@ private fun SyncAndSafetySection(
             stringResource(Res.string.notifications_sync_reminders),
             stringResource(Res.string.notifications_sync_reminders_detail),
             state.syncReminders,
+            enabled = enabled,
         ) {
             state.syncReminders = it
             askOnEnable(it)
@@ -134,6 +139,7 @@ private fun SyncAndSafetySection(
             stringResource(Res.string.notifications_needs_review),
             stringResource(Res.string.notifications_needs_review_detail),
             state.conflictReviewAlerts,
+            enabled = enabled,
         ) {
             state.conflictReviewAlerts = it
             askOnEnable(it)
@@ -143,6 +149,7 @@ private fun SyncAndSafetySection(
             stringResource(Res.string.notifications_rejected_edits),
             stringResource(Res.string.notifications_rejected_edits_detail),
             state.rejectedEditAlerts,
+            enabled = enabled,
         ) {
             state.rejectedEditAlerts = it
             askOnEnable(it)
@@ -152,6 +159,7 @@ private fun SyncAndSafetySection(
             stringResource(Res.string.notifications_other_devices),
             stringResource(Res.string.notifications_other_devices_detail),
             state.otherDeviceChangeAlerts,
+            enabled = enabled,
         ) {
             state.otherDeviceChangeAlerts = it
             askOnEnable(it)
@@ -161,6 +169,7 @@ private fun SyncAndSafetySection(
             stringResource(Res.string.notifications_bank_sync),
             stringResource(Res.string.notifications_bank_sync_detail),
             state.bankSyncAlerts,
+            enabled = enabled,
         ) {
             state.bankSyncAlerts = it
             askOnEnable(it)
@@ -219,15 +228,17 @@ private fun NotificationPermissionCard(
 @Composable
 private fun MoneyAlertsSection(
     state: AppState,
+    enabled: Boolean,
     askOnEnable: (Boolean) -> Unit,
 ) {
     SectionCard(stringResource(Res.string.notifications_money)) {
-        BillAlertOptions(state, askOnEnable)
+        BillAlertOptions(state, enabled, askOnEnable)
         DividerLine()
         ToggleRow(
             stringResource(Res.string.notifications_overspending),
             stringResource(Res.string.setup_alerts_overspending_detail),
             state.overspendingAlerts,
+            enabled = enabled,
         ) {
             state.overspendingAlerts = it
             askOnEnable(it)
@@ -237,6 +248,7 @@ private fun MoneyAlertsSection(
             stringResource(Res.string.notifications_price_rise),
             stringResource(Res.string.notifications_price_rise_detail),
             state.priceRiseAlerts,
+            enabled = enabled,
         ) {
             state.priceRiseAlerts = it
             askOnEnable(it)
@@ -246,6 +258,7 @@ private fun MoneyAlertsSection(
             stringResource(Res.string.setup_alerts_uncategorized),
             stringResource(Res.string.setup_alerts_uncategorized_detail),
             state.uncategorizedAlerts,
+            enabled = enabled,
         ) {
             state.uncategorizedAlerts = it
             askOnEnable(it)
@@ -256,12 +269,13 @@ private fun MoneyAlertsSection(
                 stringResource(Res.string.notifications_app_icon_badge),
                 stringResource(Res.string.notifications_app_icon_badge_detail),
                 state.appIconBadge,
+                enabled = enabled,
             ) {
                 state.appIconBadge = it
                 askOnEnable(it)
             }
         }
-        LargeTransactionAlerts(state, askOnEnable)
+        LargeTransactionAlerts(state, enabled, askOnEnable)
     }
 }
 
@@ -269,6 +283,7 @@ private fun MoneyAlertsSection(
 @Composable
 private fun LargeTransactionAlerts(
     state: AppState,
+    enabled: Boolean,
     askOnEnable: (Boolean) -> Unit,
 ) {
     DividerLine()
@@ -276,6 +291,7 @@ private fun LargeTransactionAlerts(
         stringResource(Res.string.notifications_large_transactions),
         stringResource(Res.string.notifications_large_transactions_detail, state.formatCurrency(state.largeTransactionMinor)),
         state.largeTransactionAlerts,
+        enabled = enabled,
     ) {
         state.largeTransactionAlerts = it
         askOnEnable(it)
@@ -298,6 +314,7 @@ private fun LargeTransactionAlerts(
                 stringResource(Res.string.notifications_encrypted_details_off)
             },
             state.encryptedAlertDetails,
+            enabled = enabled,
         ) { state.encryptedAlertDetails = it }
     }
 }
@@ -306,12 +323,14 @@ private fun LargeTransactionAlerts(
 @Composable
 private fun BillAlertOptions(
     state: AppState,
+    enabled: Boolean,
     askOnEnable: (Boolean) -> Unit,
 ) {
     ToggleRow(
         stringResource(Res.string.setup_alerts_bills),
         stringResource(Res.string.notifications_bills_detail, billLeadLabel(state.billLeadDays)),
         state.upcomingBillAlerts,
+        enabled = enabled,
     ) {
         state.upcomingBillAlerts = it
         askOnEnable(it)
@@ -326,6 +345,7 @@ private fun BillAlertOptions(
                 stringResource(Res.string.notifications_break_through_focus),
                 stringResource(Res.string.notifications_break_through_focus_detail),
                 state.timeSensitiveBillAlerts,
+                enabled = enabled,
             ) { state.timeSensitiveBillAlerts = it }
         }
     }
@@ -334,6 +354,7 @@ private fun BillAlertOptions(
         stringResource(Res.string.notifications_card_payments),
         stringResource(Res.string.notifications_card_payments_detail, billLeadLabel(state.billLeadDays)),
         state.cardDueAlerts,
+        enabled = enabled,
     ) {
         state.cardDueAlerts = it
         askOnEnable(it)
@@ -343,6 +364,7 @@ private fun BillAlertOptions(
         stringResource(Res.string.notifications_receipt_photos),
         stringResource(Res.string.notifications_receipt_photos_detail),
         state.receiptPhotoAlerts,
+        enabled = enabled,
     ) {
         state.receiptPhotoAlerts = it
         askOnEnable(it)

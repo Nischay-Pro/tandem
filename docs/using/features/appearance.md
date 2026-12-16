@@ -27,7 +27,7 @@ Tandem is available in English, English (UK), Czech, Danish, German, Spanish, Fr
 
 Open **Settings → Notifications** to choose which alerts you want. Every alert starts off. Turning one on asks for permission to send notifications if Tandem doesn't have it yet. Alerts on Home and in the app still show for anything that needs attention.
 
-**Allow notifications** at the top shows whether your device lets Tandem send notifications. Switch it to change that in the system's notification settings. Where Tandem can't read that, it shows **Turn on** or a button to open the system **Settings** instead.
+**Allow notifications** at the top shows whether your device lets Tandem send notifications. Switch it to change that in the system's notification settings. Where Tandem can't read that, it shows **Turn on** or a button to open the system **Settings** instead. While notifications are off, the alert switches below are dimmed and a note says they can't arrive until you turn on **Allow notifications**.
 
 ### Sync and safety
 

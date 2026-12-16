@@ -146,7 +146,7 @@ Open an account and tap the pencil at the top, or **Account options** at the bot
 - **Icon**: pick a symbol for the account, or **Automatic** to use the icon for its type. **Choose a photo** uses a square photo instead; the photo stays on this device. **Remove photo** goes back to the icon.
 - **Type**: **Bank account**, **Savings**, **Credit card**, **Cash**, **Investment**, **Loan**, **Mortgage** or **Other**. Until you pick one, Tandem shows its guess with **Suggested from the name**. The type is kept in Tandem's planning details, not in Actual.
 - **Card network**: for a credit card, **Visa**, **Mastercard**, **American Express**, **Discover**, **JCB**, **Diners Club** or **None**. You pick it; Tandem never reads card numbers.
-- **Balance** and **Budget status** (**On budget** or **Off budget**) are shown for reference.
+- **Balance** and **Budget status** are shown for reference: **On budget** (counts toward the budget) or **Off budget** (excluded from the budget).
 - **Currency**: what the account holds. Tap it to open [Currencies](currencies.md).
 - **Card terms** or **Loan terms**: shown for a credit card, loan or mortgage. See [Credit cards](credit-cards.md#card-terms) and [Loans and deposits](loans-and-deposits.md#loan-terms).
 - **Foreign transaction fee**: what the account charges for each purchase in another currency, whether the fee gets its own line or stays in the amount, and the fee's category. See [Foreign transaction fees](currencies.md#foreign-transaction-fees).

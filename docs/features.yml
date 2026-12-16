@@ -491,6 +491,14 @@ surfaces:
     docs: using/widgets/index.md#watch-settings
   settings-entry:automation_title:
     docs: using/features/settings.md#automation-and-connections
+  settings-entry:backup_automatic_section:
+    docs: using/bank-sync/backups.md#automatic-backups
+  settings-entry:backup_encrypt:
+    docs: using/bank-sync/backups.md#backup-encryption
+  settings-entry:backup_now:
+    docs: using/bank-sync/backups.md#back-up-now
+  settings-entry:backup_restore_from_file:
+    docs: using/bank-sync/backups.md#preview-before-restore
   settings-entry:home_customize:
     docs: using/features/home.md#personalize-home
   settings-entry:mode_advanced:
@@ -525,6 +533,8 @@ surfaces:
     docs: using/features/appearance.md#granular-notifications-and-quiet-hours
   settings-entry:settings_permissions:
     docs: using/features/appearance.md#permissions
+  settings-entry:settings_receipts_backups:
+    docs: using/bank-sync/receipt-scanning.md#receipt-photos
   settings-entry:settings_receipts_title:
     docs: using/features/settings.md#your-data
   settings-entry:settings_search_start:

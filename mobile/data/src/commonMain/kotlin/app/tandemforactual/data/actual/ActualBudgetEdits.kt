@@ -59,10 +59,14 @@ class ActualBudgetEdits(
                 "WHERE p.tombstone = 0 AND (p.transfer_acct IS NULL OR a.id IS NOT NULL)",
         )
 
-    internal fun tracking() = db.first("SELECT value FROM preferences WHERE id = 'budgetType'")?.get("value") == "tracking"
+    internal fun tracking() = db.isTracking()
 }
 
-internal fun ActualBudgetEdits.budgetTable() = if (tracking()) "reflect_budgets" else "zero_budgets"
+internal fun ActualDatabase.isTracking() = first("SELECT value FROM preferences WHERE id = 'budgetType'")?.get("value") == "tracking"
+
+internal fun ActualBudgetEdits.budgetTable() = db.budgetTable()
+
+internal fun ActualDatabase.budgetTable() = if (isTracking()) "reflect_budgets" else "zero_budgets"
 
 /** Actual's synced `budgetType`; each type keeps its own amounts, so switching back finds them as they were. */
 fun ActualBudgetEdits.setBudgetType(type: String) =
