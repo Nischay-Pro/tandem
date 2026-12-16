@@ -171,11 +171,11 @@ class ChangeSentencesTest {
             )
         val idOnly = RowChange("transactions", "tx-1", listOf(field("financial_id", CrdtValue.Text("tandem:341c0eb2"))))
 
-        val (title, details) = describe(row)
+        val (edited, idChanged) = describeAll(listOf(row, idOnly))
 
-        assertEquals("Edited transaction: notes", title)
-        assertEquals(listOf("Notes" to "None → lunch"), details)
-        assertEquals("Edited transaction" to emptyList(), describe(idOnly))
+        assertEquals("Edited transaction: notes", edited.first)
+        assertEquals(listOf("Notes" to "None → lunch"), edited.second)
+        assertEquals("Edited transaction" to emptyList(), idChanged)
     }
 
     @Test
