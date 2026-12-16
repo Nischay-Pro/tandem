@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
@@ -19,6 +22,7 @@ import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.DebtTerms
 import app.tandemforactual.data.planning.PlanningMath
 import app.tandemforactual.data.planning.SavingsGoal
+import app.tandemforactual.ui.core.format.displayTransactionDate
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
@@ -89,7 +93,7 @@ class PlanningCardsRenderTest {
         composeTestRule.onNodeWithText("Estimate: ${estimate.months} months at the minimum", substring = true).assertExists()
         composeTestRule.onNodeWithText("Add the APR and minimum payment to estimate payoff").performClick()
         assertEquals("loan", edited?.id)
-        composeTestRule.onNodeWithText("Link a category or account to track progress").assertExists()
+        composeTestRule.onNodeWithText("Target ${formatCurrency(150_000)}").assertExists()
         composeTestRule.onNodeWithText("about", substring = true).assertExists()
         File("build/reports/planning-cards.png").also { it.parentFile?.mkdirs() }.outputStream().use {
             composeTestRule
@@ -98,6 +102,43 @@ class PlanningCardsRenderTest {
                 .asAndroidBitmap()
                 .compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
         }
+    }
+
+    @Test
+    fun anUnlinkedGoalShowsItsTargetAndDateUnlessAmountsAreHidden() {
+        var privacy by mutableStateOf(false)
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                SavingsGoalsCard(
+                    listOf(SavingsGoal("g1", "Holiday", 50_000, "USD", "2027-06-01")),
+                    month,
+                    emptyList(),
+                    null,
+                    "2026-11-21",
+                    privacy,
+                ) {}
+            }
+        }
+        composeTestRule.onNodeWithText("Target ${formatCurrency(50_000)} by ${displayTransactionDate("2027-06-01")}").assertExists()
+        privacy = true
+        composeTestRule.onNodeWithText("Link a category or account to track progress").assertExists()
+    }
+
+    @Test
+    fun theTargetErrorClearsOnceTheAmountIsValid() {
+        var saved: SavingsGoal? = null
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                SavingsGoalSheet(null, visible = true, month, null, onSave = { saved = it }, onDelete = {}, onDismiss = {})
+            }
+        }
+        composeTestRule.onNodeWithContentDescription("Name").performTextInput("Holiday")
+        composeTestRule.onNodeWithText("Save").performClick()
+        composeTestRule.onNodeWithText("Enter a target amount.").assertExists()
+        composeTestRule.onNodeWithContentDescription("Target").performTextInput("500")
+        composeTestRule.onNodeWithText("Enter a target amount.").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Save").performClick()
+        assertEquals(50_000L, saved?.targetMinor)
     }
 
     @Test
