@@ -17,7 +17,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,7 +24,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -35,6 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.cards.SurfaceCard
+import app.tandemforactual.ui.design.templates.FocusOnOpen
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -46,7 +45,6 @@ import app.tandemforactual.ui.generated.resources.activity_search_placeholder
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.X
-import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -61,15 +59,7 @@ internal fun ActivitySearchInput(
     val searchPlaceholder = placeholder ?: stringResource(Res.string.activity_search_placeholder)
     val clearSearchLabel = stringResource(Res.string.activity_search_clear)
     val focusRequester = remember { FocusRequester() }
-    val keyboardController = LocalSoftwareKeyboardController.current
-    LaunchedEffect(autoFocus, focusRequestKey) {
-        if (autoFocus) {
-            delay(TandemMotion.ROUTE_MILLIS.toLong() + KEYBOARD_FOCUS_SETTLE_MILLIS)
-            focusRequester.requestFocus()
-            delay(KEYBOARD_FOCUS_SETTLE_MILLIS)
-            keyboardController?.show()
-        }
-    }
+    FocusOnOpen(focusRequester, TandemMotion.ROUTE_MILLIS.toLong(), autoFocus, focusRequestKey)
     SurfaceCard {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 54.dp).padding(horizontal = TandemSpacing.medium),
@@ -145,5 +135,3 @@ private fun SearchClearButton(
         Icon(Lucide.X, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = tandemPalette.muted)
     }
 }
-
-private const val KEYBOARD_FOCUS_SETTLE_MILLIS = 40L

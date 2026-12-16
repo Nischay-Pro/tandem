@@ -375,7 +375,10 @@ private fun ToolsStep(
                 horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium + TandemSpacing.xxSmall),
             ) {
                 Box(
-                    Modifier.size(40.dp).clip(RoundedCornerShape(TandemShapes.control)).background(palette.raised),
+                    Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(TandemShapes.control))
+                        .background(choiceIconFill(palette, selected = false)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(module.icon(), contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = palette.accent)

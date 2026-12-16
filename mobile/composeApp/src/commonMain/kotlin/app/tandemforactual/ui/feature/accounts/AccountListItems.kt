@@ -32,6 +32,7 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowBadge
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SkeletonRows
+import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -121,14 +122,14 @@ internal fun LazyListScope.accountsFilterEmptyItem() {
     }
 }
 
-/** Group name and converted total above each account group. */
+/** Group name and converted total above each account group, lined up with the rows' icons and amounts. */
 @Composable
 internal fun AccountGroupHeader(
     group: AccountListGroupUi,
     state: AppState,
 ) {
     LabelAndValue(
-        Modifier.padding(horizontal = TandemSpacing.small),
+        Modifier.padding(horizontal = TandemLayout.listRowHorizontalInset),
         value = {
             PrivacyAmountText(
                 group.total,
@@ -228,7 +229,7 @@ internal fun LazyListScope.closedAccountsEntryItem(
         Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
             Text(
                 stringResource(Res.string.sync_history_field_closed),
-                modifier = Modifier.padding(horizontal = TandemSpacing.small),
+                modifier = Modifier.padding(horizontal = TandemLayout.listRowHorizontalInset),
                 color = tandemPalette.text,
                 fontSize = TandemTypography.label,
                 fontWeight = FontWeight.SemiBold,

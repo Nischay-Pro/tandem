@@ -7,6 +7,7 @@ import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.deleteAccountKind
 import app.tandemforactual.ui.core.ACCOUNTS_SCOPE
 import app.tandemforactual.ui.core.ACCOUNT_GROUP_ID_FIELD
+import app.tandemforactual.ui.core.BALANCE_FIELD
 import app.tandemforactual.ui.core.MAX_NAME_LENGTH
 import app.tandemforactual.ui.core.NAME_FIELD
 import app.tandemforactual.ui.core.OFFBUDGET_FIELD
@@ -21,6 +22,7 @@ import app.tandemforactual.ui.core.session.budget.BudgetEdits
 import app.tandemforactual.ui.core.session.enqueueIfMissing
 import app.tandemforactual.ui.core.session.enqueueOrderDraft
 import app.tandemforactual.ui.core.session.isOrderDraft
+import app.tandemforactual.ui.core.session.longValue
 import app.tandemforactual.ui.core.session.optionalString
 import app.tandemforactual.ui.core.session.requirePayload
 import app.tandemforactual.ui.core.session.rewriteAccountIds
@@ -46,6 +48,7 @@ internal suspend fun BudgetEdits.createBudgetAccount(
     accountGroupId: String?,
     encryptionPassword: String?,
     kind: AccountKind? = null,
+    balanceMinor: Long = 0L,
 ): Boolean {
     val cleanName = name.trim()
     if (cleanName.isBlank()) {
@@ -69,6 +72,7 @@ internal suspend fun BudgetEdits.createBudgetAccount(
                     put(NAME_FIELD, cleanName)
                     put(OFFBUDGET_FIELD, offbudget)
                     put(ACCOUNT_GROUP_ID_FIELD, accountGroupId?.let(::JsonPrimitive) ?: JsonNull)
+                    put(BALANCE_FIELD, balanceMinor)
                 },
             encryptionPassword = encryptionPassword,
             name = cleanName,
@@ -187,6 +191,7 @@ internal suspend fun BudgetEdits.createQueuedBudgetAccount(request: QueuedBudget
                     accountGroupId = payload.optionalString(ACCOUNT_GROUP_ID_FIELD),
                     encryptionPassword = request.encryptionPassword,
                     idempotencyKeyOverride = request.operationId,
+                    balance = payload.longValue(BALANCE_FIELD) ?: 0L,
                 )
         }
     return createdId.takeIf { saved || host.feedback.budgetActionWasAppliedButRefreshFailed }
