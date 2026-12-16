@@ -40,7 +40,7 @@ Refunds count against spending, so a category's spending never goes below zero.
 - **Activity**: the month's net spending or income. Tap to see the transactions in Activity.
 - **Roll overspending into next month** (envelope), **Hold for next month** (envelope income) or **Roll the balance into next month** (tracking). See [Rollover](budgeting.md#rollover).
 - **Move money**: envelope spending categories only. See [Move money](budgeting.md#move-money).
-- **Icon**: the category's icon, or **Automatic**. Tap it to choose another.
+- **Icon**: the category's icon, or **Automatic**.
 - **Available** (envelope) or **Remaining** (tracking): the category's balance, including anything rolled over.
 
 ## Notes
