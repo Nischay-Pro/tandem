@@ -6,12 +6,6 @@ data class CategoryMonthAggregate(
     val spendingMinor: Long,
 )
 
-data class MonthlyIncomeSpendingAggregate(
-    val monthId: String,
-    val incomeMinor: Long,
-    val spendingMinor: Long,
-)
-
 data class AccountDayAggregate(
     val accountId: String,
     val date: String,

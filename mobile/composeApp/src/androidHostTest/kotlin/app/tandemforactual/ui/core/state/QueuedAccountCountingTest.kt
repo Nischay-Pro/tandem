@@ -53,7 +53,7 @@ class QueuedAccountCountingTest {
         val (shown, total) = homeAccountRows(HomeModule.ACCOUNTS, open, balances)
 
         assertEquals(listOf("checking", "old", "cash"), shown.map { it.id })
-        assertEquals(1_350, total.totalMinor)
-        assertEquals(shown.sumOf { it.balanceMinor }, total.totalMinor)
+        assertEquals(1_350L, total.totalMinor)
+        assertEquals(shown.sumOf { it.balanceMinor ?: 0L }, total.totalMinor)
     }
 }

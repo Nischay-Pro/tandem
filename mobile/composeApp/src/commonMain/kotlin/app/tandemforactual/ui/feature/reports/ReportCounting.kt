@@ -9,7 +9,6 @@ import app.tandemforactual.data.counting.CountingOptions
 import app.tandemforactual.data.counting.CountingWindow
 import app.tandemforactual.data.counting.countingRange
 import app.tandemforactual.data.counting.periodEnd
-import app.tandemforactual.data.database.MonthlyIncomeSpendingAggregate
 import app.tandemforactual.data.flow.CashFlowSource
 import app.tandemforactual.data.flow.MoneyFlow
 import app.tandemforactual.data.flow.cashFlowSankey
