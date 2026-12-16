@@ -53,7 +53,6 @@ import app.tandemforactual.ui.generated.resources.transaction_row_amount_none
 import app.tandemforactual.ui.generated.resources.transaction_row_amount_spending
 import app.tandemforactual.ui.generated.resources.transaction_row_has_receipt
 import app.tandemforactual.ui.generated.resources.transaction_row_select
-import app.tandemforactual.ui.generated.resources.transactions_type_transfer
 import com.composables.icons.lucide.ArrowLeftRight
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.ExternalLink
@@ -261,14 +260,6 @@ internal fun activityTransactionSubtitle(
         transaction.account.takeIf { showAccount && it.isNotBlank() },
     ).joinToString(" · ")
 }
-
-/** The subtitle Activity gives [transaction], which names a transfer as one. */
-@Composable
-internal fun transactionRowSubtitle(
-    transaction: TransactionItem,
-    showAccount: Boolean = false,
-    showDate: Boolean = false,
-): String = activityTransactionSubtitle(transaction, showAccount, stringResource(Res.string.transactions_type_transfer), showDate)
 
 internal fun activityTransactionLeading(transaction: TransactionItem): RowLeading =
     if (transaction.isTransfer) {
