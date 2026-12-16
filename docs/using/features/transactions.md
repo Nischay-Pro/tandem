@@ -62,7 +62,7 @@ The amount keypad opens when you add a transaction. Tap the amount to open it ag
 - Tap delete to remove the last digit. Long-press it to clear the amount.
 - Use **+**, **−**, **×** and **÷** to work out a sum, then **=** to put the result in the amount. The sum so far shows above the amount, such as `3.00 +`. The tick key works out any waiting sum and closes the keypad.
 - A sum is worked out from left to right. Once any number in it has a decimal key, every number in it is a plain decimal: `3 + .21` gives `3.21` and `12 + 3.5` gives `15.50`. Without one, digits fill in from the right, so `100 + 250` gives `3.50`. A sum keeps its sign as it goes, so `3. − 5 + 1` gives `1.00`: 3 − 5 is −2, plus 1 is −1, and the amount shows its size.
-- Tapping away from the keypad works out a waiting sum. Saving with a sum waiting works it out and shows the result without saving, so you can check it, along with any split, then tap Save again. If a sum can't be worked out, such as dividing by zero, the keypad stays open with the reason and nothing is saved.
+- Tapping away from the keypad works out a waiting sum. Saving with a sum waiting works it out and saves in the same tap when the result passes the form's usual checks. If it doesn't, such as a split that no longer adds up, nothing is saved and the form shows why. If a sum can't be worked out, such as dividing by zero, the keypad stays open with the reason and nothing is saved.
 - With a hardware keyboard, type digits, `.` or `,`, `+`, `-`, `*`, `/` and `=`.
 
 Amounts are always positive; the type decides whether money goes out or comes in. If you go over the largest amount Tandem accepts, it tells you what that is.

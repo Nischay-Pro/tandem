@@ -113,10 +113,10 @@ private val keypadLayouts =
             listOf(DECIMAL_KEY, "0", DELETE_KEY, DONE_KEY, DONE_KEY),
         ),
         listOf(
-            listOf("÷", "×", "−", "+"),
-            listOf("7", "8", "9", DELETE_KEY),
-            listOf("4", "5", "6", DECIMAL_KEY),
-            listOf("1", "2", "3", "0"),
+            listOf("7", "8", "9", "÷"),
+            listOf("4", "5", "6", "×"),
+            listOf("1", "2", "3", "−"),
+            listOf(DECIMAL_KEY, "0", DELETE_KEY, "+"),
             listOf("=", "=", DONE_KEY, DONE_KEY),
         ),
     )
@@ -128,8 +128,8 @@ internal data class KeypadCell(
 )
 
 /**
- * The grid for [width]: the widest whose columns keep full touch size. Without a decimal key, the key beside it takes
- * its cell, so no gap is left.
+ * The grid for [width]: the widest whose columns keep full touch size. Without a decimal key, 0 takes its cell, so no
+ * gap is left.
  */
 internal fun keypadLayoutFor(
     width: Dp,
@@ -145,9 +145,8 @@ internal fun keypadLayoutFor(
     }
 }
 
-/** The row with the decimal key's cell given to the key beside it. */
-private fun List<String>.withoutDecimalKey(): List<String> =
-    mapIndexed { index, key -> if (key == DECIMAL_KEY) this[if (index > 0) index - 1 else index + 1] else key }
+/** The row with the decimal key's cell given to 0, which sits beside it in every grid. */
+private fun List<String>.withoutDecimalKey(): List<String> = map { key -> if (key == DECIMAL_KEY) "0" else key }
 
 @Composable
 private fun RowScope.AmountKeypadCell(

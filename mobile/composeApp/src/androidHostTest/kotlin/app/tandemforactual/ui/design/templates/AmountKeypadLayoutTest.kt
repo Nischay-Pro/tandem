@@ -28,6 +28,7 @@ class AmountKeypadLayoutTest {
             listOf(KeypadCell("=", 2), KeypadCell("done", 2)),
             keypadLayoutFor(220.dp).last(),
         )
+        assertEquals(listOf("7", "8", "9", "÷"), keypadLayoutFor(220.dp).first().map { it.key })
     }
 
     @Test
@@ -39,5 +40,13 @@ class AmountKeypadLayoutTest {
         }
         assertEquals(KeypadCell("0", 2), keypadLayoutFor(304.dp, hasDecimal = false).last()[3])
         assertEquals(KeypadCell("0", 2), keypadLayoutFor(264.dp, hasDecimal = false).last().first())
+        assertEquals(
+            listOf(KeypadCell("0", 2), KeypadCell("⌫", 1), KeypadCell("+", 1)),
+            keypadLayoutFor(220.dp, hasDecimal = false)[3],
+        )
+        listOf(304.dp, 264.dp, 220.dp).forEach { width ->
+            val widened = keypadLayoutFor(width, hasDecimal = false).flatten().filter { it.span > 1 && it.key != "=" && it.key != "done" }
+            assertEquals(listOf(KeypadCell("0", 2)), widened)
+        }
     }
 }

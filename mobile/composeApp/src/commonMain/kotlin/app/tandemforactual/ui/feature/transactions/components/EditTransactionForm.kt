@@ -83,6 +83,17 @@ private fun editAmountIsValid(
         state.transactionSplit?.isReady(amountMinorUnits, state::parseAmountMinorUnits) != false
 }
 
+/** Whether Save can go ahead with the amount as it is now: something changed and the amount and any split are valid. */
+private fun editCanSave(
+    state: AppState,
+    baseline: EditTransactionBaseline,
+    foreign: ForeignAmountForm,
+): Boolean {
+    val parsed = state.parseAmountMinorUnits(state.transactionAmount)
+    val magnitude = transactionAmountInputMagnitude(parsed ?: state.selectedTransactionAmountMinor)
+    return baseline.hasChanges(state, parsed) && editAmountIsValid(state, parsed, magnitude, foreign)
+}
+
 /** The form for editing the selected transaction, with the amount keypad, delete and save. */
 @Composable
 internal fun EditTransactionForm(
@@ -151,15 +162,14 @@ private fun EditTransactionFormContent(
             deleteEnabled = !mobileSession.isSavingTransaction,
             saveVisible = hasChanges || baseline.savedFeedback,
             compactSave = compactSave || baseline.savedFeedback,
-            saveEnabled =
-                hasChanges && !mobileSession.isSavingTransaction && editAmountIsValid(state, parsedAmount, amountMinorUnits, foreign),
+            saveEnabled = !mobileSession.isSavingTransaction && editCanSave(state, baseline, foreign),
             saved = baseline.savedFeedback,
             onDelete = {
                 dismissKeypad()
                 onDeleteTransaction { deleted -> if (deleted) navigation.backToList() }
             },
             onSave = {
-                foreign.saveAfterSum(state, editing = true, dismissKeypad) {
+                foreign.saveAfterSum(state, editing = true, dismissKeypad, { editCanSave(state, baseline, foreign) }) {
                     confirmations.requestSave(state.transactionDate, budgetAmountPreview, saveEditTransaction)
                 }
             },

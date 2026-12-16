@@ -1,7 +1,10 @@
 package app.tandemforactual.ui.feature.transactions
 
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -22,6 +25,7 @@ import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
+import app.tandemforactual.ui.feature.transactions.components.EditTransactionForm
 import app.tandemforactual.ui.feature.transactions.components.ForeignAmountEntry
 import app.tandemforactual.ui.feature.transactions.components.ForeignAmountForm
 import app.tandemforactual.ui.feature.transactions.components.NewTransactionForm
@@ -85,7 +89,7 @@ class PendingSumSaveTest {
 
     @Test
     @Config(qualifiers = "w411dp-h891dp")
-    fun saveWorksOutTheWaitingSumAndTheNextSaveStoresIt() {
+    fun saveWorksOutTheWaitingSumAndSavesItInOneTap() {
         val state = readyToSave()
         val saved = mutableListOf<String>()
         showNewTransaction(state) { _, _ -> saved += state.transactionAmount }
@@ -99,11 +103,6 @@ class PendingSumSaveTest {
         }
         composeTestRule.waitForIdle()
         assertEquals("0.21", state.transactionAmount)
-
-        composeTestRule.onNodeWithContentDescription("Save transaction").performClick()
-        composeTestRule.waitForIdle()
-        assertTrue(saved.isEmpty())
-        assertEquals("3.21", state.transactionAmount)
 
         composeTestRule.onNodeWithContentDescription("Save transaction").performClick()
         composeTestRule.waitForIdle()
@@ -168,13 +167,13 @@ class PendingSumSaveTest {
         actions.onDigit(5)
         actions.onOperator("÷")
         actions.onDigit(0)
-        form.saveAfterSum(state, editing = false, { dismissed = true }) { saved += state.transactionAmount }
+        form.saveAfterSum(state, editing = false, { dismissed = true }, { true }) { saved += state.transactionAmount }
         assertTrue(saved.isEmpty())
         assertFalse(dismissed)
 
         actions.onDelete()
         actions.onDigit(2)
-        form.saveAfterSum(state, editing = false, { dismissed = true }) { saved += state.transactionAmount }
+        form.saveAfterSum(state, editing = false, { dismissed = true }, { true }) { saved += state.transactionAmount }
         assertEquals(listOf("0.52"), saved)
         assertTrue(dismissed)
     }
@@ -187,15 +186,23 @@ class PendingSumSaveTest {
             ),
         )
 
-    private fun aSumOverASplitIsShownBeforeItIsSaved(
+    private fun aSumOverASplitStopsUntilItAddsUp(
         state: AppState,
         editing: Boolean,
     ) {
         state.transactionSplit = splitOfFive()
         val form =
             ForeignAmountForm(ForeignAmountEntry(), TransactionCurrency("USD", 2), TransactionAmountEntryState(keypadVisible = false))
+        var rejected = 0
+        form.onReject = { rejected++ }
         form.amountEntry.showKeypad(form.amountTarget(state, editing).read())
         val actions = form.amountEntry.keypadActions(form.amountTarget(state, editing)) {}
+        val splitAddsUp = {
+            checkNotNull(state.transactionSplit).isReady(
+                checkNotNull(state.parseAmountMinorUnits(state.transactionAmount)),
+                state::parseAmountMinorUnits,
+            )
+        }
         val saved = mutableListOf<String>()
 
         actions.onDigit(3)
@@ -203,28 +210,121 @@ class PendingSumSaveTest {
         actions.onOperator("+")
         actions.onDigit(5)
         assertEquals("5.00", state.transactionAmount)
-        form.saveAfterSum(state, editing, {}) { saved += state.transactionAmount }
+        form.saveAfterSum(state, editing, {}, splitAddsUp) { saved += state.transactionAmount }
 
         assertTrue(saved.isEmpty())
+        assertEquals(1, rejected)
         assertEquals("8.00", state.transactionAmount)
         assertEquals(300L, checkNotNull(state.transactionSplit).remaining(800L) { text -> state.parseAmountMinorUnits(text) })
 
-        form.saveAfterSum(state, editing, {}) { saved += state.transactionAmount }
-        assertEquals(listOf("8.00"), saved)
+        actions.onOperator("−")
+        actions.onDigit(3)
+        actions.onDecimal?.invoke()
+        form.saveAfterSum(state, editing, {}, splitAddsUp) { saved += state.transactionAmount }
+        assertEquals(listOf("5.00"), saved)
+        assertEquals(1, rejected)
     }
 
     @Test
-    fun aNewTransactionsSumOverASplitIsShownBeforeItIsSaved() {
-        aSumOverASplitIsShownBeforeItIsSaved(AppState().apply { transactionAmount = formatAmount(0) }, editing = false)
+    fun aNewTransactionsSumOverASplitStopsUntilItAddsUp() {
+        aSumOverASplitStopsUntilItAddsUp(AppState().apply { transactionAmount = formatAmount(0) }, editing = false)
     }
 
     @Test
-    fun anEditedTransactionsSumOverASplitIsShownBeforeItIsSaved() {
+    fun anEditedTransactionsSumOverASplitStopsUntilItAddsUp() {
         val state =
             AppState().apply {
                 selectedTransactionAmountMinor = -500L
                 transactionAmount = formatAmount(500L)
             }
-        aSumOverASplitIsShownBeforeItIsSaved(state, editing = true)
+        aSumOverASplitStopsUntilItAddsUp(state, editing = true)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun aNewSplitThatNoLongerAddsUpStopsTheSave() {
+        val state = readyToSave().apply { transactionSplit = splitOfFive() }
+        val saved = mutableListOf<String>()
+        showNewTransaction(state) { _, _ -> saved += state.transactionAmount }
+
+        composeTestRule.onNodeWithTag(AMOUNT_KEYPAD_TAG).performKeyInput {
+            pressKey(Key.Three)
+            pressKey(Key.Period)
+            pressKey(Key.NumPadAdd)
+            pressKey(Key.Five)
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithContentDescription("Save transaction").performClick()
+        composeTestRule.waitForIdle()
+        assertTrue(saved.isEmpty())
+        assertEquals("8.00", state.transactionAmount)
+
+        composeTestRule.onNodeWithTag(AMOUNT_KEYPAD_TAG).performKeyInput {
+            pressKey(Key.NumPadSubtract)
+            pressKey(Key.Three)
+            pressKey(Key.Period)
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithContentDescription("Save transaction").performClick()
+        composeTestRule.waitForIdle()
+        assertEquals(listOf("5.00"), saved)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun anEditedSumSavesInOneTapAndAMismatchedSplitStops() {
+        val saves = mutableListOf<String>()
+        val state =
+            AppState().apply {
+                selectedTransactionAmountMinor = -400L
+                transactionAmount = formatAmount(400L)
+                newTransactionAccountId = "checking"
+                transactionAccount = "Checking"
+                transactionCategory = "Groceries"
+            }
+        val navigation =
+            AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {})
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                EditTransactionForm(
+                    state,
+                    navigation,
+                    TandemMobileSession(TandemApiClient(), null, { 0L }),
+                    emptyList(),
+                    TransactionFormPickerState(),
+                    onSaveTransaction = { _, _ -> saves += state.transactionAmount },
+                    onDeleteTransaction = {},
+                )
+            }
+        }
+        val enterAmount =
+            SemanticsMatcher("opens the amount keypad") { it.config.getOrNull(SemanticsActions.OnClick)?.label == "Enter amount" }
+
+        composeTestRule.onNode(enterAmount).performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag(AMOUNT_KEYPAD_TAG).performKeyInput {
+            pressKey(Key.Three)
+            pressKey(Key.Period)
+            pressKey(Key.NumPadAdd)
+            pressKey(Key.Three)
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithContentDescription("Save transaction").performClick()
+        composeTestRule.waitForIdle()
+        assertEquals(listOf("6.00"), saves)
+
+        composeTestRule.runOnIdle { state.transactionSplit = splitOfFive() }
+        composeTestRule.onNode(enterAmount).performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag(AMOUNT_KEYPAD_TAG).performKeyInput {
+            pressKey(Key.NumPadAdd)
+            pressKey(Key.Five)
+            pressKey(Key.Period)
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithContentDescription("Save transaction").performClick()
+        composeTestRule.waitForIdle()
+        assertEquals(listOf("6.00"), saves)
+        assertEquals("11.00", state.transactionAmount)
     }
 }

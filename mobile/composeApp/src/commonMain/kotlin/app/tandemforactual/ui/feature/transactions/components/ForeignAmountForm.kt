@@ -7,6 +7,8 @@ import app.tandemforactual.data.planning.exchangeRate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.useRecentCurrency
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.design.feedback.HapticEvent
+import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import kotlinx.coroutines.launch
 
 /**
@@ -45,20 +47,29 @@ internal class ForeignAmountForm(
         editing: Boolean,
     ): Boolean = amountEntry.finishAmountSum(amountTarget(state, editing))
 
+    /** What a save that the form turns down does, such as the reject haptic. */
+    var onReject: () -> Unit = {}
+
     /**
-     * Saves once the rate is known. A waiting sum is worked out and shown instead of saved, so the form checks the new
-     * amount, such as a split's remainder, before the next Save; a sum that can't be worked out shows why.
+     * Saves once the rate is known. A waiting sum is worked out first, and the form's own checks run again on the new
+     * amount: if they fail, such as a split that no longer adds up, nothing is saved and [onReject] runs while the form
+     * shows why. A sum that can't be worked out shows the reason.
      */
     fun saveAfterSum(
         state: AppState,
         editing: Boolean,
         dismissKeypad: () -> Unit,
+        canSave: () -> Boolean,
         save: () -> Unit,
     ) {
         val sumWaiting = amountEntry.expression.operators.isNotEmpty()
         if (!finishSum(state, editing)) return
         dismissKeypad()
-        if (!sumWaiting) unlessRateMissing(save)
+        if (sumWaiting && !canSave()) {
+            onReject()
+            return
+        }
+        unlessRateMissing(save)
     }
 
     /** The amount keypad, typing into the foreign amount while there is one. */
@@ -98,6 +109,8 @@ internal fun rememberForeignAmountForm(
             onCurrencyUsed = { code -> scope.launch { mobileSession.planning.useRecentCurrency(state.selectedBudgetId, code) } },
             splitsFee = splitsFee,
         )
+    val haptics = rememberTandemHaptics()
+    form.onReject = { haptics.perform(HapticEvent.REJECT) }
     ForeignRateLookupEffect(state, mobileSession, form.entry, form.account)
     ForeignFeeEffect(state, form)
     return form
