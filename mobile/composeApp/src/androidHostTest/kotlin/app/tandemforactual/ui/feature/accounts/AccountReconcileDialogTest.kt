@@ -101,7 +101,8 @@ class AccountReconcileDialogTest {
         showDialog()
         typeStatementBalance()
 
-        composeTestRule.onNodeWithContentDescription("Statement balance").performImeAction().assertIsNotFocused()
+        composeTestRule.onNodeWithContentDescription("Statement balance").performImeAction()
+        composeTestRule.onNodeWithContentDescription("Statement balance").assertIsNotFocused()
 
         composeTestRule.runOnIdle { assertEquals("7,155.37", statement) }
     }
