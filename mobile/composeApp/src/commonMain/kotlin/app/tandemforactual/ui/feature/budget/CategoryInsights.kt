@@ -118,13 +118,19 @@ internal fun categoryPaceDetail(
     format: (Long) -> String,
 ): UiText =
     when {
-        pace.status == CategoryPaceStatus.OVER -> uiText(Res.string.budget_pace_more_than_available, format(-pace.remainingMinor))
-        pace.daysLeft == 0 -> uiText(Res.string.budget_pace_left_today, format(pace.remainingMinor))
-        else -> uiText(Res.string.budget_pace_left_per_day, format(pace.remainingMinor), format(perDayMinor(pace)))
-    }
+        pace.status == CategoryPaceStatus.OVER -> {
+            uiText(Res.string.budget_pace_more_than_available, format(-pace.remainingMinor))
+        }
 
-/** What's left spread over the rest of the month, counting today, to the nearest cent. */
-private fun perDayMinor(pace: CategoryPace): Long = (pace.remainingMinor.toDouble() / (pace.daysLeft + 1)).roundToLong()
+        pace.daysLeft == 0 -> {
+            uiText(Res.string.budget_pace_left_today, format(pace.remainingMinor))
+        }
+
+        else -> {
+            val perDayMinor = (pace.remainingMinor.toDouble() / (pace.daysLeft + 1)).roundToLong()
+            uiText(Res.string.budget_pace_left_per_day, format(pace.remainingMinor), format(perDayMinor))
+        }
+    }
 
 /** Last month's spending, compared with this month once this month is over. */
 internal fun lastMonthSpendingDetail(

@@ -37,12 +37,10 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import app.tandemforactual.ui.core.LIST_ROW_CHEVRON_TAG
 import app.tandemforactual.ui.core.MUTED_LOGO_ALPHA
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.feedback.AnimatedStatusText
@@ -59,7 +57,6 @@ import app.tandemforactual.ui.design.money.PrivacyAmountText
 import app.tandemforactual.ui.design.money.amountAnnotatedString
 import app.tandemforactual.ui.design.money.looksLikeAmount
 import app.tandemforactual.ui.design.money.tabularTextStyle
-import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -68,8 +65,6 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.row_select
-import com.composables.icons.lucide.ChevronRight
-import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -453,17 +448,6 @@ private fun ListRowTrailingText(
     } else {
         Text(trailing, color = color, fontSize = TandemTypography.compactBody, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End)
     }
-}
-
-/** The chevron of a row that opens something, for custom trailing content to end with. */
-@Composable
-internal fun RowChevron() {
-    Icon(
-        Lucide.ChevronRight,
-        contentDescription = null,
-        modifier = Modifier.size(TandemIconSize.medium).clearAndSetSemantics { testTag = LIST_ROW_CHEVRON_TAG },
-        tint = tandemPalette.muted,
-    )
 }
 
 /** Chevron and trailing action of a list row. */

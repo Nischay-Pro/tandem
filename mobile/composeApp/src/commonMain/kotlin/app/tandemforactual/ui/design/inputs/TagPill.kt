@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -102,6 +103,7 @@ internal fun NoteTagChip(
     Row(
         Modifier
             .fillMaxSize()
+            .clearAndSetSemantics {}
             .alpha(if (hidden) HIDDEN_ALPHA else 1f)
             .clip(RoundedCornerShape(TandemShapes.pill))
             .background(swatch.copy(alpha = TAG_WASH).compositeOver(palette.raised))
