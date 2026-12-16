@@ -242,7 +242,7 @@ private fun StatementBalanceField(
         ) {
             focusManager.clearFocus()
             haptics.perform(HapticEvent.SELECTION)
-            onStatementBalanceChange(toggleStatementBalanceSign(statementBalance))
+            onStatementBalanceChange(toggleStatementBalanceSign(state.formattedStatementBalance(statementBalance)))
         }
     }
 }

@@ -7,7 +7,7 @@ Reconciling checks an account against a bank statement. You tick the transaction
 ## Reconcile an account
 
 1. Open the account and tap **Reconcile**.
-2. Enter the **Statement balance**. It starts at the account's cleared balance, as in Actual. Use the plus/minus button next to it to flip the sign, since some number pads have no minus key. A credit card statement usually shows a negative balance here. When you leave the field, the amount is written like every other amount, with thousands separators, such as `7,155.37`.
+2. Enter the **Statement balance**. It starts at the account's cleared balance, as in Actual. Use the plus/minus button next to it to flip the sign, since some number pads have no minus key. A credit card statement usually shows a negative balance here. When you leave the field, the amount is written like every other amount, with thousands separators, such as `7,155.37`, and it keeps them when you flip the sign.
 3. In the **Transactions** card, tick each transaction that appears on the statement. Transactions already cleared start ticked. Each row reads as it does in Activity: the payee's icon, the date and category, and the amount. A transfer shows the other account with the transfer icon and **Transfer** as its category.
 4. Watch the two rows at the bottom:
    - **Cleared balance**: the account's cleared balance with your ticks applied. As in Actual, it counts every cleared transaction the account has ever had, its starting balance included, whatever its date. The other side of a transfer starts uncleared, so a transfer into the account counts only once you tick it.

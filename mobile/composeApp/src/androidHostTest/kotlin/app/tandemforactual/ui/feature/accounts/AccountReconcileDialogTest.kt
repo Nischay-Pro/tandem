@@ -3,14 +3,17 @@ package app.tandemforactual.ui.feature.accounts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.focus.FocusManager
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.state.AppState
@@ -33,12 +36,10 @@ class AccountReconcileDialogTest {
 
     private var statement by mutableStateOf("")
     private var selected by mutableStateOf(setOf<String>())
-    private lateinit var focusManager: FocusManager
 
     private fun showDialog(hasMore: Boolean = false) {
         val state = AppState().apply { budgetDisplaySettings = US_DOLLARS }
         composeTestRule.setContent {
-            focusManager = LocalFocusManager.current
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
                 AccountReconcileDialog(
                     state = state,
@@ -88,16 +89,19 @@ class AccountReconcileDialogTest {
 
         composeTestRule.onNodeWithContentDescription("Statement balance").performClick().performTextReplacement("7155.37")
         composeTestRule.runOnIdle { assertEquals("7155.37", statement) }
-        composeTestRule.runOnIdle { focusManager.clearFocus() }
-        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithContentDescription("Make the balance negative").performClick()
 
-        assertEquals("7,155.37", statement)
+        composeTestRule.runOnIdle { assertEquals("-7,155.37", statement) }
     }
 
     @Test
     fun loadOlderClosesTheCardWhenMoreArePaged() {
         showDialog(hasMore = true)
 
+        composeTestRule
+            .onAllNodes(hasScrollAction() and hasAnyDescendant(hasText("Transactions")))
+            .onLast()
+            .performScrollToNode(hasText("Load older transactions"))
         composeTestRule.onNodeWithText("Load older transactions").assertExists()
     }
 
