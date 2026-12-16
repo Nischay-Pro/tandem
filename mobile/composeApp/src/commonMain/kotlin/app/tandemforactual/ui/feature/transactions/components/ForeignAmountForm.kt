@@ -45,16 +45,20 @@ internal class ForeignAmountForm(
         editing: Boolean,
     ): Boolean = amountEntry.finishAmountSum(amountTarget(state, editing))
 
-    /** Saves once a waiting sum is worked out and the rate is known; a sum that can't be worked out blocks the save and shows why. */
+    /**
+     * Saves once the rate is known. A waiting sum is worked out and shown instead of saved, so the form checks the new
+     * amount, such as a split's remainder, before the next Save; a sum that can't be worked out shows why.
+     */
     fun saveAfterSum(
         state: AppState,
         editing: Boolean,
         dismissKeypad: () -> Unit,
         save: () -> Unit,
     ) {
+        val sumWaiting = amountEntry.expression.operators.isNotEmpty()
         if (!finishSum(state, editing)) return
         dismissKeypad()
-        unlessRateMissing(save)
+        if (!sumWaiting) unlessRateMissing(save)
     }
 
     /** The amount keypad, typing into the foreign amount while there is one. */

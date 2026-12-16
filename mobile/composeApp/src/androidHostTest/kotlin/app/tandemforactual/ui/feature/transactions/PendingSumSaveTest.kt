@@ -15,7 +15,10 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.SplitLine
+import app.tandemforactual.ui.core.state.TransactionSplitDraft
 import app.tandemforactual.ui.core.state.formatAmount
+import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
@@ -30,6 +33,7 @@ import app.tandemforactual.ui.feature.transactions.components.dismissKeypadActio
 import app.tandemforactual.ui.feature.transactions.components.finishAmountSum
 import app.tandemforactual.ui.feature.transactions.components.keypadActions
 import app.tandemforactual.ui.feature.transactions.components.pendingExpression
+import app.tandemforactual.ui.feature.transactions.components.showKeypad
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.transactions_divide_by_zero
 import kotlin.test.assertEquals
@@ -81,7 +85,7 @@ class PendingSumSaveTest {
 
     @Test
     @Config(qualifiers = "w411dp-h891dp")
-    fun savingWorksOutTheWaitingSumFirst() {
+    fun saveWorksOutTheWaitingSumAndTheNextSaveStoresIt() {
         val state = readyToSave()
         val saved = mutableListOf<String>()
         showNewTransaction(state) { _, _ -> saved += state.transactionAmount }
@@ -98,7 +102,11 @@ class PendingSumSaveTest {
 
         composeTestRule.onNodeWithContentDescription("Save transaction").performClick()
         composeTestRule.waitForIdle()
+        assertTrue(saved.isEmpty())
+        assertEquals("3.21", state.transactionAmount)
 
+        composeTestRule.onNodeWithContentDescription("Save transaction").performClick()
+        composeTestRule.waitForIdle()
         assertEquals(listOf("3.21"), saved)
     }
 
@@ -169,5 +177,54 @@ class PendingSumSaveTest {
         form.saveAfterSum(state, editing = false, { dismissed = true }) { saved += state.transactionAmount }
         assertEquals(listOf("0.52"), saved)
         assertTrue(dismissed)
+    }
+
+    private fun splitOfFive() =
+        TransactionSplitDraft(
+            listOf(
+                SplitLine(key = 1, categoryId = "food", amountText = "2.00"),
+                SplitLine(key = 2, categoryId = "home", amountText = "3.00"),
+            ),
+        )
+
+    private fun aSumOverASplitIsShownBeforeItIsSaved(
+        state: AppState,
+        editing: Boolean,
+    ) {
+        state.transactionSplit = splitOfFive()
+        val form =
+            ForeignAmountForm(ForeignAmountEntry(), TransactionCurrency("USD", 2), TransactionAmountEntryState(keypadVisible = false))
+        form.amountEntry.showKeypad(form.amountTarget(state, editing).read())
+        val actions = form.amountEntry.keypadActions(form.amountTarget(state, editing)) {}
+        val saved = mutableListOf<String>()
+
+        actions.onDigit(3)
+        actions.onDecimal?.invoke()
+        actions.onOperator("+")
+        actions.onDigit(5)
+        assertEquals("5.00", state.transactionAmount)
+        form.saveAfterSum(state, editing, {}) { saved += state.transactionAmount }
+
+        assertTrue(saved.isEmpty())
+        assertEquals("8.00", state.transactionAmount)
+        assertEquals(300L, checkNotNull(state.transactionSplit).remaining(800L) { text -> state.parseAmountMinorUnits(text) })
+
+        form.saveAfterSum(state, editing, {}) { saved += state.transactionAmount }
+        assertEquals(listOf("8.00"), saved)
+    }
+
+    @Test
+    fun aNewTransactionsSumOverASplitIsShownBeforeItIsSaved() {
+        aSumOverASplitIsShownBeforeItIsSaved(AppState().apply { transactionAmount = formatAmount(0) }, editing = false)
+    }
+
+    @Test
+    fun anEditedTransactionsSumOverASplitIsShownBeforeItIsSaved() {
+        val state =
+            AppState().apply {
+                selectedTransactionAmountMinor = -500L
+                transactionAmount = formatAmount(500L)
+            }
+        aSumOverASplitIsShownBeforeItIsSaved(state, editing = true)
     }
 }

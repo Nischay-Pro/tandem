@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -72,7 +70,7 @@ internal fun TransactionAmountKeypad(
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val sidePadding =
                 ((maxWidth - KEYPAD_NARROW_WIDTH) / 4 + TandemSpacing.small).coerceIn(TandemSpacing.small, TandemSpacing.large)
-            val rows = keypadLayoutFor(maxWidth - sidePadding * 2)
+            val rows = keypadLayoutFor(maxWidth - sidePadding * 2, hasDecimal = actions.onDecimal != null)
             val endPadding = ((maxHeight - MIN_TOUCH_TARGET * rows.size) / 2).coerceIn(TandemSpacing.xxSmall, TandemSpacing.medium)
             val rowHeight = maxOf(MIN_TOUCH_TARGET, (maxHeight - endPadding * 2) / rows.size)
             Column(
@@ -83,7 +81,7 @@ internal fun TransactionAmountKeypad(
             ) {
                 rows.forEach { row ->
                     Row(Modifier.fillMaxWidth().height(rowHeight)) {
-                        row.forEach { key -> AmountKeypadCell(key, actions, decimalSeparator) }
+                        row.forEach { cell -> AmountKeypadCell(cell, actions, decimalSeparator) }
                     }
                 }
             }
@@ -97,7 +95,10 @@ private const val DECIMAL_KEY = "."
 private const val DONE_KEY = "done"
 private val keypadOperators = listOf("÷", "×", "−", "+")
 
-/** Every key the same size: six columns when they fit at full touch size, otherwise five, otherwise four. */
+/**
+ * The keypad's grids, widest first: six columns when each keeps full touch size, otherwise five, otherwise four. A key
+ * named twice in a row spans both cells, so every grid is full with no gaps.
+ */
 private val keypadLayouts =
     listOf(
         listOf(
@@ -108,58 +109,81 @@ private val keypadLayouts =
         listOf(
             listOf("7", "8", "9", "÷", "×"),
             listOf("4", "5", "6", "−", "+"),
-            listOf("1", "2", "3", null, "="),
-            listOf(DECIMAL_KEY, "0", DELETE_KEY, null, DONE_KEY),
+            listOf("1", "2", "3", "=", "="),
+            listOf(DECIMAL_KEY, "0", DELETE_KEY, DONE_KEY, DONE_KEY),
         ),
         listOf(
             listOf("÷", "×", "−", "+"),
             listOf("7", "8", "9", DELETE_KEY),
-            listOf("4", "5", "6", "="),
-            listOf("1", "2", "3", DONE_KEY),
-            listOf(DECIMAL_KEY, "0", null, null),
+            listOf("4", "5", "6", DECIMAL_KEY),
+            listOf("1", "2", "3", "0"),
+            listOf("=", "=", DONE_KEY, DONE_KEY),
         ),
     )
 
-internal fun keypadLayoutFor(width: Dp): List<List<String?>> =
-    keypadLayouts.firstOrNull { width / it.first().size >= MIN_TOUCH_TARGET } ?: keypadLayouts.last()
+/** One key on the grid and how many cells it spans. */
+internal data class KeypadCell(
+    val key: String,
+    val span: Int,
+)
+
+/**
+ * The grid for [width]: the widest whose columns keep full touch size. Without a decimal key, the key beside it takes
+ * its cell, so no gap is left.
+ */
+internal fun keypadLayoutFor(
+    width: Dp,
+    hasDecimal: Boolean = true,
+): List<List<KeypadCell>> {
+    val layout = keypadLayouts.firstOrNull { width / it.first().size >= MIN_TOUCH_TARGET } ?: keypadLayouts.last()
+    return layout.map { row ->
+        val keys = if (hasDecimal) row else row.withoutDecimalKey()
+        keys.fold(emptyList<KeypadCell>()) { cells, key ->
+            val last = cells.lastOrNull()
+            if (last != null && last.key == key) cells.dropLast(1) + last.copy(span = last.span + 1) else cells + KeypadCell(key, 1)
+        }
+    }
+}
+
+/** The row with the decimal key's cell given to the key beside it. */
+private fun List<String>.withoutDecimalKey(): List<String> =
+    mapIndexed { index, key -> if (key == DECIMAL_KEY) this[if (index > 0) index - 1 else index + 1] else key }
 
 @Composable
 private fun RowScope.AmountKeypadCell(
-    key: String?,
+    cell: KeypadCell,
     actions: AmountKeypadActions,
     decimalSeparator: Char,
 ) {
-    val onDecimal = actions.onDecimal
-    val digit = key?.singleOrNull()?.digitToIntOrNull()
+    val key = cell.key
+    val modifier = Modifier.weight(cell.span.toFloat())
+    val digit = key.singleOrNull()?.digitToIntOrNull()
     when {
-        key == null -> {
-            Spacer(Modifier.weight(1f).fillMaxHeight())
-        }
-
         digit != null -> {
-            AmountPadKey(key, Modifier.weight(1f)) { actions.onDigit(digit) }
+            AmountPadKey(key, modifier) { actions.onDigit(digit) }
         }
 
         key in keypadOperators -> {
-            AmountPadKey(key, Modifier.weight(1f), AmountPadKeyStyle.OPERATOR) { actions.onOperator(key) }
+            AmountPadKey(key, modifier, AmountPadKeyStyle.OPERATOR) { actions.onOperator(key) }
         }
 
         key == DELETE_KEY -> {
-            DeleteKey(actions)
+            DeleteKey(actions, modifier)
         }
 
         key == DONE_KEY -> {
-            DoneKey(actions)
+            DoneKey(actions, modifier)
         }
 
         key == DECIMAL_KEY -> {
-            DecimalKey(onDecimal, decimalSeparator)
+            val label = stringResource(Res.string.templates_decimal_separator)
+            AmountPadKey(decimalSeparator.toString(), modifier, accessibilityLabel = label, onClick = actions.onDecimal ?: {})
         }
 
         else -> {
             AmountPadKey(
                 key,
-                Modifier.weight(1f),
+                modifier,
                 AmountPadKeyStyle.EQUALS,
                 stringResource(Res.string.templates_calculate),
                 onClick = actions.onEquals,
@@ -169,10 +193,13 @@ private fun RowScope.AmountKeypadCell(
 }
 
 @Composable
-private fun RowScope.DeleteKey(actions: AmountKeypadActions) {
+private fun DeleteKey(
+    actions: AmountKeypadActions,
+    modifier: Modifier,
+) {
     AmountPadKey(
         DELETE_KEY,
-        Modifier.weight(1f),
+        modifier,
         accessibilityLabel = stringResource(Res.string.templates_delete_digit),
         onLongClick = actions.onClear,
         onLongClickLabel = stringResource(Res.string.templates_clear_amount),
@@ -180,29 +207,14 @@ private fun RowScope.DeleteKey(actions: AmountKeypadActions) {
     )
 }
 
-/** The decimal separator, or an empty cell of the same size when the currency has no fraction. */
-@Composable
-private fun RowScope.DecimalKey(
-    onDecimal: (() -> Unit)?,
-    decimalSeparator: Char,
-) {
-    if (onDecimal == null) {
-        Spacer(Modifier.weight(1f).fillMaxHeight())
-        return
-    }
-    AmountPadKey(
-        decimalSeparator.toString(),
-        Modifier.weight(1f),
-        accessibilityLabel = stringResource(Res.string.templates_decimal_separator),
-        onClick = onDecimal,
-    )
-}
-
 /** Done is a tick, so it fits its key at any text size; its label is read out. */
 @Composable
-private fun RowScope.DoneKey(actions: AmountKeypadActions) {
+private fun DoneKey(
+    actions: AmountKeypadActions,
+    modifier: Modifier,
+) {
     val label = stringResource(Res.string.templates_finish_amount)
-    AmountPadKey(label, Modifier.weight(1f), AmountPadKeyStyle.DONE, label, icon = Lucide.Check, onClick = actions.onDone)
+    AmountPadKey(label, modifier, AmountPadKeyStyle.DONE, label, icon = Lucide.Check, onClick = actions.onDone)
 }
 
 /** Routes a hardware key to the keypad: digits, either decimal mark, + − × ÷ and =, Backspace, and Enter to finish. */
