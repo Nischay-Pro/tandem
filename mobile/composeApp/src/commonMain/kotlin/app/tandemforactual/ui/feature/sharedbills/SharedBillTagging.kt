@@ -5,15 +5,23 @@ import app.tandemforactual.data.planning.SharedBill
 import app.tandemforactual.data.planning.SharedBillMember
 import app.tandemforactual.data.planning.SharedBills
 import app.tandemforactual.data.planning.TaggedPayment
+import app.tandemforactual.data.planning.sharedBills
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.INCOME
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.planning.savePlanningWithUndo
 import app.tandemforactual.ui.core.session.transactions.createTransaction
 import app.tandemforactual.ui.core.session.transactions.updateTransaction
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.ui.PendingBillTags
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.shared_bills_marked_not_a_share
+import app.tandemforactual.ui.generated.resources.shared_bills_tagged_share
+import kotlinx.coroutines.flow.first
 
 /** Rewrites an incoming payment's notes, then syncs so the budget file has the tags too. */
 internal suspend fun TandemMobileSession.retagPayment(
@@ -49,6 +57,38 @@ internal suspend fun TandemMobileSession.tagPayment(
         PendingBillTags.tagged(state.selectedBudgetId, bill.tag, TaggedPayment(payment.id, payment.date, payment.amountMinor, notes))
     }
 }
+
+/** Tags a suggested [payment] as [member]'s share, offering Undo; a failure is shown as a notice. */
+internal suspend fun TandemMobileSession.confirmShare(
+    state: AppState,
+    bill: SharedBill,
+    member: SharedBillMember,
+    payment: PaymentCandidate,
+): Boolean {
+    val budgetId = state.selectedBudgetId
+    if (!tagPayment(state, bill, member, payment)) {
+        transactionWriteMessage?.let { transactions.showNotice(it, budgetId, InlineMessageKind.ERROR) }
+        return false
+    }
+    transactions.showUndoNotice(uiText(Res.string.shared_bills_tagged_share, member.name), budgetId) {
+        retagPayment(state, payment.id, payment.amountMinor, payment.notes) {
+            PendingBillTags.untagged(budgetId, bill.tag, payment.id, payment.id)
+        }
+    }
+    return true
+}
+
+/** Remembers that [paymentId] isn't a share of [bill], so it isn't suggested again, offering Undo. */
+internal suspend fun TandemMobileSession.dismissShare(
+    state: AppState,
+    bill: SharedBill,
+    paymentId: String,
+): Boolean =
+    savePlanningWithUndo(state.selectedBudgetId, uiText(Res.string.shared_bills_marked_not_a_share)) {
+        val saved = planning.planningStore(state.selectedBudgetId)?.sharedBills()?.first()
+        val current = saved?.firstOrNull { it.id == bill.id } ?: bill
+        planning.saveSharedBill(state.selectedBudgetId, current.copy(notShares = (current.notShares + paymentId).distinct()))
+    }
 
 /** Takes [bill]'s tags off a payment read from the budget file; [localId] is the device's id for it. */
 internal suspend fun TandemMobileSession.untagPayment(

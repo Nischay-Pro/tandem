@@ -2,21 +2,31 @@
 
 package app.tandemforactual.ui.feature.accounts
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.DropdownMenu
 import androidx.compose.material.DropdownMenuItem
+import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.CardNetwork
 import app.tandemforactual.ui.core.ui.accountKindIcon
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.LocalRowLogos
 import app.tandemforactual.ui.design.rows.RowLeading
+import app.tandemforactual.ui.design.theme.TandemIconSize
+import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
@@ -33,6 +43,7 @@ import app.tandemforactual.ui.generated.resources.account_kind_savings
 import app.tandemforactual.ui.generated.resources.account_kind_type
 import app.tandemforactual.ui.generated.resources.card_network_label
 import app.tandemforactual.ui.generated.resources.card_network_none
+import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.CreditCard
 import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.stringResource
@@ -56,9 +67,9 @@ internal fun AccountKindPicker(
                     stringResource(Res.string.account_kind_hint_choose),
                     stringResource(Res.string.account_kind_hint_suggested),
                 ),
-            trailing = accountKindPickerLabel(kind),
             leading = RowLeading.Icon(accountKindIcon(kind)),
             onClick = { expanded = true }.takeIf { enabled },
+            trailingContent = { PickerValue(accountKindPickerLabel(kind), opens = enabled) },
         )
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             AccountKind.entries.forEach { option ->
@@ -113,9 +124,9 @@ internal fun CardNetworkPicker(
     Box {
         ListRow(
             stringResource(Res.string.card_network_label),
-            trailing = network?.label ?: noneLabel,
             leading = RowLeading.Merchant(mark, Lucide.CreditCard),
             onClick = { expanded = true }.takeIf { enabled },
+            trailingContent = { PickerValue(network?.label ?: noneLabel, opens = enabled) },
         )
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             (listOf<CardNetwork?>(null) + CardNetwork.entries).forEach { option ->
@@ -126,6 +137,31 @@ internal fun CardNetworkPicker(
                     Text(option?.label ?: noneLabel, color = tandemPalette.text, fontSize = TandemTypography.compactBody)
                 }
             }
+        }
+    }
+}
+
+/** A picker row's current choice, with a chevron when tapping the row opens the list of choices. */
+@Composable
+internal fun PickerValue(
+    value: String,
+    opens: Boolean,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
+        Text(
+            value,
+            color = tandemPalette.muted,
+            fontSize = TandemTypography.compactBody,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.End,
+        )
+        if (opens) {
+            Icon(
+                Lucide.ChevronRight,
+                contentDescription = null,
+                modifier = Modifier.size(TandemIconSize.medium),
+                tint = tandemPalette.muted,
+            )
         }
     }
 }

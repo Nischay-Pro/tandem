@@ -17,6 +17,31 @@ class ActualBudgetEditsTest {
     private val today = EDITS_TODAY
 
     @Test
+    fun newAccountsStartFromTheirBalanceAsActualAdds() {
+        val f = editsFixture()
+        val cash = f.edits.createAccount("Cash", false, null, 12_345L)
+        val opening = f.one("SELECT * FROM v_transactions WHERE account = ? AND starting_balance_flag = 1", cash)!!
+        assertEquals(12_345L, opening["amount"])
+        assertEquals(EDITS_TODAY.replace("-", "").toLong(), opening["date"])
+        assertEquals(1L, opening["cleared"])
+        assertEquals("Starting Balance", f.one("SELECT name FROM payees WHERE id = ?", opening["payee"])!!["name"])
+        val startingBalances =
+            f.one("SELECT id FROM categories WHERE is_income = 1 AND LOWER(name) = 'starting balances' AND tombstone = 0")
+                ?: f.one("SELECT id FROM categories WHERE is_income = 1 AND tombstone = 0")
+        assertEquals(startingBalances?.get("id"), opening["category"])
+
+        val house = f.edits.createAccount("House", true, null, -50_000L)
+        val offBudget = f.one("SELECT * FROM v_transactions WHERE account = ? AND starting_balance_flag = 1", house)!!
+        assertEquals(-50_000L, offBudget["amount"])
+        assertNull(offBudget["category"])
+        assertEquals(opening["payee"], offBudget["payee"])
+        assertEquals(1L, f.one("SELECT count(*) AS n FROM payees WHERE name = 'Starting Balance' AND tombstone = 0")!!["n"])
+
+        val empty = f.edits.createAccount("Empty", false, null, 0L)
+        assertNull(f.one("SELECT id FROM v_transactions WHERE account = ?", empty))
+    }
+
+    @Test
     fun accountsFollowActual() {
         val f = editsFixture()
         val checking = f.id("accounts", "Checking")

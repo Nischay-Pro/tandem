@@ -27,6 +27,7 @@ import app.tandemforactual.data.planning.SharedBill
 import app.tandemforactual.data.planning.SharedBillMember
 import app.tandemforactual.data.planning.SharedBills
 import app.tandemforactual.data.planning.TaggedPayment
+import app.tandemforactual.ui.core.format.formatMonthName
 import app.tandemforactual.ui.core.format.formatShortMonth
 import app.tandemforactual.ui.core.format.formatShortMonthName
 import app.tandemforactual.ui.core.format.load
@@ -200,8 +201,9 @@ private fun MonthDot(
     month: String,
     state: ShareState,
 ) {
-    val label = formatShortMonthName(month.drop(5).toInt())
-    val description = stringResource(Res.string.shared_bills_month_state, label, stringResource(state.dotLabel()))
+    val number = month.drop(5).toInt()
+    val label = formatShortMonthName(number)
+    val description = stringResource(Res.string.shared_bills_month_state, formatMonthName(number), stringResource(state.dotLabel()))
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier =

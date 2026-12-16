@@ -15,7 +15,8 @@ suspend fun TandemApiClient.createBudgetAccount(
     accountGroupId: String?,
     encryptionPassword: String?,
     idempotencyKeyOverride: String? = null,
-): String = edit(budgetId, encryptionPassword) { it.createAccount(name, offbudget, accountGroupId) }
+    balance: Long = 0L,
+): String = edit(budgetId, encryptionPassword) { it.createAccount(name, offbudget, accountGroupId, balance) }
 
 @Suppress("UNUSED_PARAMETER")
 suspend fun TandemApiClient.closeBudgetAccount(

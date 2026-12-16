@@ -245,7 +245,6 @@ class AppStateTest {
                 cacheDiscoveryComplete = true,
                 hasCachedBudget = true,
                 preferencesReady = true,
-                preferencesFailed = false,
                 sessionRestoreComplete = false,
                 isAuthenticated = false,
             ),
@@ -256,7 +255,6 @@ class AppStateTest {
                 cacheDiscoveryComplete = true,
                 hasCachedBudget = true,
                 preferencesReady = false,
-                preferencesFailed = false,
                 sessionRestoreComplete = false,
                 isAuthenticated = false,
             ),
@@ -267,7 +265,6 @@ class AppStateTest {
                 cacheDiscoveryComplete = true,
                 hasCachedBudget = false,
                 preferencesReady = false,
-                preferencesFailed = false,
                 sessionRestoreComplete = true,
                 isAuthenticated = false,
             ),
@@ -278,7 +275,6 @@ class AppStateTest {
                 cacheDiscoveryComplete = true,
                 hasCachedBudget = false,
                 preferencesReady = true,
-                preferencesFailed = false,
                 sessionRestoreComplete = true,
                 isAuthenticated = false,
             ),
@@ -288,11 +284,28 @@ class AppStateTest {
             resolveAppStartupDestination(
                 cacheDiscoveryComplete = true,
                 hasCachedBudget = false,
-                preferencesReady = false,
-                preferencesFailed = true,
+                preferencesReady = true,
                 sessionRestoreComplete = true,
                 isAuthenticated = true,
             ),
+        )
+    }
+
+    @Test
+    fun startupNeverSendsASetUpDeviceBackIntoSetupWhileItsSettingsAreUnread() {
+        assertEquals(
+            AppStartupDestination.WAIT,
+            resolveAppStartupDestination(
+                cacheDiscoveryComplete = true,
+                hasCachedBudget = false,
+                preferencesReady = false,
+                sessionRestoreComplete = true,
+                isAuthenticated = true,
+            ),
+        )
+        assertEquals(
+            listOf(250L, 500L, 1_000L, 2_000L, 4_000L, 5_000L, 5_000L),
+            (1..7).map(::settingsReadRetryDelayMillis),
         )
     }
 
