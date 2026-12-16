@@ -14,7 +14,7 @@ Each schedule shows its name, its next date and account, and its amount. Income 
 - Tap **Add schedule** to add one.
 - Tap a schedule for its actions.
 
-When there are none you see **No upcoming bills**. On a wide screen the schedule opens beside the list.
+When there are none you see **No upcoming schedules**. On a wide screen the schedule opens beside the list.
 
 Account pages and Activity show a **Scheduled** card with the next few, or how many are **Missed**. Tap **See all** to open Schedules.
 
@@ -23,7 +23,7 @@ Account pages and Activity show a **Scheduled** card with the next few, or how m
 Tap a schedule, then:
 
 - **Post now**: adds the transaction for the next date to the schedule's account, uncleared, linked to the schedule. Actual's [rules](rules.md) run on it, so the schedule's category is set. Posted ahead of its date, the schedule moves straight on to its following date, or completes if it has none. Otherwise it moves on once the date has passed. For an amount range, Tandem posts the middle of the range. If the date already has a transaction linked to the schedule, Tandem asks before posting another. **Undo** in the notice takes the post back and returns the schedule to that date.
-- **Skip next date**: moves the schedule to its following date without adding a transaction. One-time schedules can't be skipped.
+- **Skip next date**: moves the schedule to its following date without adding a transaction. One-time schedules can't be skipped. A notice offers **Undo**, which puts the skipped date back.
 - **Edit schedule**: opens the form below.
 - **Delete**: asks **Delete schedule?** Tap **Delete** to confirm, or **Keep schedule**. This also deletes the rule Actual keeps for the schedule. The notice then offers **Undo**, which brings back the schedule and its rule as they were, still linked to the transactions it posted. If the schedule changed or another schedule took its name since, Undo changes nothing and **Pending changes** says why.
 

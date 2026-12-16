@@ -6,8 +6,6 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 
-/** A transaction up to this many days before an approximate schedule's next date pays it. */
-private const val APPROX_PAID_DAYS = 2L
 private const val NO_DATE = "9999"
 private val OPEN_STATUSES = setOf("paid", "due", "missed")
 
@@ -106,15 +104,8 @@ internal class ScheduleService(
         conditions: Lazy<List<JsonObject>>,
     ): Boolean {
         val next = schedule.value("next_date") as String? ?: return false
-        val exactDate = conditions.value.firstOrNull { it.value("field") == "date" }?.value("op") == "is"
-        val from =
-            if (exactDate ||
-                schedule.value("posts_transaction") == true
-            ) {
-                next
-            } else {
-                Day.parse(next).plus(-APPROX_PAID_DAYS).toString()
-            }
+        val dateOp = conditions.value.firstOrNull { it.value("field") == "date" }?.value("op") as String?
+        val from = scheduleMatchStartDate(next, schedule["date"].toString(), dateOp, schedule.value("posts_transaction") == true)
         return db.first(
             "SELECT 1 AS found FROM v_transactions_internal_alive WHERE schedule = ? AND date >= ?",
             schedule.value("id"),

@@ -1,6 +1,6 @@
 # Payees
 
-![Tandem Budget Rules, Upcoming Bills, Manage payees, and Bill Calendar screens](../../images/screenshots/features/rules-schedules-payees-light.webp)
+![Tandem Budget Rules, Upcoming Schedules, Manage payees, and Bill Calendar screens](../../images/screenshots/features/rules-schedules-payees-light.webp)
 
 Rename payees, merge duplicates, give a payee a default category, and clear out payees you no longer use. Changes go straight to your Actual budget.
 
@@ -25,7 +25,7 @@ You can't add, rename, merge or delete payees while [read-only](../security/app-
 2. Type a **Name**.
 3. Tap **Add**.
 
-**Add** stays off while another payee already has that name, ignoring upper and lower case.
+**Add** stays off while another payee already has that name, ignoring upper and lower case and spaces at either end. Tandem names the payee that has it.
 
 ## Manage a payee
 
@@ -33,7 +33,7 @@ Tap the pencil beside a payee. The sheet shows:
 
 - **Where is this used?**: how many transactions and rules use the payee. Tap a count to open those transactions, or the [rules that name it](rules.md#rules-that-name-a-payee-category-or-account).
 - **Default category**: see below.
-- **Rename**: type a new **Name** and tap **Save**. Names can be up to 100 characters.
+- **Rename**: type a new **Name** and tap **Save**. **Save** stays off until the name changes. Names can be up to 100 characters. If another payee already has the name, ignoring upper and lower case, the button reads **Merge** and Tandem offers to [merge](#merge-payees) this payee into that one instead of making a second payee with the same name. **Cancel** goes back to the payee’s actions.
 - **Merge into another**: see below.
 - **Delete**: see below.
 
@@ -42,7 +42,7 @@ Tap the pencil beside a payee. The sheet shows:
 A default category is an Actual rule: when the payee is this payee, set the category. Tandem makes, changes or removes that rule for you.
 
 1. Tap the pencil beside a payee, then **Default category**.
-2. Choose a **Category**, or **No default** to remove it.
+2. Tap **Category** and pick one from the searchable category list, or **No default** to remove it.
 3. Tap **Save**.
 
 Choosing **No default** takes the category action out of that rule, and deletes the rule if it has no other actions. If the payee already has more than one rule of this kind, the row shows **Multiple rules** and you can't save here; edit those rules in Actual or in [Rules](rules.md).

@@ -6,7 +6,7 @@ import app.tandemforactual.data.store.BulkTransactionEdit
 import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.data.store.bulkDuplicatePatch
 import app.tandemforactual.data.store.bulkDuplicateSources
-import app.tandemforactual.data.store.planBulkEdit
+import app.tandemforactual.data.store.planBulkEdits
 import app.tandemforactual.data.store.planBulkMerge
 import app.tandemforactual.ui.core.ID_FIELD
 import app.tandemforactual.ui.core.IMPORTED_ID_FIELD
@@ -56,14 +56,25 @@ internal suspend fun TransactionController.applyBulkEdit(
     budgetId: String,
     ids: List<String>,
     edit: BulkTransactionEdit,
+): Boolean = applyBulkEdits(budgetId, ids, listOf(edit), bulkEditVerb(edit))
+
+/**
+ * Applies several [edits], such as a rule's actions, to every selected transaction as one action: each transaction
+ * gets one write with every field, so one undo takes it all back.
+ */
+internal suspend fun TransactionController.applyBulkEdits(
+    budgetId: String,
+    ids: List<String>,
+    edits: List<BulkTransactionEdit>,
+    verb: UiText,
 ): Boolean {
     if (!canWriteBulk()) return false
     val selection = readBulkSelection(budgetId, ids) ?: return false
-    val plan = planBulkEdit(selection.targets, edit, bulkEditContext())
+    val plan = planBulkEdits(selection.targets, edits, bulkEditContext())
     val now = host.nowEpochMillis()
     val writes = plan.changes.mapNotNull { (target, fields) -> selection.updateWrite(budgetId, target.id, fields, now) }
     val unchanged = plan.skipped + plan.changes.size - writes.size
-    return enqueueBulk(budgetId, writes, bulkMessage(bulkEditVerb(edit), writes.size, unchanged))
+    return enqueueBulk(budgetId, writes, bulkMessage(verb, writes.size, unchanged))
 }
 
 /** Copies the selected transactions, each split whole and each transfer once, as one action. */

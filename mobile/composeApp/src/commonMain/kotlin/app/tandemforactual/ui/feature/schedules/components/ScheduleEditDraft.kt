@@ -19,6 +19,7 @@ internal class ScheduleEditDraft(
     datePickerTarget: String? = null,
     editError: ScheduleDraftProblem? = null,
     editErrorField: String? = null,
+    private val initial: ScheduleDraftValues = values,
 ) {
     var nameDraft by mutableStateOf(values.name)
     var amountDraft by mutableStateOf(values.amount)
@@ -41,6 +42,9 @@ internal class ScheduleEditDraft(
     var datePickerTarget by mutableStateOf(datePickerTarget)
     var editError by mutableStateOf(editError)
     var editErrorField by mutableStateOf(editErrorField)
+
+    /** Whether anything was changed since the form opened, so closing it would lose an edit. */
+    val hasChanges: Boolean get() = values() != initial
 
     fun clearEditError(field: String? = null) {
         if (field == null || editErrorField == field) {
@@ -74,13 +78,14 @@ internal class ScheduleEditDraft(
     companion object {
         val Saver: Saver<ScheduleEditDraft, Any> =
             listSaver(
-                save = { listOf(it.values().encode(), it.datePickerTarget, it.editError?.name, it.editErrorField) },
+                save = { listOf(it.values().encode(), it.datePickerTarget, it.editError?.name, it.editErrorField, it.initial.encode()) },
                 restore = {
                     ScheduleEditDraft(
                         ScheduleDraftValues.decode(it[0] as List<*>),
                         it[1] as String?,
                         (it[2] as String?)?.let(ScheduleDraftProblem::valueOf),
                         it[3] as String?,
+                        ScheduleDraftValues.decode(it[4] as List<*>),
                     )
                 },
             )

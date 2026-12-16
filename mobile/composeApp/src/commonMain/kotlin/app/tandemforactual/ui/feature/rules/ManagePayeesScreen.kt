@@ -1,7 +1,6 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.rules
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -13,17 +12,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import app.tandemforactual.data.database.BudgetRecordEntity
-import app.tandemforactual.ui.core.DEFAULT_CATEGORY_ACTION
 import app.tandemforactual.ui.core.DELETE_ACTION
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.core.session.TandemMobileSession
-import app.tandemforactual.ui.core.session.budget.manageBudgetPayee
-import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -31,31 +26,22 @@ import app.tandemforactual.ui.core.state.MerchantIconMatcherPack
 import app.tandemforactual.ui.core.state.defaultCategoryRulesByPayee
 import app.tandemforactual.ui.core.state.payeesInRules
 import app.tandemforactual.ui.core.ui.ActivitySearchInput
-import app.tandemforactual.ui.core.ui.ScheduleChoiceField
 import app.tandemforactual.ui.core.ui.payeeLeading
-import app.tandemforactual.ui.design.buttons.TandemActionButton
-import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowAction
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.templates.PageLazyColumn
 import app.tandemforactual.ui.generated.resources.Res
-import app.tandemforactual.ui.generated.resources.common_back
-import app.tandemforactual.ui.generated.resources.header_category
 import app.tandemforactual.ui.generated.resources.rules_find_payee
 import app.tandemforactual.ui.generated.resources.rules_manage_payee
 import app.tandemforactual.ui.generated.resources.rules_multiple_rules
 import app.tandemforactual.ui.generated.resources.rules_no_default
 import app.tandemforactual.ui.generated.resources.rules_payee_filter
-import app.tandemforactual.ui.generated.resources.rules_save
-import app.tandemforactual.ui.generated.resources.rules_saving
-import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -204,56 +190,4 @@ private fun LazyListScope.payeeItems(
             )
         }
     }
-}
-
-/** Category picker and save button for the payee's default category rule. */
-@Composable
-private fun DefaultCategorySection(
-    payee: ManagePayeeState,
-    selectedPayee: Pair<String, String>,
-    categoryOptions: List<Pair<String, String>>,
-    selectedDefaultCategories: List<String>,
-    state: AppState,
-    mobileSession: TandemMobileSession,
-    scope: CoroutineScope,
-) {
-    val selectedDefaultCategoryId = selectedDefaultCategories.singleOrNull()
-    ScheduleChoiceField(
-        stringResource(Res.string.header_category),
-        categoryOptions.firstOrNull { it.first == payee.defaultCategoryDraft }?.second ?: stringResource(Res.string.rules_no_default),
-        categoryOptions,
-    ) { payee.defaultCategoryDraft = it }
-    budgetActionFeedbackMessage(mobileSession)
-    TandemActionButton(
-        if (mobileSession.isPerformingBudgetAction) stringResource(Res.string.rules_saving) else stringResource(Res.string.rules_save),
-        TandemActionButtonTone.PRIMARY,
-        modifier = Modifier.fillMaxWidth(),
-        icon = Lucide.Check,
-        enabled =
-            !state.readOnlyMode &&
-                !mobileSession.isPerformingBudgetAction &&
-                selectedDefaultCategories.size <= 1 &&
-                payee.defaultCategoryDraft != selectedDefaultCategoryId.orEmpty(),
-        loading = mobileSession.isPerformingBudgetAction,
-    ) {
-        scope.launch {
-            val saved =
-                mobileSession.budgetEdits.manageBudgetPayee(
-                    state.selectedBudgetId,
-                    selectedPayee.first,
-                    DEFAULT_CATEGORY_ACTION,
-                    null,
-                    null,
-                    state.encryptedPassword.takeIf { it.isNotBlank() },
-                    payee.defaultCategoryDraft.ifBlank { null },
-                )
-            if (saved) payee.sheetVisible = false
-        }
-    }
-    TandemActionButton(
-        stringResource(Res.string.common_back),
-        TandemActionButtonTone.NEUTRAL,
-        modifier = Modifier.fillMaxWidth(),
-        enabled = !mobileSession.isPerformingBudgetAction,
-    ) { payee.mode = "menu" }
 }

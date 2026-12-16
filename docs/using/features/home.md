@@ -34,9 +34,9 @@ Tap the card to open Budget.
 
 The four categories with the most spending this month, largest first. Each shows what you've spent, and under the name **Left** with what's left in the category or **Over budget by** with how far it's over. With amounts hidden, the second line is left out. **Budget** opens the Budget tab.
 
-### Upcoming bills
+### Upcoming schedules
 
-Your next scheduled payments from Actual: how many are **scheduled**, then the first three with their dates and amounts. Tap one to see what you can do with it. Tap the header to fold the card. See [Schedules](schedules.md#schedules-screen).
+Your next scheduled payments and income from Actual: how many are **scheduled**, then the first three with their dates and amounts. Income shows with a + in the income colour. Tap one to see what you can do with it. Tap the header to fold the card. See [Schedules](schedules.md#schedules-screen).
 
 ### Debt overview
 
@@ -135,9 +135,9 @@ Without goals, Home shows **Accounts**, **Budget** and **Recent activity**. Sect
 
 Each goal suggests these sections, first one first:
 
-- **Stay organized**: Review inbox, Upcoming bills, Accounts, Recent activity, Shared bills.
+- **Stay organized**: Review inbox, Upcoming schedules, Accounts, Recent activity, Shared bills.
 - **Get control of my spending**: Spending at a glance, This month, Safe to spend today.
-- **Pay down debt**: Upcoming bills, Debt overview, Card payments.
+- **Pay down debt**: Upcoming schedules, Debt overview, Card payments.
 - **Save for something**: Savings goals.
 - **Analyze my finances**: This month, Accounts, Net worth.
 

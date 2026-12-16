@@ -4,6 +4,8 @@ import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.formatTransactionListDate
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.transactions_amount_format_hint
+import app.tandemforactual.ui.generated.resources.transactions_amount_too_many_decimals
 import app.tandemforactual.ui.generated.resources.transactions_amount_use_comma
 import app.tandemforactual.ui.generated.resources.transactions_amount_use_period
 import app.tandemforactual.ui.generated.resources.transactions_amount_whole_only
@@ -328,6 +330,9 @@ class LocaleFormattingTest {
         assertEquals(uiText(Res.string.transactions_amount_use_period, "12.00"), transactionAmountInputError("12,50", us))
         assertEquals(uiText(Res.string.transactions_amount_use_comma, "12,00"), transactionAmountInputError("12.50", germany))
         assertEquals(uiText(Res.string.transactions_amount_whole_only), transactionAmountInputError("12.50", yen))
+        assertEquals(uiText(Res.string.transactions_amount_too_many_decimals, "12.00"), transactionAmountInputError("45.006", us))
+        assertEquals(uiText(Res.string.transactions_amount_too_many_decimals, "12,00"), transactionAmountInputError("45,006", germany))
+        assertEquals(uiText(Res.string.transactions_amount_format_hint), transactionAmountInputError("45.0a", us))
     }
 
     @Test
