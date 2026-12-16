@@ -321,7 +321,6 @@ internal fun SyncCenterActions(
             ListRow(
                 stringResource(if (busy) Res.string.sync_trying_again else Res.string.sync_try_again),
                 stringResource(Res.string.sync_center_retry_detail),
-                formatInteger(retryableCount),
                 leading = RowLeading.Icon(Lucide.RotateCcw),
                 onClick = onRetry.takeIf { !busy },
             )

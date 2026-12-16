@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -47,6 +48,8 @@ internal fun MoneyAmountInput(
     val palette = tandemPalette
     val entered = value.isNotBlank()
     val focusRequester = remember { FocusRequester() }
+    val selectAll = remember { SelectAllOnFocus() }
+    val fieldValue = selectAll.value(value)
     if (autoFocus) LaunchedEffect(focusRequester) { runCatching { focusRequester.requestFocus() } }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         FieldLabel(label)
@@ -55,8 +58,8 @@ internal fun MoneyAmountInput(
             outline = if (entered) palette.accent else palette.outline,
         ) {
             BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
+                value = fieldValue,
+                onValueChange = { onValueChange(selectAll.change(fieldValue, it)) },
                 singleLine = true,
                 keyboardOptions =
                     KeyboardOptions(
@@ -79,6 +82,7 @@ internal fun MoneyAmountInput(
                     Modifier
                         .fillMaxWidth()
                         .then(if (autoFocus) Modifier.focusRequester(focusRequester) else Modifier)
+                        .onFocusChanged { selectAll.focusChanged(it.isFocused, value) }
                         .semantics { contentDescription = label },
                 decorationBox = { innerTextField ->
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {

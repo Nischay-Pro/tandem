@@ -11,6 +11,8 @@ import app.tandemforactual.ui.core.format.parseIsoDate
 /** Actual's default "upcoming length": scheduled transactions due within a week show in the register. */
 internal const val UPCOMING_SCHEDULE_DAYS = DAYS_PER_WEEK
 
+private const val PAID_EARLY_DAYS = 2
+
 internal enum class OccurrenceStatus { MISSED, DUE, UPCOMING }
 
 /** One date a schedule falls on, as the register shows it before the transaction exists. */
@@ -38,8 +40,7 @@ internal fun scheduledOccurrences(
         .filter { it.accountId == accountId }
         .flatMap { schedule ->
             val next = dayNumber(schedule.nextDate) ?: return@flatMap emptyList()
-            val paid = paidFrom[schedule.id].orEmpty().any { (dayNumber(it) ?: Long.MIN_VALUE) >= next - 2 }
-            if (paid) return@flatMap emptyList()
+            if (schedule.isPaidBy(paidFrom[schedule.id].orEmpty())) return@flatMap emptyList()
             val later =
                 upcomingScheduleDates(schedule.dateValueJson, maxOf(schedule.nextDate, today), days + 1)
                     .mapNotNull { date -> dayNumber(date)?.takeIf { it in (next + 1)..(todayNumber + days) }?.let { date to it } }
@@ -57,6 +58,18 @@ internal fun scheduledOccurrences(
                 }
         }.sortedWith(compareBy({ it.date }, { it.schedule.name.lowercase() }))
 }
+
+/** Whether a linked transaction on or after the schedule's next date, or up to two days before it, already pays it. */
+internal fun LiveScheduleSummary.isPaidBy(linkedDates: List<String>): Boolean {
+    val next = dayNumber(nextDate) ?: return false
+    return linkedDates.any { (dayNumber(it) ?: Long.MIN_VALUE) >= next - PAID_EARLY_DAYS }
+}
+
+/** The dates of the transactions linked to [scheduleId]. */
+internal fun linkedScheduleDates(
+    records: List<BudgetRecordEntity>,
+    scheduleId: String,
+): List<String> = linkedTransactionDates(records)[scheduleId].orEmpty()
 
 private fun dayNumber(iso: String): Long? =
     parseIsoDate(iso)?.let { (year, month, day) -> calendarDayNumber(CalendarDate(year, month, day)) }
