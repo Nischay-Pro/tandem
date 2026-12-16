@@ -5,7 +5,6 @@ package app.tandemforactual.ui.feature.budget.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.ui.core.ui.GettingStartedTips
-import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.buttons.TouchTarget
 import app.tandemforactual.ui.design.buttons.TouchTargetAction
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -26,10 +24,7 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_getting_started
-import app.tandemforactual.ui.generated.resources.budget_getting_started_dismiss
 import app.tandemforactual.ui.generated.resources.budget_got_it
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.X
 import org.jetbrains.compose.resources.stringResource
 
 /** Dismissible card with first-run tips for the budget screen. */
@@ -41,22 +36,12 @@ internal fun GettingStartedCard(onDismiss: () -> Unit) {
             Modifier.fillMaxWidth().padding(TandemSpacing.large),
             verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(Res.string.budget_getting_started),
-                    Modifier.weight(1f),
-                    color = palette.text,
-                    fontSize = TandemTypography.action,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                TandemIconButton(
-                    Lucide.X,
-                    stringResource(Res.string.budget_getting_started_dismiss),
-                    sizeDp = 36,
-                    iconSizeDp = 16,
-                    onClick = onDismiss,
-                )
-            }
+            Text(
+                stringResource(Res.string.budget_getting_started),
+                color = palette.text,
+                fontSize = TandemTypography.action,
+                fontWeight = FontWeight.SemiBold,
+            )
             GettingStartedTips()
             TouchTarget(TouchTargetAction(onDismiss), Modifier.align(Alignment.End)) { pressed ->
                 Text(
