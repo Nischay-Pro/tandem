@@ -30,7 +30,7 @@ import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.TandemLoadingIndicator
-import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
@@ -145,7 +145,7 @@ private fun ExportCsvDialog(
             },
         ) {
             BodyText(stringResource(Res.string.export_csv_detail))
-            FilterPills(ExportRange.entries.map { it to stringResource(it.label) }, range, { range = it })
+            WrappingFilterPills(ExportRange.entries.map { it to stringResource(it.label) }, range, { range = it })
         }
     }
 }
