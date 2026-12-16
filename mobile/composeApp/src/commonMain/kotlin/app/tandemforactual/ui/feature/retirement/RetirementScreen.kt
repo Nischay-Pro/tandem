@@ -61,7 +61,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
-import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.templates.PageColumn
@@ -112,7 +112,7 @@ internal fun RetirementScreen(
         val openSetup = { navigation.open(AppRoute.RETIREMENT_SETUP) }
         RetirementGlance(state, mobileSession, liveAccounts, profiles, currentYear, openSetup)
         RetirementSavingsCards(state, mobileSession, liveAccounts, profiles, movements, today, openSetup)
-        if (steps.size > 1) FilterPills(steps.map { it to planYearPillLabel(it).resolve() }, step, { step = it })
+        if (steps.size > 1) WrappingFilterPills(steps.map { it to planYearPillLabel(it).resolve() }, step, { step = it })
         RetirementOutlookCard(state, mobileSession, liveAccounts, profiles, currentYear)
         val order = mobileSession.planning.settings.regions
         val periods = mobileSession.planning.jurisdictionPeriods

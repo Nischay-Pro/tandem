@@ -35,7 +35,7 @@ import app.tandemforactual.ui.core.ui.MissingRatesMessage
 import app.tandemforactual.ui.core.ui.saved
 import app.tandemforactual.ui.design.cards.IntroCard
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
-import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
@@ -246,7 +246,7 @@ private fun WhatIfControls(
                 fontSize = TandemTypography.body,
                 fontWeight = FontWeight.Medium,
             )
-            FilterPills(
+            WrappingFilterPills(
                 listOf(
                     PERCENT to stringResource(Res.string.planning_what_if_all_debt),
                     MOSTLY_DEBT_PERCENT to stringResource(Res.string.planning_what_if_mostly_debt),

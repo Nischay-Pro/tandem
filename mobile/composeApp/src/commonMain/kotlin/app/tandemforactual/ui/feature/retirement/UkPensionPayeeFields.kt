@@ -19,8 +19,8 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
-import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.inputs.ToggleFilterPills
+import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
@@ -147,7 +147,7 @@ internal fun UkPensionPayeeFields(
 ) {
     val palette = tandemPalette
     Text(stringResource(Res.string.retirement_limits_uk_relief_timing), color = palette.muted, fontSize = TandemTypography.label)
-    FilterPills(
+    WrappingFilterPills(
         listOf(
             false to stringResource(Res.string.retirement_limits_uk_relief_timing_hmrc),
             true to stringResource(Res.string.retirement_limits_uk_relief_timing_now),
