@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.structuralEqualityPolicy
 import app.tandemforactual.data.counting.CountedBalances
 import app.tandemforactual.data.counting.CountedFlows
+import app.tandemforactual.data.counting.CountedMoney
 import app.tandemforactual.data.counting.CountedRows
 import app.tandemforactual.data.counting.Counting
 import app.tandemforactual.data.counting.CountingBook
@@ -32,6 +33,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -92,7 +95,7 @@ internal class CountingInputs(
 
     fun build(): BuiltCounting {
         val counting = appCounting(rows, records, accountCurrencies, budgetCurrency, rates, monthStart)
-        return BuiltCounting(budgetId, counting, counting.balances(today))
+        return BuiltCounting(budgetId, counting, today, counting.balances(today))
     }
 }
 
@@ -100,37 +103,12 @@ internal class CountingInputs(
 internal class BuiltCounting(
     val budgetId: String,
     val counting: AppCounting,
+    val today: String,
     val todayBalances: CountedBalances,
-)
-
-private fun CountingRecordSet.sameAs(other: CountingRecordSet): Boolean =
-    categories === other.categories && groups === other.groups && payees === other.payees && accounts == other.accounts
-
-/**
- * The one counting for the open budget, built once per change of its data off the main thread and shared by every
- * screen that counts. While a rebuild for the same budget runs, the last one stays, so nothing blinks after a save or
- * sync; only switching budgets clears it.
- */
-internal class AppCountingHolder(
-    private val scope: CoroutineScope,
 ) {
-    private var building: CountingInputs? = null
-    private var job: Job? = null
-    private var built by mutableStateOf<BuiltCounting?>(null)
-
-    fun valueFor(budgetId: String): BuiltCounting? = built?.takeIf { it.budgetId == budgetId }
-
-    fun load(inputs: CountingInputs) {
-        if (inputs.sameAs(building)) return
-        building = inputs
-        job?.cancel()
-        job =
-            scope.launch {
-                val result = inputs.build()
-                ensureActive()
-                built = result
-            }
-    }
+    /** [accountIds]' balances today, added up in the budget's currency. */
+    fun accountsTotal(accountIds: Collection<String>): CountedMoney =
+        Counting.accountsTotal(counting.book, todayBalances, accountIds, today, counting.currency)
 }
 
 /** [rows] and the budget's records read for counting, in [budgetCurrency] with [rates]. */

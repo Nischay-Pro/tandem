@@ -1,18 +1,18 @@
 package app.tandemforactual.ui.reports
 
-import app.tandemforactual.data.database.AccountDayAggregate
 import app.tandemforactual.data.database.BudgetRecordEntity
-import app.tandemforactual.data.database.CategoryMonthAggregate
-import app.tandemforactual.data.planning.AccountKind
+import app.tandemforactual.data.database.SearchableBudgetTransaction
 import app.tandemforactual.data.planning.ExchangeRate
+import app.tandemforactual.data.planning.MonthStart
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.OTHER_CATEGORY_CHART_ID
-import app.tandemforactual.ui.core.format.BudgetCurrencyConverter
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
-import app.tandemforactual.ui.core.state.LiveAccountSummary
+import app.tandemforactual.ui.core.state.CountingRecordSet
 import app.tandemforactual.ui.core.state.ReportPeriodMode
 import app.tandemforactual.ui.core.state.ReportRangePreset
+import app.tandemforactual.ui.core.state.appCounting
+import app.tandemforactual.ui.core.state.record
 import app.tandemforactual.ui.feature.reports.BudgetedSpentPoint
 import app.tandemforactual.ui.feature.reports.CategorySpendingPoint
 import app.tandemforactual.ui.feature.reports.MonthlyIncomeSpendingAggregate
@@ -54,8 +54,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ReportsPresentationTest {
-    private val sameCurrency = BudgetCurrencyConverter(emptyMap(), "USD", emptyList())
-
     @Test
     fun reportWindowIncludesLeapDayAndCrossesYearBoundaries() {
         val leapYearWindow = createReportWindow("2024-03", ReportPeriodMode.RANGE, 3)
@@ -257,14 +255,10 @@ class ReportsPresentationTest {
                         """{"categoryGroups":[{"id":"g","categories":[{"id":"food","name":"Groceries","budgeted":15000},{"id":"rent","name":"Rent","assigned":50000}]}]}""",
                     ),
                 ),
-                listOf(
-                    CategoryMonthAggregate("2024-12", "food", 21_000),
-                    CategoryMonthAggregate("2025-01", "food", 14_000),
-                    CategoryMonthAggregate("2025-02", "food", 10_000),
-                    CategoryMonthAggregate("2025-02", "car", 8_000),
-                ),
+                mapOf("food" to 45_000L, "car" to 8_000L),
                 window,
                 emptyMap(),
+                countHidden = false,
             ).associateBy(BudgetedSpentPoint::categoryId)
 
         assertEquals(setOf("food", "rent", "car"), points.keys)
@@ -277,27 +271,18 @@ class ReportsPresentationTest {
     }
 
     @Test
-    fun netWorthWalksBackFromCurrentBalancesByAccountAndOmitsFutureMonths() {
-        val accounts =
-            listOf(
-                LiveAccountSummary("savings", "Savings", 10_000, AccountKind.SAVINGS, offBudget = true),
-                LiveAccountSummary("checking", "Checking", 5_000, AccountKind.BANK, offBudget = false),
-                LiveAccountSummary("credit", "Credit card", -3_000, AccountKind.CREDIT_CARD, offBudget = false),
-            )
+    fun netWorthCountsEachAccountsBalanceAtEachMonthsEndAndOmitsFutureMonths() {
         val points =
-            netWorthPoints(
+            netWorthCounting(
                 listOf(
-                    AccountDayAggregate("savings", "2024-03-10", 1_000),
-                    AccountDayAggregate("checking", "2024-02-25", 300),
-                    AccountDayAggregate("savings", "2024-02-20", -500),
-                    AccountDayAggregate("checking", "2024-01-10", -200),
-                    AccountDayAggregate("savings", "2024-01-15", 2_000),
+                    netWorthRow("savings", "2024-01-15", 9_500),
+                    netWorthRow("checking", "2024-01-10", 4_700),
+                    netWorthRow("credit", "2024-01-05", -3_000),
+                    netWorthRow("savings", "2024-02-20", -500),
+                    netWorthRow("checking", "2024-02-25", 300),
+                    netWorthRow("savings", "2024-03-10", 1_000),
                 ),
-                accounts,
-                listOf("2024-01", "2024-02", "2024-03", "2024-04"),
-                "2024-03-15",
-                sameCurrency,
-            )
+            ).netWorthPoints(listOf("2024-01", "2024-02", "2024-03", "2024-04"), "2024-03-15")
 
         assertEquals(listOf("2024-01", "2024-02", "2024-03"), points.map(NetWorthPoint::monthId))
         assertEquals(listOf(11_200L, 11_000L, 12_000L), points.map(NetWorthPoint::allAccountsMinor))
@@ -306,75 +291,54 @@ class ReportsPresentationTest {
     }
 
     @Test
-    fun netWorthConvertsForeignAccountsAndLeavesOutOnesWithoutARate() {
-        val accounts =
-            listOf(
-                LiveAccountSummary("checking", "Checking", 10_000, AccountKind.BANK, offBudget = false),
-                LiveAccountSummary("euro", "Euro savings", 20_000, AccountKind.SAVINGS, offBudget = false),
-                LiveAccountSummary("yen", "Yen card", -50_000, AccountKind.CREDIT_CARD, offBudget = false),
-            )
-        val converter =
-            BudgetCurrencyConverter(
+    fun netWorthConvertsForeignAccountsAndNamesOnesWithoutARate() {
+        val counting =
+            netWorthCounting(
+                listOf(
+                    netWorthRow("checking", "2025-01-02", 10_000),
+                    netWorthRow("euro", "2025-01-02", 18_000),
+                    netWorthRow("yen", "2025-01-02", -50_000),
+                    netWorthRow("euro", "2025-02-10", 2_000),
+                ),
                 mapOf("euro" to "EUR", "yen" to "JPY"),
-                "USD",
                 listOf(ExchangeRate("USD", "EUR", "0.5", "2025-01-01")),
             )
-
-        val points =
-            netWorthPoints(
-                listOf(AccountDayAggregate("euro", "2025-02-10", 2_000)),
-                accounts,
-                listOf("2025-01", "2025-02"),
-                "2025-02-15",
-                converter,
-            )
+        val points = counting.netWorthPoints(listOf("2025-01", "2025-02"), "2025-02-15")
 
         assertEquals(listOf(46_000L, 50_000L), points.map(NetWorthPoint::allAccountsMinor))
         assertEquals(listOf(0L, 0L), points.map(NetWorthPoint::allAccountsDebtsMinor))
-        assertEquals(converter.total(accounts.map { it.id to it.balanceMinor }).totalMinor, points.last().allAccountsMinor)
+        assertEquals(setOf("JPY"), points.last().missingRates)
+        assertEquals(counting.balances("2025-02-15").netWorth.totalMinor, points.last().allAccountsMinor)
     }
 
     @Test
     fun netWorthConvertsEachMonthWithTheRateFromThatMonthsEnd() {
-        val accounts = listOf(LiveAccountSummary("euro", "Euro savings", 10_000, AccountKind.SAVINGS, offBudget = false))
-        val converter =
-            BudgetCurrencyConverter(
+        val counting =
+            netWorthCounting(
+                listOf(netWorthRow("euro", "2024-11-01", 10_000)),
                 mapOf("euro" to "EUR"),
-                "USD",
                 listOf(
                     ExchangeRate("EUR", "USD", "1.5", "2025-01-20"),
                     ExchangeRate("EUR", "USD", "2", "2025-02-28"),
                     ExchangeRate("EUR", "USD", "3", "2025-04-01"),
                 ),
             )
-
-        val points =
-            netWorthPoints(
-                emptyList(),
-                accounts,
-                listOf("2024-12", "2025-01", "2025-02", "2025-03", "2025-04"),
-                "2025-04-10",
-                converter,
-            )
+        val points = counting.netWorthPoints(listOf("2024-12", "2025-01", "2025-02", "2025-03", "2025-04"), "2025-04-10")
 
         assertEquals(listOf(15_000L, 15_000L, 20_000L, 20_000L, 30_000L), points.map(NetWorthPoint::allAccountsMinor))
-        assertEquals(converter.total(accounts.map { it.id to it.balanceMinor }).totalMinor, points.last().allAccountsMinor)
+        assertEquals(counting.balances("2025-04-10").netWorth.totalMinor, points.last().allAccountsMinor)
     }
 
     @Test
     fun netWorthCanBeNegativeWhenDebtsExceedAssets() {
-        val points =
-            netWorthPoints(
-                emptyList(),
-                listOf(LiveAccountSummary("credit", "Credit card", -25_000, AccountKind.CREDIT_CARD, offBudget = false)),
-                listOf("2025-01"),
-                "2025-01-31",
-                sameCurrency,
-            )
+        val point =
+            netWorthCounting(listOf(netWorthRow("credit", "2025-01-03", -25_000)))
+                .netWorthPoints(listOf("2025-01"), "2025-01-31")
+                .single()
 
-        assertEquals(-25_000L, points.single().allAccountsMinor)
-        assertEquals(0L, points.single().allAccountsAssetsMinor)
-        assertEquals(25_000L, points.single().allAccountsDebtsMinor)
+        assertEquals(-25_000L, point.allAccountsMinor)
+        assertEquals(0L, point.allAccountsAssetsMinor)
+        assertEquals(25_000L, point.allAccountsDebtsMinor)
     }
 
     @Test
@@ -392,20 +356,6 @@ class ReportsPresentationTest {
         assertTrue(mixed.size in 4..6)
         assertTrue(mixed.all { it % 10_000_000L == 0L })
         assertTrue(0L in mixed)
-    }
-
-    @Test
-    fun netWorthIsEmptyWhenNoCurrentBalancesAreAvailable() {
-        assertTrue(netWorthPoints(emptyList(), emptyList(), listOf("2025-01"), "2025-01-31", sameCurrency).isEmpty())
-        assertTrue(
-            netWorthPoints(
-                emptyList(),
-                listOf(LiveAccountSummary("checking", "Checking", null, AccountKind.BANK, offBudget = false)),
-                listOf("2025-01"),
-                "2025-01-31",
-                sameCurrency,
-            ).isEmpty(),
-        )
     }
 
     @Test
@@ -432,6 +382,30 @@ class ReportsPresentationTest {
         assertEquals(uiText(Res.string.reports_summary_budgeted_spent, "¢300", "¢500"), budgetedSpentSummary(500, 300, currency))
         assertEquals(uiText(Res.string.reports_summary_net_worth, "¢750", "March 2025"), netWorthSummary(750, "March 2025", currency))
     }
+
+    private fun netWorthRow(
+        account: String,
+        date: String,
+        amount: Long,
+    ) = SearchableBudgetTransaction("$account-$date", date, account, null, null, amount, null, null, null, null, null, false)
+
+    private fun netWorthCounting(
+        rows: List<SearchableBudgetTransaction>,
+        currencies: Map<String, String> = emptyMap(),
+        rates: List<ExchangeRate> = emptyList(),
+    ) = appCounting(
+        rows,
+        CountingRecordSet(
+            emptyList(),
+            emptyList(),
+            emptyList(),
+            listOf("savings", "checking", "credit", "euro", "yen").map { record("account", it, json = "{}") },
+        ),
+        currencies,
+        "USD",
+        rates,
+        MonthStart(1, previousWorkingDay = false),
+    )
 
     private fun budgetMonth(
         monthId: String,

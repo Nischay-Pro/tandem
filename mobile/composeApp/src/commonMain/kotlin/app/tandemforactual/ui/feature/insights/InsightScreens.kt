@@ -51,6 +51,7 @@ import app.tandemforactual.ui.core.state.monthTransactionItems
 import app.tandemforactual.ui.core.state.offBudgetAccountIds
 import app.tandemforactual.ui.core.state.rememberAppCounting
 import app.tandemforactual.ui.core.state.rememberBudgetTransactions
+import app.tandemforactual.ui.core.state.rememberBuiltCounting
 import app.tandemforactual.ui.core.state.rememberRecordNames
 import app.tandemforactual.ui.core.ui.CountingNotes
 import app.tandemforactual.ui.core.ui.MissingRatesMessage
@@ -119,7 +120,10 @@ import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** Projects the on-budget balance forward from today using the budget's schedules, and warns before it dips below zero. */
+/**
+ * Projects the on-budget balance forward from today using the budget's schedules, and warns before it dips below zero.
+ * Today's balance is the counting module's on-budget total, the same one Home shows.
+ */
 @Composable
 internal fun CashFlowScreen(
     state: AppState,
@@ -134,7 +138,8 @@ internal fun CashFlowScreen(
     val converter = mobileSession.budgetCurrencyConverter(state)
     val onBudget = liveAccounts.filter { !it.offBudget && !it.closed }
     val accounts = remember(onBudget, converter) { converter.inBudgetCurrency(onBudget) }
-    val start = accounts.sumOf { it.balanceMinor ?: 0 }
+    val balance = rememberBuiltCounting(state, mobileSession)?.todayBalances?.onBudget ?: return
+    val start = balance.totalMinor
     val end = ActualDates.addDays(today, horizon)
     val events =
         remember(schedules, accounts, today, end, converter) {
@@ -173,8 +178,12 @@ internal fun CashFlowScreen(
                     InlineMessageKind.WARNING,
                 )
             }
-            MissingRatesMessage(converter.missingRates(onBudget))
-            BalanceProjectionSection(state, mobileSession, accounts, schedules, converter)
+            MissingRatesMessage(
+                balance.unconverted.keys
+                    .filter { it.isNotEmpty() }
+                    .sorted(),
+            )
+            BalanceProjectionSection(state, mobileSession, ProjectionStart(accounts, start), schedules, converter)
         },
         secondary = { CashFlowEvents(state, events, horizon, sheet::open) },
     )

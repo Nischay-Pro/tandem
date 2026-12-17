@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.format
 
+import app.tandemforactual.data.counting.CountedMoney
 import app.tandemforactual.data.planning.ConvertedTotal
 import app.tandemforactual.data.planning.convertMinor
 import app.tandemforactual.data.planning.rateBetween
@@ -35,6 +36,10 @@ internal fun AppState.maskedAccountMoney(
 
 /** A converted total, marked with ≈ whenever an exchange rate was used. */
 internal fun AppState.formatConverted(total: ConvertedTotal): String =
+    if (total.approximate) "≈ ${formatCurrency(total.totalMinor)}" else formatCurrency(total.totalMinor)
+
+/** A counted total, marked with ≈ whenever an exchange rate was used. */
+internal fun AppState.formatCounted(total: CountedMoney): String =
     if (total.approximate) "≈ ${formatCurrency(total.totalMinor)}" else formatCurrency(total.totalMinor)
 
 /** The total of these accounts in the budget's currency, using the rates the person entered. */

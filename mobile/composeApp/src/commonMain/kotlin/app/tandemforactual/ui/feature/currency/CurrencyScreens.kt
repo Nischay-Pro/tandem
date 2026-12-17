@@ -6,14 +6,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import app.tandemforactual.data.planning.ConvertedTotal
 import app.tandemforactual.data.planning.ExchangeRate
 import app.tandemforactual.data.planning.currencyInfo
 import app.tandemforactual.data.planning.rateBetween
 import app.tandemforactual.ui.core.format.budgetCurrencyCode
-import app.tandemforactual.ui.core.format.convertedBalance
 import app.tandemforactual.ui.core.format.flagCode
-import app.tandemforactual.ui.core.format.formatConverted
+import app.tandemforactual.ui.core.format.formatCounted
 import app.tandemforactual.ui.core.format.maskedAccountMoney
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -24,6 +22,8 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskAmount
+import app.tandemforactual.ui.core.state.rememberBuiltCounting
+import app.tandemforactual.ui.core.ui.MissingRatesMessage
 import app.tandemforactual.ui.core.ui.accountTypeIcon
 import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.cards.IntroCard
@@ -47,7 +47,6 @@ import app.tandemforactual.ui.generated.resources.currency_estimates_note
 import app.tandemforactual.ui.generated.resources.currency_fetch_next_time
 import app.tandemforactual.ui.generated.resources.currency_intro
 import app.tandemforactual.ui.generated.resources.currency_last_fetched
-import app.tandemforactual.ui.generated.resources.currency_missing_rates
 import app.tandemforactual.ui.generated.resources.currency_needs_rate
 import app.tandemforactual.ui.generated.resources.currency_net_worth_approximate
 import app.tandemforactual.ui.generated.resources.currency_net_worth_in
@@ -91,7 +90,7 @@ internal fun ExchangeRatesScreen(
     PageColumn(verticalSpacing = TandemSpacing.large) {
         IntroCard(stringResource(Res.string.currency_intro, budgetCurrency))
         if (foreign.isNotEmpty()) {
-            ForeignCurrencySections(state, mobileSession, open, foreign, budgetCurrency) { editing = it }
+            ForeignCurrencySections(state, mobileSession, foreign, budgetCurrency) { editing = it }
         }
         AccountCurrenciesSection(state, open, currencies, budgetCurrency) { picking = it }
     }
@@ -140,26 +139,28 @@ internal suspend fun PlanningController.replaceExchangeRateOn(
 private fun ForeignCurrencySections(
     state: AppState,
     mobileSession: TandemMobileSession,
-    open: List<LiveAccountSummary>,
     foreign: List<String>,
     budgetCurrency: String,
     onEditRate: (String) -> Unit,
 ) {
     val palette = tandemPalette
-    val total = mobileSession.convertedBalance(state, open.map { it.id to it.balanceMinor })
-    SectionCard(stringResource(Res.string.module_net_worth), netWorthDetail(total, budgetCurrency)) {
-        ListRow(
-            stringResource(Res.string.currency_all_open_accounts),
-            stringResource(Res.string.currency_estimates_note),
-            state.maskAmount(state.formatConverted(total)),
-            leading = RowLeading.Icon(Lucide.Coins),
-            options = ListRowOptions(showChevron = false),
-        )
-    }
-    if (total.missingRates.isNotEmpty()) {
-        InlineMessage(
-            stringResource(Res.string.currency_missing_rates, total.missingRates.sorted().joinToString()),
-            InlineMessageKind.WARNING,
+    val built = rememberBuiltCounting(state, mobileSession)
+    built?.todayBalances?.netWorth?.let { total ->
+        val rates = mobileSession.planning.exchangeRates
+        val oldestRate = foreign.mapNotNull { rateBetween(it, budgetCurrency, rates, built.today)?.asOf }.minOrNull()
+        SectionCard(stringResource(Res.string.module_net_worth), netWorthDetail(oldestRate, budgetCurrency)) {
+            ListRow(
+                stringResource(Res.string.currency_all_open_accounts),
+                stringResource(Res.string.currency_estimates_note),
+                state.maskAmount(state.formatCounted(total)),
+                leading = RowLeading.Icon(Lucide.Coins),
+                options = ListRowOptions(showChevron = false),
+            )
+        }
+        MissingRatesMessage(
+            total.unconverted.keys
+                .filter { it.isNotEmpty() }
+                .sorted(),
         )
     }
     val fetching = state.exchangeRateFetching
@@ -254,8 +255,8 @@ private fun AccountCurrenciesSection(
 
 @Composable
 private fun netWorthDetail(
-    total: ConvertedTotal,
+    oldestRate: String?,
     budgetCurrency: String,
 ): String =
-    total.oldestRateDate?.let { stringResource(Res.string.currency_net_worth_approximate, budgetCurrency, formatLiveDate(it)) }
+    oldestRate?.let { stringResource(Res.string.currency_net_worth_approximate, budgetCurrency, formatLiveDate(it)) }
         ?: stringResource(Res.string.currency_net_worth_in, budgetCurrency)

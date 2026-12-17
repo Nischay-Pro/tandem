@@ -77,7 +77,8 @@ Each row in **Details** shows a month's income, spending, and **Net** (income mi
 For each category, what you budgeted against what you spent over the period, largest spending first. The summary reads, for example, "You spent $900.00 of $1,000.00 budgeted."
 
 - **Budgeted** adds up what you assigned to the category in each month of the period. Money carried over from earlier months isn't included.
-- Hidden categories, categories in hidden groups and income categories are left out.
+- **Spent** is counted the way Actual's budget counts it, the same figure [Spending by category](#spending-by-category) shows: net of refunds, so it can be below zero, and only from on-budget accounts.
+- Hidden categories and categories in hidden groups count, as they do in Actual. Income categories are left out.
 - A category that spent more than it was budgeted shows **Over budget**.
 
 The card on the Reports screen shows the 5 categories with the most spending. The full report shows them all. Tap a category to see its transactions for the period.
@@ -90,9 +91,9 @@ Net worth doesn't use the period picker. In the full report, its own pills pick 
 
 How Tandem works it out:
 
-- It starts from each account's balance today and works back through your transactions to find the balance at the end of each month. That's why the summary says "Estimated net worth".
-- The current month uses today's balance.
-- Accounts in another currency are converted into the budget's currency at the rate for the end of each month. An account with no rate is left out.
+- Like Actual's net worth report, it adds up every account's transactions to the end of each month. Accounts you've closed since count for the months they were open.
+- Months follow your month start setting, so with a month starting on the 25th, each point is the balance on the 24th. The current month uses today's balance, the same total as Home and Accounts.
+- Accounts in another currency are converted into the budget's currency at the rate for the end of each month. If a currency has no rate, its accounts are left out and a note names it.
 
 Tap a point on the chart to see that month's net worth, assets and debts at the top. The **Monthly history** list shows the same figures for every month. Net worth doesn't open transactions.
 

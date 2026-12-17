@@ -41,36 +41,6 @@ class BudgetRecordQueryPlanTest {
         }
 
     @Test
-    fun reportsKeepActualsIncomeFlagRules() =
-        withDatabase { database, _ ->
-            database.budgetRecordDao().putAll(
-                listOf(
-                    category("income", """{"is_income":true}"""),
-                    category("camel", """{"isIncome":1}"""),
-                    category("expense", """{"is_income":false}"""),
-                    category("broken", "not json"),
-                    category("odd", """{"is_income":2}"""),
-                    transaction("t1", "2026-02-01", "income", 1_000),
-                    transaction("t2", "2026-02-02", "camel", 200),
-                    transaction("t3", "2026-02-03", "expense", -300),
-                    transaction("t4", "2026-02-04", "broken", -40),
-                    transaction("t5", "2026-02-05", "odd", -5),
-                    transaction("t6", "2026-02-06", "missing", -6),
-                    transaction("t7", "2026-02-07", null, 70),
-                    transaction("t8", "2026-02-08", null, -8),
-                ),
-            )
-            assertEquals(
-                listOf(
-                    CategoryMonthAggregate("2026-02", "broken", 40),
-                    CategoryMonthAggregate("2026-02", "expense", 300),
-                    CategoryMonthAggregate("2026-02", "missing", 6),
-                ),
-                database.budgetRecordDao().observeCategoryMonthAggregates("b", null, null).first(),
-            )
-        }
-
-    @Test
     fun findRecordsMatchesEveryFilterShape() =
         withDatabase { database, connection ->
             database.budgetRecordDao().putAll(

@@ -21,11 +21,11 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.core.state.ReportPeriodMode
 import app.tandemforactual.ui.core.state.ReportRangePreset
 import app.tandemforactual.ui.core.ui.CountingNotes
+import app.tandemforactual.ui.core.ui.MissingRatesMessage
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.EmptyState
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
@@ -53,7 +53,6 @@ internal fun ReportDetailScreen(
     kind: ReportKind,
     state: AppState,
     mobileSession: TandemMobileSession,
-    accounts: List<LiveAccountSummary>,
     reportsDataCache: ReportsDataCache,
     onOpenCategoryActivity: (String, String, ReportWindow) -> Unit,
     onEmptyAction: () -> Unit,
@@ -76,7 +75,7 @@ internal fun ReportDetailScreen(
     }
     val netWorthWindow = rememberNetWorthWindow(state, mobileSession.budgetMonthIds, today) ?: window
     val selectedWindow = if (kind == ReportKind.NET_WORTH) netWorthWindow else window
-    val load = rememberReportData(state, mobileSession, accounts, window, netWorthWindow, reportsDataCache)
+    val load = rememberReportData(state, mobileSession, window, netWorthWindow, reportsDataCache)
     val drillDown = ReportDrillDownTarget(selectedWindow, onOpenCategoryActivity)
     PageDashboardLazyColumn(verticalSpacing = TandemSpacing.medium) { columns ->
         item(key = "report-detail-period") {
@@ -177,15 +176,22 @@ private fun ReportDetailChart(
     }
 }
 
-/** What the spending and income reports leave out of their totals; budgeted and net worth reports count otherwise. */
+/** What a report leaves out of its totals: uncategorized payments and amounts without a rate, or for net worth the latter. */
 @Composable
 internal fun ReportCountingNotes(
     state: AppState,
     kind: ReportKind,
     data: ReportDataBundle,
 ) {
-    val counted = data.counted ?: return
-    if (kind != ReportKind.BUDGETED_AND_SPENT && kind != ReportKind.NET_WORTH) {
-        CountingNotes(state, counted.uncategorizedOutflow, counted.unconverted)
+    if (kind == ReportKind.NET_WORTH) {
+        MissingRatesMessage(
+            data.netWorth
+                .flatMap { it.missingRates }
+                .distinct()
+                .sorted(),
+        )
+        return
     }
+    val counted = data.counted ?: return
+    CountingNotes(state, counted.uncategorizedOutflow, counted.unconverted)
 }

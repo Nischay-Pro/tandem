@@ -1,7 +1,6 @@
 package app.tandemforactual.ui.reports
 
 import app.tandemforactual.data.database.BudgetRecordEntity
-import app.tandemforactual.data.database.CategoryMonthAggregate
 import app.tandemforactual.ui.core.OTHER_CATEGORY_CHART_ID
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.pluralUiText
@@ -92,18 +91,42 @@ class ReportAccuracyTest {
                             {"id":"inc","is_income":true,"categories":[{"id":"salary","name":"Salary","budgeted":500000}]}]}""",
                     ),
                 ),
-                listOf(
-                    CategoryMonthAggregate("2025-02", "food", 8_000),
-                    CategoryMonthAggregate("2025-02", "old", 3_000),
-                    CategoryMonthAggregate("2025-02", "gift", 2_000),
-                    CategoryMonthAggregate("2025-02", "car", 1_000),
-                ),
+                mapOf("food" to 8_000L, "car" to 1_000L),
                 window,
                 emptyMap(),
+                countHidden = false,
             )
 
         assertEquals(listOf("food", "car"), points.map(BudgetedSpentPoint::categoryId))
         assertEquals(10_000L, points.sumOf(BudgetedSpentPoint::budgetedMinor))
+    }
+
+    @Test
+    fun budgetedAndSpentCountsHiddenCategoriesWhenSpendingDoes() {
+        val window = createReportWindow("2025-02", ReportPeriodMode.MONTH, 1)!!
+        val points =
+            budgetedSpentPoints(
+                listOf(
+                    budgetMonth(
+                        "2025-02",
+                        """{"categoryGroups":[
+                            {"id":"g","categories":[
+                                {"id":"food","name":"Groceries","budgeted":10000},
+                                {"id":"old","name":"Old","budgeted":500,"hidden":true},
+                                {"id":"gone","name":"Gone","budgeted":700,"deleted":true}]},
+                            {"id":"hg","hidden":true,"categories":[{"id":"gift","name":"Gifts","budgeted":300}]},
+                            {"id":"inc","is_income":true,"categories":[{"id":"salary","name":"Salary","budgeted":500000}]}]}""",
+                    ),
+                ),
+                mapOf("food" to 8_000L, "old" to 3_000L, "gift" to 2_000L, "refunds" to -400L),
+                window,
+                emptyMap(),
+                countHidden = true,
+            )
+
+        assertEquals(listOf("food", "old", "gift", "refunds"), points.map(BudgetedSpentPoint::categoryId))
+        assertEquals(10_800L, points.sumOf(BudgetedSpentPoint::budgetedMinor))
+        assertEquals(-400L, points.last().spentMinor)
     }
 
     @Test
@@ -118,9 +141,10 @@ class ReportAccuracyTest {
         val points =
             budgetedSpentPoints(
                 listOf(month("2025-01", 10_000), month("2025-02", 12_000), month("2025-03", 50_000)),
-                listOf(CategoryMonthAggregate("2025-02", "food", 4_000), CategoryMonthAggregate("2025-03", "food", 9_000)),
+                mapOf("food" to 4_000L),
                 window,
                 emptyMap(),
+                countHidden = true,
             )
 
         assertEquals(22_000L, points.single().budgetedMinor)

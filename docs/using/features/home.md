@@ -93,7 +93,7 @@ Your four latest transactions, with income in green with a +, as Activity shows 
 Everything you own minus what you owe, across all open accounts, on-budget and off-budget. Under the total:
 
 - **vs last month**: how much it moved since the end of last month, in green when it went up and red when it went down.
-- A line of the last six months' month-end net worth, once there's more than one month.
+- A line of the last six months' month-end net worth, once there's more than one month. Months follow your month start setting and match the [Net worth report](reports.md#net-worth).
 - A note naming any currency with no exchange rate yet, since those accounts are left out of the total.
 
 Tap the card to open the Net worth report. This section shows only in Advanced mode.

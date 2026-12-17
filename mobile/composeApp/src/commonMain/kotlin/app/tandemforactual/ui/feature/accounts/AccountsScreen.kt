@@ -14,9 +14,8 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.data.actual.LinkedAccount
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.ui.core.format.budgetCurrencyCode
-import app.tandemforactual.ui.core.format.convertedBalance
 import app.tandemforactual.ui.core.format.formatAccountMoney
-import app.tandemforactual.ui.core.format.formatConverted
+import app.tandemforactual.ui.core.format.formatCounted
 import app.tandemforactual.ui.core.format.groupNameResource
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -29,6 +28,7 @@ import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.MerchantIconMatcherPack
 import app.tandemforactual.ui.core.state.liveAccountGroup
 import app.tandemforactual.ui.core.state.maskAmount
+import app.tandemforactual.ui.core.state.rememberBuiltCounting
 import app.tandemforactual.ui.core.ui.SignCheckFlagsEffect
 import app.tandemforactual.ui.core.ui.SignCheckResultMessage
 import app.tandemforactual.ui.core.ui.bankLinkBadge
@@ -228,7 +228,7 @@ private fun rememberAccountListModel(
                         AccountListGroupUi(
                             kind,
                             kind?.let(groupNames::getValue) ?: closedGroupName,
-                            state.formatConverted(mobileSession.convertedBalance(state, accounts.map { it.id to it.balanceMinor })),
+                            "",
                             accounts.map { account ->
                                 AccountListItemUi(
                                     account.id,
@@ -260,6 +260,8 @@ private fun rememberAccountListModel(
     }
 }
 
+/** The groups left after the filter and search, each with its total as the counting module adds it up. */
+@Composable
 private fun visibleAccountGroups(
     state: AppState,
     mobileSession: TandemMobileSession,
@@ -267,8 +269,9 @@ private fun visibleAccountGroups(
     closedOnly: Boolean,
     selectedAccountFilter: String,
     accountSearchQuery: String,
-): List<AccountListGroupUi> =
-    model.groups.filter { (it.kind == null) == closedOnly }.mapNotNull { group ->
+): List<AccountListGroupUi> {
+    val counting = rememberBuiltCounting(state, mobileSession)
+    return model.groups.filter { (it.kind == null) == closedOnly }.mapNotNull { group ->
         val accounts =
             group.accounts.filter { account ->
                 accountMatchesFilter(account, group.name, selectedAccountFilter, accountSearchQuery)
@@ -277,13 +280,14 @@ private fun visibleAccountGroups(
             null
         } else {
             group.copy(
-                total = state.formatConverted(mobileSession.convertedBalance(state, accounts.map { it.id to it.balanceMinor })),
+                total = counting?.let { state.formatCounted(it.accountsTotal(accounts.map(AccountListItemUi::id))) }.orEmpty(),
                 accounts = accounts,
             )
         }
     }
+}
 
-/** Approximate net worth across currencies, shown when any open account is in a foreign currency. */
+/** Net worth across currencies, as the counting module counts it, shown when any open account is in a foreign currency. */
 private fun LazyListScope.netWorthItem(
     state: AppState,
     navigation: AppNavigation,
@@ -297,20 +301,20 @@ private fun LazyListScope.netWorthItem(
         }
     if (!hasForeignAccounts) return
     item(key = "account-net-worth") {
-        val total =
-            mobileSession.convertedBalance(
-                state,
-                orderedLiveAccounts.filter { !it.closed }.map { it.id to it.balanceMinor },
-            )
+        val total = rememberBuiltCounting(state, mobileSession)?.todayBalances?.netWorth ?: return@item
+        val missing =
+            total.unconverted.keys
+                .filter { it.isNotEmpty() }
+                .sorted()
         SurfaceCard {
             ListRow(
                 stringResource(Res.string.module_net_worth),
-                if (total.missingRates.isEmpty()) {
+                if (missing.isEmpty()) {
                     stringResource(Res.string.accounts_net_worth_approximate, state.budgetCurrencyCode)
                 } else {
-                    stringResource(Res.string.accounts_net_worth_missing_rates, total.missingRates.sorted().joinToString())
+                    stringResource(Res.string.accounts_net_worth_missing_rates, missing.joinToString())
                 },
-                state.maskAmount(state.formatConverted(total)),
+                state.maskAmount(state.formatCounted(total)),
                 leading = RowLeading.Icon(Lucide.Coins),
                 onClick = { navigation.open(AppRoute.EXCHANGE_RATES) },
             )
