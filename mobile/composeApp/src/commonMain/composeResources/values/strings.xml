@@ -1161,7 +1161,9 @@
     <string name="budget_create_group">Create group</string>
     <string name="budget_delete">Delete</string>
     <string name="budget_delete_category">Delete category</string>
+    <string name="budget_delete_category_in_use">%1$s has transactions or a budgeted amount in at least one month. Choose where they go.</string>
     <string name="budget_delete_category_message">Transactions will be moved to %1$s.</string>
+    <string name="budget_delete_category_nothing_to_move">No transactions use this category, and nothing is budgeted in it.</string>
     <string name="budget_delete_group">Delete group</string>
     <string name="budget_delete_group_choose_destination">Choose a destination or leave transactions unassigned.</string>
     <string name="budget_delete_group_empty">This category group is empty.</string>
@@ -1281,7 +1283,6 @@
     <string name="budget_move_money">Move money</string>
     <string name="budget_move_no_categories">No categories found</string>
     <string name="budget_move_search_categories">Search categories</string>
-    <string name="budget_move_to">Move to %1$s</string>
     <string name="budget_move_to_budget_capped">To budget has only %1$s, so that’s what will move.</string>
     <string name="budget_move_to_budget_empty">To budget has nothing left to move.</string>
     <string name="budget_move_to_side">To</string>
@@ -1373,7 +1374,6 @@
     <string name="budget_save">Save</string>
     <string name="budget_save_month_plan">Save %1$s plan</string>
     <string name="budget_saving">Saving…</string>
-    <string name="budget_selected">Selected</string>
     <string name="budget_show">Show</string>
     <string name="budget_show_hidden_items">Show hidden items</string>
     <string name="budget_show_named">Show %1$s</string>

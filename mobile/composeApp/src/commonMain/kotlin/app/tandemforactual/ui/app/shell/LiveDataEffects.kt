@@ -75,6 +75,7 @@ internal fun LiveDataEffects(ctx: ShellContext) {
     LiveTransactionEffects(ctx, accountRecords)
     UncategorizedEffect(ctx, accountRecords)
     AccountAndScheduleEffects(ctx, accountRecords)
+    AutomaticCategoryIconsEffect(ctx)
 }
 
 /** Rebuilds the account and schedule lists with the queued account edits applied. */

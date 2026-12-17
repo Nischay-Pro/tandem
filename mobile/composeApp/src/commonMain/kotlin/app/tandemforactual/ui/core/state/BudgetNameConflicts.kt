@@ -48,14 +48,14 @@ internal fun recordCategoriesInGroup(
     hiddenOnly: Boolean,
 ): List<NamedItem> =
     namedRecords(categoryRecords, hiddenOnly) { body ->
-        body.groupId() == groupId
+        body.categoryGroupId() == groupId
     }
 
 /** The group a saved category belongs to. */
 internal fun recordCategoryGroupId(
     categoryId: String,
     categoryRecords: List<BudgetRecordEntity>,
-): String? = categoryRecords.firstOrNull { it.recordId == categoryId }?.recordBody()?.groupId()
+): String? = categoryRecords.firstOrNull { it.recordId == categoryId }?.recordBody()?.categoryGroupId()
 
 /** Every category group, hidden ones included, since Actual refuses a group name used anywhere in the budget. */
 internal fun allCategoryGroups(
@@ -81,4 +81,6 @@ private fun namedRecords(
 
 private fun JsonObject.isListed(hiddenOnly: Boolean): Boolean = !hiddenOnly || booleanValue(HIDDEN_FIELD) == true
 
-private fun JsonObject.groupId(): String? = stringValue(GROUP_FIELD) ?: stringValue(CAT_GROUP_COLUMN) ?: stringValue(GROUP_ID_COLUMN)
+/** The group a saved category's body names, under whichever key it was stored. */
+internal fun JsonObject.categoryGroupId(): String? =
+    stringValue(GROUP_FIELD) ?: stringValue(CAT_GROUP_COLUMN) ?: stringValue(GROUP_ID_COLUMN)
