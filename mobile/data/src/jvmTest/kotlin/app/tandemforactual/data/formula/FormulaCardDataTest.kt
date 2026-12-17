@@ -123,4 +123,50 @@ class FormulaCardDataTest {
         assertFailsWith<IllegalArgumentException> { data.budget("spent", listOf("c1"), "2026-03", "x") }
         assertFailsWith<UnsupportedFormulaException> { data.budget("goal", listOf("c1"), "2026-03", "2026-03") }
     }
+
+    @Test
+    fun budgetQueriesCountOnlyWhatIncomeCategoriesReceivedAsActualDoes() {
+        val tracking =
+            FormulaBudget(
+                emptyList(),
+                listOf(json("""{"id":"c_rent","group_id":"g1"}"""), json("""{"id":"c_pay","group_id":"g2","is_income":true}""")),
+                emptyList(),
+                emptyList(),
+                emptyList(),
+                listOf(
+                    trackingMonth("2026-02", "10000,-8000,2000,false", "50000,45000,5000,true"),
+                    trackingMonth("2026-03", "12000,-15000,-3000,true", "52000,53000,-1000,true"),
+                    trackingMonth("2026-04", "9000,-1000,5000,true", "51000,20000,31000,false"),
+                ),
+                "2026-04-20",
+            ).card(null)
+        val figures =
+            listOf(listOf("c_pay"), listOf("c_rent"), listOf("c_rent", "c_pay")).map { categories ->
+                listOf("budgeted", "spent", "balance_start", "balance_end").map { tracking.budget(it, categories, "2026-03", "2026-04") }
+            }
+
+        assertEquals(
+            listOf(listOf(0.0, 730.0, 0.0, 200.0), listOf(210.0, -160.0, 20.0, 50.0), listOf(210.0, 570.0, 20.0, 250.0)),
+            figures,
+        )
+    }
+
+    private fun trackingMonth(
+        month: String,
+        rent: String,
+        pay: String,
+    ): JsonObject =
+        json(
+            """{"month":"$month","categoryGroups":[{"id":"g1","categories":[${category("c_rent", "spent", rent)}]},
+            {"id":"g2","is_income":true,"categories":[${category("c_pay", "received", pay)}]}]}""",
+        )
+
+    private fun category(
+        id: String,
+        spentKey: String,
+        values: String,
+    ): String {
+        val (budgeted, spent, balance, carryover) = values.split(",")
+        return """{"id":"$id","budgeted":$budgeted,"$spentKey":$spent,"balance":$balance,"carryover":$carryover}"""
+    }
 }
