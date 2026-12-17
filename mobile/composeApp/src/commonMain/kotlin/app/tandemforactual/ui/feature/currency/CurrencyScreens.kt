@@ -144,8 +144,8 @@ private fun ForeignCurrencySections(
     onEditRate: (String) -> Unit,
 ) {
     val palette = tandemPalette
-    val built = rememberBuiltCounting(state, mobileSession)
-    built?.todayBalances?.netWorth?.let { total ->
+    rememberBuiltCounting(state, mobileSession)?.let { built ->
+        val total = built.todayBalances.netWorth
         val rates = mobileSession.planning.exchangeRates
         val oldestRate = foreign.mapNotNull { rateBetween(it, budgetCurrency, rates, built.today)?.asOf }.minOrNull()
         SectionCard(stringResource(Res.string.module_net_worth), netWorthDetail(oldestRate, budgetCurrency)) {
