@@ -6,7 +6,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.ui.core.format.serverAddressHost
@@ -78,7 +77,6 @@ private fun RemoveServerDialog(
     server: SavedServer,
     onDone: () -> Unit,
 ) {
-    val scope = rememberCoroutineScope()
     val vault = LocalEncryptedBudgetVault.current
     DestructiveConfirmationDialog(
         title = stringResource(Res.string.switch_budget_remove_server_title, serverAddressHost(server.serverUrl)),
@@ -88,7 +86,7 @@ private fun RemoveServerDialog(
         enabled = !mobileSession.isSwitchingServer,
         onDismissRequest = onDone,
     ) {
+        mobileSession.sessionScope.launch { mobileSession.removeSavedServer(server, vault) }
         onDone()
-        scope.launch { mobileSession.removeSavedServer(server, vault) }
     }
 }
