@@ -112,7 +112,11 @@ internal fun IncludeCurrentMonthToggle(
     draft: CustomReport,
     onChange: (CustomReport) -> Unit,
 ) {
-    ToggleRow(stringResource(Res.string.reports_include_current_month), checked = draft.options.includeCurrentInterval) {
+    ToggleRow(
+        stringResource(Res.string.reports_include_current_month),
+        checked = draft.options.includeCurrentInterval,
+        enabled = draft.includeCurrentEditable,
+    ) {
         onChange(draft.copy(options = draft.options.copy(includeCurrentInterval = it)))
     }
 }

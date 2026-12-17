@@ -82,6 +82,13 @@ data class CustomReport(
             }
 
     /**
+     * Whether the user can change [ReportOptions.includeCurrentInterval]. Actual greys the switch out for "Last month"
+     * but still counts the saved value, so the report keeps whatever was saved.
+     */
+    val includeCurrentEditable: Boolean
+        get() = range != ReportRange.LAST_MONTH
+
+    /**
      * The first and last day the report covers, both included, as Actual's live ranges: a month runs to its last day,
      * "Last month" and "Last N months" are the N months before this one, plus this one while
      * [ReportOptions.includeCurrentInterval], "Year to date" and "Last year" start no earlier than the budget's [firstDay],

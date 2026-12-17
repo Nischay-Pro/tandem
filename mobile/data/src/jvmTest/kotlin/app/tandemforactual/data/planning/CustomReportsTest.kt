@@ -56,6 +56,8 @@ class CustomReportsTest {
         assertEquals(true, report().rollingRange)
         assertEquals(true, report(range = ReportRange.LAST_MONTH).rollingRange)
         assertEquals(false, ytd.rollingRange)
+        assertEquals(false, report(range = ReportRange.LAST_MONTH).includeCurrentEditable)
+        assertEquals(true, report().includeCurrentEditable)
     }
 
     @Test
