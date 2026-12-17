@@ -6625,6 +6625,7 @@
     <string name="transactions_split_remove">Remove %1$s</string>
     <string name="transactions_split_this_part">this part</string>
     <string name="transactions_split_transaction">Split transaction</string>
+    <string name="transactions_split_use_remaining">Use remaining: %1$s</string>
     <string name="transactions_synced_to_actual">Synced to Actual</string>
     <string name="transactions_take_photo">Take a photo</string>
     <string name="transactions_template_change_failed">Tandem couldn’t update your templates on this device. Try again.</string>

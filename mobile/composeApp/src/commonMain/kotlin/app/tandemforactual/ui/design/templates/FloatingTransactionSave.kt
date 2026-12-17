@@ -2,7 +2,6 @@
 
 package app.tandemforactual.ui.design.templates
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
@@ -36,8 +34,6 @@ import app.tandemforactual.ui.design.theme.TandemPalette
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
-import app.tandemforactual.ui.design.theme.tandemFadeEnter
-import app.tandemforactual.ui.design.theme.tandemFadeExit
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
@@ -52,7 +48,6 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun FloatingTransactionSave(
-    compact: Boolean,
     enabled: Boolean,
     saved: Boolean = false,
     onClick: () -> Unit,
@@ -70,7 +65,7 @@ internal fun FloatingTransactionSave(
             modifier
                 .animateContentSize(tandemMotionSpec(tandemReduceMotion, TandemMotion.CONTENT_SIZE_MILLIS))
                 .height(56.dp)
-                .clip(if (compact) CircleShape else RoundedCornerShape(TandemShapes.large))
+                .clip(RoundedCornerShape(TandemShapes.large))
                 .background(saveContainerColor(saved, enabled, palette))
                 .semantics(mergeDescendants = true) {
                     contentDescription = description
@@ -88,9 +83,9 @@ internal fun FloatingTransactionSave(
                             }
                         },
                     onClick = onClick,
-                ).padding(horizontal = if (compact) TandemSpacing.large else TandemSpacing.extraLarge),
+                ).padding(horizontal = TandemSpacing.extraLarge),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(if (compact) 0.dp else TandemSpacing.small),
+        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {
         val contentColor =
             when {
@@ -104,14 +99,12 @@ internal fun FloatingTransactionSave(
             modifier = Modifier.size(TandemIconSize.large),
             tint = contentColor,
         )
-        AnimatedVisibility(visible = !compact, enter = tandemFadeEnter(tandemReduceMotion), exit = tandemFadeExit(tandemReduceMotion)) {
-            Text(
-                stringResource(if (saved) Res.string.templates_saved else Res.string.templates_save),
-                color = contentColor,
-                fontSize = TandemTypography.action,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
+        Text(
+            stringResource(if (saved) Res.string.templates_saved else Res.string.templates_save),
+            color = contentColor,
+            fontSize = TandemTypography.action,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 }
 

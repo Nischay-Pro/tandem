@@ -2,6 +2,8 @@ package app.tandemforactual.ui
 
 import app.tandemforactual.ui.core.state.SplitLine
 import app.tandemforactual.ui.core.state.TransactionSplitDraft
+import app.tandemforactual.ui.core.state.finishAmount
+import app.tandemforactual.ui.core.state.remainingFor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -71,5 +73,30 @@ class TransactionSplitDraftTest {
                 .single()
                 .key,
         )
+    }
+
+    @Test
+    fun finishingAPartFormatsOnlyThatPart() {
+        val format = { minor: Long -> "%.2f".format(minor / 100.0) }
+        val draft = TransactionSplitDraft.start("30.00", "groceries", "Groceries").setAmount(1, "18")
+
+        val finished = draft.finishAmount(1, parse, format)
+        assertEquals(listOf("18.00", ""), finished.lines.map { it.amountText })
+
+        val untouched = draft.setAmount(1, "").finishAmount(1, parse, format)
+        assertEquals(listOf("", ""), untouched.lines.map { it.amountText })
+
+        val unreadable = draft.setAmount(1, "nope").finishAmount(1, parse, format)
+        assertEquals(listOf("nope", ""), unreadable.lines.map { it.amountText })
+    }
+
+    @Test
+    fun usingTheRemainingGivesAPartTheTotalLessEveryOtherPart() {
+        val draft =
+            TransactionSplitDraft(listOf(SplitLine(1, "18"), SplitLine(2, "5"), SplitLine(3, "")))
+
+        assertEquals(700, draft.remainingFor(3, 3_000, parse))
+        assertEquals(1_200, draft.remainingFor(2, 3_000, parse))
+        assertEquals(-1_500, draft.setAmount(1, "40").remainingFor(3, 3_000, parse))
     }
 }
