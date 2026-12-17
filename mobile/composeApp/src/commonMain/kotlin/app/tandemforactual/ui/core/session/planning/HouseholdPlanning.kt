@@ -53,7 +53,7 @@ internal interface HouseholdPlanning {
     suspend fun deleteReimbursement(
         budgetId: String,
         transactionId: String,
-    )
+    ): Boolean
 
     suspend fun savePaySchedule(
         budgetId: String,
@@ -112,9 +112,7 @@ internal class HouseholdPlanningState(
     override suspend fun deleteReimbursement(
         budgetId: String,
         transactionId: String,
-    ) {
-        stores.writableStore(budgetId)?.deleteReimbursement(transactionId)
-    }
+    ): Boolean = stores.writableStore(budgetId)?.deleteReimbursement(transactionId) != null
 
     override suspend fun savePaySchedule(
         budgetId: String,

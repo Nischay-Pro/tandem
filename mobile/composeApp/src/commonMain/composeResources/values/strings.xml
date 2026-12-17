@@ -3190,6 +3190,8 @@
     <string name="reimbursement_from">Who pays you back</string>
     <string name="reimbursement_from_name">From %1$s</string>
     <string name="reimbursement_from_placeholder">e.g. Sam, work</string>
+    <string name="reimbursement_mark_owed">Mark still owed</string>
+    <string name="reimbursement_mark_paid_back">Mark paid back</string>
     <string name="reimbursement_marked_owed">%1$s marked as still owed</string>
     <string name="reimbursement_marked_received">%1$s marked as paid back</string>
     <string name="reimbursement_no_deadline">No deadline</string>
@@ -3209,8 +3211,14 @@
         <item quantity="one">%1$d received</item>
         <item quantity="other">%1$d received</item>
     </plurals>
+    <string name="reimbursement_removed">Stopped tracking the reimbursement for %1$s</string>
+    <string name="reimbursement_save">Save</string>
+    <string name="reimbursement_saved">Reimbursement for %1$s saved</string>
+    <string name="reimbursement_see_all">See all reimbursements</string>
     <string name="reimbursement_still_owed">Still owed</string>
+    <string name="reimbursement_stop_tracking">Stop tracking</string>
     <string name="reimbursement_track_it">Track it</string>
+    <string name="reimbursement_tracked">Tracking a reimbursement for %1$s</string>
     <string name="relocation_moving_to">Moving to</string>
     <string name="relocation_new_job">New job there too?</string>
     <string name="relocation_new_job_no">No, same employer</string>
