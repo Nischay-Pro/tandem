@@ -6,9 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import app.tandemforactual.data.database.SearchableBudgetTransaction
-import app.tandemforactual.ui.core.format.ENGLISH_TRANSACTION_DATE_LABELS
 import app.tandemforactual.ui.core.format.TransactionDateLabels
-import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.observeActivitySearchRecords
 import app.tandemforactual.ui.generated.resources.Res
@@ -32,10 +30,6 @@ internal fun rememberBudgetTransactions(
     }
     return mobileSession.activitySearchRecords.takeIf { mobileSession.activitySearchRecordsBudgetId == budgetId && budgetId.isNotBlank() }
 }
-
-/** Ids of the accounts kept off budget, whose money the budget and its reports leave out. */
-internal fun TandemMobileSession.offBudgetAccountIds(): Set<String> =
-    accountRecords.filter { it.recordBody().isOffBudgetAccount() }.mapTo(mutableSetOf()) { it.recordId }
 
 @Composable
 internal fun TandemMobileSession.rememberRecordNames(): RecordNames {
@@ -81,46 +75,14 @@ internal data class RecordNames(
         id?.takeIf { it.isNotEmpty() }?.let { categories[it] ?: fallbacks.deletedCategory } ?: fallbacks.uncategorized
 }
 
-/**
- * Money in for the selected month: income categories without starting balances, plus deposits that aren't categorized yet,
- * and the month's transactions used for counts.
- */
-internal fun monthMoneyIn(
-    state: AppState,
-    month: LiveBudgetMonthSummary?,
-    transactions: List<TransactionItem>,
-): Pair<Long, List<TransactionItem>> {
-    val incomeCategories =
-        month
-            ?.groups
-            .orEmpty()
-            .filter { it.isIncome }
-            .flatMap { it.categories }
-    val startingBalances = incomeCategories.filter { isStartingBalancesCategory(it.name) }.map { it.id }.toSet()
-    val monthTransactions =
-        transactions.filter {
-            it.dateIso.startsWith(state.selectedMonthId) &&
-                !it.isTransfer &&
-                !it.isSplitParent &&
-                it.categoryId !in startingBalances &&
-                !isStartingBalancePayee(it.payee)
-        }
-    val income =
-        incomeCategories.filterNot { it.id in startingBalances }.sumOf { it.activityMinor } +
-            monthTransactions.filter { it.amountMinorUnits > 0 && it.categoryId.isNullOrBlank() }.sumOf { it.amountMinorUnits }
-    return income to monthTransactions
-}
-
-internal fun monthTransactionItems(
+/** [records] as transaction list rows, named from [names] and dated relative to [todayIso]. */
+internal fun transactionListItems(
     records: List<SearchableBudgetTransaction>,
-    monthId: String,
     names: RecordNames,
-    offBudgetAccountIds: Set<String>,
-    todayIso: String = platformTodayIsoDate(),
-    dateLabels: TransactionDateLabels = ENGLISH_TRANSACTION_DATE_LABELS,
+    todayIso: String,
+    dateLabels: TransactionDateLabels,
 ): List<TransactionItem> =
     records
-        .filter { !it.isParent && it.accountId !in offBudgetAccountIds && it.recordDate.orEmpty().startsWith(monthId) }
         .mapNotNull { record ->
             val amount = record.amountMinor ?: return@mapNotNull null
             val payee = record.payeeId?.let(names.payees::get) ?: record.payeeId ?: names.fallbacks.noPayee

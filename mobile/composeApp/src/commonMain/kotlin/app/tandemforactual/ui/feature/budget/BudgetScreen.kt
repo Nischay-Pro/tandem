@@ -360,7 +360,7 @@ private fun LazyListScope.budgetMonthItems(
                 summaryKey,
                 month.groups,
                 context.billsDue,
-                month.liveBudgetMonth?.totalBalanceMinor,
+                month.liveBudgetMonth,
                 sectionSpacing,
             )
         }

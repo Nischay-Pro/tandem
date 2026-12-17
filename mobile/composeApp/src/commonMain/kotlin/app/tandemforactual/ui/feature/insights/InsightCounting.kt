@@ -13,7 +13,7 @@ import app.tandemforactual.ui.core.state.AppCounting
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.RecordNames
 import app.tandemforactual.ui.core.state.TransactionItem
-import app.tandemforactual.ui.core.state.monthTransactionItems
+import app.tandemforactual.ui.core.state.transactionListItems
 
 /** Spending in [monthId]'s period against [baseline], as counting counts it. */
 internal fun AppCounting.spendingTrends(
@@ -70,14 +70,7 @@ internal fun AppCounting.biggestPurchaseItems(
     val rows = biggestPurchases(window)
     val ids = rows.mapTo(HashSet()) { it.transaction.id }
     val items =
-        monthTransactionItems(
-            records.filter { it.recordId in ids },
-            "",
-            names,
-            emptySet(),
-            todayIso,
-            dateLabels,
-        ).associateBy { it.recordId }
+        transactionListItems(records.filter { it.recordId in ids }, names, todayIso, dateLabels).associateBy { it.recordId }
     return rows.mapNotNull { items[it.transaction.id] }
 }
 

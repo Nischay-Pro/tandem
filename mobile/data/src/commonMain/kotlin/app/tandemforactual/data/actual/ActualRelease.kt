@@ -26,6 +26,9 @@ enum class ActualRelease(
     /** Rule conditions can match a date between two dates. */
     val dateRanges get() = legacy?.dateRanges != false
 
+    /** A Sankey card splits spending by payee, nets grouped accounts by category and payee, and cancels transfer round trips. */
+    val sankeyPayeePaths get() = legacy?.sankeyAccountTotals != true
+
     /** A Monte Carlo card's minimum spending can lift a year's spending above its plan. */
     val spendingFloorAbovePlan get() = legacy?.spendingFloorAbovePlan == true
 

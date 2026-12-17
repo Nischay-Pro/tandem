@@ -7,11 +7,15 @@ import app.tandemforactual.ui.core.state.AppCounting
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LiveCategorySummary
 
-/** A month's review as counting counts it: money in and out, how many rows made each, and where the spending went. */
+/**
+ * A month's review as counting counts it: money in and out, how many rows made each, how many rows counted at all, and
+ * where the spending went.
+ */
 internal data class MonthReviewFigures(
     val flows: CountedFlows,
     val deposits: Int,
     val purchases: Int,
+    val countedRows: Int,
     val topCategories: List<LiveCategorySummary>,
 ) {
     val incomeMinor: Long get() = flows.incomeMinor
@@ -41,6 +45,7 @@ internal fun AppCounting.monthReviewFigures(
         flows,
         rows.count { it.kind != FlowKind.SPENDING && it.kind != FlowKind.UNCATEGORIZED_OUT && it.amountMinor > 0 },
         rows.count { it.kind == FlowKind.SPENDING && it.amountMinor < 0 },
+        rows.size,
         top,
     )
 }

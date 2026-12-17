@@ -106,9 +106,16 @@ private class FormulaCategorySelection(
     }
 }
 
+/** `BUDGET_QUERY` as Actual reads its month sheet, where an income category only has what it received, even in a tracking budget. */
 private class FormulaBudgetTotals(
     private val budget: FormulaBudget,
 ) {
+    private val income =
+        budget.categories
+            .filter { it.flag("is_income") == true }
+            .mapNotNull { it.field("id") }
+            .toSet()
+
     fun total(
         dimension: String,
         categories: List<String>,
@@ -135,7 +142,7 @@ private class FormulaBudgetTotals(
         month: String,
         category: String,
         cell: String,
-    ): Double = budget.monthCell(month, category, cell) as? Double ?: 0.0
+    ): Double = if (category in income && cell != "spent") 0.0 else budget.monthCell(month, category, cell) as? Double ?: 0.0
 
     private fun carried(
         month: String,

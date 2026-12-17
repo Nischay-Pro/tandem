@@ -281,7 +281,7 @@ class LiveBudgetModelsTest {
         assertEquals(4_500L, salary.activityMinor)
         assertEquals(1_500L, salary.balanceMinor)
         assertEquals(2_500L, summary.totalBudgetedMinor)
-        assertEquals(3_500L, trackingMonthFigures(summary.groups).plannedSavingsMinor)
+        assertEquals(3_500L, trackingMonthFigures(summary.groups, summary).plannedSavingsMinor)
     }
 
     @Test

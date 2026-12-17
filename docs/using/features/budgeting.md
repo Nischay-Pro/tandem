@@ -141,6 +141,8 @@ The month summary shows:
 - **Over budget**: how many spending categories have gone below zero, and by how much in total.
 - **You can still spend**, as for [envelope budgets](#you-can-still-spend), using each category's remaining amount.
 
+Like Actual, these figures leave out hidden categories and the spending groups you've hidden.
+
 With [Months side by side](#months-side-by-side) on, Tandem writes the month out as **Income** − **Spent** = **Saved**. If refunds were bigger than spending, it shows **Income** + **Refunds** instead.
 
 ### Rollover in tracking budgets

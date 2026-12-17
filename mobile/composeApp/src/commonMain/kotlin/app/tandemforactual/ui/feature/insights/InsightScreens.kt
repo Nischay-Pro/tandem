@@ -47,9 +47,6 @@ import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.categoryIconFor
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
-import app.tandemforactual.ui.core.state.monthMoneyIn
-import app.tandemforactual.ui.core.state.monthTransactionItems
-import app.tandemforactual.ui.core.state.offBudgetAccountIds
 import app.tandemforactual.ui.core.state.rememberAppCounting
 import app.tandemforactual.ui.core.state.rememberBudgetTransactions
 import app.tandemforactual.ui.core.state.rememberBuiltCounting
@@ -286,15 +283,8 @@ internal fun MonthlyReviewScreen(
 ) {
     val records = rememberBudgetTransactions(state, mobileSession)
     val names = mobileSession.rememberRecordNames()
-    val accountRecords = mobileSession.accountRecords
     val todayIso = rememberTodayIsoDate()
     val dateLabels = transactionDateLabels()
-    val transactions =
-        remember(records, names, accountRecords, state.selectedMonthId, todayIso, dateLabels) {
-            records?.let {
-                monthTransactionItems(it, state.selectedMonthId, names, mobileSession.offBudgetAccountIds(), todayIso, dateLabels)
-            }
-        }
     val counting = rememberAppCounting(state, mobileSession)
     val biggest =
         remember(counting, records, names, state.selectedMonthId, todayIso, dateLabels) {
@@ -305,11 +295,11 @@ internal fun MonthlyReviewScreen(
             counting?.let { it.monthReviewFigures(it.window(state.selectedMonthId, todayIso), month) }
         }
     LoadingContent(
-        LoadState.of(transactions?.takeIf { month != null && biggest != null && figures != null }),
+        LoadState.of(figures?.takeIf { records != null && month != null && biggest != null }),
         Modifier.fillMaxSize(),
         loading = { PageColumn(verticalSpacing = TandemSpacing.large) { SkeletonRows() } },
     ) { loaded ->
-        figures?.let { MonthlyReviewContent(state, month, loaded, it, biggest.orEmpty(), onOpenCategoryActivity) }
+        MonthlyReviewContent(state, month, loaded, biggest.orEmpty(), onOpenCategoryActivity)
     }
 }
 
@@ -317,12 +307,10 @@ internal fun MonthlyReviewScreen(
 private fun MonthlyReviewContent(
     state: AppState,
     month: LiveBudgetMonthSummary?,
-    transactions: List<TransactionItem>,
     figures: MonthReviewFigures,
     biggest: List<TransactionItem>,
     onOpenCategoryActivity: (categoryId: String, categoryName: String) -> Unit,
 ) {
-    val monthTransactions = monthMoneyIn(state, month, transactions).second
     val overspent =
         month
             ?.groups
@@ -355,7 +343,7 @@ private fun MonthlyReviewContent(
             if (biggest.isNotEmpty()) {
                 BiggestPurchasesSection(state, biggest)
             }
-            if (monthTransactions.isEmpty()) {
+            if (figures.countedRows == 0) {
                 EmptyStateCard(
                     stringResource(Res.string.insights_nothing_recorded),
                     stringResource(Res.string.insights_nothing_recorded_detail, state.selectedMonth),

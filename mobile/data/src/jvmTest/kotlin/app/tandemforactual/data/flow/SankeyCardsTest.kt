@@ -1,5 +1,6 @@
 package app.tandemforactual.data.flow
 
+import app.tandemforactual.data.actual.ActualRelease
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -73,7 +74,8 @@ class SankeyCardsTest {
 
     @Test
     fun spentViewFlowsFromPayeesThroughAccountsIntoCategories() {
-        val card = sankeyCard(meta("""{"timeFrame":{"start":"2026-03","end":"2026-03","mode":"static"}}"""), spentBudget, maxNodes = 20)
+        val card =
+            sankeyCard(meta("""{"timeFrame":{"start":"2026-03","end":"2026-03","mode":"static"}}"""), spentBudget, maxNodes = 20, LATEST)
         val flow = card.flow!!
 
         assertEquals(
@@ -106,7 +108,12 @@ class SankeyCardsTest {
     @Test
     fun groupedAccountsBecomeOneIncomeNode() {
         val card =
-            sankeyCard(meta("""{"groupAccounts":true,"timeFrame":{"start":"2026-03","end":"2026-03","mode":"static"}}"""), spentBudget, 20)
+            sankeyCard(
+                meta("""{"groupAccounts":true,"timeFrame":{"start":"2026-03","end":"2026-03","mode":"static"}}"""),
+                spentBudget,
+                20,
+                LATEST,
+            )
         val flow = card.flow!!
 
         assertEquals(listOf("all_accounts"), flow.column(FlowLayer.ACCOUNT))
@@ -122,6 +129,7 @@ class SankeyCardsTest {
                 ),
                 spentBudget,
                 20,
+                LATEST,
             ).flow!!
         assertEquals(setOf(FlowLayer.ACCOUNT, FlowLayer.CATEGORY_GROUP), layers.nodes.map { it.layer }.toSet())
 
@@ -133,13 +141,14 @@ class SankeyCardsTest {
                 ),
                 spentBudget,
                 20,
+                LATEST,
             ).flow!!
         assertEquals(setOf("account:a2>group:g_every=99999", "group:g_every>category:c_food=99999"), filtered.linkText())
     }
 
     @Test
     fun aFilterTandemCantApplyLeavesTheCardUndrawn() {
-        val card = sankeyCard(meta("""{"conditions":[{"field":"payee_name","op":"is","value":"x"}]}"""), spentBudget, 20)
+        val card = sankeyCard(meta("""{"conditions":[{"field":"payee_name","op":"is","value":"x"}]}"""), spentBudget, 20, LATEST)
 
         assertNull(card.flow)
     }
@@ -151,6 +160,7 @@ class SankeyCardsTest {
                 meta("""{"categorySort":"budget-order","timeFrame":{"start":"2026-03","end":"2026-03","mode":"static"}}"""),
                 spentBudget,
                 20,
+                LATEST,
             )
 
         assertEquals(listOf("c_salary__negative", "group:g_home", "group:g_every"), card.flow!!.column(FlowLayer.CATEGORY_GROUP))
@@ -172,7 +182,12 @@ class SankeyCardsTest {
     @Test
     fun budgetedViewFlowsFromIncomeThroughWhatWasBudgeted() {
         val card =
-            sankeyCard(meta("""{"mode":"budgeted","timeFrame":{"start":"2026-02","end":"2026-03","mode":"static"}}"""), spentBudget, 20)
+            sankeyCard(
+                meta("""{"mode":"budgeted","timeFrame":{"start":"2026-02","end":"2026-03","mode":"static"}}"""),
+                spentBudget,
+                20,
+                LATEST,
+            )
         val flow = card.flow!!
 
         assertEquals(
@@ -202,7 +217,12 @@ class SankeyCardsTest {
     @Test
     fun budgetingMoreThanTheIncomeShowsOverbudgeted() {
         val card =
-            sankeyCard(meta("""{"mode":"budgeted","timeFrame":{"start":"2026-01","end":"2026-01","mode":"static"}}"""), spentBudget, 20)
+            sankeyCard(
+                meta("""{"mode":"budgeted","timeFrame":{"start":"2026-01","end":"2026-01","mode":"static"}}"""),
+                flowBudget(MARCH + SPENT_EXTRA + JANUARY, BUDGET_MONTHS),
+                20,
+                LATEST,
+            )
         val flow = card.flow!!
 
         assertEquals(
@@ -227,6 +247,7 @@ class SankeyCardsTest {
                 ),
                 spentBudget,
                 20,
+                LATEST,
             )
 
         assertEquals(listOf("category:c_rent"), card.flow!!.column(FlowLayer.CATEGORY))
@@ -234,9 +255,58 @@ class SankeyCardsTest {
     }
 
     @Test
-    fun monthsTheBudgetDoesntHaveDrawNothing() {
+    fun monthsPastTheLatestTransactionShowItsMonthAsActualDoes() {
         val card =
-            sankeyCard(meta("""{"mode":"budgeted","timeFrame":{"start":"2030-01","end":"2030-01","mode":"static"}}"""), spentBudget, 20)
+            sankeyCard(
+                meta("""{"mode":"budgeted","timeFrame":{"start":"2030-01","end":"2030-01","mode":"static"}}"""),
+                spentBudget,
+                20,
+                LATEST,
+            )
+
+        assertEquals(
+            setOf(
+                "category:c_salary>available=300000",
+                "available>budgeted=110000",
+                "budgeted>group:g_home=100000",
+                "group:g_home>category:c_rent=100000",
+                "budgeted>group:g_every=10000",
+                "group:g_every>category:c_food=10000",
+                "available>to_budget=5000",
+                "from_previous_month>available=800",
+                "available>for_next_month=4000",
+                "available>last_month_overspent=100",
+            ),
+            card.flow!!.linkText(),
+        )
+        assertEquals("2030-01" to "2030-01", card.startMonth to card.endMonth)
+        assertEquals("2026-03-01" to "2026-03-31", card.fromDate to card.throughDate)
+    }
+
+    @Test
+    fun monthsBeforeTheFirstTransactionStartAtItsMonth() {
+        val card =
+            sankeyCard(
+                meta("""{"mode":"budgeted","timeFrame":{"start":"2026-01","end":"2026-01","mode":"static"}}"""),
+                spentBudget,
+                20,
+                LATEST,
+            )
+
+        assertEquals("2026-02-01" to "2026-02-28", card.fromDate to card.throughDate)
+        assertEquals(1000L, card.flow!!.value("to_budget"))
+        assertEquals(120000L, card.flow.value("budgeted"))
+    }
+
+    @Test
+    fun aBudgetWithoutItsMonthsDrawsNothing() {
+        val card =
+            sankeyCard(
+                meta("""{"mode":"budgeted","timeFrame":{"start":"2026-03","end":"2026-03","mode":"static"}}"""),
+                flowBudget(MARCH),
+                20,
+                LATEST,
+            )
 
         assertTrue(card.flow!!.nodes.isEmpty())
     }
@@ -248,8 +318,13 @@ class SankeyCardsTest {
                 meta("""{"topNcategories":2,"categorySort":"global","timeFrame":{"start":"2026-03","end":"2026-03","mode":"static"}}"""),
                 spentBudget,
                 20,
+                LATEST,
             )
 
         assertEquals(listOf("category:c_food", "category__other"), card.flow!!.column(FlowLayer.CATEGORY))
     }
 }
+
+private val LATEST = ActualRelease.ACTUAL_26_12
+
+private val JANUARY = listOf("""{"id":"j1","account":"a1","amount":-100,"date":"2026-01-15","category":"c_fun"}""")

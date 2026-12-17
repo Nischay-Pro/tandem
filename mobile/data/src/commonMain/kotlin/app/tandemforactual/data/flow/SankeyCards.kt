@@ -1,10 +1,9 @@
 package app.tandemforactual.data.flow
 
 import app.tandemforactual.data.actual.ActualMonths
-import app.tandemforactual.data.calendar.CivilCalendar
+import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.formula.FormulaBudget
 import app.tandemforactual.data.formula.ReportConditions
-import app.tandemforactual.data.formula.ReportTimeFrame
 import app.tandemforactual.data.formula.ReportTransaction
 import app.tandemforactual.data.formula.UnsupportedFormulaException
 import app.tandemforactual.data.formula.amount
@@ -13,7 +12,6 @@ import app.tandemforactual.data.formula.flag
 import kotlin.math.abs
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 
 /** What a Sankey card shows: money as spent from accounts, or as budgeted into categories. */
 enum class SankeyMode {
@@ -21,7 +19,10 @@ enum class SankeyMode {
     BUDGETED,
 }
 
-/** A Sankey card worked out: its flow, or null when it uses a filter Tandem can't apply, and the months it covers. */
+/**
+ * A Sankey card worked out: its flow, or null when it uses a filter Tandem can't apply, the months its subtitle names,
+ * the days its figures come from, and whether Actual would also draw transfers between accounts that Tandem leaves out.
+ */
 data class SankeyCard(
     val meta: SankeyCardMeta,
     val flow: MoneyFlow?,
@@ -29,20 +30,20 @@ data class SankeyCard(
     val endMonth: String,
     val fromDate: String,
     val throughDate: String,
+    val transfersLeftOut: Boolean = false,
 )
 
-/** A Sankey card over this budget, at most [maxNodes] nodes to a column, as Actual's Sankey card groups and orders it. */
+/** A Sankey card over this budget, at most [maxNodes] nodes to a column, as the [release] of Actual the server runs draws it. */
 fun sankeyCard(
     meta: SankeyCardMeta,
     budget: FormulaBudget,
     maxNodes: Int,
+    release: ActualRelease,
 ): SankeyCard {
-    val frames = ReportTimeFrame(budget.today)
-    val (start, end) = frames.range(meta.timeFrame)
-    val (first, last) = frames.days(meta.timeFrame)
+    val range = sankeyRange(meta, budget)
     val graph =
         try {
-            if (meta.mode == SankeyMode.SPENT) spentGraph(meta, budget, first, last) else budgetedGraph(meta, budget, start, end)
+            if (meta.mode == SankeyMode.SPENT) spentGraph(meta, budget, range, release) else budgetedGraph(meta, budget, range)
         } catch (_: UnsupportedFormulaException) {
             null
         }
@@ -54,7 +55,8 @@ fun sankeyCard(
             keepLayers(meta.layerFrom, meta.layerTo)
             toFlow()
         }
-    return SankeyCard(meta, flow, start.take(CivilCalendar.MONTH_TEXT_LENGTH), end.take(CivilCalendar.MONTH_TEXT_LENGTH), first, last)
+    val transfers = flow != null && transfersShown(meta, budget, range, release)
+    return SankeyCard(meta, flow, range.startMonth, range.endMonth, range.firstDay, range.lastDay, transfers)
 }
 
 /** Groups and categories in the order the budget shows them, from the latest month that lists them. */
@@ -73,86 +75,6 @@ private fun monthGroups(month: JsonObject): List<JsonObject> =
 
 private fun JsonObject.categories(): List<JsonObject> = (this["categories"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
 
-/** Spent view: payee to income category to account, then account to group to category, like Actual's transaction graph. */
-private fun spentGraph(
-    meta: SankeyCardMeta,
-    budget: FormulaBudget,
-    first: String,
-    last: String,
-): FlowGraph {
-    val categories = flowCategories(budget)
-    val match = ReportConditions.matcher(meta.conditions, meta.conditionsOp)
-    val sums = LinkedHashMap<Triple<FlowCategory, FlowNode, ReportTransaction>, Long>()
-    val keys = LinkedHashMap<Triple<String, String, String?>, Triple<FlowCategory, FlowNode, ReportTransaction>>()
-    budget.transactions.filter { it.date >= first && it.date <= last && match(it) }.forEach { transaction ->
-        val category = transaction.category?.let(categories::get) ?: return@forEach
-        val account = accountNode(transaction, meta.groupAccounts) ?: return@forEach
-        val key = keys.getOrPut(Triple(category.id, account.id, transaction.payee)) { Triple(category, account, transaction) }
-        sums[key] = (sums[key] ?: 0L) + transaction.amount
-    }
-    val graph = FlowGraph()
-    sums.forEach { (key, amount) -> addSpentEntry(graph, key.first, graph.add(key.second), key.third, amount) }
-    return graph
-}
-
-private fun accountNode(
-    transaction: ReportTransaction,
-    grouped: Boolean,
-): FlowNode? {
-    val id = transaction.account ?: return null
-    val name = transaction.names["account"] ?: return null
-    if (grouped) return flowNode("all_accounts", FlowNodeKind.ALL_ACCOUNTS, FlowLayer.ACCOUNT, "", null)
-    return flowNode("account:$id", FlowNodeKind.ACCOUNT, FlowLayer.ACCOUNT, name, id).copy(colorKey = "account:$id")
-}
-
-private fun addSpentEntry(
-    graph: FlowGraph,
-    category: FlowCategory,
-    account: String,
-    transaction: ReportTransaction,
-    amount: Long,
-) {
-    val value = abs(amount)
-    when {
-        category.income && amount < 0L -> {
-            val name = transaction.names["payee"] ?: category.name
-            val reversed =
-                FlowNode(
-                    "${category.id}__negative",
-                    FlowNodeKind.CATEGORY,
-                    FlowLayer.CATEGORY_GROUP,
-                    name,
-                    category.id,
-                    true,
-                    null,
-                    emptyList(),
-                )
-            graph.link(account, graph.add(reversed), value)
-        }
-
-        category.income -> {
-            val node = graph.add(incomeCategoryNode(category))
-            graph.link(node, account, value)
-            if (transaction.payee != null) graph.link(graph.add(payeeNode(transaction, "${category.id}__no_payee")), node, value)
-        }
-
-        amount < 0L -> {
-            val group = graph.add(groupNode(category))
-            graph.link(account, group, value)
-            graph.link(group, graph.add(categoryNode(category)), value)
-        }
-
-        else -> {
-            val refund =
-                graph.add(
-                    flowNode("${category.id}__negative", FlowNodeKind.CATEGORY, FlowLayer.INCOME_CATEGORY, category.name, category.id),
-                )
-            graph.link(refund, account, value)
-            graph.link(graph.add(payeeNode(transaction, "${category.id}__no_payee")), refund, value)
-        }
-    }
-}
-
 private class BudgetLine(
     val category: FlowCategory,
     var budgeted: Long,
@@ -163,12 +85,11 @@ private class BudgetLine(
 private fun budgetedGraph(
     meta: SankeyCardMeta,
     budget: FormulaBudget,
-    start: String,
-    end: String,
+    range: SankeyRange,
 ): FlowGraph {
     val graph = FlowGraph()
     val records = budget.monthRecords.associateBy { it.field("month") }
-    val months = ActualMonths.rangeInclusive(start.take(7), end.take(7)).mapNotNull(records::get)
+    val months = ActualMonths.rangeInclusive(range.firstMonth, range.lastMonth).mapNotNull(records::get)
     if (months.isEmpty()) return graph
     val toBudget = months.last().minor("toBudget")
     val budgeted = graph.add(flowNode("budgeted", FlowNodeKind.BUDGETED, FlowLayer.BUDGET, "", null))
@@ -212,13 +133,13 @@ private fun budgetedGraph(
         graph.link(graph.add(over), budgeted, -toBudget)
         graph.link(available, budgeted, toBudget)
     }
-    val previous = ActualMonths.add(start.take(7), -1)
+    val previous = ActualMonths.add(range.firstMonth, -1)
     graph.link(
         graph.add(flowNode("from_previous_month", FlowNodeKind.FROM_MONTH, FlowLayer.INCOME_CATEGORY, previous, null)),
         available,
         months.first().minor("fromLastMonth"),
     )
-    val nextMonth = ActualMonths.add(end.take(7), 1)
+    val nextMonth = ActualMonths.add(range.lastMonth, 1)
     val forNext = (records[nextMonth]?.minor("fromLastMonth") ?: 0L) - toBudget
     graph.link(available, graph.add(flowNode("for_next_month", FlowNodeKind.FOR_MONTH, FlowLayer.BUDGET, nextMonth, null)), forNext)
     val overspent = abs(months.sumOf { it.minor("lastMonthOverspent") })
