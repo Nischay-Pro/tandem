@@ -104,6 +104,20 @@ class TypicalMonthTest {
     }
 
     @Test
+    fun averagesThreeMonthsUnlessToldOtherwise() {
+        val rows = (7..10).map { tx("m$it", -it * 100L, "food", date = "2026-${it.toString().padStart(2, '0')}-05") }
+        val book = book(rows)
+        val typical =
+            TypicalMonths.of(
+                { Counting.flows(book, countingWindow(it, calendar, "2026-11-10"), USD, CountingOptions()) },
+                "2026-07",
+                "2026-11",
+                "2026-11",
+            )
+        assertEquals(TypicalMonth(MonthMoney(0, 900), TypicalMonthSource.RECENT_FULL_MONTHS, 3, emptyMap()), typical)
+    }
+
+    @Test
     fun neverReportsNegativeMoney() {
         assertEquals(
             TypicalMonth(MonthMoney(0, 0), TypicalMonthSource.RECENT_FULL_MONTHS, 1, emptyMap()),
