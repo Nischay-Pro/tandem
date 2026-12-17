@@ -241,6 +241,12 @@ private struct NetWorthView: View {
                         .minimumScaleFactor(0.6)
                         .lineLimit(1)
                         .privacySensitive()
+                    if let missingRates = worth.missingRates {
+                        Text(missingRates)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     if family == .systemMedium {
                         HStack(spacing: 16) {
                             NetWorthPart(label: "Assets", amount: worth.assets)

@@ -72,6 +72,11 @@ class NetWorthWidgetSummaryTest {
                             mapOf("card" to AccountKind.LOAN),
                     )
                 assertEquals(250_000L, netWorthWidgetSummary(repository, open, TODAY, noLoans)!!.netWorthMinor, "the switches apply")
+                assertEquals(emptyList(), summary.missingRates)
+                val unrated = ACTUAL_PLAN.copy(accountCurrencies = mapOf("card" to "GBP", "checking" to "CAD"))
+                val leftOut = netWorthWidgetSummary(repository, open, TODAY, unrated)!!
+                assertEquals(listOf("CAD", "GBP"), leftOut.missingRates, "a missing rate is noted, as Home notes it")
+                assertEquals(0L, leftOut.netWorthMinor)
 
                 val hidden = netWorthWidgetSummary(repository, open + ("privacyModeEnabled" to "true"), TODAY, ACTUAL_PLAN)!!
                 assertTrue(hidden.amountsHidden)

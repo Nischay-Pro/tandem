@@ -6852,6 +6852,7 @@
     <string name="what_counts_retirement_detail">Accounts set to Retirement or linked to a pension plan such as a 401(k), IRA or RRSP</string>
     <string name="what_counts_spending">Spending</string>
     <string name="widget_category_over">%1$s over</string>
+    <string name="widget_net_worth_missing_rates">Leaves out %1$s (no rate)</string>
     <string name="widget_saved_this_month">Saved this month</string>
     <string name="widget_spent_less">%1$s less than last month</string>
     <string name="widget_spent_more">%1$s more than last month</string>

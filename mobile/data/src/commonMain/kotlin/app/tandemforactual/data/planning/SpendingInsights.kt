@@ -133,6 +133,20 @@ object SpendingInsights {
     }
 
     /**
+     * Spending in [monthId]'s period against [baseline], as [Counting] counts it in [book] under [monthStart]. [today] is
+     * moved into its period, so while the period runs both sides count up to the same day of it.
+     */
+    fun countedTrends(
+        book: CountingBook,
+        currency: CountingCurrency,
+        options: CountingOptions,
+        monthStart: MonthStart,
+        monthId: String,
+        baseline: TrendBaseline,
+        today: String,
+    ): TrendReport = trends(entries(book, currency, options, monthStart), monthId, baseline, monthStart.periodDate(today))
+
+    /**
      * Where each category's spending lands by the end of [monthId], seen from [today]. [limits] is what each category had
      * to spend this month, carryover included; a category without one is projected but never flagged. [budgeted] is what
      * was assigned to each category this month, which the total budget is.

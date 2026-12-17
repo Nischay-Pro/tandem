@@ -64,9 +64,10 @@ class StoredCountingTest {
         }
 
     @Test
-    fun withoutTheBudgetsCurrencyNoAccountIsConverted() =
+    fun beforeTheFirstSyncItCountsInThePhonesCurrencyAsTheAppDoes() =
         withStoredBudget(records.drop(1)) { repository ->
-            assertEquals(6_000L, storedCounting(repository, "budget", chosen).flows("2026-11", "2026-11-30").spendingMinor)
+            val counting = storedCounting(repository, "budget", chosen.copy(deviceCurrency = "EUR"))
+            assertEquals(5_500L, counting.flows("2026-11", "2026-11-30").spendingMinor)
         }
 
     @Test

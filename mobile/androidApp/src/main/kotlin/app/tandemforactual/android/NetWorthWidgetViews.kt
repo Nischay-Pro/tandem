@@ -16,7 +16,10 @@ internal fun netWorthWidgetViews(
     summary: NetWorthWidgetSummary?,
 ): RemoteViews = sizedWidgetViews(manager, id, fallbackWidthDp = 180f, fallbackHeightDp = 110f) { netWorthViews(context, summary, it) }
 
-/** The widget at one size: the total sized to fit, and the assets and debts line only when there is room for it. */
+/**
+ * The widget at one size: the total sized to fit, then the missing-rate notice and the assets and debts line, each only
+ * when there is room for it; the notice comes first.
+ */
 internal fun netWorthViews(
     context: Context,
     summary: NetWorthWidgetSummary?,
@@ -60,12 +63,18 @@ private fun showNetWorth(
     }
     val detail = netWorthDetail(context, summary)
     views.setTextViewText(R.id.widget_net_worth_detail, detail)
+    val notice = missingRatesNotice(context, summary)
+    views.setTextViewText(R.id.widget_net_worth_missing_rates, notice.orEmpty())
     val used = wrappedHeightDp(context, title, TITLE_SP, bold = true, widthDp = textWidth) + amount.heightDp
     val room = sizeDp.height - NET_WORTH_ENDS_DP - used
-    val fits = wrappedHeightDp(context, detail, DETAIL_SP, bold = false, widthDp = textWidth) <= room
+    val noticeHeight = notice?.let { wrappedHeightDp(context, it, DETAIL_SP, bold = false, widthDp = textWidth) }?.takeIf { it <= room }
+    val noticeFits = noticeHeight != null
+    val fits = wrappedHeightDp(context, detail, DETAIL_SP, bold = false, widthDp = textWidth) <= room - (noticeHeight ?: 0f)
+    views.setViewVisibility(R.id.widget_net_worth_missing_rates, if (noticeFits) View.VISIBLE else View.GONE)
     views.setViewVisibility(R.id.widget_net_worth_detail, if (fits) View.VISIBLE else View.GONE)
     val shown = if (total != null && total < 0) R.id.widget_net_worth_negative else R.id.widget_net_worth
-    views.setContentDescription(shown, spokenWith(amount.spoken, if (fits) emptyList() else listOf(detail)))
+    val unseen = listOfNotNull(detail.takeUnless { fits }, notice.takeUnless { noticeFits })
+    views.setContentDescription(shown, spokenWith(amount.spoken, unseen))
 }
 
 /** "Net worth · Home", or just "Net worth" before a budget is open. */
@@ -86,6 +95,15 @@ internal fun netWorthDetail(
     fun amount(minor: Long?) = minor?.let { formatBudgetCurrency(it, summary.displaySettings) } ?: "—"
     return context.getString(R.string.widget_net_worth_detail, amount(summary.assetsMinor), amount(summary.debtsMinor))
 }
+
+/** "Leaves out CAD (no rate)" when a currency has no exchange rate, as Home notes it, or null when every account counts. */
+internal fun missingRatesNotice(
+    context: Context,
+    summary: NetWorthWidgetSummary,
+): String? =
+    summary.missingRates
+        .takeIf { it.isNotEmpty() }
+        ?.let { context.getString(R.string.widget_net_worth_missing_rates, it.joinToString()) }
 
 private const val NET_WORTH_REQUEST = 7
 private const val NET_WORTH_SIDES_DP = 36f

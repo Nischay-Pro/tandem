@@ -6,6 +6,7 @@ import app.tandemforactual.data.planning.CountingPlan
 import app.tandemforactual.data.planning.MonthStart
 import app.tandemforactual.data.store.PreferenceWriteLock
 import app.tandemforactual.ui.MemoryCredentialStore
+import app.tandemforactual.ui.core.format.platformCurrencyCode
 import app.tandemforactual.ui.core.session.PlanningKeyring
 import app.tandemforactual.ui.newPlanningTestDatabase
 import kotlin.test.Test
@@ -23,7 +24,7 @@ class StoredCountingPlansTest {
             try {
                 val keys = MemoryCredentialStore()
                 val preferences = mapOf("monthStartDay" to "25")
-                val actual = CountingPlan.actual(MonthStart(25, false))
+                val actual = CountingPlan.actual(MonthStart(25, false), platformCurrencyCode())
                 assertEquals(actual, StoredCountingPlans.read(main, keys, "b1", preferences))
                 val planning = PlanningController(TandemApiClient(), { main }, PreferenceWriteLock(main), { 1_000L }) {}
                 planning.keyring = PlanningKeyring(keys)

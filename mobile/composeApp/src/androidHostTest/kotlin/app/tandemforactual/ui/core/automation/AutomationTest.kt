@@ -672,4 +672,4 @@ class AutomationTest {
     )
 }
 
-private val PLAN = CountingPlan.actual(MonthStart(1, false))
+private val PLAN = CountingPlan.actual(MonthStart(1, false), "USD")

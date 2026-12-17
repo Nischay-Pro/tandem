@@ -51,7 +51,7 @@ class PlanningCountingRecordsTest {
             try {
                 val store = PlanningStore(database.planningRecordDao(), "b", PlanningCipher(PlanningCipher.newKey())) { 1L }
                 val monthStart = MonthStart(15, false)
-                assertEquals(CountingPlan.actual(monthStart), store.countingPlan(monthStart))
+                assertEquals(CountingPlan.actual(monthStart, "EUR"), store.countingPlan(monthStart, "EUR"))
                 store.save(CountingOptions(debtsInNetWorth = false))
                 store.save(AccountKindChoice("house", AccountKind.MORTGAGE))
                 store.save(RetirementProfile("au-super-concessional", listOf("super")))
@@ -69,8 +69,9 @@ class PlanningCountingRecordsTest {
                         mapOf("travel" to "USD"),
                         listOf(rate),
                         monthStart,
+                        "EUR",
                     ),
-                    store.countingPlan(monthStart),
+                    store.countingPlan(monthStart, "EUR"),
                 )
             } finally {
                 database.close()

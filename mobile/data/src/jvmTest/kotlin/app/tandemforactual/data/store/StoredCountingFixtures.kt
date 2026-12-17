@@ -12,7 +12,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /** Actual's own counting with months starting on the 1st. */
-internal val ACTUAL_PLAN = CountingPlan.actual(MonthStart(1, false))
+internal val ACTUAL_PLAN = CountingPlan.actual(MonthStart(1, false), "USD")
 
 /** A record as sync stores it, its indexed columns read from [json] and [name] as its display name. */
 internal fun storedRecord(

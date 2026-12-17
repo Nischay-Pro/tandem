@@ -18,6 +18,7 @@ internal val englishWidgetText =
         moreThanLastMonth = { "$it more than last month" },
         lessThanLastMonth = { "$it less than last month" },
         over = { "$it over" },
+        missingRates = { "Leaves out $it (no rate)" },
     )
 
 class WidgetSnapshotTest {
@@ -147,6 +148,21 @@ class WidgetSnapshotTest {
             } finally {
                 database.close()
             }
+        }
+
+    @Test
+    fun aCurrencyWithoutARateIsNamedUnderNetWorth() =
+        withStoredBudget(
+            listOf(
+                storedRecord("budget-month", "2026-11", SPENT_MONTH),
+                storedRecord("budget-settings", "display", DISPLAY),
+                storedRecord("account", "card", """{"id":"card","name":"Card"}""", "Card"),
+                storedRecord("transaction", "shop", """{"date":"2026-11-02","account":"card","amount":-700}"""),
+            ),
+        ) { repository ->
+            val unrated = ACTUAL_PLAN.copy(accountCurrencies = mapOf("card" to "GBP"))
+            val json = widgetSnapshotJson(repository, open, "2026-11-26", unrated, englishWidgetText, format)
+            assertTrue(""""debts":"E0","missingRates":"Leaves out GBP (no rate)"}""" in json, json)
         }
 
     private fun record(

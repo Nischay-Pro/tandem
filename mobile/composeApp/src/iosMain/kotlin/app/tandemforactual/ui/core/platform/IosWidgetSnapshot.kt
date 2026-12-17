@@ -14,6 +14,7 @@ import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.menu_budget_fallback
 import app.tandemforactual.ui.generated.resources.widget_category_over
+import app.tandemforactual.ui.generated.resources.widget_net_worth_missing_rates
 import app.tandemforactual.ui.generated.resources.widget_saved_this_month
 import app.tandemforactual.ui.generated.resources.widget_spent_less
 import app.tandemforactual.ui.generated.resources.widget_spent_more
@@ -62,6 +63,7 @@ private suspend fun widgetSnapshotText() =
         moreThanLastMonth = { getString(Res.string.widget_spent_more, it) },
         lessThanLastMonth = { getString(Res.string.widget_spent_less, it) },
         over = { getString(Res.string.widget_category_over, it) },
+        missingRates = { getString(Res.string.widget_net_worth_missing_rates, it) },
     )
 
 /** An encrypted budget's vault, opened only when the person turned on widget amounts and its password is kept; otherwise Locked. */

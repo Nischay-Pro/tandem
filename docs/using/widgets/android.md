@@ -6,15 +6,15 @@ Tandem includes **7 Home Screen widgets** on Android, plus cover-screen variants
 
 ## Android widget catalog
 
-| Widget                       | Sizes and surfaces                                                       | What it shows                                                                                                             |
-| ---------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| **Budget**                   | Small, Medium, Large + **Samsung Cover** (`Budget for the cover screen`) | Ready to assign (or Saved in Tracking mode), spent this month, and a quick-add button.                                    |
-| **Left to spend** (Category) | Resizable + **Samsung Cover** (`Left to spend for the cover screen`)     | Remaining balance this month for the categories you pick, highlighting overspent categories.                              |
-| **Net worth**                | Resizable                                                                | Total net worth across your open accounts, along with Assets and Debts totals.                                            |
-| **Upcoming schedules**       | Resizable                                                                | Scheduled bills due in the next two weeks, ordered soonest first. Tap a bill to open it in Tandem, ready to post or skip. |
-| **Monthly spending**         | Resizable                                                                | This month’s total spending compared against last month, plus your top spending categories.                               |
-| **Account balances**         | Resizable                                                                | Current balances of the specific accounts you choose during widget setup.                                                 |
-| **Quick add**                | Compact button                                                           | One-tap shortcut to start a new transaction directly in a chosen account.                                                 |
+| Widget                       | Sizes and surfaces                                                       | What it shows                                                                                                                  |
+| ---------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| **Budget**                   | Small, Medium, Large + **Samsung Cover** (`Budget for the cover screen`) | Ready to assign (or Saved in Tracking mode), spent this month, and a quick-add button.                                         |
+| **Left to spend** (Category) | Resizable + **Samsung Cover** (`Left to spend for the cover screen`)     | Remaining balance this month for the categories you pick, highlighting overspent categories.                                   |
+| **Net worth**                | Resizable                                                                | Total net worth across your open accounts, along with Assets and Debts totals. Names any currency left out for want of a rate. |
+| **Upcoming schedules**       | Resizable                                                                | Scheduled bills due in the next two weeks, ordered soonest first. Tap a bill to open it in Tandem, ready to post or skip.      |
+| **Monthly spending**         | Resizable                                                                | This month’s total spending compared against last month through the same day, plus your top spending categories.               |
+| **Account balances**         | Resizable                                                                | Current balances of the specific accounts you choose during widget setup.                                                      |
+| **Quick add**                | Compact button                                                           | One-tap shortcut to start a new transaction directly in a chosen account.                                                      |
 
 Names and titles wrap onto more lines rather than being cut short. When a long name needs the room, a list widget shows fewer rows, and when not even one row fits, it shows how many there are instead. Large amounts shrink to fit; in a narrow row the amount moves under its name. At its smallest size, **Left to spend** shows one category as a large amount under its title, and tapping it starts a new transaction.
 

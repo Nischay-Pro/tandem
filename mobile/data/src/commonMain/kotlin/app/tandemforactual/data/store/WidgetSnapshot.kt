@@ -61,6 +61,7 @@ private suspend fun JsonObjectBuilder.putExtras(
             put("negative", total < 0)
             put("assets", format(worth.assetsMinor ?: 0L, worth.displaySettings))
             put("debts", format(worth.debtsMinor ?: 0L, worth.displaySettings))
+            if (worth.missingRates.isNotEmpty()) put("missingRates", text.missingRates(worth.missingRates.joinToString()))
         }
     }
     val bills = upcomingBillsWidgetSummary(repository, preferences, todayIso)

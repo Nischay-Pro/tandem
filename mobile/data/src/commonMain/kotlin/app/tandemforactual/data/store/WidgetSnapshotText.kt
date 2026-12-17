@@ -8,4 +8,5 @@ class WidgetSnapshotText(
     val moreThanLastMonth: suspend (String) -> String,
     val lessThanLastMonth: suspend (String) -> String,
     val over: suspend (String) -> String,
+    val missingRates: suspend (String) -> String,
 )

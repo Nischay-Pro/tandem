@@ -2,9 +2,8 @@ package app.tandemforactual.data.store
 
 import app.tandemforactual.data.counting.CountedFlows
 import app.tandemforactual.data.counting.firstFlowDate
-import app.tandemforactual.data.counting.periodEnd
 import app.tandemforactual.data.planning.CountingPlan
-import app.tandemforactual.data.planning.SpendingInsights
+import app.tandemforactual.data.planning.TrendBaseline
 
 /** A category and what was spent in it this month, as a positive amount. */
 data class SpendingCategory(
@@ -44,9 +43,9 @@ fun spendingChangeMinor(
 ): Long? = if (spentMinor == null || lastMonthMinor == null || spentMinor == lastMonthMinor) null else spentMinor - lastMonthMinor
 
 /**
- * Null when no budget is open. Spending is counted as the app counts it under [plan]: this month so far against the whole
- * of last month, each from where the budget's month starts; a month before the first transaction has nothing to show.
- * Amounts and names stay hidden while app lock, privacy mode or encryption protects the budget.
+ * Null when no budget is open. Spending is counted as the app counts it under [plan]: this month so far against last month
+ * through the same day, as Spending trends compares them, each from where the budget's month starts; a month before the
+ * first spending has nothing to compare. Amounts and names stay hidden while app lock, privacy mode or encryption protects it.
  */
 suspend fun monthlySpendingWidgetSummary(
     repository: LocalBudgetRepository,
@@ -69,13 +68,14 @@ suspend fun monthlySpendingWidgetSummary(
     val counting = storedCounting(repository, budget.id, plan)
     val first = counting.book.firstFlowDate()
     val monthId = plan.monthStart.monthOf(todayIso)
-    val lastMonthId = SpendingInsights.shiftMonth(monthId, -1)
     val thisMonth = counting.flows(monthId, todayIso).takeIf { first != null && first <= todayIso }
-    val lastMonth = counting.flows(lastMonthId, todayIso).takeIf { first != null && first <= periodEnd(lastMonthId, plan.monthStart) }
+    val trend = counting.trends(monthId, TrendBaseline.LAST_MONTH, todayIso)
     return MonthlySpendingWidgetSummary(
         budget.name,
         thisMonth?.spendingMinor?.coerceAtLeast(0),
-        lastMonth?.spendingMinor?.coerceAtLeast(0),
+        trend.total.baselineMinor
+            .coerceAtLeast(0)
+            .takeIf { trend.baselineMonths > 0 },
         thisMonth?.let { topSpendingCategories(it, counting.categoryNames) }.orEmpty(),
         amountsHidden = false,
         displaySettings = repository.readBudgetDisplaySettings(budget.id),

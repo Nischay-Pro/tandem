@@ -58,6 +58,7 @@ suspend fun PlanningStore.save(options: CountingOptions) = put(CountingChoices.I
 /**
  * What every total is counted under, beyond Actual's own records: the "What counts in totals" choices, the account kinds
  * picked or linked by planning, each account's currency with the rates to convert it, and where a month starts.
+ * [deviceCurrency] is the phone's own currency, which the app counts in until the budget's display settings are synced.
  */
 data class CountingPlan(
     val options: CountingOptions,
@@ -66,11 +67,14 @@ data class CountingPlan(
     val accountCurrencies: Map<String, String>,
     val rates: List<ExchangeRate>,
     val monthStart: MonthStart,
+    val deviceCurrency: String,
 ) {
     companion object {
         /** Actual's own counting, for a budget whose planning records this device can't read. */
-        fun actual(monthStart: MonthStart): CountingPlan =
-            CountingPlan(CountingOptions(), emptyMap(), emptyMap(), emptyMap(), emptyList(), monthStart)
+        fun actual(
+            monthStart: MonthStart,
+            deviceCurrency: String,
+        ): CountingPlan = CountingPlan(CountingOptions(), emptyMap(), emptyMap(), emptyMap(), emptyList(), monthStart, deviceCurrency)
     }
 }
 
@@ -86,8 +90,11 @@ fun planningLinkedKinds(
         holdings.map { it.accountId },
     )
 
-/** The budget's [CountingPlan] as its planning records hold it now, under [monthStart]. */
-suspend fun PlanningStore.countingPlan(monthStart: MonthStart): CountingPlan =
+/** The budget's [CountingPlan] as its planning records hold it now, under [monthStart], with [deviceCurrency] as the phone's. */
+suspend fun PlanningStore.countingPlan(
+    monthStart: MonthStart,
+    deviceCurrency: String,
+): CountingPlan =
     CountingPlan(
         countingOptions().first(),
         accountKinds().first().associate { it.accountId to it.kind },
@@ -95,4 +102,5 @@ suspend fun PlanningStore.countingPlan(monthStart: MonthStart): CountingPlan =
         accountCurrencies().first().associate { it.accountId to it.currency },
         exchangeRates().first(),
         monthStart,
+        deviceCurrency,
     )

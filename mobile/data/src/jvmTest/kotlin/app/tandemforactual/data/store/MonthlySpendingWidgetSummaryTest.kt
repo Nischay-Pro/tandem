@@ -47,12 +47,15 @@ class MonthlySpendingWidgetSummaryTest {
     }
 
     @Test
-    fun thisMonthSoFarIsComparedWithTheWholeOfLastMonth() =
+    fun thisMonthSoFarIsComparedWithLastMonthThroughTheSameDay() =
         withStoredBudget(records) { repository ->
             val summary = monthlySpendingWidgetSummary(repository, open, "2026-11-28", ACTUAL_PLAN)!!
             assertEquals(61_000L, summary.spentMinor, "uncategorized and later rows don't count")
             assertEquals(52_000L, summary.lastMonthSpentMinor)
             assertEquals(listOf("Rent", "Food", "Fun"), summary.topCategories.map { it.name })
+            val midMonth = monthlySpendingWidgetSummary(repository, open, "2026-11-15", ACTUAL_PLAN)!!
+            assertEquals(61_000L, midMonth.spentMinor)
+            assertEquals(0L, midMonth.lastMonthSpentMinor, "October's spending came after the 15th")
             val early = monthlySpendingWidgetSummary(repository, open, "2026-09-02", ACTUAL_PLAN)!!
             assertNull(early.spentMinor)
             assertNull(early.lastMonthSpentMinor)
@@ -77,7 +80,7 @@ class MonthlySpendingWidgetSummaryTest {
             val plan = ACTUAL_PLAN.copy(options = CountingOptions(hiddenCategoriesInSpending = false), monthStart = MonthStart(11, false))
             val summary = monthlySpendingWidgetSummary(repository, open, "2026-11-28", plan)!!
             assertEquals(1_000L, summary.spentMinor, "from the 11th, without the hidden category")
-            assertEquals(52_000L + 40_000L + 15_000L, summary.lastMonthSpentMinor)
+            assertEquals(52_000L, summary.lastMonthSpentMinor, "through the 18th day of each period, as Spending trends compares")
             assertEquals(listOf("Phone"), summary.topCategories.map { it.name })
         }
 }

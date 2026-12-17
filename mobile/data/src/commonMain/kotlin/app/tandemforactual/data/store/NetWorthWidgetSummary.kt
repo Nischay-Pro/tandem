@@ -2,7 +2,10 @@ package app.tandemforactual.data.store
 
 import app.tandemforactual.data.planning.CountingPlan
 
-/** What the net worth widget shows for the open budget: what its counted accounts hold and owe; amounts are null while hidden. */
+/**
+ * What the net worth widget shows for the open budget: what its counted accounts hold and owe; amounts are null while hidden.
+ * [missingRates] are the currencies left out of the total for want of an exchange rate, as Home notes them.
+ */
 data class NetWorthWidgetSummary(
     val budgetName: String?,
     val netWorthMinor: Long?,
@@ -11,6 +14,7 @@ data class NetWorthWidgetSummary(
     val amountsHidden: Boolean,
     val displaySettings: BudgetDisplaySettings?,
     val locked: Boolean = false,
+    val missingRates: List<String> = emptyList(),
 )
 
 /**
@@ -36,5 +40,6 @@ suspend fun netWorthWidgetSummary(
         worth.debts.totalMinor,
         amountsHidden = false,
         displaySettings = repository.readBudgetDisplaySettings(budget.id),
+        missingRates = worth.missingRates.filter { it.isNotEmpty() }.sorted(),
     )
 }
