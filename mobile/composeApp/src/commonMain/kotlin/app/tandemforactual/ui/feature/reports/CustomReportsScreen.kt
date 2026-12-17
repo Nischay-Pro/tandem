@@ -9,15 +9,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.incomeCategoryIds
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.state.rememberAppCounting
 import app.tandemforactual.ui.core.state.rememberBudgetTransactions
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -48,15 +47,16 @@ internal fun CustomReportsScreen(
     navigation: AppNavigation,
 ) {
     val reports = mobileSession.planning.customReports
-    val converter = mobileSession.budgetCurrencyConverter(state)
     val records = rememberBudgetTransactions(state, mobileSession)
-    val transactions = remember(records, converter) { records?.let { converter.transactionsInBudgetCurrency(it) } }
-    val income = remember(mobileSession.categoryRecords, mobileSession.categoryGroupRecords) { mobileSession.incomeCategoryIds() }
+    val counting = rememberAppCounting(state, mobileSession)
     val today = platformTodayIsoDate()
-    val monthStart = state.monthStart
     val totals =
-        remember(reports, transactions, income, today, monthStart) {
-            transactions?.let { list -> reports.associate { it.id to runInPeriods(it, list, income, today, monthStart).totalMinor } }
+        remember(reports, records, counting, today) {
+            if (records == null || counting == null) {
+                null
+            } else {
+                reports.associate { it.id to runInPeriods(it, records, counting, today).totalMinor }
+            }
         }
 
     fun open(id: String) {

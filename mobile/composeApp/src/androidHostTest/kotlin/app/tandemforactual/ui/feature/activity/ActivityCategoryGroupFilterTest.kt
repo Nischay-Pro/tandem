@@ -61,21 +61,21 @@ class ActivityCategoryGroupFilterTest {
         displayName = name,
     )
 
-    private val groups =
-        activityCategoryGroups(
-            categories =
-                listOf(
-                    entity("rent", "Rent", """{"group":"bills"}"""),
-                    entity("power", "Power", """{"cat_group":"bills"}"""),
-                    entity("salary", "Salary", """{"group_id":"income"}"""),
-                    entity("bonus", "Bonus", """{"is_income":true}"""),
-                ),
-            groups =
-                listOf(
-                    entity("bills", "Bills", "{}"),
-                    entity("income", "Income", """{"is_income":true}"""),
-                ),
+    private val categoryEntities =
+        listOf(
+            entity("rent", "Rent", """{"group":"bills"}"""),
+            entity("power", "Power", """{"cat_group":"bills"}"""),
+            entity("salary", "Salary", """{"group_id":"income"}"""),
+            entity("bonus", "Bonus", """{"is_income":true}"""),
         )
+
+    private val groupEntities =
+        listOf(
+            entity("bills", "Bills", "{}"),
+            entity("income", "Income", """{"is_income":true}"""),
+        )
+
+    private val groups = activityCategoryGroups(categoryEntities, groupEntities)
 
     private fun transaction(
         id: String,
@@ -119,12 +119,12 @@ class ActivityCategoryGroupFilterTest {
             categories = mapOf("rent" to "Rent", "power" to "Power", "salary" to "Salary", "bonus" to "Bonus"),
             categoryGroups = groups,
             missing = MissingNames("No payee", "No account"),
-            needsCategory =
-                needsCategoryIds(
+            counted =
+                searchCounting(
                     transactions,
                     CountingRecordSet(
-                        categories = emptyList(),
-                        groups = emptyList(),
+                        categories = categoryEntities,
+                        groups = groupEntities,
                         payees = listOf(entity("to-savings", "Savings", """{"transfer_acct":"savings"}""")),
                         accounts = listOf(entity("bank", "Bank", "{}"), entity("savings", "Savings", "{}")),
                     ),
@@ -140,11 +140,11 @@ class ActivityCategoryGroupFilterTest {
     ) = ActivitySearchFilter(field, value, uiText(Res.string.activity_search_category_group, value))
 
     @Test
-    fun categoriesKnowTheirGroupAndWhetherTheyHoldIncome() {
-        assertEquals(ActivityCategoryGroup("bills", "Bills", income = false), groups["rent"])
-        assertEquals(ActivityCategoryGroup("bills", "Bills", income = false), groups["power"])
-        assertEquals(ActivityCategoryGroup("income", "Income", income = true), groups["salary"])
-        assertEquals(ActivityCategoryGroup(null, "", income = true), groups["bonus"])
+    fun categoriesKnowTheirGroup() {
+        assertEquals(ActivityCategoryGroup("bills", "Bills"), groups["rent"])
+        assertEquals(ActivityCategoryGroup("bills", "Bills"), groups["power"])
+        assertEquals(ActivityCategoryGroup("income", "Income"), groups["salary"])
+        assertEquals(ActivityCategoryGroup(null, ""), groups["bonus"])
         assertTrue(activityCategoryGroups(listOf(entity("bad", "Bad", "not json")), emptyList()).isEmpty())
     }
 

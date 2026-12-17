@@ -1,7 +1,15 @@
 package app.tandemforactual.data.planning
 
 import androidx.room3.Room
-import app.tandemforactual.data.database.SearchableBudgetTransaction
+import app.tandemforactual.data.counting.Counting
+import app.tandemforactual.data.counting.CountingOptions
+import app.tandemforactual.data.counting.CountingWindow
+import app.tandemforactual.data.counting.USD
+import app.tandemforactual.data.counting.UncategorizedOutflow
+import app.tandemforactual.data.counting.account
+import app.tandemforactual.data.counting.book
+import app.tandemforactual.data.counting.category
+import app.tandemforactual.data.counting.tx
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.database.openTandemDatabase
 import kotlin.test.Test
@@ -22,13 +30,13 @@ class HouseholdTest {
 
     private fun spend(
         id: String,
-        account: String?,
+        account: String,
         category: String?,
-        amount: Long?,
-        date: String? = "2026-12-03",
-        transfer: Boolean? = null,
+        amount: Long,
+        date: String = "2026-12-03",
+        transfer: String? = null,
         parent: Boolean = false,
-    ) = SearchableBudgetTransaction(id, date, account, category, null, amount, null, null, null, null, null, transfer, parent)
+    ) = tx(id, amount, category, account, date, transfer, parent)
 
     @Test
     fun roundTripsThroughJsonAndSkipsWhatItCannotRead() {
@@ -59,17 +67,30 @@ class HouseholdTest {
                 spend("6", "alex-card", null, 5_000),
                 spend("7", "alex-card", "salary", 400_000),
                 spend("8", "sam-card", "groceries", -7_000, date = "2026-11-30"),
-                spend("9", "sam-card", "groceries", -7_000, transfer = true),
+                spend("9", "sam-card", "groceries", -7_000, transfer = "joint"),
                 spend("10", "sam-card", "groceries", -7_000, parent = true),
                 spend("11", "brokerage", "groceries", -7_000),
-                spend("12", "sam-card", "groceries", null, date = null),
                 spend("13", "sam-card", "groceries", 1_000),
+                spend("14", "yen-card", "groceries", -500),
             )
-        val month = HouseholdSpending.month(household, records, "2026-12", setOf("salary"), setOf("brokerage"))
-        assertEquals(mapOf("p1" to 10_500L, "p2" to 4_000L, null to 100_000L), month.spentBy)
+        val accounts =
+            listOf(
+                account("sam-card"),
+                account("alex-card"),
+                account("joint"),
+                account("brokerage", offBudget = true),
+                account("yen-card", currency = "JPY"),
+            )
+        val categories = listOf(category("groceries"), category("rent"), category("fun"), category("salary", income = true))
+        val december = CountingWindow("2026-12-01", "2026-12-31", soFar = false)
+        val counted = Counting.rows(book(records, accounts, categories), december, USD, CountingOptions())
+        val month = HouseholdSpending.month(household, counted)
+        assertEquals(mapOf("p1" to 10_500L, "p2" to 3_000L, null to 100_000L), month.spentBy)
         assertEquals(mapOf("p1" to 8_000L, "p2" to 3_000L), month.sharedPaidBy)
         assertEquals(100_000L, month.sharedFromJointMinor)
         assertEquals(listOf(Settlement("p2", "p1", 2_500)), month.settlements)
+        assertEquals(UncategorizedOutflow(1, 1_000), month.uncategorized)
+        assertEquals(mapOf("JPY" to -500L), month.unconverted)
     }
 
     @Test

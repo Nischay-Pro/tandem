@@ -21,6 +21,7 @@ import app.tandemforactual.data.planning.GoalTimeline
 import app.tandemforactual.data.planning.PayoffStrategy
 import app.tandemforactual.data.planning.PlanningMath
 import app.tandemforactual.data.planning.SavingsGoal
+import app.tandemforactual.data.planning.TypicalMonth
 import app.tandemforactual.ui.core.PERCENT
 import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.monthLabel
@@ -43,6 +44,7 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.rows.SkeletonRows
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.PageColumns
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -102,10 +104,26 @@ internal fun WhatIfScreen(
         OpenMonthFirst()
         return
     }
+    val typical = rememberTypicalMonth(state, mobileSession)
+    if (typical == null) {
+        PageColumn(verticalSpacing = TandemSpacing.large) { SkeletonRows() }
+        return
+    }
+    WhatIfContent(state, mobileSession, liveAccounts, month, typical, open)
+}
+
+@Composable
+private fun WhatIfContent(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    liveAccounts: List<LiveAccountSummary>,
+    month: LiveBudgetMonthSummary,
+    typical: TypicalMonth,
+    open: (AppRoute) -> Unit,
+) {
     var incomeChange by rememberSaveable { mutableStateOf(0L) }
     var spendingChange by rememberSaveable { mutableStateOf(0L) }
     var toDebt by rememberSaveable { mutableStateOf(HALF_TO_DEBT_PERCENT) }
-    val typical = rememberTypicalMonth(state, mobileSession, month)
     val income = typical.money.incomeMinor
     val spending = typical.money.spendingMinor
     val leftover = income + incomeChange - (spending + spendingChange)
@@ -144,7 +162,7 @@ internal fun WhatIfScreen(
                 onSpendingChange = { spendingChange = it },
                 onToDebtChange = { toDebt = it },
             )
-            MissingRatesMessage(converter.missingRates(liveAccounts.filterNot(LiveAccountSummary::closed)))
+            MissingRatesMessage(typical.missingRates(converter.missingRates(liveAccounts.filterNot(LiveAccountSummary::closed))))
         },
         secondary = {
             if (debts.isNotEmpty()) WhatIfDebtCard(state, debtExtra, basePlan, newPlan, { monthLabel(today, it) })

@@ -108,7 +108,14 @@ private fun sankeyCardDetail(card: SankeyCard): String {
 
 /** The dates a card's transactions come from, for opening them in Activity. */
 internal fun sankeyCardWindow(card: SankeyCard): ReportWindow =
-    ReportWindow(card.fromDate, card.throughDate, card.startMonth, card.endMonth, reportMonthsBetween(card.startMonth, card.endMonth))
+    ReportWindow(
+        card.fromDate,
+        card.throughDate,
+        card.startMonth,
+        card.endMonth,
+        reportMonthsBetween(card.startMonth, card.endMonth),
+        exactDays = true,
+    )
 
 /** Every Sankey card on the dashboards worked out from this device's budget, again whenever its transactions change. */
 @Composable

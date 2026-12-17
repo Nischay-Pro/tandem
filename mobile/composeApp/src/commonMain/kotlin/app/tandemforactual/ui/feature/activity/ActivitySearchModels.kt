@@ -3,7 +3,10 @@
 package app.tandemforactual.ui.feature.activity
 
 import app.tandemforactual.data.counting.Counting
+import app.tandemforactual.data.counting.CountingOptions
+import app.tandemforactual.data.counting.FlowKind
 import app.tandemforactual.data.counting.countingBook
+import app.tandemforactual.data.counting.flowKinds
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.SearchableBudgetTransaction
 import app.tandemforactual.data.database.countsAsTransaction
@@ -13,7 +16,6 @@ import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.CAT_GROUP_COLUMN
 import app.tandemforactual.ui.core.GROUP_FIELD
 import app.tandemforactual.ui.core.GROUP_ID_COLUMN
-import app.tandemforactual.ui.core.IS_INCOME_COLUMN
 import app.tandemforactual.ui.core.MAX_SAVED_SEARCH_NAME_LENGTH
 import app.tandemforactual.ui.core.format.ENGLISH_TRANSACTION_DATE_LABELS
 import app.tandemforactual.ui.core.format.MissingNames
@@ -30,7 +32,6 @@ import app.tandemforactual.ui.core.search.ActivitySearchRecord
 import app.tandemforactual.ui.core.state.CountingRecordSet
 import app.tandemforactual.ui.core.state.MerchantIconMatcherPack
 import app.tandemforactual.ui.core.state.TransactionItem
-import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.formatTransactionListDate
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
@@ -62,11 +63,10 @@ internal fun TransactionItem.toActivitySearchRecord(): ActivitySearchRecord =
         recordId = recordId,
     )
 
-/** A category's group and whether it holds income, for the group filter and the income and spending totals. */
+/** A category's group, for the group filter. */
 internal data class ActivityCategoryGroup(
     val groupId: String?,
     val groupName: String,
-    val income: Boolean,
 )
 
 /** Each category's group by category id, read from the budget's category and group records. */
@@ -80,8 +80,7 @@ internal fun activityCategoryGroups(
             val body = record.recordBody() ?: return@mapNotNull null
             val groupId = body.stringValue(GROUP_FIELD) ?: body.stringValue(CAT_GROUP_COLUMN) ?: body.stringValue(GROUP_ID_COLUMN)
             val group = groupId?.let(groupsById::get)
-            val income = body.booleanValue(IS_INCOME_COLUMN) == true || group?.recordBody()?.booleanValue(IS_INCOME_COLUMN) == true
-            record.recordId to ActivityCategoryGroup(groupId, group?.recordName().orEmpty(), income)
+            record.recordId to ActivityCategoryGroup(groupId, group?.recordName().orEmpty())
         }.toMap()
 }
 
@@ -92,7 +91,7 @@ internal fun buildSearchActivityRecords(
     categories: Map<String, String>,
     categoryGroups: Map<String, ActivityCategoryGroup>,
     missing: MissingNames,
-    needsCategory: Set<String>,
+    counted: SearchCounting,
     offBudgetAccounts: Set<String> = emptySet(),
 ): List<ActivitySearchRecord> =
     records.filter { it.countsAsTransaction }.mapNotNull { record ->
@@ -118,18 +117,27 @@ internal fun buildSearchActivityRecords(
             recordId = record.recordId,
             categoryGroupId = group?.groupId,
             categoryGroup = group?.groupName.orEmpty(),
-            incomeCategory = group?.income == true,
-            needsCategory = record.recordId in needsCategory,
+            needsCategory = record.recordId in counted.needsCategory,
+            flowKind = counted.kinds[record.recordId],
         )
     }
 
-/** Ids of [records] that still need a category, as counting decides. */
-internal fun needsCategoryIds(
+/** How counting sees each row: whether it still needs a category, and how it counts as income or spending. */
+internal class SearchCounting(
+    val needsCategory: Set<String>,
+    val kinds: Map<String, FlowKind>,
+)
+
+/** [records] as counting sees them, with Actual's rules for what needs a category and what counts as income or spending. */
+internal fun searchCounting(
     records: List<SearchableBudgetTransaction>,
     recordSet: CountingRecordSet,
-): Set<String> {
+): SearchCounting {
     val book = countingBook(records, recordSet.sources(), emptyMap(), emptyMap())
-    return book.transactions.filter { Counting.needsCategory(book, it) }.mapTo(HashSet()) { it.id }
+    return SearchCounting(
+        book.transactions.filter { Counting.needsCategory(book, it) }.mapTo(HashSet()) { it.id },
+        book.flowKinds(CountingOptions()),
+    )
 }
 
 internal fun ActivitySearchRecord.toTransactionItem(

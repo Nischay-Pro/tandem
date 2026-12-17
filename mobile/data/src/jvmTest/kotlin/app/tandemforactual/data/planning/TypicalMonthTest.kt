@@ -1,79 +1,113 @@
 package app.tandemforactual.data.planning
 
-import app.tandemforactual.data.database.SearchableBudgetTransaction
+import app.tandemforactual.data.counting.CountedTransaction
+import app.tandemforactual.data.counting.Counting
+import app.tandemforactual.data.counting.CountingOptions
+import app.tandemforactual.data.counting.DEFAULT_ACCOUNTS
+import app.tandemforactual.data.counting.USD
+import app.tandemforactual.data.counting.account
+import app.tandemforactual.data.counting.book
+import app.tandemforactual.data.counting.countingWindow
+import app.tandemforactual.data.counting.firstFlowDate
+import app.tandemforactual.data.counting.tx
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class TypicalMonthTest {
-    private val chosen = MonthMoney(1_000, 400)
-
-    private fun tx(
-        date: String?,
-        amount: Long?,
-        category: String?,
-        account: String? = "checking",
-        transfer: Boolean? = false,
-        parent: Boolean = false,
-    ) = SearchableBudgetTransaction("id", date, account, category, null, amount, null, null, null, null, null, transfer, parent)
+    private val calendar = MonthStart(1, previousWorkingDay = false)
 
     private fun typical(
-        records: List<SearchableBudgetTransaction>,
+        rows: List<CountedTransaction>,
         chosenMonthId: String = "2026-11",
         today: String = "2026-11-10",
-    ) = TypicalMonths.of(records, chosenMonthId, today, chosen, setOf("salary", "starting"), setOf("starting"), setOf("brokerage"))
+        months: Int = 3,
+        monthStart: MonthStart = calendar,
+    ): TypicalMonth {
+        val book = book(rows, DEFAULT_ACCOUNTS + account("yen", currency = "JPY"))
+        return TypicalMonths.of(
+            { Counting.flows(book, countingWindow(it, monthStart, today), USD, CountingOptions()) },
+            book.firstFlowDate()?.let(monthStart::monthOf),
+            chosenMonthId,
+            monthStart.monthOf(today),
+            months,
+        )
+    }
 
     @Test
     fun usesAFinishedMonthAsItIs() {
         assertEquals(
-            TypicalMonth(chosen, TypicalMonthSource.CHOSEN_MONTH, 0),
-            typical(listOf(tx("2026-09-01", -5_000, "food")), chosenMonthId = "2026-10"),
+            TypicalMonth(MonthMoney(2_000, 5_000), TypicalMonthSource.CHOSEN_MONTH, 0, emptyMap()),
+            typical(listOf(tx("a", -5_000, "food", date = "2026-10-01"), tx("b", 2_000, "salary", date = "2026-10-02")), "2026-10"),
         )
     }
 
     @Test
     fun fallsBackToTheMonthSoFarWithoutEarlierMonths() {
-        val soFar = TypicalMonth(chosen, TypicalMonthSource.MONTH_SO_FAR, 0)
-        assertEquals(soFar, typical(emptyList()))
-        assertEquals(soFar, typical(listOf(tx("2026-11-02", -300, "food"))))
-        assertEquals(soFar, typical(listOf(tx("2026-12-02", -300, "food")), chosenMonthId = "2026-12"))
-        assertEquals(soFar, typical(listOf(tx(null, -300, "food"), tx("2026-10", -300, "food"))))
+        val nothing = TypicalMonth(MonthMoney(0, 0), TypicalMonthSource.MONTH_SO_FAR, 0, emptyMap())
+        assertEquals(nothing, typical(emptyList()))
+        assertEquals(
+            TypicalMonth(MonthMoney(0, 300), TypicalMonthSource.MONTH_SO_FAR, 0, emptyMap()),
+            typical(listOf(tx("a", -300, "food", date = "2026-11-02"), tx("b", -900, "food", "brokerage", "2026-10-02"))),
+        )
     }
 
     @Test
-    fun averagesRecentFullMonthsSinceTheFirstActivity() {
-        val records =
+    fun averagesRecentFullMonthsAsTheBudgetSheetCounts() {
+        val rows =
             listOf(
-                tx("2026-09-03", 3_000, "salary"),
-                tx("2026-09-04", -1_000, "food"),
-                tx("2026-10-03", 5_000, "salary"),
-                tx("2026-10-04", -2_000, "food"),
-                tx("2026-10-05", 200, "food"),
-                tx("2026-10-06", 400, null),
-                tx("2026-10-06", -700, null),
-                tx("2026-10-07", 900, null, transfer = true),
-                tx("2026-10-08", -1_500, "savings", transfer = true),
-                tx("2026-10-09", 50_000, "starting"),
-                tx("2026-10-10", -9_000, "food", account = "brokerage"),
-                tx("2026-10-11", 8_000, "salary", account = "brokerage"),
-                tx("2026-10-12", -2_500, null, parent = true),
-                tx("2026-10-12", null, "food"),
-                tx("2026-11-02", 9_999, "salary"),
+                tx("1", 3_000, "salary", date = "2026-09-03"),
+                tx("2", -1_000, "food", date = "2026-09-04"),
+                tx("3", 5_000, "salary", date = "2026-10-03"),
+                tx("4", -2_000, "food", date = "2026-10-04"),
+                tx("5", 200, "food", date = "2026-10-05"),
+                tx("6", 400, date = "2026-10-06"),
+                tx("7", -700, date = "2026-10-06"),
+                tx("8", -1_500, date = "2026-10-08", transfer = "savings"),
+                tx("9", 50_000, "starting", date = "2026-10-09"),
+                tx("10", -9_000, "food", "brokerage", "2026-10-10"),
+                tx("11", -2_500, date = "2026-10-12", parent = true),
+                tx("12", -300, "gifts", date = "2026-10-13"),
+                tx("13", 9_999, "salary", date = "2026-11-02"),
             )
         assertEquals(
-            TypicalMonth(MonthMoney(4_200, 2_150), TypicalMonthSource.RECENT_FULL_MONTHS, 2),
-            typical(records),
+            TypicalMonth(MonthMoney(4_200, 1_550), TypicalMonthSource.RECENT_FULL_MONTHS, 2, emptyMap()),
+            typical(rows),
         )
         assertEquals(
-            TypicalMonth(MonthMoney(5_400, 3_300), TypicalMonthSource.RECENT_FULL_MONTHS, 1),
-            TypicalMonths.of(records, "2026-11", "2026-11-30", chosen, setOf("salary"), setOf("starting"), setOf("brokerage"), months = 1),
+            TypicalMonth(MonthMoney(5_400, 2_100), TypicalMonthSource.RECENT_FULL_MONTHS, 1, emptyMap()),
+            typical(rows, today = "2026-11-30", months = 1),
+        )
+    }
+
+    @Test
+    fun countsEachMonthFromTheMonthStart() {
+        val payday = MonthStart(25, previousWorkingDay = false)
+        val rows = listOf(tx("a", -1_000, "food", date = "2026-10-26"), tx("b", -500, "food", date = "2026-11-24"))
+        assertEquals(
+            TypicalMonth(MonthMoney(0, 1_500), TypicalMonthSource.RECENT_FULL_MONTHS, 1, emptyMap()),
+            typical(rows, today = "2026-11-26", monthStart = payday),
+        )
+    }
+
+    @Test
+    fun namesWhatHadNoRate() {
+        val rows =
+            listOf(
+                tx("a", -1_000, "food", "yen", "2026-09-04"),
+                tx("b", -2_000, "food", "yen", "2026-10-04"),
+                tx("c", -600, "food", date = "2026-10-05"),
+            )
+        assertEquals(
+            TypicalMonth(MonthMoney(0, 300), TypicalMonthSource.RECENT_FULL_MONTHS, 2, mapOf("JPY" to -3_000L)),
+            typical(rows),
         )
     }
 
     @Test
     fun neverReportsNegativeMoney() {
         assertEquals(
-            TypicalMonth(MonthMoney(0, 0), TypicalMonthSource.RECENT_FULL_MONTHS, 1),
-            typical(listOf(tx("2026-10-03", -500, "salary"), tx("2026-10-04", 800, "food"))),
+            TypicalMonth(MonthMoney(0, 0), TypicalMonthSource.RECENT_FULL_MONTHS, 1, emptyMap()),
+            typical(listOf(tx("a", -500, "salary", date = "2026-10-03"), tx("b", 800, "food", date = "2026-10-04"))),
         )
     }
 }

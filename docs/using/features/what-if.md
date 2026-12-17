@@ -16,7 +16,7 @@ The line under it says where the typical month comes from and shows its money in
 - **From last month** or **Average of the last 3 full months**: you're looking at the current month, which isn't over yet. Tandem averages up to three recent full months instead, counting only months since your first transaction.
 - A month **so far**: there are no full months yet, so Tandem uses this month's figures so far.
 
-Income is money in income categories, plus uncategorized money coming in that isn't a transfer. Spending is what your other categories spent, less any refunds. Starting balances and off-budget accounts aren't counted.
+Months follow your **Month starts on** setting, and they're counted as the [reports](reports.md#what-the-built-in-reports-count) count them. Income is money in income categories, plus uncategorized money coming in. Spending is what your other categories spent, less any refunds, including categorized transfers to off-budget accounts. Transfers between budget accounts, payments without a category, starting balances and off-budget accounts aren't counted. If a currency has no exchange rate, a message names it.
 
 If no month is open, Tandem shows **Open a budget month first**.
 

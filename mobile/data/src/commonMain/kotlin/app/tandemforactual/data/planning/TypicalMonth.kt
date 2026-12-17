@@ -1,6 +1,6 @@
 package app.tandemforactual.data.planning
 
-import app.tandemforactual.data.database.SearchableBudgetTransaction
+import app.tandemforactual.data.counting.CountedFlows
 
 /** Money in and out over one month. */
 data class MonthMoney(
@@ -24,58 +24,46 @@ data class TypicalMonth(
     val money: MonthMoney,
     val source: TypicalMonthSource,
     val fullMonths: Int,
+    /** Amounts in the months used that were left out for want of an exchange rate, by currency. */
+    val unconverted: Map<String, Long>,
 )
 
 /** A typical month of income and spending for planning, so a half-finished month isn't treated as a whole one. */
 object TypicalMonths {
+    /**
+     * [chosenMonthId]'s money when it's over, else the average of up to [months] full months before [todayMonthId] since
+     * [firstMonthId], the first month with any money in or out. [flows] counts a month, as Actual's budget sheet does.
+     */
     fun of(
-        records: List<SearchableBudgetTransaction>,
+        flows: (String) -> CountedFlows,
+        firstMonthId: String?,
         chosenMonthId: String,
-        today: String,
-        chosen: MonthMoney,
-        incomeCategoryIds: Set<String>,
-        skippedCategoryIds: Set<String>,
-        offBudgetAccountIds: Set<String>,
+        todayMonthId: String,
         months: Int = 3,
     ): TypicalMonth {
-        val todayMonthId = today.take(7)
-        if (chosenMonthId < todayMonthId) return TypicalMonth(chosen, TypicalMonthSource.CHOSEN_MONTH, 0)
-        val counted = records.filter { !it.isParent && it.accountId !in offBudgetAccountIds && it.amountMinor != null }
-        val first = counted.mapNotNull { it.recordDate?.takeIf { date -> date.length >= 10 }?.take(7) }.minOrNull()
+        if (chosenMonthId < todayMonthId) return typical(listOf(flows(chosenMonthId)), TypicalMonthSource.CHOSEN_MONTH, 0)
         val full =
             (1..months)
                 .map { SpendingInsights.shiftMonth(todayMonthId, -it) }
-                .filter { first != null && it >= first }
-        if (full.isEmpty()) return TypicalMonth(chosen, TypicalMonthSource.MONTH_SO_FAR, 0)
-        val byMonth = counted.groupBy { it.recordDate?.take(7) }
-        val totals = full.map { month -> money(byMonth[month].orEmpty(), incomeCategoryIds, skippedCategoryIds) }
-        return TypicalMonth(
-            MonthMoney(
-                (totals.sumOf { it.incomeMinor } / full.size).coerceAtLeast(0),
-                (totals.sumOf { it.spendingMinor } / full.size).coerceAtLeast(0),
-            ),
-            TypicalMonthSource.RECENT_FULL_MONTHS,
-            full.size,
-        )
+                .filter { firstMonthId != null && it >= firstMonthId }
+        if (full.isEmpty()) return typical(listOf(flows(chosenMonthId)), TypicalMonthSource.MONTH_SO_FAR, 0)
+        return typical(full.map(flows), TypicalMonthSource.RECENT_FULL_MONTHS, full.size)
     }
 
-    private fun money(
-        records: List<SearchableBudgetTransaction>,
-        incomeCategoryIds: Set<String>,
-        skippedCategoryIds: Set<String>,
-    ): MonthMoney {
-        var income = 0L
-        var spending = 0L
-        records.forEach { record ->
-            val amount = record.amountMinor ?: 0L
-            val category = record.categoryId
-            when {
-                category == null -> if (amount > 0 && record.transfer != true) income += amount
-                category in skippedCategoryIds -> Unit
-                category in incomeCategoryIds -> income += amount
-                else -> spending -= amount
-            }
-        }
-        return MonthMoney(income, spending)
+    private fun typical(
+        counted: List<CountedFlows>,
+        source: TypicalMonthSource,
+        fullMonths: Int,
+    ): TypicalMonth {
+        val unconverted = counted.flatMap { it.unconverted.entries }.groupBy({ it.key }, { it.value }).mapValues { it.value.sum() }
+        return TypicalMonth(
+            MonthMoney(
+                (counted.sumOf { it.incomeMinor } / counted.size).coerceAtLeast(0),
+                (counted.sumOf { it.spendingMinor } / counted.size).coerceAtLeast(0),
+            ),
+            source,
+            fullMonths,
+            unconverted,
+        )
     }
 }

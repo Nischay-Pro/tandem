@@ -59,7 +59,7 @@ Filters show as chips under the search field. Tap a chip to remove it. A transac
 
 Before you type, **Quick filters** offers the three most recent months, **Cleared** and **Uncleared**, **Reconciled** and **Unreconciled**, **Approved** and **Unapproved**, **Matched** and **Unmatched**, **Has receipt** and **No receipt**, **Transfer**, and your tags. Only filters your transactions can use are shown, up to eight. Tap one to turn it on. It moves to the active filters above the list, where its cross turns it off.
 
-Reports can open Activity with filters of their own: **Category group**, **Any of** for several payees, categories, groups or accounts, and the **Income** or **Spending** total. **Income** is money in income categories plus uncategorized deposits that aren't transfers. **Spending** is every transaction in your other categories, refunds included. See [Money flow](reports.md#money-flow).
+Reports can open Activity with filters of their own: **Category group**, **Any of** for several payees, categories, groups or accounts, and the **Income** or **Spending** total. Both count as the reports do, in budget accounts only. **Income** is money in income categories plus uncategorized deposits, never starting balances. **Spending** is every transaction in your other categories, refunds and categorized transfers to off-budget accounts included. Transfers between budget accounts are in neither. See [Money flow](reports.md#money-flow).
 
 The header shows **Results** and how many match, or **All transactions** with no search. Each part of a split counts as one, as in Actual, so the count matches **Transactions** under [Local data and storage](settings.md#local-data-and-storage). When nothing matches, it says **No matching transactions**.
 

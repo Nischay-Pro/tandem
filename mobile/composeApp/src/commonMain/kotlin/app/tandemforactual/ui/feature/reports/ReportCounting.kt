@@ -20,12 +20,13 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppCounting
 import app.tandemforactual.ui.core.state.AppState
 
-/** The days [window] covers under [monthStart]: its first month's period through its last, cut at [today]. */
+/** The days [window] covers under [monthStart]: its first month's period through its last, or its exact days, cut at [today]. */
 internal fun reportCountingWindow(
     window: ReportWindow,
     monthStart: MonthStart,
     today: String,
 ): CountingWindow {
+    if (window.exactDays) return countingRange(window.startDate, window.throughDate, today)
     val from = if (window.allDates) window.startDate else monthStart.startOf(window.startMonthId)
     return countingRange(from, periodEnd(window.endMonthId, monthStart), today)
 }

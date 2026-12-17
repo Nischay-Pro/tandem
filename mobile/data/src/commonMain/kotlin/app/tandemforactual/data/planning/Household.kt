@@ -1,6 +1,10 @@
 package app.tandemforactual.data.planning
 
-import app.tandemforactual.data.database.SearchableBudgetTransaction
+import app.tandemforactual.data.counting.CountedRow
+import app.tandemforactual.data.counting.CountedRows
+import app.tandemforactual.data.counting.FlowKind
+import app.tandemforactual.data.counting.UncategorizedOutflow
+import app.tandemforactual.data.counting.uncategorizedOutflow
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -81,41 +85,33 @@ data class HouseholdMonth(
     /** Shared costs paid from joint accounts, which are already split. */
     val sharedFromJointMinor: Long,
     val settlements: List<Settlement>,
+    /** Payments with no category, which are never spending and so left out. */
+    val uncategorized: UncategorizedOutflow,
+    /** Amounts left out for want of an exchange rate, by currency. */
+    val unconverted: Map<String, Long>,
 )
 
 object HouseholdSpending {
-    /**
-     * [monthId]'s spending, counted as the reports do: off-budget accounts, transfers, split parents and income are left
-     * out, and an uncategorized deposit is income rather than a refund.
-     */
+    /** Spending in [counted], the rows counted over the month, by whose account paid it, as Actual's budget sheet counts it. */
     fun month(
         household: Household,
-        records: List<SearchableBudgetTransaction>,
-        monthId: String,
-        incomeCategoryIds: Set<String>,
-        offBudgetAccountIds: Set<String>,
+        counted: CountedRows,
     ): HouseholdMonth {
-        val spending =
-            records.filter { record ->
-                val amount = record.amountMinor ?: 0
-                !record.isParent && record.transfer != true && record.recordDate?.startsWith(monthId) == true &&
-                    record.accountId !in offBudgetAccountIds && record.categoryId !in incomeCategoryIds &&
-                    (record.categoryId != null || amount < 0)
-            }
-        val spentBy =
-            spending.groupBy { household.ownerOf(it.accountId)?.id }.mapValues { (_, list) ->
-                -list.sumOf { it.amountMinor ?: 0 }
-            }
+        val spending = counted.rows.filter { it.kind == FlowKind.SPENDING }
+        val spentBy = spending.groupBy { household.ownerOf(it.transaction.accountId)?.id }.mapValues { (_, list) -> list.spent() }
         val (personal, joint) =
-            spending.filter { it.categoryId in household.sharedCategoryIds }.partition {
-                household.ownerOf(it.accountId) !=
-                    null
-            }
-        val paidBy =
-            personal.groupBy { household.ownerOf(it.accountId)?.id.orEmpty() }.mapValues { (_, list) ->
-                -list.sumOf { it.amountMinor ?: 0 }
-            }
-        return HouseholdMonth(spentBy, paidBy, -joint.sumOf { it.amountMinor ?: 0 }, settle(household.people, paidBy))
+            spending
+                .filter { it.transaction.categoryId in household.sharedCategoryIds }
+                .partition { household.ownerOf(it.transaction.accountId) != null }
+        val paidBy = personal.groupBy { household.ownerOf(it.transaction.accountId)?.id.orEmpty() }.mapValues { (_, list) -> list.spent() }
+        return HouseholdMonth(
+            spentBy,
+            paidBy,
+            joint.spent(),
+            settle(household.people, paidBy),
+            counted.uncategorizedOutflow(),
+            counted.unconverted,
+        )
     }
 
     /** Who pays whom so everyone's part of [paidBy]'s total matches their share; equal shares when none are set. */
@@ -149,6 +145,8 @@ object HouseholdSpending {
 }
 
 /** [total] split in proportion to [weights], whole minor units, with the leftover cents going to the largest remainders. */
+private fun List<CountedRow>.spent(): Long = -sumOf { it.amountMinor }
+
 private fun splitByWeight(
     total: Long,
     weights: List<Long>,
