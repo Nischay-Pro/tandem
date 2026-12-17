@@ -205,7 +205,7 @@ private fun CustomReportOutcome(
             },
         ) {
             ReportResult(state, draft, it, names)
-            CountingNotes(state, it.uncategorized, it.unconverted)
+            CountingNotes(state, null, it.unconverted)
         }
     } else {
         InlineMessage(stringResource(Res.string.reports_custom_enter_dates), InlineMessageKind.INFO)

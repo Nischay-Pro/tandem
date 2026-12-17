@@ -144,9 +144,9 @@ object HouseholdSpending {
     }
 }
 
-/** [total] split in proportion to [weights], whole minor units, with the leftover cents going to the largest remainders. */
 private fun List<CountedRow>.spent(): Long = -sumOf { it.amountMinor }
 
+/** [total] split in proportion to [weights], whole minor units, with the leftover cents going to the largest remainders. */
 private fun splitByWeight(
     total: Long,
     weights: List<Long>,

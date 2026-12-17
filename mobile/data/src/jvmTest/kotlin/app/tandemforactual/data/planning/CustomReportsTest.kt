@@ -1,6 +1,5 @@
 package app.tandemforactual.data.planning
 
-import app.tandemforactual.data.counting.UncategorizedOutflow
 import app.tandemforactual.data.database.SearchableBudgetTransaction
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -63,14 +62,13 @@ class CustomReportsTest {
     private fun run(report: CustomReport) = CustomReports.run(report, transactions, counted, today)
 
     @Test
-    fun spendingFollowsTheBudgetSheet() {
+    fun spendingCountsUncategorizedPaymentsUnderNoCategory() {
         val spending = run(CustomReport("r", "Spending"))
         assertEquals("2026-09-01", spending.from)
-        assertEquals(listOf(ReportRow("rent", 4_500, 2), ReportRow("food", 1_400, 4)), spending.rows)
-        assertEquals(listOf("2026-09" to 0L, "2026-10" to 1_800L, "2026-11" to 4_100L), spending.months)
-        assertEquals(5_900, spending.totalMinor)
-        assertEquals(6, spending.count)
-        assertEquals(UncategorizedOutflow(1, 700), spending.uncategorized)
+        assertEquals(listOf(ReportRow("rent", 4_500, 2), ReportRow("food", 1_400, 4), ReportRow(null, 700, 1)), spending.rows)
+        assertEquals(listOf("2026-09" to 0L, "2026-10" to 1_800L, "2026-11" to 4_800L), spending.months)
+        assertEquals(6_600, spending.totalMinor)
+        assertEquals(7, spending.count)
         assertEquals(mapOf("JPY" to -1_000L), spending.unconverted)
     }
 
@@ -78,14 +76,12 @@ class CustomReportsTest {
     fun incomeIsIncomeCategoriesAndUncategorizedDeposits() {
         val earned = run(CustomReport("r", "Income", flow = ReportFlow.INCOME, grouping = ReportGrouping.PAYEE))
         assertEquals(listOf(ReportRow("employer", 300_000, 1), ReportRow("friend", 4_000, 1)), earned.rows)
-        assertEquals(UncategorizedOutflow(0, 0), earned.uncategorized)
     }
 
     @Test
-    fun netLeavesOutUncategorizedPayments() {
+    fun netCountsEveryPaymentAndDeposit() {
         val net = run(CustomReport("r", "Net", ReportRange.THIS_MONTH, ReportGrouping.ACCOUNT, ReportFlow.NET))
-        assertEquals(listOf(ReportRow("checking", 299_900, 6)), net.rows)
-        assertEquals(UncategorizedOutflow(1, 700), net.uncategorized)
+        assertEquals(listOf(ReportRow("checking", 299_900, 6), ReportRow("card", -700, 1)), net.rows)
     }
 
     @Test

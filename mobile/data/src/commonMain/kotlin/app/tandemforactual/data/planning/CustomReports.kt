@@ -4,8 +4,6 @@ import app.tandemforactual.data.actual.Day
 import app.tandemforactual.data.counting.CountedRow
 import app.tandemforactual.data.counting.CountedRows
 import app.tandemforactual.data.counting.FlowKind
-import app.tandemforactual.data.counting.UncategorizedOutflow
-import app.tandemforactual.data.counting.uncategorizedOutflow
 import app.tandemforactual.data.database.SearchableBudgetTransaction
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -144,8 +142,6 @@ data class CustomReportResult(
     val intervals: List<String>,
     /** Every group's total in each of [intervals]. */
     val intervalTotals: List<Long>,
-    /** Payments in the range with no category, which are never spending and so left out of a spending or net report. */
-    val uncategorized: UncategorizedOutflow,
     /** Amounts in the range left out for want of an exchange rate, by currency. */
     val unconverted: Map<String, Long>,
 )
@@ -154,9 +150,9 @@ object CustomReports {
     private const val MAX_MONTHS = 240
 
     /**
-     * Runs [report] over the budget's [transactions], each counted as [counted] counts the rows it's given by id: spending
-     * and income follow Actual's budget sheet, so off-budget accounts, transfers between on-budget accounts and split
-     * parents never count, and a payment with no category is reported apart instead of as spending.
+     * Runs [report] over the budget's [transactions], each counted as [counted] counts the rows it's given by id, like
+     * Actual's custom reports by default: off-budget accounts, transfers between on-budget accounts and split parents
+     * never count, and payments and deposits with no category count under no category.
      */
     fun run(
         report: CustomReport,
@@ -193,7 +189,6 @@ object CustomReports {
                 .take(MAX_MONTHS)
                 .map { it to (byMonth[it] ?: 0) }
                 .toList()
-        val uncategorized = if (report.flow == ReportFlow.INCOME) UncategorizedOutflow(0, 0) else rows.uncategorizedOutflow()
         return CustomReportResult(
             from,
             to,
@@ -203,7 +198,6 @@ object CustomReports {
             values.size,
             intervals,
             split(values),
-            uncategorized,
             rows.unconverted,
         )
     }
@@ -228,7 +222,7 @@ object CustomReports {
         row: CountedRow,
     ): Long? =
         when (row.kind) {
-            FlowKind.SPENDING -> {
+            FlowKind.SPENDING, FlowKind.UNCATEGORIZED_OUT -> {
                 when (flow) {
                     ReportFlow.SPENDING -> -row.amountMinor
                     ReportFlow.INCOME -> null
@@ -238,10 +232,6 @@ object CustomReports {
 
             FlowKind.INCOME, FlowKind.UNCATEGORIZED_IN -> {
                 row.amountMinor.takeUnless { flow == ReportFlow.SPENDING }
-            }
-
-            FlowKind.UNCATEGORIZED_OUT -> {
-                null
             }
         }
 
