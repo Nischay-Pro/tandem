@@ -5,6 +5,7 @@ import app.tandemforactual.data.store.BudgetDisplaySettings
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.JsonPrimitive
@@ -23,8 +24,13 @@ class ActualReaderOptionsTest {
     fun readsAccountGroupsAndCurrencyPreferences() {
         val db = fixtureDb()
         db.execute("INSERT INTO account_groups (id, name, sort_order, tombstone) VALUES ('g1', 'Everyday', 1, 0)")
-        db.execute("INSERT INTO preferences (id, value) VALUES ('flags.currency', 'true'), ('defaultCurrencyCode', 'EUR')")
+        db.execute(
+            "INSERT INTO preferences (id, value) VALUES ('flags.currency', 'true'), ('defaultCurrencyCode', 'EUR'), ('flags.formulaMode', 'false')",
+        )
         val euro = ActualBudgetReader(db).read("2026-11-21")
+        assertTrue("currency" in euro.displaySettings.enabledFlags)
+        assertFalse("formulaMode" in euro.displaySettings.enabledFlags)
+        assertFalse(euro.displaySettings.enabledFlags.any { it.startsWith("flags.") })
         assertEquals(JsonPrimitive("Everyday"), euro.records.single { it.type == "account-group" }.body["name"])
         assertEquals("EUR", euro.displaySettings.currencyCode)
         assertEquals("after", euro.displaySettings.currencySymbolPosition)

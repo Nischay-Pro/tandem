@@ -6,6 +6,7 @@ import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.hasCachedSnapshot
+import app.tandemforactual.data.store.observeBudgetDisplaySettings
 import app.tandemforactual.data.store.observeClearedAccountBalance
 import app.tandemforactual.data.store.observePendingWrites
 import app.tandemforactual.data.store.observeRecentRecords
@@ -85,6 +86,7 @@ private suspend fun TandemMobileSession.observeLocalRecordsOf(budgetId: String) 
     budgetDisplaySettingsBudgetId = budgetId
     budgetDisplaySettings = localRepository.readBudgetDisplaySettings(budgetId)
     coroutineScope {
+        launch { localRepository.observeBudgetDisplaySettings(budgetId).collect { budgetDisplaySettings = it } }
         launch {
             localRepository.observeRecentRecords(budgetId, TRANSACTION_RECORD, RECENT_TRANSACTION_COUNT).collect { transactionRecords = it }
         }
