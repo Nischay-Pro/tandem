@@ -1,4 +1,4 @@
-package app.tandemforactual.ui.feature.settings
+package app.tandemforactual.ui.feature.budget
 
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
@@ -18,6 +18,7 @@ import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.countingSetup
+import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
@@ -43,7 +44,7 @@ private val SWITCHES =
     )
 
 @RunWith(RobolectricTestRunner::class)
-class WhatCountsScreenTest {
+class WhatCountsSectionsTest {
     @get:Rule(order = 0)
     val databases = TestDatabases()
 
@@ -59,7 +60,9 @@ class WhatCountsScreenTest {
 
     private fun show() {
         composeTestRule.setContent {
-            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) { WhatCountsScreen(state, session) }
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                PageColumn { WhatCountsSections(state, session) }
+            }
         }
     }
 

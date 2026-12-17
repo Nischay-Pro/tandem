@@ -4105,7 +4105,6 @@
     <string name="route_uncertain_write">Review change</string>
     <string name="route_watch">Watch</string>
     <string name="route_welcome">Tandem</string>
-    <string name="route_what_counts">What counts in totals</string>
     <string name="route_what_if">What if</string>
     <string name="row_select">Select %1$s</string>
     <string name="rules_action">Action</string>
@@ -5300,7 +5299,6 @@
     <string name="settings_tags">Tags</string>
     <string name="settings_tags_detail">Color, rename or delete the #tags in transaction notes</string>
     <string name="settings_what_counts">What counts in totals</string>
-    <string name="settings_what_counts_detail">Which accounts make up net worth and what counts as spending</string>
     <string name="setup_about_every_six_hours_even">About every six hours, even when Tandem is closed</string>
     <string name="setup_access_your_actual_budget_anywhere">Connect to Actual. Keep your finances organized, wherever you are.</string>
     <string name="setup_actual_password">Actual password</string>

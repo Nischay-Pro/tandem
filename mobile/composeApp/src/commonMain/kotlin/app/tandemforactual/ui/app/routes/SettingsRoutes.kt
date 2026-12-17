@@ -19,7 +19,6 @@ import app.tandemforactual.ui.feature.settings.SecurityScreen
 import app.tandemforactual.ui.feature.settings.ServerDeviceScreen
 import app.tandemforactual.ui.feature.settings.SettingsScreen
 import app.tandemforactual.ui.feature.settings.WatchScreen
-import app.tandemforactual.ui.feature.settings.WhatCountsScreen
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.panes_choose_setting
 import app.tandemforactual.ui.generated.resources.panes_setting_details
@@ -31,7 +30,6 @@ private val settingsPaneRoutes =
         AppRoute.APPEARANCE,
         AppRoute.BUDGET_PREFERENCES,
         AppRoute.SYNC_PREFERENCES,
-        AppRoute.WHAT_COUNTS,
         AppRoute.SERVER_DEVICE,
         AppRoute.NOTIFICATIONS,
         AppRoute.APP_PERMISSIONS,
@@ -92,10 +90,6 @@ internal val settingsScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
         AppRoute.RECEIPT_PHOTOS to
             @Composable { ctx ->
                 ReceiptPhotosScreen(ctx.state, ctx.mobileSession)
-            },
-        AppRoute.WHAT_COUNTS to
-            @Composable { ctx ->
-                WhatCountsScreen(ctx.state, ctx.mobileSession)
             },
         AppRoute.SECURITY_PRIVACY to
             @Composable { ctx ->

@@ -383,8 +383,6 @@ surfaces:
   route:WELCOME:
     docs: using/install/connect.md#start
     label: welcome screen
-  route:WHAT_COUNTS:
-    docs: using/features/settings.md#what-counts-in-totals
   route:WHAT_IF:
     docs: using/features/what-if.md
   rule-action:*:

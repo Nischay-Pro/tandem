@@ -1,6 +1,6 @@
 @file:Suppress("ktlint:standard:function-naming")
 
-package app.tandemforactual.ui.feature.settings
+package app.tandemforactual.ui.feature.budget
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
@@ -11,7 +11,6 @@ import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.SectionCard
-import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.what_counts_actual_defaults
@@ -42,7 +41,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /** The budget's "What counts in totals" choices: which accounts make up net worth and what counts as spending. */
 @Composable
-internal fun WhatCountsScreen(
+internal fun WhatCountsSections(
     state: AppState,
     mobileSession: TandemMobileSession,
 ) {
@@ -51,11 +50,9 @@ internal fun WhatCountsScreen(
     val scope = rememberCoroutineScope()
     val enabled = !state.readOnlyMode
     val save = { next: CountingOptions -> scope.launch { planning.saveCountingOptions(state.selectedBudgetId, next) } }
-    PageColumn {
-        NetWorthChoices(options, enabled) { save(it) }
-        SpendingChoices(options, enabled) { save(it) }
-        InlineMessage(stringResource(Res.string.what_counts_actual_defaults), InlineMessageKind.INFO)
-    }
+    NetWorthChoices(options, enabled) { save(it) }
+    SpendingChoices(options, enabled) { save(it) }
+    InlineMessage(stringResource(Res.string.what_counts_actual_defaults), InlineMessageKind.INFO)
 }
 
 @Composable

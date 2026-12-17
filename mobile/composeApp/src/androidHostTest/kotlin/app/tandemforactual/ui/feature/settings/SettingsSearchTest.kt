@@ -10,11 +10,13 @@ import app.tandemforactual.ui.generated.resources.backup_restore_from_file
 import app.tandemforactual.ui.generated.resources.server_checked_at
 import app.tandemforactual.ui.generated.resources.server_checked_just_now
 import app.tandemforactual.ui.generated.resources.server_checking
+import app.tandemforactual.ui.generated.resources.settings_budget_preferences
 import app.tandemforactual.ui.generated.resources.settings_export_backup
 import app.tandemforactual.ui.generated.resources.settings_receipts_backups
 import app.tandemforactual.ui.generated.resources.settings_receipts_title
 import app.tandemforactual.ui.generated.resources.settings_section_budget_sync
 import app.tandemforactual.ui.generated.resources.settings_section_privacy
+import app.tandemforactual.ui.generated.resources.settings_what_counts
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -99,6 +101,9 @@ class SettingsSearchTest {
             ),
             index.filter { it.route == AppRoute.EXPORT && it.section == Res.string.settings_export_backup }.map { it.title },
         )
+        val whatCounts = index.single { it.title == Res.string.settings_what_counts }
+        assertEquals(Res.string.settings_budget_preferences, whatCounts.section)
+        assertEquals(AppRoute.BUDGET_PREFERENCES, whatCounts.route)
         val receipts = index.single { it.title == Res.string.settings_receipts_backups }
         assertEquals(Res.string.settings_receipts_title, receipts.section)
         assertEquals(AppRoute.RECEIPT_PHOTOS, receipts.route)

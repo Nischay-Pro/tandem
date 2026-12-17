@@ -173,9 +173,9 @@ private fun budgetEntries(): List<SettingsEntry> {
         ),
         SettingsEntry(
             Res.string.settings_what_counts,
-            budget,
+            Res.string.settings_budget_preferences,
             Lucide.Scale,
-            AppRoute.WHAT_COUNTS,
+            AppRoute.BUDGET_PREFERENCES,
             Res.string.settings_search_keywords_what_counts,
         ),
         SettingsEntry(Res.string.settings_manage_payees, budget, Lucide.Store, AppRoute.MANAGE_PAYEES),

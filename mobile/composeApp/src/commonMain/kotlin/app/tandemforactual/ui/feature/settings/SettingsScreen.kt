@@ -75,8 +75,6 @@ import app.tandemforactual.ui.generated.resources.settings_sync_preferences
 import app.tandemforactual.ui.generated.resources.settings_sync_preferences_detail
 import app.tandemforactual.ui.generated.resources.settings_tags
 import app.tandemforactual.ui.generated.resources.settings_tags_detail
-import app.tandemforactual.ui.generated.resources.settings_what_counts
-import app.tandemforactual.ui.generated.resources.settings_what_counts_detail
 import app.tandemforactual.ui.generated.resources.setup_try_again
 import app.tandemforactual.ui.generated.resources.watch_title
 import com.composables.icons.lucide.Bell
@@ -91,7 +89,6 @@ import com.composables.icons.lucide.ListChecks
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Palette
 import com.composables.icons.lucide.Receipt
-import com.composables.icons.lucide.Scale
 import com.composables.icons.lucide.ShieldCheck
 import com.composables.icons.lucide.SlidersHorizontal
 import com.composables.icons.lucide.Smartphone
@@ -240,14 +237,6 @@ private fun BudgetSyncSection(
             stringResource(Res.string.settings_budget_preferences_detail),
             Lucide.WalletCards,
             AppRoute.BUDGET_PREFERENCES,
-            navigation,
-        )
-        DividerLine()
-        SettingsPageRow(
-            stringResource(Res.string.settings_what_counts),
-            stringResource(Res.string.settings_what_counts_detail),
-            Lucide.Scale,
-            AppRoute.WHAT_COUNTS,
             navigation,
         )
         DividerLine()

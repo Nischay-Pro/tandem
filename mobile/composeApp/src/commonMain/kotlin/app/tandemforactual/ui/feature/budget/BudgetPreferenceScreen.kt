@@ -107,6 +107,7 @@ internal fun BudgetPreferencesScreen(
             },
             InlineMessageKind.INFO,
         )
+        if (state.selectedBudgetId.isNotBlank()) WhatCountsSections(state, mobileSession)
     }
 }
 
