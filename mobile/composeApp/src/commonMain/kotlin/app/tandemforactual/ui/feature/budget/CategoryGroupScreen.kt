@@ -16,8 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.app.FloatingAction
 import app.tandemforactual.ui.app.FloatingActionClearance
-import app.tandemforactual.ui.core.CATEGORY_RECORD
-import app.tandemforactual.ui.core.DELETED_FIELD
 import app.tandemforactual.ui.core.GROUP_FIELD
 import app.tandemforactual.ui.core.GROUP_ID_COLUMN
 import app.tandemforactual.ui.core.HIDDEN_CATEGORY_SCOPE_SUFFIX
@@ -78,9 +76,7 @@ import app.tandemforactual.ui.generated.resources.budget_choose_a_budget
 import app.tandemforactual.ui.generated.resources.budget_choose_budget
 import app.tandemforactual.ui.generated.resources.budget_choose_categories_detail
 import app.tandemforactual.ui.generated.resources.budget_delete
-import app.tandemforactual.ui.generated.resources.budget_delete_group_empty
 import app.tandemforactual.ui.generated.resources.budget_delete_group_message
-import app.tandemforactual.ui.generated.resources.budget_delete_group_nothing_to_move
 import app.tandemforactual.ui.generated.resources.budget_delete_named
 import app.tandemforactual.ui.generated.resources.budget_no_category_group
 import app.tandemforactual.ui.generated.resources.budget_no_category_group_detail
@@ -305,17 +301,11 @@ private fun DeleteCategoryGroupDialog(
     val usage = rememberRecordUsage(mobileSession, state.selectedBudgetId, UsageSubject.CATEGORY_GROUP, group.id)
     val needsTransfer = deleteNeedsTransfer(usage) ?: return
     val destinations = rememberDeleteDestinations(state, mobileSession, groups, group.isIncome, group.id, null)
-    val groupHasCategories = rememberGroupHasCategories(mobileSession, group)
     var showError by rememberSaveable(group.id) { mutableStateOf(false) }
     val destinationId = liveDestinationId(destinations, screen.deleteGroupDestinationId).takeIf { needsTransfer }
     DestructiveConfirmationDialog(
         title = stringResource(Res.string.budget_delete_named, group.name),
-        message =
-            when {
-                needsTransfer -> stringResource(Res.string.budget_delete_group_message, group.name)
-                groupHasCategories -> stringResource(Res.string.budget_delete_group_nothing_to_move)
-                else -> stringResource(Res.string.budget_delete_group_empty)
-            },
+        message = if (needsTransfer) stringResource(Res.string.budget_delete_group_message, group.name) else null,
         confirmLabel = stringResource(Res.string.budget_delete),
         dismissLabel = stringResource(Res.string.budget_cancel),
         enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction,
@@ -351,18 +341,3 @@ private fun DeleteCategoryGroupDialog(
         },
     )
 }
-
-@Composable
-private fun rememberGroupHasCategories(
-    mobileSession: TandemMobileSession,
-    group: LiveCategoryGroupSummary,
-): Boolean =
-    remember(group.id, group.categories, mobileSession.categoryRecords) {
-        group.categories.isNotEmpty() ||
-            mobileSession.categoryRecords.any { record ->
-                val body = record.recordBody()
-                record.recordType == CATEGORY_RECORD &&
-                    body?.booleanValue(DELETED_FIELD) != true &&
-                    (body?.stringValue(GROUP_FIELD) ?: body?.stringValue(GROUP_ID_COLUMN)) == group.id
-            }
-    }

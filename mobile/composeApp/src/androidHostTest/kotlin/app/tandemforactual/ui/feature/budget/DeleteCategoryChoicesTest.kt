@@ -22,7 +22,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
 class DeleteCategoryChoicesTest {
-    private val bills = LiveCategoryGroupSummary("bills", "Bills", listOf(category("rent", "Rent", 0)))
+    private val bills = LiveCategoryGroupSummary("bills", "Bills", listOf(category("rent", "Rent", 120_00)))
     private val food = LiveCategoryGroupSummary("food", "Food", listOf(category("eat", "Eating out", 0), category("shop", "Groceries", 0)))
     private val income = LiveCategoryGroupSummary("income", "Income", listOf(category("pay", "Salary", 0)), isIncome = true)
     private val bonus = LiveCategoryGroupSummary("bonus", "Bonus", listOf(category("extra", "Extra", 0)), isIncome = true)
@@ -38,17 +38,17 @@ class DeleteCategoryChoicesTest {
     }
 
     @Test
-    fun destinationsAreGroupedMarkedWhenHiddenAndNeverOfferLeavingThingsUnassigned() {
+    fun destinationsAreGroupedMarkedWhenHiddenWithoutBalancesAndNeverOfferLeavingThingsUnassigned() {
         val (values, choiceGroups) =
             deleteDestinationChoices(
                 listOf(
-                    DeleteDestination("Bills", "rent", "Rent", 120_00, hidden = false, groupHidden = false),
-                    DeleteDestination("Bills", "old", "Old rent", null, hidden = true, groupHidden = false),
-                    DeleteDestination("Stash", "kept", "Kept", null, hidden = false, groupHidden = true),
+                    DeleteDestination("Bills", "rent", "Rent", hidden = false, groupHidden = false),
+                    DeleteDestination("Bills", "old", "Old rent", hidden = true, groupHidden = false),
+                    DeleteDestination("Stash", "kept", "Kept", hidden = false, groupHidden = true),
                 ),
             ) { "$it (hidden)" }
         assertEquals(
-            listOf(SelectorItem("rent", "Rent", 120_00), SelectorItem("old", "Old rent (hidden)"), SelectorItem("kept", "Kept (hidden)")),
+            listOf(SelectorItem("rent", "Rent"), SelectorItem("old", "Old rent (hidden)"), SelectorItem("kept", "Kept (hidden)")),
             values,
         )
         assertEquals(listOf("Bills", "Stash (hidden)"), choiceGroups.map { it.title })
@@ -92,11 +92,11 @@ class DeleteCategoryChoicesTest {
         val forRent = deleteDestinations(groups, records, isIncome = false, excludeGroupId = null, excludeCategoryId = "rent")
         assertEquals(
             listOf(
-                DeleteDestination("Bills", "old", "Old rent", null, hidden = true, groupHidden = false),
-                DeleteDestination("Food", "eat", "Eating out", 0, hidden = false, groupHidden = false),
-                DeleteDestination("Food", "shop", "Groceries", 0, hidden = false, groupHidden = false),
-                DeleteDestination("Stash", "kept", "Kept", null, hidden = false, groupHidden = true),
-                DeleteDestination("Stash", "gone", "Gone", null, hidden = true, groupHidden = true),
+                DeleteDestination("Bills", "old", "Old rent", hidden = true, groupHidden = false),
+                DeleteDestination("Food", "eat", "Eating out", hidden = false, groupHidden = false),
+                DeleteDestination("Food", "shop", "Groceries", hidden = false, groupHidden = false),
+                DeleteDestination("Stash", "kept", "Kept", hidden = false, groupHidden = true),
+                DeleteDestination("Stash", "gone", "Gone", hidden = true, groupHidden = true),
             ),
             forRent,
         )
@@ -112,13 +112,13 @@ class DeleteCategoryChoicesTest {
     }
 
     @Test
-    fun hiddenOnesKeepActualsOrderAndShowTheirBalance() {
+    fun hiddenOnesKeepActualsOrder() {
         val month =
             Json.parseToJsonElement(
                 """
                 {"categoryGroups":[
-                  {"id":"stash","categories":[{"id":"gone","balance":-5},{"id":"kept","balance":40}]},
-                  {"id":"bills","categories":[{"id":"old","balance":7},{"id":"rent"},{}]},
+                  {"id":"stash","categories":[{"id":"gone"},{"id":"kept"}]},
+                  {"id":"bills","categories":[{"id":"old"},{"id":"rent"},{}]},
                   {"id":"food","categories":[{"id":"eat"},{"id":"shop"}]},
                   "junk",
                   {"categories":"none"}
@@ -127,7 +127,6 @@ class DeleteCategoryChoicesTest {
             ) as JsonObject
         val layout = monthCategoryLayout(month)
         assertEquals(listOf("stash", "bills", "food"), layout.groupOrder)
-        assertEquals(mapOf("gone" to -5L, "kept" to 40L, "old" to 7L), layout.balances)
         val records =
             CategoryRecordsView(
                 listOf(
@@ -145,11 +144,11 @@ class DeleteCategoryChoicesTest {
 
         assertEquals(
             listOf(
-                DeleteDestination("Stash", "gone", "Gone", -5, hidden = true, groupHidden = true),
-                DeleteDestination("Stash", "kept", "Kept", 40, hidden = false, groupHidden = true),
-                DeleteDestination("Bills", "old", "Old rent", 7, hidden = true, groupHidden = false),
-                DeleteDestination("Bills", "rent", "Rent", 0, hidden = false, groupHidden = false),
-                DeleteDestination("Bills", "new", "New", null, hidden = true, groupHidden = false),
+                DeleteDestination("Stash", "gone", "Gone", hidden = true, groupHidden = true),
+                DeleteDestination("Stash", "kept", "Kept", hidden = false, groupHidden = true),
+                DeleteDestination("Bills", "old", "Old rent", hidden = true, groupHidden = false),
+                DeleteDestination("Bills", "rent", "Rent", hidden = false, groupHidden = false),
+                DeleteDestination("Bills", "new", "New", hidden = true, groupHidden = false),
             ),
             deleteDestinations(groups, records, isIncome = false, excludeGroupId = "food", excludeCategoryId = null),
         )
@@ -158,7 +157,7 @@ class DeleteCategoryChoicesTest {
 
     @Test
     fun aChoiceASyncDeletedIsDroppedSoItsAskedForAgain() {
-        val offered = listOf(DeleteDestination("Food", "eat", "Eating out", 0, hidden = false, groupHidden = false))
+        val offered = listOf(DeleteDestination("Food", "eat", "Eating out", hidden = false, groupHidden = false))
         assertEquals("eat", liveDestinationId(offered, "eat"))
         assertNull(liveDestinationId(offered, "gone"))
         assertNull(liveDestinationId(offered, null))

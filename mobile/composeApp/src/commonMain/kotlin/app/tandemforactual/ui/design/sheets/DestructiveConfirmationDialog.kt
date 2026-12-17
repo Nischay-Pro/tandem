@@ -24,7 +24,7 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 @Composable
 internal fun DestructiveConfirmationDialog(
     title: String,
-    message: String,
+    message: String?,
     confirmLabel: String,
     dismissLabel: String,
     enabled: Boolean = true,
@@ -70,10 +70,10 @@ internal fun DestructiveConfirmationDialog(
                 }
             },
         ) {
-            if (messageKind == null) {
-                BodyText(message)
-            } else {
-                InlineMessage(message, messageKind, actionLabel = messageActionLabel, onAction = onMessageAction)
+            when {
+                message == null -> Unit
+                messageKind == null -> BodyText(message)
+                else -> InlineMessage(message, messageKind, actionLabel = messageActionLabel, onAction = onMessageAction)
             }
             content?.invoke()
         }

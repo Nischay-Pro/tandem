@@ -14,7 +14,6 @@ import app.tandemforactual.ui.core.state.SelectorGroup
 import app.tandemforactual.ui.core.state.SelectorItem
 import app.tandemforactual.ui.core.ui.CategoryPickerContent
 import app.tandemforactual.ui.core.ui.CategoryPickerDialog
-import app.tandemforactual.ui.core.ui.categoryBalances
 import app.tandemforactual.ui.core.ui.categoryLeading
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -70,7 +69,7 @@ internal fun DeleteDestinationPicker(
                 noMatches = stringResource(Res.string.budget_move_no_categories),
                 values = choices.first,
                 groups = choices.second,
-                balances = state.categoryBalances(),
+                balances = null,
             ),
         selectedId = selectedId.orEmpty(),
         onSelect = { item ->
@@ -81,7 +80,7 @@ internal fun DeleteDestinationPicker(
     )
 }
 
-/** Each destination under its group's heading, marked hidden the way Actual's picker marks it. */
+/** Each destination under its group's heading, marked hidden the way Actual's picker marks it, with no balance as there. */
 internal fun deleteDestinationChoices(
     destinations: List<DeleteDestination>,
     hiddenName: (String) -> String,
@@ -90,7 +89,6 @@ internal fun deleteDestinationChoices(
         SelectorItem(
             destination.id,
             if (destination.hidden || destination.groupHidden) hiddenName(destination.name) else destination.name,
-            destination.balanceMinor,
         )
     val groups =
         destinations

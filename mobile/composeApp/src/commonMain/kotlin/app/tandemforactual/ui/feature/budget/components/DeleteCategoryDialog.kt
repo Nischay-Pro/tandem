@@ -27,7 +27,6 @@ import app.tandemforactual.ui.generated.resources.budget_cancel
 import app.tandemforactual.ui.generated.resources.budget_category_deleted_notice
 import app.tandemforactual.ui.generated.resources.budget_delete
 import app.tandemforactual.ui.generated.resources.budget_delete_category_in_use
-import app.tandemforactual.ui.generated.resources.budget_delete_category_nothing_to_move
 import app.tandemforactual.ui.generated.resources.budget_delete_named
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -51,12 +50,7 @@ internal fun DeleteCategoryDialog(
     val destinationId = liveDestinationId(flow.destinations, sheets.deleteDestinationId).takeIf { flow.needsTransfer }
     DestructiveConfirmationDialog(
         title = stringResource(Res.string.budget_delete_named, category.name),
-        message =
-            if (flow.needsTransfer) {
-                stringResource(Res.string.budget_delete_category_in_use, category.name)
-            } else {
-                stringResource(Res.string.budget_delete_category_nothing_to_move)
-            },
+        message = if (flow.needsTransfer) stringResource(Res.string.budget_delete_category_in_use, category.name) else null,
         confirmLabel = stringResource(Res.string.budget_delete),
         dismissLabel = stringResource(Res.string.budget_cancel),
         enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction,

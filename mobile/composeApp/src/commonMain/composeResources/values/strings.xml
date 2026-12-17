@@ -1159,11 +1159,8 @@
     <string name="budget_create_group">Create group</string>
     <string name="budget_delete">Delete</string>
     <string name="budget_delete_category_in_use">%1$s is used by existing transactions or has a budgeted amount in at least one month. Are you sure you want to delete it? If so, you must select another category to transfer existing transactions and balance to.</string>
-    <string name="budget_delete_category_nothing_to_move">No transactions use this category, and nothing is budgeted in it.</string>
     <string name="budget_delete_group">Delete group</string>
-    <string name="budget_delete_group_empty">This category group is empty.</string>
     <string name="budget_delete_group_message">Categories in the group %1$s are used by existing transactions or have a budgeted amount in at least one month. Are you sure you want to delete it? If so, you must select another category to transfer existing transactions and balance to.</string>
-    <string name="budget_delete_group_nothing_to_move">No transactions use this group’s categories, and nothing is budgeted in them.</string>
     <string name="budget_delete_must_select_category">You must select a category.</string>
     <string name="budget_delete_named">Delete %1$s?</string>
     <string name="budget_delete_template">Delete %1$s</string>

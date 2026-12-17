@@ -3,7 +3,6 @@ package app.tandemforactual.ui.feature.budget.components
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import app.tandemforactual.data.database.BudgetRecordEntity
-import app.tandemforactual.ui.core.BALANCE_FIELD
 import app.tandemforactual.ui.core.CATEGORIES_FIELD
 import app.tandemforactual.ui.core.CATEGORY_GROUPS_FIELD
 import app.tandemforactual.ui.core.DELETED_FIELD
@@ -19,28 +18,25 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.categoryGroupId
-import app.tandemforactual.ui.core.state.longValue
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 
-/** A category that a deleted category's or group's transactions and budgeted amounts can move to. */
+/** A category that a deleted category's or group's transactions and budgeted amounts can move to, shown without a balance as in Actual. */
 internal data class DeleteDestination(
     val groupName: String,
     val id: String,
     val name: String,
-    val balanceMinor: Long?,
     val hidden: Boolean,
     val groupHidden: Boolean,
 )
 
-/** The selected month's groups and categories in Actual's order, hidden ones included, with each category's balance. */
+/** The selected month's groups and categories in Actual's order, hidden ones included. */
 internal class MonthCategoryLayout(
     val groupOrder: List<String>,
     val categoryOrder: List<String>,
-    val balances: Map<String, Long>,
 )
 
 /** The saved categories and groups, with this device's waiting hide, show and delete changes. */
@@ -78,12 +74,12 @@ internal fun deleteDestinations(
     fun SavedCategory.destination(
         groupName: String,
         groupHidden: Boolean,
-    ) = DeleteDestination(groupName, id, name, layout.balances[id], hidden, groupHidden)
+    ) = DeleteDestination(groupName, id, name, hidden, groupHidden)
     val shown =
         visibleGroups.filter { it.isIncome == isIncome && it.id != excludeGroupId }.map { group ->
             group.id to
                 inActualOrder(
-                    group.categories.map { DeleteDestination(group.name, it.id, it.name, it.balanceMinor, false, groupHidden = false) },
+                    group.categories.map { DeleteDestination(group.name, it.id, it.name, hidden = false, groupHidden = false) },
                     saved.filter { it.groupId == group.id && it.id !in visibleIds }.map { it.destination(group.name, groupHidden = false) },
                     layout.categoryOrder,
                     DeleteDestination::id,
@@ -125,19 +121,13 @@ private fun <T> inActualOrder(
     return result
 }
 
-/** Where each group and category sits in a budget month's body, and each category's balance that month. */
+/** Where each group and category sits in a budget month's body. */
 internal fun monthCategoryLayout(month: JsonObject?): MonthCategoryLayout {
     val groups = (month?.get(CATEGORY_GROUPS_FIELD) as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
     val categories = groups.flatMap { group -> (group[CATEGORIES_FIELD] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject } }
     return MonthCategoryLayout(
         groupOrder = groups.mapNotNull { it.stringValue(ID_FIELD) },
         categoryOrder = categories.mapNotNull { it.stringValue(ID_FIELD) },
-        balances =
-            categories
-                .mapNotNull { category ->
-                    val id = category.stringValue(ID_FIELD) ?: return@mapNotNull null
-                    category.longValue(BALANCE_FIELD)?.let { id to it }
-                }.toMap(),
     )
 }
 
