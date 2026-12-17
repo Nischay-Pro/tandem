@@ -81,6 +81,17 @@ class ActualReaderOptionsTest {
     }
 
     @Test
+    fun readsTheFirstDayOfTheWeek() {
+        val db = fixtureDb()
+        assertEquals(0, ActualBudgetReader(db).read("2026-11-21").displaySettings.firstDayOfWeekIdx)
+        db.execute("INSERT INTO preferences (id, value) VALUES ('firstDayOfWeekIdx', '1')")
+        assertEquals(1, ActualBudgetReader(db).read("2026-11-21").displaySettings.firstDayOfWeekIdx)
+        db.execute("UPDATE preferences SET value = '7' WHERE id = 'firstDayOfWeekIdx'")
+        assertEquals(0, ActualBudgetReader(db).read("2026-11-21").displaySettings.firstDayOfWeekIdx)
+        db.close()
+    }
+
+    @Test
     fun anAccountStartsAtItsStartingBalance() {
         val db = fixtureDb()
         val row = db.first("SELECT id, acct FROM transactions WHERE isParent = 0 AND tombstone = 0 AND amount != 0")!!

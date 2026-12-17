@@ -56,7 +56,7 @@ internal fun ReportTable(
             result.rows.take(MAX_REPORT_TABLE_ROWS).forEachIndexed { index, row ->
                 DividerLine()
                 TableRow(
-                    names.row(report.grouping, row),
+                    names.shown(report, row),
                     row.count.toString(),
                     shares?.rows?.get(index),
                     state.maskedCurrency(row.totalMinor),

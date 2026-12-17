@@ -50,11 +50,11 @@ class CustomReportsTest {
         assertEquals("2025-01-01" to "2026-12-31", custom.dates("2026-11-21"))
         val ytd = CustomReport("r", "R", ReportRange.YEAR_TO_DATE)
         assertEquals("2026-05-20" to "2026-11-21", ytd.dates("2026-11-21", "2026-05-20"))
-        assertEquals("2026-01-01" to "2026-11-21", ytd.dates("2026-11-21", "2027-01-01"))
-        assertEquals("2026-01-01".."2026-12-31", ytd.copy(interval = ReportInterval.YEARLY).countedDates("2026-11-21"))
-        assertEquals("2026-01-01".."2026-11-30", ytd.countedDates("2026-11-21"))
+        assertEquals("2027-01-01" to "2026-11-21", ytd.dates("2026-11-21", "2027-01-01"))
+        assertEquals("2026-01-01".."2026-12-31", ytd.copy(interval = ReportInterval.YEARLY).countedDates("2026-01-01" to "2026-11-21"))
+        assertEquals("2026-01-01".."2026-11-30", ytd.countedDates("2026-01-01" to "2026-11-21"))
         assertEquals(
-            listOf(ReportRange.LAST_3_MONTHS, ReportRange.LAST_6_MONTHS, ReportRange.LAST_12_MONTHS),
+            listOf(ReportRange.LAST_WEEK, ReportRange.LAST_3_MONTHS, ReportRange.LAST_6_MONTHS, ReportRange.LAST_12_MONTHS),
             ReportRange.entries.filter { report(range = it).includeCurrentEditable },
         )
     }
@@ -70,30 +70,28 @@ class CustomReportsTest {
 
     @Test
     fun offersTheRangesActualPairsWithEachInterval() {
-        val offered = ReportInterval.entries.associateWith { interval -> ReportRange.entries.filter(interval::offers) }
-        assertEquals(ReportRange.entries, offered.getValue(ReportInterval.NONE))
-        assertEquals(ReportRange.entries, offered.getValue(ReportInterval.MONTHLY))
-        assertEquals(
-            listOf(
-                ReportRange.LAST_6_MONTHS,
-                ReportRange.LAST_12_MONTHS,
-                ReportRange.YEAR_TO_DATE,
-                ReportRange.LAST_YEAR,
-                ReportRange.CUSTOM,
-            ),
-            offered.getValue(ReportInterval.QUARTERLY),
-        )
-        assertEquals(
-            listOf(ReportRange.YEAR_TO_DATE, ReportRange.LAST_YEAR, ReportRange.CUSTOM),
-            offered.getValue(ReportInterval.YEARLY),
-        )
+        val offered = ReportInterval.entries.associateWith { interval -> ReportRange.entries.filter(interval::offers).map { it.ordinal } }
+        assertEquals(listOf(0, 1, 2, 3, 4, 5, 6, 7, 14), offered.getValue(ReportInterval.DAILY))
+        assertEquals((0..7) + (10..14), offered.getValue(ReportInterval.WEEKLY))
+        assertEquals((2..14).toList(), offered.getValue(ReportInterval.MONTHLY))
+        assertEquals((2..14).toList(), offered.getValue(ReportInterval.NONE))
+        assertEquals(listOf(4, 5) + (8..14), offered.getValue(ReportInterval.QUARTERLY))
+        assertEquals((10..14).toList(), offered.getValue(ReportInterval.YEARLY))
         val thisMonth = CustomReport("r", "R", ReportRange.THIS_MONTH)
         assertEquals(ReportRange.YEAR_TO_DATE, thisMonth.withInterval(ReportInterval.YEARLY).range)
         assertEquals(ReportRange.LAST_12_MONTHS, thisMonth.withInterval(ReportInterval.QUARTERLY).range)
         assertEquals(ReportRange.THIS_MONTH, thisMonth.withInterval(ReportInterval.MONTHLY).range)
+        assertEquals(ReportRange.THIS_MONTH, thisMonth.withInterval(ReportInterval.DAILY).range)
+        assertEquals(ReportRange.LAST_3_MONTHS, thisMonth.copy(range = ReportRange.LAST_6_MONTHS).withInterval(ReportInterval.WEEKLY).range)
         assertEquals(ReportInterval.MONTHLY, thisMonth.withInterval(ReportInterval.MONTHLY).interval)
         assertEquals(ReportRange.LAST_YEAR, thisMonth.copy(range = ReportRange.LAST_YEAR).withInterval(ReportInterval.YEARLY).range)
         assertEquals(ReportRange.LAST_6_MONTHS, ReportInterval.NONE.defaultRange)
+        assertEquals(ReportRange.THIS_MONTH, ReportInterval.DAILY.defaultRange)
+        assertEquals(
+            listOf(false, true),
+            listOf(ActualRelease.ACTUAL_26_11, ActualRelease.ACTUAL_26_12).map(ReportInterval.QUARTERLY::offeredOn),
+        )
+        assertEquals(true, ReportInterval.MONTHLY.offeredOn(ActualRelease.ACTUAL_26_11))
     }
 
     @Test
