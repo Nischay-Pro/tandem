@@ -68,6 +68,7 @@ import app.tandemforactual.ui.generated.resources.budget_word_remaining
 import com.composables.icons.lucide.Gauge
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
+import com.composables.icons.lucide.PiggyBank
 import com.composables.icons.lucide.Receipt
 import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.WalletCards
@@ -138,7 +139,7 @@ internal fun CategoryThisMonthSection(
                     stringResource(Res.string.budget_equation_available),
                     stringResource(Res.string.budget_available_detail),
                     state.maskedCurrency(category.balanceMinor),
-                    leading = RowLeading.Icon(Lucide.WalletCards),
+                    leading = RowLeading.Icon(Lucide.PiggyBank),
                 )
             }
         }
