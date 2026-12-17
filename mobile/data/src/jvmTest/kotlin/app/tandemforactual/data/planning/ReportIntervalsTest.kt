@@ -1,5 +1,7 @@
 package app.tandemforactual.data.planning
 
+import app.tandemforactual.data.actual.ActualRelease
+import app.tandemforactual.data.counting.CountingCurrency
 import app.tandemforactual.data.database.SearchableBudgetTransaction
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -28,7 +30,14 @@ class ReportIntervalsTest {
     private fun run(
         report: CustomReport,
         transactions: List<SearchableBudgetTransaction>,
-    ) = CustomReports.run(report, transactions, reportCounting(transactions), "2026-11-21")
+    ) = CustomReports.run(
+        report,
+        transactions,
+        reportBook(transactions),
+        CountingCurrency("USD", emptyList()),
+        "2026-11-21",
+        ActualRelease.ACTUAL_26_12,
+    )
 
     @Test
     fun keysDatesByCalendarBucket() {
@@ -68,15 +77,15 @@ class ReportIntervalsTest {
         val result = run(report, transactions)
         assertEquals(listOf("2026-01", "2026-04", "2026-07", "2026-10"), result.intervals)
         assertEquals(
-            listOf(ReportRow("food", 170, 3, listOf(150, 0, 0, 20)), ReportRow("rent", 30, 1, listOf(0, 30, 0, 0))),
+            listOf(ReportRow("food", -170, 3, listOf(-150, 0, 0, -20)), ReportRow("rent", -30, 1, listOf(0, -30, 0, 0))),
             result.rows,
         )
-        assertEquals(listOf(150L, 30, 0, 20), result.intervalTotals)
+        assertEquals(listOf(-150L, -30, 0, -20), result.intervalTotals)
 
         val none = run(report.copy(interval = ReportInterval.NONE), transactions)
         assertEquals(emptyList(), none.intervals)
         assertEquals(emptyList(), none.intervalTotals)
-        assertEquals(ReportRow("food", 170, 3), none.rows.first())
+        assertEquals(ReportRow("food", -170, 3), none.rows.first())
     }
 
     @Test
@@ -91,7 +100,8 @@ class ReportIntervalsTest {
                 interval = ReportInterval.MONTHLY,
             )
         val result = run(report, listOf(spent("2000-02-01", 10, "a"), spent("2030-06-01", 5, "a")))
-        assertEquals(15, result.totalMinor)
-        assertEquals(10L, result.intervalTotals.sum())
+        assertEquals(-15, result.totalMinor)
+        assertEquals(-10L, result.intervalTotals.sum())
+        assertEquals(ReportSpecialRow.UNCATEGORIZED, result.rows.single().special)
     }
 }

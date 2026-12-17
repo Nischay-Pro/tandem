@@ -1,7 +1,7 @@
 package app.tandemforactual.ui.feature.reports
 
 import app.tandemforactual.data.actual.ActualDates
-import app.tandemforactual.data.counting.rowsOf
+import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.database.SearchableBudgetTransaction
 import app.tandemforactual.data.planning.CustomReport
 import app.tandemforactual.data.planning.CustomReportResult
@@ -19,21 +19,21 @@ internal fun customReportDraft(
 ): CustomReport = saved ?: justSaved?.takeIf { it.id == selectedId } ?: CustomReport("", "")
 
 /**
- * Runs [report] as [counting] counts it, with months starting on the budget's chosen day, reporting the real first and
- * last day it covers; a report between two fixed dates keeps the real dates.
+ * Runs [report] over [counting]'s rows by the server [release]'s custom report rules, with months starting on the
+ * budget's chosen day, reporting the real first and last day it covers; a report between two fixed dates keeps them.
  */
 internal fun runInPeriods(
     report: CustomReport,
     transactions: List<SearchableBudgetTransaction>,
     counting: AppCounting,
     today: String,
+    release: ActualRelease,
 ): CustomReportResult {
-    val counted = { ids: Set<String> -> counting.book.rowsOf(ids, counting.currency, counting.options) }
     val start =
         counting.monthStart.takeIf { report.range != ReportRange.CUSTOM }
-            ?: return CustomReports.run(report, transactions, counted, today)
+            ?: return CustomReports.run(report, transactions, counting.book, counting.currency, today, release)
     val periodToday = start.periodDate(today)
-    val result = CustomReports.run(report, start.inPeriods(transactions), counted, periodToday)
+    val result = CustomReports.run(report, start.inPeriods(transactions), counting.book, counting.currency, periodToday, release)
     val to =
         when (result.to) {
             periodToday -> today
