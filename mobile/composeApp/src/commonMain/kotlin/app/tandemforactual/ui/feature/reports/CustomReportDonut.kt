@@ -41,9 +41,13 @@ import app.tandemforactual.data.planning.CustomReport
 import app.tandemforactual.data.planning.CustomReportResult
 import app.tandemforactual.data.planning.ReportGrouping
 import app.tandemforactual.data.planning.ReportRow
+import app.tandemforactual.ui.core.BASIS_POINTS_PER_PERCENT
 import app.tandemforactual.ui.core.FULL_TURN_DEGREES
 import app.tandemforactual.ui.core.HALF_TURN_DEGREES
+import app.tandemforactual.ui.core.PERCENT
 import app.tandemforactual.ui.core.RING_START_DEGREES
+import app.tandemforactual.ui.core.format.formatReportPercentage
+import app.tandemforactual.ui.core.format.wholePercent
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.design.charts.areaChartValueLabelStyle
@@ -64,13 +68,12 @@ import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
-import kotlin.math.roundToInt
 import kotlin.math.sin
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * Actual's donut rings for [report]: one ring of its rows, or by category and group, the groups that have money inside
- * and every category around them in its group's colour.
+ * and every category around them in a lighter shade of its group's colour, and Actual's own rows in grey.
  */
 @Composable
 internal fun donutRings(
@@ -100,7 +103,7 @@ internal fun donutRings(
         val sum = group.categories.sumOf { it.totalMinor }
         if (balance.plotted(sum) != 0L) inner += series(names.row(ReportGrouping.GROUP, group.row), group.row, sum, color)
         group.categories.forEachIndexed { i, category ->
-            val shade = color.copy(alpha = 1f - (i % SHADES) * SHADE_STEP)
+            val shade = if (category.special == null) color.lighter(donutShade(i, group.categories.size)) else palette.muted
             outer += series(names.row(ReportGrouping.CATEGORY, category), category, category.totalMinor, shade)
         }
     }
@@ -109,8 +112,8 @@ internal fun donutRings(
 
 /**
  * Actual's donut graph: each row's share of the whole, or groups inside and their categories around them. Tapping a
- * slice names it in the middle with its figure and share; tapping it again goes back to the total. With [labels] the
- * outer ring shows each share of 5% or more.
+ * slice names it in the middle with its figure and share, payments upward as Actual shows them; tapping it again goes
+ * back to the total. With [labels] the outer ring shows each share over 5%.
  */
 @Composable
 internal fun ReportDonutGraph(
@@ -161,7 +164,7 @@ private fun DonutCentre(
     val palette = tandemPalette
     val ring = rings[picked?.first ?: rings.lastIndex]
     val slice = picked?.let { ring.slices[it.second] }
-    val figure = slice?.figure ?: ring.slices.sumOf { it.figure }
+    val figure = slice?.plotted ?: ring.slices.sumOf { it.plotted }
     Column(
         Modifier.widthIn(max = CENTRE_MAX).padding(TandemSpacing.small),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -181,7 +184,7 @@ private fun DonutCentre(
             style = tabularTextStyle,
             textAlign = TextAlign.Center,
         )
-        slice?.let { Text(share(it.plotted, ring.total), color = palette.muted, fontSize = TandemTypography.caption) }
+        slice?.let { Text(exactShare(it.plotted, ring.total), color = palette.muted, fontSize = TandemTypography.caption) }
     }
 }
 
@@ -236,7 +239,7 @@ private fun DrawScope.drawShares(
 ) {
     val radius = size.minDimension / 2f * RING_EXTENT * (ring.inner + ring.outer) / 2f
     ring.sweeps().forEachIndexed { i, (start, sweep) ->
-        if (sweep / FULL_TURN_DEGREES < LABEL_THRESHOLD) return@forEachIndexed
+        if (sweep / FULL_TURN_DEGREES <= LABEL_THRESHOLD) return@forEachIndexed
         val angle = (start + sweep / 2f) * PI / HALF_TURN_DEGREES
         val layout = measurer.measure(share(ring.slices[i].plotted, ring.total), style)
         val x = center.x + radius * cos(angle).toFloat() - layout.size.width / 2f
@@ -248,7 +251,22 @@ private fun DrawScope.drawShares(
 private fun share(
     part: Long,
     total: Long,
-): String = if (total <= 0L) "0%" else "${(part.coerceAtLeast(0L) * PERCENT / total.toDouble()).roundToInt()}%"
+): String = wholePercent(if (total <= 0L) 0 else (part.coerceAtLeast(0L) * PERCENT * BASIS_POINTS_PER_PERCENT / total).toInt())
+
+private fun exactShare(
+    part: Long,
+    total: Long,
+): String = formatReportPercentage(if (total <= 0L) 0.0 else part.coerceAtLeast(0L).toDouble() / total)
+
+/** How far Actual lightens the [index]th of [count] categories towards white from its group's colour. */
+internal fun donutShade(
+    index: Int,
+    count: Int,
+): Float = SHADE_BASE + index.toFloat() / count.coerceAtLeast(1) * SHADE_SPAN
+
+/** This colour moved [amount] of the way to white, as Actual shades a group's categories. */
+internal fun Color.lighter(amount: Float): Color =
+    copy(red = red + (1f - red) * amount, green = green + (1f - green) * amount, blue = blue + (1f - blue) * amount)
 
 private const val GAP_DEGREES = 1.2f
 private const val RING_EXTENT = 0.92f
@@ -257,9 +275,8 @@ private const val TWO_RING_INNER = 0.38f
 private const val TWO_RING_MIDDLE = 0.66f
 private const val PICKED_GROWTH = 0.18f
 private const val FADE = 0.55f
-private const val SHADES = 4
-private const val SHADE_STEP = 0.18f
+private const val SHADE_BASE = 0.15f
+private const val SHADE_SPAN = 0.5f
 private const val LABEL_THRESHOLD = 0.05f
-private const val PERCENT = 100.0
 private val DONUT_MAX = 300.dp
 private val CENTRE_MAX = 150.dp

@@ -64,7 +64,7 @@ class CustomReportGroupsTest {
                     "2026-12-17",
                     release,
                     ReportExtras(OPTION_TAGS, ReportBudgets.of(OPTION_MONTHS), 1),
-                ).sortedForReport(report, ::name)
+                ).sortedForReport(report) { _, row -> name(row) }
         val groups = result.groups ?: return emptyList()
         return listOf("${groups.intervals.size} intervals") +
             groups.groups.map { group -> line(group.row) + " | " + group.categories.joinToString(" ; ", transform = ::line) }
@@ -157,7 +157,62 @@ class CustomReportGroupsTest {
         assertEquals(emptyList(), groups(CustomReport("r", "R", grouping = ReportGrouping.PAYEE)))
         val byInterval = CustomReport("r", "R", grouping = ReportGrouping.INTERVAL, sortBy = ReportSort.NAME)
         assertNull(
-            CustomReportResult("a", "b", emptyList(), 0, 0, emptyList(), emptyList(), emptyMap()).sortedForReport(byInterval) { "" }.groups,
+            CustomReportResult(
+                "a",
+                "b",
+                emptyList(),
+                0,
+                0,
+                emptyList(),
+                emptyList(),
+                emptyMap(),
+            ).sortedForReport(byInterval) { _, _ -> "" }.groups,
         )
+    }
+
+    @Test
+    fun namesEachRowAsItsOwnKind() {
+        val asked = mutableSetOf<Pair<ReportGrouping, String?>>()
+        val groups =
+            ReportGroups(
+                emptyList(),
+                listOf(
+                    ReportGroupRow(ReportRow("g2", 1, 1), listOf(ReportRow("c2", 1, 1), ReportRow("c1", 1, 1))),
+                    ReportGroupRow(ReportRow("g1", 1, 1), emptyList()),
+                ),
+            )
+        val result =
+            CustomReportResult(
+                "a",
+                "b",
+                listOf(ReportRow("g2", 1, 1), ReportRow("g1", 1, 1)),
+                2,
+                2,
+                emptyList(),
+                emptyList(),
+                emptyMap(),
+                groups,
+            )
+        val report = CustomReport("r", "R", grouping = ReportGrouping.CATEGORY_GROUP, sortBy = ReportSort.NAME)
+        val sorted =
+            result.sortedForReport(report) { grouping, row ->
+                asked += grouping to row.key
+                row.key.orEmpty()
+            }
+        assertEquals(listOf("g1", "g2"), sorted.rows.map { it.key })
+        assertEquals(listOf("g1", "g2"), sorted.groups?.groups?.map { it.row.key })
+        assertEquals(
+            listOf("c1", "c2"),
+            sorted.groups
+                ?.groups
+                ?.last()
+                ?.categories
+                ?.map { it.key },
+        )
+        assertEquals(
+            setOf(ReportGrouping.CATEGORY_GROUP, ReportGrouping.GROUP, ReportGrouping.CATEGORY),
+            asked.map { it.first }.toSet(),
+        )
+        assertEquals(setOf("c1", "c2"), asked.filter { it.first == ReportGrouping.CATEGORY }.map { it.second }.toSet())
     }
 }

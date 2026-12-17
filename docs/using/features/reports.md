@@ -159,7 +159,7 @@ The custom reports builder has these controls. They match the options of Actual'
 - **Show empty rows** (off by default) lists groups with nothing in the period too.
 - **Show off-budget accounts** (off by default), **Show hidden categories** (on by default) and **Show uncategorized** (on by default) work as in Actual.
 - **Trim empty intervals at the start and end** (off by default) leaves out the periods at either end with nothing in them.
-- **Show legend** and **Show labels** (both off by default) are kept on this device for every custom report, as in Actual. **Show legend** lists each group's colour under the graph, and **Show labels** writes the figures on it. They're greyed out where a graph has no legend or labels: **Table** has neither, **Area** has no legend and **Line** no labels.
+- **Show legend** and **Show labels** (both off by default) are kept on this device for each budget and apply to all its custom reports, as in Actual. Picking a graph without a legend or labels turns them off, as Actual does. **Show legend** lists each group's colour under the graph, and **Show labels** writes the figures on it. They're greyed out where a graph has no legend or labels: **Table** has neither, **Area** has no legend and **Line** no labels.
 - **Show trend lines** (off by default) is saved with the report and works with the **Line** graph. It draws a dashed straight line through each group's figures, fitted the way Actual fits it.
 
 Custom reports follow the **Month starts on** setting, so "this month" runs from your chosen start day. A **Custom** period, a week or day period, and a **Daily** or **Weekly** interval always use calendar dates. See [Settings reference](settings.md#reports-and-insights).
@@ -188,11 +188,11 @@ Under it is the graph you picked. As in Actual, the **Bar**, **Donut**, **Stacke
 
 - **Table** in **Total** mode lists up to 50 groups with their **Count**, **Share** and **Total**, and a **Total** row at the bottom. **Share** is each group's part of the total. It isn't shown for **Net**. By **Category**, each category group is a bold row with its categories under it, as in Actual.
 - **Table** in **Time** mode has one column per period, with totals for each group and each period. It scrolls sideways.
-- **Bar** shows a bar for each group from one zero line, up to 50 groups. Tap a bar to see its amount.
-- **Area** shows the report's total in each period. Touch it to read any period.
-- **Donut** shows each group's share of the total. Tap a slice to see its amount and share in the middle, and tap it again to go back to the total. By **Category + group**, the inner ring shows the groups and the outer ring their categories. With **Show labels**, each slice of 5% or more shows its share.
-- **Stacked bar** shows a bar for each period with each group stacked in its colour. Touch it to read every group's figure for one period.
-- **Line** shows a line for each group across the periods. Touch it to read every group's figure for one period.
+- **Bar** shows a bar for each group from one zero line. Tap a bar to see its amount. With **Show labels**, each bar shows its figure in whole units.
+- **Area** shows the report's total in each period. Touch it to read any period. With **Show labels**, each period other than zero shows its figure in whole units.
+- **Donut** shows each group's share of the total. Tap a slice to see its amount and share in the middle, and tap it again to go back to the total. By **Category + group**, the inner ring shows the groups and the outer ring their categories, each in a lighter shade of its group's colour. With **Show labels**, each slice over 5% shows its share.
+- **Stacked bar** shows a bar for each period with each group stacked in its colour. Touch it to read every group's figure for one period, with their total. With **Show labels**, each block tall enough shows its figure in whole units.
+- **Line** shows a line for each group across the periods. Touch it to read every group's figure for one period, with their total.
 
 If nothing matches, the report says **Nothing matches**. Try a longer period or fewer filters.
 

@@ -79,7 +79,7 @@ internal fun Map<String, String>.restoredBoolean(
     current: Boolean,
 ): Boolean = this[key]?.toBooleanStrictOrNull() ?: current
 
-private fun Map<String, String>.restoredString(
+internal fun Map<String, String>.restoredString(
     key: String,
     current: String,
 ): String = this[key] ?: current
@@ -97,9 +97,6 @@ private fun AppState.budgetSessionSettings(): Map<String, String> =
         "reportsPeriodMode" to reportsPeriodMode,
         "reportsRangeMonths" to reportsRangeMonths.toString(),
         "reportsRangePreset" to reportsRangePreset,
-        "reportsNetWorthRange" to reportsNetWorthRange,
-        "reportsViewLegend" to reportsViewLegend.toString(),
-        "reportsViewLabels" to reportsViewLabels.toString(),
         "budgetTemplatesJson" to budgetTemplatesJson,
         "statementCsvMappingsJson" to statementCsvMappingsJson,
         REDUCE_MOTION_MODE_KEY to (reduceMotionOverride?.let { if (it) REDUCE_MOTION_ON else REDUCE_MOTION_OFF } ?: "system"),
@@ -122,9 +119,6 @@ private fun AppState.restoreBudgetSession(saved: Map<String, String>) {
     reportsRangeMonths =
         saved["reportsRangeMonths"]?.toIntOrNull()?.coerceIn(MIN_REPORT_RANGE_MONTHS, MAX_REPORT_RANGE_MONTHS) ?: reportsRangeMonths
     reportsRangePreset = saved.restoredString("reportsRangePreset", reportsRangePreset)
-    reportsNetWorthRange = saved.restoredString("reportsNetWorthRange", reportsNetWorthRange)
-    reportsViewLegend = saved.restoredBoolean("reportsViewLegend", reportsViewLegend)
-    reportsViewLabels = saved.restoredBoolean("reportsViewLabels", reportsViewLabels)
     budgetTemplatesJson = saved.restoredString("budgetTemplatesJson", budgetTemplatesJson)
     statementCsvMappingsJson = saved.restoredString("statementCsvMappingsJson", statementCsvMappingsJson)
 }
@@ -139,6 +133,7 @@ private fun AppState.restoreDeviceHistory(saved: Map<String, String>) {
 
 internal class AppState :
     NotificationSettings by NotificationSettingsState(),
+    ReportSettings by ReportSettingsState(),
     SyncSettings by SyncSettingsState() {
     var theme by mutableStateOf(ThemeMode.SYSTEM)
     var accent by mutableStateOf(AccentChoice.ACTUAL_PURPLE)
@@ -170,11 +165,6 @@ internal class AppState :
     var reportsPeriodMode by mutableStateOf(ReportPeriodMode.MONTH.name)
     var reportsRangeMonths by mutableStateOf(6)
     var reportsRangePreset by mutableStateOf(ReportRangePreset.LAST_6_MONTHS.name)
-    var reportsNetWorthRange by mutableStateOf(ReportRangePreset.ALL_TIME.name)
-
-    /** Actual's device-wide custom report switches for the chart legend and value labels. */
-    var reportsViewLegend by mutableStateOf(false)
-    var reportsViewLabels by mutableStateOf(false)
     var activitySearchQuery by mutableStateOf("")
     var activitySearchFocusRequest by mutableStateOf(0)
     var activitySearchFocusHandled = 0
@@ -507,7 +497,7 @@ internal class AppState :
                 LAST_TRANSACTION_ACCOUNT_ID_KEY to lastTransactionAccountId,
                 "recentServerUrls" to recentServerUrls,
                 "unlockRetryAtEpochMillis" to unlockRetryAtEpochMillis.toString(),
-            ) + notificationPreferences()
+            ) + notificationPreferences() + reportPreferences()
 
     private fun restoreConnections(saved: Map<String, String>) {
         bankIconsEnabled = saved.restoredBoolean("bankIconsEnabled", bankIconsEnabled)
@@ -570,6 +560,7 @@ internal class AppState :
         backupLogJson = saved.restoredString("backupLogJson", backupLogJson)
         restoreDeviceHistory(saved)
         restoreNotificationSettings(saved)
+        restoreReportSettings(saved)
         accountPhotos =
             saved
                 .filterKeys { it.startsWith(ACCOUNT_PHOTO_PREFIX) }

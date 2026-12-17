@@ -30,7 +30,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.CustomReport
 import app.tandemforactual.data.planning.CustomReportResult
-import app.tandemforactual.ui.core.MAX_REPORT_TABLE_ROWS
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
@@ -46,7 +45,6 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.reports_chart
-import app.tandemforactual.ui.generated.resources.reports_custom_showing_top
 import app.tandemforactual.ui.generated.resources.reports_each_period_from
 import app.tandemforactual.ui.generated.resources.reports_graph_bar_hint
 import kotlin.math.abs
@@ -54,35 +52,31 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Actual's bar graph, one bar per row from a shared zero line so money either way reads at a glance, grown in when it
- * appears. Each bar shows its figure when [labels] is on, and a tapped bar shows its own.
+ * appears. With [labels] each bar shows its figure as Actual writes it on the bar, payments upward, and a tapped bar
+ * shows its amount as Actual's tooltip does.
  */
 @Composable
 internal fun ReportBarGraph(
     state: AppState,
-    report: CustomReport,
     series: List<ReportSeries>,
     labels: Boolean,
 ) {
-    val palette = tandemPalette
-    val shown = series.take(MAX_REPORT_TABLE_ROWS)
-    val low = shown.minOfOrNull { it.plotted }?.coerceAtMost(0L) ?: 0L
-    val high = shown.maxOfOrNull { it.plotted }?.coerceAtLeast(0L) ?: 0L
+    val low = series.minOfOrNull { it.plotted }?.coerceAtMost(0L) ?: 0L
+    val high = series.maxOfOrNull { it.plotted }?.coerceAtLeast(0L) ?: 0L
     val reveal = remember(series) { Animatable(0f) }
     val reduceMotion = tandemReduceMotion
     LaunchedEffect(series) { reveal.animateTo(1f, tandemMotionSpec(reduceMotion, TandemMotion.CHART_REVEAL_MILLIS)) }
     var picked by remember(series) { mutableStateOf<Int?>(null) }
     SectionCard(stringResource(Res.string.reports_chart), stringResource(Res.string.reports_graph_bar_hint)) {
         SectionCardBody {
-            shown.forEachIndexed { index, item ->
-                val amount = state.maskedCurrency(item.figure).takeIf { labels || picked == index }
+            series.forEachIndexed { index, item ->
+                val amount =
+                    when {
+                        picked == index -> state.maskedCurrency(item.figure)
+                        labels && item.plotted != 0L -> state.graphLabel(item.plotted)
+                        else -> null
+                    }
                 ReportBarRow(item, amount, low to high, { reveal.value }) { picked = index.takeUnless { it == picked } }
-            }
-            if (series.size > shown.size) {
-                Text(
-                    stringResource(Res.string.reports_custom_showing_top, shown.size, series.size),
-                    color = palette.muted,
-                    fontSize = TandemTypography.caption,
-                )
             }
         }
     }
@@ -138,8 +132,8 @@ private fun ReportBarRow(
 }
 
 /**
- * Actual's area graph: the report's figure in each interval, money out below zero, with the highest and lowest labelled
- * when [labels] is on. Touching it reads any interval.
+ * Actual's area graph: the report's figure in each interval, money out below zero, with every figure but a zero written
+ * on it when [labels] is on, as Actual labels it. Touching it reads any interval.
  */
 @Composable
 internal fun ReportAreaGraph(
@@ -163,7 +157,7 @@ internal fun ReportAreaGraph(
                 height = AREA_HEIGHT,
                 selected = scrub,
                 accessibilityPointDescription = { "${intervals[it]}, ${state.maskedCurrency(values[it])}" },
-                valueLabel = if (labels) state::maskedCurrency else null,
+                pointLabel = if (labels) state::graphLabel else null,
                 edgeLabels = intervals.first() to intervals.last(),
                 onScrub = { scrub = it },
             )

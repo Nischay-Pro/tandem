@@ -350,23 +350,25 @@ fun reportNameCompare(
 
 /**
  * [result] with its rows, and its groups with their categories, in name order when [report] sorts by name, naming each
- * row with [nameOf].
+ * row with [nameOf] as a row of the grouping it's passed: the report's own, or a group or category of its groups.
  */
 fun CustomReportResult.sortedForReport(
     report: CustomReport,
-    nameOf: (ReportRow) -> String,
+    nameOf: (ReportGrouping, ReportRow) -> String,
 ): CustomReportResult {
     if (report.sortBy != ReportSort.NAME || report.grouping == ReportGrouping.INTERVAL) return this
-    val byName = Comparator<ReportRow> { a, b -> reportNameCompare(nameOf(a), nameOf(b)) }
+
+    fun byName(grouping: ReportGrouping) = Comparator<ReportRow> { a, b -> reportNameCompare(nameOf(grouping, a), nameOf(grouping, b)) }
+    val categories = byName(ReportGrouping.CATEGORY)
     return copy(
-        rows = rows.sortedWith(byName),
+        rows = rows.sortedWith(byName(report.grouping)),
         groups =
             groups?.let { all ->
                 all.copy(
                     groups =
                         all.groups
-                            .sortedWith(compareBy(byName) { it.row })
-                            .map { it.copy(categories = it.categories.sortedWith(byName)) },
+                            .sortedWith(compareBy(byName(ReportGrouping.GROUP)) { it.row })
+                            .map { it.copy(categories = it.categories.sortedWith(categories)) },
                 )
             },
     )

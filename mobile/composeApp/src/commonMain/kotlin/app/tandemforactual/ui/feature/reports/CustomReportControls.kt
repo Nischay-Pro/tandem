@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -230,8 +231,8 @@ internal fun ReportGraphPills(
 }
 
 /**
- * Actual's legend, labels and trend line switches. The legend and labels stay on this device for every report and are
- * off where the graph has none; trend lines are saved with the report and drawn on a line graph.
+ * Actual's legend, labels and trend line switches. The legend and labels are kept on this device for the budget, and as
+ * in Actual a graph without them turns them off; trend lines are saved with the report and drawn on a line graph.
  */
 @Composable
 internal fun ReportViewToggles(
@@ -239,18 +240,22 @@ internal fun ReportViewToggles(
     draft: CustomReport,
     onChange: (CustomReport) -> Unit,
 ) {
+    LaunchedEffect(state.selectedBudgetId, draft.mode, draft.graph) {
+        if (!draft.legendOffered) state.setReportView(ReportView.LEGEND, false)
+        if (!draft.labelsOffered) state.setReportView(ReportView.LABELS, false)
+    }
     Column {
         DividerLine()
         ToggleRow(
             stringResource(Res.string.reports_show_legend),
-            checked = state.reportsViewLegend && draft.legendOffered,
+            checked = state.reportView(ReportView.LEGEND) && draft.legendOffered,
             enabled = draft.legendOffered,
-        ) { state.reportsViewLegend = it }
+        ) { state.setReportView(ReportView.LEGEND, it) }
         ToggleRow(
             stringResource(Res.string.reports_show_labels),
-            checked = state.reportsViewLabels && draft.labelsOffered,
+            checked = state.reportView(ReportView.LABELS) && draft.labelsOffered,
             enabled = draft.labelsOffered,
-        ) { state.reportsViewLabels = it }
+        ) { state.setReportView(ReportView.LABELS, it) }
         ToggleRow(
             stringResource(Res.string.reports_show_trend_lines),
             checked = draft.showTrendLines && draft.trendLinesOffered,

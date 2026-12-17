@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -31,12 +32,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.CustomReport
@@ -60,6 +63,7 @@ import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.home_total
 import app.tandemforactual.ui.generated.resources.reports_chart
 import app.tandemforactual.ui.generated.resources.reports_graph_time_hint
 import app.tandemforactual.ui.generated.resources.reports_graph_trend_line
@@ -110,10 +114,10 @@ internal fun ReportStackedBarGraph(
                 width[0] = size.width
                 val stack = StackedBars(series, intervals.size, size, STACK_TOP_INSET.toPx())
                 stack.draw(this, reveal.value, scrub, focus, palette)
-                if (labels) stack.label(this, measurer, labelStyle) { state.maskedCurrency(it) }
+                if (labels) stack.label(this, measurer, labelStyle, LABEL_MIN_HEIGHT.toPx(), state::graphLabel)
             }
             IntervalEdges(intervals)
-            IntervalBreakdown(state, series, intervals, scrub)
+            IntervalBreakdown(state, series, intervals, scrub, stacked = true)
         }
     }
 }
@@ -153,7 +157,7 @@ internal fun ReportLineGraph(
                 onScrub = { scrub = it },
                 style = LinesChartStyle(zeroBased = true, legend = legend, markerColor = null),
             )
-            IntervalBreakdown(state, series, intervals, scrub)
+            IntervalBreakdown(state, series, intervals, scrub, stacked = false)
         }
     }
 }
@@ -182,33 +186,52 @@ private fun IntervalEdges(intervals: List<String>) {
     }
 }
 
-/** The touched interval's figure for each series that has one, under the graph, folding away when the touch lifts. */
+/**
+ * The touched interval's figures under the graph and their total, folding away when the touch lifts, as Actual's tooltip
+ * lists them: a stacked bar's non-zero blocks from the top of the stack down, a line graph's lines from the highest.
+ */
 @Composable
 private fun IntervalBreakdown(
     state: AppState,
     series: List<ReportSeries>,
     intervals: List<String>,
     scrub: Int?,
+    stacked: Boolean,
 ) {
     val palette = tandemPalette
-    var last by remember(series) { mutableStateOf(0) }
-    if (scrub != null) last = scrub
+    val last = remember(series) { intArrayOf(0) }
+    scrub?.let { last[0] = it }
+    val shown = last[0].coerceIn(intervals.indices)
+    val items =
+        if (stacked) series.filter { it.values[shown] != 0L }.reversed() else series.sortedByDescending { it.values[shown] }
     AnimatedVisibility(scrub != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
         Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
-            Text(intervals[last], color = palette.text, fontSize = TandemTypography.caption)
-            series.filter { it.values[last] != 0L }.forEach { item ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-                    Box(Modifier.size(SWATCH).background(item.color, CircleShape))
-                    Text(item.name, Modifier.weight(1f), color = palette.muted, fontSize = TandemTypography.caption)
-                    Text(
-                        state.maskedCurrency(item.values[last]),
-                        color = palette.text,
-                        fontSize = TandemTypography.caption,
-                        style = tabularTextStyle,
-                    )
-                }
-            }
+            Text(intervals[shown], color = palette.text, fontSize = TandemTypography.caption)
+            items.forEach { item -> BreakdownRow(item.color, item.name, state.maskedCurrency(item.values[shown]), bold = false) }
+            BreakdownRow(null, stringResource(Res.string.home_total), state.maskedCurrency(series.sumOf { it.values[shown] }), bold = true)
         }
+    }
+}
+
+@Composable
+private fun BreakdownRow(
+    color: Color?,
+    name: String,
+    amount: String,
+    bold: Boolean,
+) {
+    val palette = tandemPalette
+    val weight = if (bold) FontWeight.SemiBold else FontWeight.Normal
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+        if (color == null) Spacer(Modifier.size(SWATCH)) else Box(Modifier.size(SWATCH).background(color, CircleShape))
+        Text(
+            name,
+            Modifier.weight(1f),
+            color = if (bold) palette.text else palette.muted,
+            fontSize = TandemTypography.caption,
+            fontWeight = weight,
+        )
+        Text(amount, color = palette.text, fontSize = TandemTypography.caption, fontWeight = weight, style = tabularTextStyle)
     }
 }
 
@@ -262,19 +285,19 @@ private class StackedBars(
         selected?.let { drawScrubLine(slot * it + slot / 2f, palette.muted) }
     }
 
+    /** Actual's labels: each block taller than [minHeight] shows its figure in its middle. */
     fun label(
         scope: DrawScope,
         measurer: TextMeasurer,
         style: TextStyle,
+        minHeight: Float,
         text: (Long) -> String,
     ) = with(scope) {
         ups.indices.forEach { index ->
-            blocks(index, 1f).forEach { (item, at, size) ->
+            blocks(index, 1f).filter { (_, _, size) -> size.height > minHeight }.forEach { (item, at, size) ->
                 val layout = measurer.measure(text(item.values[index]), style)
-                if (layout.size.width <= size.width && layout.size.height <= size.height) {
-                    val corner = Offset(at.x + (size.width - layout.size.width) / 2f, at.y + (size.height - layout.size.height) / 2f)
-                    drawText(layout, topLeft = corner)
-                }
+                val corner = Offset(at.x + (size.width - layout.size.width) / 2f, at.y + (size.height - layout.size.height) / 2f)
+                drawText(layout, topLeft = corner)
             }
         }
     }
@@ -289,3 +312,4 @@ private class StackedBars(
 private val TIME_GRAPH_HEIGHT = 220.dp
 private val STACK_TOP_INSET = 8.dp
 private val SWATCH = 8.dp
+private val LABEL_MIN_HEIGHT = 20.dp

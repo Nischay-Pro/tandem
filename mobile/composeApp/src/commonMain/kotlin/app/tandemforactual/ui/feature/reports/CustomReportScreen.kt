@@ -161,7 +161,7 @@ private fun rememberCustomReportResult(
                 today,
                 it.release,
                 it.extras,
-            ).sortedForReport(draft) { row -> names.row(draft.grouping, row) }
+            ).sortedForReport(draft) { grouping, row -> names.row(grouping, row) }
         }
     }
 }

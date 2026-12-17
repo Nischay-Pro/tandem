@@ -70,7 +70,7 @@ internal fun ReportCase.check() {
     val result =
         CustomReports
             .run(report, OPTION_TRANSACTIONS, optionBook(), CountingCurrency("USD", emptyList()), "2026-12-17", release, extras)
-            .sortedForReport(report) { name(report, it) }
+            .sortedForReport(report) { _, row -> name(report, row) }
     val timed = report.mode == ReportMode.TIME
     val intervals = result.intervalTotals
     val rows =

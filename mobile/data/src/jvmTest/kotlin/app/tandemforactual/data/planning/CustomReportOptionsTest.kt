@@ -147,8 +147,8 @@ class CustomReportOptionsTest {
         val rows = listOf(ReportRow("b", 1, 1), ReportRow("B", 2, 1), ReportRow("a", 3, 1))
         val result = CustomReportResult("x", "y", rows, 6, 3, emptyList(), emptyList(), emptyMap())
         val byName = CustomReport("r", "R", sortBy = ReportSort.NAME)
-        assertEquals(listOf("a", "b", "B"), result.sortedForReport(byName) { it.key.orEmpty() }.rows.map { it.key })
-        assertEquals(result, result.sortedForReport(byName.copy(grouping = ReportGrouping.INTERVAL)) { it.key.orEmpty() })
-        assertEquals(result, result.sortedForReport(byName.copy(sortBy = ReportSort.BUDGET)) { it.key.orEmpty() })
+        assertEquals(listOf("a", "b", "B"), result.sortedForReport(byName) { _, row -> row.key.orEmpty() }.rows.map { it.key })
+        assertEquals(result, result.sortedForReport(byName.copy(grouping = ReportGrouping.INTERVAL)) { _, row -> row.key.orEmpty() })
+        assertEquals(result, result.sortedForReport(byName.copy(sortBy = ReportSort.BUDGET)) { _, row -> row.key.orEmpty() })
     }
 }

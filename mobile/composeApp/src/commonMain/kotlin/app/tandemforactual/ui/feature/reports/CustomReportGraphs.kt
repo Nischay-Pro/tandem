@@ -27,8 +27,11 @@ import app.tandemforactual.data.planning.labelsOffered
 import app.tandemforactual.data.planning.legendOffered
 import app.tandemforactual.ui.core.FULL_TURN_DEGREES
 import app.tandemforactual.ui.core.RING_START_DEGREES
+import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.ReportSettings
+import app.tandemforactual.ui.core.state.maskAmount
 import app.tandemforactual.ui.design.theme.TandemPalette
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -73,6 +76,35 @@ internal data class DonutRing(
         }
     }
 }
+
+/** Actual's custom report view switches, each kept per budget on this device as Actual's local preferences are. */
+internal enum class ReportView { LEGEND, LABELS }
+
+internal fun ReportSettings.reportView(
+    budgetId: String,
+    view: ReportView,
+): Boolean = "$budgetId:${view.name}" in reportsViews.split(' ')
+
+internal fun ReportSettings.setReportView(
+    budgetId: String,
+    view: ReportView,
+    on: Boolean,
+) {
+    val entry = "$budgetId:${view.name}"
+    val others = reportsViews.split(' ').filter { it.isNotEmpty() && it != entry }
+    reportsViews = (if (on) others + entry else others).joinToString(" ")
+}
+
+internal fun AppState.reportView(view: ReportView): Boolean = reportView(selectedBudgetId, view)
+
+internal fun AppState.setReportView(
+    view: ReportView,
+    on: Boolean,
+) = setReportView(selectedBudgetId, view, on)
+
+/** A figure as Actual writes it on a graph: whole units, hidden in privacy mode. */
+internal fun AppState.graphLabel(minorUnits: Long): String =
+    maskAmount(formatCurrency(minorUnits, budgetDisplaySettings?.copy(hideFraction = true)))
 
 /** A figure as Actual's graphs plot it: payment and net payment figures are negative, so they're turned up. */
 internal fun ReportBalance.plotted(figure: Long): Long =
@@ -126,8 +158,8 @@ internal fun CustomReportGraph(
     names: ReportNames,
 ) {
     val series = reportSeries(report, result, names)
-    val labels = state.reportsViewLabels && report.labelsOffered
-    val legend = state.reportsViewLegend && report.legendOffered
+    val labels = state.reportView(ReportView.LABELS) && report.labelsOffered
+    val legend = state.reportView(ReportView.LEGEND) && report.legendOffered
     val intervalNames = result.intervals.map { reportIntervalLabel(report.interval, it).resolve() }
     when (report.graph) {
         ReportGraph.TABLE -> {
@@ -139,7 +171,7 @@ internal fun CustomReportGraph(
         }
 
         ReportGraph.BAR -> {
-            ReportBarGraph(state, report, series, labels)
+            ReportBarGraph(state, series, labels)
         }
 
         ReportGraph.AREA -> {
