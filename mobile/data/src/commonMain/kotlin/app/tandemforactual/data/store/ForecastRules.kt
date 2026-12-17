@@ -73,7 +73,7 @@ internal class ForecastRules(
     /** `prepareTransactionForRules`: the payee's name, the account and the category's name and group, as rules read them. */
     private fun prepared(transaction: Map<String, Any?>): Map<String, Any?> {
         val prepared = LinkedHashMap(transaction)
-        listOf("payee", "category").forEach { prepared.putIfAbsent(it, null) }
+        listOf("payee", "category").filterNot(prepared::containsKey).forEach { prepared[it] = null }
         val payee = prepared["payee"] as String?
         if (payee != null && payee in payeeNames) prepared["payee_name"] = payeeNames[payee]
         prepared["balance"] = 0L
