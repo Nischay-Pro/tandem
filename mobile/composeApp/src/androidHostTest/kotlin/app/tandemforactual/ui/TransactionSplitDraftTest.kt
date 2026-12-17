@@ -58,8 +58,10 @@ class TransactionSplitDraftTest {
         assertFalse(draft.isReady(5_000, parse))
         assertTrue(draft.isReady(4_000, parse))
 
-        val added = draft.addLine("10")
+        val added = draft.addLine()
         assertEquals(3, added.lines.last().key)
+        assertEquals("", added.lines.last().amountText, "a new part starts at zero, as in Actual")
+        assertEquals(1_000, added.remaining(5_000, parse))
         assertFalse(added.isReady(5_000, parse), "the new line has no category")
         assertFalse(added.removeLine(3).removeLine(2).isReady(3_000, parse), "one line is not a split")
         assertFalse(draft.setAmount(2, "nope").isReady(4_000, parse))
@@ -68,7 +70,7 @@ class TransactionSplitDraftTest {
         assertEquals(
             1,
             TransactionSplitDraft(emptyList())
-                .addLine("")
+                .addLine()
                 .lines
                 .single()
                 .key,
