@@ -277,7 +277,7 @@ object CustomReports {
         val candidates = transactions.mapNotNull { tx -> reportDate(report, tx, counted)?.let { tx.recordId to (tx to it) } }.toMap()
         val reported = book.reportRows(candidates.keys, currency)
         val entries =
-            reported.rows.sortedWith(queryOrder(report) { candidates.getValue(it).first }).mapNotNull { row ->
+            reported.rows.sortedWith(queryOrder).mapNotNull { row ->
                 val (tx, date) = candidates.getValue(row.transaction.id)
                 rules.entry(row, tx, date)
             }
@@ -286,28 +286,13 @@ object CustomReports {
 
     /**
      * The order Actual's query returns rows in, which decides the order a by-tag report meets its buckets: deposits
-     * first, then by date, account, payee, category, transfer account and notes, missing ones first.
+     * first, then the transactions table's own order, newest first, starting balances last on a day.
      */
-    private fun queryOrder(
-        report: CustomReport,
-        transaction: (String) -> SearchableBudgetTransaction,
-    ): Comparator<ReportedRow> {
-        val dateKey: (String) -> String =
-            when {
-                report.interval == ReportInterval.YEARLY -> { date -> date.take(IsoText.YEAR_LENGTH) }
-                report.interval.byDay -> { date -> date }
-                else -> IsoText::month
-            }
-        return compareBy(
-            { it.transaction.amountMinor < 0 },
-            { dateKey(it.transaction.date) },
-            { it.transaction.accountId },
-            { transaction(it.transaction.id).payeeId },
-            { it.transaction.categoryId },
-            { it.transaction.transferAccountId },
-            { transaction(it.transaction.id).notes },
-        )
-    }
+    private val queryOrder: Comparator<ReportedRow> =
+        compareBy<ReportedRow> { it.transaction.amountMinor < 0 }
+            .thenByDescending { it.transaction.date }
+            .thenBy { it.transaction.startingBalance }
+            .thenBy { it.transaction.id }
 
     /** [tx]'s date when the report's dates and filters take it in. */
     private fun reportDate(
