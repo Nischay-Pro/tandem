@@ -1,6 +1,8 @@
 package app.tandemforactual.data.actual
 
+import app.tandemforactual.data.calendar.CivilCalendar
 import app.tandemforactual.data.planning.AccountMovement
+import app.tandemforactual.data.planning.SUNDAY
 import app.tandemforactual.data.planning.TaggedPayment
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import kotlinx.serialization.json.JsonObject
@@ -192,5 +194,7 @@ internal fun budgetDisplaySettings(preferences: Map<String, String?>): BudgetDis
             configuredMetadata != null && preferences["currencySpaceBetweenAmountAndSymbol"] == "true",
         budgetType = if (preferences["budgetType"] == "tracking") "tracking" else "envelope",
         enabledFlags = enabledFlags(preferences),
+        firstDayOfWeekIdx =
+            preferences["firstDayOfWeekIdx"]?.toIntOrNull()?.takeIf { it in SUNDAY until CivilCalendar.DAYS_PER_WEEK } ?: SUNDAY,
     )
 }

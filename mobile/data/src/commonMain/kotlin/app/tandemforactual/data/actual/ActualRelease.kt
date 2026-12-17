@@ -35,6 +35,9 @@ enum class ActualRelease(
     /** A custom report's empty rows leave out the categories and rows its show options hide. */
     val reportRowsFollowOptions get() = legacy?.emptyRowsIgnoreOptions != true
 
+    /** A custom report can split its period by quarter. */
+    val quarterlyReports get() = legacy?.quarterlyReports != false
+
     /** The first server version these rules cover, such as `26.11.0`. */
     val firstVersion get() = "$major.$minor.0"
 

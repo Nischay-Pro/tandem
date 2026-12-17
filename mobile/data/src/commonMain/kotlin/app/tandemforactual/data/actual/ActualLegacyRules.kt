@@ -45,6 +45,9 @@ internal interface ActualLegacyRules {
     /** A custom report's empty rows include the categories and rows its show options leave out. */
     val emptyRowsIgnoreOptions: Boolean
 
+    /** A custom report can split its period by quarter. */
+    val quarterlyReports: Boolean
+
     /** What a category's `schedule` templates add at one priority. */
     fun schedules(
         budget: GoalTemplateBudget,

@@ -1,32 +1,26 @@
 package app.tandemforactual.data.planning
 
 import app.tandemforactual.data.actual.ActualRelease
-import app.tandemforactual.data.actual.Day
 import app.tandemforactual.data.counting.CountingBook
 import app.tandemforactual.data.counting.CountingCurrency
+import app.tandemforactual.data.counting.ReportedRow
 import app.tandemforactual.data.counting.reportRows
 import app.tandemforactual.data.database.SearchableBudgetTransaction
+import app.tandemforactual.data.store.BudgetTag
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 
-enum class ReportGrouping { CATEGORY, GROUP, PAYEE, ACCOUNT }
+/** What a custom report's rows are; [INTERVAL] lists the report's intervals instead of groups. */
+enum class ReportGrouping { CATEGORY, GROUP, PAYEE, ACCOUNT, TAG, INTERVAL }
 
-/** Actual's custom report balance types: what each group's figure is. */
-enum class ReportBalance { PAYMENT, DEPOSIT, NET, NET_PAYMENT, NET_DEPOSIT }
+/** Actual's custom report balance types: what each group's figure is; [BUDGETED] reads the budget's amounts. */
+enum class ReportBalance { PAYMENT, DEPOSIT, NET, NET_PAYMENT, NET_DEPOSIT, BUDGETED }
 
-enum class ReportRange {
-    THIS_MONTH,
-    LAST_MONTH,
-    LAST_3_MONTHS,
-    LAST_6_MONTHS,
-    LAST_12_MONTHS,
-    YEAR_TO_DATE,
-    LAST_YEAR,
-    CUSTOM,
-}
+/** Actual's row orders: by figure either way, by name, or as the budget lists them. */
+enum class ReportSort { ASCENDING, DESCENDING, NAME, BUDGET }
 
 /** Actual's custom report display options, with its defaults. */
 data class ReportOptions(
@@ -35,6 +29,7 @@ data class ReportOptions(
     val showOffBudget: Boolean = false,
     val showHiddenCategories: Boolean = true,
     val showUncategorized: Boolean = true,
+    val trimIntervals: Boolean = false,
 ) {
     internal fun toJson(): List<Pair<String, JsonPrimitive>> =
         listOf(
@@ -43,6 +38,7 @@ data class ReportOptions(
             "showOffBudget" to JsonPrimitive(showOffBudget),
             "showHiddenCategories" to JsonPrimitive(showHiddenCategories),
             "showUncategorized" to JsonPrimitive(showUncategorized),
+            "trimIntervals" to JsonPrimitive(trimIntervals),
         )
 }
 
@@ -55,10 +51,15 @@ private fun reportOptionsOf(body: JsonObject): ReportOptions {
         flag("showOffBudget") ?: defaults.showOffBudget,
         flag("showHiddenCategories") ?: defaults.showHiddenCategories,
         flag("showUncategorized") ?: defaults.showUncategorized,
+        flag("trimIntervals") ?: defaults.trimIntervals,
     )
 }
 
-/** A report the person built and named. An empty filter list means everything of that kind is included. */
+/**
+ * A report the person built and named. An empty filter list means everything of that kind is included; with
+ * [matchAny] a transaction needs to match only one of the filters set, as Actual's "any" conditions. [tagIds] are the
+ * tags a by-tag report lists, every visible tag when empty.
+ */
 data class CustomReport(
     val id: String,
     val name: String,
@@ -72,82 +73,97 @@ data class CustomReport(
     val payeeIds: List<String> = emptyList(),
     val interval: ReportInterval = ReportInterval.NONE,
     val options: ReportOptions = ReportOptions(),
+    val sortBy: ReportSort = ReportSort.DESCENDING,
+    val tagIds: List<String> = emptyList(),
+    val matchAny: Boolean = false,
 ) {
     /**
      * Whether the user can change [ReportOptions.includeCurrentInterval]. Actual greys the switch out for every other
      * period, yet "Last month" still counts the saved value.
      */
-    val includeCurrentEditable: Boolean
-        get() =
-            when (range) {
-                ReportRange.LAST_3_MONTHS, ReportRange.LAST_6_MONTHS, ReportRange.LAST_12_MONTHS -> true
-                else -> false
-            }
+    val includeCurrentEditable: Boolean get() = range.includeCurrentEditable
 
     /**
-     * The first and last day the report covers, both included, as Actual's live ranges: a month runs to its last day,
-     * "Last month" and "Last N months" are the N months before this one, plus this one while
-     * [ReportOptions.includeCurrentInterval], "Year to date" and "Last year" start no earlier than the budget's [firstDay],
-     * and a custom period takes in the whole months, or by year the whole years, it touches.
+     * The first and last day the report covers, both included, as Actual's live ranges give them from [today] and the
+     * budget's [firstDay] and [lastDay] with weeks starting on [weekStart]; a custom period takes in the whole days,
+     * weeks, months, quarters or years it touches by the report's interval.
      */
     fun dates(
         today: String,
         firstDay: String? = null,
-    ): Pair<String, String> {
-        val (from, to) = rangeDates(today)
-        val clamps = range == ReportRange.YEAR_TO_DATE || range == ReportRange.LAST_YEAR
-        return (firstDay?.takeIf { clamps && it > from && it <= to } ?: from) to to
-    }
-
-    private fun rangeDates(today: String): Pair<String, String> {
-        val month = IsoText.month(today)
-        val year = IsoText.year(today)
-
-        fun monthsBack(count: Int): Pair<String, String> {
-            val last = if (options.includeCurrentInterval) month else SpendingInsights.shiftMonth(month, -1)
-            return "${SpendingInsights.shiftMonth(month, -count)}-01" to monthEnd(last)
+        lastDay: String? = null,
+        weekStart: Int = SUNDAY,
+    ): Pair<String, String> =
+        if (range == ReportRange.CUSTOM) {
+            customDates(today, weekStart)
+        } else {
+            liveDates(range, ReportCalendar(today, firstDay, lastDay, weekStart), options.includeCurrentInterval)
         }
-        return when (range) {
-            ReportRange.THIS_MONTH -> "$month-01" to monthEnd(month)
-            ReportRange.LAST_MONTH -> monthsBack(count = 1)
-            ReportRange.LAST_3_MONTHS -> monthsBack(count = 3)
-            ReportRange.LAST_6_MONTHS -> monthsBack(count = 6)
-            ReportRange.LAST_12_MONTHS -> monthsBack(count = 12)
-            ReportRange.YEAR_TO_DATE -> "$year-01-01" to today
-            ReportRange.LAST_YEAR -> "${year - 1}-01-01" to "${year - 1}-12-31"
-            ReportRange.CUSTOM -> customDates(today)
-        }
-    }
 
     /**
-     * The days whose transactions count, which Actual widens to whole months, or whole years by year, so a period that
-     * ends today still counts what's dated later this month.
+     * The days whose transactions count between [dates], which Actual widens to whole months, or whole years by year,
+     * so a period that ends today still counts what's dated later this month; by day or week it reads the days alone.
      */
-    fun countedDates(
-        today: String,
-        firstDay: String? = null,
-    ): ClosedRange<String> {
-        val (from, to) = dates(today, firstDay)
+    internal fun countedDates(dates: Pair<String, String>): ClosedRange<String> {
+        val (from, to) = dates
         return when {
             interval == ReportInterval.YEARLY -> "${from.take(IsoText.YEAR_LENGTH)}-01-01".."${to.take(IsoText.YEAR_LENGTH)}-12-31"
-            else -> from..monthEnd(IsoText.month(to))
+            interval.byDay -> from..to
+            else -> "${IsoText.month(from)}-01"..monthEnd(IsoText.month(to))
         }
     }
 
-    private fun customDates(today: String): Pair<String, String> {
+    private fun customDates(
+        today: String,
+        weekStart: Int,
+    ): Pair<String, String> {
         val from = startDate ?: today
         val to = endDate ?: today
         val (first, last) = if (from <= to) from to to else to to from
-        return if (interval == ReportInterval.YEARLY) {
-            "${first.take(IsoText.YEAR_LENGTH)}-01-01" to "${last.take(IsoText.YEAR_LENGTH)}-12-31"
-        } else {
-            "${IsoText.month(first)}-01" to monthEnd(IsoText.month(last))
+        return when (interval) {
+            ReportInterval.DAILY -> {
+                first to last
+            }
+
+            ReportInterval.WEEKLY -> {
+                ReportIntervals.weekOf(first, weekStart) to ReportIntervals.weekEnd(last, weekStart)
+            }
+
+            ReportInterval.QUARTERLY -> {
+                "${ReportIntervals.quarterStart(IsoText.month(first))}-01" to monthEnd(ReportIntervals.quarterEnd(IsoText.month(last)))
+            }
+
+            ReportInterval.YEARLY -> {
+                "${first.take(IsoText.YEAR_LENGTH)}-01-01" to "${last.take(IsoText.YEAR_LENGTH)}-12-31"
+            }
+
+            else -> {
+                "${IsoText.month(first)}-01" to monthEnd(IsoText.month(last))
+            }
         }
     }
 
     /** This report split by [interval], moved to the interval's default period when Actual doesn't offer its own with it. */
     fun withInterval(interval: ReportInterval): CustomReport =
         copy(interval = interval, range = range.takeIf(interval::offers) ?: interval.defaultRange)
+
+    /**
+     * This report figuring [balance]. Actual's "Budgeted" groups by category or group alone and splits by month, quarter
+     * or year, so choosing it moves the report off whatever else it used. Its account and payee filters stay, unused
+     * while Budgeted reads only categories, as Actual keeps them for when another balance type comes back.
+     */
+    fun withBalance(balance: ReportBalance): CustomReport {
+        if (balance != ReportBalance.BUDGETED) return copy(balanceType = balance)
+        val grouping = grouping.takeIf(balance::offers) ?: ReportGrouping.CATEGORY
+        val split = if (interval.byDay) withInterval(ReportInterval.MONTHLY) else this
+        return split.copy(balanceType = balance, grouping = grouping)
+    }
+
+    /**
+     * Whether a server on [release] can run this report: Actual before 26.12 has no quarterly split and fails to load a
+     * quarterly report, so Tandem shows no figures for one either.
+     */
+    fun runsOn(release: ActualRelease): Boolean = interval.offeredOn(release)
 
     fun toJson(): JsonObject =
         jsonOf(
@@ -161,6 +177,9 @@ data class CustomReport(
             "categoryIds" to JsonArray(categoryIds.map(::JsonPrimitive)),
             "payeeIds" to JsonArray(payeeIds.map(::JsonPrimitive)),
             "interval" to JsonPrimitive(interval.name),
+            "sortBy" to JsonPrimitive(sortBy.name),
+            "tagIds" to JsonArray(tagIds.map(::JsonPrimitive)),
+            "conditionsOp" to JsonPrimitive(if (matchAny) "or" else "and"),
             *options.toJson().toTypedArray(),
         )
 
@@ -182,18 +201,28 @@ data class CustomReport(
             categoryIds = body.texts("categoryIds"),
             payeeIds = body.texts("payeeIds"),
             options = reportOptionsOf(body),
-        ).withInterval(body.choice("interval", ReportInterval.NONE))
+            sortBy = body.choice("sortBy", ReportSort.DESCENDING),
+            tagIds = body.texts("tagIds"),
+            matchAny = body.text("conditionsOp") == "or",
+        ).withInterval(body.choice("interval", ReportInterval.NONE)).let { it.withBalance(it.balanceType) }
     }
 }
 
-/** The rows Actual adds to a category or group report for money that has no category row of its own. */
-enum class ReportSpecialRow { UNCATEGORIZED, TRANSFERS, OFF_BUDGET, UNCATEGORIZED_AND_OFF_BUDGET }
+/** Whether Actual offers [grouping] with this balance type: "Budgeted" has no payee, account or tag rows. */
+fun ReportBalance.offers(grouping: ReportGrouping): Boolean =
+    this != ReportBalance.BUDGETED || grouping !in setOf(ReportGrouping.PAYEE, ReportGrouping.ACCOUNT, ReportGrouping.TAG)
+
+/** Whether Actual offers [interval] with this balance type: "Budgeted" has no daily or weekly split. */
+fun ReportBalance.offers(interval: ReportInterval): Boolean = this != ReportBalance.BUDGETED || !interval.byDay
+
+/** The rows Actual adds for money that has no row of its own: by category or group, and the untagged money by tag. */
+enum class ReportSpecialRow { UNCATEGORIZED, TRANSFERS, OFF_BUDGET, UNCATEGORIZED_AND_OFF_BUDGET, UNTAGGED }
 
 /**
- * One row in a report: the category, group, payee or account id, or for one of Actual's own rows its [special] kind
- * with no key. [totalMinor] is the row's figure for the report's balance type, signed as Actual shows it, so payments
- * are negative; [count] is how many transactions went into it, and [intervals] its figure in each of the result's
- * [CustomReportResult.intervals].
+ * One row in a report: the category, group, payee, account, tag set or interval key, or for one of Actual's own rows
+ * its [special] kind with no key. [totalMinor] is the row's figure for the report's balance type, signed as Actual shows
+ * it, so payments are negative; [count] is how many transactions went into it, [intervals] its figure in each of the
+ * result's [CustomReportResult.intervals], and [tags] the names of a by-tag row's tags, in Actual's order.
  */
 data class ReportRow(
     val key: String?,
@@ -201,6 +230,7 @@ data class ReportRow(
     val count: Int,
     val intervals: List<Long> = emptyList(),
     val special: ReportSpecialRow? = null,
+    val tags: List<String> = emptyList(),
 )
 
 data class CustomReportResult(
@@ -219,6 +249,16 @@ data class CustomReportResult(
     val unconverted: Map<String, Long>,
 )
 
+/**
+ * What a report reads besides transactions: the budget's [tags], its months' [budgets] and order, and the first day of
+ * the week, 0 for Sunday as Actual's setting.
+ */
+data class ReportExtras(
+    val tags: List<BudgetTag> = emptyList(),
+    val budgets: ReportBudgets = ReportBudgets(),
+    val weekStart: Int = SUNDAY,
+)
+
 object CustomReports {
     /**
      * Runs [report] over the budget's [transactions] as Actual's custom reports count them, reading each row from
@@ -231,23 +271,36 @@ object CustomReports {
         currency: CountingCurrency,
         today: String,
         release: ActualRelease,
+        extras: ReportExtras = ReportExtras(),
     ): CustomReportResult {
-        val firstDay =
-            transactions
-                .mapNotNull { tx -> tx.recordDate?.takeIf { it.length >= IsoText.DATE_LENGTH }?.let(IsoText::date) }
-                .minOrNull()
-        val (from, to) = report.dates(today, firstDay)
-        val counted = report.countedDates(today, firstDay)
+        val days = transactions.mapNotNull { tx -> tx.recordDate?.takeIf { it.length >= IsoText.DATE_LENGTH }?.let(IsoText::date) }
+        val (from, to) = report.dates(today, days.minOrNull(), days.maxOrNull(), extras.weekStart)
+        val rules = ReportRowRules(report, book, release, extras)
+        if (report.balanceType == ReportBalance.BUDGETED) {
+            val entries = rules.budgetEntries(from, to)
+            return ReportTally(report, from to to, rules.items(entries), entries, extras.weekStart).result(emptyMap())
+        }
+        val counted = report.countedDates(from to to)
         val candidates = transactions.mapNotNull { tx -> reportDate(report, tx, counted)?.let { tx.recordId to (tx to it) } }.toMap()
         val reported = book.reportRows(candidates.keys, currency)
-        val rules = ReportRowRules(report, book, release)
         val entries =
-            reported.rows.mapNotNull { row ->
+            reported.rows.sortedWith(queryOrder(candidates.keys.withIndex().associate { it.value to it.index })).mapNotNull { row ->
                 val (tx, date) = candidates.getValue(row.transaction.id)
                 rules.entry(row, tx, date)
             }
-        return ReportTally(report, from, to, rules.items(), entries).result(reported.unconverted)
+        return ReportTally(report, from to to, rules.items(entries), entries, extras.weekStart).result(reported.unconverted)
     }
+
+    /**
+     * The order Actual's query returns rows in, which decides the order a by-tag report meets its buckets: deposits
+     * first, then the transactions table's own order, newest first, starting balances last on a day, then by each
+     * row's [position] in the transactions, which keeps Actual's sort order within a day.
+     */
+    private fun queryOrder(position: Map<String, Int>): Comparator<ReportedRow> =
+        compareBy<ReportedRow> { it.transaction.amountMinor < 0 }
+            .thenByDescending { it.transaction.date }
+            .thenBy { it.transaction.startingBalance }
+            .thenBy { position[it.transaction.id] }
 
     /** [tx]'s date when the report's dates and filters take it in. */
     private fun reportDate(
@@ -256,18 +309,34 @@ object CustomReports {
         dates: ClosedRange<String>,
     ): String? {
         val date = tx.recordDate?.takeIf { it.length >= IsoText.DATE_LENGTH }?.let(IsoText::date) ?: return null
-        val included =
-            date in dates &&
-                report.accountIds.matches(tx.accountId) &&
-                report.categoryIds.matches(tx.categoryId) &&
-                report.payeeIds.matches(tx.payeeId)
-        return date.takeIf { included }
+        val filters =
+            listOf(report.accountIds to tx.accountId, report.categoryIds to tx.categoryId, report.payeeIds to tx.payeeId)
+                .filter { it.first.isNotEmpty() }
+                .map { (ids, id) -> id in ids }
+        val matched = filters.isEmpty() || if (report.matchAny) filters.any { it } else filters.all { it }
+        return date.takeIf { date in dates && matched }
     }
-
-    private fun List<String>.matches(id: String?) = isEmpty() || id in this
 }
 
-private fun monthEnd(monthId: String): String = Day.parse("${SpendingInsights.shiftMonth(monthId, 1)}-01").plus(-1L).toString()
+/**
+ * Orders names as JavaScript's `localeCompare` does in English for plain text: letters before case, then lower case
+ * first.
+ */
+fun reportNameCompare(
+    a: String,
+    b: String,
+): Int = a.lowercase().compareTo(b.lowercase()).takeIf { it != 0 } ?: b.compareTo(a)
+
+/** [result] with its rows in name order when [report] sorts by name, naming each with [nameOf]. */
+fun CustomReportResult.sortedForReport(
+    report: CustomReport,
+    nameOf: (ReportRow) -> String,
+): CustomReportResult =
+    if (report.sortBy == ReportSort.NAME && report.grouping != ReportGrouping.INTERVAL) {
+        copy(rows = rows.sortedWith { a, b -> reportNameCompare(nameOf(a), nameOf(b)) })
+    } else {
+        this
+    }
 
 private inline fun <reified T : Enum<T>> JsonObject.choice(
     name: String,

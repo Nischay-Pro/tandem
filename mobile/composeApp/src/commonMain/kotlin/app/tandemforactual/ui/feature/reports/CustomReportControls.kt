@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -17,6 +15,7 @@ import app.tandemforactual.data.planning.ReportOptions
 import app.tandemforactual.ui.core.ui.DateField
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
+import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -27,6 +26,10 @@ import app.tandemforactual.ui.generated.resources.date_picker_choose_date
 import app.tandemforactual.ui.generated.resources.reports_delete
 import app.tandemforactual.ui.generated.resources.reports_from
 import app.tandemforactual.ui.generated.resources.reports_include_current_month
+import app.tandemforactual.ui.generated.resources.reports_include_current_period
+import app.tandemforactual.ui.generated.resources.reports_match
+import app.tandemforactual.ui.generated.resources.reports_match_all
+import app.tandemforactual.ui.generated.resources.reports_match_any
 import app.tandemforactual.ui.generated.resources.reports_save_changes
 import app.tandemforactual.ui.generated.resources.reports_save_report
 import app.tandemforactual.ui.generated.resources.reports_saved
@@ -35,6 +38,7 @@ import app.tandemforactual.ui.generated.resources.reports_show_hidden_categories
 import app.tandemforactual.ui.generated.resources.reports_show_off_budget
 import app.tandemforactual.ui.generated.resources.reports_show_uncategorized
 import app.tandemforactual.ui.generated.resources.reports_to
+import app.tandemforactual.ui.generated.resources.reports_trim_intervals
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Save
 import com.composables.icons.lucide.Trash2
@@ -106,14 +110,19 @@ internal fun CustomRangeFields(
     }
 }
 
-/** Actual's switch for whether the month still running is part of the period, changeable only for "Last N months". */
+/**
+ * Actual's switch for whether the month or week still running is part of the period, changeable only for "Last week"
+ * and "Last N months".
+ */
 @Composable
 internal fun IncludeCurrentMonthToggle(
     draft: CustomReport,
     onChange: (CustomReport) -> Unit,
 ) {
     ToggleRow(
-        stringResource(Res.string.reports_include_current_month),
+        stringResource(
+            if (draft.range.shortPeriod) Res.string.reports_include_current_period else Res.string.reports_include_current_month,
+        ),
         checked = draft.options.includeCurrentInterval,
         enabled = draft.includeCurrentEditable,
     ) {
@@ -121,7 +130,10 @@ internal fun IncludeCurrentMonthToggle(
     }
 }
 
-/** Actual's display options: empty rows, off-budget accounts, hidden categories and money with no category. */
+/**
+ * Actual's display options: empty rows, off-budget accounts, hidden categories, money with no category and empty
+ * intervals at either end.
+ */
 @Composable
 internal fun ReportOptionToggles(
     draft: CustomReport,
@@ -142,6 +154,31 @@ internal fun ReportOptionToggles(
         ToggleRow(stringResource(Res.string.reports_show_uncategorized), checked = options.showUncategorized) {
             set(options.copy(showUncategorized = it))
         }
+        ToggleRow(stringResource(Res.string.reports_trim_intervals), checked = options.trimIntervals) {
+            set(options.copy(trimIntervals = it))
+        }
+    }
+}
+
+/**
+ * Whether a row must match every filter or any one, offered once two kinds of filter are kept, as Actual shows its
+ * filter bar. Budgeted hides account and payee filters but keeps them, and with "any" they still let every category
+ * row show, so the choice stays.
+ */
+@Composable
+internal fun ReportMatchPills(
+    draft: CustomReport,
+    onChange: (CustomReport) -> Unit,
+) {
+    if (listOf(draft.accountIds, draft.categoryIds, draft.payeeIds).count { it.isNotEmpty() } < 2) return
+    Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
+        ControlLabel(stringResource(Res.string.reports_match))
+        WrappingFilterPills(
+            listOf(false to stringResource(Res.string.reports_match_all), true to stringResource(Res.string.reports_match_any)),
+            draft.matchAny,
+            { onChange(draft.copy(matchAny = it)) },
+            modifier = Modifier.padding(horizontal = TandemSpacing.large),
+        )
     }
 }
 

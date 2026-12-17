@@ -6,13 +6,14 @@ import app.tandemforactual.data.counting.CountingBook
 import app.tandemforactual.data.counting.ReportedRow
 import app.tandemforactual.data.database.SearchableBudgetTransaction
 
-/** A row of a report before it's added up: a group id, or one of Actual's own rows. */
+/** A row of a report before it's added up: a group id, or one of Actual's own rows, with a by-tag row's tag names. */
 internal data class ReportSlot(
     val key: String?,
     val special: ReportSpecialRow? = null,
+    val tags: List<String> = emptyList(),
 )
 
-/** One transaction in a report: its row, its (period) date, its amount in the budget's currency and whether it's a deposit. */
+/** One transaction or budget amount in a report: its row, its (period) date, its amount in the budget's currency and whether it's a deposit. */
 internal data class ReportEntry(
     val slot: ReportSlot,
     val date: String,
@@ -23,14 +24,24 @@ internal data class ReportEntry(
 /**
  * Actual's custom report rules for which rows show and where each lands: the show options drop hidden categories,
  * off-budget accounts and uncategorized rows; by category, a categorized row in an on-budget account counts in its
- * category, and the rest under "Off budget", "Transfers" or "Uncategorized".
+ * category, and the rest under "Off budget", "Transfers" or "Uncategorized"; by tag, in the bucket its notes name.
  */
 internal class ReportRowRules(
     private val report: CustomReport,
     private val book: CountingBook,
     private val release: ActualRelease,
+    extras: ReportExtras,
 ) {
     private val options = report.options
+    private val tags = ReportTagBuckets(extras.tags, report.tagIds)
+    private val budgets = extras.budgets
+
+    /**
+     * The categories a category filter limits the rows to. With "any", another filter can match money in any category,
+     * so Actual lets every category show.
+     */
+    private val categoryFilter =
+        report.categoryIds.takeUnless { report.matchAny && (report.accountIds.isNotEmpty() || report.payeeIds.isNotEmpty()) }.orEmpty()
 
     fun entry(
         row: ReportedRow,
@@ -41,10 +52,37 @@ internal class ReportRowRules(
         return slotOf(row, tx)?.let { ReportEntry(it, date, row.amountMinor, row.transaction.amountMinor > 0) }
     }
 
+    /**
+     * Actual's budgeted amounts for "Budgeted": each expense category's amount in every month from [from]'s to [to]'s,
+     * on the month's first day, leaving out categories the filter or hidden option drops.
+     */
+    fun budgetEntries(
+        from: String,
+        to: String,
+    ): List<ReportEntry> {
+        val months =
+            generateSequence(IsoText.month(from)) { SpendingInsights.shiftMonth(it, 1) }.takeWhile { it <= IsoText.month(to) }.toList()
+        val categories =
+            book.categories.values.filter {
+                !it.income && (report.categoryIds.isEmpty() || it.id in report.categoryIds) &&
+                    (options.showHiddenCategories || !it.hidden)
+            }
+        return months.flatMap { month ->
+            categories.mapNotNull { category ->
+                val amount = budgets.budgeted[month]?.get(category.id) ?: 0L
+                val slot = categorySlot(category)?.takeIf { amount != 0L }
+                slot?.let { ReportEntry(it, "$month-01", amount, amount > 0) }
+            }
+        }
+    }
+
     private fun shows(row: ReportedRow): Boolean =
         (options.showHiddenCategories || row.category?.hidden != true) &&
             (options.showOffBudget || !row.offBudget) &&
             (options.showUncategorized || row.category != null || row.offBudget)
+
+    private fun categorySlot(category: CountedCategory): ReportSlot? =
+        if (report.grouping == ReportGrouping.GROUP) category.groupId?.let(::ReportSlot) else ReportSlot(category.id)
 
     private fun slotOf(
         row: ReportedRow,
@@ -52,7 +90,7 @@ internal class ReportRowRules(
     ): ReportSlot? {
         val budgeted = row.category?.takeUnless { row.offBudget }
         return when (report.grouping) {
-            ReportGrouping.CATEGORY -> {
+            ReportGrouping.CATEGORY, ReportGrouping.INTERVAL -> {
                 when {
                     budgeted != null -> ReportSlot(budgeted.id)
                     row.offBudget -> ReportSlot(null, ReportSpecialRow.OFF_BUDGET)
@@ -75,31 +113,55 @@ internal class ReportRowRules(
             ReportGrouping.ACCOUNT -> {
                 tx.accountId?.let(::ReportSlot)
             }
+
+            ReportGrouping.TAG -> {
+                tags.slotOf(tx.notes)
+            }
         }
     }
 
     /**
-     * Every row the report can show, in Actual's order. From Actual 26.12 a category or group report lists only the
-     * categories and own rows its options and category filter allow; before, it listed them all, empty or not.
+     * Every row the report can show, in Actual's order: the budget's, then by tag the buckets [entries] use as Actual
+     * meets them. From Actual 26.12 a category or group report lists only the categories and own rows its options and
+     * category filter allow; before, it listed them all, empty or not.
      */
-    fun items(): List<ReportSlot> =
+    fun items(entries: List<ReportEntry>): List<ReportSlot> =
         when (report.grouping) {
-            ReportGrouping.CATEGORY -> eligible().map { ReportSlot(it.id) } + specials().map { ReportSlot(null, it) }
-            ReportGrouping.GROUP -> groups()
-            ReportGrouping.PAYEE -> book.payeeIds.map(::ReportSlot)
-            ReportGrouping.ACCOUNT -> book.accounts.keys.map(::ReportSlot)
+            ReportGrouping.CATEGORY, ReportGrouping.INTERVAL -> {
+                eligible().map { ReportSlot(it.id) } +
+                    specials().map { ReportSlot(null, it) }
+            }
+
+            ReportGrouping.GROUP -> {
+                groups()
+            }
+
+            ReportGrouping.PAYEE -> {
+                book.payeeIds.map(::ReportSlot)
+            }
+
+            ReportGrouping.ACCOUNT -> {
+                book.accounts.keys.map(::ReportSlot)
+            }
+
+            ReportGrouping.TAG -> {
+                (tags.everyTag().takeIf { options.showEmpty }.orEmpty() + entries.map { it.slot }).distinct()
+            }
         }
 
     private fun eligible(): List<CountedCategory> {
-        val all = book.categories.values.toList()
+        val all =
+            book.categories.values
+                .toList()
+                .inOrder(budgets.categoryOrder) { it.id }
         if (!release.reportRowsFollowOptions) return all
-        return all.filter { (options.showHiddenCategories || !it.hidden) && (report.categoryIds.isEmpty() || it.id in report.categoryIds) }
+        return all.filter { (options.showHiddenCategories || !it.hidden) && (categoryFilter.isEmpty() || it.id in categoryFilter) }
     }
 
     private fun specials(): List<ReportSpecialRow> {
         val all = listOf(ReportSpecialRow.UNCATEGORIZED, ReportSpecialRow.OFF_BUDGET, ReportSpecialRow.TRANSFERS)
         if (!release.reportRowsFollowOptions) return all
-        val uncategorized = report.categoryIds.isEmpty()
+        val uncategorized = categoryFilter.isEmpty()
         return all.filter {
             when (it) {
                 ReportSpecialRow.OFF_BUDGET -> options.showOffBudget && (uncategorized || eligible().isNotEmpty())
@@ -110,105 +172,8 @@ internal class ReportRowRules(
 
     private fun groups(): List<ReportSlot> {
         val withRows = eligible().mapNotNullTo(HashSet()) { it.groupId }
-        val groups = book.groupIds.filter { !release.reportRowsFollowOptions || it in withRows }
+        val groups = book.groupIds.inOrder(budgets.groupOrder) { it }.filter { !release.reportRowsFollowOptions || it in withRows }
         val own = listOf(ReportSlot(null, ReportSpecialRow.UNCATEGORIZED_AND_OFF_BUDGET)).takeIf { specials().isNotEmpty() }
         return groups.map(::ReportSlot) + own.orEmpty()
     }
 }
-
-/** Adds a report's entries up into its rows and totals as Actual's custom report spreadsheet does. */
-internal class ReportTally(
-    private val report: CustomReport,
-    private val from: String,
-    private val to: String,
-    items: List<ReportSlot>,
-    entries: List<ReportEntry>,
-) {
-    private val balance = report.balanceType
-    private val bySlot = entries.groupBy { it.slot }
-    private val items = items.distinct()
-    private val counted = this.items.flatMap { bySlot[it].orEmpty() }
-    private val intervals = ReportIntervals.between(report.interval, from, to)
-    private val months =
-        generateSequence(IsoText.month(from)) { SpendingInsights.shiftMonth(it, 1) }
-            .takeWhile { it <= IsoText.month(to) }
-            .take(MAX_MONTHS)
-            .toList()
-
-    fun result(unconverted: Map<String, Long>): CustomReportResult {
-        val rows =
-            items
-                .mapNotNull { row(it, bySlot[it].orEmpty()) }
-                .sortedWith(if (balance.paymentSide) compareBy { it.totalMinor } else compareByDescending { it.totalMinor })
-        val byMonth = counted.groupBy { IsoText.month(it.date) }
-        val bucketed =
-            if (report.interval == ReportInterval.NONE) {
-                months.map { figure(byMonth[it].orEmpty()) }
-            } else {
-                perInterval(counted)
-            }
-        return CustomReportResult(
-            from,
-            to,
-            rows,
-            months.map { it to figure(byMonth[it].orEmpty()) },
-            if (balance.linear) figure(counted) else bucketed.sum(),
-            rows.sumOf { it.count },
-            intervals,
-            perInterval(counted),
-            unconverted,
-        )
-    }
-
-    private fun row(
-        slot: ReportSlot,
-        list: List<ReportEntry>,
-    ): ReportRow? {
-        val assets = list.filter { it.deposit }.sumOf { it.amountMinor }
-        val debts = list.filterNot { it.deposit }.sumOf { it.amountMinor }
-        val total = balance.figure(assets, debts)
-        val shown = if (balance == ReportBalance.NET) assets != 0L || debts != 0L else total != 0L
-        if (!shown && !report.options.showEmpty) return null
-        val count = list.count { balance.counts(it.deposit) }
-        return ReportRow(slot.key, total, count, perInterval(list), slot.special)
-    }
-
-    private fun perInterval(list: List<ReportEntry>): List<Long> {
-        val byKey = list.groupBy { ReportIntervals.keyOf(report.interval, it.date) }
-        return intervals.map { figure(byKey[it].orEmpty()) }
-    }
-
-    private fun figure(list: List<ReportEntry>): Long =
-        balance.figure(list.filter { it.deposit }.sumOf { it.amountMinor }, list.filterNot { it.deposit }.sumOf { it.amountMinor })
-
-    private companion object {
-        const val MAX_MONTHS = 240
-    }
-}
-
-/** Payment and net payment are negative figures, listed from the largest payment, as Actual sorts them. */
-private val ReportBalance.paymentSide: Boolean
-    get() = this == ReportBalance.PAYMENT || this == ReportBalance.NET_PAYMENT
-
-/** Whether a total is the sum of its parts; net payment and net deposit are added up interval by interval instead. */
-private val ReportBalance.linear: Boolean
-    get() = this != ReportBalance.NET_PAYMENT && this != ReportBalance.NET_DEPOSIT
-
-private fun ReportBalance.figure(
-    assets: Long,
-    debts: Long,
-): Long =
-    when (this) {
-        ReportBalance.PAYMENT -> debts
-        ReportBalance.DEPOSIT -> assets
-        ReportBalance.NET -> assets + debts
-        ReportBalance.NET_PAYMENT -> minOf(assets + debts, 0L)
-        ReportBalance.NET_DEPOSIT -> maxOf(assets + debts, 0L)
-    }
-
-private fun ReportBalance.counts(deposit: Boolean): Boolean =
-    when (this) {
-        ReportBalance.PAYMENT -> !deposit
-        ReportBalance.DEPOSIT -> deposit
-        else -> true
-    }

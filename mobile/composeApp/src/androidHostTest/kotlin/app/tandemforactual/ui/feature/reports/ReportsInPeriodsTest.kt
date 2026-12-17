@@ -11,8 +11,12 @@ import app.tandemforactual.data.counting.CountingOptions
 import app.tandemforactual.data.database.SearchableBudgetTransaction
 import app.tandemforactual.data.planning.CustomReport
 import app.tandemforactual.data.planning.MonthStart
+import app.tandemforactual.data.planning.ReportInterval
 import app.tandemforactual.data.planning.ReportRange
 import app.tandemforactual.ui.core.state.AppCounting
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.reports_custom_enter_dates
+import app.tandemforactual.ui.generated.resources.reports_custom_quarterly_needs_newer_actual
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -64,6 +68,17 @@ class ReportsInPeriodsTest {
         assertEquals("2026-11-25" to "2026-12-24", dates(ReportRange.THIS_MONTH, payday))
         assertEquals("2026-10-25" to "2026-12-24", dates(ReportRange.LAST_MONTH, payday))
         assertEquals("2026-10-01" to "2026-11-30", dates(ReportRange.LAST_MONTH, calendar))
+        assertEquals("2026-10-30" to "2026-11-28", dates(ReportRange.LAST_30_DAYS, payday))
+        val weekly = CustomReport("r", "Weekly", ReportRange.THIS_MONTH, interval = ReportInterval.WEEKLY)
+        assertEquals("2026-11-01" to "2026-11-30", run(weekly, emptyList(), payday).let { it.from to it.to })
+    }
+
+    @Test
+    fun aReportSaysWhyItCantRunYet() {
+        val quarterly = CustomReport("r", "Quarters", ReportRange.LAST_12_MONTHS, interval = ReportInterval.QUARTERLY)
+        assertEquals(Res.string.reports_custom_quarterly_needs_newer_actual, quarterly.notice(true, ActualRelease.ACTUAL_26_11))
+        assertEquals(null, quarterly.notice(true, ActualRelease.ACTUAL_26_12))
+        assertEquals(Res.string.reports_custom_enter_dates, quarterly.notice(false, ActualRelease.ACTUAL_26_12))
     }
 
     @Test
