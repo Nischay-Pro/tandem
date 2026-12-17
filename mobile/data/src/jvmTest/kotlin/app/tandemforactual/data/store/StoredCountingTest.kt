@@ -14,7 +14,7 @@ import kotlinx.serialization.json.JsonPrimitive
 class StoredCountingTest {
     private val records =
         listOf(
-            storedRecord("budget-settings", "display", """{"currencyCode":"EUR","currencySymbol":"E"}"""),
+            storedRecord("budget-settings", "display", """{"currencyCode":"EUR","currencySymbol":"E","currencyFractionDigits":2}"""),
             storedRecord("account", "checking", """{"id":"checking","name":"Checking"}""", "Checking"),
             storedRecord("account", "shares", """{"id":"shares","name":"Shares","offbudget":true}""", "Shares"),
             storedRecord("account", "travel", """{"id":"travel","name":"Travel"}""", "Travel"),
