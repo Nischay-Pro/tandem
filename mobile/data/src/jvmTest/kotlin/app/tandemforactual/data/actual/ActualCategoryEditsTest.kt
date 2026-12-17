@@ -107,15 +107,37 @@ class ActualCategoryEditsTest {
         val doomed = edits.createCategoryGroup("Doomed", false)
         val inside = edits.createCategory(doomed, "Inside")
         rejects(
-            "Choose a visible category outside this group with the same income type",
+            "Choose a category outside this group with the same income type",
         ) { manageCategoryGroup(doomed, "delete", null, inside) }
         rejects(
-            "Choose a visible category outside this group with the same income type",
+            "Choose a category outside this group with the same income type",
         ) { manageCategoryGroup(doomed, "delete", null, salary) }
-        rejects("Choose a visible category outside this group with the same income type") {
+        rejects("Choose a category outside this group with the same income type") {
             manageCategoryGroup(doomed, "delete", null, "missing")
         }
         edits.manageCategoryGroup(doomed, "delete", null, groceries)
         assertEquals(1L, one("SELECT tombstone FROM categories WHERE id = ?", inside)!!["tombstone"])
+    }
+
+    @Test
+    fun hiddenCategoriesTakeWhatADeleteMoves() {
+        val f = editsFixture()
+        val stash = f.edits.createCategoryGroup("Stash", false)
+        val kept = f.edits.createCategory(stash, "Kept")
+        f.edits.manageCategory(kept, "hide", null, null)
+        f.edits.manageCategoryGroup(stash, "hide", null, null)
+        val doomed = f.edits.createCategoryGroup("Doomed", false)
+        val inside = f.edits.createCategory(doomed, "Inside")
+        val alone = f.edits.createCategory(doomed, "Alone")
+        f.edits.setBudgetAmount(inside, month, 300)
+        f.edits.setBudgetAmount(alone, month, 200)
+
+        f.edits.deleteCategory(alone, kept)
+        assertEquals(200L, f.edits.getBudget(month, kept))
+        f.edits.manageCategoryGroup(doomed, "delete", null, kept)
+        assertEquals(500L, f.edits.getBudget(month, kept))
+        assertEquals(kept, f.one("SELECT transferId FROM category_mapping WHERE id = ?", inside)!!["transferId"])
+        val gone = f.edits.createCategory(f.id("category_groups", "Bills"), "Gone")
+        f.rejects("Choose a different category in this budget") { deleteCategory(gone, inside) }
     }
 }
