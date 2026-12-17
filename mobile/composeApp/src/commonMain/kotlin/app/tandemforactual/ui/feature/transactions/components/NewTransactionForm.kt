@@ -2,7 +2,7 @@
 
 package app.tandemforactual.ui.feature.transactions.components
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -149,7 +149,9 @@ private fun NewTransactionTools(
     onDismissKeypad: () -> Unit,
 ) {
     AnimatedReveal(visible = mobileSession.planning.transactionTemplates.isNotEmpty() || templateFromForm(state, "") != null) {
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TransactionTemplatesRow(state, mobileSession) }
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            TransactionTemplatesRow(state, mobileSession)
+        }
     }
     if (state.transactionType == TRANSFER) return
     TransactionToolsRow {
