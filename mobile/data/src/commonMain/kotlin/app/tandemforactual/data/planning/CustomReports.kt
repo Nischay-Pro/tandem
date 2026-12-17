@@ -148,15 +148,22 @@ data class CustomReport(
         copy(interval = interval, range = range.takeIf(interval::offers) ?: interval.defaultRange)
 
     /**
-     * This report figuring [balance]. Actual's "Budgeted" groups by category or group alone, splits by month, quarter or
-     * year, and filters by category only, so choosing it moves the report off whatever else it used.
+     * This report figuring [balance]. Actual's "Budgeted" groups by category or group alone and splits by month, quarter
+     * or year, so choosing it moves the report off whatever else it used. Its account and payee filters stay, unused
+     * while Budgeted reads only categories, as Actual keeps them for when another balance type comes back.
      */
     fun withBalance(balance: ReportBalance): CustomReport {
         if (balance != ReportBalance.BUDGETED) return copy(balanceType = balance)
         val grouping = grouping.takeIf(balance::offers) ?: ReportGrouping.CATEGORY
         val split = if (interval.byDay) withInterval(ReportInterval.MONTHLY) else this
-        return split.copy(balanceType = balance, grouping = grouping, accountIds = emptyList(), payeeIds = emptyList())
+        return split.copy(balanceType = balance, grouping = grouping)
     }
+
+    /**
+     * Whether a server on [release] can run this report: Actual before 26.12 has no quarterly split and fails to load a
+     * quarterly report, so Tandem shows no figures for one either.
+     */
+    fun runsOn(release: ActualRelease): Boolean = interval.offeredOn(release)
 
     fun toJson(): JsonObject =
         jsonOf(

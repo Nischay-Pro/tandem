@@ -1,5 +1,7 @@
 package app.tandemforactual.data.planning
 
+import app.tandemforactual.data.actual.ActualRelease
+import app.tandemforactual.data.counting.CountingCurrency
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -26,11 +28,15 @@ class CustomReportOptionsTest {
                 ReportRange.LAST_6_MONTHS,
                 ReportGrouping.CATEGORY,
                 ReportBalance.BUDGETED,
+                accountIds = listOf("card"),
                 categoryIds = listOf("food"),
+                payeeIds = listOf("cafe"),
                 interval = ReportInterval.MONTHLY,
             ),
             budgeted,
         )
+        val back = budgeted.withBalance(ReportBalance.PAYMENT)
+        assertEquals(listOf("card") to listOf("cafe"), back.accountIds to back.payeeIds)
         val groups = CustomReport("r", "R", ReportRange.THIS_MONTH, ReportGrouping.GROUP, interval = ReportInterval.WEEKLY)
         assertEquals(
             ReportRange.THIS_MONTH to ReportGrouping.GROUP,
@@ -51,6 +57,36 @@ class CustomReportOptionsTest {
             ReportInterval.entries.filter { ReportBalance.BUDGETED.offers(it) },
         )
         assertEquals(ReportInterval.entries, ReportInterval.entries.filter { ReportBalance.PAYMENT.offers(it) })
+    }
+
+    @Test
+    fun budgetedIgnoresTheAccountAndPayeeFiltersItKeeps() {
+        fun total(report: CustomReport) =
+            CustomReports
+                .run(
+                    report,
+                    OPTION_TRANSACTIONS,
+                    optionBook(),
+                    CountingCurrency("USD", emptyList()),
+                    "2026-12-17",
+                    ActualRelease.ACTUAL_26_12,
+                    ReportExtras(OPTION_TAGS, ReportBudgets.of(OPTION_MONTHS), 1),
+                ).totalMinor
+        val plain = CustomReport("r", "R", ReportRange.LAST_6_MONTHS, interval = ReportInterval.MONTHLY)
+        val filtered = plain.copy(accountIds = listOf("card"), payeeIds = listOf("cafe"))
+        val budgeted = filtered.withBalance(ReportBalance.BUDGETED)
+        assertEquals(total(plain.withBalance(ReportBalance.BUDGETED)), total(budgeted))
+        assertEquals(total(filtered), total(budgeted.withBalance(ReportBalance.PAYMENT)))
+        assertEquals(false, total(filtered) == total(plain))
+    }
+
+    @Test
+    fun aQuarterlyReportRunsOnlyWhereActualHasQuarters() {
+        val quarterly = CustomReport("r", "R", ReportRange.LAST_12_MONTHS, interval = ReportInterval.QUARTERLY)
+        assertEquals(false, quarterly.runsOn(ActualRelease.ACTUAL_26_11))
+        assertEquals(true, quarterly.runsOn(ActualRelease.ACTUAL_26_12))
+        assertEquals(true, quarterly.withInterval(ReportInterval.MONTHLY).runsOn(ActualRelease.ACTUAL_26_11))
+        assertEquals(quarterly, CustomReport.fromJson("r", quarterly.toJson()))
     }
 
     @Test

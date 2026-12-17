@@ -48,7 +48,7 @@ internal fun CustomReportsScreen(
     val totals =
         remember(reports, inputs, today) {
             inputs?.let { input ->
-                reports.associate {
+                reports.filter { it.runsOn(input.release) }.associate {
                     it.id to runInPeriods(it, input.transactions, input.counting, today, input.release, input.extras).totalMinor
                 }
             }

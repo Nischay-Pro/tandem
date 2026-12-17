@@ -166,7 +166,8 @@ internal fun ReportMatchPills(
     draft: CustomReport,
     onChange: (CustomReport) -> Unit,
 ) {
-    if (listOf(draft.accountIds, draft.categoryIds, draft.payeeIds).count { it.isNotEmpty() } < 2) return
+    val set = ReportFilterKind.entries.filter { it != ReportFilterKind.TAGS && it.offered(draft) }.count { it.selected(draft).isNotEmpty() }
+    if (set < 2) return
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
         ControlLabel(stringResource(Res.string.reports_match))
         WrappingFilterPills(

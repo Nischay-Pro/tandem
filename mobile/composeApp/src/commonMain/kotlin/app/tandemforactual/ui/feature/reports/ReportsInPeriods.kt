@@ -11,6 +11,10 @@ import app.tandemforactual.data.planning.ReportRange
 import app.tandemforactual.data.planning.SpendingInsights
 import app.tandemforactual.ui.core.format.monthIdOf
 import app.tandemforactual.ui.core.state.AppCounting
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.reports_custom_enter_dates
+import app.tandemforactual.ui.generated.resources.reports_custom_quarterly_needs_newer_actual
+import org.jetbrains.compose.resources.StringResource
 
 /** The report being edited: the saved one, else the one just named and still on its way to the list, else a new one. */
 internal fun customReportDraft(
@@ -44,5 +48,16 @@ internal fun runInPeriods(
         }
     return result.copy(from = start.startOf(monthIdOf(result.from)), to = to)
 }
+
+/** Why [this] report can't run yet: a server on [release] without its interval, or [customValid] dates still missing. */
+internal fun CustomReport.notice(
+    customValid: Boolean,
+    release: ActualRelease,
+): StringResource? =
+    when {
+        !runsOn(release) -> Res.string.reports_custom_quarterly_needs_newer_actual
+        !customValid -> Res.string.reports_custom_enter_dates
+        else -> null
+    }
 
 internal fun CustomReport.customDatesValid() = range != ReportRange.CUSTOM || (startDate.isIsoDate() && endDate.isIsoDate())

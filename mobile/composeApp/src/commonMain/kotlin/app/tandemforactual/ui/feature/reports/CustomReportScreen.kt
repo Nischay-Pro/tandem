@@ -69,7 +69,6 @@ import app.tandemforactual.ui.generated.resources.accounts_cancel
 import app.tandemforactual.ui.generated.resources.bank_off_budget
 import app.tandemforactual.ui.generated.resources.bank_show
 import app.tandemforactual.ui.generated.resources.reports_chart
-import app.tandemforactual.ui.generated.resources.reports_custom_enter_dates
 import app.tandemforactual.ui.generated.resources.reports_custom_more_in_table
 import app.tandemforactual.ui.generated.resources.reports_custom_nothing_matches
 import app.tandemforactual.ui.generated.resources.reports_custom_nothing_matches_detail
@@ -88,6 +87,7 @@ import app.tandemforactual.ui.generated.resources.reports_row_untagged
 import app.tandemforactual.ui.generated.resources.reports_sort_by
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -118,7 +118,7 @@ internal fun CustomReportScreen(
     val release = ActualRelease.of(mobileSession.serverVersions?.actual)
     PageColumn(verticalSpacing = TandemSpacing.large) {
         ReportControls(draft, release, names, { draft = it }, { picking = it })
-        CustomReportOutcome(state, draft, names, customValid, result)
+        CustomReportOutcome(state, draft, names, draft.notice(customValid, release), result)
         CustomReportActions(saved, draft, onDelete = { confirmDelete = true }) {
             if (saved == null) {
                 naming = true
@@ -167,7 +167,7 @@ private fun rememberCustomReportResult(
     val today = platformTodayIsoDate()
     val customValid = draft.customDatesValid()
     return remember(draft, inputs, today, customValid) {
-        inputs?.takeIf { customValid }?.let {
+        inputs?.takeIf { customValid && draft.runsOn(it.release) }?.let {
             runInPeriods(
                 draft,
                 it.transactions,
@@ -223,10 +223,10 @@ private fun CustomReportOutcome(
     state: AppState,
     draft: CustomReport,
     names: ReportNames,
-    customValid: Boolean,
+    notice: StringResource?,
     result: CustomReportResult?,
 ) {
-    if (customValid) {
+    if (notice == null) {
         LoadingContent(
             LoadState.of(result) { it.count == 0 },
             empty = {
@@ -240,7 +240,7 @@ private fun CustomReportOutcome(
             CountingNotes(state, null, it.unconverted)
         }
     } else {
-        InlineMessage(stringResource(Res.string.reports_custom_enter_dates), InlineMessageKind.INFO)
+        InlineMessage(stringResource(notice), InlineMessageKind.INFO)
     }
 }
 
