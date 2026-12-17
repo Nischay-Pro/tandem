@@ -241,7 +241,12 @@ private fun DonutCentre(
             style = tabularTextStyle,
             textAlign = TextAlign.Center,
         )
-        Text(state.maskAmount(exactShare(slice.plotted, ring.total)), color = palette.muted, fontSize = TandemTypography.caption)
+        Text(
+            state.maskAmount(exactShare(slice.plotted, ring.total)),
+            color = palette.muted,
+            fontSize = TandemTypography.caption,
+            style = tabularTextStyle,
+        )
     }
 }
 

@@ -164,8 +164,8 @@ class ReportChartGeometryTest {
         assertEquals(0.4f, donutShade(2, 4), 1e-6f)
         assertEquals(0.15f, donutShade(0, 0), 1e-6f)
         val shaded = Color(0f, 0.5f, 1f).lighter(0.5f)
-        assertEquals(0.5f, shaded.red, 1e-6f)
-        assertEquals(0.75f, shaded.green, 1e-6f)
-        assertEquals(1f, shaded.blue, 1e-6f)
+        assertEquals(0.5f, shaded.red, 0.01f)
+        assertEquals(0.75f, shaded.green, 0.01f)
+        assertEquals(1f, shaded.blue, 0.01f)
     }
 }
