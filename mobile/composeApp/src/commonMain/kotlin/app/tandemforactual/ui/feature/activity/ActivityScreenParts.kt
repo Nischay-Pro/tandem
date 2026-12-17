@@ -5,15 +5,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material.DropdownMenu
 import androidx.compose.material.DropdownMenuItem
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.material.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -73,6 +76,24 @@ internal fun ActivitySortControl(
                     Text(stringResource(option.label), color = tandemPalette.text, fontSize = TandemTypography.compactBody)
                 }
             }
+        }
+    }
+}
+
+/**
+ * Moves the list to its top when its rows switch to another sort order. A lazy list keeps its place by row, so it would
+ * otherwise stay on the row it showed, which a new order can put near the end.
+ */
+@Composable
+internal fun ScrollToTopOnSortChangeEffect(
+    shownOrder: ActivitySortOrder,
+    listState: LazyListState,
+) {
+    var lastShownOrder by rememberSaveable { mutableStateOf(shownOrder.name) }
+    SideEffect {
+        if (lastShownOrder != shownOrder.name) {
+            lastShownOrder = shownOrder.name
+            listState.requestScrollToItem(0)
         }
     }
 }

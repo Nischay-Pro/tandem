@@ -99,7 +99,9 @@ internal fun ActivityScreen(
     ActivitySelectionResetEffect(mobileSession, selection)
     val transactions = remember(liveTransactions) { liveTransactions.filterNot(TransactionItem::isSplitParent) }
     val showAccountName = remember(transactions) { spansSeveralAccounts(transactions) }
-    val sortedTransactions = rememberSortedActivityTransactions(state, liveTransactions, transactions, sortCache)
+    val sortedRows = rememberSortedActivityTransactions(state, liveTransactions, transactions, sortCache)
+    val sortedTransactions = sortedRows.rows
+    ScrollToTopOnSortChangeEffect(sortedRows.order, activityListState)
     val rowContext = rememberActivityRowContext(state, mobileSession, navigation, scope, detailInPane, showAccountName, selection)
     ActivitySelectionTotalEffect(state.selectedBudgetId, isLiveBudget, selection, sortedTransactions, onActivitySelectionTotalChanged)
     Box(Modifier.fillMaxSize()) {
@@ -185,21 +187,21 @@ private fun rememberSortedActivityTransactions(
     transactionSource: List<TransactionItem>,
     transactions: List<TransactionItem>,
     sortCache: ActivityTransactionSortCache,
-): List<TransactionItem> {
+): SortedActivityRows {
     val selectedSortOrder = state.activitySortOrder
     val cachedSorted = sortCache.get(state.selectedBudgetId, transactionSource, selectedSortOrder)
-    var sortedTransactions by
-        remember(state.selectedBudgetId, transactionSource, selectedSortOrder) {
-            mutableStateOf(cachedSorted ?: transactions)
-        }
+    val ready =
+        remember(transactions, cachedSorted, selectedSortOrder) { readySortedActivityRows(transactions, cachedSorted, selectedSortOrder) }
+    var sorted by remember(state.selectedBudgetId) { mutableStateOf(ready ?: SortedActivityRows(emptyList(), selectedSortOrder)) }
     LaunchedEffect(state.selectedBudgetId, transactionSource, selectedSortOrder) {
-        sortedTransactions =
-            sortCache.get(state.selectedBudgetId, transactionSource, selectedSortOrder)
-                ?: withContext(Dispatchers.Default) {
-                    sortActivityTransactions(transactions, selectedSortOrder)
-                }.also { sortCache.put(state.selectedBudgetId, transactionSource, selectedSortOrder, it) }
+        sorted = ready
+            ?: SortedActivityRows(
+                withContext(Dispatchers.Default) { sortActivityTransactions(transactions, selectedSortOrder) }
+                    .also { sortCache.put(state.selectedBudgetId, transactionSource, selectedSortOrder, it) },
+                selectedSortOrder,
+            )
     }
-    return sortedTransactions
+    return ready ?: sorted
 }
 
 /** Reports the selected transactions' total to the shell while selecting, and clears it on leaving. */

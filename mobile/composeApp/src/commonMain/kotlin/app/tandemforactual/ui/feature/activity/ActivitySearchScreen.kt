@@ -111,6 +111,7 @@ internal fun ActivitySearchScreen(
     ActivitySearchSelectionTotalEffect(state.selectedBudgetId, isLiveBudget, selection, searchableRecords, onActivitySelectionTotalChanged)
     val resultsListState = LocalRouteLazyListState.current ?: rememberLazyListState()
     SearchQueryChangedEffect(search, filters, selection, resultsListState)
+    ScrollToTopOnSortChangeEffect(evaluation.sortedMatches.order, resultsListState)
     val focusRequest = state.activitySearchFocusRequest
     val focusOnOpen = remember(focusRequest) { searchFocusesOnOpen(state) }
     LaunchedEffect(focusRequest) { state.activitySearchFocusHandled = focusRequest }
