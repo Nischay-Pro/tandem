@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.feature.tags
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -16,6 +17,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.actual.ACTUAL_TAG_COLORS
 import app.tandemforactual.data.store.BudgetTag
@@ -28,6 +30,7 @@ import app.tandemforactual.ui.core.session.budget.saveBudgetTag
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.tags.tagColor
+import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -182,7 +185,17 @@ private fun Hint(
     Text(text, color = if (error) palette.negative else palette.muted, fontSize = TandemTypography.caption)
 }
 
-/** The theme's own color first, then Actual's swatches. */
+/** The gap that spreads as many [swatchPx] swatches as fit, at least [minGapPx] apart, across [widthPx] edge to edge. */
+internal fun swatchGapPx(
+    widthPx: Int,
+    swatchPx: Int,
+    minGapPx: Int,
+): Int {
+    val perRow = ((widthPx + minGapPx) / (swatchPx + minGapPx)).coerceAtLeast(1)
+    return if (perRow == 1) minGapPx else (widthPx - swatchPx * perRow) / (perRow - 1)
+}
+
+/** The theme's own color first, then Actual's swatches, in columns that line up with both edges of the fields above. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ColorChoices(
@@ -190,15 +203,24 @@ private fun ColorChoices(
     onSelect: (String?) -> Unit,
 ) {
     Text(stringResource(Res.string.tags_color), color = tandemPalette.muted, fontSize = TandemTypography.caption)
-    FlowRow(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
-        verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
-    ) {
-        ColorSwatch(tandemPalette.accent, selected == null, stringResource(Res.string.tags_color_default)) { onSelect(null) }
-        ACTUAL_TAG_COLORS.forEach { hex ->
-            val color = tagColor(hex) ?: return@forEach
-            ColorSwatch(color, selected.equals(hex, ignoreCase = true), stringResource(Res.string.tags_color_swatch, hex)) { onSelect(hex) }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val density = LocalDensity.current
+        val gap =
+            with(density) {
+                swatchGapPx(constraints.maxWidth, MIN_TOUCH_TARGET.roundToPx(), TandemSpacing.extraSmall.roundToPx()).toDp()
+            }
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(gap),
+            verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
+        ) {
+            ColorSwatch(tandemPalette.accent, selected == null, stringResource(Res.string.tags_color_default)) { onSelect(null) }
+            ACTUAL_TAG_COLORS.forEach { hex ->
+                val color = tagColor(hex) ?: return@forEach
+                ColorSwatch(color, selected.equals(hex, ignoreCase = true), stringResource(Res.string.tags_color_swatch, hex)) {
+                    onSelect(hex)
+                }
+            }
         }
     }
 }

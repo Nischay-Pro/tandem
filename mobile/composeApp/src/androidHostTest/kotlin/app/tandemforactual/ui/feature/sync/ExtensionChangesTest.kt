@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.feature.sync
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -8,7 +9,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.data.planning.DebtTerms
 import app.tandemforactual.data.planning.SavingsGoal
+import app.tandemforactual.data.planning.debtTerms
 import app.tandemforactual.data.planning.savingsGoals
 import app.tandemforactual.ui.BUDGET
 import app.tandemforactual.ui.TestDatabases
@@ -20,14 +23,18 @@ import app.tandemforactual.ui.core.session.transactions.undoNoticeActionLabel
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
+import app.tandemforactual.ui.core.ui.saveDebtTermsWithUndo
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.planning_change_redone
 import app.tandemforactual.ui.generated.resources.planning_change_undone
+import app.tandemforactual.ui.generated.resources.planning_debt_saved
 import app.tandemforactual.ui.generated.resources.session_redo
 import app.tandemforactual.ui.generated.resources.session_undo
+import app.tandemforactual.ui.generated.resources.sync_history_undo_done
+import app.tandemforactual.ui.generated.resources.sync_history_undo_gone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -104,7 +111,8 @@ class ExtensionChangesTest {
         now = 120_000
         composeTestRule.onNodeWithText("Undo").performClick()
         composeTestRule.waitUntil(5_000) { target() == 1_000_000L }
-        waitForText("Change undone.")
+        composeTestRule.waitUntil(5_000) { session.transactions.undoNotice?.message == uiText(Res.string.sync_history_undo_done) }
+        waitForText("Undone")
 
         composeTestRule.waitUntil(5_000) {
             composeTestRule.onAllNodes(hasText("target changed from", substring = true)).fetchSemanticsNodes().size == 2
@@ -149,6 +157,44 @@ class ExtensionChangesTest {
                     .planningStore(BUDGET)!!
                     .history(50)
                     .changes.size,
+            )
+        }
+
+    @Test
+    fun undoingAChangeToADeletedPrivateGoalSaysItCantAndListsTheDeletion() {
+        val goal = house.copy(shared = false)
+        save(goal)
+        now = 60_000
+        save(goal.copy(targetMinor = 1_200_000))
+        now = 120_000
+        runBlocking { session.planning.deleteSavingsGoal(BUDGET, goal.id) }
+        show { ChangeHistoryScreen(state, session) }
+
+        waitForText("Deleted savings goal House")
+        composeTestRule.onNode(hasText("Savings goal target changed from", substring = true)).performClick()
+        composeTestRule.onNodeWithText("Undo this change").performScrollTo().performClick()
+        composeTestRule.onNode(hasText("on this device only", substring = true)).assertExists()
+        composeTestRule.onNodeWithText("Undo").performClick()
+
+        composeTestRule.waitUntil(5_000) { session.transactions.undoNotice?.message == uiText(Res.string.sync_history_undo_gone) }
+        composeTestRule.onAllNodes(hasText("Undone", substring = true)).assertCountEquals(0)
+    }
+
+    @Test
+    fun savingDebtDetailsOffersUndo() =
+        runBlocking {
+            session.saveDebtTermsWithUndo(BUDGET, DebtTerms("d", "card", aprBasisPoints = 1_999), "Rewards credit card")
+            val saved = session.transactions.undoNotice!!
+            assertEquals(uiText(Res.string.planning_debt_saved, "Rewards credit card"), saved.message)
+
+            now = 60_000
+            saved.undo!!.invoke()
+            assertEquals(
+                emptyList(),
+                session.planning
+                    .planningStore(BUDGET)!!
+                    .debtTerms()
+                    .first(),
             )
         }
 

@@ -12,11 +12,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.flow.FlowFilter
+import app.tandemforactual.data.flow.SankeyCard
+import app.tandemforactual.data.store.AGE_OF_MONEY_CARD
+import app.tandemforactual.data.store.AgeOfMoneyCardData
 import app.tandemforactual.data.store.BudgetDashboardCard
 import app.tandemforactual.data.store.BudgetDashboardPage
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.data.store.CALENDAR_CARD
+import app.tandemforactual.data.store.CUSTOM_REPORT_CARD
+import app.tandemforactual.data.store.CalendarCard
 import app.tandemforactual.data.store.FormulaCardDraft
 import app.tandemforactual.data.store.FormulaCardResult
+import app.tandemforactual.data.store.SummaryCard
+import app.tandemforactual.data.store.ageOfMoneyCard
+import app.tandemforactual.data.store.calendarCard
 import app.tandemforactual.data.store.evaluateFormulaCard
 import app.tandemforactual.data.store.formulaNumberFormat
 import app.tandemforactual.data.store.observeRecords
@@ -36,6 +45,8 @@ import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.rows.NoteText
 import app.tandemforactual.ui.design.rows.SectionCard
@@ -43,6 +54,7 @@ import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.reports_dashboard_custom_report
 import app.tandemforactual.ui.generated.resources.reports_dashboard_empty
 import app.tandemforactual.ui.generated.resources.reports_dashboard_empty_detail
 import app.tandemforactual.ui.generated.resources.reports_dashboard_no_text
@@ -72,6 +84,9 @@ internal fun DashboardsScreen(
     }
     val formulaResults by rememberFormulaResults(budgetId, mobileSession, pages, state.budgetDisplaySettings)
     val sankeyCards by rememberSankeyCards(budgetId, mobileSession, pages)
+    val summaryCards by rememberSummaryCards(state, mobileSession, pages)
+    val calendarCards by rememberDashboardCards(state, mobileSession, pages, reportCardMeta(CALENDAR_CARD), ::calendarCard)
+    val ageCards by rememberDashboardCards(state, mobileSession, pages, reportCardMeta(AGE_OF_MONEY_CARD), ::ageOfMoneyCard)
     var selected by remember(budgetId) { mutableStateOf("") }
     val editor = rememberFormulaCardEditorState(budgetId)
     PageColumn(verticalSpacing = TandemSpacing.large) {
@@ -81,23 +96,8 @@ internal fun DashboardsScreen(
         if (page.cards.isEmpty()) {
             EmptyStateCard(stringResource(Res.string.reports_dashboard_empty), stringResource(Res.string.reports_dashboard_empty_detail))
         }
-        page.cards.forEach { card ->
-            when {
-                card.formula != null -> {
-                    FormulaCardView(card, formulaResults[card.id], state.budgetDisplaySettings, state.privacyModeEnabled) {
-                        editor.openCard(page.id, card)
-                    }
-                }
-
-                card.sankey != null -> {
-                    SankeyCardView(card, sankeyCards[card.id], state.budgetDisplaySettings, state.privacyModeEnabled, onOpenActivity)
-                }
-
-                else -> {
-                    DashboardCardView(card, onOpenReport)
-                }
-            }
-        }
+        val cards = DashboardCards(formulaResults, sankeyCards, summaryCards, calendarCards, ageCards) { editor.openCard(page.id, it) }
+        page.cards.forEach { card -> DashboardCardSlot(card, cards, state, onOpenReport, onOpenActivity) }
         TandemActionButton(
             stringResource(Res.string.reports_formula_add),
             TandemActionButtonTone.NEUTRAL,
@@ -149,6 +149,36 @@ private class SessionFormulaCardWrites(
     override suspend fun restore(cardId: String): Boolean = mobileSession.budgetEdits.restoreDashboardCard(budgetId, cardId, password)
 }
 
+/** Every worked-out card on the dashboards by card id, and how to open a formula card's editor. */
+private class DashboardCards(
+    val formulas: Map<String, FormulaCardResult>,
+    val sankeys: Map<String, SankeyCard>,
+    val summaries: Map<String, SummaryCard>,
+    val calendars: Map<String, CalendarCard>,
+    val ages: Map<String, AgeOfMoneyCardData>,
+    val editFormula: (BudgetDashboardCard) -> Unit,
+)
+
+@Composable
+private fun DashboardCardSlot(
+    card: BudgetDashboardCard,
+    results: DashboardCards,
+    state: AppState,
+    onOpenReport: (ReportKind) -> Unit,
+    onOpenActivity: (List<FlowFilter>, ReportWindow) -> Unit,
+) {
+    val settings = state.budgetDisplaySettings
+    val hideAmounts = state.privacyModeEnabled
+    when {
+        card.formula != null -> FormulaCardView(card, results.formulas[card.id], settings, hideAmounts) { results.editFormula(card) }
+        card.sankey != null -> SankeyCardView(card, results.sankeys[card.id], settings, hideAmounts, onOpenActivity)
+        card.summary != null -> SummaryCardView(card, results.summaries[card.id], settings, hideAmounts)
+        card.type == CALENDAR_CARD -> CalendarCardView(card, results.calendars[card.id], settings, hideAmounts)
+        card.type == AGE_OF_MONEY_CARD -> DashboardAgeOfMoneyView(card, results.ages[card.id], hideAmounts)
+        else -> DashboardCardView(card, onOpenReport)
+    }
+}
+
 @Composable
 private fun DashboardCardView(
     card: BudgetDashboardCard,
@@ -162,6 +192,9 @@ private fun DashboardCardView(
         onClick = report?.let { { onOpenReport(it) } },
     ) {
         card.text?.takeIf { card.type == MARKDOWN_CARD && it.isNotBlank() }?.let { SectionCardBody { NoteText(it) } }
+        if (card.type == CUSTOM_REPORT_CARD) {
+            SectionCardBody { InlineMessage(stringResource(Res.string.reports_dashboard_custom_report), InlineMessageKind.INFO) }
+        }
     }
 }
 
@@ -193,13 +226,15 @@ internal fun dashboardReport(type: String): ReportKind? =
         "net-worth-card" -> ReportKind.NET_WORTH
         "cash-flow-card" -> ReportKind.INCOME_AND_SPENDING
         "spending-card" -> ReportKind.SPENDING_BY_CATEGORY
+        "budget-analysis-card" -> ReportKind.BUDGETED_AND_SPENT
         else -> null
     }
 
-/** What sits under a card's title: where to see it, or nothing for a text card that shows its own words. */
+/** What sits under a card's title: where to see it, or nothing for a text or custom report card that explains itself. */
 internal fun dashboardCardDetail(card: BudgetDashboardCard): StringResource? =
     when {
         card.type == MARKDOWN_CARD -> if (card.text.isNullOrBlank()) Res.string.reports_dashboard_no_text else null
+        card.type == CUSTOM_REPORT_CARD -> null
         dashboardReport(card.type) != null -> Res.string.reports_dashboard_open_as_report
         else -> Res.string.reports_dashboard_not_drawn
     }

@@ -3,6 +3,7 @@ package app.tandemforactual.ui.core.watch
 import app.tandemforactual.data.actual.ActualDates
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.planning.monthStartOf
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.ReadingOnly
@@ -161,7 +162,7 @@ private suspend fun visibleSummary(
     val payees = payeeNames(repository, budgetId, recent)
     val noPayee = getString(Res.string.accounts_no_payee)
     val pinnedIds = pinned.map { it.id }.toSet()
-    val allowance = month?.longValue(TOTAL_BALANCE_FIELD)?.let { dailyAllowance(it, todayIso) }
+    val allowance = month?.longValue(TOTAL_BALANCE_FIELD)?.let { dailyAllowance(it, todayIso, monthStartOf(preferences)) }
     return base.copy(
         state = WatchState.VISIBLE,
         syncedAtEpochMs = repository.readSyncState(budgetId)?.lastSyncedAtEpochMs,

@@ -2,14 +2,9 @@
 
 package app.tandemforactual.ui.feature.home
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.navigation.openTransaction
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -18,7 +13,6 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.HomeModule
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.TransactionItem
-import app.tandemforactual.ui.core.state.categoryIconFor
 import app.tandemforactual.ui.core.state.currencyFractionDigitsForDisplay
 import app.tandemforactual.ui.core.state.isTrackingBudget
 import app.tandemforactual.ui.core.state.trackingMonthFigures
@@ -26,16 +20,14 @@ import app.tandemforactual.ui.core.state.uncategorized
 import app.tandemforactual.ui.core.ui.PlanningEditors
 import app.tandemforactual.ui.core.ui.TransactionAmount
 import app.tandemforactual.ui.core.ui.activityTransactionLeading
+import app.tandemforactual.ui.core.ui.transactionRowSubtitle
 import app.tandemforactual.ui.design.buttons.SecondaryButton
-import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
-import app.tandemforactual.ui.design.theme.TandemSpacing
-import app.tandemforactual.ui.design.theme.TandemTypography
-import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_to_budget
 import app.tandemforactual.ui.generated.resources.home_overspent
@@ -81,15 +73,8 @@ internal fun HomeSetupCard(
     editors: PlanningEditors,
     navigation: AppNavigation,
 ) {
-    SurfaceCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(TandemSpacing.medium), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-            Text(
-                stringResource(module.title()),
-                color = tandemPalette.text,
-                fontSize = TandemTypography.body,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(stringResource(module.detail()), color = tandemPalette.muted, fontSize = TandemTypography.caption)
+    SectionCard(stringResource(module.title()), stringResource(module.detail())) {
+        SectionCardBody {
             SecondaryButton(stringResource(Res.string.home_set_up), Modifier.fillMaxWidth()) {
                 if (module == HomeModule.SAVINGS_GOALS) editors.editGoal(null) else navigation.selectTab(module.setupRoute())
             }
@@ -144,14 +129,10 @@ internal fun RecentActivityCard(
             if (index > 0) DividerLine()
             ListRow(
                 item.payee,
-                item.dateLabel,
+                transactionRowSubtitle(item, showDate = true),
                 trailingContent = { TransactionAmount(item, state.privacyModeEnabled, state.currencyFractionDigitsForDisplay) },
                 onClick = { openTransaction(state, navigation, item, isLive = true) },
-                leading =
-                    RowLeading.Payee(
-                        item.payee,
-                        state.categoryIconFor(item),
-                    ),
+                leading = activityTransactionLeading(item),
             )
         }
     }

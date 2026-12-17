@@ -21,6 +21,7 @@ import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.feature.transactions.components.TransactionAmountEntryState
 import app.tandemforactual.ui.feature.transactions.components.keypadActions
+import app.tandemforactual.ui.feature.transactions.components.pendingExpression
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.transactions_divide_by_zero
 import app.tandemforactual.ui.generated.resources.transactions_largest_amount
@@ -90,8 +91,7 @@ class AmountKeypadKeysTest {
         composeTestRule.waitForIdle()
 
         assertEquals(0L, state.parseAmountMinorUnits(state.transactionAmount))
-        assertNull(entry.calculatorOperator)
-        assertNull(entry.calculatorAccumulator)
+        assertNull(entry.pendingExpression(2) { state.formatAmount(it) })
     }
 
     @Test
@@ -218,12 +218,11 @@ class AmountKeypadKeysTest {
         calcActions.onDigit(0)
         calcActions.onOperator("+")
         assertEquals(uiText(Res.string.transactions_divide_by_zero), calcEntry.amountEntryMessage)
-        assertEquals("÷", calcEntry.calculatorOperator)
+        assertEquals("5.00 ÷", calcEntry.pendingExpression(2) { calcState.formatAmount(it) })
 
         calcActions.onEquals()
         assertEquals(uiText(Res.string.transactions_divide_by_zero), calcEntry.amountEntryMessage)
-        assertEquals("÷", calcEntry.calculatorOperator)
-        assertEquals(500L, calcEntry.calculatorAccumulator)
+        assertEquals("5.00 ÷", calcEntry.pendingExpression(2) { calcState.formatAmount(it) })
 
         calcActions.onDigit(2)
         calcActions.onDecimal?.invoke()
@@ -236,7 +235,7 @@ class AmountKeypadKeysTest {
         calcActions.onDigit(1)
         calcActions.onOperator("−")
         assertEquals(uiText(Res.string.transactions_largest_amount, "$10,000,000.00"), calcEntry.amountEntryMessage)
-        assertEquals("+", calcEntry.calculatorOperator)
+        assertEquals("+", calcEntry.expression.operators.last())
         calcActions.onEquals()
         assertEquals(uiText(Res.string.transactions_largest_amount, "$10,000,000.00"), calcEntry.amountEntryMessage)
     }

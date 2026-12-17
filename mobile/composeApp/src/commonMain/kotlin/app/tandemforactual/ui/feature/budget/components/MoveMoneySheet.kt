@@ -2,9 +2,13 @@
 
 package app.tandemforactual.ui.feature.budget.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,7 +16,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.TO_BUDGET_ID
 import app.tandemforactual.ui.core.format.formatAmount
@@ -34,18 +40,23 @@ import app.tandemforactual.ui.core.ui.SelectorBalances
 import app.tandemforactual.ui.core.ui.categoryBalances
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
+import app.tandemforactual.ui.design.buttons.TouchTarget
+import app.tandemforactual.ui.design.buttons.TouchTargetAction
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.TandemHaptics
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
-import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.money.AvailableAmountPill
 import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.RowChevron
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.MoneyAmountInput
+import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_amount
 import app.tandemforactual.ui.generated.resources.budget_cancel
@@ -63,11 +74,11 @@ import app.tandemforactual.ui.generated.resources.budget_moving
 import app.tandemforactual.ui.generated.resources.budget_to_budget
 import app.tandemforactual.ui.generated.resources.budget_undo_moved
 import app.tandemforactual.ui.generated.resources.budget_undo_moved_hidden
+import com.composables.icons.lucide.ArrowLeftRight
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Minus
 import com.composables.icons.lucide.Plus
-import com.composables.icons.lucide.WalletCards
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -106,7 +117,7 @@ internal fun MoveMoneySheet(
                 maxWidth = 480.dp,
                 header = {
                     BudgetSheetTitle(
-                        Lucide.WalletCards,
+                        Lucide.ArrowLeftRight,
                         stringResource(Res.string.budget_move_money),
                         mobileSession,
                     ) { sheets.showMoveMoneyDialog = false }
@@ -173,11 +184,21 @@ private fun MoveAllPill(
     amountMinor: Long?,
 ) {
     choices.item(sheets.moveMoneyFromId)?.balanceMinor?.takeIf { it > 0L }?.let { all ->
-        FilterPills(
-            options = listOf(true to stringResource(Res.string.budget_move_all)),
-            selected = amountMinor == all,
-            onSelect = { sheets.moveMoneyAmountDraft = state.formatAmount(all) },
-        )
+        val palette = tandemPalette
+        val action = TouchTargetAction(onClick = { sheets.moveMoneyAmountDraft = state.formatAmount(all) }, selected = amountMinor == all)
+        TouchTarget(action) { pressFeedback ->
+            Text(
+                stringResource(Res.string.budget_move_all),
+                Modifier
+                    .clip(RoundedCornerShape(TandemShapes.control))
+                    .background(palette.accentSurface)
+                    .then(pressFeedback)
+                    .padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.small),
+                color = palette.accent,
+                fontSize = TandemTypography.compactBody,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
     }
 }
 
@@ -200,13 +221,16 @@ private fun MoveMoneySideRow(
         trailingContent =
             if (balance != null) {
                 {
-                    AvailableAmountPill(
-                        balances.format(balance),
-                        isOverspent = balance < 0L,
-                        privacyModeEnabled = balances.privacyModeEnabled,
-                        fractionDigits = balances.fractionDigits,
-                        statusColors = balances.statusColors,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+                        AvailableAmountPill(
+                            balances.format(balance),
+                            isOverspent = balance < 0L,
+                            privacyModeEnabled = balances.privacyModeEnabled,
+                            fractionDigits = balances.fractionDigits,
+                            statusColors = balances.statusColors,
+                        )
+                        RowChevron()
+                    }
                 }
             } else {
                 null

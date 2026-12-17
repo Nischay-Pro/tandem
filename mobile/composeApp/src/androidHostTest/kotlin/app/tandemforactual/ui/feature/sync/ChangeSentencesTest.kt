@@ -5,9 +5,11 @@ import app.tandemforactual.data.actual.ChangeSet
 import app.tandemforactual.data.actual.CrdtValue
 import app.tandemforactual.data.actual.FieldChange
 import app.tandemforactual.data.actual.RowChange
+import app.tandemforactual.data.planning.DebtTerms
 import app.tandemforactual.ui.core.format.reportMonthLabel
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.ui.formatRateBasisPoints
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.junit.Rule
@@ -20,7 +22,7 @@ class ChangeSentencesTest {
     val composeTestRule = createComposeRule()
 
     private val state = AppState()
-    private val names = mapOf("cat-1" to "Groceries", "acct-1" to "Checking")
+    private val names = mapOf("cat-1" to "Groceries", "acct-1" to "Checking", "card-1" to "Rewards credit card")
     private val december = reportMonthLabel("2026-12")
 
     private fun field(
@@ -38,6 +40,16 @@ class ChangeSentencesTest {
         composeTestRule.setContent {
             val describer = ChangeDescriber(names, state)
             described = rows.map { describer.title(ChangeSet("id", 0L, "node", listOf(it))) to describer.details(it) }
+        }
+        composeTestRule.waitForIdle()
+        return described
+    }
+
+    private fun describeExtension(rows: List<RowChange>): List<String> {
+        var described = emptyList<String>()
+        composeTestRule.setContent {
+            val describer = ExtensionChangeDescriber(names, state)
+            described = rows.map { describer.title(it) }
         }
         composeTestRule.waitForIdle()
         return described
@@ -93,7 +105,6 @@ class ChangeSentencesTest {
                 "Run order" to "None → First",
                 "Condition matching" to "All match → Any match",
                 "Conditions" to "Updated",
-                "Other details" to "x",
             ),
             details,
         )
@@ -114,5 +125,94 @@ class ChangeSentencesTest {
         val row = RowChange("categories", "cat-1", listOf(field("hidden", number(1), number(0))), mapOf("name" to "Groceries"))
 
         assertEquals("Edited Groceries: hidden", describe(row).first)
+    }
+
+    @Test
+    fun aTagIsNamedWhenAddedEditedOrDeleted() {
+        val added =
+            RowChange(
+                "tags",
+                "tag-1",
+                listOf(
+                    field("tag", CrdtValue.Text("zztest")),
+                    field("color", CrdtValue.Text("#FF0000")),
+                    field("description", CrdtValue.Null),
+                ),
+            )
+        val edited =
+            RowChange(
+                "tags",
+                "tag-1",
+                listOf(field("color", CrdtValue.Text("#00FF00"), CrdtValue.Text("#FF0000")), field("description", CrdtValue.Text("Trips"))),
+                mapOf("tag" to "zztest"),
+            )
+        val deleted = RowChange("tags", "tag-1", listOf(field("tombstone", number(1), number(0))), mapOf("tag" to "zztest"))
+
+        val described = describeAll(listOf(added, edited, deleted))
+
+        assertEquals(
+            listOf("Added tag #zztest", "Edited #zztest: color and description", "Deleted tag #zztest"),
+            described.map { it.first },
+        )
+        assertEquals(listOf("Name" to "zztest", "Color" to "#FF0000", "Description" to "None"), described[0].second)
+    }
+
+    @Test
+    fun internalIdsStayOutOfATransactionChange() {
+        val row =
+            RowChange(
+                "transactions",
+                "tx-1",
+                listOf(
+                    field("financial_id", CrdtValue.Text("tandem:341c0eb2"), CrdtValue.Null),
+                    field("sort_order", number(2), number(1)),
+                    field("notes", CrdtValue.Text("lunch"), CrdtValue.Null),
+                ),
+            )
+        val idOnly = RowChange("transactions", "tx-1", listOf(field("financial_id", CrdtValue.Text("tandem:341c0eb2"))))
+
+        val (edited, idChanged) = describeAll(listOf(row, idOnly))
+
+        assertEquals("Edited transaction: notes", edited.first)
+        assertEquals(listOf("Notes" to "None → lunch"), edited.second)
+        assertEquals("Edited transaction" to emptyList(), idChanged)
+    }
+
+    @Test
+    fun debtDetailsNameTheirAccount() {
+        val account = CrdtValue.Text("\"card-1\"")
+        val added =
+            RowChange(
+                DebtTerms.TYPE,
+                "d",
+                listOf(
+                    field("accountId", account, CrdtValue.Null),
+                    field("aprBasisPoints", CrdtValue.Text("1999"), CrdtValue.Null),
+                    field("tombstone", number(0), CrdtValue.Null),
+                ),
+            )
+        val current = mapOf("accountId" to "card-1")
+        val both =
+            RowChange(
+                DebtTerms.TYPE,
+                "d",
+                listOf(
+                    field("aprBasisPoints", CrdtValue.Text("2199"), CrdtValue.Text("1999")),
+                    field("minimumPaymentMinor", CrdtValue.Text("3500"), CrdtValue.Text("2500")),
+                ),
+                current,
+            )
+        val rate = RowChange(DebtTerms.TYPE, "d", listOf(field("aprBasisPoints", CrdtValue.Text("2199"), CrdtValue.Text("1999"))), current)
+        val deleted = RowChange(DebtTerms.TYPE, "d", listOf(field("tombstone", number(1), number(0))), current)
+
+        assertEquals(
+            listOf(
+                "Added debt details for Rewards credit card",
+                "Edited debt details for Rewards credit card: interest rate and minimum payment",
+                "Interest rate for Rewards credit card changed from ${formatRateBasisPoints(1_999)} to ${formatRateBasisPoints(2_199)}",
+                "Deleted debt details for Rewards credit card",
+            ),
+            describeExtension(listOf(added, both, rate, deleted)),
+        )
     }
 }

@@ -17,3 +17,5 @@ internal val STARTING_BALANCE_KEYS = listOf("startingBalance", "starting_balance
 internal val TRANSFER_ACCOUNT_KEYS = listOf("transfer_acct", "transferAccount")
 
 internal val TRANSFER_ID_KEYS = listOf("transferId", "transfer_id")
+
+internal val ALL_DAYS = CountingWindow("0000-01-01", "9999-12-31", soFar = false)

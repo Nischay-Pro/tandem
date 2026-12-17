@@ -7,6 +7,8 @@ import app.tandemforactual.data.planning.exchangeRate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.useRecentCurrency
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.design.feedback.HapticEvent
+import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import kotlinx.coroutines.launch
 
 /**
@@ -33,6 +35,43 @@ internal class ForeignAmountForm(
         entry.rateRequested = true
     }
 
+    /** What the keypad types into: the foreign amount while there is one, otherwise the transaction's amount. */
+    fun amountTarget(
+        state: AppState,
+        editing: Boolean,
+    ): AmountTarget = if (foreign != null) entry.amountTarget(state, account) else state.amountTarget(editing)
+
+    /** Works out a sum still waiting on the keypad; false, with the reason shown, when it can't be. */
+    fun finishSum(
+        state: AppState,
+        editing: Boolean,
+    ): Boolean = amountEntry.finishAmountSum(amountTarget(state, editing))
+
+    /** What a save that the form turns down does, such as the reject haptic. */
+    var onReject: () -> Unit = {}
+
+    /**
+     * Saves once the rate is known. A waiting sum is worked out first, and the form's own checks run again on the new
+     * amount: if they fail, such as a split that no longer adds up, nothing is saved and [onReject] runs while the form
+     * shows why. A sum that can't be worked out shows the reason.
+     */
+    fun saveAfterSum(
+        state: AppState,
+        editing: Boolean,
+        dismissKeypad: () -> Unit,
+        canSave: () -> Boolean,
+        save: () -> Unit,
+    ) {
+        val sumWaiting = amountEntry.sumWaiting
+        if (!finishSum(state, editing)) return
+        dismissKeypad()
+        if (sumWaiting && !canSave()) {
+            onReject()
+            return
+        }
+        unlessRateMissing(save)
+    }
+
     /** The amount keypad, typing into the foreign amount while there is one. */
     fun keypad(
         state: AppState,
@@ -41,14 +80,8 @@ internal class ForeignAmountForm(
         onDone: () -> Unit,
     ): @Composable (Modifier) -> Unit =
         { modifier ->
-            val typingForeign = foreign != null
-            val actions =
-                if (typingForeign) {
-                    amountEntry.keypadActions(entry.amountTarget(state, account), onDone)
-                } else {
-                    amountEntry.keypadActions(state, editing, onDone)
-                }
-            TransactionFormKeypad(state, layout, actions, modifier, if (typingForeign) entry.digits else state.amountFractionDigits)
+            val actions = amountEntry.keypadActions(amountTarget(state, editing), onDone)
+            TransactionFormKeypad(state, layout, actions, modifier, if (foreign != null) entry.digits else state.amountFractionDigits)
         }
 }
 
@@ -76,6 +109,8 @@ internal fun rememberForeignAmountForm(
             onCurrencyUsed = { code -> scope.launch { mobileSession.planning.useRecentCurrency(state.selectedBudgetId, code) } },
             splitsFee = splitsFee,
         )
+    val haptics = rememberTandemHaptics()
+    form.onReject = { haptics.perform(HapticEvent.REJECT) }
     ForeignRateLookupEffect(state, mobileSession, form.entry, form.account)
     ForeignFeeEffect(state, form)
     return form

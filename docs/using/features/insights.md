@@ -19,14 +19,14 @@ With **Hide amounts** on, amounts are hidden. See [Privacy mode](../security/pri
 
 ## Monthly review
 
-A look back at one month: what came in, what went out, where it went, and the biggest purchases. It covers the month you have selected on the Budget tab. Off-budget accounts and transfers are left out.
+A look back at one month: what came in, what went out, where it went, and the biggest purchases. It covers the month you have selected on the Budget tab, following your **Month starts on** setting. It counts the way the [reports](reports.md#what-the-built-in-reports-count) do: transfers between budget accounts are left out, and categorized transfers to off-budget accounts count as spending. A note says how many uncategorized payments aren't counted.
 
 - The headline reads "_Month_ in review" and then **Saved** with the amount, or **Spent ... more than earned**.
 - **Money in**: what came into income categories this month, plus deposits that have no category yet. Starting balances aren't counted. Under it, the number of deposits.
 - **Money out**: the month's spending across all non-income categories. Refunds lower it. Under it, the number of purchases.
 - A warning names up to three categories that are overspent, meaning their balance is below zero.
 - **Where it went**: your 6 biggest spending categories, each with a bar against the largest. A red bar means the category is overspent. Under each, what you budgeted this month, or **Nothing budgeted**. Tap a category to see its transactions.
-- **Biggest purchases**: the month's 5 largest payments, with payee, category and date.
+- **Biggest purchases**: the month's 5 largest purchases in your categories, with payee, category and date. Transfers between your budget accounts never show here.
 
 If nothing has been recorded for the month, it says **Nothing recorded this month yet**.
 
@@ -38,7 +38,7 @@ Spending in each category this month against an earlier baseline, with the bigge
 2. Open **Spending trends**.
 3. Pick what to compare with: **Last month**, **3-month average** or **6-month average**.
 
-The top shows **Spent in** the month, the total, and how it compares, for example "$120.00 more than last month".
+The top shows **Spent in** the month, the total, and how it compares, for example "$120.00 more than last month". Amounts show their cents smaller, as elsewhere in the app.
 
 **By category** lists each category with this month's spending, the baseline amount ("... last month" or "... on average"), and a badge:
 
@@ -51,7 +51,7 @@ Tap a category to see its transactions.
 
 How it's counted:
 
-- Spending is money out of non-income categories, minus refunds. Spending with no category is grouped as uncategorized. Transfers and income aren't counted.
+- Spending is what you spent in your categories in on-budget accounts, minus refunds, as on Actual's budget. Hidden categories and categorized transfers to off-budget accounts, such as contributions and loan payments, count. Spending with no category, transfers between budget accounts and income don't.
 - While the month isn't over, both sides are counted only up to today's day of the month, so a half-finished month is compared fairly. A note says which day.
 - An average covers only months since you started recording. With less history, the label changes to match, for example "your 2-month average".
 - Months follow the **Month starts on** setting. See [Settings reference](settings.md#reports-and-insights).
@@ -64,7 +64,7 @@ Where this month's spending is likely to land, in total and per category, and wh
 
 The forecast only looks ahead from today, so it works for the current month. If another month is selected, it says **Forecasts look ahead from today**. Tap **Show this month** to switch.
 
-The top shows the projected total for the month, then how much you've spent so far and how many days are left. When you have budgeted categories, a bar compares what those categories are projected to spend with what they have, with a marker at the budgeted amount.
+The top shows the projected total for the month, then how much you've spent so far and how many days are left, today included. When you have budgeted categories, a bar compares what those categories are projected to spend with what they have, with a marker at what you assigned this month. Months follow the **Month starts on** setting.
 
 A category's budget here is what it had to spend this month: what you budgeted plus anything carried over from last month. A category with nothing to spend is projected but never flagged.
 
@@ -77,7 +77,7 @@ For each category:
 - If you usually spend nothing in the category by this day, the forecast is your usual full month, or what you've spent if that's more.
 - A forecast is never lower than what you've already spent.
 
-Each row in **By category** shows the projected amount, a bar of what you've spent with a marker at the budget, and a line such as "$80.00 spent · $200.00 budgeted · from 6 months of history".
+Each row in **By category** shows the projected amount, a bar of what you've spent with a marker at the budget, and a line such as "$80.00 spent · $200.00 available · from 6 months of history".
 
 ### Heads up
 

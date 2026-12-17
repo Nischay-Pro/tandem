@@ -7,6 +7,7 @@ import app.tandemforactual.data.actual.FieldChange
 import app.tandemforactual.data.actual.RowChange
 import app.tandemforactual.data.planning.PRIVATE
 import app.tandemforactual.data.planning.TargetSnooze
+import app.tandemforactual.ui.core.ACCOUNT_ID_FIELD
 import app.tandemforactual.ui.core.ISO_DATE
 import app.tandemforactual.ui.core.MONTHS_PER_YEAR
 import app.tandemforactual.ui.core.MONTH_FIELD
@@ -25,11 +26,13 @@ import app.tandemforactual.ui.generated.resources.sync_history_added
 import app.tandemforactual.ui.generated.resources.sync_history_changed_items
 import app.tandemforactual.ui.generated.resources.sync_history_changed_on
 import app.tandemforactual.ui.generated.resources.sync_history_deleted
+import app.tandemforactual.ui.generated.resources.sync_history_extension_changed_for
 import app.tandemforactual.ui.generated.resources.sync_history_extension_changed_from
 import app.tandemforactual.ui.generated.resources.sync_history_extension_changed_from_a
 import app.tandemforactual.ui.generated.resources.sync_history_fields_list_more
 import app.tandemforactual.ui.generated.resources.sync_history_no
 import app.tandemforactual.ui.generated.resources.sync_history_restored
+import app.tandemforactual.ui.generated.resources.sync_history_subject_for
 import app.tandemforactual.ui.generated.resources.sync_history_target_snoozed
 import app.tandemforactual.ui.generated.resources.sync_history_target_unsnoozed
 import app.tandemforactual.ui.generated.resources.sync_history_title_many
@@ -69,15 +72,21 @@ internal class ExtensionChangeDescriber(
     fun title(row: RowChange): String {
         snoozeTitle(row)?.let { return it }
         val subject = subject(row)
-        val named = listOfNotNull(noun(row.dataset), subject).joinToString(" ")
+        val owner = owner(row)?.let(names::get)
+        val named =
+            when {
+                subject != null -> "${noun(row.dataset)} $subject"
+                owner != null -> stringResource(Res.string.sync_history_subject_for, noun(row.dataset), owner)
+                else -> noun(row.dataset)
+            }
         val fields = visible(row)
         val only = fields.singleOrNull()
         return when {
             row.isCreated() -> stringResource(Res.string.sync_history_added, named)
             row.deleted -> stringResource(Res.string.sync_history_deleted, named)
             row.isRestored() -> stringResource(Res.string.sync_history_restored, named)
-            only != null && simple(only.before) && simple(only.after) -> changedFrom(row, only, subject)
-            else -> changedFields(row, fields, subject)
+            only != null && simple(only.before) && simple(only.after) -> changedFrom(row, only, subject, owner)
+            else -> changedFields(fields, subject ?: named)
         }
     }
 
@@ -114,20 +123,31 @@ internal class ExtensionChangeDescriber(
         row: RowChange,
         field: FieldChange,
         subject: String?,
+        owner: String?,
     ): String {
         val kind = noun(row.dataset).replaceFirstChar(Char::uppercaseChar)
-        val label = label(field.column).lowercase()
+        val label = label(field.column)
         val before = format(field.column, field.before)
         val after = format(field.column, field.after)
-        return subject?.let { stringResource(Res.string.sync_history_extension_changed_from, kind, it, label, before, after) }
-            ?: stringResource(Res.string.sync_history_extension_changed_from_a, kind, label, before, after)
+        return when {
+            subject != null -> {
+                stringResource(Res.string.sync_history_extension_changed_from, kind, subject, label.lowercase(), before, after)
+            }
+
+            owner != null -> {
+                stringResource(Res.string.sync_history_extension_changed_for, label, owner, before, after)
+            }
+
+            else -> {
+                stringResource(Res.string.sync_history_extension_changed_from_a, kind, label.lowercase(), before, after)
+            }
+        }
     }
 
     @Composable
     private fun changedFields(
-        row: RowChange,
         fields: List<FieldChange>,
-        subject: String?,
+        subject: String,
     ): String {
         val labels = fields.map { label(it.column).lowercase() }.distinct()
         val changed =
@@ -136,7 +156,7 @@ internal class ExtensionChangeDescriber(
                 2 -> stringResource(Res.string.sync_conflict_fields_pair, labels[0], labels[1])
                 else -> stringResource(Res.string.sync_history_fields_list_more, labels[0], labels[1])
             }
-        return stringResource(Res.string.sync_history_changed_on, changed, subject ?: noun(row.dataset))
+        return stringResource(Res.string.sync_history_changed_on, changed, subject)
     }
 
     @Composable
@@ -254,6 +274,10 @@ private fun numberText(
         field.endsWith("BasisPoints") -> formatRateBasisPoints(number.toInt())
         else -> null
     }
+
+/** The account a record without a name of its own belongs to, such as a debt's. */
+private fun owner(row: RowChange): String? =
+    row.current[ACCOUNT_ID_FIELD] ?: row.fields.firstOrNull { it.column == ACCOUNT_ID_FIELD }?.let { text(it.after) ?: text(it.before) }
 
 /** A record the change set brought into being: its deletion flag went from unset to live. */
 internal fun RowChange.isCreated(): Boolean =

@@ -13,9 +13,17 @@ A reimbursement is linked to one purchase in your budget. It is kept in this bud
 3. Enter **Who pays you back** (for example "Sam" or "work"). This is optional.
 4. Check **Amount owed**. It starts at the full purchase amount; change it if you're only owed part.
 5. Optionally set **Claim by**, the last day to file the claim. Leave it as **No deadline** otherwise.
-6. Tap **Track it**.
+6. Tap **Track it**. A notice confirms it, with **Undo**.
 
-After that, the purchase shows **Reimbursement pending** (or **Reimbursement received**) with who owes it and the amount. Tap it to open **Reimbursements**.
+Tandem Extension Sync isn't needed: the reimbursement is saved on this device. If extension sync is set up, it also reaches your other devices.
+
+After that, the purchase shows **Reimbursement pending** (or **Reimbursement received**) with who owes it and the amount. On the purchase you can:
+
+- Tap the reimbursement to change who pays you back, the amount or the deadline, then tap **Save**.
+- Tap **Mark paid back** when the money arrives, or **Mark still owed** to reopen it.
+- Tap **See all reimbursements** to open **Reimbursements**.
+
+To stop tracking it, tap the reimbursement, then **Stop tracking**. Tap **Undo** on the notice to bring it back.
 
 ## FSA and HSA claims
 
@@ -46,4 +54,4 @@ Tandem doesn't look for the incoming payment or link it; marking a reimbursement
 
 ## Read-only mode
 
-In read-only mode you can view reimbursements, but you can't track new ones or mark them paid back or owed.
+In read-only mode you can view reimbursements, but you can't track new ones, change or stop tracking them, or mark them paid back or owed.

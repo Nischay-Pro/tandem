@@ -4,7 +4,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.serverIdentity
+import app.tandemforactual.ui.core.state.settingsReadRetryDelayMillis
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 
 internal fun TandemMobileSession.signedInBudgetCacheOwner(): String? {
     val device = authenticatedDevice ?: return null
@@ -29,11 +31,37 @@ internal suspend fun TandemMobileSession.ownsBudgetCache(): Boolean {
     val device = authenticatedDevice ?: return false
     val serverUrl = apiClient.currentServerUrl ?: return false
     val store = preferencesStore ?: return true
-    return try {
-        store.read()[AppPreferencesStore.ACTIVE_SERVER_KEY] == serverIdentity(serverUrl, device.principalId)
+    return readSettingsOr(false) { store.read()[AppPreferencesStore.ACTIVE_SERVER_KEY] == serverIdentity(serverUrl, device.principalId) }
+}
+
+/**
+ * Reads the app's settings, reading again a few times with start-up's backoff before giving up with the last error. Edits,
+ * syncs and server switches wait on this, some holding the sync lock, so it never waits for long.
+ */
+internal suspend fun <T> readSettingsPatiently(read: suspend () -> T): T {
+    repeat(SETTINGS_READ_RETRIES) { retry ->
+        try {
+            return read()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            delay(settingsReadRetryDelayMillis(retry + 1))
+        }
+    }
+    return read()
+}
+
+/** [readSettingsPatiently], or [fallback] when the settings still can't be read. */
+internal suspend fun <T> readSettingsOr(
+    fallback: T,
+    read: suspend () -> T,
+): T =
+    try {
+        readSettingsPatiently(read)
     } catch (error: CancellationException) {
         throw error
     } catch (_: Exception) {
-        false
+        fallback
     }
-}
+
+private const val SETTINGS_READ_RETRIES = 4

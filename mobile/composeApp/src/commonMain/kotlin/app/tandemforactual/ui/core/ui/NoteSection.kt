@@ -2,14 +2,10 @@
 
 package app.tandemforactual.ui.core.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -17,11 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.ui.core.HIDDEN_AMOUNT
@@ -30,7 +22,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.stringValue
-import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
+import app.tandemforactual.ui.core.tags.rememberNoteTagLooks
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -43,7 +35,6 @@ import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
-import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -84,13 +75,25 @@ internal class NoteEditor(
     val save: suspend (String) -> Boolean,
 )
 
-/** A note from Actual with tappable links; an empty note offers "Add a note" unless the budget is read-only. */
+/** A note with tappable links and the budget's `#tags` drawn as chips in their saved colours. */
+@Composable
+internal fun TaggedNoteText(
+    note: String,
+    mobileSession: TandemMobileSession,
+    budgetId: String,
+    modifier: Modifier = Modifier,
+) {
+    NoteText(note, modifier, rememberNoteTagLooks(mobileSession, budgetId))
+}
+
+/** A note from Actual with tappable links and tags; an empty note offers "Add a note" unless the budget is read-only. */
 @Composable
 internal fun NoteSection(
     note: String,
     hideAmounts: Boolean,
     editor: NoteEditor,
     mobileSession: TandemMobileSession,
+    budgetId: String,
     stateKey: String,
 ) {
     var editing by rememberSaveable(stateKey) { mutableStateOf(false) }
@@ -102,9 +105,15 @@ internal fun NoteSection(
     }
     when {
         note.isNotBlank() -> {
-            SectionCard(stringResource(Res.string.note_title), actionContent = { if (!editor.readOnly) NoteEditAction(open) }) {
-                NoteText(
+            SectionCard(
+                stringResource(Res.string.note_title),
+                action = if (editor.readOnly) null else stringResource(Res.string.note_edit),
+                onClick = if (editor.readOnly) null else open,
+            ) {
+                TaggedNoteText(
                     noteForDisplay(note, hideAmounts),
+                    mobileSession,
+                    budgetId,
                     Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium),
                 )
             }
@@ -130,25 +139,6 @@ internal fun NoteSection(
         onDraftChange = { draft = it },
         onClose = { editing = false },
     )
-}
-
-@Composable
-internal fun NoteEditAction(onClick: () -> Unit) {
-    Box(
-        Modifier
-            .sizeIn(minWidth = MIN_TOUCH_TARGET, minHeight = MIN_TOUCH_TARGET)
-            .clip(RoundedCornerShape(TandemShapes.small))
-            .clickable(role = Role.Button, onClickLabel = stringResource(Res.string.note_edit), onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            stringResource(Res.string.note_edit),
-            color = tandemPalette.accent,
-            fontSize = TandemTypography.label,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = TandemSpacing.small, vertical = TandemSpacing.extraSmall),
-        )
-    }
 }
 
 @Composable

@@ -2,12 +2,7 @@
 
 package app.tandemforactual.ui.feature.budget.components
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.Icon
-import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -15,11 +10,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import app.tandemforactual.data.actual.GoalTemplate
 import app.tandemforactual.data.actual.GoalTemplateStatus
 import app.tandemforactual.data.actual.goalTemplatesFromNote
-import app.tandemforactual.data.actual.noteWithoutTemplateLine
 import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
@@ -27,13 +21,11 @@ import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.TandemMobileSession
-import app.tandemforactual.ui.core.session.budget.applyGoalTemplates
 import app.tandemforactual.ui.core.session.budget.goalTemplateStatus
 import app.tandemforactual.ui.core.session.budget.noteOverridesFor
-import app.tandemforactual.ui.core.session.budget.previewGoalTemplates
-import app.tandemforactual.ui.core.session.budget.setBudgetCategoryNote
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategorySummary
+import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.noteWithPendingEdit
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -41,11 +33,12 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.rows.DividerLine
+import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.ListRowOptions
+import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
-import app.tandemforactual.ui.design.theme.TandemIconSize
-import app.tandemforactual.ui.design.theme.TandemSpacing
-import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.feature.budget.describeGoalTemplate
 import app.tandemforactual.ui.generated.resources.Res
@@ -60,6 +53,7 @@ import app.tandemforactual.ui.generated.resources.budget_template_underfunded
 import app.tandemforactual.ui.generated.resources.budget_templates
 import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Repeat
 import com.composables.icons.lucide.TriangleAlert
 import com.composables.icons.lucide.Wand
 import com.composables.icons.lucide.X
@@ -112,7 +106,7 @@ internal fun CategoryTemplatesSection(
         action = if (canEdit) stringResource(Res.string.budget_add) else null,
         onClick = if (canEdit) ({ adding = true }) else null,
     ) {
-        SectionCardBody { TemplatesBody(state, mobileSession, category, status, note, canEdit, scope) }
+        TemplatesBody(state, mobileSession, category, status, note, canEdit, scope)
     }
     GoalTemplateEditorSheet(adding, state, mobileSession, category, note, scope) { adding = false }
 }
@@ -127,31 +121,28 @@ private fun TemplatesBody(
     canEdit: Boolean,
     scope: CoroutineScope,
 ) {
-    val password = state.encryptedPassword.takeIf { it.isNotBlank() }
-    val money: (Double) -> String = { state.maskedCurrency((it * HUNDREDTHS_PER_UNIT).roundToLong()) }
     val templates = remember(note) { goalTemplatesFromNote(note) }
     if (templates.isEmpty()) {
-        InlineMessage(stringResource(Res.string.budget_category_templates_none), InlineMessageKind.INFO)
-    } else {
-        val snoozed = mobileSession.planning.snoozedTargets(state.selectedMonthId)
-        val isSnoozed = category.id in snoozed
-        if (isSnoozed) TargetSnoozedNotice()
-        status
-            ?.takeIf { !isSnoozed || it.problems.isNotEmpty() }
-            ?.let { goalTemplateStatusText(it, category.assignedMinor, category.balanceMinor, state::maskedCurrency) }
-            ?.let { (good, text) -> StatusRow(good, text.resolve()) }
-        templates.forEachIndexed { index, template ->
-            TemplateRow(describeGoalTemplate(template, money).resolve(), canEdit) {
-                scope.launch {
-                    mobileSession.budgetEdits.setBudgetCategoryNote(
-                        state.selectedBudgetId,
-                        category.id,
-                        noteWithoutTemplateLine(note, index),
-                        password,
-                    )
-                }
-            }
+        SectionCardBody {
+            InlineMessage(stringResource(Res.string.budget_category_templates_none), InlineMessageKind.INFO)
         }
+        return
+    }
+    val snoozed = mobileSession.planning.snoozedTargets(state.selectedMonthId)
+    val isSnoozed = category.id in snoozed
+    val target = BudgetMonthTarget(state.selectedBudgetId, state.selectedMonthId, state.encryptedPassword.takeIf { it.isNotBlank() })
+    status
+        ?.takeIf { !isSnoozed || it.problems.isNotEmpty() }
+        ?.let { goalTemplateStatusText(it, category.assignedMinor, category.balanceMinor, state::maskedCurrency) }
+        ?.let { (good, text) ->
+            StatusRow(good, text.resolve())
+            DividerLine()
+        }
+    TemplateRows(state, templates, canEdit) { index, description ->
+        scope.launch { mobileSession.removeGoalTemplateWithUndo(target, category.id, note, index, description) }
+    }
+    SectionCardBody {
+        if (isSnoozed) TargetSnoozedNotice()
         TandemActionButton(
             stringResource(Res.string.budget_apply_to_month, state.selectedMonth),
             TandemActionButtonTone.NEUTRAL,
@@ -159,17 +150,8 @@ private fun TemplatesBody(
             icon = Lucide.Wand,
             enabled = canEdit && !isSnoozed && status?.problems?.isEmpty() == true,
         ) {
-            scope.launch {
-                val ids = listOf(category.id)
-                val edits = mobileSession.budgetEdits
-                val month = state.selectedMonthId
-                val preview = edits.previewGoalTemplates(state.selectedBudgetId, month, true, ids, snoozed, password)
-                if (preview != null &&
-                    preview.errors.isEmpty()
-                ) {
-                    edits.applyGoalTemplates(state.selectedBudgetId, month, true, ids, snoozed, preview, password)
-                }
-            }
+            val money = if (state.privacyModeEnabled) null else state::formatCurrency
+            scope.launch { mobileSession.applyCategoryTemplates(target, category, snoozed, money) }
         }
         if (canEdit) TargetSnoozeButton(state, mobileSession, category, isSnoozed, scope)
     }
@@ -180,34 +162,43 @@ private fun StatusRow(
     good: Boolean,
     text: String,
 ) {
-    val tint = if (good) tandemPalette.positive else tandemPalette.warning
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        Icon(
-            if (good) Lucide.CircleCheck else Lucide.TriangleAlert,
-            contentDescription = null,
-            tint = tint,
-            modifier = Modifier.size(TandemIconSize.medium),
-        )
-        Text(text, color = tandemPalette.text, fontSize = TandemTypography.body)
-    }
+    val icon = if (good) Lucide.CircleCheck else Lucide.TriangleAlert
+    ListRow(
+        text,
+        leading = RowLeading.Icon(icon, if (good) tandemPalette.positive else tandemPalette.warning),
+        options = ListRowOptions(titleHasAmounts = true),
+    )
 }
 
 @Composable
-private fun TemplateRow(
-    text: String,
+private fun TemplateRows(
+    state: AppState,
+    templates: List<GoalTemplate>,
     canEdit: Boolean,
-    onRemove: () -> Unit,
+    onRemove: (index: Int, description: String) -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, modifier = Modifier.weight(1f), color = tandemPalette.text, fontSize = TandemTypography.body)
-        if (canEdit) {
-            TandemIconButton(
-                Lucide.X,
-                stringResource(Res.string.budget_remove_template, text),
-                sizeDp = 40,
-                iconSizeDp = 16,
-                tint = tandemPalette.muted,
-            ) { onRemove() }
-        }
+    val money: (Double) -> String = { state.maskedCurrency((it * HUNDREDTHS_PER_UNIT).roundToLong()) }
+    templates.forEachIndexed { index, template ->
+        if (index > 0) DividerLine()
+        val text = describeGoalTemplate(template, money).resolve()
+        ListRow(
+            text,
+            leading = RowLeading.Icon(Lucide.Repeat),
+            options = ListRowOptions(titleHasAmounts = true),
+            trailingContent =
+                if (canEdit) {
+                    {
+                        TandemIconButton(
+                            Lucide.X,
+                            stringResource(Res.string.budget_remove_template, text),
+                            sizeDp = 40,
+                            iconSizeDp = 16,
+                            tint = tandemPalette.muted,
+                        ) { onRemove(index, text) }
+                    }
+                } else {
+                    null
+                },
+        )
     }
 }

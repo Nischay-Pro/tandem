@@ -69,7 +69,6 @@ internal object TandemTypography {
     val compactBody = 13.sp
     val body = 14.sp
     val action = 15.sp
-    val keypadOperator = 16.sp
     val periodTitle = 17.sp
     val cardTitle = 18.sp
     val sectionTitle = 20.sp

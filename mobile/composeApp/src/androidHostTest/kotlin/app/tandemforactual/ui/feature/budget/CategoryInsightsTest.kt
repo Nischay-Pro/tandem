@@ -86,6 +86,12 @@ class CategoryInsightsTest {
     }
 
     @Test
+    fun perDayAmountRoundsToTheNearestCent() {
+        val pace = CategoryPace(CategoryPaceStatus.ON_TRACK, 280_43, 1_445_32, 16)
+        assertEquals(uiText(Res.string.budget_pace_left_per_day, "144532", "8502"), categoryPaceDetail(pace) { it.toString() })
+    }
+
+    @Test
     fun spendingIsReadFromTheMonthRecord() {
         val categories = """{"id":"food","spent":-12500},{"id":"rent","activity":-90000},{"id":"pay","spent":300000},{"id":"x"}"""
         val month = """{"categoryGroups":[{"categories":[$categories]}]}"""

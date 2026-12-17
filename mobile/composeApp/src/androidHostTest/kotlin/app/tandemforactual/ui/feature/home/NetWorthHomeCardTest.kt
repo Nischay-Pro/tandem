@@ -3,6 +3,7 @@ package app.tandemforactual.ui.feature.home
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import app.tandemforactual.data.counting.CountedMoney
 import app.tandemforactual.data.database.AccountDayAggregate
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.ui.core.format.BudgetCurrencyConverter
@@ -85,5 +86,22 @@ class NetWorthHomeCardTest {
         }
 
         composeTestRule.onNodeWithText("••• vs last month").assertExists()
+    }
+
+    @Test
+    fun aTotalMissingARateSaysWhatItLeavesOut() {
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                NetWorthHomeCard(
+                    102_000,
+                    history,
+                    null,
+                    hideAmounts = false,
+                    CountedMoney(102_000, mapOf("JPY" to 5L, "EUR" to 1L), true),
+                ) {}
+            }
+        }
+
+        composeTestRule.onNodeWithText("Leaves out EUR, JPY until you add a rate").assertExists()
     }
 }

@@ -127,10 +127,12 @@ class CountingFlowsTest {
     }
 
     @Test
-    fun aDeletedCategoryStillCountsAsSpending() {
-        val rows = listOf(tx("a", -600, "gone"), tx("b", -400, "gone", transfer = "brokerage"))
-        assertEquals(1_000, flows(rows).spendingByCategory["gone"])
-        assertEquals(600, flows(rows, CountingOptions(offBudgetTransfersAsSpending = false)).spendingMinor)
+    fun aRowInACategoryThatNoLongerExistsCountsNowhere() {
+        val rows = listOf(tx("a", -600, "gone"), tx("b", 400, "gone"), tx("c", -100, "food"))
+        val result = flows(rows)
+        assertEquals(mapOf("food" to 100L), result.spendingByCategory)
+        assertEquals(0, result.incomeMinor)
+        assertEquals(UncategorizedOutflow(0, 0), result.uncategorizedOutflow)
     }
 
     @Test
@@ -177,5 +179,43 @@ class CountingFlowsTest {
         val result = flows(listOf(tx("a", -10, "food")))
         assertFalse(result.approximate)
         assertEquals(emptyMap(), result.unconverted)
+    }
+
+    @Test
+    fun rowsAreWhatFlowsAddUp() {
+        val transactions =
+            listOf(
+                tx("a", -5_000, "food"),
+                tx("b", 400_000, "salary"),
+                tx("c", -700),
+                tx("d", 300),
+                tx("e", -20_000, transfer = "savings"),
+                tx("f", -30_000, "rent", transfer = "brokerage"),
+            )
+        val counted = Counting.rows(book(transactions), DECEMBER, USD, CountingOptions())
+        assertEquals(
+            listOf(
+                CountedRow(transactions[0], FlowKind.SPENDING, -5_000),
+                CountedRow(transactions[1], FlowKind.INCOME, 400_000),
+                CountedRow(transactions[2], FlowKind.UNCATEGORIZED_OUT, -700),
+                CountedRow(transactions[3], FlowKind.UNCATEGORIZED_IN, 300),
+                CountedRow(transactions[5], FlowKind.SPENDING, -30_000),
+            ),
+            counted.rows,
+        )
+        assertEquals(35_000, flows(transactions).spendingMinor)
+        assertEquals(-counted.rows.filter { it.kind == FlowKind.SPENDING }.sumOf { it.amountMinor }, flows(transactions).spendingMinor)
+    }
+
+    @Test
+    fun onlyPlainOnBudgetRowsWithoutACategoryNeedOne() {
+        val ledger = book(emptyList())
+        assertTrue(Counting.needsCategory(ledger, tx("a", -700)))
+        assertFalse(Counting.needsCategory(ledger, tx("b", -700, "food")))
+        assertFalse(Counting.needsCategory(ledger, tx("c", -700, transfer = "savings")))
+        assertTrue(Counting.needsCategory(ledger, tx("d", -700, transfer = "brokerage")))
+        assertFalse(Counting.needsCategory(ledger, tx("e", -700, account = "brokerage")))
+        assertFalse(Counting.needsCategory(ledger, tx("f", 9_000, starting = true)))
+        assertFalse(Counting.needsCategory(ledger, tx("g", -700, parent = true)))
     }
 }

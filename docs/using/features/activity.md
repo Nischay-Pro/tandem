@@ -20,7 +20,7 @@ With no budget open, the tab says **Choose a budget**.
 
 ## Sort
 
-Tap **Sort** above the list and choose **Newest first**, **Oldest first**, **Highest amount**, **Lowest amount** or **Payee A–Z**. Amount sorts compare size only, so spending and income mix. Ties are listed newest first. Only **Newest first** and **Oldest first** group rows under date headers. The other orders show each row's date before its category. Any order other than **Newest first** loads all your transactions first.
+Tap **Sort** above the list and choose **Newest first**, **Oldest first**, **Highest amount**, **Lowest amount** or **Payee A–Z**. Amount sorts compare size only, so spending and income mix. Ties are listed newest first. Only **Newest first** and **Oldest first** group rows under date headers. The other orders show each row's date before its category. Any order other than **Newest first** loads all your transactions first. The list and search results start at the top of the new order, so **Oldest first** opens on your earliest transaction.
 
 ## Search transactions
 
@@ -48,7 +48,7 @@ Type `tag:` and a name, such as `tag:vacation`, to find transactions with exactl
 While you type, **Suggestions** offers more exact searches. Tap one to add it as a filter:
 
 - **Anything contains**, **Payee contains** and **Notes contain** your text.
-- **Account is**, **Category is**, **Category group is**, **Payee is** and **Tag** for names that contain your text. **Category group is** finds transactions in any category of that group, including the parts of split transactions.
+- **Account is**, **Category is**, **Category group is**, **Payee is** and **Tag** for names that contain your text. **Category group is** finds transactions in any category of that group, including the parts of split transactions. **Category is Uncategorized** finds only transactions that still need a category. Transfers between your budget accounts and starting balances aren't included.
 - **Date is** for matching dates and months.
 - For an amount: **Spending is**, **Spending at least**, **Spending at most**, **Income is**, **Income at least** and **Income at most**.
 - For a status word: `cleared`, `uncleared`, `reconciled`, `unreconciled`, `approved`, `unapproved`, `matched`, `unmatched`, `transfer`, `receipt` or `no receipt`.

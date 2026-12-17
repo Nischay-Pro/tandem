@@ -45,7 +45,7 @@ internal fun sankeyCardMeta(meta: JsonObject?): SankeyCardMeta {
         groupAccounts = saved.bool("groupAccounts"),
         layerFrom = layers.first,
         layerTo = layers.second,
-        timeFrame = timeFrame(saved["timeFrame"] as? JsonObject),
+        timeFrame = reportTimeFrame(saved["timeFrame"] as? JsonObject),
         conditions =
             JsonArray(
                 (saved["conditions"] as? JsonArray).orEmpty().filter { (it as? JsonObject)?.field("customName").isNullOrEmpty() },
@@ -55,7 +55,7 @@ internal fun sankeyCardMeta(meta: JsonObject?): SankeyCardMeta {
 }
 
 /** The saved time frame with any start or end that isn't a month or day left out, so a bad value falls back to the default. */
-private fun timeFrame(saved: JsonObject?): JsonObject =
+internal fun reportTimeFrame(saved: JsonObject?): JsonObject =
     JsonObject(
         saved.orEmpty().filter { (key, value) ->
             val text = (value as? JsonPrimitive)?.takeIf { it.isString }?.content

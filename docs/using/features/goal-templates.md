@@ -26,11 +26,11 @@ Above the list, Tandem says how the category stands this month, as Actual colour
 
 For a template, the category is measured by what's budgeted this month. For a **Balance goal**, it's measured by the category's balance.
 
-To remove a template, tap the remove button next to it. Tandem takes that line out of the note.
+To remove a template, tap the remove button next to it. Tandem takes that line out of the note, and a notice offers **Undo**, which puts the note back as it was.
 
 ## Apply templates to one category
 
-Tap **Apply to** and the month, such as **Apply to June 2027**, at the bottom of **Templates**. Tandem budgets this category from its templates for that month, replacing any amount it already has. The button is off while the templates have problems.
+Tap **Apply to** and the month, such as **Apply to June 2027**, at the bottom of **Templates**. Tandem budgets this category from its templates for that month, replacing any amount it already has, as Actual does when you apply one category's templates. A notice says what changed, such as "Assigned $140.00 → $25.00 in Household", and offers **Undo**, which puts the earlier amount back. When the category already has what its templates ask for, the notice says so and nothing changes. The button is off while the templates have problems.
 
 ## Snooze a target for this month
 

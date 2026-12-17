@@ -56,7 +56,7 @@ internal class PlanningLog(
         if ((deleted || !isPrivate(body)) && local.isNotEmpty()) dao.forgetLocalMessages(budgetId, recordId)
         val changes = fieldChanges(shared, local, body, deleted)
         if (changes.isEmpty() && local.isEmpty()) return
-        send(cipher, recordType, recordId, changes)
+        send(cipher, recordType, recordId, if (deleted && changes.isEmpty()) forgottenFields(local) else changes)
     }
 
     private suspend fun send(
@@ -70,7 +70,7 @@ internal class PlanningLog(
         for (field in changes) {
             val timestamp = clock.send(at).toString()
             val change = PlanningChange(recordType, recordId, field.field, field.value)
-            cells.store(cipher, timestamp, change, field.shared)
+            if (field.stored) cells.store(cipher, timestamp, change, field.shared)
             if (recordType !in UNTRACKED) dao.insertHistory(cipher.sealHistory(budgetId, timestamp, change, field.before, field.shared))
         }
         cells.saveClock(clock, saved?.cursor ?: 0)
@@ -153,7 +153,16 @@ private class FieldChange(
     val field: String,
     val value: CrdtValue,
     val before: CrdtValue,
+    val stored: Boolean = true,
 )
+
+/**
+ * A deleted private record's messages are forgotten rather than sent, so its deletion goes only into the history, as
+ * each field cleared and the record deleted, for change history to show and undo to restore.
+ */
+private fun forgottenFields(local: Map<String, CrdtValue>): List<FieldChange> =
+    local.map { (field, value) -> FieldChange(false, field, CrdtValue.Null, value, stored = false) } +
+        FieldChange(false, TOMBSTONE, CrdtValue.Number(1.0), CrdtValue.Number(0.0), stored = false)
 
 /**
  * The messages that turn a record's [shared] and private [local] fields into [body]. A private record's fields stay

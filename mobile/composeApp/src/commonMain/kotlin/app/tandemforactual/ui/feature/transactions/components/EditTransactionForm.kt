@@ -78,6 +78,17 @@ private fun editAmountIsValid(
         state.transactionSplit?.isReady(amountMinorUnits, state::parseAmountMinorUnits) != false
 }
 
+/** Whether Save can go ahead with the amount as it is now: something changed and the amount and any split are valid. */
+private fun editCanSave(
+    state: AppState,
+    baseline: EditTransactionBaseline,
+    foreign: ForeignAmountForm,
+): Boolean {
+    val parsed = state.parseAmountMinorUnits(state.transactionAmount)
+    val magnitude = transactionAmountInputMagnitude(parsed ?: state.selectedTransactionAmountMinor)
+    return baseline.hasChanges(state, parsed) && editAmountIsValid(state, parsed, magnitude, foreign)
+}
+
 /** The form for editing the selected transaction, with the amount keypad, delete and save. */
 @Composable
 internal fun EditTransactionForm(
@@ -131,9 +142,8 @@ private fun EditTransactionFormContent(
     val amountMinorUnits = transactionAmountInputMagnitude(parsedAmount ?: state.selectedTransactionAmountMinor)
     val budgetAmountPreview = transactionBudgetAmountPreview(state, parsedAmount)
     TransactionFormKeyboardHandling(notesFocused, amountEntry.keypadVisible)
-    val dismissKeypad = dismissKeypadAction(amountEntry)
+    val dismissKeypad = dismissKeypadAction(amountEntry) { foreign.finishSum(state, editing = true) }
     val saveEditTransaction = editSaveAction(state, navigation, baseline, onSaveTransaction)
-    val hasChanges = baseline.hasChanges(state, parsedAmount)
     SavedFeedbackTimer(baseline)
     TransactionFormScaffold(
         layout,
@@ -161,16 +171,16 @@ private fun EditTransactionFormContent(
         }
         EditTransactionActionBar(
             amountEntry.keypadVisible && !layout.keypadBeside,
-            saveEnabled =
-                hasChanges && !mobileSession.isSavingTransaction && editAmountIsValid(state, parsedAmount, amountMinorUnits, foreign),
+            saveEnabled = !mobileSession.isSavingTransaction && (amountEntry.sumWaiting || editCanSave(state, baseline, foreign)),
             saved = baseline.savedFeedback,
             onCancel = {
                 dismissKeypad()
                 navigation.back()
             },
             onSave = {
-                dismissKeypad()
-                foreign.unlessRateMissing { confirmations.requestSave(state.transactionDate, budgetAmountPreview, saveEditTransaction) }
+                foreign.saveAfterSum(state, editing = true, dismissKeypad, { editCanSave(state, baseline, foreign) }) {
+                    confirmations.requestSave(state.transactionDate, budgetAmountPreview, saveEditTransaction)
+                }
             },
         )
     }

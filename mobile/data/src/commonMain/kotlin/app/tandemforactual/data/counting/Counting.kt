@@ -7,6 +7,8 @@ package app.tandemforactual.data.counting
  * hidden categories and categorized transfers to off-budget accounts included. Uncategorized outflows are reported apart,
  * never as spending. Income is income categories (their own flag or an income group) plus uncategorized deposits, never
  * Starting Balances. Transfers between on-budget accounts never count, and a split counts by its lines, not its parent.
+ * Rows come through Actual's transaction view, which already moves a deleted category's rows to the category they were
+ * transferred to; a row still pointing at a category that no longer exists counts nowhere, as on Actual's budget sheet.
  *
  * Balances and net worth count every row up to the day; closed accounts count for past days but not for today's totals.
  */
@@ -17,12 +19,38 @@ object Counting {
         currency: CountingCurrency,
         options: CountingOptions,
     ): CountedFlows {
-        val tally = FlowTally(book, MoneyTally(currency))
-        book.transactions
-            .filter { book.isFlow(it, window) }
-            .forEach { tx -> flowKind(tx, tx.categoryId?.let(book.categories::get), options)?.let { tally.add(tx, it) } }
+        val counted = rows(book, window, currency, options)
+        val tally = FlowTally(counted)
+        counted.rows.forEach(tally::add)
         return tally.flows(window)
     }
+
+    /** Each row that counts in [window], with how it counts, in the budget's currency. Rows without a rate are left out. */
+    fun rows(
+        book: CountingBook,
+        window: CountingWindow,
+        currency: CountingCurrency,
+        options: CountingOptions,
+    ): CountedRows {
+        val money = MoneyTally(currency)
+        val rows =
+            book.transactions
+                .filter { book.isFlow(it, window) }
+                .mapNotNull { tx ->
+                    val kind = flowKind(tx, tx.categoryId?.let(book.categories::get), options) ?: return@mapNotNull null
+                    money.add(tx.amountMinor, book.currencyOf(tx.accountId), tx.date)?.let { CountedRow(tx, kind, it) }
+                }
+        return CountedRows(rows, money.unconverted.toMap(), money.approximate)
+    }
+
+    /**
+     * Whether [tx] still needs a category, as Actual's Uncategorized view decides: a plain row or split line in an
+     * on-budget account with no category, other than a transfer between on-budget accounts or a starting balance.
+     */
+    fun needsCategory(
+        book: CountingBook,
+        tx: CountedTransaction,
+    ): Boolean = tx.categoryId == null && !tx.startingBalance && book.isFlow(tx, ALL_DAYS)
 
     /** Balances at the end of [through]; [today] decides whether closed accounts still count. */
     fun balances(

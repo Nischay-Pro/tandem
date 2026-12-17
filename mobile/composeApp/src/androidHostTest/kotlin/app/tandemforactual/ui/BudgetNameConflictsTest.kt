@@ -6,12 +6,15 @@ import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.NamedItem
 import app.tandemforactual.ui.core.state.allCategoryGroups
 import app.tandemforactual.ui.core.state.categoriesInGroup
+import app.tandemforactual.ui.core.state.nameChanged
 import app.tandemforactual.ui.core.state.nameClash
 import app.tandemforactual.ui.core.state.recordCategoriesInGroup
 import app.tandemforactual.ui.core.state.recordCategoryGroupId
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class BudgetNameConflictsTest {
     private fun record(
@@ -89,5 +92,13 @@ class BudgetNameConflictsTest {
         val names = allCategoryGroups(listOf(food), groupRecords).map { it.name }
         assertEquals(listOf("Food", "Savings"), names)
         assertEquals("savings", nameClash("SAVINGS", allCategoryGroups(listOf(food), groupRecords))?.id)
+    }
+
+    @Test
+    fun aNameCountsAsChangedOnlyWhenItDiffersBeyondSurroundingSpaces() {
+        assertFalse(nameChanged("Bills", "Bills"))
+        assertFalse(nameChanged("  Bills ", "Bills"))
+        assertTrue(nameChanged("bills", "Bills"))
+        assertTrue(nameChanged("Bills and rent", "Bills"))
     }
 }

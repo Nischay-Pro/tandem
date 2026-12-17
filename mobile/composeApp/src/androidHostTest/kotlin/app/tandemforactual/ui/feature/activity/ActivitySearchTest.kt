@@ -247,6 +247,7 @@ class ActivitySearchTest {
                 categories = mapOf("category-1" to "Home Maintenance"),
                 categoryGroups = emptyMap(),
                 missing = MissingNames("No payee", "No account"),
+                needsCategory = emptySet(),
             )
 
         assertEquals(1, indexed.size)
@@ -288,6 +289,7 @@ class ActivitySearchTest {
                 categories = emptyMap(),
                 categoryGroups = emptyMap(),
                 missing = MissingNames("Sans bénéficiaire", "Sans compte"),
+                needsCategory = emptySet(),
             )
 
         assertEquals("Sans bénéficiaire", indexed.single().payee)

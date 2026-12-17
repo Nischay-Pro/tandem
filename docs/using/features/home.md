@@ -23,8 +23,9 @@ Pick which of these show in [Personalize Home](#personalize-home). Each section 
 
 What's left across this month's categories, split evenly over the days left in the month, today included. The large number is today's share. Under it, Tandem shows what's left in total and how many days are left, such as `$420.00 left this month · 14 days to go`.
 
-- **What's left** is the sum of every category's balance this month, the same figure the categories on Budget show added up. Money not yet assigned to a category doesn't count.
+- **What's left** is Actual's total balance for the month: every category's balance added up, the same figure as [You can still spend](budgeting.md#you-can-still-spend) on Budget. Money not yet assigned to a category doesn't count.
 - **Per day** is what's left divided by the days left, rounded down. It's the same figure your watch shows.
+- **Days to go** follow the **Month starts on** setting, as the reports and forecast do.
 - When the categories add up to less than zero, the card shows that amount in red and reads **Over budget this month**.
 - It only shows while Budget is on the current month. For a tracking budget, it waits until something is budgeted this month, since without a plan all spending would read as over.
 
@@ -32,7 +33,7 @@ Tap the card to open Budget.
 
 ### Spending at a glance
 
-The four categories with the most spending this month, largest first. Each shows what you've spent, and under the name **Left** with what's left in the category or **Over budget by** with how far it's over. With amounts hidden, the second line is left out. **Budget** opens the Budget tab.
+The four categories with the most spending this month, largest first. Each shows the category's icon and what you've spent, marked **Spent**, and under the name **Left** with what's left in the category or **Over budget by** with how far it's over. With amounts hidden, the second line is left out. **Budget** opens the Budget tab.
 
 ### Upcoming schedules
 
@@ -77,7 +78,7 @@ This month's **Income**, **Budgeted** and **Spent**. **Spent** is spending minus
 
 ### Accounts
 
-Every open on-budget account with its balance, and their **Total**. Accounts in other currencies are converted to the budget's currency for the total. Tap an account to open it. **Accounts** opens the Accounts tab.
+Every open on-budget account with its balance, and their **Total**. Accounts in other currencies are converted to the budget's currency for the total. If an account's currency has no exchange rate yet, the total leaves it out and a note says which currencies are missing. Tap an account to open it. **Accounts** opens the Accounts tab.
 
 ### Budget
 
@@ -85,7 +86,7 @@ For a tracking budget, this month's **Saved**: income received minus what you sp
 
 ### Recent activity
 
-Your four latest transactions, with income in green with a +, as Activity shows them. A split shows its lines. **See all** opens Activity.
+Your four latest transactions, with income in green with a +, as Activity shows them: the payee's icon, the date, note and category, and a transfer marked **Transfer**. A split shows its lines. **See all** opens Activity.
 
 ### Net worth
 
@@ -93,16 +94,17 @@ Everything you own minus what you owe, across all open accounts, on-budget and o
 
 - **vs last month**: how much it moved since the end of last month, in green when it went up and red when it went down.
 - A line of the last six months' month-end net worth, once there's more than one month.
+- A note naming any currency with no exchange rate yet, since those accounts are left out of the total.
 
 Tap the card to open the Net worth report. This section shows only in Advanced mode.
 
 ### Shared bills
 
-Each shared bill, by name, with who has paid this month: **Everyone has paid**, **Waiting on** and the names still to pay, or **Not due yet**. It also shows how many have paid, such as `1 of 2 paid`. Tap a bill to open it. See [Shared bills](shared-bills.md).
+Each shared bill, by name and with the shared bills icon, with who has paid this month: **Everyone has paid**, **Waiting on** and the names still to pay, or **Not due yet**. It also shows how many have paid, such as `1 of 2 paid`. Tap a bill to open it. See [Shared bills](shared-bills.md).
 
 ## Set up cards
 
-**Debt overview** and **Savings goals** need details Actual doesn't hold. Until they have something to show, they appear as a card with **Set up** when they match a goal you chose or you added them in **Suggested for you**. Once you've arranged Home yourself in **Personalize Home**, they appear whenever they're switched on. A **Set up** card sits in the section's own place, so Home's order stays the same when the section gets something to show or loses it. **Set up** on Savings goals opens a new goal. On Debt overview it opens Accounts.
+**Debt overview** and **Savings goals** need details Actual doesn't hold. Until they have something to show, they appear as a card with the section's name and what it's for above **Set up**, laid out like the other sections, when they match a goal you chose or you added them in **Suggested for you**. Once you've arranged Home yourself in **Personalize Home**, they appear whenever they're switched on. A **Set up** card sits in the section's own place, so Home's order stays the same when the section gets something to show or loses it. **Set up** on Savings goals opens a new goal. On Debt overview it opens Accounts.
 
 ## Personalize Home
 

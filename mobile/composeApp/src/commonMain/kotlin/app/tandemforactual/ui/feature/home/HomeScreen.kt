@@ -84,9 +84,8 @@ internal fun HomeScreen(
     uncategorized: List<TransactionItem> = emptyList(),
     onSyncNow: () -> Unit = {},
 ) {
-    val today = rememberTodayIsoDate()
     val tracking = state.isTrackingBudget
-    val safeToSpend = remember(month, state.selectedMonthId, today, tracking) { safeToSpend(month, state.selectedMonthId, today, tracking) }
+    val safeToSpend = rememberSafeToSpend(state, month)
     val data =
         rememberHomeData(mobileSession, accounts, month, schedules, transactions, uncategorized).copy(
             hasSafeToSpend =
@@ -333,7 +332,7 @@ private fun HomeEntryCard(
         }
 
         HomeModule.ACCOUNTS -> {
-            AccountsSummaryCard(module, state, navigation, open, mobileSession.budgetCurrencyConverter(state), money)
+            AccountsSummaryCard(module, state, navigation, open, rememberHomeBalances(state, mobileSession), money)
         }
 
         HomeModule.RECENT_ACTIVITY -> {

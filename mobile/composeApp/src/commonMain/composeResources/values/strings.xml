@@ -1113,7 +1113,7 @@
     <string name="budget_applying">Applying…</string>
     <string name="budget_auto_assign">Auto-assign</string>
     <string name="budget_auto_assign_detail">Share out what’s left to budget</string>
-    <string name="budget_available_detail">Assigned plus activity</string>
+    <string name="budget_available_detail">Carried over plus assigned plus activity</string>
     <string name="budget_budgeted_amount">Budgeted amount</string>
     <string name="budget_bulk_average_3">3-month avg</string>
     <string name="budget_bulk_average_6">6-month avg</string>
@@ -1299,6 +1299,7 @@
     <string name="budget_open_named">Open %1$s</string>
     <string name="budget_open_named_in_month">Open %1$s in %2$s</string>
     <string name="budget_over_budget">Over budget</string>
+    <string name="budget_over_this_month">Over budget this month</string>
     <string name="budget_overspent">Overspent</string>
     <string name="budget_overview">Overview</string>
     <string name="budget_overwrite_amounts">Overwrite amounts</string>
@@ -1493,6 +1494,7 @@
     <string name="budget_template_period_week">Week</string>
     <string name="budget_template_priority_optional">Priority (optional)</string>
     <string name="budget_template_priority_placeholder">Lower numbers are funded first</string>
+    <string name="budget_template_removed_notice">Removed “%1$s”</string>
     <string name="budget_template_repeat_yearly">Repeat every year</string>
     <string name="budget_template_target">Target</string>
     <string name="budget_template_this_month">Template %1$s this month</string>
@@ -1506,6 +1508,8 @@
         <item quantity="one">%1$d category with templates. All already have amounts.</item>
         <item quantity="other">%1$d categories with templates. All already have amounts.</item>
     </plurals>
+    <string name="budget_templates_applied_notice">Assigned %2$s → %3$s in %1$s</string>
+    <string name="budget_templates_applied_unchanged">%1$s already has what its templates ask for</string>
     <string name="budget_templates_fill_empty">Fill empty</string>
     <string name="budget_templates_fix_notes">Fix these notes before applying templates.</string>
     <string name="budget_templates_in_notes">Templates in category notes</string>
@@ -1783,6 +1787,10 @@
     <string name="connections_rate_server_saved">Server saved</string>
     <string name="connections_title">Connections to other services</string>
     <string name="connections_what_is_shared">What’s shared</string>
+    <plurals name="counting_uncategorized_note">
+        <item quantity="one">%1$d uncategorized payment, %2$s, isn’t counted as spending.</item>
+        <item quantity="other">%1$d uncategorized payments, %2$s, aren’t counted as spending.</item>
+    </plurals>
     <string name="crypto_account_balance">Balance in Actual</string>
     <string name="crypto_account_detail">Coins linked to this account</string>
     <string name="crypto_account_no_value">Not valued</string>
@@ -2275,6 +2283,7 @@
     </plurals>
     <string name="insights_forecast_all_on_pace">Every budgeted category is on pace to stay within its budget.</string>
     <string name="insights_forecast_already_over">%1$s is already %2$s over budget.</string>
+    <string name="insights_forecast_available">%1$s available</string>
     <string name="insights_forecast_budgeted">%1$s budgeted</string>
     <string name="insights_forecast_by_category_detail">Spent so far and where it’s heading</string>
     <string name="insights_forecast_could_end_over">%1$s could end %2$s over budget.</string>
@@ -2917,6 +2926,7 @@
     <string name="planning_debt_paid_off">Paid off %1$s</string>
     <string name="planning_debt_payments_short">The payments don’t cover the interest. Add more each month.</string>
     <string name="planning_debt_payoff_order">Payoff order</string>
+    <string name="planning_debt_saved">Debt details for %1$s saved</string>
     <string name="planning_debt_saves">saves %1$s</string>
     <string name="planning_debt_smallest_balance_first">Smallest balance first</string>
     <string name="planning_debt_smallest_first">Smallest first</string>
@@ -3181,6 +3191,8 @@
     <string name="reimbursement_from">Who pays you back</string>
     <string name="reimbursement_from_name">From %1$s</string>
     <string name="reimbursement_from_placeholder">e.g. Sam, work</string>
+    <string name="reimbursement_mark_owed">Mark still owed</string>
+    <string name="reimbursement_mark_paid_back">Mark paid back</string>
     <string name="reimbursement_marked_owed">%1$s marked as still owed</string>
     <string name="reimbursement_marked_received">%1$s marked as paid back</string>
     <string name="reimbursement_no_deadline">No deadline</string>
@@ -3200,8 +3212,14 @@
         <item quantity="one">%1$d received</item>
         <item quantity="other">%1$d received</item>
     </plurals>
+    <string name="reimbursement_removed">Stopped tracking the reimbursement for %1$s</string>
+    <string name="reimbursement_save">Save</string>
+    <string name="reimbursement_saved">Reimbursement for %1$s saved</string>
+    <string name="reimbursement_see_all">See all reimbursements</string>
     <string name="reimbursement_still_owed">Still owed</string>
+    <string name="reimbursement_stop_tracking">Stop tracking</string>
     <string name="reimbursement_track_it">Track it</string>
+    <string name="reimbursement_tracked">Tracking a reimbursement for %1$s</string>
     <string name="relocation_moving_to">Moving to</string>
     <string name="relocation_new_job">New job there too?</string>
     <string name="relocation_new_job_no">No, same employer</string>
@@ -3223,11 +3241,16 @@
     <string name="report_view_transactions">View transactions</string>
     <string name="reports_add_transaction">Add transaction</string>
     <string name="reports_age_of_money">Age of Money</string>
+    <string name="reports_age_of_money_card_trend">Age of Money over the card’s period</string>
+    <string name="reports_age_of_money_declining">Declining</string>
     <string name="reports_age_of_money_explain">Explain Age of Money</string>
     <string name="reports_age_of_money_help">How long money sits before you spend it. Tandem spends your oldest income first and averages the age of the money behind your last 10 payments.</string>
+    <string name="reports_age_of_money_improving">Improving</string>
+    <string name="reports_age_of_money_incomplete">Some spending had no recorded income left to pay for it, so this figure is incomplete.</string>
     <string name="reports_age_of_money_month_end">At the end of %1$s</string>
     <string name="reports_age_of_money_not_enough">Not enough history yet</string>
     <string name="reports_age_of_money_not_enough_detail">Age of Money shows once the income you’ve recorded covers your recent spending.</string>
+    <string name="reports_age_of_money_stable">Stable</string>
     <string name="reports_age_of_money_today">Today</string>
     <string name="reports_age_of_money_trend">Age of Money at the end of each month</string>
     <string name="reports_assets_amount">Assets: %1$s</string>
@@ -3236,6 +3259,11 @@
     <string name="reports_by_account">%1$s by account</string>
     <string name="reports_by_category">%1$s by category</string>
     <string name="reports_by_payee">%1$s by payee</string>
+    <string name="reports_calendar_day_description">%1$s: income %2$s, expenses %3$s</string>
+    <string name="reports_calendar_day_expenses">Expenses %1$s (%2$s)</string>
+    <string name="reports_calendar_day_income">Income %1$s (%2$s)</string>
+    <string name="reports_calendar_expenses">Expenses</string>
+    <string name="reports_calendar_income">Income</string>
     <string name="reports_chart">Chart</string>
     <string name="reports_chart_description">%1$s. %2$s %3$s</string>
     <string name="reports_chart_point_budgeted_spent">%1$s: budgeted %2$s, spent %3$s</string>
@@ -3260,6 +3288,7 @@
         <item quantity="one">%1$d transaction across %2$d %3$s</item>
         <item quantity="other">%1$d transactions across %2$d %3$s</item>
     </plurals>
+    <string name="reports_dashboard_custom_report">This card shows one of Actual’s custom reports. Tandem keeps its own custom reports apart from Actual’s, so see this one in Actual on the desktop.</string>
     <string name="reports_dashboard_empty">No cards on this dashboard</string>
     <string name="reports_dashboard_empty_detail">Add a formula card below, or add other cards in Actual on the desktop and sync to see them here.</string>
     <string name="reports_dashboard_formula_error">Formula error: %1$s</string>
@@ -4529,7 +4558,7 @@
     <string name="server_local_http_unencrypted">This address starts with http://, so the connection isn’t encrypted. On other networks, people nearby could read your sign-in.</string>
     <string name="server_local_in_use">In use</string>
     <string name="server_local_not_in_use">Not in use</string>
-    <string name="server_network_post_quantum">Post-quantum TLS</string>
+    <string name="server_network_post_quantum">Post‑quantum TLS</string>
     <string name="server_network_security">Connection security</string>
     <string name="server_network_standard">Standard</string>
     <string name="server_no_device_signed_in">No device is signed in</string>
@@ -5749,6 +5778,7 @@
     <string name="sync_history_empty_title">No changes yet</string>
     <string name="sync_history_error_detail">Open the budget while connected to Actual, then try again.</string>
     <string name="sync_history_error_title">Couldn’t read the change history</string>
+    <string name="sync_history_extension_changed_for">%1$s for %2$s changed from %3$s to %4$s</string>
     <string name="sync_history_extension_changed_from">%1$s ‘%2$s’ %3$s changed from %4$s to %5$s</string>
     <string name="sync_history_extension_changed_from_a">%1$s %2$s changed from %3$s to %4$s</string>
     <string name="sync_history_field_actions">Actions</string>
@@ -5778,7 +5808,6 @@
     <string name="sync_history_field_name">Name</string>
     <string name="sync_history_field_next_date">Next date</string>
     <string name="sync_history_field_offbudget">Off budget</string>
-    <string name="sync_history_field_other">Other details</string>
     <string name="sync_history_field_percent">Percent</string>
     <string name="sync_history_field_posts_transaction">Add automatically</string>
     <string name="sync_history_field_recent_currencies">Currencies</string>
@@ -5980,6 +6009,10 @@
         <item quantity="one">schedule</item>
         <item quantity="other">schedules</item>
     </plurals>
+    <plurals name="sync_history_noun_tag">
+        <item quantity="one">tag</item>
+        <item quantity="other">tags</item>
+    </plurals>
     <plurals name="sync_history_noun_transaction">
         <item quantity="one">transaction</item>
         <item quantity="other">transactions</item>
@@ -5988,6 +6021,7 @@
     <string name="sync_history_show_all">Show all %1$d</string>
     <string name="sync_history_show_details">Show details</string>
     <string name="sync_history_show_fewer">Show fewer</string>
+    <string name="sync_history_subject_for">%1$s for %2$s</string>
     <string name="sync_history_target_snoozed">Snoozed target for %1$s in %2$s</string>
     <string name="sync_history_target_unsnoozed">Unsnoozed target for %1$s</string>
     <string name="sync_history_title">Sent from this device</string>
@@ -5997,11 +6031,14 @@
     <string name="sync_history_undo_dismiss">Cancel</string>
     <string name="sync_history_undo_done">Change undone.</string>
     <string name="sync_history_undo_failed">Couldn’t undo this change.</string>
+    <string name="sync_history_undo_gone">Can’t undo this change because what it changed was deleted.</string>
     <string name="sync_history_undo_message">Reverts “%1$s” in Actual for everyone on this budget. Fields changed again since stay as they are.</string>
+    <string name="sync_history_undo_message_device">Reverts “%1$s” on this device only. It’s private, so no one else on this budget sees it. Fields changed again since stay as they are.</string>
     <string name="sync_history_undo_message_extension">Reverts “%1$s” in Tandem’s extension data for everyone on this budget. Fields changed again since stay as they are.</string>
     <string name="sync_history_undo_nothing">Nothing to undo. These fields were changed again later.</string>
     <string name="sync_history_undo_partial">Undone, except fields that were changed again later.</string>
     <string name="sync_history_undo_title">Undo this change?</string>
+    <string name="sync_history_undone_label">%1$s · Undone</string>
     <string name="sync_history_value_details">Several details</string>
     <string name="sync_history_value_married_separately">Married, filing or assessed separately</string>
     <string name="sync_history_value_updated">Updated</string>
@@ -6415,7 +6452,6 @@
     <string name="templates_decimal_separator">Decimal separator</string>
     <string name="templates_delete_digit">Delete last digit</string>
     <string name="templates_delete_transaction">Delete transaction</string>
-    <string name="templates_done">Done</string>
     <string name="templates_enter_amount">Enter amount</string>
     <string name="templates_finish_amount">Done entering amount</string>
     <string name="templates_picker_description">%1$s: %2$s</string>

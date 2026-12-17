@@ -2,24 +2,7 @@ package app.tandemforactual.ui.feature.budget
 
 import app.tandemforactual.data.planning.CashFlow
 import app.tandemforactual.ui.core.format.daysInMonth
-import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
-
-internal data class StillToSpend(
-    val totalMinor: Long,
-    val perDayMinor: Long,
-)
-
-/** What's left in expense categories this month, ignoring overspent ones, spread over the remaining days including today. */
-internal fun stillToSpend(
-    groups: List<LiveCategoryGroupSummary>,
-    dayOfMonth: Int,
-    daysInMonth: Int,
-): StillToSpend? {
-    if (daysInMonth <= 0 || dayOfMonth !in 1..daysInMonth) return null
-    val total = groups.filterNot { it.isIncome }.flatMap { it.categories }.sumOf { it.balanceMinor.coerceAtLeast(0) }
-    return StillToSpend(total, total / (daysInMonth - dayOfMonth + 1))
-}
 
 internal data class BillsStillDue(
     val totalMinor: Long,

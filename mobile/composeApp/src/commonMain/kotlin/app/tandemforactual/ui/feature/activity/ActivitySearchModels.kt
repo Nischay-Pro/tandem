@@ -2,6 +2,8 @@
 
 package app.tandemforactual.ui.feature.activity
 
+import app.tandemforactual.data.counting.Counting
+import app.tandemforactual.data.counting.countingBook
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.SearchableBudgetTransaction
 import app.tandemforactual.data.database.countsAsTransaction
@@ -25,6 +27,7 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.core.search.ActivitySearchRecord
+import app.tandemforactual.ui.core.state.CountingRecordSet
 import app.tandemforactual.ui.core.state.MerchantIconMatcherPack
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.booleanValue
@@ -89,6 +92,7 @@ internal fun buildSearchActivityRecords(
     categories: Map<String, String>,
     categoryGroups: Map<String, ActivityCategoryGroup>,
     missing: MissingNames,
+    needsCategory: Set<String>,
     offBudgetAccounts: Set<String> = emptySet(),
 ): List<ActivitySearchRecord> =
     records.filter { it.countsAsTransaction }.mapNotNull { record ->
@@ -115,8 +119,18 @@ internal fun buildSearchActivityRecords(
             categoryGroupId = group?.groupId,
             categoryGroup = group?.groupName.orEmpty(),
             incomeCategory = group?.income == true,
+            needsCategory = record.recordId in needsCategory,
         )
     }
+
+/** Ids of [records] that still need a category, as counting decides. */
+internal fun needsCategoryIds(
+    records: List<SearchableBudgetTransaction>,
+    recordSet: CountingRecordSet,
+): Set<String> {
+    val book = countingBook(records, recordSet.sources(), emptyMap(), emptyMap())
+    return book.transactions.filter { Counting.needsCategory(book, it) }.mapTo(HashSet()) { it.id }
+}
 
 internal fun ActivitySearchRecord.toTransactionItem(
     displaySettings: BudgetDisplaySettings?,

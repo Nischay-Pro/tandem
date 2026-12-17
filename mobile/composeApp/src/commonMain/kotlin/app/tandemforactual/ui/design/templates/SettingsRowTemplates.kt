@@ -107,8 +107,6 @@ internal fun CheckBoxRow(
     enabled: Boolean,
     onChange: (Boolean) -> Unit,
 ) {
-    val palette = tandemPalette
-    val accent = if (enabled) palette.accent else palette.muted
     val haptics = rememberTandemHaptics()
     SettingRowLayout(
         title = title,
@@ -120,23 +118,34 @@ internal fun CheckBoxRow(
                 onChange(it)
             },
     ) {
-        Box(
-            Modifier
-                .size(24.dp)
-                .clip(RoundedCornerShape(TandemShapes.small))
-                .background(if (checked) accent else Color.Transparent)
-                .border(1.5.dp, accent, RoundedCornerShape(TandemShapes.small))
-                .clearAndSetSemantics {},
-            contentAlignment = Alignment.Center,
-        ) {
-            if (checked) {
-                Icon(
-                    Lucide.Check,
-                    contentDescription = null,
-                    modifier = Modifier.size(TandemIconSize.small),
-                    tint = if (enabled) palette.accentContent else palette.surface,
-                )
-            }
+        CheckBoxMark(checked, enabled)
+    }
+}
+
+/** The tick box of a checkbox row; the row carries its checkbox semantics. */
+@Composable
+internal fun CheckBoxMark(
+    checked: Boolean,
+    enabled: Boolean,
+) {
+    val palette = tandemPalette
+    val accent = if (enabled) palette.accent else palette.muted
+    Box(
+        Modifier
+            .size(24.dp)
+            .clip(RoundedCornerShape(TandemShapes.small))
+            .background(if (checked) accent else Color.Transparent)
+            .border(1.5.dp, accent, RoundedCornerShape(TandemShapes.small))
+            .clearAndSetSemantics {},
+        contentAlignment = Alignment.Center,
+    ) {
+        if (checked) {
+            Icon(
+                Lucide.Check,
+                contentDescription = null,
+                modifier = Modifier.size(TandemIconSize.small),
+                tint = if (enabled) palette.accentContent else palette.surface,
+            )
         }
     }
 }

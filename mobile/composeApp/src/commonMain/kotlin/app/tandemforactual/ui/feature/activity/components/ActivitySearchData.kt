@@ -27,6 +27,7 @@ import app.tandemforactual.ui.core.session.observeActivitySearchRecords
 import app.tandemforactual.ui.core.state.ActivitySearchCache
 import app.tandemforactual.ui.core.state.ActivitySearchResultCache
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.CountingRecordSet
 import app.tandemforactual.ui.core.state.offBudgetAccountIds
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.ui.LocalReceiptPhotoKeys
@@ -34,6 +35,7 @@ import app.tandemforactual.ui.feature.activity.activityCategoryGroups
 import app.tandemforactual.ui.feature.activity.activitySearchSuggestions
 import app.tandemforactual.ui.feature.activity.buildSearchActivityRecords
 import app.tandemforactual.ui.feature.activity.initialSortedMatches
+import app.tandemforactual.ui.feature.activity.needsCategoryIds
 import app.tandemforactual.ui.feature.activity.recentActivitySearchMonthFilters
 import app.tandemforactual.ui.feature.activity.sortActivitySearchIndices
 import app.tandemforactual.ui.generated.resources.Res
@@ -130,6 +132,7 @@ private suspend fun indexRecords(
             categories = namesById(categoryRecords),
             categoryGroups = activityCategoryGroups(categoryRecords, groupRecords),
             missing = missing,
+            needsCategory = needsCategoryIds(records, CountingRecordSet(categoryRecords, groupRecords, payeeRecords, accountRecords)),
             offBudgetAccounts = offBudgetAccountIds(accountRecords),
         )
     }
@@ -242,10 +245,11 @@ internal fun activityQuickFilters(searchableRecords: List<ActivitySearchRecord>)
             .forEach { tag -> add(ActivitySearchFilter(ActivitySearchField.TAG, tag, uiText(Res.string.activity_search_tag, tag))) }
     }
 
-/** Result indices together with the record list they point into. */
+/** Result indices in [order], together with the record list they point into. */
 internal class ActivitySearchMatches(
     val records: List<ActivitySearchRecord>,
     val indices: List<Int>,
+    val order: ActivitySortOrder = ActivitySortOrder.NEWEST_FIRST,
 )
 
 /** The matching result indices, in list order and in the chosen sort, plus refinement suggestions. */
@@ -337,7 +341,7 @@ internal fun rememberActivitySearchEvaluation(
             evaluation.sortedMatches = matches
         } else {
             val sorted = withContext(Dispatchers.Default) { sortActivitySearchIndices(matches.indices, matches.records, selectedSortOrder) }
-            evaluation.sortedMatches = ActivitySearchMatches(matches.records, sorted)
+            evaluation.sortedMatches = ActivitySearchMatches(matches.records, sorted, selectedSortOrder)
             state.activitySearchResultCache?.takeIf { it.indices === matches.indices }?.let { cache ->
                 state.activitySearchResultCache = cache.copy(sortedIndices = selectedSortOrder to sorted)
             }

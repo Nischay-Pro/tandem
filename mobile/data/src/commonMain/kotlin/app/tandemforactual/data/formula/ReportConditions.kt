@@ -21,6 +21,7 @@ internal data class ReportTransaction(
     val parent: Boolean,
     val accountOffBudget: Boolean?,
     val names: Map<String, String?>,
+    val id: String? = null,
 )
 
 internal typealias ReportMatch = (ReportTransaction) -> Boolean

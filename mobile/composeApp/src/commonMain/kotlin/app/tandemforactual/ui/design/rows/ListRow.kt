@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
@@ -146,7 +147,7 @@ private fun ListRowTitle(
         )
     } else {
         Text(
-            title,
+            if (options.titleHasAmounts) amountAnnotatedString(title) else AnnotatedString(title),
             modifier,
             color = color,
             fontSize = TandemTypography.body,
@@ -189,10 +190,6 @@ private fun listRowClicks(
     } else {
         Modifier
     }
-
-/** Whether the row's icon carries meaning, so it stays even at the font sizes that hide decorative icons. */
-private fun ListRowOptions.keepsLeading(leading: RowLeading): Boolean =
-    badge != null || leadingRing != null || (leading as? RowLeading.Icon)?.showsSelection == true
 
 /** Leading icon, merchant logo or letter tile of a list row, with its badge. */
 @Composable
@@ -455,6 +452,17 @@ private fun ListRowTrailingText(
     }
 }
 
+/** The chevron of a row that opens something, for custom trailing content to end with. */
+@Composable
+internal fun RowChevron() {
+    Icon(
+        Lucide.ChevronRight,
+        contentDescription = null,
+        modifier = Modifier.size(TandemIconSize.medium).clearAndSetSemantics { testTag = LIST_ROW_CHEVRON_TAG },
+        tint = tandemPalette.muted,
+    )
+}
+
 /** Chevron and trailing action of a list row. */
 @Composable
 private fun ListRowTrailing(
@@ -463,14 +471,7 @@ private fun ListRowTrailing(
     trailingContent: (@Composable () -> Unit)?,
 ) {
     val palette = tandemPalette
-    if (trailingContent == null && showChevron) {
-        Icon(
-            Lucide.ChevronRight,
-            contentDescription = null,
-            modifier = Modifier.size(TandemIconSize.medium).clearAndSetSemantics { testTag = LIST_ROW_CHEVRON_TAG },
-            tint = palette.muted,
-        )
-    }
+    if (trailingContent == null && showChevron) RowChevron()
     options.trailingAction?.let { action ->
         TandemIconButton(
             icon = action.icon,

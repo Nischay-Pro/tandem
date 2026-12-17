@@ -40,10 +40,12 @@ The row of pills at the top picks the period every report on the screen uses, ex
 
 The built-in reports follow the same rules:
 
-- Transactions in off-budget accounts are left out.
-- Spending is money out of non-income categories. A refund in a category lowers that category's spending. A category with more refunds than spending in the period shows as zero.
-- Income is money into income categories, plus deposits that have no category and aren't transfers.
-- Uncategorized spending isn't in any spending report. Use [Budget checkup](checkup.md#uncategorized) to find and categorize it.
+- Spending is what you spent in your categories in on-budget accounts, as on Actual's budget. A refund in a category lowers that category's spending. A category with more refunds than spending in the period shows a negative amount in the list and is left out of the chart. The total is the sum of every category, refunds included.
+- Hidden categories and categorized transfers to off-budget accounts, such as contributions and loan payments, count as spending. Transfers between on-budget accounts never count.
+- A transaction still in a category that was deleted counts nowhere, as on Actual's budget. When you delete a category in Tandem or Actual, its transactions move to the category you choose.
+- Income is money into income categories, whether the category or its group is marked as income, plus deposits that have no category. Starting balances never count.
+- Uncategorized spending isn't in any spending report. A note under the chart says how many uncategorized payments were left out and their total. Use [Budget checkup](checkup.md#uncategorized) to find and categorize them.
+- Periods follow your **Month starts on** setting and stop at today, and opening Activity from a report shows those same days. Amounts in a currency with no exchange rate are left out, and a note says so.
 - Split transactions count by their split lines, so each line goes to its own category.
 
 ## Spending by category
@@ -116,7 +118,7 @@ When a period has nothing to show, the report says **No data for this period**. 
 - When you spent less than you earned, the rest flows to **Saved**. When you spent more, an **Overspent** node adds the difference on the income side.
 - Above the chart, the totals show your income, your spending, and what you saved or overspent.
 
-It counts money the same way as the built-in reports (see [What the built-in reports count](#what-the-built-in-reports-count)). To keep the chart readable, small payees and categories are grouped into **Other**, and so are any too small to label. A wide screen shows more of them before grouping.
+It counts money the same way as the built-in reports (see [What the built-in reports count](#what-the-built-in-reports-count)), so periods follow your **Month starts on** setting. To keep the chart readable, small payees and categories are grouped into **Other**, and so are any too small to label. A wide screen shows more of them before grouping.
 
 Every node shows its name and amount. Labels for the first column sit to the left of the chart, labels for the last column to the right, and the rest sit above their nodes, so no label covers a band.
 
@@ -195,11 +197,15 @@ Open it from the **Dashboards** link on the Reports screen. If you have more tha
 
 How each kind of card shows:
 
-- Net worth, cash flow and spending cards say **Open it as a Tandem report**. Tap **Open** to see Tandem's [Net worth](#net-worth), [Income and spending](#income-and-spending) or [Spending by category](#spending-by-category) report.
+- Net worth, cash flow, spending and budget analysis cards say **Open it as a Tandem report**. Tap **Open** to see Tandem's [Net worth](#net-worth), [Income and spending](#income-and-spending), [Spending by category](#spending-by-category) or [Budgeted and spent](#budgeted-and-spent) report.
 - Text cards show their text, or **No text yet** when they're empty.
 - Formula cards show their result. See [Formula cards](#formula-cards).
 - Sankey cards show their flow chart, drawn the same way as [Money flow](#money-flow). See [Sankey cards](#sankey-cards).
-- Other cards say "Tandem can’t show this card yet. See it in Actual on the desktop."
+- Summary cards show their total, average or percentage. See [Summary cards](#summary-cards).
+- Calendar cards show each day's money in and out. See [Calendar cards](#calendar-cards).
+- Age of Money cards show how long your money sits before you spend it. See [Age of Money cards](#age-of-money-cards).
+- Custom report cards show one of Actual's custom reports. Tandem keeps its own [custom reports](#custom-reports) apart from Actual's, so the card says to see it in Actual on the desktop.
+- Other cards, such as crossover, Monte Carlo and balance forecast cards, say "Tandem can’t show this card yet. See it in Actual on the desktop."
 
 ## Sankey cards
 
@@ -210,6 +216,46 @@ Sankey cards come from Actual's dashboards. Create and edit them in Actual. Tand
 - Under the title, the card shows its months and whether it shows spending or budgeting.
 
 Tap a node or band to see its amount and share, and **View transactions** for its payee, category, category group, account or **Other**, as in [Money flow](#money-flow). A card with a filter Tandem can't apply yet says "This card uses a filter Tandem can’t apply yet. See it in Actual."
+
+## Summary cards
+
+Summary cards come from Actual's dashboards. Create and edit them in Actual. Tandem works out each one on your device with the card's own period and filters, the same way Actual does, and updates it when your transactions change:
+
+- **Sum** adds up the matching transactions, such as total income or total expenses this year.
+- **Average per month** divides that total by the months in the period. While the last month is still running, only the days so far count.
+- **Average per year** divides it by the years in the period, counted in days.
+- **Average per transaction** divides it by the number of matching transactions.
+- **Percentage** divides it by the total of the card's second set of filters, over the same period or over all time.
+
+Under the title, the card shows its months. The number shows without a sign: green when it's positive, red when it's negative and grey when it's zero. When amounts are hidden, the number is hidden too.
+
+Amounts in accounts with another currency are converted at the rate on each transaction's date. Amounts without a rate are left out, and the card says which currencies need one. A card with a filter Tandem can't apply yet says "This card uses a filter Tandem can’t apply yet. See it in Actual." A percentage with nothing to divide by says **No data for this period**.
+
+## Calendar cards
+
+Calendar cards come from Actual's dashboards. Create and edit them in Actual. Tandem works out each one on your device with the card's own period and filters, the same way Actual does, and updates it when your transactions change:
+
+- Without a saved period, the card shows this month, or up to the month of your latest transaction if that's later.
+- Each day has two bars: money in on the left in green and money out on the right in red. A bar's height is that day's share of the month's money in or out, and a day with any shows a faint tint.
+- Above the days, the month shows its total money in and out.
+- When the card covers more than one month, it opens on the last one. Use the arrows to step through the others.
+- Tap a day to see its money in and out and each one's share of the month. Tap it again to hide them.
+
+Transfers count, as they do in Actual. Weeks start on the first day of the week for your language and region. When amounts are hidden, the totals and shares are hidden too.
+
+Amounts in accounts with another currency are converted at the rate on each transaction's date. Amounts without a rate are left out, and the card says which currencies need one. A card with a filter Tandem can't apply yet says "This card uses a filter Tandem can’t apply yet. See it in Actual."
+
+## Age of Money cards
+
+Age of Money cards come from Actual's dashboards. Create and edit them in Actual. Tandem works out each one on your device the same way Actual's card does, and updates it when your transactions change. It's worked out differently from Tandem's own [Age of Money](age-of-money.md) card on the Reports screen, so the two can differ:
+
+- Money coming into your on-budget accounts fills buckets, oldest first. Each payment takes from the oldest money left, and its age is the days since the last bucket it took from.
+- The card shows the average age of your last 10 payments in its period, in days: green from 30 days, amber from 14 days and red below that. Under it, the card says whether the age is **Improving**, **Declining** or **Stable**, from the last two points on the line.
+- The line shows that average at the end of each month, week or day, as the card is set up in Actual. Weekly and daily lines stop at today. Touch the line to see a point's age. When amounts are hidden, the ages are hidden too, as in Actual.
+- Without a saved period, the card covers the last six months.
+- Transfers between on-budget accounts don't count, since the money stays in your budget. Transfers to and from off-budget accounts do. When the card filters by account, transfers to or from on-budget accounts the filter leaves out count too.
+
+If some spending had no recorded income left to pay for it, the card says its figure is incomplete. With no payments in the period, it says Age of Money shows once your recorded income covers your recent spending. Amounts in accounts with another currency are converted at the rate on each transaction's date, and the card names any currency without a rate. A card with a filter Tandem can't apply yet says "This card uses a filter Tandem can’t apply yet. See it in Actual."
 
 ## Formula cards
 

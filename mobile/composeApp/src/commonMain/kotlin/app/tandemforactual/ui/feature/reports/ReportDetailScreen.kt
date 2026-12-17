@@ -25,6 +25,7 @@ import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.core.state.ReportPeriodMode
 import app.tandemforactual.ui.core.state.ReportRangePreset
+import app.tandemforactual.ui.core.ui.CountingNotes
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.EmptyState
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
@@ -96,7 +97,7 @@ internal fun ReportDetailScreen(
                     }
                 },
             ) { data ->
-                val chart = @Composable { ReportDetailChart(kind, data, drillDown) }
+                val chart = @Composable { ReportDetailChart(kind, data, drillDown) { ReportCountingNotes(state, kind, data) } }
                 val table = @Composable { ReportDataTable(kind, data, drillDown) }
                 if (columns > 1) {
                     ReportDetailColumns(chart, table)
@@ -153,6 +154,7 @@ private fun ReportDetailChart(
     kind: ReportKind,
     data: ReportDataBundle,
     drillDown: ReportDrillDownTarget,
+    notes: @Composable () -> Unit,
 ) {
     var selectedNetWorthIndex by remember(data.netWorth) { mutableStateOf<Int?>(null) }
     SurfaceCard {
@@ -170,6 +172,20 @@ private fun ReportDetailChart(
                 drillDown = drillDown,
                 onNetWorthSelectionChange = { selectedNetWorthIndex = it },
             )
+            notes()
         }
+    }
+}
+
+/** What the spending and income reports leave out of their totals; budgeted and net worth reports count otherwise. */
+@Composable
+internal fun ReportCountingNotes(
+    state: AppState,
+    kind: ReportKind,
+    data: ReportDataBundle,
+) {
+    val counted = data.counted ?: return
+    if (kind != ReportKind.BUDGETED_AND_SPENT && kind != ReportKind.NET_WORTH) {
+        CountingNotes(state, counted.uncategorizedOutflow, counted.unconverted)
     }
 }

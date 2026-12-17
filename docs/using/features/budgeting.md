@@ -17,7 +17,7 @@ From top to bottom, the screen shows:
 - **Month note**: plans or reminders for the month. Actual keeps it as the month's note, so it syncs.
 - **Essentials**: the categories you added to Essentials. See [Categories](categories.md#essentials).
 - **Months side by side**, on wide windows. See [Months side by side](#months-side-by-side).
-- Your category groups and their categories. Tap a group's name to open it, or its arrow to collapse it. Tap a category to open it. See [Categories](categories.md).
+- Your category groups and their categories. Tap a group's name to open it, or its arrow to collapse it. Tap a category to open it. See [Categories](categories.md). Under each name, the amounts such as **Assigned** and **Spent** wrap onto a new line whole when the text is large.
 - Upcoming schedules, and **Recent activity** with your latest three transactions.
 
 If the month has no budget yet, Budget shows **No plan for this month**. Sync a month that exists in Actual, or pick another month.
@@ -79,7 +79,7 @@ On a wide window, you can also type amounts straight into the [budget grid](#mon
 Move money changes two categories in the same month at once, without going through To budget. It works between spending categories.
 
 1. Open a spending category and tap **Move money** under **This month**.
-2. Pick **From** and **To**. Each list starts with **To budget**, then every category under its group with what it has available.
+2. Tap **From** and **To** to pick each side. Each list starts with **To budget**, then every category under its group with what it has available.
 3. Enter an **Amount**, or tap **Move all** to move everything the **From** category has.
 4. Tap **Move money**.
 
@@ -114,9 +114,9 @@ To budget from your goal templates instead, see [Goal templates](goal-templates.
 
 ### You can still spend
 
-For the current month, **You can still spend** adds up what's left in every spending category, leaving out overspent ones. Underneath:
+For the current month, **You can still spend** is Actual's total balance for the month: every category's balance added up, so overspending lowers it and it can go below zero. Home's [Safe to spend today](home.md#safe-to-spend-today) and your watch show the same figure. Below zero, the row reads **Over budget this month** in red, without a daily share. Underneath:
 
-- **About X a day**: that total divided by the days left in the month, counting today.
+- **About X a day**: that total divided by the days left in the month, counting today. The days follow the **Month starts on** setting.
 - **X of bills still due**: the scheduled payments still due from today to the end of the month, and how much of that is overdue. For a schedule with an amount range, the larger payment counts. This is for your information: it isn't taken off the total.
 
 ### Rollover

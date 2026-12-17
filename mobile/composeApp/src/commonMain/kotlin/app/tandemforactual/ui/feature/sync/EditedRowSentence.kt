@@ -15,6 +15,7 @@ import app.tandemforactual.ui.core.CATEGORY_FIELD
 import app.tandemforactual.ui.core.CAT_GROUP_COLUMN
 import app.tandemforactual.ui.core.CLEARED_FIELD
 import app.tandemforactual.ui.core.CLOSED_FIELD
+import app.tandemforactual.ui.core.COLOR_COLUMN
 import app.tandemforactual.ui.core.COMPLETED_COLUMN
 import app.tandemforactual.ui.core.CONDITIONS_FIELD
 import app.tandemforactual.ui.core.CONDITIONS_OP_COLUMN
@@ -37,6 +38,8 @@ import app.tandemforactual.ui.core.POST_STAGE
 import app.tandemforactual.ui.core.PRE_STAGE
 import app.tandemforactual.ui.core.RECONCILED_FIELD
 import app.tandemforactual.ui.core.STAGE_FIELD
+import app.tandemforactual.ui.core.TAGS_TABLE
+import app.tandemforactual.ui.core.TAG_COLUMN
 import app.tandemforactual.ui.core.TOMBSTONE_FIELD
 import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
 import app.tandemforactual.ui.core.YEAR_LENGTH
@@ -61,6 +64,7 @@ import app.tandemforactual.ui.generated.resources.sync_history_budget_changed
 import app.tandemforactual.ui.generated.resources.sync_history_budget_set
 import app.tandemforactual.ui.generated.resources.sync_history_budget_subject
 import app.tandemforactual.ui.generated.resources.sync_history_changed_on
+import app.tandemforactual.ui.generated.resources.sync_history_edited
 import app.tandemforactual.ui.generated.resources.sync_history_field_actions
 import app.tandemforactual.ui.generated.resources.sync_history_field_active
 import app.tandemforactual.ui.generated.resources.sync_history_field_budgeted
@@ -80,7 +84,6 @@ import app.tandemforactual.ui.generated.resources.sync_history_field_learn_categ
 import app.tandemforactual.ui.generated.resources.sync_history_field_name
 import app.tandemforactual.ui.generated.resources.sync_history_field_next_date
 import app.tandemforactual.ui.generated.resources.sync_history_field_offbudget
-import app.tandemforactual.ui.generated.resources.sync_history_field_other
 import app.tandemforactual.ui.generated.resources.sync_history_field_posts_transaction
 import app.tandemforactual.ui.generated.resources.sync_history_field_reconciled
 import app.tandemforactual.ui.generated.resources.sync_history_field_stage
@@ -91,6 +94,8 @@ import app.tandemforactual.ui.generated.resources.sync_history_note_changed
 import app.tandemforactual.ui.generated.resources.sync_history_note_changed_a
 import app.tandemforactual.ui.generated.resources.sync_history_note_month
 import app.tandemforactual.ui.generated.resources.sync_history_value_updated
+import app.tandemforactual.ui.generated.resources.tags_color
+import app.tandemforactual.ui.generated.resources.tags_description
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -115,19 +120,17 @@ internal class EditedRowSentence(
             else -> changedFields(row, subject, noun)
         }
 
-    /** A column's name in words; one Tandem has no words for reads as other details rather than its database name. */
+    /** A column's name in words; null for one that means nothing to people, such as an internal id, which stays hidden. */
     @Composable
     fun label(
         column: String,
         dataset: String,
-    ): String =
-        stringResource(
-            if (dataset in BUDGET_AMOUNT_DATASETS && column == AMOUNT_FIELD) {
-                Res.string.sync_history_field_budgeted
-            } else {
-                columnLabels[column] ?: Res.string.sync_history_field_other
-            },
-        )
+    ): String? =
+        when {
+            dataset in BUDGET_AMOUNT_DATASETS && column == AMOUNT_FIELD -> Res.string.sync_history_field_budgeted
+            dataset == TAGS_TABLE -> tagLabels[column]
+            else -> columnLabels[column]
+        }?.let { stringResource(it) }
 
     /** Rule settings in the words the rule editor uses; null for any other value. */
     @Composable
@@ -161,14 +164,20 @@ internal class EditedRowSentence(
         subject: String?,
         noun: String,
     ): String {
-        val fields = row.fields.map { label(it.column, row.dataset).lowercase() }.distinct()
+        val fields = row.fields.mapNotNull { label(it.column, row.dataset)?.lowercase() }.distinct()
         val changed =
             when (fields.size) {
-                0, 1 -> fields.firstOrNull().orEmpty()
+                0 -> null
+                1 -> fields[0]
                 2 -> stringResource(Res.string.sync_conflict_fields_pair, fields[0], fields[1])
                 else -> stringResource(Res.string.sync_history_fields_list_more, fields[0], fields[1])
             }
-        return stringResource(Res.string.sync_history_changed_on, changed, subject ?: noun)
+        val what = subject ?: noun
+        return if (changed == null) {
+            stringResource(Res.string.sync_history_edited, what)
+        } else {
+            stringResource(Res.string.sync_history_changed_on, changed, what)
+        }
     }
 
     /** “Changed Groceries in December 2026 from $40.00 to $45.00”, or “Set … to …” when the earlier amount isn't known. */
@@ -218,6 +227,15 @@ private val BUDGET_AMOUNT_DATASETS = setOf("zero_budgets", "reflect_budgets")
 private val BUDGET_AMOUNT_COLUMNS = setOf(AMOUNT_FIELD, BUDGETED_FIELD)
 private val BUDGET_KEY_COLUMNS = setOf(MONTH_FIELD, CATEGORY_FIELD, ID_FIELD)
 private val STRUCTURED_COLUMNS = setOf(CONDITIONS_FIELD, ACTIONS_FIELD, GOAL_DEF_COLUMN)
+
+private val tagLabels =
+    mapOf(
+        TAG_COLUMN to Res.string.sync_history_field_name,
+        COLOR_COLUMN to Res.string.tags_color,
+        DESCRIPTION_FIELD to Res.string.tags_description,
+        HIDDEN_FIELD to Res.string.sync_history_field_hidden,
+        TOMBSTONE_FIELD to Res.string.sync_history_field_tombstone,
+    )
 
 private val stageLabels = mapOf(PRE_STAGE to Res.string.rules_stage_first, POST_STAGE to Res.string.rules_stage_last)
 

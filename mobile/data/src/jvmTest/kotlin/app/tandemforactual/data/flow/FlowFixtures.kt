@@ -51,6 +51,22 @@ internal val MARCH =
         """{"id":"t13","account":"a1","amount":-500,"date":"2026-03-09","category":"c_gone"}""",
     )
 
+/** Categories the counting rules decide on: one in an income group, one with a numeric flag and Starting Balances. */
+internal val INCOME_RULE_CATEGORIES =
+    listOf(
+        """{"id":"c_group_income","name":"Interest","group_id":"g_inc"}""",
+        """{"id":"c_numeric","name":"Refunds in","group_id":"g_home","is_income":1}""",
+        """{"id":"c_start","name":"Starting Balances","group_id":"g_inc","is_income":true}""",
+    )
+
+/** March income the counting rules decide: an income group's category, a numeric flag and a starting balance. */
+internal val INCOME_GROUP_EXTRA =
+    listOf(
+        """{"id":"i1","account":"a1","amount":4000,"date":"2026-03-15","payee":"p_work","category":"c_group_income"}""",
+        """{"id":"i2","account":"a1","amount":1500,"date":"2026-03-16","category":"c_numeric"}""",
+        """{"id":"i3","account":"a1","amount":100000,"date":"2026-03-01","category":"c_start"}""",
+    )
+
 /** Extra March transactions the Spent view draws on its own: a reversed paycheck, a refund and income with no payee. */
 internal val SPENT_EXTRA =
     listOf(
@@ -82,9 +98,10 @@ internal val BUDGET_MONTHS =
 internal fun flowBudget(
     transactions: List<String>,
     months: List<String> = emptyList(),
+    extraCategories: List<String> = emptyList(),
 ) = FormulaBudget(
     transactions.map(::flowJson),
-    CATEGORIES,
+    CATEGORIES + extraCategories.map(::flowJson),
     GROUPS,
     PAYEES,
     ACCOUNTS,

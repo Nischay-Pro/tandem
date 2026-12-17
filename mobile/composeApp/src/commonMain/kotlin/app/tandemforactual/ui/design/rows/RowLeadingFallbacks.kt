@@ -32,3 +32,7 @@ internal fun leadingVector(
     }
 
 private fun payeeVector(leading: RowLeading.Payee): ImageVector = leading.fallback ?: financeIcon(leading.name.orEmpty()) ?: Lucide.Store
+
+/** Whether the row's icon carries meaning, so it stays even at the font sizes that hide decorative icons. */
+internal fun ListRowOptions.keepsLeading(leading: RowLeading): Boolean =
+    badge != null || leadingRing != null || (leading as? RowLeading.Icon)?.showsSelection == true

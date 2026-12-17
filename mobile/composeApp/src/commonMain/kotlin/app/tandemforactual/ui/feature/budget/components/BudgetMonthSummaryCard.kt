@@ -13,7 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
-import app.tandemforactual.ui.core.format.daysInMonth
+import app.tandemforactual.ui.core.MONTH_LENGTH
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
@@ -25,6 +25,7 @@ import app.tandemforactual.ui.core.state.categoryCountLabel
 import app.tandemforactual.ui.core.state.currencyFractionDigitsForDisplay
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.isBudgetSectionCollapsed
+import app.tandemforactual.ui.core.state.stillToSpend
 import app.tandemforactual.ui.core.state.toggleBudgetSection
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.money.PrivacyAmountText
@@ -40,7 +41,6 @@ import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.design.theme.tandemRevealEnter
 import app.tandemforactual.ui.design.theme.tandemRevealExit
 import app.tandemforactual.ui.feature.budget.BillsStillDue
-import app.tandemforactual.ui.feature.budget.stillToSpend
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.bills_still_due
 import app.tandemforactual.ui.generated.resources.bills_still_due_overdue
@@ -48,6 +48,7 @@ import app.tandemforactual.ui.generated.resources.budget_auto_assign
 import app.tandemforactual.ui.generated.resources.budget_auto_assign_detail
 import app.tandemforactual.ui.generated.resources.budget_hold_next_month
 import app.tandemforactual.ui.generated.resources.budget_month_summary
+import app.tandemforactual.ui.generated.resources.budget_over_this_month
 import app.tandemforactual.ui.generated.resources.budget_pace_on_track
 import app.tandemforactual.ui.generated.resources.budget_still_to_spend
 import app.tandemforactual.ui.generated.resources.budget_still_to_spend_per_day
@@ -70,6 +71,7 @@ internal fun BudgetMonthSummaryCard(
     heldPending: Boolean,
     isLiveBudget: Boolean,
     billsDue: BillsStillDue,
+    totalBalanceMinor: Long?,
     sectionSpacing: Dp,
     onOpenHold: () -> Unit,
     onAutoAssign: () -> Unit = {},
@@ -127,7 +129,7 @@ internal fun BudgetMonthSummaryCard(
                         DividerLine()
                         BudgetHoldRow(state, heldForNextMonthMinor, heldPending, onOpenHold)
                     }
-                    BudgetStillToSpendRow(state, groups, isLiveBudget, billsDue)
+                    BudgetStillToSpendRow(state, isLiveBudget, billsDue, totalBalanceMinor)
                 }
             }
         }
@@ -194,30 +196,34 @@ private fun BudgetHoldRow(
 @Composable
 internal fun BudgetStillToSpendRow(
     state: AppState,
-    groups: List<LiveCategoryGroupSummary>,
     isLiveBudget: Boolean,
     billsDue: BillsStillDue,
+    totalBalanceMinor: Long?,
 ) {
     val today = rememberTodayIsoDate()
     val left =
-        if (isLiveBudget && state.selectedMonthId == today.take(7)) {
-            stillToSpend(
-                groups,
-                today.drop(8).take(2).toIntOrNull() ?: 0,
-                daysInMonth(state.selectedMonthId) ?: 0,
-            )
-        } else {
-            null
-        }
+        totalBalanceMinor
+            ?.takeIf { isLiveBudget && state.selectedMonthId == today.take(MONTH_LENGTH) }
+            ?.let { stillToSpend(it, today, state.monthStart) }
     if (left != null) {
+        val over = left.totalMinor < 0
+        val bills = billsStillDueLabel(state, billsDue)
         DividerLine()
         ListRow(
-            stringResource(Res.string.budget_still_to_spend),
-            if (state.privacyModeEnabled) {
-                null
-            } else {
-                val perDay = stringResource(Res.string.budget_still_to_spend_per_day, state.formatCurrency(left.perDayMinor))
-                billsStillDueLabel(state, billsDue)?.let { stringResource(Res.string.session_dot_pair, perDay, it) } ?: perDay
+            stringResource(if (over) Res.string.budget_over_this_month else Res.string.budget_still_to_spend),
+            when {
+                state.privacyModeEnabled -> {
+                    null
+                }
+
+                over -> {
+                    bills
+                }
+
+                else -> {
+                    val perDay = stringResource(Res.string.budget_still_to_spend_per_day, state.formatCurrency(left.perDayMinor))
+                    bills?.let { stringResource(Res.string.session_dot_pair, perDay, it) } ?: perDay
+                }
             },
             leading = RowLeading.Icon(Lucide.Gauge),
             trailingContent = {
@@ -226,7 +232,7 @@ internal fun BudgetStillToSpendRow(
                     privacyModeEnabled = state.privacyModeEnabled,
                     fractionDigits = state.currencyFractionDigitsForDisplay,
                     animateChanges = true,
-                    color = tandemPalette.text,
+                    color = if (over) tandemPalette.negative else tandemPalette.text,
                     fontSize = TandemTypography.compactBody,
                     fontWeight = FontWeight.SemiBold,
                 )

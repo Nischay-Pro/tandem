@@ -1,0 +1,160 @@
+package app.tandemforactual.ui.core.state
+
+import app.tandemforactual.data.counting.CountingWindow
+import app.tandemforactual.data.counting.UncategorizedOutflow
+import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.data.database.SearchableBudgetTransaction
+import app.tandemforactual.data.planning.ExchangeRate
+import app.tandemforactual.data.planning.MonthStart
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
+
+class AppCountingTest {
+    private val records =
+        CountingRecordSet(
+            listOf(
+                record("category", "salary", json = """{"cat_group":"income"}"""),
+                record("category", "food", json = """{"cat_group":"living"}"""),
+                record("category", "bare"),
+            ),
+            listOf(record("category_group", "income", json = """{"is_income":1}""")),
+            listOf(
+                record("payee", "toSavings", json = """{"name":"","transfer_acct":"savings"}"""),
+                record("payee", "toBrokerage", json = """{"name":"","transfer_acct":"brokerage"}"""),
+                record("payee", "opening", json = """{"name":"Starting Balance"}"""),
+            ),
+            listOf(
+                record("account", "checking", json = "{}"),
+                record("account", "savings", json = "{}"),
+                record("account", "euro", json = "{}"),
+                record("account", "brokerage", json = """{"offbudget":1}"""),
+            ),
+        )
+
+    private fun row(
+        id: String,
+        amount: Long,
+        category: String? = null,
+        payee: String? = null,
+        account: String = "checking",
+        date: String = "2026-12-05",
+    ) = SearchableBudgetTransaction(id, date, account, category, payee, amount, null, null, null, null, null, payee != null)
+
+    private val counting =
+        appCounting(
+            listOf(
+                row("pay", 165_000, "salary"),
+                row("open", 500_000, payee = "opening"),
+                row("groceries", -4_000, "food"),
+                row("move", -20_000, payee = "toSavings"),
+                row("invest", -30_000, "food", payee = "toBrokerage"),
+                row("loose", -700),
+                row("euros", -1_000, "food", account = "euro"),
+                row("late", -9_000, "food", date = "2026-12-28"),
+            ),
+            records,
+            mapOf("euro" to "EUR", "checking" to "USD"),
+            "USD",
+            listOf(ExchangeRate("EUR", "USD", "2", "2026-01-01")),
+            MonthStart(25, previousWorkingDay = false),
+        )
+
+    @Test
+    fun readsTheBudgetsRecordsByTheCountingRules() {
+        val flows = counting.flows(CountingWindow("2026-12-01", "2026-12-20", soFar = false))
+        assertEquals(165_000, flows.incomeMinor)
+        assertEquals(mapOf("food" to 36_000L), flows.spendingByCategory)
+        assertEquals(UncategorizedOutflow(1, 700), flows.uncategorizedOutflow)
+        assertEquals(true, flows.approximate)
+        assertEquals(
+            flows.spendingMinor,
+            counting
+                .rows(flows.window)
+                .rows
+                .filter { it.transaction.categoryId == "food" }
+                .sumOf { -it.amountMinor },
+        )
+    }
+
+    @Test
+    fun windowsFollowTheMonthStartAndBalancesCountToday() {
+        assertEquals(CountingWindow("2026-12-25", "2026-12-28", soFar = true), counting.window("2026-12", "2026-12-28"))
+        assertEquals(9_000, counting.flows(counting.window("2026-12", "2026-12-28")).spendingMinor)
+        val balances = counting.balances("2026-12-20")
+        assertEquals(610_300, balances.byAccount["checking"])
+        assertEquals(0, balances.byAccount["savings"])
+    }
+
+    @Test
+    fun theHolderKeepsTheLastCountingWhileTheSameBudgetRebuilds() {
+        val scheduler = TestCoroutineScheduler()
+        val holder = AppCountingHolder(CoroutineScope(StandardTestDispatcher(scheduler)))
+        val calendar = MonthStart(1, previousWorkingDay = false)
+
+        fun inputs(
+            budget: String,
+            rows: List<SearchableBudgetTransaction>,
+            currency: String = "USD",
+        ) = CountingInputs(budget, rows, records, emptyMap(), currency, emptyList(), calendar, "2026-12-20")
+
+        val first = inputs("home", listOf(row("groceries", -4_000, "food")))
+        assertNull(holder.valueFor("home"))
+        holder.load(first)
+        scheduler.advanceUntilIdle()
+        val built = holder.valueFor("home")
+        assertEquals(4_000, built?.counting?.flows(CountingWindow("2026-12-01", "2026-12-31", soFar = false))?.spendingMinor)
+        assertEquals(-4_000, built?.todayBalances?.byAccount?.get("checking"))
+
+        holder.load(inputs("home", first.rows))
+        holder.load(inputs("home", listOf(row("groceries", -4_000, "food"), row("coffee", -500, "food"))))
+        assertSame(built, holder.valueFor("home"))
+        scheduler.advanceUntilIdle()
+        assertEquals(
+            -4_500,
+            holder
+                .valueFor("home")
+                ?.todayBalances
+                ?.byAccount
+                ?.get("checking"),
+        )
+
+        holder.load(inputs("work", first.rows, currency = "EUR"))
+        assertNull(holder.valueFor("work"))
+        scheduler.advanceUntilIdle()
+        assertEquals("work", holder.valueFor("work")?.budgetId)
+        assertNull(holder.valueFor("home"))
+        assertFalse(first.sameAs(null))
+    }
+
+    @Test
+    fun equalAccountListsFromSeveralScreensDoNotRebuild() {
+        val scheduler = TestCoroutineScheduler()
+        val holder = AppCountingHolder(CoroutineScope(StandardTestDispatcher(scheduler)))
+        val rows = listOf(row("groceries", -4_000, "food"))
+
+        fun inputs(accounts: List<BudgetRecordEntity>) =
+            CountingInputs(
+                "home",
+                rows,
+                CountingRecordSet(records.categories, records.groups, records.payees, accounts),
+                emptyMap(),
+                "USD",
+                emptyList(),
+                MonthStart(1, previousWorkingDay = false),
+                "2026-12-20",
+            )
+
+        holder.load(inputs(records.accounts))
+        scheduler.advanceUntilIdle()
+        val built = holder.valueFor("home")
+        holder.load(inputs(records.accounts.toList()))
+        scheduler.advanceUntilIdle()
+        assertSame(built, holder.valueFor("home"))
+    }
+}

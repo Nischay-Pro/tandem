@@ -355,7 +355,14 @@ private fun LazyListScope.budgetMonthItems(
     if (context.isTrackingBudget) {
         val summaryKey = "live:${state.selectedBudgetId}:tracking-summary:${state.selectedMonthId}"
         item(key = summaryKey) {
-            TrackingMonthSummaryCard(state, summaryKey, month.groups, context.billsDue, sectionSpacing)
+            TrackingMonthSummaryCard(
+                state,
+                summaryKey,
+                month.groups,
+                context.billsDue,
+                month.liveBudgetMonth?.totalBalanceMinor,
+                sectionSpacing,
+            )
         }
     } else {
         val summaryKey = "live:${state.selectedBudgetId}:summary:${state.selectedMonthId}"
@@ -369,6 +376,7 @@ private fun LazyListScope.budgetMonthItems(
                 heldPending = month.figures.heldPending,
                 isLiveBudget = context.isLiveBudget,
                 billsDue = context.billsDue,
+                totalBalanceMinor = month.liveBudgetMonth?.totalBalanceMinor,
                 sectionSpacing = sectionSpacing,
                 onOpenHold = onOpenHold,
                 onAutoAssign = onAutoAssign,

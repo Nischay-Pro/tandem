@@ -3,6 +3,7 @@ package app.tandemforactual.data.store
 import app.tandemforactual.data.actual.ActualDates
 import app.tandemforactual.data.calendar.CivilCalendar
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.data.planning.monthStartOf
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -64,7 +65,7 @@ suspend fun watchSummary(
     val shown = watchShownCategories(all, preferences, budgetId)
     val payeeNames = payeeNames(repository, budgetId)
     val recent = recentTransactions(repository, budgetId, ActualDates.addDays(todayIso, -RECENT_DAYS))
-    val allowance = month?.long("totalBalance")?.let { dailyAllowance(it, todayIso) }
+    val allowance = month?.long("totalBalance")?.let { dailyAllowance(it, todayIso, monthStartOf(preferences)) }
     val glance = WatchSettings.from(preferences)
     return WatchSummary(
         state = state,

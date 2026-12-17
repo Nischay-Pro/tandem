@@ -1,33 +1,25 @@
 package app.tandemforactual.ui
 
-import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
-import app.tandemforactual.ui.core.state.LiveCategorySummary
+import app.tandemforactual.data.planning.MonthStart
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
+import app.tandemforactual.ui.core.state.StillToSpend
+import app.tandemforactual.ui.core.state.stillToSpend
 import app.tandemforactual.ui.feature.budget.BillsStillDue
-import app.tandemforactual.ui.feature.budget.StillToSpend
 import app.tandemforactual.ui.feature.budget.billsStillDue
 import app.tandemforactual.ui.feature.budget.canQuickAssign
-import app.tandemforactual.ui.feature.budget.stillToSpend
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class StillToSpendTest {
-    private fun category(balance: Long) = LiveCategorySummary("c$balance", "C", 0, 0, balance)
-
     @Test
-    fun addsWhatIsLeftInExpenseCategoriesOnly() {
-        val groups =
-            listOf(
-                LiveCategoryGroupSummary("g", "Living", listOf(category(300_00), category(-50_00), category(100_00))),
-                LiveCategoryGroupSummary("i", "Income", listOf(category(5_000_00)), isIncome = true),
-            )
-        assertEquals(StillToSpend(400_00, 36_36), stillToSpend(groups, 20, 30))
-        assertEquals(StillToSpend(400_00, 400_00), stillToSpend(groups, 30, 30))
-        assertNull(stillToSpend(groups, 31, 30))
-        assertNull(stillToSpend(groups, 1, 0))
+    fun isTheMonthsTotalBalanceSplitOverTheDaysToGo() {
+        val calendar = MonthStart(1, previousWorkingDay = false)
+        assertEquals(StillToSpend(400_00, 36_36, 11), stillToSpend(400_00, "2026-11-20", calendar))
+        assertEquals(StillToSpend(400_00, 400_00, 1), stillToSpend(400_00, "2026-11-30", calendar))
+        assertEquals(StillToSpend(-50_00, -50_00, 11), stillToSpend(-50_00, "2026-11-20", calendar))
+        assertEquals(StillToSpend(400_00, 80_00, 5), stillToSpend(400_00, "2026-11-20", MonthStart(25, previousWorkingDay = false)))
     }
 
     @Test

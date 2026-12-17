@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.data.counting.CountedMoney
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.observeAccountDailyActivity
 import app.tandemforactual.ui.core.HIDDEN_AMOUNT
@@ -88,11 +89,13 @@ internal fun HomeNetWorthEntry(
     settings: BudgetDisplaySettings?,
 ) {
     val converter = mobileSession.budgetCurrencyConverter(state)
+    val total = rememberHomeBalances(state, mobileSession)?.let { homeAccountRows(HomeModule.NET_WORTH, open, it).second } ?: return
     NetWorthHomeCard(
-        homeAccountRows(HomeModule.NET_WORTH, open, converter).second,
+        total.totalMinor,
         rememberNetWorthHistory(mobileSession, state.selectedBudgetId, open, converter),
         settings,
         state.privacyModeEnabled,
+        total,
     ) {
         state.selectedReportKindName = ReportKind.NET_WORTH.name
         navigation.open(AppRoute.REPORT_DETAIL)
@@ -106,6 +109,7 @@ internal fun NetWorthHomeCard(
     history: List<MonthNetWorth>,
     settings: BudgetDisplaySettings?,
     hideAmounts: Boolean,
+    total: CountedMoney? = null,
     onOpenReport: () -> Unit,
 ) {
     val palette = tandemPalette
@@ -128,6 +132,7 @@ internal fun NetWorthHomeCard(
                 )
                 netWorthMonthChange(history, totalMinor)?.let { NetWorthChangeBadge(it, settings, hideAmounts) }
                 if (history.size > 1) NetWorthSparkline(history.map(MonthNetWorth::netMinor))
+                MissingRatesNote(total)
             }
             Icon(Lucide.ChevronRight, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = palette.muted)
         }

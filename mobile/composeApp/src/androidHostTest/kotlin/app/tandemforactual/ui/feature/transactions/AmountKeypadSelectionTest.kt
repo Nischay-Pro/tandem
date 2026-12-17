@@ -57,16 +57,16 @@ class AmountKeypadSelectionTest {
         entry.showKeypad(4_000)
 
         actions.onOperator("+")
-        assertEquals("40.00 +", entry.pendingExpression { state.formatAmount(it) })
+        assertEquals("40.00 +", entry.pendingExpression(2) { state.formatAmount(it) })
         actions.onDecimal?.invoke()
         actions.onDigit(2)
         actions.onDigit(1)
-        assertEquals("40.00 +", entry.pendingExpression { state.formatAmount(it) })
+        assertEquals("40.00 +", entry.pendingExpression(2) { state.formatAmount(it) })
         assertEquals("0.21", state.transactionAmount)
 
         actions.onEquals()
         assertEquals("40.21", state.transactionAmount)
-        assertNull(entry.pendingExpression { state.formatAmount(it) })
+        assertNull(entry.pendingExpression(2) { state.formatAmount(it) })
     }
 
     @Test
@@ -89,5 +89,110 @@ class AmountKeypadSelectionTest {
         val restored = TransactionAmountEntryState.Saver.restore(checkNotNull(saved))
 
         assertEquals(true, restored?.amountSelected)
+    }
+
+    @Test
+    fun aDecimalPointLaterInTheSumMakesEveryNumberADecimal() {
+        val state = AppState().apply { transactionAmount = formatAmount(0) }
+        val entry = TransactionAmountEntryState(keypadVisible = true)
+        val actions = entry.keypadActions(state, editing = false) {}
+
+        actions.onDigit(3)
+        actions.onOperator("+")
+        assertEquals("0.03 +", entry.pendingExpression(2) { state.formatAmount(it) })
+        actions.onDecimal?.invoke()
+        actions.onDigit(2)
+        actions.onDigit(1)
+        assertEquals("3.00 +", entry.pendingExpression(2) { state.formatAmount(it) })
+        assertEquals("0.21", state.transactionAmount)
+
+        actions.onEquals()
+        assertEquals("3.21", state.transactionAmount)
+    }
+
+    @Test
+    fun withoutAPointDigitsStayCentsAcrossTheSum() {
+        val state = AppState().apply { transactionAmount = formatAmount(0) }
+        val entry = TransactionAmountEntryState(keypadVisible = true)
+        var done = false
+        val actions = entry.keypadActions(state, editing = false) { done = true }
+
+        listOf(1, 0, 0).forEach(actions.onDigit)
+        actions.onOperator("×")
+        actions.onOperator("+")
+        assertEquals("1.00 +", entry.pendingExpression(2) { state.formatAmount(it) })
+        listOf(2, 5, 0).forEach(actions.onDigit)
+        actions.onDone()
+
+        assertEquals("3.50", state.transactionAmount)
+        assertTrue(done)
+        assertNull(entry.pendingExpression(2) { state.formatAmount(it) })
+    }
+
+    @Test
+    fun deleteAfterAnOperatorTakesTheOperatorBack() {
+        val state = AppState().apply { transactionAmount = formatAmount(0) }
+        val entry = TransactionAmountEntryState(keypadVisible = true)
+        val actions = entry.keypadActions(state, editing = false) {}
+
+        listOf(1, 2).forEach(actions.onDigit)
+        actions.onOperator("+")
+        listOf(3, 4).forEach(actions.onDigit)
+        actions.onOperator("−")
+        actions.onDelete()
+        assertEquals("0.12 +", entry.pendingExpression(2) { state.formatAmount(it) })
+        assertEquals("0.34", state.transactionAmount)
+
+        actions.onDigit(5)
+        actions.onEquals()
+        assertEquals("3.57", state.transactionAmount)
+    }
+
+    @Test
+    fun doneWaitsWhileTheSumCantBeWorkedOut() {
+        val state = AppState().apply { transactionAmount = formatAmount(0) }
+        val entry = TransactionAmountEntryState(keypadVisible = true)
+        var done = false
+        val actions = entry.keypadActions(state, editing = false) { done = true }
+
+        actions.onDigit(5)
+        actions.onOperator("÷")
+        actions.onDigit(0)
+        actions.onDone()
+
+        assertFalse(done)
+        assertEquals("0.05 ÷", entry.pendingExpression(2) { state.formatAmount(it) })
+    }
+
+    @Test
+    fun aWaitingSumSurvivesRecreation() {
+        val entry = TransactionAmountEntryState(keypadVisible = true)
+        val state = AppState().apply { transactionAmount = formatAmount(0) }
+        val actions = entry.keypadActions(state, editing = false) {}
+        actions.onDigit(3)
+        actions.onOperator("+")
+        actions.onDecimal?.invoke()
+        val scope = SaverScope { true }
+
+        val saved = with(TransactionAmountEntryState.Saver) { scope.save(entry) }
+        val restored = checkNotNull(TransactionAmountEntryState.Saver.restore(checkNotNull(saved)))
+
+        assertEquals(entry.expression, restored.expression)
+        assertEquals("3.00 +", restored.pendingExpression(2) { state.formatAmount(it) })
+    }
+
+    @Test
+    fun reopeningTheKeypadCarriesOnAWaitingSum() {
+        val state = AppState().apply { transactionAmount = formatAmount(0) }
+        val entry = TransactionAmountEntryState(keypadVisible = true)
+        val actions = entry.keypadActions(state, editing = false) {}
+        actions.onDigit(3)
+        actions.onOperator("+")
+        entry.keypadVisible = false
+
+        entry.showKeypad(3)
+
+        assertEquals("0.03 +", entry.pendingExpression(2) { state.formatAmount(it) })
+        assertFalse(entry.amountSelected)
     }
 }

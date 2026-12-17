@@ -13,12 +13,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import app.tandemforactual.data.counting.daysToGo
 import app.tandemforactual.data.planning.CategoryForecast
 import app.tandemforactual.data.planning.ForecastBasis
 import app.tandemforactual.data.planning.ForecastStatus
 import app.tandemforactual.data.planning.SpendingForecast
-import app.tandemforactual.data.planning.SpendingInsights
-import app.tandemforactual.ui.core.format.daysInMonth
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.reportMonthLabel
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -26,10 +25,8 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.RecordNames
 import app.tandemforactual.ui.core.state.formatLiveDate
-import app.tandemforactual.ui.core.state.incomeCategoryIds
 import app.tandemforactual.ui.core.state.maskedCurrency
-import app.tandemforactual.ui.core.state.offBudgetAccountIds
-import app.tandemforactual.ui.core.state.rememberBudgetTransactions
+import app.tandemforactual.ui.core.state.rememberAppCounting
 import app.tandemforactual.ui.core.state.rememberRecordNames
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -54,6 +51,7 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.insights_by_category
 import app.tandemforactual.ui.generated.resources.insights_forecast_all_on_pace
 import app.tandemforactual.ui.generated.resources.insights_forecast_already_over
+import app.tandemforactual.ui.generated.resources.insights_forecast_available
 import app.tandemforactual.ui.generated.resources.insights_forecast_budgeted
 import app.tandemforactual.ui.generated.resources.insights_forecast_by_category_detail
 import app.tandemforactual.ui.generated.resources.insights_forecast_could_end_over
@@ -85,7 +83,7 @@ internal fun SpendingForecastScreen(
     month: LiveBudgetMonthSummary?,
 ) {
     val today = platformTodayIsoDate()
-    val thisMonth = today.take(7)
+    val thisMonth = state.monthStart.monthOf(today)
     if (state.selectedMonthId != thisMonth) {
         PageColumn(verticalSpacing = TandemSpacing.large) {
             EmptyStateCard(
@@ -103,29 +101,15 @@ internal fun SpendingForecastScreen(
         }
         return
     }
-    val transactions = rememberBudgetTransactions(state, mobileSession)
+    val counting = rememberAppCounting(state, mobileSession)
     val names = mobileSession.rememberRecordNames()
-    val income = remember(mobileSession.categoryRecords, mobileSession.categoryGroupRecords) { mobileSession.incomeCategoryIds() }
-    val offBudget = remember(mobileSession.accountRecords) { mobileSession.offBudgetAccountIds() }
-    val limits =
-        remember(month) {
-            month
-                ?.groups
-                .orEmpty()
-                .filterNot { it.isIncome }
-                .flatMap { it.categories }
-                .associate { it.id to it.balanceMinor - it.activityMinor }
-                .filterValues { it > 0 }
-        }
-    val forecast =
-        remember(transactions, income, offBudget, limits, today) {
-            transactions?.let { SpendingInsights.forecast(SpendingInsights.entries(it, income, offBudget), thisMonth, today, limits) }
-        }
+    val forecast = remember(counting, month, today) { counting?.spendingForecast(month, today) }
+    val daysLeft = daysToGo(thisMonth, state.monthStart, today)
     LoadingContent(
         LoadState.of(forecast?.takeIf { month != null }),
         Modifier.fillMaxSize(),
         loading = { PageColumn(verticalSpacing = TandemSpacing.large) { SkeletonRows() } },
-    ) { ForecastPage(state, it, names) }
+    ) { ForecastPage(state, it, names, daysLeft) }
 }
 
 @Composable
@@ -133,12 +117,13 @@ private fun ForecastPage(
     state: AppState,
     forecast: SpendingForecast,
     names: RecordNames,
+    daysLeft: Int,
 ) {
     val atRisk = forecast.categories.filter { it.status != ForecastStatus.ON_TRACK }.sortedBy { it.runOutDate ?: "" }
     val shown = forecast.categories.sortedByDescending { it.projectedMinor }
     PageColumns(
         primary = {
-            ForecastHeadline(state, forecast)
+            ForecastHeadline(state, forecast, daysLeft)
             if (atRisk.isEmpty() && forecast.categories.isNotEmpty()) {
                 InlineMessage(stringResource(Res.string.insights_forecast_all_on_pace), InlineMessageKind.SUCCESS)
             }
@@ -171,9 +156,9 @@ private fun ForecastPage(
 private fun ForecastHeadline(
     state: AppState,
     forecast: SpendingForecast,
+    daysLeft: Int,
 ) {
     val palette = tandemPalette
-    val daysLeft = forecast.daysInMonth - forecast.dayOfMonth
     val overBudget = forecast.limitMinor > 0 && forecast.budgetedProjectedMinor > forecast.limitMinor
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
         Text(stringResource(Res.string.insights_forecast_on_pace), color = palette.muted, fontSize = TandemTypography.body)
@@ -280,7 +265,7 @@ private fun ForecastRow(
         Text(
             listOfNotNull(
                 stringResource(Res.string.insights_forecast_spent, state.maskedCurrency(category.spentMinor)),
-                limit?.let { stringResource(Res.string.insights_forecast_budgeted, state.maskedCurrency(it)) }
+                limit?.let { stringResource(Res.string.insights_forecast_available, state.maskedCurrency(it)) }
                     ?: stringResource(Res.string.insights_nothing_budgeted),
                 when (category.basis) {
                     ForecastBasis.HISTORY -> {
@@ -323,7 +308,14 @@ private fun warning(
             if (early <= 0) {
                 stringResource(Res.string.insights_forecast_run_out_month_end, name, over)
             } else {
-                pluralStringResource(Res.plurals.insights_forecast_run_out_early, early, name, formatLiveDate(runOut), early, over)
+                pluralStringResource(
+                    Res.plurals.insights_forecast_run_out_early,
+                    early,
+                    name,
+                    formatLiveDate(state.monthStart.dateOf(runOut)),
+                    early,
+                    over,
+                )
             }
         }
 

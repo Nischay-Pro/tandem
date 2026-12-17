@@ -225,7 +225,7 @@ internal enum class AmountPadKeyStyle {
     DONE,
 }
 
-internal val AMOUNT_KEYPAD_HEIGHT = 252.dp
+internal val AMOUNT_KEYPAD_HEIGHT = 216.dp
 
 @Composable
 internal fun FloatingTransactionDeleteAction(
