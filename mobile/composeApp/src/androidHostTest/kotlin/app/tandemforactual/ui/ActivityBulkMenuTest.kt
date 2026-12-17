@@ -131,19 +131,28 @@ class ActivityBulkMenuTest {
                         record("deleted", "Deleted", """{"deleted":true}"""),
                     ),
                 payees = listOf(record("zed", "Zed"), record("cafe", "Cafe"), record("move", "Savings", """{"transfer_acct":"s"}""")),
-                accounts = listOf(record("chk", "Checking"), record("gone", "Gone", """{"closed":true}""")),
+                accounts =
+                    listOf(
+                        record("loan", "Car loan", """{"offbudget":true}"""),
+                        record("chk", "Checking"),
+                        record("gone", "Gone", """{"closed":true}"""),
+                    ),
                 schedules =
                     listOf(LiveScheduleSummary("rent", "Rent", "2026-12-01", "{}", null, "Checking", null, null, null, "is", false)),
                 knownTags = listOf("Home", "home", "bills"),
             )
         val items = listOf(item("a", notes = "#work trip"))
 
-        val none = ActivityBulkNoneLabels("No category", "No payee", "No schedule", "Unlink them from any schedule")
+        val none = ActivityBulkNoneLabels("No category", "No payee", "No schedule", "Unlink them from any schedule", "Off budget")
 
         fun titles(picker: ActivityBulkPicker) = activityBulkOptions(picker, sources, items, none).map { it.title }
         assertEquals(listOf("No category", "Food"), titles(ActivityBulkPicker.CATEGORY))
         assertEquals(listOf("No payee", "Cafe", "Zed"), titles(ActivityBulkPicker.PAYEE))
-        assertEquals(listOf("Checking"), titles(ActivityBulkPicker.ACCOUNT))
+        assertEquals(listOf("Checking", "Car loan"), titles(ActivityBulkPicker.ACCOUNT))
+        assertEquals(
+            listOf(null, "Off budget"),
+            activityBulkOptions(ActivityBulkPicker.ACCOUNT, sources, items, none).map { it.subtitle },
+        )
         assertEquals(listOf("No schedule", "Rent"), titles(ActivityBulkPicker.SCHEDULE))
         assertEquals(listOf("#bills", "#Home", "#work"), titles(ActivityBulkPicker.ADD_TAG))
         assertEquals(listOf("#work"), titles(ActivityBulkPicker.REMOVE_TAG))

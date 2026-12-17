@@ -33,7 +33,7 @@ import app.tandemforactual.ui.design.charts.BandChartLegend
 import app.tandemforactual.ui.design.charts.ChartBand
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
-import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
@@ -114,7 +114,7 @@ internal fun BalanceProjectionSection(
                 stringResource(Res.string.insights_projection_expected),
                 listOf(stringResource(Res.string.insights_projection_range)),
             )
-            FilterPills(
+            WrappingFilterPills(
                 HORIZON_MONTHS.map { it to pluralStringResource(Res.plurals.insights_projection_months, it, it) },
                 months,
                 { months = it },

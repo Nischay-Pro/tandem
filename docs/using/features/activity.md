@@ -96,7 +96,7 @@ Tap the pencil. The menu shows the **Selected total**, then:
 
 - **Set category**: pick a category, or **No category**. Off-budget transactions and transfers between budget accounts keep theirs.
 - **Set payee**: pick a payee, or **No payee**.
-- **Move to account**: pick an open account. Moved transactions are no longer reconciled. A split moves whole. Moving to an off-budget account clears the category.
+- **Move to account**: pick an open account. Off-budget accounts come last and say **Off budget**. Moved transactions are no longer reconciled. A split moves whole. Moving to an off-budget account clears the category.
 - **Mark cleared** when any is uncleared, otherwise **Mark uncleared**. Reconciled transactions stay cleared.
 - **Add tag**: pick a tag, or type a new one and tap **Add** with its name.
 - **Remove tag**: pick one of the tags in the selected notes. It's greyed out with **No tags in these notes** when there are none.

@@ -275,7 +275,10 @@ internal fun TransactionFormDatePicker(
 
 internal fun List<LiveAccountSummary>.isOffBudget(accountId: String?): Boolean = firstOrNull { it.id == accountId }?.offBudget == true
 
-/** The transaction's tools side by side under the amount: split, and on a new transaction, receipt scanning. */
+/**
+ * The transaction's tools side by side under the amount, centred on every line: split, and on a new transaction, receipt
+ * scanning and Save as template.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TransactionToolsRow(content: @Composable RowScope.() -> Unit) {

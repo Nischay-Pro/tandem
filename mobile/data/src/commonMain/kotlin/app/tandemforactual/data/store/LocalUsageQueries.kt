@@ -40,6 +40,7 @@ suspend fun LocalBudgetRepository.categoryUsage(
     return RecordUsage(
         transactions = dao.countCategoryTransactions(budgetId, listOf(categoryId)),
         rules = dao.countRulesReferencing(budgetId, listOf("category"), listOf(categoryId)),
+        budgetedMonths = dao.countCategoryBudgetedMonths(budgetId, categoryId),
     )
 }
 
