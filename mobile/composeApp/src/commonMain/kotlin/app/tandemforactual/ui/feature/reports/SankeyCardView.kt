@@ -127,12 +127,12 @@ internal fun rememberSankeyCards(
     budgetId: String,
     mobileSession: TandemMobileSession,
     pages: List<BudgetDashboardPage>?,
-): State<Map<String, SankeyCard>> =
-    produceState(emptyMap(), budgetId, mobileSession.repository, pages) {
+): State<Map<String, SankeyCard>> {
+    val release = ActualRelease.of(mobileSession.serverVersions?.actual)
+    return produceState(emptyMap(), budgetId, mobileSession.repository, pages, release) {
         val repository = mobileSession.repository ?: return@produceState
         val cards = pages.orEmpty().flatMap { it.cards }.filter { it.sankey != null }
         if (cards.isEmpty()) return@produceState
-        val release = ActualRelease.of(mobileSession.serverVersions?.actual)
         repository.observeRecords(budgetId, TRANSACTION_RECORD).collect {
             val budget = repository.readFormulaBudget(budgetId, platformTodayIsoDate())
             value =
@@ -141,6 +141,7 @@ internal fun rememberSankeyCards(
                 }
         }
     }
+}
 
 private val CARD_CHART_HEIGHT = 280.dp
 private const val CARD_MAX_NODES = 8
