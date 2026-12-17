@@ -7,6 +7,8 @@ internal object Legacy2611 : ActualLegacyRules {
     override val weeklyAverages = false
     override val currencyDecimals = true
     override val passedTargetsFail = true
+    override val forecastLines = false
+    override val forecastScheduleLinks = false
     override val chosenIncomeCategories = true
     override val apiKeys = false
     override val fiveYearBudgets = false

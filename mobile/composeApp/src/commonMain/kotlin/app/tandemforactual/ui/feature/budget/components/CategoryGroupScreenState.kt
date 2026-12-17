@@ -8,7 +8,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import app.tandemforactual.ui.core.UNSELECTED_GROUP_DELETE_DESTINATION
 
 /** Open dialogs, drafts and the reordering selection of the category group screen. */
 @Stable
@@ -44,10 +43,7 @@ internal fun rememberCategoryGroupScreenState(
     val selectedCategoryOrderId = rememberSaveable(budgetId, groupId) { mutableStateOf<String?>(null) }
     val showGroupDialog = rememberSaveable(budgetId, groupId) { mutableStateOf(false) }
     val showDeleteGroupDialog = rememberSaveable(budgetId, groupId) { mutableStateOf(false) }
-    val deleteGroupDestinationId =
-        rememberSaveable(budgetId, groupId) {
-            mutableStateOf(UNSELECTED_GROUP_DELETE_DESTINATION)
-        }
+    val deleteGroupDestinationId = rememberSaveable(budgetId, groupId) { mutableStateOf("") }
     val showCreateCategoryDialog = rememberSaveable(budgetId, groupId) { mutableStateOf(false) }
     val groupNameDraft = rememberSaveable(budgetId, groupId) { mutableStateOf(groupName.orEmpty()) }
     val newCategoryName = rememberSaveable(budgetId, groupId) { mutableStateOf("") }

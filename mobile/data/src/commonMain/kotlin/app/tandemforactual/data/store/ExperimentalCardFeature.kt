@@ -9,7 +9,7 @@ enum class ExperimentalCardFeature(
     val flag: String,
 ) {
     BUDGET_ANALYSIS("budget-analysis-card", "budgetAnalysisReport"),
-    BALANCE_FORECAST("balance-forecast-card", "balanceForecastReport"),
+    BALANCE_FORECAST(BALANCE_FORECAST_CARD, "balanceForecastReport"),
     FORMULA(FORMULA_CARD, "formulaMode"),
     SANKEY("sankey-card", "sankeyReport"),
     MONTE_CARLO(MONTE_CARLO_CARD, "monteCarloReport"),
