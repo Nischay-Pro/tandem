@@ -154,12 +154,10 @@ Custom reports follow the **Month starts on** setting, so "this month" runs from
 
 ### What a custom report counts
 
-Custom reports count like Actual's custom reports do by default:
-
 - Off-budget accounts and transfers between on-budget accounts are left out. A categorized transfer to an off-budget account, such as a loan payment, counts in its category.
 - Split parents are left out. Each split line counts on its own.
 - Income is money into income categories plus deposits with no category. Starting balances never count. Everything else is spending, and a refund lowers its category's spending.
-- Payments with no category count as spending under **Uncategorized**, unlike the built-in reports.
+- Payments with no category count as spending under **Uncategorized**, as in Actual's custom reports and unlike the built-in reports.
 - Amounts in another currency are converted into the budget's currency. If a currency has no exchange rate, a message names it.
 
 ### Read the result
