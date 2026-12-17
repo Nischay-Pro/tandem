@@ -7,6 +7,7 @@ import app.tandemforactual.data.store.AgeOfMoneyTrend
 import app.tandemforactual.data.store.BudgetDashboardCard
 import app.tandemforactual.data.store.CrossoverPoint
 import app.tandemforactual.data.store.DashboardReportMeta
+import app.tandemforactual.data.store.MonteCarloBand
 import app.tandemforactual.data.store.SummaryCard
 import app.tandemforactual.data.store.SummaryCardMeta
 import app.tandemforactual.data.store.SummaryKind
@@ -18,6 +19,7 @@ import app.tandemforactual.ui.design.theme.tandemPaletteFor
 import app.tandemforactual.ui.feature.reports.CalendarMoney
 import app.tandemforactual.ui.feature.reports.CrossoverLabels
 import app.tandemforactual.ui.feature.reports.CrossoverMoney
+import app.tandemforactual.ui.feature.reports.MonteCarloLabels
 import app.tandemforactual.ui.feature.reports.ageOfMoneyColor
 import app.tandemforactual.ui.feature.reports.ageOfMoneyPeriod
 import app.tandemforactual.ui.feature.reports.ageOfMoneyTrendLabel
@@ -29,6 +31,9 @@ import app.tandemforactual.ui.feature.reports.dashboardCardDetail
 import app.tandemforactual.ui.feature.reports.dashboardReport
 import app.tandemforactual.ui.feature.reports.formulaColor
 import app.tandemforactual.ui.feature.reports.formulaText
+import app.tandemforactual.ui.feature.reports.monteCarloAgeText
+import app.tandemforactual.ui.feature.reports.monteCarloRows
+import app.tandemforactual.ui.feature.reports.monteCarloSuccessText
 import app.tandemforactual.ui.feature.reports.reportCardMeta
 import app.tandemforactual.ui.feature.reports.summaryCardMonths
 import app.tandemforactual.ui.feature.reports.summaryColor
@@ -60,13 +65,13 @@ class DashboardsScreenTest {
         assertNull(dashboardCardDetail(card("markdown-card", "Hello")))
         assertEquals(Res.string.reports_dashboard_no_text, dashboardCardDetail(card("markdown-card", " ")))
         assertNull(dashboardCardDetail(card("custom-report", null)))
-        assertEquals(Res.string.reports_dashboard_not_drawn, dashboardCardDetail(card("monte-carlo-card", null)))
+        assertEquals(Res.string.reports_dashboard_not_drawn, dashboardCardDetail(card("balance-forecast-card", null)))
     }
 
     @Test
     fun calendarAndAgeOfMoneyCardsPickTheirOwnSettings() {
         val meta = DashboardReportMeta(JsonObject(emptyMap()), JsonArray(emptyList()), null, AgeOfMoneyGranularity.MONTHLY)
-        val calendar = BudgetDashboardCard("c", "calendar-card", "Days", null, 4, null, null, null, meta, null)
+        val calendar = BudgetDashboardCard("c", "calendar-card", "Days", null, 4, null, null, null, meta, null, null)
         assertEquals(meta, reportCardMeta("calendar-card")(calendar))
         assertNull(reportCardMeta("age-of-money-card")(calendar))
         assertNull(reportCardMeta("calendar-card")(card("calendar-card", null)))
@@ -117,6 +122,21 @@ class DashboardsScreenTest {
     }
 
     @Test
+    fun monteCarloCardsListAYearsSpreadBestFirstAndWriteTheirShareAndAges() {
+        val labels = MonteCarloLabels("best", "top", "median", "bottom", "worst")
+        val band = MonteCarloBand(5, 10, 25, 50, 75, 90)
+        assertEquals(
+            listOf("best" to 90L, "top" to 75L, "median" to 50L, "bottom" to 25L, "worst" to 10L),
+            monteCarloRows(band, labels),
+        )
+        assertTrue(monteCarloSuccessText(767).contains("76.7"))
+        assertTrue(monteCarloSuccessText(1000).contains("100"))
+        assertEquals("90", monteCarloAgeText(90.0))
+        assertEquals("57.5", monteCarloAgeText(57.5))
+        assertEquals("58.4", monteCarloAgeText(57.4 + 1))
+    }
+
+    @Test
     fun formulaCardsShowTextAsWrittenAndPickTheirColour() {
         assertEquals("Over", formulaText(FormulaValue.Text("Over"), null))
         assertEquals("true", formulaText(FormulaValue.Bool(true), null))
@@ -159,5 +179,5 @@ class DashboardsScreenTest {
     private fun card(
         type: String,
         text: String?,
-    ) = BudgetDashboardCard("id", type, "Title", text, 4, null, null, null, null, null)
+    ) = BudgetDashboardCard("id", type, "Title", text, 4, null, null, null, null, null, null)
 }

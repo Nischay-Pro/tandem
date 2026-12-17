@@ -11,6 +11,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.flow.FlowFilter
 import app.tandemforactual.data.flow.SankeyCard
 import app.tandemforactual.data.store.AGE_OF_MONEY_CARD
@@ -24,6 +25,8 @@ import app.tandemforactual.data.store.CalendarCard
 import app.tandemforactual.data.store.CrossoverCardData
 import app.tandemforactual.data.store.FormulaCardDraft
 import app.tandemforactual.data.store.FormulaCardResult
+import app.tandemforactual.data.store.MonteCarloCardData
+import app.tandemforactual.data.store.MonteCarloCards
 import app.tandemforactual.data.store.SummaryCard
 import app.tandemforactual.data.store.ageOfMoneyCard
 import app.tandemforactual.data.store.calendarCard
@@ -90,6 +93,9 @@ internal fun DashboardsScreen(
     val calendarCards by rememberDashboardCards(state, mobileSession, pages, reportCardMeta(CALENDAR_CARD), ::calendarCard)
     val ageCards by rememberDashboardCards(state, mobileSession, pages, reportCardMeta(AGE_OF_MONEY_CARD), ::ageOfMoneyCard)
     val crossoverCards by rememberDashboardCards(state, mobileSession, pages, { it.crossover }, ::crossoverCard)
+    val release = ActualRelease.of(mobileSession.serverVersions?.actual)
+    val monteCarlo = remember(budgetId, release) { MonteCarloCards(release) }
+    val monteCarloCards by rememberDashboardCards(state, mobileSession, pages, { it.monteCarlo }, monteCarlo::card)
     var selected by remember(budgetId) { mutableStateOf("") }
     val editor = rememberFormulaCardEditorState(budgetId)
     PageColumn(verticalSpacing = TandemSpacing.large) {
@@ -107,6 +113,7 @@ internal fun DashboardsScreen(
                 calendarCards,
                 ageCards,
                 crossoverCards,
+                monteCarloCards,
             ) { editor.openCard(page.id, it) }
         page.cards.forEach { card -> DashboardCardSlot(card, cards, state, onOpenReport, onOpenActivity) }
         TandemActionButton(
@@ -168,6 +175,7 @@ private class DashboardCards(
     val calendars: Map<String, CalendarCard>,
     val ages: Map<String, AgeOfMoneyCardData>,
     val crossovers: Map<String, CrossoverCardData>,
+    val monteCarlos: Map<String, MonteCarloCardData>,
     val editFormula: (BudgetDashboardCard) -> Unit,
 )
 
@@ -188,6 +196,7 @@ private fun DashboardCardSlot(
         card.type == CALENDAR_CARD -> CalendarCardView(card, results.calendars[card.id], settings, hideAmounts)
         card.type == AGE_OF_MONEY_CARD -> DashboardAgeOfMoneyView(card, results.ages[card.id], hideAmounts)
         card.crossover != null -> CrossoverCardView(card, results.crossovers[card.id], settings, hideAmounts)
+        card.monteCarlo != null -> MonteCarloCardView(card, results.monteCarlos[card.id], settings, hideAmounts)
         else -> DashboardCardView(card, onOpenReport)
     }
 }
