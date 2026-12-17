@@ -42,8 +42,6 @@ internal const val BYTES_PER_MEGABYTE = 1_024L * BYTES_PER_KILOBYTE
 internal const val FULL_TURN_DEGREES = 360f
 internal const val RING_START_DEGREES = -90f
 
-internal const val MAX_REPORT_TABLE_ROWS = 50
-
 internal const val MAX_STATEMENT_IMPORT_ROWS = 1_000
 
 internal const val BYTE_MASK = 0xff

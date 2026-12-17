@@ -3294,7 +3294,6 @@
     <string name="reports_custom_nothing_matches">Nothing matches</string>
     <string name="reports_custom_nothing_matches_detail">Try a longer period or fewer filters.</string>
     <string name="reports_custom_quarterly_needs_newer_actual">Quarterly needs Actual 26.12 or later. Your server can’t run this report, so pick another interval.</string>
-    <string name="reports_custom_showing_top">Showing the top %1$d of %2$d.</string>
     <plurals name="reports_custom_summary">
         <item quantity="one">%1$d transaction across %2$d %3$s</item>
         <item quantity="other">%1$d transactions across %2$d %3$s</item>

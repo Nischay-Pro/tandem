@@ -14,6 +14,18 @@ internal actual fun platformFormatReportPercentage(ratio: Double): String = perc
 
 internal actual fun platformFormatWholePercentage(value: Long): String = percentFormat(0).format(value.toDouble() / PERCENT)
 
+internal actual fun platformFormatExactPercentage(ratio: Double): String {
+    val locale = Locale.getDefault()
+    return cachedFormat(FormatKey("exact-percent", locale)) {
+        NumberFormat.getPercentInstance(locale).apply {
+            minimumFractionDigits = EXACT_PERCENT_DIGITS
+            maximumFractionDigits = EXACT_PERCENT_DIGITS
+        }
+    }.format(ratio.coerceAtLeast(0.0))
+}
+
+private const val EXACT_PERCENT_DIGITS = 2
+
 private fun percentFormat(maximumFractionDigits: Int): NumberFormat {
     val locale = Locale.getDefault()
     return cachedFormat(FormatKey("percent", locale, digits = maximumFractionDigits)) {

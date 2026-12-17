@@ -30,6 +30,18 @@ internal actual fun platformFormatReportPercentage(ratio: Double): String {
     }) { it.stringFromNumber(NSNumber(ratio.coerceAtLeast(0.0))) ?: "0%" }
 }
 
+internal actual fun platformFormatExactPercentage(ratio: Double): String {
+    val locale = appFormattingLocale()
+    return withNumberFormatter("exact-percent:$locale", {
+        NSNumberFormatter().apply {
+            this.locale = locale
+            numberStyle = NSNumberFormatterPercentStyle
+            minimumFractionDigits = 2uL
+            maximumFractionDigits = 2uL
+        }
+    }) { it.stringFromNumber(NSNumber(ratio.coerceAtLeast(0.0))) ?: "0.00%" }
+}
+
 internal actual fun platformFormatWholePercentage(value: Long): String {
     val locale = appFormattingLocale()
     return withNumberFormatter("whole-percent:$locale", {

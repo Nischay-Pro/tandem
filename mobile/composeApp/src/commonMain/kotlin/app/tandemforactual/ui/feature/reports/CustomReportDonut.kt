@@ -3,7 +3,6 @@
 package app.tandemforactual.ui.feature.reports
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -46,7 +45,7 @@ import app.tandemforactual.ui.core.FULL_TURN_DEGREES
 import app.tandemforactual.ui.core.HALF_TURN_DEGREES
 import app.tandemforactual.ui.core.PERCENT
 import app.tandemforactual.ui.core.RING_START_DEGREES
-import app.tandemforactual.ui.core.format.formatReportPercentage
+import app.tandemforactual.ui.core.format.platformFormatExactPercentage
 import app.tandemforactual.ui.core.format.wholePercent
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.maskedCurrency
@@ -61,7 +60,6 @@ import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
-import app.tandemforactual.ui.generated.resources.home_total
 import app.tandemforactual.ui.generated.resources.reports_chart
 import app.tandemforactual.ui.generated.resources.reports_graph_donut_hint
 import kotlin.math.PI
@@ -112,8 +110,8 @@ internal fun donutRings(
 
 /**
  * Actual's donut graph: each row's share of the whole, or groups inside and their categories around them. Tapping a
- * slice names it in the middle with its figure and share, payments upward as Actual shows them; tapping it again goes
- * back to the total. With [labels] the outer ring shows each share over 5%.
+ * slice names it in the middle with its figure and its share to two decimals, payments upward as Actual shows them.
+ * As in Actual, the outer ring's first slice starts picked. With [labels] the outer ring shows each share over 5%.
  */
 @Composable
 internal fun ReportDonutGraph(
@@ -128,8 +126,15 @@ internal fun ReportDonutGraph(
     val reveal = remember(rings) { Animatable(0f) }
     val reduceMotion = tandemReduceMotion
     LaunchedEffect(rings) { reveal.animateTo(1f, tandemMotionSpec(reduceMotion, TandemMotion.CHART_REVEAL_MILLIS)) }
-    var picked by remember(rings) { mutableStateOf<Pair<Int, Int>?>(null) }
-    val focus by animateFloatAsState(if (picked == null) 0f else 1f, tandemMotionSpec(reduceMotion, TandemMotion.REVEAL_MILLIS))
+    var picked by remember(rings) { mutableStateOf(rings.lastIndex to 0) }
+    var earlier by remember(rings) { mutableStateOf<Pair<Int, Int>?>(null) }
+    val focus = remember(rings) { Animatable(1f) }
+    LaunchedEffect(picked) {
+        if (earlier != null) {
+            focus.snapTo(0f)
+            focus.animateTo(1f, tandemMotionSpec(reduceMotion, TandemMotion.REVEAL_MILLIS))
+        }
+    }
     val measurer = rememberTextMeasurer()
     val labelStyle = areaChartValueLabelStyle(palette.background).copy(fontWeight = FontWeight.SemiBold)
     val description = rings.last().slices.joinToString { "${it.name} ${state.maskedCurrency(it.figure)}" }
@@ -143,10 +148,15 @@ internal fun ReportDonutGraph(
                         .aspectRatio(1f)
                         .semantics { contentDescription = description }
                         .pointerInput(rings) {
-                            detectTapGestures { at -> picked = donutHit(rings, at, size.width.toFloat()).takeUnless { it == picked } }
+                            detectTapGestures { at ->
+                                donutHit(rings, at, size.width.toFloat())?.takeUnless { it == picked }?.let {
+                                    earlier = picked
+                                    picked = it
+                                }
+                            }
                         },
                 ) {
-                    rings.forEachIndexed { r, ring -> drawRing(ring, r, picked, reveal.value, focus) }
+                    rings.forEachIndexed { r, ring -> drawRing(ring, r, picked to earlier, reveal.value, focus.value) }
                     if (labels) drawShares(rings.last(), measurer, labelStyle)
                 }
                 DonutCentre(state, rings, picked)
@@ -159,32 +169,31 @@ internal fun ReportDonutGraph(
 private fun DonutCentre(
     state: AppState,
     rings: List<DonutRing>,
-    picked: Pair<Int, Int>?,
+    picked: Pair<Int, Int>,
 ) {
     val palette = tandemPalette
-    val ring = rings[picked?.first ?: rings.lastIndex]
-    val slice = picked?.let { ring.slices[it.second] }
-    val figure = slice?.plotted ?: ring.slices.sumOf { it.plotted }
+    val ring = rings[picked.first]
+    val slice = ring.slices.getOrNull(picked.second) ?: return
     Column(
         Modifier.widthIn(max = CENTRE_MAX).padding(TandemSpacing.small),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
     ) {
         Text(
-            slice?.name ?: stringResource(Res.string.home_total),
+            slice.name,
             color = palette.muted,
             fontSize = TandemTypography.caption,
             textAlign = TextAlign.Center,
         )
         Text(
-            state.maskedCurrency(figure),
+            state.maskedCurrency(slice.plotted),
             color = palette.text,
             fontSize = TandemTypography.compactBody,
             fontWeight = FontWeight.SemiBold,
             style = tabularTextStyle,
             textAlign = TextAlign.Center,
         )
-        slice?.let { Text(exactShare(it.plotted, ring.total), color = palette.muted, fontSize = TandemTypography.caption) }
+        Text(exactShare(slice.plotted, ring.total), color = palette.muted, fontSize = TandemTypography.caption)
     }
 }
 
@@ -207,7 +216,7 @@ internal fun donutHit(
 private fun DrawScope.drawRing(
     ring: DonutRing,
     index: Int,
-    picked: Pair<Int, Int>?,
+    choice: Pair<Pair<Int, Int>, Pair<Int, Int>?>,
     reveal: Float,
     focus: Float,
 ) {
@@ -217,17 +226,20 @@ private fun DrawScope.drawRing(
     val eased = TandemMotion.movementEasing.transform(reveal)
     ring.sweeps().forEachIndexed { i, (start, sweep) ->
         if (sweep <= 0f) return@forEachIndexed
-        val chosen = picked == index to i
-        val grow = if (chosen) PICKED_GROWTH * focus * width else 0f
-        val alpha = if (picked == null || chosen) 1f else 1f - FADE * focus
+        val emphasis =
+            when (index to i) {
+                choice.first -> focus
+                choice.second -> 1f - focus
+                else -> 0f
+            }
         drawArc(
-            ring.slices[i].color.copy(alpha = ring.slices[i].color.alpha * alpha),
+            ring.slices[i].color,
             RING_START_DEGREES + (start - RING_START_DEGREES) * eased,
             (sweep - GAP_DEGREES.coerceAtMost(sweep / 2f)) * eased,
             useCenter = false,
             topLeft = Offset(center.x - middle, center.y - middle),
             size = Size(middle * 2f, middle * 2f),
-            style = Stroke(width + grow),
+            style = Stroke(width + PICKED_GROWTH * emphasis * width),
         )
     }
 }
@@ -256,7 +268,7 @@ private fun share(
 private fun exactShare(
     part: Long,
     total: Long,
-): String = formatReportPercentage(if (total <= 0L) 0.0 else part.coerceAtLeast(0L).toDouble() / total)
+): String = platformFormatExactPercentage(if (total <= 0L) 0.0 else part.coerceAtLeast(0L).toDouble() / total)
 
 /** How far Actual lightens the [index]th of [count] categories towards white from its group's colour. */
 internal fun donutShade(
@@ -274,7 +286,6 @@ private const val SINGLE_INNER = 0.58f
 private const val TWO_RING_INNER = 0.38f
 private const val TWO_RING_MIDDLE = 0.66f
 private const val PICKED_GROWTH = 0.18f
-private const val FADE = 0.55f
 private const val SHADE_BASE = 0.15f
 private const val SHADE_SPAN = 0.5f
 private const val LABEL_THRESHOLD = 0.05f

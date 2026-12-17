@@ -186,11 +186,12 @@ The top shows what the report counts and its dates, the total, and how many tran
 
 Under it is the graph you picked. As in Actual, the **Bar**, **Donut**, **Stacked bar** and **Line** graphs draw payments upward, and **Area** draws them below zero.
 
-- **Table** in **Total** mode lists up to 50 groups with their **Count**, **Share** and **Total**, and a **Total** row at the bottom. **Share** is each group's part of the total. It isn't shown for **Net**. By **Category**, each category group is a bold row with its categories under it, as in Actual.
+- **Table** in **Total** mode lists every group with its **Count**, **Share** and **Total**, and a **Total** row at the bottom. **Share** is each group's part of the total. It isn't shown for **Net**. By **Category**, each category group is a bold row with its categories under it, as in Actual.
 - **Table** in **Time** mode has one column per period, with totals for each group and each period. It scrolls sideways.
+- As in Actual, a long table scrolls its rows in its own area, between the header and the **Total** row.
 - **Bar** shows a bar for each group from one zero line. Tap a bar to see its amount. With **Show labels**, each bar shows its figure in whole units.
 - **Area** shows the report's total in each period. Touch it to read any period. With **Show labels**, each period other than zero shows its figure in whole units.
-- **Donut** shows each group's share of the total. Tap a slice to see its amount and share in the middle, and tap it again to go back to the total. By **Category + group**, the inner ring shows the groups and the outer ring their categories, each in a lighter shade of its group's colour. With **Show labels**, each slice over 5% shows its share.
+- **Donut** shows each group's share of the total. As in Actual, the middle shows the first slice's name, amount and share to two decimals. Tap another slice to see its own. By **Category + group**, the inner ring shows the groups and the outer ring their categories, each in a lighter shade of its group's colour. With **Show labels**, each slice over 5% shows its share.
 - **Stacked bar** shows a bar for each period with each group stacked in its colour. Touch it to read every group's figure for one period, with their total. With **Show labels**, each block tall enough shows its figure in whole units.
 - **Line** shows a line for each group across the periods. Touch it to read every group's figure for one period, with their total.
 

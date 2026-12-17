@@ -6,8 +6,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -18,7 +21,6 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.CustomReport
 import app.tandemforactual.data.planning.CustomReportResult
 import app.tandemforactual.data.planning.ReportGrouping
-import app.tandemforactual.ui.core.MAX_REPORT_TABLE_ROWS
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.design.money.tabularTextStyle
@@ -30,7 +32,6 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.home_total
 import app.tandemforactual.ui.generated.resources.reports_count
-import app.tandemforactual.ui.generated.resources.reports_custom_showing_top
 import app.tandemforactual.ui.generated.resources.reports_share
 import app.tandemforactual.ui.generated.resources.reports_table
 import kotlin.math.abs
@@ -73,7 +74,6 @@ internal fun ReportTable(
     result: CustomReportResult,
     names: ReportNames,
 ) {
-    val palette = tandemPalette
     val lines = reportTableLines(report, result, names)
     val shares = if (report.balanceType.signed) null else shares(lines)
     SectionCard(stringResource(Res.string.reports_table), null) {
@@ -86,8 +86,7 @@ internal fun ReportTable(
                 stringResource(Res.string.home_total),
                 header = true,
             )
-            lines.take(MAX_REPORT_TABLE_ROWS).forEachIndexed { index, line ->
-                DividerLine()
+            ReportTableRows(lines) { index, line ->
                 TableRow(
                     line.name,
                     line.row.count.toString(),
@@ -104,17 +103,28 @@ internal fun ReportTable(
                 state.maskedCurrency(result.totalMinor),
                 header = true,
             )
-            if (lines.size > MAX_REPORT_TABLE_ROWS) {
-                Text(
-                    stringResource(Res.string.reports_custom_showing_top, MAX_REPORT_TABLE_ROWS, lines.size),
-                    Modifier.padding(TandemSpacing.large),
-                    color = palette.muted,
-                    fontSize = TandemTypography.caption,
-                )
-            }
         }
     }
 }
+
+/**
+ * Every line of a custom report's table, as Actual lists them all, between the fixed header and total rows. Like
+ * Actual's table the lines scroll in their own area, and only those in view are composed, so long reports stay smooth.
+ */
+@Composable
+internal fun ReportTableRows(
+    lines: List<ReportTableLine>,
+    row: @Composable (Int, ReportTableLine) -> Unit,
+) {
+    LazyColumn(Modifier.fillMaxWidth().heightIn(max = TABLE_ROWS_MAX_HEIGHT)) {
+        itemsIndexed(lines) { index, line ->
+            DividerLine()
+            row(index, line)
+        }
+    }
+}
+
+private val TABLE_ROWS_MAX_HEIGHT = 480.dp
 
 @Composable
 private fun TableRow(

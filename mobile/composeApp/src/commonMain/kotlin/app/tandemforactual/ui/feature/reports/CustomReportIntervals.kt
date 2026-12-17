@@ -26,7 +26,6 @@ import app.tandemforactual.data.planning.CustomReportResult
 import app.tandemforactual.data.planning.ReportGrouping
 import app.tandemforactual.data.planning.ReportInterval
 import app.tandemforactual.data.planning.ReportRow
-import app.tandemforactual.ui.core.MAX_REPORT_TABLE_ROWS
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.resolve
@@ -43,7 +42,6 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.home_total
-import app.tandemforactual.ui.generated.resources.reports_custom_showing_top
 import app.tandemforactual.ui.generated.resources.reports_interval_daily
 import app.tandemforactual.ui.generated.resources.reports_interval_monthly
 import app.tandemforactual.ui.generated.resources.reports_interval_quarterly
@@ -112,16 +110,13 @@ internal fun CustomReportIntervalTable(
     result: CustomReportResult,
     names: ReportNames,
 ) {
-    val palette = tandemPalette
     val scroll = rememberScrollState()
     val total = stringResource(Res.string.home_total)
     val lines = reportTableLines(report, result, names)
-    val shown = lines.take(MAX_REPORT_TABLE_ROWS)
     SectionCard(stringResource(Res.string.reports_table), null) {
         Column(Modifier.fillMaxWidth()) {
             IntervalTableRow(stringResource(report.grouping.label), result.intervalLabels(report.interval), total, scroll, header = true)
-            shown.forEach { line ->
-                DividerLine()
+            ReportTableRows(lines) { _, line ->
                 IntervalTableRow(
                     line.name,
                     line.row.intervals.map(state::maskedCurrency),
@@ -139,14 +134,6 @@ internal fun CustomReportIntervalTable(
                 scroll,
                 header = true,
             )
-            if (lines.size > shown.size) {
-                Text(
-                    stringResource(Res.string.reports_custom_showing_top, shown.size, lines.size),
-                    Modifier.padding(TandemSpacing.large),
-                    color = palette.muted,
-                    fontSize = TandemTypography.caption,
-                )
-            }
         }
     }
 }
