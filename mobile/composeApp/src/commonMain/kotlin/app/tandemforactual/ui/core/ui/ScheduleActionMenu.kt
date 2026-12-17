@@ -24,6 +24,7 @@ import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
+import app.tandemforactual.ui.core.session.schedules.isApplying
 import app.tandemforactual.ui.core.session.schedules.manageBudgetSchedule
 import app.tandemforactual.ui.core.session.schedules.undoScheduleDelete
 import app.tandemforactual.ui.core.session.schedules.undoSchedulePost
@@ -131,7 +132,8 @@ internal suspend fun TandemMobileSession.postScheduleWithUndo(
             expectedPosted = alreadyPosted,
         )
     if (!posted) return false
-    transactions.showUndoNotice(uiText(Res.string.schedule_posted_notice, schedule.name), budgetId) {
+    val message = uiText(Res.string.schedule_posted_notice, schedule.name)
+    transactions.showApplyingUndoNotice(message, budgetId, applying(budgetId, schedule.id)) {
         schedules.undoSchedulePost(budgetId, schedule.id, schedule.nextDate, transaction, encryptionPassword)
     }
     return true
@@ -182,7 +184,8 @@ internal suspend fun TandemMobileSession.deleteScheduleWithUndo(
     encryptionPassword: String?,
 ): Boolean {
     if (!schedules.manageBudgetSchedule(budgetId, schedule.id, DELETE_ACTION, null, encryptionPassword)) return false
-    transactions.showUndoNotice(uiText(Res.string.schedule_deleted_notice, schedule.name), budgetId) {
+    val message = uiText(Res.string.schedule_deleted_notice, schedule.name)
+    transactions.showApplyingUndoNotice(message, budgetId, applying(budgetId, schedule.id)) {
         schedules.undoScheduleDelete(budgetId, schedule.id, encryptionPassword)
     }
     return true
@@ -206,11 +209,18 @@ internal suspend fun TandemMobileSession.skipScheduleWithUndo(
     ) {
         return false
     }
-    transactions.showUndoNotice(uiText(Res.string.schedule_skipped_notice, schedule.name, formatLiveDate(skipped)), budgetId) {
+    val message = uiText(Res.string.schedule_skipped_notice, schedule.name, formatLiveDate(skipped))
+    transactions.showApplyingUndoNotice(message, budgetId, applying(budgetId, schedule.id)) {
         schedules.undoScheduleSkip(budgetId, schedule.id, skipped, encryptionPassword)
     }
     return true
 }
+
+/** Holds a schedule notice's countdown until the action shows in the list. */
+private fun TandemMobileSession.applying(
+    budgetId: String,
+    scheduleId: String,
+): () -> Boolean = { schedules.isApplying(budgetId, scheduleId) }
 
 /** Skip next date, which offers Undo once the skip is queued. */
 @Composable

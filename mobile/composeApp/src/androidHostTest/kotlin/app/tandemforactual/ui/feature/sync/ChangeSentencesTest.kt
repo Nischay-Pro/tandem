@@ -8,6 +8,7 @@ import app.tandemforactual.data.actual.RowChange
 import app.tandemforactual.data.planning.DebtTerms
 import app.tandemforactual.ui.core.format.reportMonthLabel
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.formatRateBasisPoints
 import kotlin.test.Test
@@ -22,7 +23,8 @@ class ChangeSentencesTest {
     val composeTestRule = createComposeRule()
 
     private val state = AppState()
-    private val names = mapOf("cat-1" to "Groceries", "acct-1" to "Checking", "card-1" to "Rewards credit card")
+    private val names =
+        mapOf("cat-1" to "Groceries", "acct-1" to "Checking", "card-1" to "Rewards credit card", "sched-1" to "Phone plan")
     private val december = reportMonthLabel("2026-12")
 
     private fun field(
@@ -214,5 +216,40 @@ class ChangeSentencesTest {
             ),
             describeExtension(listOf(added, both, rate, deleted)),
         )
+    }
+
+    @Test
+    fun aSkippedDateNamesTheScheduleAndItsNewDate() {
+        val skip = { schedule: String ->
+            RowChange(
+                "schedules_next_date",
+                "nd-1",
+                listOf(field("local_next_date", number(20_270_118), number(20_261_218)), field("local_next_date_ts", number(2), number(1))),
+                mapOf("schedule_id" to schedule),
+            )
+        }
+        val phone = mapOf("schedule_id" to "sched-1")
+        val reset = RowChange("schedules_next_date", "nd-1", listOf(field("base_next_date", number(20_261_230))), phone)
+        val stampOnly = RowChange("schedules_next_date", "nd-1", listOf(field("local_next_date_ts", number(2))), phone)
+
+        val described = describeAll(listOf(skip("sched-1"), skip("gone"), reset, stampOnly))
+
+        val january = formatLiveDate("2027-01-18")
+        assertEquals("Moved the next date of Phone plan to $january", described[0].first)
+        assertEquals(listOf("Next date" to "${formatLiveDate("2026-12-18")} → $january"), described[0].second)
+        assertEquals("Moved a schedule’s next date to $january", described[1].first)
+        assertEquals("Moved the next date of Phone plan to ${formatLiveDate("2026-12-30")}", described[2].first)
+        assertEquals("Edited Phone plan", described[3].first)
+    }
+
+    @Test
+    fun aNextDateShowsOnlyWhenNothingElseChangedWithIt() {
+        val nextDate = RowChange("schedules_next_date", "nd-1", listOf(field("local_next_date", number(20_270_118))))
+        val schedule = RowChange("schedules", "sched-1", listOf(field("name", CrdtValue.Text("Phone"))))
+        val mapping = RowChange("payee_mapping", "p", listOf(field("targetId", CrdtValue.Text("p"))))
+
+        assertEquals(listOf(nextDate), visibleRows(listOf(nextDate, mapping)))
+        assertEquals(listOf(schedule), visibleRows(listOf(schedule, nextDate)))
+        assertEquals(emptyList(), visibleRows(listOf(mapping)))
     }
 }

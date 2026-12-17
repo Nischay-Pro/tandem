@@ -5,6 +5,7 @@ import app.tandemforactual.ui.core.DELETE_ACTION
 import app.tandemforactual.ui.core.POST_ACTION
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.RESTORE_ACTION
+import app.tandemforactual.ui.core.SENDING_STATUS
 import app.tandemforactual.ui.core.SKIP_ACTION
 import app.tandemforactual.ui.core.UNPOST_ACTION
 import app.tandemforactual.ui.core.UNSKIP_ACTION
@@ -50,6 +51,12 @@ internal suspend fun ScheduleActionController.undoScheduleSkip(
 ): Boolean =
     dropWaiting(budgetId, scheduleId, SKIP_ACTION) ||
         manageBudgetSchedule(budgetId, scheduleId, UNSKIP_ACTION, null, encryptionPassword, expectedNextDate = skippedDate)
+
+/** Whether [scheduleId]'s action is being sent to Actual, or the budget is refreshing, so its result isn't on screen yet. */
+internal fun ScheduleActionController.isApplying(
+    budgetId: String,
+    scheduleId: String,
+): Boolean = host.isSyncing || pendingScheduleActionsFor(budgetId, scheduleId).any { it.status == SENDING_STATUS }
 
 private suspend fun ScheduleActionController.dropWaiting(
     budgetId: String,

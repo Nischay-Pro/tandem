@@ -8,6 +8,7 @@ import app.tandemforactual.ui.core.ACTIONS_FIELD
 import app.tandemforactual.ui.core.ACTIVE_COLUMN
 import app.tandemforactual.ui.core.AMOUNT_FIELD
 import app.tandemforactual.ui.core.AND_CONDITIONS_OP
+import app.tandemforactual.ui.core.BASE_NEXT_DATE_COLUMN
 import app.tandemforactual.ui.core.BUDGETED_FIELD
 import app.tandemforactual.ui.core.BUDGET_NOTE_PREFIX
 import app.tandemforactual.ui.core.CARRYOVER_FIELD
@@ -27,6 +28,7 @@ import app.tandemforactual.ui.core.HIDDEN_FIELD
 import app.tandemforactual.ui.core.ID_FIELD
 import app.tandemforactual.ui.core.IS_INCOME_COLUMN
 import app.tandemforactual.ui.core.LEARN_CATEGORIES_COLUMN
+import app.tandemforactual.ui.core.LOCAL_NEXT_DATE_COLUMN
 import app.tandemforactual.ui.core.MONTH_FIELD
 import app.tandemforactual.ui.core.NAME_FIELD
 import app.tandemforactual.ui.core.NEXT_DATE_COLUMN
@@ -37,6 +39,7 @@ import app.tandemforactual.ui.core.POSTS_TRANSACTION_COLUMN
 import app.tandemforactual.ui.core.POST_STAGE
 import app.tandemforactual.ui.core.PRE_STAGE
 import app.tandemforactual.ui.core.RECONCILED_FIELD
+import app.tandemforactual.ui.core.SCHEDULES_NEXT_DATE_TABLE
 import app.tandemforactual.ui.core.STAGE_FIELD
 import app.tandemforactual.ui.core.TAGS_TABLE
 import app.tandemforactual.ui.core.TAG_COLUMN
@@ -90,6 +93,8 @@ import app.tandemforactual.ui.generated.resources.sync_history_field_stage
 import app.tandemforactual.ui.generated.resources.sync_history_field_tombstone
 import app.tandemforactual.ui.generated.resources.sync_history_field_transfer_acct
 import app.tandemforactual.ui.generated.resources.sync_history_fields_list_more
+import app.tandemforactual.ui.generated.resources.sync_history_next_date_moved
+import app.tandemforactual.ui.generated.resources.sync_history_next_date_moved_a
 import app.tandemforactual.ui.generated.resources.sync_history_note_changed
 import app.tandemforactual.ui.generated.resources.sync_history_note_changed_a
 import app.tandemforactual.ui.generated.resources.sync_history_note_month
@@ -117,6 +122,7 @@ internal class EditedRowSentence(
         when (row.dataset) {
             in BUDGET_AMOUNT_DATASETS -> budgetAmount(row)
             NOTES_FIELD -> note(row.row)
+            SCHEDULES_NEXT_DATE_TABLE -> nextDate(row, subject) ?: changedFields(row, subject, noun)
             else -> changedFields(row, subject, noun)
         }
 
@@ -201,6 +207,21 @@ internal class EditedRowSentence(
         }
     }
 
+    /** “Moved the next date of Rent to January 18, 2027”, as a skip does; null when the change wrote no date. */
+    @Composable
+    private fun nextDate(
+        row: RowChange,
+        schedule: String?,
+    ): String? {
+        val written = NEXT_DATE_COLUMNS.firstNotNullOfOrNull { column -> row.fields.lastOrNull { it.column == column } }
+        val date = written?.after?.let(::compactDateText) ?: return null
+        return if (schedule == null) {
+            stringResource(Res.string.sync_history_next_date_moved_a, date)
+        } else {
+            stringResource(Res.string.sync_history_next_date_moved, schedule, date)
+        }
+    }
+
     /** A note names what it belongs to: a category or group by its own id, an account or budget month by a prefixed one. */
     @Composable
     private fun note(id: String): String {
@@ -226,6 +247,7 @@ private fun monthWords(compact: String): String? {
 private val BUDGET_AMOUNT_DATASETS = setOf("zero_budgets", "reflect_budgets")
 private val BUDGET_AMOUNT_COLUMNS = setOf(AMOUNT_FIELD, BUDGETED_FIELD)
 private val BUDGET_KEY_COLUMNS = setOf(MONTH_FIELD, CATEGORY_FIELD, ID_FIELD)
+private val NEXT_DATE_COLUMNS = listOf(LOCAL_NEXT_DATE_COLUMN, BASE_NEXT_DATE_COLUMN)
 private val STRUCTURED_COLUMNS = setOf(CONDITIONS_FIELD, ACTIONS_FIELD, GOAL_DEF_COLUMN)
 
 private val tagLabels =
@@ -268,6 +290,8 @@ private val columnLabels: Map<String, StringResource> =
         CONDITIONS_FIELD to Res.string.sync_history_field_conditions,
         ACTIONS_FIELD to Res.string.sync_history_field_actions,
         NEXT_DATE_COLUMN to Res.string.sync_history_field_next_date,
+        LOCAL_NEXT_DATE_COLUMN to Res.string.sync_history_field_next_date,
+        BASE_NEXT_DATE_COLUMN to Res.string.sync_history_field_next_date,
         POSTS_TRANSACTION_COLUMN to Res.string.sync_history_field_posts_transaction,
         COMPLETED_COLUMN to Res.string.sync_history_field_completed,
         ACTIVE_COLUMN to Res.string.sync_history_field_active,

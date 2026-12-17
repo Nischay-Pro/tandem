@@ -32,6 +32,16 @@ internal class TransactionController(
         pushUndoNotice { UndoNotice(it, message, budgetId, emptySet(), undo, actionLabel = actionLabel) }
     }
 
+    /** The undo notice for a change still on its way to Actual: its countdown waits while [applying] says so. */
+    fun showApplyingUndoNotice(
+        message: UiText,
+        budgetId: String,
+        applying: () -> Boolean,
+        undo: suspend () -> Unit,
+    ) {
+        pushUndoNotice { UndoNotice(it, message, budgetId, emptySet(), undo, applying = applying) }
+    }
+
     /** A short message in the undo notice's place, with no action. */
     fun showNotice(
         message: UiText,

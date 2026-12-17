@@ -56,6 +56,8 @@ internal data class UndoNotice(
     /** Where the notice's action leads when the change can't be undone here. */
     val openRoute: AppRoute? = null,
     val actionLabel: UiText? = null,
+    /** True while the change is still being applied, so the countdown starts once people can see it. */
+    val applying: (() -> Boolean)? = null,
 )
 
 internal data class BudgetActionFeedback(
