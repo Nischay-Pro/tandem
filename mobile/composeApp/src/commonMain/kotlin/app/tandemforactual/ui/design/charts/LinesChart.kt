@@ -59,6 +59,7 @@ internal fun LinesChart(
 ) {
     val palette = tandemPalette
     val count = lines.maxOfOrNull { it.values.size } ?: 0
+    val range = remember(lines) { areaChartRange(lines.flatMap { line -> line.values.filterNotNull() }) }
     val reveal = remember(lines) { Animatable(0f) }
     val reduceMotion = tandemReduceMotion
     LaunchedEffect(lines) { reveal.animateTo(1f, tandemMotionSpec(reduceMotion, TandemMotion.CHART_REVEAL_MILLIS)) }
@@ -85,7 +86,7 @@ internal fun LinesChart(
         ) {
             width[0] = size.width
             if (count == 0) return@Canvas
-            drawLines(lines, count, reveal.value, selected, marker, palette)
+            drawLines(lines, range, reveal.value, selected, marker, palette)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
             Text(edgeLabels.first, Modifier.weight(1f), color = palette.muted, style = TandemTextStyles.caption)
@@ -130,13 +131,13 @@ private fun LinesChartLegend(lines: List<ChartLine>) {
 
 private fun DrawScope.drawLines(
     lines: List<ChartLine>,
-    count: Int,
+    range: Pair<Long, Long>,
     revealFraction: Float,
     selected: Int?,
     marker: Int?,
     palette: TandemPalette,
 ) {
-    val range = areaChartRange(lines.flatMap { line -> line.values.filterNotNull() })
+    val count = lines.maxOf { it.values.size }
     val top = 8.dp.toPx()
     val bottom = size.height - 4.dp.toPx()
 

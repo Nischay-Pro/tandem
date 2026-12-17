@@ -34,7 +34,6 @@ import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.money.PrivacyAmountText
 import app.tandemforactual.ui.design.money.tabularTextStyle
-import app.tandemforactual.ui.design.rows.NoteText
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -73,7 +72,7 @@ internal fun CrossoverCardView(
             } else {
                 CrossoverYears(result.yearsToRetire, displaySettings, hideAmounts)
                 if (result.points.isEmpty()) {
-                    NoteText(stringResource(Res.string.reports_no_period_data))
+                    InlineMessage(stringResource(Res.string.reports_no_period_data), InlineMessageKind.INFO)
                 } else {
                     CrossoverChart(result, CrossoverMoney(displaySettings, hideAmounts))
                 }
