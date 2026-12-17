@@ -9,7 +9,7 @@ import kotlin.math.abs
 /** One row of Actual's spent query: a category's total in one account, from one payee where the release splits by payee. */
 private class SpentRow(
     val category: FlowCategory,
-    val account: ReportTransaction,
+    val sample: ReportTransaction,
     val payee: String?,
     var amount: Long,
 )
@@ -34,7 +34,7 @@ internal fun spentGraph(
     }
     val graph = FlowGraph()
     rows.values.forEach { row ->
-        val account = graph.add(accountNode(row.account, meta.groupAccounts))
+        val account = graph.add(accountNode(row.sample, meta.groupAccounts))
         addSpentEntry(graph, row, account, byPayee)
     }
     return graph
@@ -67,7 +67,7 @@ private fun addSpentEntry(
 ) {
     val category = row.category
     val value = abs(row.amount)
-    val payee = row.account.takeIf { row.payee != null }
+    val payee = row.sample.takeIf { row.payee != null }
     when {
         category.income && row.amount < 0L -> {
             val name = payee?.names?.get("payee") ?: category.name
