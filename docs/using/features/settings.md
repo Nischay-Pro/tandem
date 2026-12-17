@@ -82,7 +82,7 @@ At the bottom of Budget preferences, under the **What counts in totals** heading
 - **Contributions and loan payments** (on): categorized transfers to off-budget accounts, such as retirement contributions and loan payments, count as spending in their category.
 - **Hidden categories** (on): spending in categories hidden in the budget counts.
 
-These choices change Home, the account list's net worth, the Spending, Income, Budgeted vs spent, Net worth and Money flow reports, the Currencies net worth, Spending trends, Spending forecast, the monthly review, What if, Extra money and Household. Custom reports, dashboards and the budget itself always follow Actual's own rules, as in Actual. Search's **Income** and **Spending** filters keep Actual's rules too. An info box below the switches repeats that every switch on is Actual's default.
+These choices change Home, the account list's net worth, the Spending, Income, Budgeted vs spent, Net worth and Money flow reports, the Currencies net worth, Spending trends, Spending forecast, the monthly review, What if, Extra money, Household, the **Net worth** and **Monthly spending** widgets, and what Shortcuts, Gemini and other automation apps hear was spent. Custom reports, dashboards and the budget itself always follow Actual's own rules, as in Actual. Search's **Income** and **Spending** filters keep Actual's rules too. An info box below the switches repeats that every switch on is Actual's default.
 
 ## Privacy and security
 

@@ -9,6 +9,8 @@ For anyone checking budget balances from their Home Screen, Lock Screen, cover d
 - [Wear OS app](wear-os.md)
 - [Apple Watch app](apple-watch.md)
 
+The **Net worth** and **Monthly spending** widgets count the way Home does, so they follow [What counts in totals](../features/settings.md#what-counts-in-totals). Left to spend, ready to assign and the watch show the budget's own figures, as in Actual.
+
 ## Watch settings
 
 **Settings → Watch** shows on any Android device with Bluetooth, linked or not, and on iPhone once an Apple Watch is paired. The same page serves Wear OS and Apple Watch. On Android, its row in Settings reads **Link a watch** until a watch is linked, then how many are linked. Your watch shows what's left to spend and your next bills, and adds transactions through Tandem on this device. Nothing on the watch signs in or keeps a copy of your budget.

@@ -18,7 +18,7 @@ Before any automation app or assistant can touch your budget, turn on the access
 
 ### Read balances
 
-**Read balances** (**Share left to spend and balances**) lets apps read category left to spend, budgeted and spent (for a month, a year or recent months), ready to assign, account balances and budget events. It never shares transactions, payees or notes. It's refused while **Biometric unlock** (app lock) or **Hide budget amounts** (privacy mode) is on, or when no budget is open.
+**Read balances** (**Share left to spend and balances**) lets apps read category left to spend, budgeted and spent (for a month, a year or recent months), ready to assign, account balances and budget events. What was spent is counted the way Home counts it, following [What counts in totals](../features/settings.md#what-counts-in-totals). It never shares transactions, payees or notes. It's refused while **Biometric unlock** (app lock) or **Hide budget amounts** (privacy mode) is on, or when no budget is open.
 
 ### When a switch can't be used
 
