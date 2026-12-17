@@ -1142,7 +1142,6 @@
     <string name="budget_choose_a_budget">Choose a budget</string>
     <string name="budget_choose_budget">Choose budget</string>
     <string name="budget_choose_categories_detail">Open an Actual budget to view its categories.</string>
-    <string name="budget_choose_destination">Choose destination</string>
     <string name="budget_choose_month">Choose month</string>
     <string name="budget_choose_plan_detail">Open an Actual budget to view its plan and activity.</string>
     <string name="budget_collapse_named">Collapse %1$s</string>
@@ -1165,15 +1164,14 @@
     <string name="budget_create_group">Create group</string>
     <string name="budget_delete">Delete</string>
     <string name="budget_delete_category">Delete category</string>
-    <string name="budget_delete_category_in_use">%1$s has transactions or a budgeted amount in at least one month. Choose where they go.</string>
+    <string name="budget_delete_category_in_use">%1$s is used by existing transactions or has a budgeted amount in at least one month. Are you sure you want to delete it? If so, you must select another category to transfer existing transactions and balance to.</string>
     <string name="budget_delete_category_message">Transactions will be moved to %1$s.</string>
     <string name="budget_delete_category_nothing_to_move">No transactions use this category, and nothing is budgeted in it.</string>
     <string name="budget_delete_group">Delete group</string>
-    <string name="budget_delete_group_choose_destination">Choose a destination or leave transactions unassigned.</string>
     <string name="budget_delete_group_empty">This category group is empty.</string>
-    <string name="budget_delete_group_message">The group’s categories will be deleted. Move their budget and transaction history to another category, or leave transactions unassigned.</string>
-    <string name="budget_delete_group_move">Budget amounts and transaction history will move to the selected category.</string>
-    <string name="budget_delete_group_unassigned">Transactions in these categories will have no category. Their budgeted amounts will be deleted.</string>
+    <string name="budget_delete_group_message">Categories in the group %1$s are used by existing transactions or have a budgeted amount in at least one month. Are you sure you want to delete it? If so, you must select another category to transfer existing transactions and balance to.</string>
+    <string name="budget_delete_group_nothing_to_move">No transactions use this group’s categories, and nothing is budgeted in them.</string>
+    <string name="budget_delete_must_select_category">You must select a category.</string>
     <string name="budget_delete_named">Delete %1$s?</string>
     <string name="budget_delete_template">Delete %1$s</string>
     <string name="budget_edit_amount">Edit %1$s amount</string>
@@ -1264,7 +1262,6 @@
     <string name="budget_last_month_more">%1$s spent · %2$s more this month</string>
     <string name="budget_last_month_same">%1$s spent · the same this month</string>
     <string name="budget_last_month_spent">%1$s spent</string>
-    <string name="budget_leave_unassigned">Leave unassigned</string>
     <string name="budget_loading_month">Loading %1$s</string>
     <string name="budget_locked_allow">Allow on this device</string>
     <string name="budget_locked_clear_failed">Couldn’t remove the saved password from this device, so this stays on. Try again.</string>
@@ -1351,7 +1348,6 @@
     <string name="budget_read_locked_on">Siri, Shortcuts and background sync can read it</string>
     <string name="budget_read_locked_question">Read while locked?</string>
     <string name="budget_read_locked_title">Read while locked</string>
-    <string name="budget_reassign_to">Reassign to</string>
     <string name="budget_received_amount">%1$s received</string>
     <string name="budget_received_of_expected">%1$s received of %2$s expected</string>
     <plurals name="budget_rejected_changes">
@@ -1553,7 +1549,6 @@
     <string name="budget_type_switch_to_tracking_changes">Categories get a monthly plan instead of money. To budget, holds and moving money go away, and income categories get an expected amount. Your envelope amounts are kept and come back if you switch again.</string>
     <string name="budget_type_tracking">Tracking</string>
     <string name="budget_type_tracking_description">Each category gets a monthly plan, and you see what you spent and saved against it.</string>
-    <string name="budget_unassigned">Unassigned</string>
     <string name="budget_undo_held">Held %1$s for next month</string>
     <string name="budget_undo_held_hidden">Held money for next month</string>
     <string name="budget_undo_moved">Moved %1$s from %2$s to %3$s</string>
@@ -3353,6 +3348,26 @@
         <item quantity="other">%1$d filters</item>
     </plurals>
     <string name="reports_flow_net">Net</string>
+    <string name="reports_forecast_chart">Projected balance over time</string>
+    <plurals name="reports_forecast_count">
+        <item quantity="one">%1$s scheduled transaction included</item>
+        <item quantity="other">%1$s scheduled transactions included</item>
+    </plurals>
+    <plurals name="reports_forecast_count_filtered">
+        <item quantity="one">%1$s scheduled transaction included (filtered running total)</item>
+        <item quantity="other">%1$s scheduled transactions included (filtered running total)</item>
+    </plurals>
+    <string name="reports_forecast_empty">No transactions are included in this report. Change its filters, accounts or dates to see a projected balance.</string>
+    <string name="reports_forecast_ending">Ending: %1$s</string>
+    <string name="reports_forecast_filtered_none">Filtered running total only. No scheduled transactions fall in this range.</string>
+    <string name="reports_forecast_from_today">From today: %1$s – %2$s</string>
+    <string name="reports_forecast_line">Line %1$s</string>
+    <string name="reports_forecast_low">Low: %1$s</string>
+    <string name="reports_forecast_no_data">No data</string>
+    <string name="reports_forecast_none">No scheduled transactions in this range</string>
+    <string name="reports_forecast_range">%1$s – %2$s</string>
+    <string name="reports_forecast_tracking">Forecast = starting balance + budgeted income − budgeted expenses</string>
+    <string name="reports_forecast_unsupported">This card uses a filter or rule Tandem can’t apply yet. See it in Actual.</string>
     <string name="reports_formula_add">Add formula card</string>
     <string name="reports_formula_added">Formula card added</string>
     <string name="reports_formula_cancel">Cancel</string>

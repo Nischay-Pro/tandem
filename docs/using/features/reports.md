@@ -204,7 +204,7 @@ Saved reports are kept with this budget's planning data. They show on your other
 
 **Dashboards** shows the dashboards you set up in Actual's reports, card by card. You arrange dashboards and add most cards in Actual. In Tandem you can add and edit [formula cards](#formula-cards); other cards show but don't change.
 
-Open it from the **Dashboards** link on the Reports screen. If you have more than one dashboard, pick one from the pills at the top. A dashboard with no cards says **No cards on this dashboard**.
+Open it from the **Dashboards** link on the Reports screen. If you have more than one dashboard, pick one from the pills at the top. The pills wrap onto more rows, so every dashboard's name shows in full. A dashboard with no cards says **No cards on this dashboard**.
 
 ### Experimental cards
 
@@ -231,8 +231,9 @@ How each kind of card shows:
 - Age of Money cards show how long your money sits before you spend it. See [Age of Money cards](#age-of-money-cards).
 - Crossover cards show how many years until your savings could pay for your monthly expenses. See [Crossover cards](#crossover-cards).
 - Monte Carlo cards show the chance a retirement plan's money lasts. See [Monte Carlo cards](#monte-carlo-cards).
+- Balance forecast cards show where your balance is heading with your scheduled transactions. See [Balance forecast cards](#balance-forecast-cards).
 - Custom report cards show one of Actual's custom reports. Tandem keeps its own [custom reports](#custom-reports) apart from Actual's, so the card says to see it in Actual on the desktop.
-- Other cards, such as balance forecast cards, say "Tandem can’t show this card yet. See it in Actual on the desktop."
+- Any other card says "Tandem can’t show this card yet. See it in Actual on the desktop."
 
 ## Sankey cards
 
@@ -309,6 +310,20 @@ Monte Carlo cards come from Actual's dashboards. Create and edit the plan in Act
 - The chart shows savings by age, in today's money when the plan has inflation: the median run as a line, with the middle half and the middle 80% of runs shaded around it.
 
 Touch the chart to see an age's best 10%, top quartile, median, bottom quartile and worst 10%. When amounts are hidden, the success rate and the savings are hidden too, as in Actual. A pot linked to an account in another currency is converted at today's rate. Without a rate, the pot keeps the balance the plan saved, and the card names the currency. Like Actual, Tandem shows Monte Carlo cards only while Actual's **Monte Carlo Analysis Report** feature is on. See [Experimental cards](#experimental-cards). Tandem follows the Actual release your server runs: a spending floor higher than a cheaper spending phase lifts that phase's spending on Actual 26.11, and from Actual 26.12 the phase keeps its planned spending.
+
+## Balance forecast cards
+
+Balance forecast cards come from Actual's dashboards. Create and edit them in Actual. Tandem works out each one on your device the same way Actual's card does, and updates it when your transactions, schedules, rules, payees, accounts or categories change, and in a tracking budget when your budget amounts change:
+
+- The card starts from each account's balance and adds your transactions and every upcoming scheduled transaction day by day. A scheduled transaction already paid, up to two days early, doesn't count twice. A schedule paid into another account also adds the matching transaction there.
+- Your rules run on each scheduled transaction first, so a rule that sets its category, notes or account counts, as in Actual. A rule that names a payee you don't have uses that name for the forecast, as Actual does, but Tandem doesn't add the payee to your budget.
+- Without picked accounts, every account counts, along with schedules that have no account. The card's filters pick the transactions and scheduled transactions that count, and account filters can narrow the accounts too.
+- The card covers 12 months from this month unless it saves another range. A card set to start today covers that many months from today.
+- In a tracking budget, a card set to forecast from your budget starts from your on-budget balance and adds each month's budgeted income less its budgeted expenses.
+- One line shows **Ending** and its date, and **Low** when the lowest point comes earlier. The line turns red below zero. A dashed line marks today. Under the chart, the card says how many scheduled transactions it counted.
+- A card that compares lines shows each line's name and where it ends, or **No data**, and draws up to four lines told apart by their dashes.
+
+Touch the chart to see a day's or month's balance on each line. When amounts are hidden, the balances, the ending date and each compared line's name are hidden too, as in Actual. Accounts in another currency are converted by the rate on each day, and the card names any currency without a rate. A card whose filters or rules Tandem can't run yet says so. Like Actual, Tandem shows balance forecast cards only while Actual’s **Balance Forecast Report** feature is on. See [Experimental cards](#experimental-cards). Tandem follows the Actual release your server runs: lines to compare, ranges that start today and a today marker on daily charts come with Actual 26.12, and from 26.12 a schedule counts as paid when any transaction is linked to it, even one the card's filters leave out.
 
 ## Formula cards
 

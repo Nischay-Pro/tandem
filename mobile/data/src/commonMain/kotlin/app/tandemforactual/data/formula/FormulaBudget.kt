@@ -24,6 +24,7 @@ class FormulaBudget(
     internal val categories = categories
     internal val accounts = accounts
     internal val monthRecords = budgetMonths
+    internal val payees = payees
     internal val groupNames = categoryGroups.associate { it.field("id") to it.field("name") }
     private val groupOf = categories.associate { it.field("id") to it.field("group_id") }
     private val payeeNames = payees.associate { it.field("id") to it.field("name") }
@@ -37,6 +38,10 @@ class FormulaBudget(
     /** Transactions as Actual's queries count them: split lines in place of the transaction they split. */
     internal val transactions: List<ReportTransaction> =
         transactions.filter { !(it.flag("isParent") ?: it.flag("is_parent") ?: false) }.map(::reportTransaction)
+
+    /** Every transaction linked to a schedule, split parents and lines included: its id, schedule and date. */
+    internal val scheduled: List<Triple<String?, String, String>> =
+        transactions.mapNotNull { row -> row.field("schedule")?.let { Triple(row.field("id"), it, row.field("date").orEmpty()) } }
 
     /** Each month's sheet cells by category: budgeted, spent, leftover and whether it carries over. */
     private val months: Map<String, Map<String, Map<String, Any?>>> =
@@ -58,7 +63,8 @@ class FormulaBudget(
                     }
         }
 
-    private fun reportTransaction(json: JsonObject): ReportTransaction {
+    /** A transaction record as Actual's report filters read it. */
+    internal fun reportTransaction(json: JsonObject): ReportTransaction {
         val category = json.field("category")
         val account = json.field("account")
         val group = groupOf[category]

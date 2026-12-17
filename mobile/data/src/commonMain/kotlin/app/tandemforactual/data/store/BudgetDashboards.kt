@@ -10,7 +10,7 @@ import kotlinx.serialization.json.longOrNull
 
 /**
  * A card on a dashboard set up in Actual, with its name and, for text, formula, Sankey, summary, calendar, Age of Money,
- * crossover and Monte Carlo cards, what it holds.
+ * crossover, Monte Carlo and balance forecast cards, what it holds.
  */
 data class BudgetDashboardCard(
     val id: String,
@@ -24,6 +24,7 @@ data class BudgetDashboardCard(
     val report: DashboardReportMeta?,
     val crossover: CrossoverCardMeta?,
     val monteCarlo: MonteCarloCardMeta?,
+    val balanceForecast: BalanceForecastCardMeta?,
 )
 
 /** One dashboard page and its cards, top to bottom and left to right as the desktop lays them out. */
@@ -64,6 +65,7 @@ private fun dashboardCard(body: JsonObject): BudgetDashboardCard {
         report = if (type == CALENDAR_CARD || type == AGE_OF_MONEY_CARD) dashboardReportMeta(meta) else null,
         crossover = if (type == CROSSOVER_CARD) crossoverCardMeta(meta) else null,
         monteCarlo = if (type == MONTE_CARLO_CARD) monteCarloCardMeta(meta) else null,
+        balanceForecast = if (type == BALANCE_FORECAST_CARD) balanceForecastCardMeta(meta) else null,
     )
 }
 
@@ -86,7 +88,7 @@ private val DEFAULT_TITLES =
         AGE_OF_MONEY_CARD to "Age of Money",
         CROSSOVER_CARD to "Crossover point",
         MONTE_CARLO_CARD to "Monte Carlo Analysis",
-        "balance-forecast-card" to "Balance forecast",
+        BALANCE_FORECAST_CARD to "Balance Forecast",
     )
 
 private const val SANKEY_CARD = "sankey-card"
@@ -106,3 +108,6 @@ const val CROSSOVER_CARD = "crossover-card"
 
 /** Actual's type for a Monte Carlo card: the chance a retirement plan's money lasts, from thousands of simulated markets. */
 const val MONTE_CARLO_CARD = "monte-carlo-card"
+
+/** Actual's type for a balance forecast card: balances projected from scheduled payments or a tracking budget's plans. */
+const val BALANCE_FORECAST_CARD = "balance-forecast-card"
