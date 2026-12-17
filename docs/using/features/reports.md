@@ -288,10 +288,10 @@ Touch the chart to see an age's best 10%, top quartile, median, bottom quartile 
 
 ## Balance forecast cards
 
-Balance forecast cards come from Actual's dashboards. Create and edit them in Actual. Tandem works out each one on your device the same way Actual's card does, and updates it when your transactions, schedules or rules change:
+Balance forecast cards come from Actual's dashboards. Create and edit them in Actual. Tandem works out each one on your device the same way Actual's card does, and updates it when your transactions, schedules, rules, payees, accounts or categories change, and in a tracking budget when your budget amounts change:
 
 - The card starts from each account's balance and adds your transactions and every upcoming scheduled transaction day by day. A scheduled transaction already paid, up to two days early, doesn't count twice. A schedule paid into another account also adds the matching transaction there.
-- Your rules run on each scheduled transaction first, so a rule that sets its category, notes or account counts, as in Actual. A rule that names a payee you don't have leaves the payee empty, where Actual would add that payee to your budget.
+- Your rules run on each scheduled transaction first, so a rule that sets its category, notes or account counts, as in Actual. A rule that names a payee you don't have uses that name for the forecast, as Actual does, but Tandem doesn't add the payee to your budget.
 - Without picked accounts, every account counts, along with schedules that have no account. The card's filters pick the transactions and scheduled transactions that count, and account filters can narrow the accounts too.
 - The card covers 12 months from this month unless it saves another range. A card set to start today covers that many months from today.
 - In a tracking budget, a card set to forecast from your budget starts from your on-budget balance and adds each month's budgeted income less its budgeted expenses.
