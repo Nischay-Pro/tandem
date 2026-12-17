@@ -2,6 +2,7 @@
 
 package app.tandemforactual.ui.feature.transactions.components
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.app.routes.CategoryPickerModel
@@ -27,6 +29,7 @@ import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.design.buttons.SecondaryButton
+import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.inputs.isValidTransferDestination
 import app.tandemforactual.ui.design.inputs.transactionAmountInputMagnitude
 import app.tandemforactual.ui.design.templates.FloatingTransactionSave
@@ -136,7 +139,7 @@ private fun NewTransactionFormContent(
     TransactionSaveConfirmationDialogs(save.confirmations, budgetAmountPreview, save.create)
 }
 
-/** Saved templates, then split transaction and the receipt scanner side by side, for spending and income. */
+/** Saved templates, centred and sliding in once there is one to use or save, then split and the receipt scanner. */
 @Composable
 private fun NewTransactionTools(
     state: AppState,
@@ -145,7 +148,9 @@ private fun NewTransactionTools(
     receiptScan: TransactionReceiptScanState,
     onDismissKeypad: () -> Unit,
 ) {
-    TransactionTemplatesRow(state, mobileSession)
+    AnimatedReveal(visible = mobileSession.planning.transactionTemplates.isNotEmpty() || templateFromForm(state, "") != null) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TransactionTemplatesRow(state, mobileSession) }
+    }
     if (state.transactionType == TRANSFER) return
     TransactionToolsRow {
         if (state.transactionSplit == null && !offBudget) TransactionSplitButton(state, onDismissKeypad)

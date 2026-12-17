@@ -83,7 +83,7 @@ Switching to **Transfer** clears the payee, category and any split. Switching ba
 
 1. Tap **Split transaction** under the amount.
 2. The first part starts with the whole amount and the category you chose. Pick a category for the second part and type its amount.
-3. Tap **Add a category** for more parts. A new part starts with whatever is still unassigned.
+3. Tap **Add a category** for more parts. A new part starts at zero, as in Actual.
 4. Tap the cross next to a part to remove it. A split always keeps at least two parts.
 
 When you leave a part's amount, it shows in your budget's format, such as `18.00`. While you type a part's amount, **Use remaining** fills it with whatever the other parts leave of the total, as in Actual. Tandem never changes an amount you typed on its own.

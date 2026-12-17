@@ -71,7 +71,7 @@ import com.composables.icons.lucide.ArrowDownLeft
 import com.composables.icons.lucide.ArrowUpRight
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Receipt
+import com.composables.icons.lucide.Store
 import com.composables.icons.lucide.Tags
 import com.composables.icons.lucide.WalletCards
 import org.jetbrains.compose.resources.stringResource
@@ -151,7 +151,7 @@ internal fun TransactionFormDetailsCard(
                 },
             )
         } else {
-            TransactionPickerRow(state.transactionPayee, stringResource(Res.string.route_choose_payee), Lucide.Receipt) {
+            TransactionPickerRow(state.transactionPayee, stringResource(Res.string.route_choose_payee), Lucide.Store) {
                 onDismissKeypad()
                 navigation.open(AppRoute.CHOOSE_PAYEE)
             }

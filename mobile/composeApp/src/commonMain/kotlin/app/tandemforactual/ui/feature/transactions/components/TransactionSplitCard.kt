@@ -151,7 +151,7 @@ internal fun TransactionSplitCard(
         DividerLine()
         val addCategory = stringResource(Res.string.transactions_split_add_category)
         TransactionPickerRow(addCategory, addCategory, Lucide.Plus, trailing = {}) {
-            state.transactionSplit = split.addLine(if (remaining > 0) state.formatAmount(remaining) else "")
+            state.transactionSplit = split.addLine()
         }
         DividerLine()
         ListRow(

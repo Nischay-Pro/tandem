@@ -48,9 +48,8 @@ internal data class TransactionSplitDraft(
             amounts(parse).all { it != null && it != 0L } &&
             remaining(totalMinor, parse) == 0L
 
-    /** Adds a line holding whatever is still unassigned. */
-    fun addLine(remainingText: String): TransactionSplitDraft =
-        copy(lines = lines + SplitLine((lines.maxOfOrNull { it.key } ?: 0) + 1, remainingText))
+    /** Adds an empty line at zero, as Actual does. */
+    fun addLine(): TransactionSplitDraft = copy(lines = lines + SplitLine((lines.maxOfOrNull { it.key } ?: 0) + 1))
 
     fun removeLine(key: Int): TransactionSplitDraft = copy(lines = lines.filterNot { it.key == key })
 
