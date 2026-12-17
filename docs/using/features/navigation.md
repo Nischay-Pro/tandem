@@ -38,6 +38,10 @@ Tap the menu button in the header to open the **App Menu**:
 
 Tap the tab you're on, in the bottom bar or the navigation rail, to scroll its list back to the top, such as **Activity** or **Budget**. With [several screens side by side](#several-screens-side-by-side), this works on the screen you're using. When you're already at the top, tapping **Activity** again opens search, and tapping **Accounts** again shows the account search.
 
+## Choices and filters
+
+Rows of choices and filters, such as the account types in **Accounts**, the filters in **Change history** and the options in a report or plan, wrap onto more lines so every choice shows whole. Nothing scrolls sideways, and choosing one doesn't move the others.
+
 ## Sheets and notices
 
 - **Close a sheet with a swipe**: drag a sheet that rises from the bottom, such as **Move money**, down to close it. It follows your finger and the page behind it brightens as it goes. Let go past about a third of the way, or flick down, and it closes. A shorter drag springs back. A list inside the sheet scrolls first, and pulling down at its top moves the sheet. Back, tapping outside the sheet and the close button still work, and screen readers keep their dismiss action. Full-screen forms don't close this way.

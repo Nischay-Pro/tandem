@@ -36,7 +36,7 @@ import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.TextWithBadge
-import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
@@ -118,7 +118,7 @@ internal fun StatementReviewSection(
 
     fun count(filter: StatementReviewFilter) = review.rows.count { filter.includes(it, actions.getValue(it.index)) }
     val reviewLabel = stringResource(Res.string.accounts_import_filter_review, count(StatementReviewFilter.REVIEW))
-    FilterPills(
+    WrappingFilterPills(
         options =
             listOfNotNull(
                 (StatementReviewFilter.REVIEW to reviewLabel).takeIf { toReview > 0 },

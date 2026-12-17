@@ -49,7 +49,7 @@ import app.tandemforactual.ui.core.ui.saved
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
-import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
@@ -192,7 +192,7 @@ private fun GoalTimelineControls(
         onAmountText,
         state.budgetDisplaySettings.amountOptions(),
     )
-    FilterPills(
+    WrappingFilterPills(
         listOf(
             GoalSplit.PRIORITY to stringResource(Res.string.planning_goals_one_at_a_time),
             GoalSplit.EVEN to stringResource(Res.string.planning_goals_split_evenly),

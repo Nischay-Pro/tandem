@@ -3,11 +3,10 @@
 package app.tandemforactual.ui.feature.transactions.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -100,6 +99,7 @@ internal fun AppState.applyTemplate(
 }
 
 /** Saved one-tap entries above the form: tap one to fill the form, long-press to remove it, or save this one. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TransactionTemplatesRow(
     state: AppState,
@@ -113,10 +113,10 @@ internal fun TransactionTemplatesRow(
     val scope = rememberCoroutineScope()
     val budgetId = state.selectedBudgetId
     if (templates.isNotEmpty() || current != null) {
-        Row(
-            Modifier.horizontalScroll(rememberScrollState()),
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             templates.forEach { template ->
                 TemplateChip(

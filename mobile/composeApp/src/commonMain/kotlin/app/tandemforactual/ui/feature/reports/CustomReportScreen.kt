@@ -4,7 +4,6 @@ package app.tandemforactual.ui.feature.reports
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -47,7 +46,7 @@ import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.LoadState
 import app.tandemforactual.ui.design.feedback.LoadingContent
 import app.tandemforactual.ui.design.feedback.ProgressBar
-import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
@@ -251,33 +250,33 @@ private fun ReportControls(
             verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
         ) {
             ControlLabel(stringResource(Res.string.bank_show))
-            FilterPills(
+            WrappingFilterPills(
                 ReportFlow.entries.map { it to stringResource(it.label) },
                 draft.flow,
                 { onChange(draft.copy(flow = it)) },
-                contentPadding = PaddingValues(horizontal = TandemSpacing.large),
+                modifier = Modifier.padding(horizontal = TandemSpacing.large),
             )
             ControlLabel(stringResource(Res.string.reports_group_by))
-            FilterPills(
+            WrappingFilterPills(
                 ReportGrouping.entries.map { it to stringResource(it.label) },
                 draft.grouping,
                 { onChange(draft.copy(grouping = it)) },
-                contentPadding = PaddingValues(horizontal = TandemSpacing.large),
+                modifier = Modifier.padding(horizontal = TandemSpacing.large),
             )
             ControlLabel(stringResource(Res.string.reports_period))
-            FilterPills(
+            WrappingFilterPills(
                 ReportRange.entries.map { it to stringResource(it.label) },
                 draft.range,
                 { onChange(draft.copy(range = it)) },
-                contentPadding = PaddingValues(horizontal = TandemSpacing.large),
+                modifier = Modifier.padding(horizontal = TandemSpacing.large),
             )
             if (draft.range == ReportRange.CUSTOM) CustomRangeFields(draft, onChange)
             ControlLabel(stringResource(Res.string.reports_interval))
-            FilterPills(
+            WrappingFilterPills(
                 ReportInterval.entries.map { it to stringResource(it.label) },
                 draft.interval,
                 { onChange(draft.copy(interval = it)) },
-                contentPadding = PaddingValues(horizontal = TandemSpacing.large),
+                modifier = Modifier.padding(horizontal = TandemSpacing.large),
             )
             ReportFilterRows(draft, names, onPick)
         }

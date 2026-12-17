@@ -2,10 +2,11 @@
 
 package app.tandemforactual.ui.feature.activity.components
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -173,17 +174,19 @@ private fun ActivitySaveSearchButton(onClick: () -> Unit) {
     }
 }
 
-/** The active filters as removable chips. */
+/** The active filters as removable chips, wrapping onto more rows so every one shows whole. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ActivitySearchFilterChips(
     filters: List<ActivitySearchFilter>,
     modifier: Modifier = Modifier,
     onRemove: (ActivitySearchFilter) -> Unit,
 ) {
-    Row(
-        modifier.horizontalScroll(rememberScrollState()),
+    FlowRow(
+        modifier,
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         filters.forEach { filter ->
             ActivitySearchFilterChip(filter) { onRemove(filter) }
@@ -192,6 +195,7 @@ internal fun ActivitySearchFilterChips(
 }
 
 /** Quick filters before anything is typed, or suggestions that match the query. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ActivitySearchSuggestions(
     state: AppState,
@@ -214,10 +218,11 @@ internal fun ActivitySearchSuggestions(
         fontWeight = FontWeight.SemiBold,
     )
     if (search.isBlank()) {
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        FlowRow(
+            Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             shownSuggestions.take(MAX_SHOWN_SUGGESTIONS).forEach { suggestion ->
                 ActivitySearchQuickFilter(suggestion, isActive = false) {

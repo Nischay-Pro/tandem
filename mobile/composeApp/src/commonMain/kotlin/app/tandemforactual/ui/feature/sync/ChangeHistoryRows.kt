@@ -7,7 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -41,7 +40,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.TandemLoadingIndicator
-import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -76,11 +75,11 @@ internal fun LazyListScope.changeFilterItem(
     onFilter: (ChangeFilter) -> Unit,
 ) {
     item(key = "filters") {
-        FilterPills(
+        WrappingFilterPills(
             ChangeFilter.entries.map { it to stringResource(it.label) },
             filter,
             onFilter,
-            contentPadding = PaddingValues(bottom = TandemSpacing.small),
+            modifier = Modifier.padding(bottom = TandemSpacing.small),
         )
     }
 }

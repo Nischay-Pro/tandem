@@ -26,7 +26,7 @@ import app.tandemforactual.ui.core.state.rememberRecordNames
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
-import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.money.amountAnnotatedString
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -106,7 +106,7 @@ private fun TrendBaselinePills(
     baseline: TrendBaseline,
     onBaselineChange: (TrendBaseline) -> Unit,
 ) {
-    FilterPills(
+    WrappingFilterPills(
         listOf(
             TrendBaseline.LAST_MONTH to stringResource(Res.string.insights_trends_last_month),
             TrendBaseline.AVERAGE_3 to stringResource(Res.string.insights_trends_average, TrendBaseline.AVERAGE_3.months),
