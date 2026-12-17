@@ -14,7 +14,7 @@ More on specific tasks and account kinds:
 
 ## Account register and organization
 
-The **Accounts** screen lists every open account in the budget, grouped by type: **Bank accounts**, **Savings**, **Credit cards**, **Cash**, **Investments**, **Loans**, **Mortgages** and **Other**. Each group header shows the group's name and total, lined up with the account icons and balances below it. Each account shows its name, its type, **Off budget** when it is excluded from the budget, and its balance. An account linked to a bank also shows when the bank last synced it, or **Not synced yet**.
+The **Accounts** screen lists every open account in the budget, grouped by type: **Bank accounts**, **Savings**, **Credit cards**, **Cash**, **Investments**, **Retirement**, **Crypto**, **Loans**, **Mortgages** and **Other**. Each group header shows the group's name and total, lined up with the account icons and balances below it. Each account shows its name, its type, **Off budget** when it is excluded from the budget, and its balance. An account linked to a bank also shows when the bank last synced it, or **Not synced yet**.
 
 A small badge on an account's icon shows its bank link: **Linked to a bank**, **Bank sync is behind** (no bank sync for more than three days), or **Bank sync failed**. See [Bank sync](../bank-sync/bank-connections.md). When the account's recent imports look like they have the wrong sign, the badge shows **Amounts may be reversed** instead, unless bank sync failed.
 
@@ -67,7 +67,7 @@ A budget with no accounts shows **No accounts yet** with **Sync now** (to load a
 1. Tap **Add account** in the header menu or at the bottom of the list.
 2. Enter a **Name**, for example "Checking". The field is ready to type in when the sheet opens. Names can be up to 100 characters.
 3. Enter the **Current balance**, or leave it blank to start at zero. The plus/minus button flips the sign, for a card or loan that owes money. As in Actual, a balance other than zero is added as a cleared **Starting Balance** transaction dated today. On budget, it goes to the **Starting Balances** income category, or the first income category when there is none; off budget, it has no category.
-4. Check the **Type**. Tandem suggests one from the name and says **Suggested from the name**. For example, "mortgage" or "heloc" suggests **Mortgage**, "visa" or "card" suggests **Credit card**, "ISA" or "emergency" suggests **Savings**, and "401k", "IRA", "RRSP" or "TFSA" suggests **Investment**. If nothing in the name hints at a type, it says **Choose what this account is**.
+4. Check the **Type**. Tandem suggests one from the name and says **Suggested from the name**. For example, "mortgage" or "heloc" suggests **Mortgage**, "visa" or "card" suggests **Credit card**, "ISA" or "emergency" suggests **Savings**, "401k", "IRA", "RRSP" or "pension" suggests **Retirement**, "crypto" or "bitcoin" suggests **Crypto**, and "brokerage" or "TFSA" suggests **Investment**. If nothing in the name hints at a type, it says **Choose what this account is**.
 5. Optionally pick an **Account group**, or leave it as **No group**. **Type** and **Account group** open a list of choices.
 6. Turn on the **Off budget** switch if the account should be **Excluded from the budget**, such as an investment or a loan.
 7. Tap **Add account**.
@@ -145,7 +145,7 @@ Open an account and tap the pencil at the top, or **Account options** at the bot
 
 - **Rename account**: tap the pencil next to the name, enter the new **Name** and tap **Save**. The name field is ready to type in, with the keyboard up.
 - **Icon**: pick a symbol for the account, or **Automatic** to use the icon for its type. **Choose a photo** uses a square photo instead; the photo stays on this device. **Remove photo** goes back to the icon.
-- **Type**: **Bank account**, **Savings**, **Credit card**, **Cash**, **Investment**, **Loan**, **Mortgage** or **Other**. Until you pick one, Tandem shows its guess with **Suggested from the name**. The type is kept in Tandem's planning details, not in Actual.
+- **Type**: **Bank account**, **Savings**, **Credit card**, **Cash**, **Investment**, **Retirement**, **Crypto**, **Loan**, **Mortgage** or **Other**. Until you pick one, Tandem shows its guess with **Suggested from the name**: an account linked to a pension plan, such as a 401(k) or RRSP, is **Retirement**, and one holding only coins is **Crypto**. Coins don't change an account that holds stocks or funds, or one whose name or bank type says investment, brokerage or retirement. The type decides what [What counts in totals](settings.md#what-counts-in-totals) leaves out of net worth. The type is kept in Tandem's planning details, not in Actual.
 - **Card network**: for a credit card, **Visa**, **Mastercard**, **American Express**, **Discover**, **JCB**, **Diners Club** or **None**. You pick it; Tandem never reads card numbers.
 - **Balance** and **Budget status** are shown for reference: **On budget** (counts toward the budget) or **Off budget** (excluded from the budget).
 - **Currency**: what the account holds. Tap it to open [Currencies](currencies.md).

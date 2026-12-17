@@ -66,12 +66,13 @@ internal fun countedMonthlyPoints(
     return monthlyMoneyPoints(totals, window)
 }
 
-/** How money flow counts: the budget's currency and rates, each account's currency, the month start and today. */
+/** How money flow counts: the budget's currency and rates, each account's currency, the month start, today and the budget's choices. */
 internal data class FlowCounting(
     val currency: CountingCurrency,
     val accountCurrencies: Map<String, String>,
     val monthStart: MonthStart,
     val today: String,
+    val options: CountingOptions = CountingOptions(),
 )
 
 internal data class CashFlowQuery(
@@ -94,7 +95,7 @@ internal fun countedCashFlow(
 ): CountedCashFlow {
     val counting = query.counting
     val window = reportCountingWindow(query.window, counting.monthStart, counting.today)
-    val rows = Counting.rows(budget.forCounting(counting.accountCurrencies), window, counting.currency, CountingOptions())
+    val rows = Counting.rows(budget.forCounting(counting.accountCurrencies), window, counting.currency, counting.options)
     return CountedCashFlow(cashFlowSankey(budget, rows.rows, query.source, query.maxNodes), rows.unconverted)
 }
 
@@ -108,7 +109,8 @@ internal fun rememberFlowCounting(
     val rates = mobileSession.planning.exchangeRates
     val monthStart = state.monthStart
     val today = rememberTodayIsoDate()
-    return remember(budgetCurrency, currencies, rates, monthStart, today) {
-        FlowCounting(CountingCurrency(budgetCurrency, rates), currencies.filterValues { it != budgetCurrency }, monthStart, today)
+    val options = mobileSession.planning.countingOptions
+    return remember(budgetCurrency, currencies, rates, monthStart, today, options) {
+        FlowCounting(CountingCurrency(budgetCurrency, rates), currencies.filterValues { it != budgetCurrency }, monthStart, today, options)
     }
 }

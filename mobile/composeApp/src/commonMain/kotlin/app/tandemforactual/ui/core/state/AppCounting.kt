@@ -80,6 +80,7 @@ internal class CountingInputs(
     val rates: List<ExchangeRate>,
     val monthStart: MonthStart,
     val today: String,
+    val setup: CountingSetup = ACTUAL_COUNTING,
 ) {
     /** Whether [other] is built from the very same loaded lists, by identity; accounts, derived per screen, compare by value. */
     fun sameAs(other: CountingInputs?): Boolean =
@@ -91,10 +92,11 @@ internal class CountingInputs(
             rates === other.rates &&
             budgetCurrency == other.budgetCurrency &&
             monthStart == other.monthStart &&
-            today == other.today
+            today == other.today &&
+            setup == other.setup
 
     fun build(): BuiltCounting {
-        val counting = appCounting(rows, records, accountCurrencies, budgetCurrency, rates, monthStart)
+        val counting = appCounting(rows, records, accountCurrencies, budgetCurrency, rates, monthStart, setup)
         return BuiltCounting(budgetId, counting, today, counting.balances(today))
     }
 }
@@ -158,7 +160,7 @@ internal class AppCountingHolder(
     }
 }
 
-/** [rows] and the budget's records read for counting, in [budgetCurrency] with [rates]. */
+/** [rows] and the budget's records read for counting, in [budgetCurrency] with [rates], under the budget's [setup]. */
 internal fun appCounting(
     rows: List<SearchableBudgetTransaction>,
     records: CountingRecordSet,
@@ -166,11 +168,17 @@ internal fun appCounting(
     budgetCurrency: String,
     rates: List<ExchangeRate>,
     monthStart: MonthStart,
+    setup: CountingSetup = ACTUAL_COUNTING,
 ): AppCounting =
     AppCounting(
-        countingBook(rows, records.sources(), emptyMap(), accountCurrencies.filterValues { it != budgetCurrency }),
+        countingBook(
+            rows,
+            records.sources(),
+            setup.accountClasses(records.accounts),
+            accountCurrencies.filterValues { it != budgetCurrency },
+        ),
         CountingCurrency(budgetCurrency, rates),
-        CountingOptions(),
+        setup.options,
         monthStart,
     )
 
@@ -205,6 +213,7 @@ internal fun rememberBuiltCounting(
             mobileSession.planning.exchangeRates,
             state.monthStart,
             today,
+            mobileSession.planning.countingSetup(),
         )
     SideEffect { holder.load(inputs) }
     return holder.valueFor(budgetId)

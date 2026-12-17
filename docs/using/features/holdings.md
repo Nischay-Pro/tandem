@@ -6,7 +6,7 @@ Record what an investment account holds, such as shares, funds or ETFs, to see i
 
 ## Start tracking holdings
 
-Tandem offers **Track holdings** on an account whose **Type** is **Investment** and that is **Off budget**. Set both in [Account options](accounts.md#account-options) if needed.
+Tandem offers **Track holdings** on an account whose **Type** is **Investment** or **Retirement** and that is **Off budget**. Set both in [Account options](accounts.md#account-options) if needed.
 
 1. Open the account and tap **Track holdings**.
 2. Fill in the holding:

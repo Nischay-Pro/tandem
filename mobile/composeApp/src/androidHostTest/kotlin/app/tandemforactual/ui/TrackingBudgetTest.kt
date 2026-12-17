@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.store.BudgetDisplaySettings
@@ -194,5 +195,6 @@ class TrackingBudgetTest {
         composeTestRule.onNodeWithText("Income is assigned to categories again", substring = true).assertExists()
         composeTestRule.onNodeWithText("Keep tracking").performClick()
         composeTestRule.onAllNodesWithText("Switch to envelope?").assertCountEquals(0)
+        composeTestRule.onNodeWithText("Retirement accounts").performScrollTo().assertExists()
     }
 }

@@ -10,7 +10,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import app.tandemforactual.api.client.YahooPriceSource
-import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.Holding
 import app.tandemforactual.data.planning.HoldingValue
 import app.tandemforactual.data.planning.HoldingsMath
@@ -147,7 +146,7 @@ private fun HoldingsSetUpRow(
     account: LiveAccountSummary,
     onSetUp: () -> Unit,
 ) {
-    if (account.kind != AccountKind.INVESTMENT || !account.offBudget || state.readOnlyMode) return
+    if (!account.kind.holdsInvestments || !account.offBudget || state.readOnlyMode) return
     SurfaceCard {
         ListRow(
             stringResource(Res.string.accounts_holdings_set_up),

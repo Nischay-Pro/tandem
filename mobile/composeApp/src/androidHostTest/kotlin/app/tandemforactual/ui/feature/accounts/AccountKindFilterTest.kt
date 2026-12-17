@@ -22,6 +22,8 @@ class AccountKindFilterTest {
             item("Car", AccountKind.LOAN),
             item("House", AccountKind.MORTGAGE),
             item("Brokerage", AccountKind.INVESTMENT),
+            item("IRA", AccountKind.RETIREMENT),
+            item("Coins", AccountKind.CRYPTO),
             item("Joint", AccountKind.OTHER),
         )
 
@@ -33,7 +35,7 @@ class AccountKindFilterTest {
         assertEquals(listOf("Everyday checking", "Savings", "Wallet"), shown("Bank"))
         assertEquals(listOf("Credit card"), shown("Credit"))
         assertEquals(listOf("Car", "House"), shown("Loans"))
-        assertEquals(listOf("Brokerage", "Joint"), shown("Other"))
+        assertEquals(listOf("Brokerage", "IRA", "Coins", "Joint"), shown("Other"))
         assertEquals(accounts.size, ACCOUNT_FILTERS.drop(1).sumOf { shown(it).size })
     }
 

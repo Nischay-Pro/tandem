@@ -7,6 +7,7 @@ import app.tandemforactual.data.planning.AccountCurrency
 import app.tandemforactual.data.planning.AccountIconChoice
 import app.tandemforactual.data.planning.AccountKindChoice
 import app.tandemforactual.data.planning.BankSyncSignFlip
+import app.tandemforactual.data.planning.CountingChoices
 import app.tandemforactual.data.planning.CryptoHolding
 import app.tandemforactual.data.planning.CustomPaymentFormat
 import app.tandemforactual.data.planning.CustomReport
@@ -74,6 +75,7 @@ import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_account_
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_account_icon
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_account_kind
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_bank_sync_sign
+import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_counting_options
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_crypto_holding
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_custom_report
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_debt_details
@@ -141,6 +143,7 @@ private val extensionNouns =
         PaySchedule.TYPE to Res.plurals.sync_history_noun_ext_pay_schedule,
         Household.TYPE to Res.plurals.sync_history_noun_ext_household,
         PlanningSettings.TYPE to Res.plurals.sync_history_noun_ext_planning_settings,
+        CountingChoices.TYPE to Res.plurals.sync_history_noun_ext_counting_options,
         IgnoredCheck.TYPE to Res.plurals.sync_history_noun_ext_ignored_check,
         MaritalStatusRecord.TYPE to Res.plurals.sync_history_noun_ext_marital_status,
         SpouseBenefit.TYPE to Res.plurals.sync_history_noun_ext_spouse_benefit,

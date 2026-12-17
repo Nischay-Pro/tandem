@@ -1,13 +1,17 @@
 package app.tandemforactual.ui.feature.reports
 
 import app.tandemforactual.data.counting.CountingCurrency
+import app.tandemforactual.data.counting.CountingOptions
 import app.tandemforactual.data.counting.CountingWindow
 import app.tandemforactual.data.database.SearchableBudgetTransaction
 import app.tandemforactual.data.flow.CashFlowSource
 import app.tandemforactual.data.formula.FormulaBudget
+import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.MonthStart
 import app.tandemforactual.ui.core.format.formatInteger
+import app.tandemforactual.ui.core.state.ACTUAL_COUNTING
 import app.tandemforactual.ui.core.state.CountingRecordSet
+import app.tandemforactual.ui.core.state.CountingSetup
 import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.core.state.ReportPeriodMode
 import app.tandemforactual.ui.core.state.ReportRangePreset
@@ -15,6 +19,7 @@ import app.tandemforactual.ui.core.state.appCounting
 import app.tandemforactual.ui.core.state.record
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
@@ -196,4 +201,17 @@ class ReportCountingTest {
         )
 
     private fun json(text: String) = Json.parseToJsonElement(text) as JsonObject
+
+    @Test
+    fun theReportsCacheKeepsEachSetOfCountingChoicesApart() {
+        val window = ReportWindow("2026-12-01", "2026-12-31", "2026-12", "2026-12", listOf("2026-12"))
+
+        fun key(setup: CountingSetup) = reportsCacheKey("budget", window, window, mapOf("food" to "Food"), 0, setup)
+
+        val crypto = CountingSetup(CountingOptions(), emptyMap(), mapOf("coins" to AccountKind.CRYPTO))
+        assertEquals(key(ACTUAL_COUNTING), key(CountingSetup(CountingOptions(), emptyMap(), emptyMap())))
+        assertNotEquals(key(ACTUAL_COUNTING), key(ACTUAL_COUNTING.copy(options = CountingOptions(cryptoInNetWorth = false))))
+        assertNotEquals(key(ACTUAL_COUNTING), key(crypto))
+        assertNotEquals(key(crypto), key(crypto.copy(chosenKinds = mapOf("coins" to AccountKind.INVESTMENT))))
+    }
 }

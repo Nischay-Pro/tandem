@@ -12,7 +12,7 @@ Track the coins you hold and what they're worth. Open it from the menu: **Crypto
    - **Use "…"** adds a coin by the name you typed. It gets no prices from CoinLore, so enter its value by hand.
 3. Enter the **Quantity**, such as 0.25.
 4. Optionally enter **Value in EUR (optional)** (your budget's currency). Tandem uses this value while crypto prices are off or CoinLore has no price.
-5. Optionally pick a **Linked account**: an open off-budget account, such as a tracking account for your wallet.
+5. Optionally pick a **Linked account**: an open off-budget account, such as a tracking account for your wallet. An account holding only coins becomes **Crypto** unless you picked its type, while an investment or retirement account keeps its type.
 6. Tap **Save**.
 
 Tap a coin to edit it, or **Remove** it.

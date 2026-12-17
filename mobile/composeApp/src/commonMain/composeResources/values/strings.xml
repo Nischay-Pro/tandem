@@ -104,12 +104,14 @@
     <string name="account_kind_bank">Bank account</string>
     <string name="account_kind_cash">Cash</string>
     <string name="account_kind_credit_card">Credit card</string>
+    <string name="account_kind_crypto">Crypto</string>
     <string name="account_kind_hint_choose">Choose what this account is</string>
     <string name="account_kind_hint_suggested">Suggested from the name</string>
     <string name="account_kind_investment">Investment</string>
     <string name="account_kind_loan">Loan</string>
     <string name="account_kind_mortgage">Mortgage</string>
     <string name="account_kind_other">Other</string>
+    <string name="account_kind_retirement">Retirement</string>
     <string name="account_kind_savings">Savings</string>
     <string name="account_kind_type">Type</string>
     <string name="accounts_add_account">Add account</string>
@@ -198,10 +200,12 @@
     <string name="accounts_group_bank">Bank accounts</string>
     <string name="accounts_group_cash">Cash</string>
     <string name="accounts_group_credit_card">Credit cards</string>
+    <string name="accounts_group_crypto">Crypto</string>
     <string name="accounts_group_investment">Investments</string>
     <string name="accounts_group_loan">Loans</string>
     <string name="accounts_group_mortgage">Mortgages</string>
     <string name="accounts_group_other">Other</string>
+    <string name="accounts_group_retirement">Retirement</string>
     <string name="accounts_group_savings">Savings</string>
     <string name="accounts_holdings">Holdings</string>
     <string name="accounts_holdings_add">Add holding</string>
@@ -5164,7 +5168,7 @@
     <string name="settings_balance_after_save">Balance after saving</string>
     <string name="settings_balance_after_save_detail">Show what’s left in the category and the account’s balance when you add a transaction</string>
     <string name="settings_budget_preferences">Budget preferences</string>
-    <string name="settings_budget_preferences_detail">Currency, start of week and planning</string>
+    <string name="settings_budget_preferences_detail">Currency, start of week, planning and what counts in totals</string>
     <string name="settings_budget_rules">Budget rules</string>
     <string name="settings_budget_rules_detail">Rules that categorize transactions</string>
     <string name="settings_connected_services">Connected services</string>
@@ -5268,6 +5272,7 @@
     <string name="settings_search_keywords_server">Actual server address url sign out device custom headers local address connection password</string>
     <string name="settings_search_keywords_start">start page default account new transaction month start reports payday</string>
     <string name="settings_search_keywords_sync">background sync wi-fi mobile data network sync over</string>
+    <string name="settings_search_keywords_what_counts">net worth spending totals retirement crypto investments loans mortgages contributions hidden categories</string>
     <string name="settings_search_label">Search settings</string>
     <string name="settings_search_no_results">No settings match “%1$s”</string>
     <string name="settings_search_placeholder">Backup, biometric, sync</string>
@@ -5293,6 +5298,7 @@
     <string name="settings_sync_preferences_detail">When and over which network</string>
     <string name="settings_tags">Tags</string>
     <string name="settings_tags_detail">Color, rename or delete the #tags in transaction notes</string>
+    <string name="settings_what_counts">What counts in totals</string>
     <string name="setup_about_every_six_hours_even">About every six hours, even when Tandem is closed</string>
     <string name="setup_access_your_actual_budget_anywhere">Connect to Actual. Keep your finances organized, wherever you are.</string>
     <string name="setup_actual_password">Actual password</string>
@@ -5925,6 +5931,10 @@
     <plurals name="sync_history_noun_ext_bank_sync_sign">
         <item quantity="one">bank sync sign setting</item>
         <item quantity="other">bank sync sign settings</item>
+    </plurals>
+    <plurals name="sync_history_noun_ext_counting_options">
+        <item quantity="one">totals choice</item>
+        <item quantity="other">totals choices</item>
     </plurals>
     <plurals name="sync_history_noun_ext_crypto_holding">
         <item quantity="one">coin</item>
@@ -6792,6 +6802,22 @@
         <item quantity="other">%1$d pinned</item>
     </plurals>
     <string name="watch_title">Watch</string>
+    <string name="what_counts_actual_defaults">With every switch on, Tandem counts as Actual does and its totals match Actual’s. These are Actual’s defaults. Custom reports, dashboards and the budget itself always follow Actual’s own rules.</string>
+    <string name="what_counts_contributions">Contributions and loan payments</string>
+    <string name="what_counts_contributions_detail">Categorized transfers to off-budget accounts, such as retirement contributions and loan payments</string>
+    <string name="what_counts_crypto">Crypto</string>
+    <string name="what_counts_crypto_detail">Accounts set to Crypto or holding only coins</string>
+    <string name="what_counts_hidden">Hidden categories</string>
+    <string name="what_counts_hidden_detail">Spending in categories hidden in the budget</string>
+    <string name="what_counts_investments">Investments</string>
+    <string name="what_counts_investments_detail">Accounts set to Investment</string>
+    <string name="what_counts_loans">Loans and mortgages</string>
+    <string name="what_counts_loans_detail">What you owe on accounts set to Loan or Mortgage</string>
+    <string name="what_counts_net_worth">Net worth</string>
+    <string name="what_counts_net_worth_detail">Tandem works out each account’s type from its name, its pension plan and its coins. You can change it in the account’s options.</string>
+    <string name="what_counts_retirement">Retirement accounts</string>
+    <string name="what_counts_retirement_detail">Accounts set to Retirement or linked to a pension plan such as a 401(k), IRA or RRSP</string>
+    <string name="what_counts_spending">Spending</string>
     <string name="widget_category_over">%1$s over</string>
     <string name="widget_saved_this_month">Saved this month</string>
     <string name="widget_spent_less">%1$s less than last month</string>

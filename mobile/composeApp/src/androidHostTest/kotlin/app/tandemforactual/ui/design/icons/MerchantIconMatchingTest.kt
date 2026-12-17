@@ -23,11 +23,13 @@ import app.tandemforactual.ui.generated.resources.bank_not_synced_yet
 import app.tandemforactual.ui.generated.resources.bank_off_budget
 import app.tandemforactual.ui.generated.resources.sync_last_synced_at
 import com.composables.icons.lucide.Banknote
+import com.composables.icons.lucide.Bitcoin
 import com.composables.icons.lucide.CarFront
 import com.composables.icons.lucide.Carrot
 import com.composables.icons.lucide.ChartNoAxesCombined
 import com.composables.icons.lucide.CreditCard
 import com.composables.icons.lucide.HandCoins
+import com.composables.icons.lucide.Hourglass
 import com.composables.icons.lucide.House
 import com.composables.icons.lucide.Landmark
 import com.composables.icons.lucide.Lucide
@@ -154,6 +156,8 @@ class MerchantIconMatchingTest {
                 Lucide.CreditCard,
                 Lucide.Banknote,
                 Lucide.ChartNoAxesCombined,
+                Lucide.Hourglass,
+                Lucide.Bitcoin,
                 Lucide.HandCoins,
                 Lucide.House,
                 Lucide.WalletCards,

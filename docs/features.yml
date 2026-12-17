@@ -489,6 +489,18 @@ surfaces:
     docs: using/widgets/index.md#watch-settings
   setting:watch_quick_add:
     docs: using/widgets/index.md#watch-settings
+  setting:what_counts_contributions:
+    docs: using/features/settings.md#what-counts-in-totals
+  setting:what_counts_crypto:
+    docs: using/features/settings.md#what-counts-in-totals
+  setting:what_counts_hidden:
+    docs: using/features/settings.md#what-counts-in-totals
+  setting:what_counts_investments:
+    docs: using/features/settings.md#what-counts-in-totals
+  setting:what_counts_loans:
+    docs: using/features/settings.md#what-counts-in-totals
+  setting:what_counts_retirement:
+    docs: using/features/settings.md#what-counts-in-totals
   settings-entry:automation_title:
     docs: using/features/settings.md#automation-and-connections
   settings-entry:backup_automatic_section:
@@ -548,6 +560,8 @@ surfaces:
     docs: using/features/settings.md#budget-and-sync
   settings-entry:settings_tags:
     docs: using/features/settings.md#budget-and-sync
+  settings-entry:settings_what_counts:
+    docs: using/features/settings.md#what-counts-in-totals
   settings-entry:watch_title:
     docs: using/features/settings.md#automation-and-connections
   share-target:android-open-with:

@@ -3,7 +3,6 @@ package app.tandemforactual.ui.core.state
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.CardNetwork
-import app.tandemforactual.data.planning.resolveAccountKind
 import app.tandemforactual.ui.core.ACCOUNT_GROUP_ID_FIELD
 import app.tandemforactual.ui.core.BALANCE_CURRENT_COLUMN
 import app.tandemforactual.ui.core.CARRYOVER_FIELD
@@ -14,7 +13,6 @@ import app.tandemforactual.ui.core.ID_FIELD
 import app.tandemforactual.ui.core.OFFBUDGET_FIELD
 import app.tandemforactual.ui.core.OFF_BUDGET_FIELD
 import app.tandemforactual.ui.core.SORT_ORDER_COLUMN
-import app.tandemforactual.ui.core.TYPE_FIELD
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -93,13 +91,14 @@ internal fun liveAccountSummaries(
     accountKinds: Map<String, AccountKind> = emptyMap(),
     cardNetworks: Map<String, CardNetwork> = emptyMap(),
     ledgerBalances: Map<String, Long>? = null,
+    linkedKinds: Map<String, AccountKind> = emptyMap(),
 ): List<LiveAccountSummary> {
     val groupNames = accountGroupRecords.associate { it.recordId to (it.recordName() ?: it.recordId) }
     return accountRecords.mapNotNull { record ->
         val body = record.recordBody() ?: return@mapNotNull null
         val accountGroupId = body.stringValue("account_group_id") ?: body.stringValue(ACCOUNT_GROUP_ID_FIELD)
         val name = nameOverrides[record.recordId] ?: record.recordName() ?: return@mapNotNull null
-        val kind = resolveAccountKind(accountKinds[record.recordId], name, body.stringValue("official_name"), body.stringValue(TYPE_FIELD))
+        val kind = accountKindOf(record.recordId, body, name, accountKinds, linkedKinds)
         LiveAccountSummary(
             id = record.recordId,
             name = name,

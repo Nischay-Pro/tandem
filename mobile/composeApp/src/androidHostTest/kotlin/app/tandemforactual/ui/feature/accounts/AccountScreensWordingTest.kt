@@ -109,6 +109,21 @@ class AccountScreensWordingTest {
     }
 
     @Test
+    fun retirementAndCryptoAccountsShowTheirTypes() {
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                Column(Modifier.width(360.dp)) {
+                    AccountKindPicker(AccountKind.RETIREMENT, suggested = true, enabled = true) {}
+                    AccountKindPicker(AccountKind.CRYPTO, suggested = true, enabled = true) {}
+                }
+            }
+        }
+
+        composeTestRule.onAllNodesWithText("Retirement", useUnmergedTree = true).assertCountEquals(1)
+        composeTestRule.onAllNodesWithText("Crypto", useUnmergedTree = true).assertCountEquals(1)
+    }
+
+    @Test
     fun aFieldOpenedForTypingTakesFocusOnceItsSheetSettles() {
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
