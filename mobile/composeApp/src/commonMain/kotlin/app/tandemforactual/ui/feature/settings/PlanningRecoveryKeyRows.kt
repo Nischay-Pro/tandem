@@ -84,8 +84,9 @@ internal fun PlanningRecoveryKeyRows(
     RecoveryKeyRequests(state) { sheet = it }
     val recoveryKey =
         remember(budgetId, sheet, startOver.showingNewKey, keyVersion) { formatRecoveryKey(planning.keyring.recoveryKey(budgetId)) }
+    val recoveryKeyVersions by planning.keyring.recoveryKeyVersions.collectAsState()
     val saved =
-        remember(budgetId, startOver.showingNewKey, keyVersion, planning.keyring.recoveryKeyVersion(budgetId)) {
+        remember(budgetId, startOver.showingNewKey, keyVersion, recoveryKeyVersions[budgetId]) {
             planning.keyring.recoveryKeySaved(budgetId)
         }
     val useKey: (ByteArray) -> Unit = { key ->
@@ -144,8 +145,9 @@ private fun RecoveryKeyOutcome(
     budgetId: String,
     outcome: RecoveryKeyOutcomeState,
 ) {
+    val startOverMarkVersions by keyring.startOverMarkVersions.collectAsState()
     val stillPending =
-        remember(budgetId, outcome.unfinished, keyring.startOverMarkVersion(budgetId)) {
+        remember(budgetId, outcome.unfinished, startOverMarkVersions[budgetId]) {
             outcome.unfinished && keyring.pendingStartOver(budgetId) != null
         }
     RecoveryKeyProblem(outcome.entry, stillPending, outcome.replacement) {

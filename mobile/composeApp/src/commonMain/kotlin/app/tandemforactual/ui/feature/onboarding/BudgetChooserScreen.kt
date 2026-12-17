@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -141,13 +142,15 @@ private fun needsBudgetPassword(
 private fun rememberCachedCatalog(
     state: AppState,
     mobileSession: TandemMobileSession,
-): List<BudgetCatalogItem> =
-    remember(state.cachedBudgetCatalogJson, mobileSession.cachedBudgets) {
+): List<BudgetCatalogItem> {
+    val cachedBudgets by mobileSession.cachedBudgetsState.collectAsState()
+    return remember(state.cachedBudgetCatalogJson, cachedBudgets) {
         cachedBudgetsWithLocalSnapshots(
             decodeCachedBudgetCatalog(state.cachedBudgetCatalogJson),
-            mobileSession.cachedBudgets,
+            cachedBudgets,
         )
     }
+}
 
 /** Whether to choose a saved budget or one from the server, and why. */
 @Composable

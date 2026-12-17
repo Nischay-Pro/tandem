@@ -4,6 +4,7 @@ package app.tandemforactual.ui.feature.onboarding
 import androidx.compose.material.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -68,9 +69,10 @@ internal fun SwitchBudgetScreen(
     onPrepareBudgetUnlock: (BudgetCatalogItem) -> Unit,
     onOpenSelectedBudget: (BudgetCatalogItem) -> Unit,
 ) {
+    val cachedBudgets by mobileSession.cachedBudgetsState.collectAsState()
     val cachedCatalog =
-        remember(state.cachedBudgetCatalogJson, mobileSession.cachedBudgets) {
-            cachedBudgetsWithLocalSnapshots(decodeCachedBudgetCatalog(state.cachedBudgetCatalogJson), mobileSession.cachedBudgets)
+        remember(state.cachedBudgetCatalogJson, cachedBudgets) {
+            cachedBudgetsWithLocalSnapshots(decodeCachedBudgetCatalog(state.cachedBudgetCatalogJson), cachedBudgets)
         }
     val savedServerBudgets = mobileSession.savedServerBudgetIds()
     val budgets =

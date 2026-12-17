@@ -1,6 +1,8 @@
 package app.tandemforactual.ui.core.session
 
-import androidx.compose.runtime.mutableStateMapOf
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -79,13 +81,12 @@ internal class KeyringEntries(
 }
 
 internal class KeyringWrites {
-    private val writes = mutableStateMapOf<String, Int>()
+    private val writes = MutableStateFlow<Map<String, Int>>(emptyMap())
 
-    fun written(budgetId: String) {
-        writes[budgetId] = (writes[budgetId] ?: 0) + 1
-    }
+    /** How many times each budget's entries were written, for screens to collect. */
+    val versions: StateFlow<Map<String, Int>> = writes
 
-    fun version(budgetId: String): Int = writes[budgetId] ?: 0
+    fun written(budgetId: String) = writes.update { counts -> counts + (budgetId to (counts[budgetId] ?: 0) + 1) }
 
-    fun allWritten() = writes.keys.toList().forEach(::written)
+    fun allWritten() = writes.update { counts -> counts.mapValues { it.value + 1 } }
 }

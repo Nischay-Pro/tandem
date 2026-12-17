@@ -23,6 +23,7 @@ import app.tandemforactual.ui.generated.resources.session_download_again_relock_
 import app.tandemforactual.ui.generated.resources.session_download_again_unlock_first
 import app.tandemforactual.ui.generated.resources.session_remove_budget_blocked
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.update
 
 /** Why [budgetId] can't be removed from this device yet, or null when it can. */
 internal suspend fun TandemMobileSession.removeBudgetBlocker(budgetId: String): UiText? =
@@ -53,7 +54,7 @@ internal suspend fun TandemMobileSession.eraseBudgetFromDevice(
     markVaultUnsentEdits(budgetId, unsent = false)
     forgetSealedInboxKeys(budgetId)
     planning.keyring.forget(budgetId)
-    cachedBudgets = cachedBudgets.filterNot { it.budgetId == budgetId }
+    forgetCachedBudget(budgetId)
     loadLocalRecords(budgetId)
 }
 
@@ -90,7 +91,7 @@ private suspend fun TandemMobileSession.forgetDeletedBudget(
     vault?.delete(budgetId)
     markVaultUnsentEdits(budgetId, unsent = false)
     forgetSealedInboxKeys(budgetId)
-    cachedBudgets = cachedBudgets.filterNot { it.budgetId == budgetId }
+    forgetCachedBudget(budgetId)
     loadLocalRecords(budgetId)
     loadBudgets()
 }
@@ -155,7 +156,7 @@ internal suspend fun TandemMobileSession.downloadBudgetAgain(
     if (!encrypted || replay.isEmpty()) vault?.delete(budgetId)
     markVaultUnsentEdits(budgetId, unsent = encrypted && replay.isNotEmpty())
     forgetSealedInboxKeys(budgetId)
-    cachedBudgets = cachedBudgets.filterNot { it.budgetId == budgetId }
+    forgetCachedBudget(budgetId)
     loadLocalRecords(budgetId)
     loadBudgets()
     return unsent
@@ -195,4 +196,8 @@ private suspend fun TandemMobileSession.storeReplayInNewVault(
         runCatching { fresh.database.closeDatabase() }
     }
     return true
+}
+
+private fun TandemMobileSession.forgetCachedBudget(budgetId: String) {
+    cachedBudgetsState.update { budgets -> budgets.filterNot { it.budgetId == budgetId } }
 }

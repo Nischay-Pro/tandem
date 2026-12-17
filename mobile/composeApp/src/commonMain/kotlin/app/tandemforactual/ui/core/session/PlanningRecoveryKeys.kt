@@ -4,6 +4,7 @@ import app.tandemforactual.data.planning.PlanningCipher
 import app.tandemforactual.data.planning.PlanningKeys
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
+import kotlinx.coroutines.flow.StateFlow
 
 private const val RECOVERY_KEY_HEX_DIGITS = 64
 private const val RECOVERY_KEY_GROUP_DIGITS = 8
@@ -17,8 +18,8 @@ internal interface RecoveryKeys {
         key: ByteArray,
     )
 
-    /** Changes whenever any keyring in this process writes [budgetId]'s recovery key or marks it saved. */
-    fun recoveryKeyVersion(budgetId: String): Int
+    /** Per budget, changes whenever any keyring in this process writes its recovery key or marks it saved. */
+    val recoveryKeyVersions: StateFlow<Map<String, Int>>
 
     /** The recovery key in use before a key replacement, kept until the replacement reaches the server. */
     fun previousRecoveryKey(budgetId: String): ByteArray?
@@ -59,7 +60,7 @@ internal class StoredRecoveryKeys(
         writes.written(budgetId)
     }
 
-    override fun recoveryKeyVersion(budgetId: String): Int = writes.version(budgetId)
+    override val recoveryKeyVersions = writes.versions
 
     override fun previousRecoveryKey(budgetId: String): ByteArray? = entries.value("previous-recovery:$budgetId")?.let(Base64::decode)
 

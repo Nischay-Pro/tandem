@@ -8,6 +8,7 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,7 +43,8 @@ import kotlinx.coroutines.launch
  */
 @Composable
 internal fun UndoNotices(ctx: ShellContext) {
-    val notices = ctx.mobileSession.transactions.undoNotices
+    val transactions = ctx.mobileSession.transactions
+    val notices by transactions.undoNoticeFlow.collectAsState()
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     var focused by remember { mutableStateOf(false) }
