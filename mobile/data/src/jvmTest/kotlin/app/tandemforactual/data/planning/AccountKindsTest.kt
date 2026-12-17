@@ -28,6 +28,8 @@ class AccountKindsTest {
         assertEquals(AccountKind.RETIREMENT, guessAccountKind("Retirement savings"))
         assertEquals(AccountKind.CRYPTO, guessAccountKind("Bitcoin"))
         assertEquals(AccountKind.CRYPTO, guessAccountKind("Crypto wallet"))
+        assertEquals(AccountKind.CREDIT_CARD, guessAccountKind("Crypto.com Visa card"))
+        assertEquals(AccountKind.CREDIT_CARD, guessAccountKind("Bitcoin rewards credit"))
         assertEquals(AccountKind.INVESTMENT, guessAccountKind("TFSA"))
         assertEquals(AccountKind.INVESTMENT, guessAccountKind("Brokerage"))
         assertEquals(AccountKind.LOAN, guessAccountKind("Car loan"))
@@ -78,6 +80,21 @@ class AccountKindsTest {
     }
 
     @Test
+    fun coinsDontTurnAnInvestmentOrRetirementAccountIntoCrypto() {
+        val crypto = AccountKind.CRYPTO
+        assertEquals(AccountKind.INVESTMENT, resolveAccountKind(null, "Brokerage", linked = crypto).kind)
+        assertEquals(AccountKind.INVESTMENT, resolveAccountKind(null, "Joint", storedType = "brokerage", linked = crypto).kind)
+        assertEquals(AccountKind.RETIREMENT, resolveAccountKind(null, "Roth IRA", linked = crypto).kind)
+        assertEquals(crypto, resolveAccountKind(null, "Cold storage", linked = crypto).kind)
+        assertEquals(crypto, resolveAccountKind(null, "Savings", linked = crypto).kind)
+        assertEquals(AccountKind.RETIREMENT, resolveAccountKind(null, "Brokerage", linked = AccountKind.RETIREMENT).kind)
+        assertEquals(
+            setOf(AccountKind.INVESTMENT, AccountKind.RETIREMENT),
+            AccountKind.entries.filter { it.holdsInvestments }.toSet(),
+        )
+    }
+
+    @Test
     fun kindsHaveOneKeyEachAndKnowWhichOweMoney() {
         AccountKind.entries.forEach { assertEquals(it, AccountKind.fromKey(it.key)) }
         assertNull(AccountKind.fromKey("checking"))
@@ -118,9 +135,9 @@ class AccountKindsTest {
     fun retirementPlansAndCoinHoldingsDecideKindsAndARetirementPlanWins() {
         assertEquals(
             mapOf("coins" to AccountKind.CRYPTO, "ira" to AccountKind.RETIREMENT, "both" to AccountKind.RETIREMENT),
-            linkedAccountKinds(listOf("ira", "both"), listOf("coins", "both")),
+            linkedAccountKinds(listOf("ira", "both"), listOf("coins", "both", "mixed"), listOf("mixed", "stocks")),
         )
-        assertTrue(linkedAccountKinds(emptyList(), emptyList()).isEmpty())
+        assertTrue(linkedAccountKinds(emptyList(), emptyList(), emptyList()).isEmpty())
     }
 
     @Test

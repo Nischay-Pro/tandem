@@ -14,6 +14,8 @@ import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppCounting
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.CountingSetup
+import app.tandemforactual.ui.core.state.countingSetup
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.rememberAppCounting
 import app.tandemforactual.ui.design.feedback.LoadState
@@ -98,10 +100,10 @@ internal fun rememberReportData(
         remember(counting, attempt, netWorthWindow, today) {
             counting?.let { netWorthReportFlow(it, netWorthWindow.monthIds, today) } ?: emptyFlow()
         }
+    val setup = mobileSession.planning.countingSetup()
     val cacheKey =
-        remember(budgetId, window, netWorthWindow, categoryNames, attempt) {
-            "$budgetId|${window.startDate}|${window.throughDate}|${window.allDates}|${netWorthWindow.monthIds}|" +
-                listOf(categoryNames, attempt).joinToString("|") { it.hashCode().toString() }
+        remember(budgetId, window, netWorthWindow, categoryNames, attempt, setup) {
+            reportsCacheKey(budgetId, window, netWorthWindow, categoryNames, attempt, setup)
         }
     val cachedData = reportsDataCache.get(cacheKey)
     val counted by countedFlow.collectAsState(cachedData?.let { Result.success(CountedReports(it.categories, it.monthly, it.counted)) })
@@ -126,6 +128,18 @@ internal fun rememberReportData(
     }
     return ReportDataLoad(loadState) { attempt += 1 }
 }
+
+/** The cache slot for one budget's reports over [window], under its counting [setup], so a changed choice never shows old figures. */
+internal fun reportsCacheKey(
+    budgetId: String,
+    window: ReportWindow,
+    netWorthWindow: ReportWindow,
+    categoryNames: Map<String, String>,
+    attempt: Int,
+    setup: CountingSetup,
+): String =
+    "$budgetId|${window.startDate}|${window.throughDate}|${window.allDates}|${netWorthWindow.monthIds}|" +
+        listOf(categoryNames, attempt, setup).joinToString("|") { it.hashCode().toString() }
 
 internal class ReportResults(
     val categories: Result<List<CategorySpendingPoint>>?,

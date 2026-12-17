@@ -73,7 +73,7 @@ Choose which accounts make up net worth and what counts as spending. The choices
 **Net worth** leaves out the accounts of a type you turn off. Tandem works out each account's type from its name, from the pension plan it's linked to, and from the coins it holds. Change it with **Type** in [Account options](accounts.md#account-options).
 
 - **Retirement accounts** (on): accounts set to **Retirement** or linked to a pension plan such as a 401(k), IRA or RRSP. An account linked to a health, home or savings plan, such as an HSA, FSA, TFSA or ISA, keeps its own type.
-- **Crypto** (on): accounts that hold coins or are set to **Crypto**.
+- **Crypto** (on): accounts set to **Crypto** or holding only coins. An investment or retirement account that also holds coins stays in its own type.
 - **Investments** (on): accounts set to **Investment**.
 - **Loans and mortgages** (on): what you owe on accounts set to **Loan** or **Mortgage**. Credit cards always count.
 

@@ -11,6 +11,7 @@ import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.counting.CountingOptions
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.CryptoHolding
+import app.tandemforactual.data.planning.Holding
 import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.planning.saveCryptoHolding
 import app.tandemforactual.ui.TestDatabases
@@ -90,7 +91,7 @@ class WhatCountsScreenTest {
     }
 
     @Test
-    fun pensionPlansAndCoinsDecideAccountKindsButHealthPlansDont() {
+    fun pensionPlansAndCoinsDecideAccountKindsButHealthPlansAndStockHoldingsDont() {
         runBlocking {
             session.planning.saveRetirementProfiles(
                 BUDGET,
@@ -104,17 +105,21 @@ class WhatCountsScreenTest {
             session.planning.planningStore(BUDGET)?.saveCryptoHolding(
                 CryptoHolding("btc", "90", "BTC", "Bitcoin", "1", "coins", null, null, null),
             )
+            session.planning.planningStore(BUDGET)?.saveCryptoHolding(
+                CryptoHolding("eth", "80", "ETH", "Ethereum", "1", "mixed", null, null, null),
+            )
+            session.planning.saveHolding(BUDGET, Holding("vti", "mixed", "VTI", "2", 50_000))
             session.planning.saveCountingOptions(BUDGET, CountingOptions(debtsInNetWorth = false))
             val planning = session.planning
-            withTimeout(5_000) {
-                while (
-                    planning.retirementProfiles.size < 4 ||
-                    planning.countingSetup().linkedKinds.size < 2 ||
-                    planning.countingOptions.debtsInNetWorth
-                ) {
-                    delay(10)
-                }
-            }
+
+            fun loaded() =
+                listOf(
+                    planning.retirementProfiles.size == 4,
+                    planning.cryptoAccountIds.size == 2,
+                    planning.holdings.isNotEmpty(),
+                    !planning.countingOptions.debtsInNetWorth,
+                ).all { it }
+            withTimeout(5_000) { while (!loaded()) delay(10) }
         }
         val setup = session.planning.countingSetup()
         assertEquals(mapOf("ira" to AccountKind.RETIREMENT, "coins" to AccountKind.CRYPTO), setup.linkedKinds)

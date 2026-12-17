@@ -6793,7 +6793,7 @@
     <string name="what_counts_contributions">Contributions and loan payments</string>
     <string name="what_counts_contributions_detail">Categorized transfers to off-budget accounts, such as retirement contributions and loan payments</string>
     <string name="what_counts_crypto">Crypto</string>
-    <string name="what_counts_crypto_detail">Accounts that hold coins or are set to Crypto</string>
+    <string name="what_counts_crypto_detail">Accounts set to Crypto or holding only coins</string>
     <string name="what_counts_hidden">Hidden categories</string>
     <string name="what_counts_hidden_detail">Spending in categories hidden in the budget</string>
     <string name="what_counts_investments">Investments</string>

@@ -22,6 +22,9 @@ enum class AccountKind(
     OTHER("other", "Other", false),
     ;
 
+    /** Whether the account can hold stocks and funds, so it can track holdings and coins don't make it Crypto. */
+    val holdsInvestments: Boolean get() = this == INVESTMENT || this == RETIREMENT
+
     companion object {
         fun fromKey(key: String?): AccountKind? = entries.firstOrNull { it.key == key }
     }
@@ -86,19 +89,24 @@ fun resolveAccountKind(
     officialName: String? = null,
     storedType: String? = null,
     linked: AccountKind? = null,
-): ResolvedAccountKind =
-    chosen?.let { ResolvedAccountKind(it, chosen = true) }
-        ?: ResolvedAccountKind(linked ?: guessAccountKind(name, officialName, storedType) ?: AccountKind.OTHER, chosen = false)
+): ResolvedAccountKind {
+    if (chosen != null) return ResolvedAccountKind(chosen, chosen = true)
+    val guess = guessAccountKind(name, officialName, storedType)
+    val kept = linked?.takeUnless { it == AccountKind.CRYPTO && guess?.holdsInvestments == true }
+    return ResolvedAccountKind(kept ?: guess ?: AccountKind.OTHER, chosen = false)
+}
 
 /**
- * The kinds Tandem works out from planning: [AccountKind.RETIREMENT] for an account linked to a retirement plan, else
- * [AccountKind.CRYPTO] for one holding coins. The person's own choice still wins over these.
+ * The kinds Tandem works out from planning: [AccountKind.RETIREMENT] for an account linked to a pension plan, else
+ * [AccountKind.CRYPTO] for one holding coins but no stocks or funds. The person's own choice still wins over these.
  */
 fun linkedAccountKinds(
     retirementAccountIds: Collection<String>,
     cryptoAccountIds: Collection<String>,
+    holdingAccountIds: Collection<String>,
 ): Map<String, AccountKind> =
-    cryptoAccountIds.associateWith { AccountKind.CRYPTO } + retirementAccountIds.associateWith { AccountKind.RETIREMENT }
+    (cryptoAccountIds - holdingAccountIds.toSet()).associateWith { AccountKind.CRYPTO } +
+        retirementAccountIds.associateWith { AccountKind.RETIREMENT }
 
 /**
  * A best guess at an account's kind from what Actual has: a type left by older versions or bank links, the bank's
@@ -135,8 +143,8 @@ private val NAME_HINTS: List<Pair<Set<String>, AccountKind>> =
         setOf("mortgage", "heloc") to AccountKind.MORTGAGE,
         setOf("loan", "loans", "debt", "lease") to AccountKind.LOAN,
         setOf("401k", "403b", "457b", "ira", "roth", "rrsp", "sipp", "pension", "superannuation", "retirement") to AccountKind.RETIREMENT,
-        setOf("crypto", "cryptocurrency", "bitcoin", "btc", "ethereum", "eth") to AccountKind.CRYPTO,
         setOf("credit", "card", "visa", "mastercard", "amex") to AccountKind.CREDIT_CARD,
+        setOf("crypto", "cryptocurrency", "bitcoin", "btc", "ethereum", "eth") to AccountKind.CRYPTO,
         setOf("savings", "saving", "isa", "deposit", "emergency") to AccountKind.SAVINGS,
         setOf("investment", "investments", "brokerage", "tfsa", "stocks") to AccountKind.INVESTMENT,
         setOf("cash", "wallet") to AccountKind.CASH,

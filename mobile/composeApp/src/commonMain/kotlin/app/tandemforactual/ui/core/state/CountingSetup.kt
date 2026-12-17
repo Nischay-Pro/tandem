@@ -46,11 +46,12 @@ internal fun accountKindOf(
         linkedKinds[accountId],
     )
 
-/** The kinds worked out from planning: the accounts linked to pension plans, not health, home or savings ones, and those holding coins. */
+/** The kinds worked out from planning: accounts linked to pension plans, not health or savings ones, and those holding only coins. */
 internal fun PlanningController.kindsFromPlanning(): Map<String, AccountKind> =
     linkedAccountKinds(
         retirementProfiles.filter { RetirementPlans.byId(it.planId)?.isPension == true }.flatMap { it.accountIds },
         cryptoAccountIds,
+        holdings.map { it.accountId },
     )
 
 /** The open budget's counting setup, read from its planning data. */
