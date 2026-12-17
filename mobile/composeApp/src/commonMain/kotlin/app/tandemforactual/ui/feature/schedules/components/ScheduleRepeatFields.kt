@@ -2,15 +2,12 @@
 
 package app.tandemforactual.ui.feature.schedules.components
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.actual.upcomingScheduleDates
@@ -20,7 +17,6 @@ import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.ui.DatePickerDialog
-import app.tandemforactual.ui.core.ui.ScheduleChoiceField
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
@@ -29,7 +25,6 @@ import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.templates.ToggleRow
-import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
@@ -73,7 +68,9 @@ import app.tandemforactual.ui.generated.resources.schedules_weekend_move_to
 import app.tandemforactual.ui.generated.resources.shared_bills_yearly
 import app.tandemforactual.ui.generated.resources.sync_field_date
 import com.composables.icons.lucide.CalendarArrowUp
+import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.CalendarX2
+import com.composables.icons.lucide.Hash
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Repeat
@@ -203,29 +200,36 @@ private fun SchedulePatternFields(draft: ScheduleEditDraft) {
     val patternValues = patternValues()
     val patternTypes = PATTERN_TYPES.labelled()
     draft.patternsDraft.forEachIndexed { index, pattern ->
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-            Box(Modifier.weight(1f)) {
-                ScheduleChoiceField(
+        key(index) {
+            SectionCard(title = "") {
+                ScheduleChoiceRow(
                     stringResource(Res.string.schedules_repeat_which),
                     patternValues.labelFor(pattern.value.toString()),
+                    Lucide.Hash,
                     patternValues,
+                    trailing = {
+                        TandemIconButton(
+                            Lucide.X,
+                            stringResource(Res.string.schedules_remove_day),
+                            sizeDp = 40,
+                            iconSizeDp = 18,
+                            containerColor = tandemPalette.raised,
+                        ) {
+                            draft.patternsDraft = draft.patternsDraft.filterIndexed { i, _ -> i != index }
+                        }
+                    },
                 ) {
                     draft.replacePattern(index, pattern.copy(value = it.toInt()))
                 }
-            }
-            Box(Modifier.weight(1f)) {
-                ScheduleChoiceField(stringResource(Res.string.schedules_repeat_day), patternTypes.labelFor(pattern.type), patternTypes) {
+                DividerLine()
+                ScheduleChoiceRow(
+                    stringResource(Res.string.schedules_repeat_day),
+                    patternTypes.labelFor(pattern.type),
+                    Lucide.CalendarDays,
+                    patternTypes,
+                ) {
                     draft.replacePattern(index, pattern.copy(type = it))
                 }
-            }
-            TandemIconButton(
-                Lucide.X,
-                stringResource(Res.string.schedules_remove_day),
-                sizeDp = 40,
-                iconSizeDp = 18,
-                containerColor = tandemPalette.raised,
-            ) {
-                draft.patternsDraft = draft.patternsDraft.filterIndexed { i, _ -> i != index }
             }
         }
     }

@@ -74,8 +74,6 @@ internal const val EMPTY_BUDGET = "files/empty-budget.sqlite"
 /** Stands for To budget on either side of Move money. */
 internal const val TO_BUDGET_ID = ACTUAL_TO_BUDGET_ID
 
-internal const val UNSELECTED_GROUP_DELETE_DESTINATION = "__choose_group_delete_destination__"
-
 internal const val BUDGET_MONTHS_HEADER_KEY = "budget-months-header"
 
 internal const val TRANSFER = "Transfer"

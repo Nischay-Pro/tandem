@@ -72,7 +72,7 @@ A transaction is matched to a schedule when it has the same payee and account, a
 - **One time**: a single **Date**.
 - **Daily**, **Weekly**, **Monthly** or **Yearly**, with **Every (days)**, **Every (weeks)**, **Every (months)** or **Every (years)** from 1 to 999, and a **Starts** date.
 
-For **Monthly**, tap **Repeat on specific days** to choose the days instead of the start date's day. Each row has **Which** (**Last**, or **1st** to **31st**) and **Day** (**Day** for a day of the month, or a weekday). For example **Last** and **Day** is the last day of the month; **2nd** and **Friday** is the second Friday. Use **Add another day** for more, and the remove button to drop one.
+For **Monthly**, tap **Repeat on specific days** to choose the days instead of the start date's day. Each day gets its own card with two rows, like the rest of the form: **Which** (**Last**, or **1st** to **31st**) and **Day** (**Day** for a day of the month, or a weekday). Tap a row to choose from the full list. For example **Last** and **Day** is the last day of the month; **2nd** and **Friday** is the second Friday. Use **Add another day** for more, and the **Remove day** button on a card to drop it.
 
 For repeating schedules:
 

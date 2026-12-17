@@ -44,7 +44,7 @@ suspend fun LocalBudgetRepository.categoryUsage(
     )
 }
 
-/** The group's categories count too: deleting a group deletes them, so their transactions and rules are affected. */
+/** The group's categories count too: deleting a group deletes them, so their transactions, rules and budgeted amounts are affected. */
 suspend fun LocalBudgetRepository.categoryGroupUsage(
     budgetId: String,
     groupId: String,
@@ -56,6 +56,7 @@ suspend fun LocalBudgetRepository.categoryGroupUsage(
         transactions = categoryIds.chunked(QUERY_ID_CHUNK).sumOf { dao.countCategoryTransactions(budgetId, it) },
         rules = dao.countRulesReferencing(budgetId, listOf("category_group", "category"), listOf(groupId) + categoryIds),
         childCategories = categoryIds.size.toLong(),
+        budgetedMonths = categoryIds.sumOf { dao.countCategoryBudgetedMonths(budgetId, it) },
     )
 }
 

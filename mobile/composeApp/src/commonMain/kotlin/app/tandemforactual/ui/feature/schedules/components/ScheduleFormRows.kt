@@ -56,11 +56,12 @@ internal fun ScheduleChoiceRow(
     selectedLabel: String,
     icon: ImageVector,
     options: List<Pair<String, String>>,
+    trailing: (@Composable RowScope.() -> Unit)? = null,
     onSelect: (String) -> Unit,
 ) {
     var choosing by rememberSaveable(label) { mutableStateOf(false) }
     val title = stringResource(Res.string.field_choose, label)
-    TransactionPickerRow(selectedLabel, title, icon, label = label) { choosing = true }
+    TransactionPickerRow(selectedLabel, title, icon, label = label, trailing = trailing) { choosing = true }
     ChoiceSearchDialog(
         choosing,
         title,
