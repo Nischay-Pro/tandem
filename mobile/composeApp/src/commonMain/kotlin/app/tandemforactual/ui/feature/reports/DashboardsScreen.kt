@@ -21,11 +21,13 @@ import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.CALENDAR_CARD
 import app.tandemforactual.data.store.CUSTOM_REPORT_CARD
 import app.tandemforactual.data.store.CalendarCard
+import app.tandemforactual.data.store.CrossoverCardData
 import app.tandemforactual.data.store.FormulaCardDraft
 import app.tandemforactual.data.store.FormulaCardResult
 import app.tandemforactual.data.store.SummaryCard
 import app.tandemforactual.data.store.ageOfMoneyCard
 import app.tandemforactual.data.store.calendarCard
+import app.tandemforactual.data.store.crossoverCard
 import app.tandemforactual.data.store.evaluateFormulaCard
 import app.tandemforactual.data.store.formulaNumberFormat
 import app.tandemforactual.data.store.observeRecords
@@ -87,6 +89,7 @@ internal fun DashboardsScreen(
     val summaryCards by rememberSummaryCards(state, mobileSession, pages)
     val calendarCards by rememberDashboardCards(state, mobileSession, pages, reportCardMeta(CALENDAR_CARD), ::calendarCard)
     val ageCards by rememberDashboardCards(state, mobileSession, pages, reportCardMeta(AGE_OF_MONEY_CARD), ::ageOfMoneyCard)
+    val crossoverCards by rememberDashboardCards(state, mobileSession, pages, { it.crossover }, ::crossoverCard)
     var selected by remember(budgetId) { mutableStateOf("") }
     val editor = rememberFormulaCardEditorState(budgetId)
     PageColumn(verticalSpacing = TandemSpacing.large) {
@@ -96,7 +99,15 @@ internal fun DashboardsScreen(
         if (page.cards.isEmpty()) {
             EmptyStateCard(stringResource(Res.string.reports_dashboard_empty), stringResource(Res.string.reports_dashboard_empty_detail))
         }
-        val cards = DashboardCards(formulaResults, sankeyCards, summaryCards, calendarCards, ageCards) { editor.openCard(page.id, it) }
+        val cards =
+            DashboardCards(
+                formulaResults,
+                sankeyCards,
+                summaryCards,
+                calendarCards,
+                ageCards,
+                crossoverCards,
+            ) { editor.openCard(page.id, it) }
         page.cards.forEach { card -> DashboardCardSlot(card, cards, state, onOpenReport, onOpenActivity) }
         TandemActionButton(
             stringResource(Res.string.reports_formula_add),
@@ -156,6 +167,7 @@ private class DashboardCards(
     val summaries: Map<String, SummaryCard>,
     val calendars: Map<String, CalendarCard>,
     val ages: Map<String, AgeOfMoneyCardData>,
+    val crossovers: Map<String, CrossoverCardData>,
     val editFormula: (BudgetDashboardCard) -> Unit,
 )
 
@@ -175,6 +187,7 @@ private fun DashboardCardSlot(
         card.summary != null -> SummaryCardView(card, results.summaries[card.id], settings, hideAmounts)
         card.type == CALENDAR_CARD -> CalendarCardView(card, results.calendars[card.id], settings, hideAmounts)
         card.type == AGE_OF_MONEY_CARD -> DashboardAgeOfMoneyView(card, results.ages[card.id], hideAmounts)
+        card.crossover != null -> CrossoverCardView(card, results.crossovers[card.id], settings, hideAmounts)
         else -> DashboardCardView(card, onOpenReport)
     }
 }

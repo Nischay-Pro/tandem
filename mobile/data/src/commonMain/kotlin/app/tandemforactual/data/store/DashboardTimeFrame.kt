@@ -50,4 +50,4 @@ internal fun dashboardMonths(
 /** The last day of [month], `yyyy-MM-dd`. */
 internal fun lastDayOfMonth(month: String): String = ActualDates.addDays("${ActualMonths.add(month, 1)}-01", -1)
 
-private const val FULL_MODE = "full"
+internal const val FULL_MODE = "full"

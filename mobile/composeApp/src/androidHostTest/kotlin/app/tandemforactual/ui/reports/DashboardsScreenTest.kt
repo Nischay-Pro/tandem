@@ -5,6 +5,7 @@ import app.tandemforactual.data.formula.FormulaValue
 import app.tandemforactual.data.store.AgeOfMoneyGranularity
 import app.tandemforactual.data.store.AgeOfMoneyTrend
 import app.tandemforactual.data.store.BudgetDashboardCard
+import app.tandemforactual.data.store.CrossoverPoint
 import app.tandemforactual.data.store.DashboardReportMeta
 import app.tandemforactual.data.store.SummaryCard
 import app.tandemforactual.data.store.SummaryCardMeta
@@ -15,10 +16,15 @@ import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.design.theme.tandemPaletteFor
 import app.tandemforactual.ui.feature.reports.CalendarMoney
+import app.tandemforactual.ui.feature.reports.CrossoverLabels
+import app.tandemforactual.ui.feature.reports.CrossoverMoney
 import app.tandemforactual.ui.feature.reports.ageOfMoneyColor
 import app.tandemforactual.ui.feature.reports.ageOfMoneyPeriod
 import app.tandemforactual.ui.feature.reports.ageOfMoneyTrendLabel
 import app.tandemforactual.ui.feature.reports.calendarBarFraction
+import app.tandemforactual.ui.feature.reports.crossoverMonthLabel
+import app.tandemforactual.ui.feature.reports.crossoverPointTitle
+import app.tandemforactual.ui.feature.reports.crossoverRows
 import app.tandemforactual.ui.feature.reports.dashboardCardDetail
 import app.tandemforactual.ui.feature.reports.dashboardReport
 import app.tandemforactual.ui.feature.reports.formulaColor
@@ -54,13 +60,13 @@ class DashboardsScreenTest {
         assertNull(dashboardCardDetail(card("markdown-card", "Hello")))
         assertEquals(Res.string.reports_dashboard_no_text, dashboardCardDetail(card("markdown-card", " ")))
         assertNull(dashboardCardDetail(card("custom-report", null)))
-        assertEquals(Res.string.reports_dashboard_not_drawn, dashboardCardDetail(card("crossover-card", null)))
+        assertEquals(Res.string.reports_dashboard_not_drawn, dashboardCardDetail(card("monte-carlo-card", null)))
     }
 
     @Test
     fun calendarAndAgeOfMoneyCardsPickTheirOwnSettings() {
         val meta = DashboardReportMeta(JsonObject(emptyMap()), JsonArray(emptyList()), null, AgeOfMoneyGranularity.MONTHLY)
-        val calendar = BudgetDashboardCard("c", "calendar-card", "Days", null, 4, null, null, null, meta)
+        val calendar = BudgetDashboardCard("c", "calendar-card", "Days", null, 4, null, null, null, meta, null)
         assertEquals(meta, reportCardMeta("calendar-card")(calendar))
         assertNull(reportCardMeta("age-of-money-card")(calendar))
         assertNull(reportCardMeta("calendar-card")(card("calendar-card", null)))
@@ -93,6 +99,21 @@ class DashboardsScreenTest {
         assertTrue(ageOfMoneyPeriod("2026-03", short = false).contains("2026"))
         assertTrue(ageOfMoneyPeriod("2026-03", short = true).isNotEmpty())
         assertTrue(ageOfMoneyPeriod("2026-03-09", short = true).contains("9"))
+    }
+
+    @Test
+    fun crossoverCardsListAMonthsFiguresAndHideThemInPrivacyMode() {
+        val labels = CrossoverLabels("income", "expenses", "target", "savings")
+        val history = CrossoverPoint("2026-02", 4_000, 3_000, 1_200_000, null, false)
+        val projected = CrossoverPoint("2026-03", 4_100, 3_000, 1_230_000, 3_300, true)
+        assertEquals(listOf("income" to 4_000L, "expenses" to 3_000L, "savings" to 1_200_000L), crossoverRows(history, labels))
+        assertEquals(listOf("income", "expenses", "target", "savings"), crossoverRows(projected, labels).map { it.first })
+        assertTrue(crossoverPointTitle(projected, "(projected)").endsWith(" (projected)"))
+        assertTrue(crossoverPointTitle(history, "(projected)").contains("2026") && !crossoverPointTitle(history, "x").endsWith("x"))
+        assertTrue(crossoverMonthLabel("2026-03", short = true).isNotEmpty())
+        assertEquals("soon", crossoverMonthLabel("soon", short = false))
+        assertTrue(CrossoverMoney(null, hideAmounts = false).amount(123_456).contains("1,234.56"))
+        assertEquals(HIDDEN_AMOUNT, CrossoverMoney(null, hideAmounts = true).amount(123_456))
     }
 
     @Test
@@ -138,5 +159,5 @@ class DashboardsScreenTest {
     private fun card(
         type: String,
         text: String?,
-    ) = BudgetDashboardCard("id", type, "Title", text, 4, null, null, null, null)
+    ) = BudgetDashboardCard("id", type, "Title", text, 4, null, null, null, null, null)
 }

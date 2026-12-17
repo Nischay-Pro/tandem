@@ -3276,6 +3276,15 @@
     <string name="reports_choose_period_detail">Choose a month to see this report.</string>
     <string name="reports_choose_period_reports_detail">Choose a month to see your reports.</string>
     <string name="reports_count">Count</string>
+    <string name="reports_crossover_chart">Monthly investment income against monthly expenses</string>
+    <string name="reports_crossover_expenses">Monthly expenses</string>
+    <string name="reports_crossover_income">Monthly investment income</string>
+    <string name="reports_crossover_life_savings">Life savings</string>
+    <string name="reports_crossover_not_available">N/A</string>
+    <string name="reports_crossover_projected">(projected)</string>
+    <string name="reports_crossover_target">Target income</string>
+    <string name="reports_crossover_years">%1$s years</string>
+    <string name="reports_crossover_years_to_retire">Years to retire</string>
     <string name="reports_custom_detail">Build your own by category, payee or account</string>
     <string name="reports_custom_empty_message">Pick a period, group by category, payee or account, and filter down to what you want to see. Save it to come back later.</string>
     <string name="reports_custom_empty_title">Build your own report</string>
