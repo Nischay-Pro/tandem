@@ -19,7 +19,6 @@ import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -44,6 +43,7 @@ private class Rig {
     val added = mutableListOf<String>()
     var unlinkedCalls = 0
     val announced = CompletableDeferred<Unit>()
+    val forgotten = CompletableDeferred<Unit>()
     var now = 1_000L
     val link: BluetoothWatchLink = BluetoothWatchLink { server.summaryChanged() }
     val handler =
@@ -59,7 +59,10 @@ private class Rig {
                 added += entry.entryId
                 WatchQuickAddResult(entry.entryId, status)
             },
-            unlinked = { unlinkedCalls++ },
+            unlinked = {
+                unlinkedCalls++
+                forgotten.complete(Unit)
+            },
             paired = { announced.complete(Unit) },
         )
     val server = LinkServer(handler, store, SystemLinkEntropy, currentLinkVersions)
@@ -196,7 +199,8 @@ class BluetoothLinkHandlerTest {
 
             assertEquals(LinkFailure.UNLINKED, failure)
             assertTrue(added.isEmpty())
-            withTimeout(TEST_TIMEOUT_MS) { while (secrets.value != null) delay(1) }
+            forgotten.await()
+            assertNull(secrets.value)
             assertEquals(1, unlinkedCalls)
         }
 
