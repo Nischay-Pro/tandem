@@ -144,17 +144,20 @@ Open it from the **Custom reports** link on the Reports screen, or from the App 
 
 The custom reports builder has these controls. They match the options of Actual's custom reports, and a new report starts with Actual's defaults: **Payment**, **Category** and **Last 6 months**.
 
-- **Show**: Actual's balance types. **Payment** is money out and **Deposit** is money in, each counted in full, so a refund adds to **Deposit** instead of lowering **Payment**. **Net** is deposits minus payments. **Net payment** and **Net deposit** keep only the side of **Net** that each group ends up on.
-- **Group by**: **Category**, **Group** (category group), **Payee** or **Account**.
-- **Period**: **This month**, **Last month**, **Last 3 months**, **Last 6 months**, **Last 12 months**, **Year to date**, **Last year** or **Custom**. As in Actual, "Last 3 months" means the 3 whole months before this one, plus this month while **Include this month** is on. Months run to their last day, so a transaction dated later this month already counts. A **Custom** period takes in every whole month it touches, or every whole year with the **Yearly** interval, as Actual's custom dates do.
-- **Include this month**: shown for every period and on by default, as in Actual. You can change it only for **Last 3 months**, **Last 6 months** and **Last 12 months**. For other periods it’s greyed out and shows the report’s saved setting. **Last month** still counts that setting: on adds this month to last month, off counts last month alone. For **This month**, **Year to date**, **Last year** and **Custom** it has no effect. To change it for **Last month**, pick **Last 3 months**, change the switch, then pick **Last month** again.
+- **Show**: Actual's balance types. **Payment** is money out and **Deposit** is money in, each counted in full, so a refund adds to **Deposit** instead of lowering **Payment**. **Net** is deposits minus payments. **Net payment** and **Net deposit** keep only the side of **Net** that each group ends up on. **Budgeted** shows what you budgeted to each expense category. As in Actual, picking **Budgeted** moves the report to **Category** if it was grouped by payee, account or tag, to **Monthly** if it was split by day or week, and drops its account and payee filters.
+- **Group by**: **Category**, **Group** (category group), **Payee**, **Account**, **Tag** or **Interval**. **Budgeted** offers only **Category**, **Group** and **Interval**. By **Tag**, each row is one set of tags from transaction notes, such as "#trip + #food", and money with none of them goes to **Untagged**. By **Interval**, each row is one month, or one period of the chosen interval, in date order.
+- **Period**: **This week**, **Last week**, **This month**, **Last month**, **Current quarter**, **Previous quarter**, **Last 30 days**, **Last 3 months**, **Last 6 months**, **Last 12 months**, **Year to date**, **Last year**, **Prior year to date**, **All time** or **Custom**. As in Actual, "Last 3 months" means the 3 whole months before this one, plus this month while **Include this month** is on. Weeks, months and quarters run to their last day, so a transaction dated later this month already counts. Weeks start on the first day of the week set in Actual. **Prior year to date** runs from the start of last year to the same date last year, and **All time** from your first transaction to your last. A **Custom** period takes in every whole week, month, quarter or year it touches, by the interval, and exact days with **Daily**, as Actual's custom dates do.
+- **Include this month**: shown for every period and on by default, as in Actual. For week and day periods it reads **Include this period**. You can change it only for **Last week**, **Last 3 months**, **Last 6 months** and **Last 12 months**. For other periods it’s greyed out and shows the report’s saved setting. **Last month** still counts that setting: on adds this month to last month, off counts last month alone. For the other periods it has no effect. To change it for **Last month**, pick **Last 3 months**, change the switch, then pick **Last month** again.
 - **Custom** adds **From** and **To** date fields. Until both are filled in, the report says "Enter both dates like 2026-01-31."
-- **Interval**: **None**, **Monthly**, **Quarterly** or **Yearly**. With an interval, the report splits each group's total into one column per month, quarter or year. As in Actual, **Quarterly** offers only **Last 6 months**, **Last 12 months**, **Year to date**, **Last year** and **Custom**, and **Yearly** only **Year to date**, **Last year** and **Custom**. Picking one of them moves another period to **Last 12 months** or **Year to date**.
-- **Accounts**, **Categories** and **Payees**: tap one to pick which ones the report includes. With none picked, the row says **All accounts**, **All categories** or **All payees**, and everything is included.
+- **Interval**: **None**, **Daily**, **Weekly**, **Monthly**, **Quarterly** or **Yearly**. With an interval, the report splits each group's total into one column per period. Each interval offers the periods Actual pairs it with, and picking one moves a period it doesn't offer to Actual's default for it. **Quarterly** needs Actual 26.12 or later, so it isn't offered on Actual 26.11.
+- **Sort by**: **Descending** (the default, largest first), **Ascending**, **Name** or **Budget**, which keeps the budget's own order of categories and groups.
+- **Accounts**, **Categories** and **Payees**: tap one to pick which ones the report includes. With none picked, the row says **All accounts**, **All categories** or **All payees**, and everything is included. **Budgeted** offers only **Categories**. Grouped by tag, **Tags** picks which tags make up the rows.
+- **Match**: shown once two kinds of filter are set. **All filters** counts money that matches every filter, **Any filter** money that matches at least one.
 - **Show empty rows** (off by default) lists groups with nothing in the period too.
 - **Show off-budget accounts** (off by default), **Show hidden categories** (on by default) and **Show uncategorized** (on by default) work as in Actual.
+- **Trim empty intervals at the start and end** (off by default) leaves out the periods at either end with nothing in them.
 
-Custom reports follow the **Month starts on** setting, so "this month" runs from your chosen start day. A **Custom** period always uses the exact dates you enter. See [Settings reference](settings.md#reports-and-insights).
+Custom reports follow the **Month starts on** setting, so "this month" runs from your chosen start day. A **Custom** period, a week or day period, and a **Daily** or **Weekly** interval always use calendar dates. See [Settings reference](settings.md#reports-and-insights).
 
 ### What a custom report counts
 
@@ -166,8 +169,10 @@ Custom reports count the way Actual's custom reports do, not the way the budget 
 - By payee or account, a transaction with no payee or account isn't in any row.
 - Off-budget accounts count only with **Show off-budget accounts** on. **Show uncategorized** off leaves out transactions with no category in budget accounts, transfers included. **Show hidden categories** off leaves out hidden categories and categories in hidden groups.
 - **Net payment** and **Net deposit** totals add up each month, or each period with an interval, on its own, as Actual does.
-- **Year to date** and **Last year** start no earlier than your first transaction.
-- From Actual 26.12, **Show empty rows** leaves out the rows that the other options hide, and categories a **Categories** filter leaves out. On Actual 26.10 and 26.11 it lists every category and own row.
+- **Current quarter**, **Previous quarter**, **Last 30 days**, **Year to date**, **Last year** and **Prior year to date** start no earlier than your first transaction. If your first transaction comes after the end of such a period, the report is empty.
+- **Budgeted** counts each expense category's budgeted amount for every month in the period. Income categories don't count.
+- Rows with the same figure keep the budget's order of categories and groups, as Actual lists them.
+- From Actual 26.12, **Show empty rows** leaves out the rows that the other options hide, and categories a **Categories** filter leaves out. On Actual 26.11 it lists every category and own row.
 - Amounts in another currency are converted into the budget's currency. If a currency has no exchange rate, a message names it.
 
 ### Read the result
@@ -176,6 +181,7 @@ The top shows what the report counts and its dates, the total, and how many tran
 
 Without an interval:
 
+- Grouped by **Interval**, a line chart shows the total for each row when there are 2 rows or more, and **Table** lists them in date order.
 - When the period covers 3 months or more, a line chart shows the total for each month. Above it, **Highest** names the month with the largest total. Touch the chart to read any month.
 - **Chart** shows bars for the 8 largest groups. The rest are counted in **Table**.
 - **Table** lists up to 50 groups with their **Count**, **Share** and **Total**, and a **Total** row at the bottom. **Share** is each group's part of the total. It isn't shown for **Net**.
