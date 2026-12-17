@@ -12,11 +12,14 @@ import app.tandemforactual.ui.feature.budget.components.deleteDestinationChoices
 import app.tandemforactual.ui.feature.budget.components.deleteDestinations
 import app.tandemforactual.ui.feature.budget.components.deleteNeedsTransfer
 import app.tandemforactual.ui.feature.budget.components.liveDestinationId
+import app.tandemforactual.ui.feature.budget.components.monthCategoryLayout
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 
 class DeleteCategoryChoicesTest {
     private val bills = LiveCategoryGroupSummary("bills", "Bills", listOf(category("rent", "Rent", 0)))
@@ -109,6 +112,51 @@ class DeleteCategoryChoicesTest {
     }
 
     @Test
+    fun hiddenOnesKeepActualsOrderAndShowTheirBalance() {
+        val month =
+            Json.parseToJsonElement(
+                """
+                {"categoryGroups":[
+                  {"id":"stash","categories":[{"id":"gone","balance":-5},{"id":"kept","balance":40}]},
+                  {"id":"bills","categories":[{"id":"old","balance":7},{"id":"rent"},{}]},
+                  {"id":"food","categories":[{"id":"eat"},{"id":"shop"}]},
+                  "junk",
+                  {"categories":"none"}
+                ]}
+                """.trimIndent(),
+            ) as JsonObject
+        val layout = monthCategoryLayout(month)
+        assertEquals(listOf("stash", "bills", "food"), layout.groupOrder)
+        assertEquals(mapOf("gone" to -5L, "kept" to 40L, "old" to 7L), layout.balances)
+        val records =
+            CategoryRecordsView(
+                listOf(
+                    record("old", "Old rent", """{"cat_group":"bills","hidden":true}"""),
+                    record("kept", "Kept", """{"cat_group":"stash"}"""),
+                    record("gone", "Gone", """{"cat_group":"stash","hidden":true}"""),
+                    record("new", "New", """{"cat_group":"bills","hidden":true}"""),
+                ),
+                listOf(record("stash", "Stash", """{"hidden":true}""")),
+                emptyMap(),
+                emptyMap(),
+                emptySet(),
+                layout,
+            )
+
+        assertEquals(
+            listOf(
+                DeleteDestination("Stash", "gone", "Gone", -5, hidden = true, groupHidden = true),
+                DeleteDestination("Stash", "kept", "Kept", 40, hidden = false, groupHidden = true),
+                DeleteDestination("Bills", "old", "Old rent", 7, hidden = true, groupHidden = false),
+                DeleteDestination("Bills", "rent", "Rent", 0, hidden = false, groupHidden = false),
+                DeleteDestination("Bills", "new", "New", null, hidden = true, groupHidden = false),
+            ),
+            deleteDestinations(groups, records, isIncome = false, excludeGroupId = "food", excludeCategoryId = null),
+        )
+        assertTrue(monthCategoryLayout(null).categoryOrder.isEmpty())
+    }
+
+    @Test
     fun aChoiceASyncDeletedIsDroppedSoItsAskedForAgain() {
         val offered = listOf(DeleteDestination("Food", "eat", "Eating out", 0, hidden = false, groupHidden = false))
         assertEquals("eat", liveDestinationId(offered, "eat"))
@@ -120,10 +168,10 @@ class DeleteCategoryChoicesTest {
         categories: List<BudgetRecordEntity> = emptyList(),
         groups: List<BudgetRecordEntity> = emptyList(),
         deleted: Set<String> = emptySet(),
-    ) = CategoryRecordsView(categories, groups, mapOf("old" to true), emptyMap(), deleted)
+    ) = CategoryRecordsView(categories, groups, mapOf("old" to true), emptyMap(), deleted, monthCategoryLayout(null))
 
     private fun CategoryRecordsView.showing(groupId: String) =
-        CategoryRecordsView(categoryRecords, groupRecords, categoryHidden, mapOf(groupId to false), deletedCategoryIds)
+        CategoryRecordsView(categoryRecords, groupRecords, categoryHidden, mapOf(groupId to false), deletedCategoryIds, layout)
 
     private fun record(
         id: String,
