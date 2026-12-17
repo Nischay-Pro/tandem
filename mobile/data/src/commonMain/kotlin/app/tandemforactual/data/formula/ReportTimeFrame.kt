@@ -87,4 +87,4 @@ internal const val SLIDING_WINDOW = "sliding-window"
 private const val MONTHS_PER_QUARTER = 3
 
 /** A sliding window with no start begins this many months before the current one. */
-private const val DEFAULT_WINDOW_MONTHS_BEFORE = 5
+internal const val DEFAULT_WINDOW_MONTHS_BEFORE = 5

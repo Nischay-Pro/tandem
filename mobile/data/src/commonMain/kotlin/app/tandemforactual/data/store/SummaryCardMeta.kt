@@ -60,7 +60,7 @@ private fun summaryContent(text: String?): JsonObject? {
 }
 
 /** Saved filters with named ones left out, as Actual leaves them out of the card's query. */
-private fun unnamed(saved: JsonElement?): JsonArray =
+internal fun unnamed(saved: JsonElement?): JsonArray =
     JsonArray((saved as? JsonArray).orEmpty().filter { (it as? JsonObject)?.field("customName").isNullOrEmpty() })
 
 private val SUM_CONTENT = JsonObject(mapOf("type" to JsonPrimitive(SummaryKind.SUM.key)))

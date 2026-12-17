@@ -87,6 +87,11 @@ class FormulaBudget(
         )
     }
 
+    private val transferAccountOf = transferAccountsByPayee(payees)
+
+    /** The account a transfer payee moves money to, or null for any other payee. */
+    internal fun transferAccount(payee: String?): JsonObject? = accountById[transferAccountOf[payee]]
+
     /** One card's named queries over this budget, as its formula reads them. */
     fun card(queries: JsonObject?): FormulaData = FormulaCardData(this, queries ?: JsonObject(emptyMap()))
 

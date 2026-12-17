@@ -25,6 +25,8 @@ class BudgetDashboardsTest {
                 card("sum", "p2", "formula-card", y = 1, meta = """{"formula":"=1"}"""),
                 card("total", "p2", "summary-card", y = 2, meta = """{"name":""}"""),
                 card("plan", "p2", "budget-analysis-card", y = 3, meta = null),
+                card("days", "p2", "calendar-card", y = 4, meta = null),
+                card("age", "p2", "age-of-money-card", y = 5, meta = """{"granularity":"weekly"}"""),
             )
             val pages = repository.readDashboards("budget")
             assertEquals(listOf("Main", "Trips"), pages.map { it.name })
@@ -37,11 +39,17 @@ class BudgetDashboardsTest {
             assertNull(main[0].text)
             assertEquals(6L, main[0].width)
             val trips = pages[1].cards
-            assertEquals(listOf("Monthly spending", "Formula", "Summary", "Budget analysis"), trips.map { it.title })
+            assertEquals(
+                listOf("Monthly spending", "Formula", "Summary", "Budget analysis", "Calendar", "Age of Money"),
+                trips.map { it.title },
+            )
             assertNull(trips.first().formula)
             assertEquals("=1", trips[1].formula?.formula)
             assertNull(trips[1].summary)
             assertEquals(SummaryKind.SUM, trips[2].summary?.kind)
+            assertNull(trips[2].report)
+            assertEquals(AgeOfMoneyGranularity.MONTHLY, trips[4].report?.granularity)
+            assertEquals(AgeOfMoneyGranularity.WEEKLY, trips[5].report?.granularity)
         }
 
     @Test

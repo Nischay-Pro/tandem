@@ -7,16 +7,11 @@ import app.tandemforactual.data.calendar.CivilCalendar
 import app.tandemforactual.data.counting.CountingCurrency
 import app.tandemforactual.data.formula.FormulaBudget
 import app.tandemforactual.data.formula.ReportConditions
-import app.tandemforactual.data.formula.ReportTimeFrame
 import app.tandemforactual.data.formula.ReportTransaction
-import app.tandemforactual.data.formula.SLIDING_WINDOW
 import app.tandemforactual.data.formula.UnsupportedFormulaException
-import app.tandemforactual.data.formula.field
 import app.tandemforactual.data.planning.WHOLE_BASIS_POINTS
 import app.tandemforactual.data.planning.WHOLE_PERCENT
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * A summary card worked out: the months its title covers and its number. [value] is in minor units, or a percentage for
@@ -43,10 +38,10 @@ fun summaryCard(
     budget: FormulaBudget,
     currencies: SummaryCurrencies,
 ): SummaryCard {
-    val (start, end) = summaryMonths(meta.timeFrame, budget)
+    val (start, end) = dashboardMonths(meta.timeFrame, budget, thisMonthTimeFrame(budget))
     val month = budget.today.take(CivilCalendar.MONTH_TEXT_LENGTH)
     val first = "$start-01"
-    val last = if (end == month) budget.today else ActualDates.addDays("${ActualMonths.add(end, 1)}-01", -1)
+    val last = if (end == month) budget.today else lastDayOfMonth(end)
     val totals = SummaryTotals(budget, currencies, first, last)
     val value =
         try {
@@ -55,24 +50,6 @@ fun summaryCard(
             null
         }
     return SummaryCard(meta, start, end, value, totals.missingRates)
-}
-
-/** The first and last month a card covers: Actual's report time range with the summary card's defaults filled in. */
-private fun summaryMonths(
-    frame: JsonObject,
-    budget: FormulaBudget,
-): Pair<String, String> {
-    val month = budget.today.take(CivilCalendar.MONTH_TEXT_LENGTH)
-    val start = frame.field("start") ?: "$month-01"
-    val end = frame.field("end") ?: budget.today
-    val bounds = mapOf("start" to JsonPrimitive(start), "end" to JsonPrimitive(end))
-    val range =
-        when (val mode = frame.field("mode") ?: FULL_MODE) {
-            FULL_MODE -> start to maxOf(month, budget.transactions.maxOfOrNull { it.date }.orEmpty())
-            SLIDING_WINDOW -> ReportTimeFrame(budget.today).range(JsonObject(bounds))
-            else -> ReportTimeFrame(budget.today).range(JsonObject(bounds + ("mode" to JsonPrimitive(mode))))
-        }
-    return range.first.take(CivilCalendar.MONTH_TEXT_LENGTH) to range.second.take(CivilCalendar.MONTH_TEXT_LENGTH)
 }
 
 private class SummaryTotals(
@@ -135,5 +112,3 @@ private class SummaryTotals(
 
     private fun dayNumber(date: String): Long = ActualDates.dayNumber(ActualDates.toInt(date))
 }
-
-private const val FULL_MODE = "full"
