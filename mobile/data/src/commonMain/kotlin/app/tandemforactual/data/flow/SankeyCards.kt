@@ -52,6 +52,7 @@ fun sankeyCard(
             clean()
             groupOther(minOf(meta.topN, maxNodes), perGroup = meta.sort != FlowSort.GLOBAL)
             sort(meta.sort, budgetOrder(budget))
+            shares.putAll(sankeyShares(toFlow(), release))
             keepLayers(meta.layerFrom, meta.layerTo)
             toFlow()
         }

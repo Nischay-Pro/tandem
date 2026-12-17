@@ -130,6 +130,22 @@ class SankeyTransfersTest {
     }
 
     @Test
+    fun onTheSameDayTheTransactionMadeFirstNamesTheRefund() {
+        val sameDay =
+            budget(
+                listOf(
+                    """{"id":"x1","account":"a1","amount":200,"date":"2026-03-09","payee":"p_other","category":"c_food","sortOrder":5}""",
+                    """{"id":"x2","account":"a1","amount":100,"date":"2026-03-09","payee":"p_ret","category":"c_food","sortOrder":2}""",
+                ),
+                listOf("""{"id":"c_food","name":"Food","group_id":"g_every"}"""),
+                listOf("""{"id":"p_other","name":"Other shop"}""", """{"id":"p_ret","name":"Returns desk"}"""),
+                CHAIN_ACCOUNTS,
+            )
+
+        assertEquals("Returns desk", card("2026-03", ActualRelease.ACTUAL_26_11, sameDay).flow!!.node("c_food__negative")?.name)
+    }
+
+    @Test
     fun labelsStayTheSameWhenAccountsAreGrouped() {
         val older = card("2026-03", ActualRelease.ACTUAL_26_11, labelBudget, ""","groupAccounts":true""").flow!!
         val latest = card("2026-03", ActualRelease.ACTUAL_26_12, labelBudget, ""","groupAccounts":true""").flow!!

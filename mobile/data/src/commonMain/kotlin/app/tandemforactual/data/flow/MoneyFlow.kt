@@ -95,10 +95,11 @@ data class FlowFilter(
     val name: String,
 )
 
-/** A finished money flow: its nodes in column order and the links between them. */
+/** A finished money flow: its nodes in column order, the links between them, and any node shares worked out beforehand. */
 class MoneyFlow(
     val nodes: List<FlowNode>,
     val links: List<FlowLink>,
+    val shares: Map<String, Double> = emptyMap(),
 ) {
     private val byId = nodes.associateBy { it.id }
     private val incoming = links.groupBy { it.to }.mapValues { (_, links) -> links.sumOf { it.amount } }
@@ -121,6 +122,9 @@ class MoneyFlow(
 
     /** A node's size: the larger of what flows in and what flows out. */
     fun value(id: String): Long = maxOf(incoming[id] ?: 0L, outgoing[id] ?: 0L)
+
+    /** The share a node's percentage label shows: the one worked out for it, such as Actual's, or else its part of [total]. */
+    fun share(id: String): Double = shares[id] ?: if (total > 0L) value(id).toDouble() / total else 0.0
 
     fun tone(node: FlowNode): FlowTone =
         when {
@@ -201,6 +205,9 @@ internal class FlowGraph {
     private val nodes = LinkedHashMap<String, FlowNode>()
     private val links = LinkedHashMap<Pair<String, String>, Long>()
 
+    /** Node shares worked out for the flow, which an Other adds up from the nodes folded into it. */
+    val shares = HashMap<String, Double>()
+
     fun add(node: FlowNode): String = nodes.getOrPut(node.id) { node }.id
 
     fun link(
@@ -268,6 +275,7 @@ internal class FlowGraph {
         val touching = links.entries.filter { it.key.first == node.id || it.key.second == node.id }.map { it.key to it.value }
         touching.forEach { links.remove(it.first) }
         val grouped = other.copy(parts = other.parts + FlowPart(node.kind, node.name, amount, node.recordId))
+        shares.remove(node.id)?.let { shares[otherId] = (shares[otherId] ?: 0.0) + it }
         val existing = otherId in nodes
         val order =
             nodes.values.mapNotNull {
@@ -355,7 +363,8 @@ internal class FlowGraph {
         clean()
     }
 
-    fun toFlow(): MoneyFlow = MoneyFlow(nodes.values.toList(), links.map { (key, amount) -> FlowLink(key.first, key.second, amount) })
+    fun toFlow(): MoneyFlow =
+        MoneyFlow(nodes.values.toList(), links.map { (key, amount) -> FlowLink(key.first, key.second, amount) }, shares.toMap())
 }
 
 private val PINNED_LAST =

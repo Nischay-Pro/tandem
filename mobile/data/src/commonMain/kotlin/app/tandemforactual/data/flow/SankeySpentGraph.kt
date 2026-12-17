@@ -8,7 +8,8 @@ import kotlin.math.abs
 
 /**
  * One row of Actual's spent query: a category's total in one account, from one payee where the query groups by payee.
- * [first] is the row SQLite takes the payee name and the row's place in the results from: its earliest transaction.
+ * [first] is the row SQLite takes the payee name and the row's place in the results from: its earliest transaction, and
+ * on the same day the one made first, which Actual's creation-time sort order stands in for.
  */
 private class SpentRow(
     val category: FlowCategory,
@@ -69,7 +70,7 @@ private fun spentRows(
         val payee = transaction.payee?.takeIf { transaction.names["payee"] != null }?.takeIf { byPayee || category.income }
         val row = rows.getOrPut(Triple(category.id, account, payee)) { SpentRow(category, transaction, payee, 0L) }
         row.amount += transaction.amount
-        if (transaction.date < row.first.date) row.first = transaction
+        if (compareValuesBy(transaction, row.first, { it.date }, { it.sortOrder }) < 0) row.first = transaction
     }
     val order = (budgetOrder(budget).map { it.removePrefix(CATEGORY_PREFIX) } + categories.keys).distinct()
     val rank = order.withIndex().associate { it.value to it.index }

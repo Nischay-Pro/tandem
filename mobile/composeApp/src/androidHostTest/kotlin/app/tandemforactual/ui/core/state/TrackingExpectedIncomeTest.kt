@@ -21,26 +21,44 @@ class TrackingExpectedIncomeTest {
 
     @Test
     fun aPendingIncomePlanChangesExpectedIncomeButNotBudgetedSpending() {
-        val raise =
-            QueuedBudgetReorder(
-                budgetId = "budget",
-                scopeId = "budget-2026-11",
-                kind = BudgetReorderKind.SET_CATEGORY_AMOUNT,
-                itemId = "salary",
-                targetId = null,
-                desiredOrder = emptyList(),
-                encryptionPassword = null,
-                payloadJson = """{"month":"2026-11","amountMinor":6000}""",
-            )
+        listOf(false, true).forEach { hidden ->
+            val summary =
+                requireNotNull(
+                    liveBudgetMonthSummary(month(hidden), emptyList(), emptyList(), pendingBudgetMutations = listOf(raise("salary"))),
+                )
+
+            assertEquals(6_000L, summary.totalBudgetIncomeMinor)
+            assertEquals(2_500L, summary.totalBudgetedMinor)
+            assertEquals(3_500L, trackingMonthFigures(summary.groups, summary).plannedSavingsMinor)
+        }
+    }
+
+    @Test
+    fun aPendingPlanForAHiddenIncomeCategoryLeavesExpectedIncomeAlone() {
         val summary =
             requireNotNull(
-                liveBudgetMonthSummary(month(hidden = false), emptyList(), emptyList(), pendingBudgetMutations = listOf(raise)),
+                liveBudgetMonthSummary(
+                    month(hidden = false, salaryHidden = true),
+                    emptyList(),
+                    emptyList(),
+                    pendingBudgetMutations = listOf(raise("salary")),
+                ),
             )
 
-        assertEquals(6_000L, summary.totalBudgetIncomeMinor)
-        assertEquals(2_500L, summary.totalBudgetedMinor)
-        assertEquals(3_500L, trackingMonthFigures(summary.groups, summary).plannedSavingsMinor)
+        assertEquals(5_000L, summary.totalBudgetIncomeMinor)
     }
+
+    private fun raise(category: String) =
+        QueuedBudgetReorder(
+            budgetId = "budget",
+            scopeId = "budget-2026-11",
+            kind = BudgetReorderKind.SET_CATEGORY_AMOUNT,
+            itemId = category,
+            targetId = null,
+            desiredOrder = emptyList(),
+            encryptionPassword = null,
+            payloadJson = """{"month":"2026-11","amountMinor":6000}""",
+        )
 
     @Test
     fun anEnvelopeMonthHasNoBudgetedIncomeTotal() {
@@ -54,14 +72,16 @@ class TrackingExpectedIncomeTest {
         assertNull(liveBudgetMonthSummary(envelope, emptyList(), emptyList())?.totalBudgetIncomeMinor)
     }
 
-    private fun month(hidden: Boolean) =
-        record(
-            type = "budget-month",
-            id = "2026-11",
-            json =
-                """{"month":"2026-11","toBudget":null,"totalBudgeted":2500,"totalSpent":-2000,"totalIncome":4500,""" +
-                    """"categoryGroups":[{"id":"income","is_income":true,"hidden":$hidden,"budgeted":5000,"received":4500,""" +
-                    """"categories":[{"id":"salary","budgeted":5000,"received":4500,"balance":500}]},{"id":"home",""" +
-                    """"is_income":false,"categories":[{"id":"rent","budgeted":2500,"spent":-2000,"balance":500}]}]}""",
-        )
+    private fun month(
+        hidden: Boolean,
+        salaryHidden: Boolean = false,
+    ) = record(
+        type = "budget-month",
+        id = "2026-11",
+        json =
+            """{"month":"2026-11","toBudget":null,"totalBudgeted":2500,"totalSpent":-2000,"totalIncome":4500,""" +
+                """"categoryGroups":[{"id":"income","is_income":true,"hidden":$hidden,"budgeted":5000,"received":4500,""" +
+                """"categories":[{"id":"salary","hidden":$salaryHidden,"budgeted":5000,"received":4500,"balance":500}]},{"id":"home",""" +
+                """"is_income":false,"categories":[{"id":"rent","budgeted":2500,"spent":-2000,"balance":500}]}]}""",
+    )
 }

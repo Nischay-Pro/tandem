@@ -71,6 +71,18 @@ class MoneyFlowFoldTest {
     }
 
     @Test
+    fun anOtherAddsUpTheSharesWorkedOutForWhatItFoldsAndOtherNodesKeepTheirOwn() {
+        val shared = MoneyFlow(flow.nodes, flow.links, mapOf("c1" to 0.5, "c2" to 0.125, "c3" to 0.25))
+
+        val folded = foldThinNodes(shared, minShare = 0.02, perGroup = true)
+
+        assertEquals(0.375, folded.share("g1__other"))
+        assertEquals(0.5, folded.share("c1"))
+        assertEquals(0.01, folded.share("c4"))
+        assertEquals(0.0, MoneyFlow(flow.nodes, emptyList()).share("c1"))
+    }
+
+    @Test
     fun nothingThinMeansNothingChanges() {
         val folded = foldThinNodes(flow, minShare = 0.0, perGroup = true)
 

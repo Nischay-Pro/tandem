@@ -12,6 +12,7 @@ fun foldThinNodes(
     val graph = FlowGraph()
     flow.nodes.forEach(graph::add)
     flow.links.forEach { graph.link(it.from, it.to, it.amount) }
+    graph.shares.putAll(flow.shares)
     graph.groupOther(Int.MAX_VALUE, perGroup, (flow.total * minShare).toLong())
     return graph.toFlow()
 }
