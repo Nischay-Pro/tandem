@@ -436,7 +436,6 @@ internal class AppState :
         collapsedBudgetSections = ""
         pinnedCategoryIds = ""
         categoryIconOverrides = ""
-        automaticCategoryIcons = emptyMap()
         activitySearchQuery = ""
         activitySearchFilters = emptyList()
         rulesReferenceFilter = null
