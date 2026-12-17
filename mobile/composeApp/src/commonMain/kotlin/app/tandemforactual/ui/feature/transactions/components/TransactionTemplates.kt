@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.Text
@@ -34,8 +35,11 @@ import app.tandemforactual.ui.core.state.maskAmount
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TouchTarget
 import app.tandemforactual.ui.design.buttons.TouchTargetAction
+import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
@@ -51,6 +55,8 @@ import app.tandemforactual.ui.generated.resources.transactions_remove_template_t
 import app.tandemforactual.ui.generated.resources.transactions_save_as_template
 import app.tandemforactual.ui.generated.resources.transactions_template_change_failed
 import app.tandemforactual.ui.generated.resources.transactions_template_removed
+import com.composables.icons.lucide.BookmarkPlus
+import com.composables.icons.lucide.Lucide
 import kotlin.math.abs
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.launch
@@ -98,38 +104,28 @@ internal fun AppState.applyTemplate(
     }
 }
 
-/** Saved one-tap entries above the form: tap one to fill the form, long-press to remove it, or save this one. */
+/** Saved one-tap entries above the form, centred on every line: tap one to fill the form, or long-press to remove it. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TransactionTemplatesRow(
     state: AppState,
     mobileSession: TandemMobileSession,
+    templates: List<TransactionTemplate>,
+    onResult: (succeeded: Boolean) -> Unit,
 ) {
-    val templates = mobileSession.planning.transactionTemplates
-    val current = templateFromForm(state, "")
     var pendingDelete by remember { mutableStateOf<TransactionTemplate?>(null) }
-    var failed by remember { mutableStateOf(false) }
-    if (templates.isEmpty() && current == null && pendingDelete == null) return
     val scope = rememberCoroutineScope()
-    val budgetId = state.selectedBudgetId
-    if (templates.isNotEmpty() || current != null) {
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-            verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
-            itemVerticalAlignment = Alignment.CenterVertically,
-        ) {
-            templates.forEach { template ->
-                TemplateChip(
-                    "${template.payeeName} · ${state.maskAmount(state.formatAmount(template.amountMinor))}",
-                    onLongClick = { pendingDelete = template },
-                ) { state.applyTemplate(template, mobileSession.accountRecords) }
-            }
-            if (current != null && templates.none { it.payeeName == current.payeeName && it.amountMinor == current.amountMinor }) {
-                TemplateChip(stringResource(Res.string.transactions_save_as_template)) {
-                    val saved = current.copy(id = Uuid.random().toString())
-                    scope.launch { failed = !mobileSession.planning.saveTransactionTemplate(budgetId, saved) }
-                }
-            }
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        templates.forEach { template ->
+            TemplateChip(
+                "${template.payeeName} · ${state.maskAmount(state.formatAmount(template.amountMinor))}",
+                onLongClick = { pendingDelete = template },
+            ) { state.applyTemplate(template, mobileSession.accountRecords) }
         }
     }
     pendingDelete?.let { template ->
@@ -146,14 +142,51 @@ internal fun TransactionTemplatesRow(
             onDismissRequest = { pendingDelete = null },
         ) {
             pendingDelete = null
+            val budgetId = state.selectedBudgetId
             scope.launch {
                 val message = uiText(Res.string.transactions_template_removed, template.payeeName)
                 val delete = suspend { mobileSession.planning.deleteTransactionTemplate(budgetId, template.id) }
-                failed = !mobileSession.savePlanningWithUndo(budgetId, message, delete)
+                onResult(mobileSession.savePlanningWithUndo(budgetId, message, delete))
             }
         }
     }
-    if (failed) InlineMessage(stringResource(Res.string.transactions_template_change_failed), InlineMessageKind.ERROR)
+}
+
+/**
+ * Saves the form as a template. It keeps its place among the form's tools, so choosing a payee never moves the form,
+ * and turns on once there's a payee and amount that isn't saved yet.
+ */
+@Composable
+internal fun SaveTemplateButton(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    onResult: (succeeded: Boolean) -> Unit,
+) {
+    val current =
+        templateFromForm(state, "")?.takeIf { form ->
+            mobileSession.planning.transactionTemplates.none { it.payeeName == form.payeeName && it.amountMinor == form.amountMinor }
+        }
+    val scope = rememberCoroutineScope()
+    TandemActionButton(
+        stringResource(Res.string.transactions_save_as_template),
+        TandemActionButtonTone.NEUTRAL,
+        icon = Lucide.BookmarkPlus,
+        enabled = current != null,
+    ) {
+        current?.let { template ->
+            val saved = template.copy(id = Uuid.random().toString())
+            val budgetId = state.selectedBudgetId
+            scope.launch { onResult(mobileSession.planning.saveTransactionTemplate(budgetId, saved)) }
+        }
+    }
+}
+
+/** Why the last template change didn't go through. */
+@Composable
+internal fun TemplateChangeFailedMessage(failed: Boolean) {
+    AnimatedReveal(visible = failed) {
+        InlineMessage(stringResource(Res.string.transactions_template_change_failed), InlineMessageKind.ERROR)
+    }
 }
 
 @Composable
