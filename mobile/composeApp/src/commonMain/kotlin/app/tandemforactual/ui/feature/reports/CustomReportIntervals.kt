@@ -128,7 +128,7 @@ internal fun CustomReportTrend(
         }
         AreaChart(
             values,
-            stringResource(description, stringResource(report.flow.label), formatLiveDate(from)),
+            stringResource(description, stringResource(report.balanceType.label), formatLiveDate(from)),
             height = 140.dp,
             selected = scrub,
             accessibilityInitialSelection = shown,
