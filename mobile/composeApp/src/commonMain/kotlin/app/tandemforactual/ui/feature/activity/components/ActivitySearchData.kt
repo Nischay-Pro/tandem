@@ -28,6 +28,7 @@ import app.tandemforactual.ui.core.state.ActivitySearchResultCache
 import app.tandemforactual.ui.core.state.ActivitySearchSources
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.CountingRecordSet
+import app.tandemforactual.ui.core.state.forSearch
 import app.tandemforactual.ui.core.state.offBudgetAccountIds
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.ui.LocalReceiptPhotoKeys
@@ -82,7 +83,7 @@ internal class ActivitySearchIndexState(
                 mobileSession.categoryRecords,
                 mobileSession.categoryGroupRecords,
                 mobileSession.budgetDisplaySettings,
-                mobileSession.planning.countingOptions,
+                mobileSession.planning.countingOptions.forSearch(),
             )
         val currentCache = state.activitySearchCache
         if (currentCache?.matches(state.selectedBudgetId, sources) == true) {
@@ -142,7 +143,7 @@ internal fun rememberActivitySearchIndex(
         mobileSession.categoryRecords,
         mobileSession.categoryGroupRecords,
         mobileSession.budgetDisplaySettings,
-        mobileSession.planning.countingOptions,
+        mobileSession.planning.countingOptions.forSearch(),
     ) {
         if (!isLiveBudget) {
             index.clear()

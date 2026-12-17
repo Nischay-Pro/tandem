@@ -8,16 +8,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import app.tandemforactual.data.counting.AccountClass
 import app.tandemforactual.data.counting.CountedFlows
-import app.tandemforactual.data.counting.CountingOptions
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
-import app.tandemforactual.ui.core.session.budget.accountRecordsWithQueuedEdits
 import app.tandemforactual.ui.core.state.AppCounting
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.countingSetup
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.rememberAppCounting
 import app.tandemforactual.ui.design.feedback.LoadState
@@ -89,67 +85,67 @@ internal fun rememberReportData(
     val today = rememberTodayIsoDate()
     val counting = rememberAppCounting(state, mobileSession)
     val unnamed = stringResource(Res.string.checkup_unnamed)
+    val planningKey = rememberPlanningCountingKey(mobileSession, budgetId)
+    val cacheKey =
+        remember(budgetId, window, netWorthWindow, categoryNames, attempt, counting, planningKey) {
+            reportsCacheKey(budgetId, window, netWorthWindow, categoryNames, attempt, counting?.reportCountingKey() ?: planningKey)
+        }
+    val cachedData = reportsDataCache.get(cacheKey)
     val countedFlow =
-        remember(counting, attempt, window, today, categoryNames, unnamed) {
-            counting?.let { countedReportFlow(it, window, today, categoryNames, unnamed) } ?: emptyFlow()
+        remember(cacheKey, counting, window, categoryNames, today, unnamed) {
+            counting?.let { countedReportFlow(it, window, today, categoryNames, unnamed).keyedBy(cacheKey) } ?: emptyFlow()
         }
     val budgetedFlow =
-        remember(models, attempt, budgetId, window, categoryNames, counting, today) {
-            counting?.let { counted -> reportFlow(models) { it.budgetedAndSpent.observe(budgetId, window, categoryNames, counted, today) } }
-                ?: emptyFlow()
+        remember(cacheKey, models, counting, window, categoryNames, today) {
+            counting
+                ?.let { counted -> reportFlow(models) { it.budgetedAndSpent.observe(budgetId, window, categoryNames, counted, today) } }
+                ?.keyedBy(cacheKey) ?: emptyFlow()
         }
     val netWorthFlow =
-        remember(counting, attempt, netWorthWindow, today) {
-            counting?.let { netWorthReportFlow(it, netWorthWindow.monthIds, today) } ?: emptyFlow()
+        remember(cacheKey, counting, netWorthWindow, today) {
+            counting?.let { netWorthReportFlow(it, netWorthWindow.monthIds, today).keyedBy(cacheKey) } ?: emptyFlow()
         }
-    val cacheKey = reportsCacheKey(budgetId, window, netWorthWindow, categoryNames, attempt, mobileSession.reportCountingKey(budgetId))
-    val cachedData = reportsDataCache.get(cacheKey)
-    val counted by countedFlow.collectAsState(cachedData?.let { Result.success(CountedReports(it.categories, it.monthly, it.counted)) })
-    val budgetedSpent by budgetedFlow.collectAsState(cachedData?.budgetedSpent?.let { Result.success(it) })
-    val netWorth by netWorthFlow.collectAsState(cachedData?.netWorth?.let { Result.success(it) })
-    val loadState =
-        reportLoadState(
-            ReportResults(
-                counted?.map { it.categories },
-                counted?.map { it.monthly },
-                counted?.map { it.monthly },
-                budgetedSpent,
-                netWorth,
-                counted?.getOrNull()?.flows,
-            ),
-            state.budgetDisplaySettings,
-            state.privacyModeEnabled,
-        )
-    SideEffect {
-        val loaded = (loadState as? LoadState.Ready)?.value
-        if (loaded != null && reportsDataCache.get(cacheKey) != loaded) reportsDataCache.put(cacheKey, loaded)
-    }
+    val cachedCounted = cachedData?.let { Keyed(cacheKey, Result.success(CountedReports(it.categories, it.monthly, it.counted))) }
+    val counted by countedFlow.collectAsState(cachedCounted)
+    val budgetedSpent by budgetedFlow.collectAsState(cachedData?.budgetedSpent?.let { Keyed(cacheKey, Result.success(it)) })
+    val netWorth by netWorthFlow.collectAsState(cachedData?.netWorth?.let { Keyed(cacheKey, Result.success(it)) })
+    val loadState = keyedLoadState(counted, budgetedSpent, netWorth, state)
+    CacheWhenReady(loadState, setOf(counted?.key, budgetedSpent?.key, netWorth?.key), reportsDataCache)
     return ReportDataLoad(loadState) { attempt += 1 }
 }
 
-/** What decides how reports count: the What counts choices and each account's class, queued renames included. */
-internal data class ReportCountingKey(
-    val options: CountingOptions,
-    val accountClasses: Map<String, AccountClass>,
-)
+private fun keyedLoadState(
+    counted: Keyed<CountedReports>?,
+    budgetedSpent: Keyed<List<BudgetedSpentPoint>>?,
+    netWorth: Keyed<List<NetWorthPoint>>?,
+    state: AppState,
+): LoadState<ReportDataBundle> =
+    reportLoadState(
+        ReportResults(
+            counted?.result?.map { it.categories },
+            counted?.result?.map { it.monthly },
+            counted?.result?.map { it.monthly },
+            budgetedSpent?.result,
+            netWorth?.result,
+            counted?.result?.getOrNull()?.flows,
+        ),
+        state.budgetDisplaySettings,
+        state.privacyModeEnabled,
+    )
 
-/** The open budget's [ReportCountingKey], from its planning choices and its accounts with queued edits applied. */
-internal fun TandemMobileSession.reportCountingKey(budgetId: String): ReportCountingKey {
-    val setup = planning.countingSetup()
-    return ReportCountingKey(setup.options, setup.accountClasses(budgetQueue.accountRecordsWithQueuedEdits(budgetId, accountRecords)))
+/** Caches ready figures only under the one key every report was worked out from, so none sits under a newer key. */
+@Composable
+private fun CacheWhenReady(
+    loadState: LoadState<ReportDataBundle>,
+    computedUnder: Set<String?>,
+    reportsDataCache: ReportsDataCache,
+) {
+    SideEffect {
+        val loaded = (loadState as? LoadState.Ready)?.value
+        val key = computedUnder.singleOrNull()
+        if (loaded != null && key != null && reportsDataCache.get(key) != loaded) reportsDataCache.put(key, loaded)
+    }
 }
-
-/** The cache slot for one budget's reports over [window] under [counting], so a changed choice or account kind never shows old figures. */
-internal fun reportsCacheKey(
-    budgetId: String,
-    window: ReportWindow,
-    netWorthWindow: ReportWindow,
-    categoryNames: Map<String, String>,
-    attempt: Int,
-    counting: ReportCountingKey,
-): String =
-    "$budgetId|${window.startDate}|${window.throughDate}|${window.allDates}|${netWorthWindow.monthIds}|" +
-        listOf(categoryNames, attempt, counting).joinToString("|") { it.hashCode().toString() }
 
 internal class ReportResults(
     val categories: Result<List<CategorySpendingPoint>>?,

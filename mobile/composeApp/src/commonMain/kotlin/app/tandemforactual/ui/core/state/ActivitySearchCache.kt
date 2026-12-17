@@ -27,6 +27,10 @@ internal data class ActivitySearchSources(
             countingOptions == other.countingOptions
 }
 
+/** Only the switches that change what search counts as income or spending, so the net-worth ones never rebuild the index. */
+internal fun CountingOptions.forSearch(): CountingOptions =
+    CountingOptions(offBudgetTransfersAsSpending = offBudgetTransfersAsSpending, hiddenCategoriesInSpending = hiddenCategoriesInSpending)
+
 internal data class ActivitySearchCache(
     val budgetId: String,
     val sources: ActivitySearchSources,

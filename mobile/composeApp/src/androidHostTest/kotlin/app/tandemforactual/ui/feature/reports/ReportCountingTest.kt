@@ -10,6 +10,7 @@ import app.tandemforactual.data.formula.FormulaBudget
 import app.tandemforactual.data.planning.MonthStart
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.state.CountingRecordSet
+import app.tandemforactual.ui.core.state.CountingSetup
 import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.core.state.ReportPeriodMode
 import app.tandemforactual.ui.core.state.ReportRangePreset
@@ -212,5 +213,30 @@ class ReportCountingTest {
         assertNotEquals(key(actual), key(actual.copy(options = CountingOptions(cryptoInNetWorth = false))))
         assertNotEquals(key(actual), key(crypto))
         assertNotEquals(key(crypto), key(crypto.copy(accountClasses = mapOf("coins" to AccountClass.INVESTMENT))))
+    }
+
+    @Test
+    fun figuresAreKeyedByTheCountingTheyCameFrom() {
+        val accounts =
+            listOf(
+                record("account", "checking", "Checking", """{"id":"checking"}"""),
+                record("account", "roth", "Roth IRA", """{"id":"roth"}"""),
+            )
+        val setup = CountingSetup(CountingOptions(debtsInNetWorth = false), emptyMap(), emptyMap())
+        val counting =
+            appCounting(
+                emptyList(),
+                CountingRecordSet(emptyList(), emptyList(), emptyList(), accounts),
+                emptyMap(),
+                "USD",
+                emptyList(),
+                MonthStart(1, false),
+                setup,
+            )
+
+        val key = counting.reportCountingKey()
+
+        assertEquals(ReportCountingKey(setup.options, setup.accountClasses(accounts)), key)
+        assertEquals(mapOf("checking" to AccountClass.EVERYDAY, "roth" to AccountClass.RETIREMENT), key.accountClasses)
     }
 }
