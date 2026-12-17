@@ -52,7 +52,7 @@ abstract class RetirementPlan {
     abstract val region: Region
     abstract val currency: String
 
-    /** A pension, so money moved from it into a UK pension is a transfer rather than a contribution. */
+    /** A pension, not a health, home or savings plan: money moved from it to a UK pension is a transfer; its accounts are Retirement. */
     abstract val isPension: Boolean
 
     /**

@@ -70,9 +70,9 @@ Under Planning, a note explains rollover. For an envelope budget: "Unused money 
 
 Choose which accounts make up net worth and what counts as spending. The choices belong to the budget, so your other devices with Tandem Extension Sync use them too. Every switch starts on, which is how Actual counts, so Tandem's totals match Actual's.
 
-**Net worth** leaves out the accounts of a type you turn off. Tandem works out each account's type from its name, from the retirement plan it's linked to, and from the coins it holds. Change it with **Type** in [Account options](accounts.md#account-options).
+**Net worth** leaves out the accounts of a type you turn off. Tandem works out each account's type from its name, from the pension plan it's linked to, and from the coins it holds. Change it with **Type** in [Account options](accounts.md#account-options).
 
-- **Retirement accounts** (on): accounts linked to a retirement plan or set to **Retirement**.
+- **Retirement accounts** (on): accounts set to **Retirement** or linked to a pension plan such as a 401(k), IRA or RRSP. An account linked to a health, home or savings plan, such as an HSA, FSA, TFSA or ISA, keeps its own type.
 - **Crypto** (on): accounts that hold coins or are set to **Crypto**.
 - **Investments** (on): accounts set to **Investment**.
 - **Loans and mortgages** (on): what you owe on accounts set to **Loan** or **Mortgage**. Credit cards always count.

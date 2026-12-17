@@ -6801,9 +6801,9 @@
     <string name="what_counts_loans">Loans and mortgages</string>
     <string name="what_counts_loans_detail">What you owe on accounts set to Loan or Mortgage</string>
     <string name="what_counts_net_worth">Net worth</string>
-    <string name="what_counts_net_worth_detail">Tandem works out each account’s type from its name, its retirement plan and its coins. You can change it in the account’s options.</string>
+    <string name="what_counts_net_worth_detail">Tandem works out each account’s type from its name, its pension plan and its coins. You can change it in the account’s options.</string>
     <string name="what_counts_retirement">Retirement accounts</string>
-    <string name="what_counts_retirement_detail">Accounts linked to a retirement plan or set to Retirement</string>
+    <string name="what_counts_retirement_detail">Accounts set to Retirement or linked to a pension plan such as a 401(k), IRA or RRSP</string>
     <string name="what_counts_spending">Spending</string>
     <string name="widget_category_over">%1$s over</string>
     <string name="widget_saved_this_month">Saved this month</string>

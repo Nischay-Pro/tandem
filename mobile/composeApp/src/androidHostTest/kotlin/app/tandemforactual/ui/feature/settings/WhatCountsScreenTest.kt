@@ -90,16 +90,30 @@ class WhatCountsScreenTest {
     }
 
     @Test
-    fun retirementPlansAndCoinsDecideAccountKindsForCounting() {
+    fun pensionPlansAndCoinsDecideAccountKindsButHealthPlansDont() {
         runBlocking {
-            session.planning.saveRetirementProfiles(BUDGET, listOf(RetirementProfile("us-401k", accountIds = listOf("ira"))))
+            session.planning.saveRetirementProfiles(
+                BUDGET,
+                listOf(
+                    RetirementProfile("us-401k", accountIds = listOf("ira")),
+                    RetirementProfile("us-health-fsa", accountIds = listOf("fsa")),
+                    RetirementProfile("us-hsa", accountIds = listOf("hsa")),
+                    RetirementProfile("retired-plan", accountIds = listOf("gone")),
+                ),
+            )
             session.planning.planningStore(BUDGET)?.saveCryptoHolding(
                 CryptoHolding("btc", "90", "BTC", "Bitcoin", "1", "coins", null, null, null),
             )
             session.planning.saveCountingOptions(BUDGET, CountingOptions(debtsInNetWorth = false))
             val planning = session.planning
             withTimeout(5_000) {
-                while (planning.countingSetup().linkedKinds.size < 2 || planning.countingOptions.debtsInNetWorth) delay(10)
+                while (
+                    planning.retirementProfiles.size < 4 ||
+                    planning.countingSetup().linkedKinds.size < 2 ||
+                    planning.countingOptions.debtsInNetWorth
+                ) {
+                    delay(10)
+                }
             }
         }
         val setup = session.planning.countingSetup()

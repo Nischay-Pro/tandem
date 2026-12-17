@@ -8,6 +8,7 @@ import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.ResolvedAccountKind
 import app.tandemforactual.data.planning.linkedAccountKinds
 import app.tandemforactual.data.planning.resolveAccountKind
+import app.tandemforactual.data.regions.global.retirement.RetirementPlans
 import app.tandemforactual.ui.core.TYPE_FIELD
 import app.tandemforactual.ui.core.session.planning.PlanningController
 import kotlinx.serialization.json.JsonObject
@@ -45,9 +46,12 @@ internal fun accountKindOf(
         linkedKinds[accountId],
     )
 
-/** The kinds worked out from planning: the accounts linked to retirement plans, and those holding coins. */
+/** The kinds worked out from planning: the accounts linked to pension plans, not health, home or savings ones, and those holding coins. */
 internal fun PlanningController.kindsFromPlanning(): Map<String, AccountKind> =
-    linkedAccountKinds(retirementProfiles.flatMap { it.accountIds }, cryptoAccountIds)
+    linkedAccountKinds(
+        retirementProfiles.filter { RetirementPlans.byId(it.planId)?.isPension == true }.flatMap { it.accountIds },
+        cryptoAccountIds,
+    )
 
 /** The open budget's counting setup, read from its planning data. */
 internal fun PlanningController.countingSetup(): CountingSetup = CountingSetup(countingOptions, accountKinds, kindsFromPlanning())
