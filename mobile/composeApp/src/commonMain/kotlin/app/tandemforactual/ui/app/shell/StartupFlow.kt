@@ -4,6 +4,8 @@ package app.tandemforactual.ui.app.shell
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import app.tandemforactual.api.client.TandemApiClient
@@ -101,9 +103,10 @@ internal fun StartupEffects(
         val store = env.backgroundBudgetKeyStore
         if (withContext(Dispatchers.Default) { BackgroundBudgetKey.missingFor(store, state.selectedBudgetId) }) state.stopBackgroundSync()
     }
+    val cachedBudgets by mobileSession.cachedBudgetsState.collectAsState()
     LaunchedEffect(
         shell.cacheDiscoveryComplete,
-        mobileSession.cachedBudgets,
+        cachedBudgets,
         state.settingsStorageReady,
         state.selectedBudgetId,
         state.cachedBudgetCatalogJson,

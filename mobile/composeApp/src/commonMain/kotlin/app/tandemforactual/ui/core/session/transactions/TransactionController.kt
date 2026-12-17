@@ -1,7 +1,4 @@
 package app.tandemforactual.ui.core.session.transactions
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import app.tandemforactual.data.store.ReadOnlyReason
 import app.tandemforactual.ui.core.UNDO_NOTICE_STACK_LIMIT
 import app.tandemforactual.ui.core.format.UiText
@@ -10,6 +7,10 @@ import app.tandemforactual.ui.core.session.UndoNotice
 import app.tandemforactual.ui.core.session.readOnlyNotice
 import app.tandemforactual.ui.core.session.transactions.TransactionController
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 
 /** Creating, updating and deleting transactions, with undo for deletes. */
 internal class TransactionController(
@@ -80,21 +81,25 @@ internal class TransactionController(
     }
 
     fun dismissUndoNotice(id: Long) {
-        undoNotices = undoNotices.filterNot { it.id == id }
+        liveNotices.update { notices -> notices.filterNot { it.id == id } }
     }
 
     /** Adds a notice in front of the live ones, dropping the oldest past [UNDO_NOTICE_STACK_LIMIT]. */
     internal fun pushUndoNotice(build: (id: Long) -> UndoNotice) {
-        undoNoticeCount += 1
-        undoNotices = (undoNotices + build(undoNoticeCount)).takeLast(UNDO_NOTICE_STACK_LIMIT)
+        val notice = build(noticeIds.updateAndGet { it + 1 })
+        liveNotices.update { (it + notice).takeLast(UNDO_NOTICE_STACK_LIMIT) }
     }
 
+    private val liveNotices = MutableStateFlow<List<UndoNotice>>(emptyList())
+
+    /** The live notices, oldest first, for the shell to collect. */
+    val undoNoticeFlow: StateFlow<List<UndoNotice>> = liveNotices
+
     /** The live notices, oldest first. */
-    var undoNotices by mutableStateOf<List<UndoNotice>>(emptyList())
-        private set
+    val undoNotices: List<UndoNotice> get() = liveNotices.value
 
     /** The newest live notice, in front of the others. */
     val undoNotice: UndoNotice? get() = undoNotices.lastOrNull()
 
-    private var undoNoticeCount = 0L
+    private val noticeIds = MutableStateFlow(0L)
 }

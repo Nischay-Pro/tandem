@@ -20,6 +20,7 @@ import app.tandemforactual.ui.core.format.groupNameResource
 import app.tandemforactual.ui.core.format.missingRateCurrencies
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.budget.SignCheckState
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.hasLoadedBudget
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -34,6 +35,7 @@ import app.tandemforactual.ui.core.ui.SignCheckFlagsEffect
 import app.tandemforactual.ui.core.ui.SignCheckResultMessage
 import app.tandemforactual.ui.core.ui.bankLinkBadge
 import app.tandemforactual.ui.core.ui.signCheckBadge
+import app.tandemforactual.ui.core.ui.signCheckState
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
@@ -84,6 +86,7 @@ internal fun AccountsScreen(
     val hasFilter = accountFilterIsActive(accountSearchQuery, selectedAccountFilter)
     val showFilterEmptyState = shouldShowAccountFilterEmptyState(visibleGroups.size, closedAccountCount, hasFilter)
     SignCheckFlagsEffect(state, mobileSession, liveAccounts)
+    val signChecks = signCheckState(mobileSession)
 
     PageLazyColumn(
         verticalSpacing = TandemSpacing.small,
@@ -93,7 +96,7 @@ internal fun AccountsScreen(
         mobileSession.budgetActionMessage?.let {
             item(key = "account-action-message") { budgetActionFeedbackMessage(mobileSession) }
         }
-        if (!closedOnly) signCheckResultItem(state, mobileSession, navigation, detailInPane)
+        if (!closedOnly) signCheckResultItem(state, mobileSession, signChecks, navigation, detailInPane)
         if (!closedOnly) pendingStatementItem(state)
         accountSearchFieldItem(accountSearchIsVisible, accountSearchQuery) { accountSearchQuery = it }
         if (!closedOnly) {
@@ -165,15 +168,11 @@ private fun LazyListScope.accountsFooterItems(
 private fun LazyListScope.signCheckResultItem(
     state: AppState,
     mobileSession: TandemMobileSession,
+    signChecks: SignCheckState,
     navigation: AppNavigation,
     detailInPane: Boolean,
 ) {
-    if (mobileSession.budgetEdits.signFlags
-            .reported(state.selectedBudgetId)
-            .isEmpty()
-    ) {
-        return
-    }
+    if (signChecks.reported(state.selectedBudgetId).isEmpty()) return
     item(key = "sign-check-result") {
         SignCheckResultMessage(state, mobileSession) { accountId ->
             state.statementAccountTapped(accountId)
@@ -349,7 +348,7 @@ private fun LazyListScope.accountGroupItems(
                     movableAccountIds = movableAccountIds,
                     reorder = reorder,
                     bankBadge =
-                        signCheckBadge(account.id in mobileSession.budgetEdits.signFlags.flagged(state.selectedBudgetId))
+                        signCheckBadge(mobileSession, state.selectedBudgetId, account.id)
                             ?.takeIf { link?.failure == null }
                             ?: bankLinkBadge(link, mobileSession.nowEpochMillis()),
                     bankId = link?.bankId,

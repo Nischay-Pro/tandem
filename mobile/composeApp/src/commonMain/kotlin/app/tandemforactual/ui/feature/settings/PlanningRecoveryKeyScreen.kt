@@ -3,6 +3,8 @@
 package app.tandemforactual.ui.feature.settings
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -55,7 +57,8 @@ internal fun PlanningRecoveryKeySettingsRow(
     val budgetId = state.selectedBudgetId
     val keyring = mobileSession.planning.keyring
     val needsKey = mobileSession.planning.syncStatus == PlanningSyncStatus.NEEDS_RECOVERY_KEY
-    val saved = remember(budgetId, keyring.recoveryKeyVersion(budgetId)) { keyring.recoveryKeySaved(budgetId) }
+    val recoveryKeyVersions by keyring.recoveryKeyVersions.collectAsState()
+    val saved = remember(budgetId, recoveryKeyVersions[budgetId]) { keyring.recoveryKeySaved(budgetId) }
     val detail =
         when {
             needsKey -> Res.string.sync_center_extension_needs_recovery_key
