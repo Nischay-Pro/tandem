@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.mapSaver
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.vector.ImageVector
 import app.tandemforactual.api.client.TrustedCertificates
 import app.tandemforactual.data.planning.MONTH_START_DAY_KEY
 import app.tandemforactual.data.planning.MONTH_START_PREVIOUS_WORKING_DAY_KEY
@@ -334,6 +335,9 @@ internal class AppState :
     var menuPins by mutableStateOf(MENU_PINS_UNSET)
     var categoryIconOverrides by mutableStateOf("")
 
+    /** Each saved category's automatic icon, distinct within its group; see [automaticCategoryIcons]. */
+    var automaticCategoryIcons by mutableStateOf<Map<String, ImageVector>>(emptyMap())
+
     /** The user's own "Lock editing" setting. */
     var lockEditing by mutableStateOf(false)
 
@@ -432,6 +436,7 @@ internal class AppState :
         collapsedBudgetSections = ""
         pinnedCategoryIds = ""
         categoryIconOverrides = ""
+        automaticCategoryIcons = emptyMap()
         activitySearchQuery = ""
         activitySearchFilters = emptyList()
         rulesReferenceFilter = null

@@ -4,14 +4,9 @@ package app.tandemforactual.ui.feature.schedules.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -24,18 +19,16 @@ import app.tandemforactual.ui.core.format.ordinal
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.state.formatLiveDate
-import app.tandemforactual.ui.core.ui.DAY_STEPPERS_INLINE_WIDTH
 import app.tandemforactual.ui.core.ui.DatePickerDialog
-import app.tandemforactual.ui.core.ui.DayStepButtons
 import app.tandemforactual.ui.core.ui.ScheduleChoiceField
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
-import app.tandemforactual.ui.design.templates.FieldFrame
+import app.tandemforactual.ui.design.rows.DividerLine
+import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.templates.ToggleRow
-import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -79,9 +72,11 @@ import app.tandemforactual.ui.generated.resources.schedules_weekend_before
 import app.tandemforactual.ui.generated.resources.schedules_weekend_move_to
 import app.tandemforactual.ui.generated.resources.shared_bills_yearly
 import app.tandemforactual.ui.generated.resources.sync_field_date
-import com.composables.icons.lucide.ChevronDown
+import com.composables.icons.lucide.CalendarArrowUp
+import com.composables.icons.lucide.CalendarX2
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
+import com.composables.icons.lucide.Repeat
 import com.composables.icons.lucide.X
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -124,10 +119,30 @@ private fun List<Pair<String, StringResource>>.labelled(): List<Pair<String, Str
 @Composable
 internal fun ScheduleRepeatFields(draft: ScheduleEditDraft) {
     val frequencies = FREQUENCIES.labelled()
-    ScheduleChoiceField(stringResource(Res.string.schedules_repeats), frequencies.labelFor(draft.frequencyDraft), frequencies) {
-        draft.frequencyDraft = it
-        if (draft.editErrorField in setOf("interval", "occurrences", "startDate", "endDate")) draft.clearEditError()
+    SectionCard(title = "") {
+        ScheduleChoiceRow(
+            stringResource(Res.string.schedules_repeats),
+            frequencies.labelFor(draft.frequencyDraft),
+            Lucide.Repeat,
+            frequencies,
+        ) {
+            draft.frequencyDraft = it
+            if (draft.editErrorField in setOf("interval", "occurrences", "startDate", "endDate")) draft.clearEditError()
+        }
+        DividerLine()
+        ScheduleDateRow(
+            stringResource(if (draft.frequencyDraft == "once") Res.string.sync_field_date else Res.string.schedules_starts),
+            stringResource(Res.string.date_picker_choose_date),
+            draft.dateDraft,
+            onStep = {
+                draft.dateDraft = it
+                draft.clearEditError("startDate")
+            },
+        ) {
+            draft.datePickerTarget = START_FIELD
+        }
     }
+    ScheduleFieldError(draft, "startDate")
     if (draft.frequencyDraft != "once") {
         TextFieldCard(
             stringResource(intervalLabel(draft.frequencyDraft)),
@@ -143,32 +158,26 @@ internal fun ScheduleRepeatFields(draft: ScheduleEditDraft) {
         )
         ScheduleFieldError(draft, "interval")
     }
-    ScheduleDateField(
-        stringResource(if (draft.frequencyDraft == "once") Res.string.sync_field_date else Res.string.schedules_starts),
-        stringResource(Res.string.date_picker_choose_date),
-        draft.dateDraft,
-        onStep = {
-            draft.dateDraft = it
-            draft.clearEditError("startDate")
-        },
-    ) {
-        draft.datePickerTarget = START_FIELD
-    }
-    ScheduleFieldError(draft, "startDate")
     if (draft.frequencyDraft == "monthly") SchedulePatternFields(draft)
-    if (draft.frequencyDraft != "once") {
-        ToggleRow(stringResource(Res.string.schedules_skip_weekends), checked = draft.skipWeekendDraft) { draft.skipWeekendDraft = it }
-        if (draft.skipWeekendDraft) {
-            val before = stringResource(Res.string.schedules_weekend_before)
-            val after = stringResource(Res.string.schedules_weekend_after)
-            ScheduleChoiceField(
+    if (draft.frequencyDraft != "once") ScheduleWeekendAndEndFields(draft)
+}
+
+@Composable
+private fun ScheduleWeekendAndEndFields(draft: ScheduleEditDraft) {
+    ToggleRow(stringResource(Res.string.schedules_skip_weekends), checked = draft.skipWeekendDraft) { draft.skipWeekendDraft = it }
+    if (draft.skipWeekendDraft) {
+        val before = stringResource(Res.string.schedules_weekend_before)
+        val after = stringResource(Res.string.schedules_weekend_after)
+        SectionCard(title = "") {
+            ScheduleChoiceRow(
                 stringResource(Res.string.schedules_weekend_move_to),
                 if (draft.weekendModeDraft == "before") before else after,
+                Lucide.CalendarArrowUp,
                 listOf("before" to before, "after" to after),
             ) { draft.weekendModeDraft = it }
         }
-        ScheduleEndFields(draft)
     }
+    ScheduleEndFields(draft)
 }
 
 private fun intervalLabel(frequency: String): StringResource =
@@ -242,18 +251,34 @@ private fun ScheduleEndFields(draft: ScheduleEditDraft) {
     val never = stringResource(Res.string.bank_sync_never)
     val afterRepeats = stringResource(Res.string.schedules_ends_after_repeats)
     val onDate = stringResource(Res.string.schedules_ends_on_date)
-    ScheduleChoiceField(
-        stringResource(Res.string.schedules_ends),
-        when (draft.endModeDraft) {
-            "after_n_occurrences" -> afterRepeats
-            "on_date" -> onDate
-            else -> never
-        },
-        listOf("never" to never, "after_n_occurrences" to afterRepeats, "on_date" to onDate),
-    ) {
-        draft.endModeDraft = it
-        if (draft.editErrorField in setOf("occurrences", "endDate")) draft.clearEditError()
+    SectionCard(title = "") {
+        ScheduleChoiceRow(
+            stringResource(Res.string.schedules_ends),
+            when (draft.endModeDraft) {
+                "after_n_occurrences" -> afterRepeats
+                "on_date" -> onDate
+                else -> never
+            },
+            Lucide.CalendarX2,
+            listOf("never" to never, "after_n_occurrences" to afterRepeats, "on_date" to onDate),
+        ) {
+            draft.endModeDraft = it
+            if (draft.editErrorField in setOf("occurrences", "endDate")) draft.clearEditError()
+        }
+        if (draft.endModeDraft == "on_date") {
+            DividerLine()
+            ScheduleDateRow(
+                stringResource(Res.string.schedules_end_date),
+                stringResource(Res.string.schedules_choose_end_date),
+                draft.endDateDraft,
+                onStep = {
+                    draft.endDateDraft = it
+                    draft.clearEditError("endDate")
+                },
+            ) { draft.datePickerTarget = "end" }
+        }
     }
+    if (draft.endModeDraft == "on_date") ScheduleFieldError(draft, "endDate")
     if (draft.endModeDraft == "after_n_occurrences") {
         TextFieldCard(
             stringResource(Res.string.schedules_number_of_repeats),
@@ -265,18 +290,6 @@ private fun ScheduleEndFields(draft: ScheduleEditDraft) {
             TextFieldOptions(keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)),
         )
         ScheduleFieldError(draft, "occurrences")
-    }
-    if (draft.endModeDraft == "on_date") {
-        ScheduleDateField(
-            stringResource(Res.string.schedules_end_date),
-            stringResource(Res.string.schedules_choose_end_date),
-            draft.endDateDraft,
-            onStep = {
-                draft.endDateDraft = it
-                draft.clearEditError("endDate")
-            },
-        ) { draft.datePickerTarget = "end" }
-        ScheduleFieldError(draft, "endDate")
     }
 }
 
@@ -294,42 +307,6 @@ internal fun ScheduleUpcomingDates(draft: ScheduleEditDraft) {
         color = tandemPalette.muted,
         fontSize = TandemTypography.caption,
     )
-}
-
-@Composable
-private fun ScheduleDateField(
-    label: String,
-    onClickLabel: String,
-    date: String,
-    onStep: (String) -> Unit,
-    onClick: () -> Unit,
-) {
-    BoxWithConstraints {
-        val inline = maxWidth >= DAY_STEPPERS_INLINE_WIDTH
-        Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
-            FieldFrame(label, onClickLabel = onClickLabel, onClick = onClick) {
-                Text(formatLiveDate(date), Modifier.weight(1f), color = tandemPalette.text, fontSize = TandemTypography.action)
-                if (inline) {
-                    DayStepButtons(date, onDateChange = onStep)
-                } else {
-                    Icon(
-                        Lucide.ChevronDown,
-                        contentDescription = null,
-                        modifier = Modifier.size(TandemIconSize.medium),
-                        tint = tandemPalette.muted,
-                    )
-                }
-            }
-            if (!inline) {
-                DayStepButtons(
-                    date,
-                    Modifier.align(Alignment.End).padding(end = TandemSpacing.large),
-                    inRow = false,
-                    onDateChange = onStep,
-                )
-            }
-        }
-    }
 }
 
 /** The date picker for the draft's start or end date. */

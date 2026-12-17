@@ -26,6 +26,7 @@ import app.tandemforactual.ui.core.HIDDEN_FIELD
 import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.booleanValue
+import app.tandemforactual.ui.core.state.isOffBudgetAccount
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
@@ -54,6 +55,7 @@ import app.tandemforactual.ui.generated.resources.activity_bulk_set_category
 import app.tandemforactual.ui.generated.resources.activity_bulk_set_payee
 import app.tandemforactual.ui.generated.resources.activity_bulk_tag
 import app.tandemforactual.ui.generated.resources.activity_bulk_type_to_filter
+import app.tandemforactual.ui.generated.resources.bank_off_budget
 import app.tandemforactual.ui.generated.resources.choice_sheet_search
 import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.Eraser
@@ -78,6 +80,7 @@ internal data class ActivityBulkNoneLabels(
     val payee: String,
     val schedule: String,
     val scheduleDetail: String,
+    val offBudget: String,
 )
 
 @Composable
@@ -87,6 +90,7 @@ internal fun activityBulkNoneLabels() =
         stringResource(Res.string.accounts_no_payee),
         stringResource(Res.string.activity_bulk_no_schedule),
         stringResource(Res.string.activity_bulk_no_schedule_detail),
+        stringResource(Res.string.bank_off_budget),
     )
 
 /** The budget lists the pickers choose from. */
@@ -126,7 +130,11 @@ internal fun activityBulkOptions(
         ActivityBulkPicker.ACCOUNT -> {
             sources.accounts
                 .filterNot { it.recordBody()?.booleanValue(CLOSED_FIELD) == true }
-                .mapNotNull { record -> record.recordName()?.let { ActivityBulkOption(record.recordId, it) } }
+                .sortedBy { it.recordBody().isOffBudgetAccount() }
+                .mapNotNull { record ->
+                    val offBudget = none.offBudget.takeIf { record.recordBody().isOffBudgetAccount() }
+                    record.recordName()?.let { ActivityBulkOption(record.recordId, it, offBudget) }
+                }
         }
 
         ActivityBulkPicker.SCHEDULE -> {

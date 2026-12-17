@@ -182,7 +182,17 @@ internal fun AppState.setCategoryIconChoice(
 internal fun AppState.categoryIconFor(
     categoryId: String,
     categoryName: String,
-): ImageVector = categoryIconChoice(categoryId)?.let(::categoryIconVector) ?: financeIcon(categoryName) ?: Lucide.Receipt
+): ImageVector = categoryIconChoice(categoryId)?.let(::categoryIconVector) ?: automaticCategoryIcon(categoryId, categoryName)
+
+/** The icon a category shows when none is picked: its own within its group, else the one its name suggests. */
+internal fun AppState.automaticCategoryIcon(
+    categoryId: String,
+    categoryName: String,
+): ImageVector =
+    automaticCategoryIcons[categoryId]
+        ?: categoryNameIconChoices(categoryName).firstNotNullOfOrNull(::categoryIconVector)
+        ?: financeIcon(categoryName)
+        ?: Lucide.Receipt
 
 /** A transaction's category icon, honouring the icon chosen for its category. */
 internal fun AppState.categoryIconFor(item: TransactionItem): ImageVector =
