@@ -9,6 +9,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import app.tandemforactual.data.counting.CountingOptions
+import app.tandemforactual.data.counting.FlowKind
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.SearchableBudgetTransaction
 import app.tandemforactual.ui.core.format.MissingNames
@@ -119,16 +121,15 @@ class ActivityCategoryGroupFilterTest {
             categories = mapOf("rent" to "Rent", "power" to "Power", "salary" to "Salary", "bonus" to "Bonus"),
             categoryGroups = groups,
             missing = MissingNames("No payee", "No account"),
-            counted =
-                searchCounting(
-                    transactions,
-                    CountingRecordSet(
-                        categories = categoryEntities,
-                        groups = groupEntities,
-                        payees = listOf(entity("to-savings", "Savings", """{"transfer_acct":"savings"}""")),
-                        accounts = listOf(entity("bank", "Bank", "{}"), entity("savings", "Savings", "{}")),
-                    ),
-                ),
+            counted = searchCounting(transactions, recordSet(categoryEntities), CountingOptions()),
+        )
+
+    private fun recordSet(categories: List<BudgetRecordEntity>) =
+        CountingRecordSet(
+            categories = categories,
+            groups = groupEntities,
+            payees = listOf(entity("to-savings", "Savings", """{"transfer_acct":"savings"}""")),
+            accounts = listOf(entity("bank", "Bank", "{}"), entity("savings", "Savings", "{}")),
         )
 
     private fun matching(vararg filters: ActivitySearchFilter): List<String?> =
@@ -169,6 +170,30 @@ class ActivityCategoryGroupFilterTest {
     fun incomeAndSpendingCountAsTheMoneyFlowReportDoes() {
         assertEquals(listOf("pay", "gift", "bonus"), matching(filter(ActivitySearchField.INCOME)))
         assertEquals(listOf("split-rent", "split-power", "refund"), matching(filter(ActivitySearchField.SPENDING)))
+    }
+
+    @Test
+    fun spendingFollowsTheWhatCountsChoices() {
+        val hiddenPower =
+            categoryEntities.map {
+                if (it.recordId ==
+                    "power"
+                ) {
+                    entity("power", "Power", """{"cat_group":"bills","hidden":true}""")
+                } else {
+                    it
+                }
+            }
+        val counted = searchCounting(transactions, recordSet(hiddenPower), CountingOptions(hiddenCategoriesInSpending = false))
+        assertEquals(
+            listOf("split-rent"),
+            counted.kinds
+                .filterValues { it == FlowKind.SPENDING }
+                .keys
+                .toList(),
+        )
+        val everything = searchCounting(transactions, recordSet(hiddenPower), CountingOptions())
+        assertEquals(setOf("split-rent", "split-power", "refund"), everything.kinds.filterValues { it == FlowKind.SPENDING }.keys)
     }
 
     @Test

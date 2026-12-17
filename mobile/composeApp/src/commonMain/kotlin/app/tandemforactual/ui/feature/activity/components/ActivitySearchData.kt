@@ -11,7 +11,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.database.BudgetRecordEntity
-import app.tandemforactual.data.database.SearchableBudgetTransaction
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.loadMissingNames
 import app.tandemforactual.ui.core.format.uiText
@@ -26,6 +25,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.observeActivitySearchRecords
 import app.tandemforactual.ui.core.state.ActivitySearchCache
 import app.tandemforactual.ui.core.state.ActivitySearchResultCache
+import app.tandemforactual.ui.core.state.ActivitySearchSources
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.CountingRecordSet
 import app.tandemforactual.ui.core.state.offBudgetAccountIds
@@ -74,66 +74,43 @@ internal class ActivitySearchIndexState(
         state: AppState,
         mobileSession: TandemMobileSession,
     ) {
-        val records = mobileSession.activitySearchRecords
-        val accountRecords = mobileSession.accountRecords
-        val payeeRecords = mobileSession.payeeRecords
-        val categoryRecords = mobileSession.categoryRecords
-        val groupRecords = mobileSession.categoryGroupRecords
-        val displaySettings = mobileSession.budgetDisplaySettings
+        val sources =
+            ActivitySearchSources(
+                mobileSession.activitySearchRecords,
+                mobileSession.accountRecords,
+                mobileSession.payeeRecords,
+                mobileSession.categoryRecords,
+                mobileSession.categoryGroupRecords,
+                mobileSession.budgetDisplaySettings,
+                mobileSession.planning.countingOptions,
+            )
         val currentCache = state.activitySearchCache
-        if (
-            currentCache?.matches(
-                state.selectedBudgetId,
-                records,
-                accountRecords,
-                payeeRecords,
-                categoryRecords,
-                groupRecords,
-                displaySettings,
-            ) == true
-        ) {
+        if (currentCache?.matches(state.selectedBudgetId, sources) == true) {
             searchableRecords = currentCache.searchableRecords
-            loadedSearchBudgetId = state.selectedBudgetId
-            isBuildingSearchRecords = false
         } else {
             isBuildingSearchRecords = true
-            val indexed = indexRecords(records, accountRecords, payeeRecords, categoryRecords, groupRecords)
-            state.activitySearchCache =
-                ActivitySearchCache(
-                    state.selectedBudgetId,
-                    records,
-                    accountRecords,
-                    payeeRecords,
-                    categoryRecords,
-                    groupRecords,
-                    displaySettings,
-                    indexed,
-                )
+            val indexed = indexRecords(sources)
+            state.activitySearchCache = ActivitySearchCache(state.selectedBudgetId, sources, indexed)
             searchableRecords = indexed
-            loadedSearchBudgetId = state.selectedBudgetId
-            isBuildingSearchRecords = false
         }
+        loadedSearchBudgetId = state.selectedBudgetId
+        isBuildingSearchRecords = false
     }
 }
 
-private suspend fun indexRecords(
-    records: List<SearchableBudgetTransaction>,
-    accountRecords: List<BudgetRecordEntity>,
-    payeeRecords: List<BudgetRecordEntity>,
-    categoryRecords: List<BudgetRecordEntity>,
-    groupRecords: List<BudgetRecordEntity>,
-): List<ActivitySearchRecord> {
+private suspend fun indexRecords(sources: ActivitySearchSources): List<ActivitySearchRecord> {
     val missing = loadMissingNames()
+    val recordSet = CountingRecordSet(sources.categories, sources.categoryGroups, sources.payees, sources.accounts)
     return withContext(Dispatchers.Default) {
         buildSearchActivityRecords(
-            records = records,
-            accounts = namesById(accountRecords),
-            payees = namesById(payeeRecords),
-            categories = namesById(categoryRecords),
-            categoryGroups = activityCategoryGroups(categoryRecords, groupRecords),
+            records = sources.transactions,
+            accounts = namesById(sources.accounts),
+            payees = namesById(sources.payees),
+            categories = namesById(sources.categories),
+            categoryGroups = activityCategoryGroups(sources.categories, sources.categoryGroups),
             missing = missing,
-            counted = searchCounting(records, CountingRecordSet(categoryRecords, groupRecords, payeeRecords, accountRecords)),
-            offBudgetAccounts = offBudgetAccountIds(accountRecords),
+            counted = searchCounting(sources.transactions, recordSet, sources.countingOptions),
+            offBudgetAccounts = offBudgetAccountIds(sources.accounts),
         )
     }
 }
@@ -165,6 +142,7 @@ internal fun rememberActivitySearchIndex(
         mobileSession.categoryRecords,
         mobileSession.categoryGroupRecords,
         mobileSession.budgetDisplaySettings,
+        mobileSession.planning.countingOptions,
     ) {
         if (!isLiveBudget) {
             index.clear()

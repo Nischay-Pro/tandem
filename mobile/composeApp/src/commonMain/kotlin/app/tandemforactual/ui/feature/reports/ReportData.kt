@@ -8,13 +8,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import app.tandemforactual.data.counting.AccountClass
 import app.tandemforactual.data.counting.CountedFlows
+import app.tandemforactual.data.counting.CountingOptions
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.budget.accountRecordsWithQueuedEdits
 import app.tandemforactual.ui.core.state.AppCounting
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.CountingSetup
 import app.tandemforactual.ui.core.state.countingSetup
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.rememberAppCounting
@@ -100,11 +102,7 @@ internal fun rememberReportData(
         remember(counting, attempt, netWorthWindow, today) {
             counting?.let { netWorthReportFlow(it, netWorthWindow.monthIds, today) } ?: emptyFlow()
         }
-    val setup = mobileSession.planning.countingSetup()
-    val cacheKey =
-        remember(budgetId, window, netWorthWindow, categoryNames, attempt, setup) {
-            reportsCacheKey(budgetId, window, netWorthWindow, categoryNames, attempt, setup)
-        }
+    val cacheKey = reportsCacheKey(budgetId, window, netWorthWindow, categoryNames, attempt, mobileSession.reportCountingKey(budgetId))
     val cachedData = reportsDataCache.get(cacheKey)
     val counted by countedFlow.collectAsState(cachedData?.let { Result.success(CountedReports(it.categories, it.monthly, it.counted)) })
     val budgetedSpent by budgetedFlow.collectAsState(cachedData?.budgetedSpent?.let { Result.success(it) })
@@ -129,17 +127,29 @@ internal fun rememberReportData(
     return ReportDataLoad(loadState) { attempt += 1 }
 }
 
-/** The cache slot for one budget's reports over [window], under its counting [setup], so a changed choice never shows old figures. */
+/** What decides how reports count: the What counts choices and each account's class, queued renames included. */
+internal data class ReportCountingKey(
+    val options: CountingOptions,
+    val accountClasses: Map<String, AccountClass>,
+)
+
+/** The open budget's [ReportCountingKey], from its planning choices and its accounts with queued edits applied. */
+internal fun TandemMobileSession.reportCountingKey(budgetId: String): ReportCountingKey {
+    val setup = planning.countingSetup()
+    return ReportCountingKey(setup.options, setup.accountClasses(budgetQueue.accountRecordsWithQueuedEdits(budgetId, accountRecords)))
+}
+
+/** The cache slot for one budget's reports over [window] under [counting], so a changed choice or account kind never shows old figures. */
 internal fun reportsCacheKey(
     budgetId: String,
     window: ReportWindow,
     netWorthWindow: ReportWindow,
     categoryNames: Map<String, String>,
     attempt: Int,
-    setup: CountingSetup,
+    counting: ReportCountingKey,
 ): String =
     "$budgetId|${window.startDate}|${window.throughDate}|${window.allDates}|${netWorthWindow.monthIds}|" +
-        listOf(categoryNames, attempt, setup).joinToString("|") { it.hashCode().toString() }
+        listOf(categoryNames, attempt, counting).joinToString("|") { it.hashCode().toString() }
 
 internal class ReportResults(
     val categories: Result<List<CategorySpendingPoint>>?,
