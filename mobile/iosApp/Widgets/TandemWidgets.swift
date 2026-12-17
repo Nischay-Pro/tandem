@@ -206,7 +206,6 @@ struct NetWorthWidget: Widget {
 
 private struct NetWorthView: View {
     @Environment(\.widgetFamily) private var family
-    @Environment(\.colorScheme) private var colorScheme
     let entry: SnapshotEntry
 
     private var status: WidgetSnapshot.Status { entry.snapshot?.status(on: entry.date) ?? .noBudget }

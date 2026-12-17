@@ -4,6 +4,7 @@ import SwiftUI
 /// wins over the breakdown, and Small shows only one of them. VoiceOver always hears every line.
 struct NetWorthAmounts: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.redactionReasons) private var redaction
     let worth: WidgetSnapshot.NetWorth
     let medium: Bool
 
@@ -12,7 +13,8 @@ struct NetWorthAmounts: View {
     }
 
     private var spoken: String {
-        [WidgetAmounts.shown(worth.total), worth.missingRates, breakdown]
+        let amounts = !redaction.contains(.privacy)
+        return [amounts ? WidgetAmounts.shown(worth.total) : nil, worth.missingRates, amounts ? breakdown : nil]
             .compactMap { $0 }
             .joined(separator: ", ")
     }
