@@ -23,7 +23,8 @@ internal suspend fun TandemMobileSession.budgetServerMap(): Map<String, String> 
 
 /** Budgets on this device that came from another server than the signed-in one, so they stay out of its list. */
 internal suspend fun TandemMobileSession.budgetsFromOtherServers(): Set<String> {
-    val preferences = preferencesStore?.read() ?: return emptySet()
+    val store = preferencesStore ?: return emptySet()
+    val preferences = readSettingsPatiently { store.read() }
     return budgetServers(preferences).keys.filterTo(mutableSetOf()) { ownedByAnotherServer(preferences, it) }
 }
 
