@@ -104,19 +104,17 @@ internal class ForecastOccurrences(
     }
 
     private fun amountOf(transaction: Map<String, Any?>): Long = (transaction["amount"] as? Number)?.toLong() ?: 0L
-
-    private companion object {
-        val TEXT_FIELDS =
-            listOf(
-                "id" to "id",
-                "account" to "account",
-                "payee" to "payee",
-                "category" to "category",
-                "notes" to "notes",
-                "date" to "date",
-                "importedPayee" to "imported_payee",
-                "transferId" to "transfer_id",
-            )
-        val FLAG_FIELDS = listOf("cleared", "reconciled")
-    }
 }
+
+private val TEXT_FIELDS =
+    listOf(
+        "id" to "id",
+        "account" to "account",
+        "payee" to "payee",
+        "category" to "category",
+        "notes" to "notes",
+        "date" to "date",
+        "importedPayee" to "imported_payee",
+        "transferId" to "transfer_id",
+    )
+private val FLAG_FIELDS = listOf("cleared", "reconciled")
