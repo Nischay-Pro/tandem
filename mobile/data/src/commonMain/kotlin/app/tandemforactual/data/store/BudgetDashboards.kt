@@ -9,8 +9,8 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
 
 /**
- * A card on a dashboard set up in Actual, with its name and, for text, formula, Sankey, summary, calendar and Age of Money
- * cards, what it holds.
+ * A card on a dashboard set up in Actual, with its name and, for text, formula, Sankey, summary, calendar, Age of Money and
+ * crossover cards, what it holds.
  */
 data class BudgetDashboardCard(
     val id: String,
@@ -22,6 +22,7 @@ data class BudgetDashboardCard(
     val sankey: SankeyCardMeta?,
     val summary: SummaryCardMeta?,
     val report: DashboardReportMeta?,
+    val crossover: CrossoverCardMeta?,
 )
 
 /** One dashboard page and its cards, top to bottom and left to right as the desktop lays them out. */
@@ -60,6 +61,7 @@ private fun dashboardCard(body: JsonObject): BudgetDashboardCard {
         sankey = if (type == SANKEY_CARD) sankeyCardMeta(meta) else null,
         summary = if (type == SUMMARY_CARD) summaryCardMeta(meta) else null,
         report = if (type == CALENDAR_CARD || type == AGE_OF_MONEY_CARD) dashboardReportMeta(meta) else null,
+        crossover = if (type == CROSSOVER_CARD) crossoverCardMeta(meta) else null,
     )
 }
 
@@ -80,7 +82,7 @@ private val DEFAULT_TITLES =
         SANKEY_CARD to "Sankey",
         "budget-analysis-card" to "Budget analysis",
         AGE_OF_MONEY_CARD to "Age of Money",
-        "crossover-card" to "Crossover point",
+        CROSSOVER_CARD to "Crossover point",
         "monte-carlo-card" to "Monte Carlo analysis",
         "balance-forecast-card" to "Balance forecast",
     )
@@ -96,3 +98,6 @@ const val AGE_OF_MONEY_CARD = "age-of-money-card"
 
 /** Actual's type for a card that shows one of Actual's custom reports. */
 const val CUSTOM_REPORT_CARD = "custom-report"
+
+/** Actual's type for a crossover card: when savings could pay for monthly expenses. */
+const val CROSSOVER_CARD = "crossover-card"
