@@ -21,9 +21,9 @@ internal data class ReportEntry(
 )
 
 /**
- * Actual's custom report rules for which rows show and where each lands: the show options drop hidden categories (and
- * every row with no category), off-budget accounts and uncategorized rows; by category, a categorized row in an
- * on-budget account counts in its category, and the rest under "Off budget", "Transfers" or "Uncategorized".
+ * Actual's custom report rules for which rows show and where each lands: the show options drop hidden categories,
+ * off-budget accounts and uncategorized rows; by category, a categorized row in an on-budget account counts in its
+ * category, and the rest under "Off budget", "Transfers" or "Uncategorized".
  */
 internal class ReportRowRules(
     private val report: CustomReport,
@@ -42,7 +42,7 @@ internal class ReportRowRules(
     }
 
     private fun shows(row: ReportedRow): Boolean =
-        (options.showHiddenCategories || row.category?.hidden == false) &&
+        (options.showHiddenCategories || row.category?.hidden != true) &&
             (options.showOffBudget || !row.offBudget) &&
             (options.showUncategorized || row.category != null || row.offBudget)
 

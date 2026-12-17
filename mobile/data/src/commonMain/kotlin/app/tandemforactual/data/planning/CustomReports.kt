@@ -83,9 +83,19 @@ data class CustomReport(
 
     /**
      * The first and last day the report covers, both included, as Actual's live ranges: a month runs to its last day,
-     * and "Last N months" are the N months before this one, plus this one while [ReportOptions.includeCurrentInterval].
+     * "Last N months" are the N months before this one, plus this one while [ReportOptions.includeCurrentInterval], and
+     * "Year to date" and "Last year" start no earlier than the budget's [firstDay].
      */
-    fun dates(today: String): Pair<String, String> {
+    fun dates(
+        today: String,
+        firstDay: String? = null,
+    ): Pair<String, String> {
+        val (from, to) = rangeDates(today)
+        val clamps = range == ReportRange.YEAR_TO_DATE || range == ReportRange.LAST_YEAR
+        return (firstDay?.takeIf { clamps && it > from && it <= to } ?: from) to to
+    }
+
+    private fun rangeDates(today: String): Pair<String, String> {
         val month = IsoText.month(today)
         val year = IsoText.year(today)
 
@@ -102,6 +112,22 @@ data class CustomReport(
             ReportRange.YEAR_TO_DATE -> "$year-01-01" to today
             ReportRange.LAST_YEAR -> "${year - 1}-01-01" to "${year - 1}-12-31"
             ReportRange.CUSTOM -> customDates(today)
+        }
+    }
+
+    /**
+     * The days whose transactions count, which Actual widens to whole months, or whole years by year, so a period that
+     * ends today still counts what's dated later this month. A custom period counts exactly its own days.
+     */
+    fun countedDates(
+        today: String,
+        firstDay: String? = null,
+    ): ClosedRange<String> {
+        val (from, to) = dates(today, firstDay)
+        return when {
+            range == ReportRange.CUSTOM -> from..to
+            interval == ReportInterval.YEARLY -> "${from.take(IsoText.YEAR_LENGTH)}-01-01".."${to.take(IsoText.YEAR_LENGTH)}-12-31"
+            else -> from..monthEnd(IsoText.month(to))
         }
     }
 
@@ -195,8 +221,13 @@ object CustomReports {
         today: String,
         release: ActualRelease,
     ): CustomReportResult {
-        val (from, to) = report.dates(today)
-        val candidates = transactions.mapNotNull { tx -> reportDate(report, tx, from..to)?.let { tx.recordId to (tx to it) } }.toMap()
+        val firstDay =
+            transactions
+                .mapNotNull { tx -> tx.recordDate?.takeIf { it.length >= IsoText.DATE_LENGTH }?.let(IsoText::date) }
+                .minOrNull()
+        val (from, to) = report.dates(today, firstDay)
+        val counted = report.countedDates(today, firstDay)
+        val candidates = transactions.mapNotNull { tx -> reportDate(report, tx, counted)?.let { tx.recordId to (tx to it) } }.toMap()
         val reported = book.reportRows(candidates.keys, currency)
         val rules = ReportRowRules(report, book, release)
         val entries =
