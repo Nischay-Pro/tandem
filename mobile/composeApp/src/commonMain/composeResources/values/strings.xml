@@ -615,20 +615,18 @@
     <string name="automation_amount_sign">Start the amount with - for money out or + for money in, such as -12.40.</string>
     <string name="automation_amount_whole">Use a whole amount, without decimals.</string>
     <string name="automation_amount_zero">Enter an amount other than zero.</string>
-    <string name="automation_answer_bill">%1$s on %2$s is due this week.</string>
-    <string name="automation_answer_bill_amount">%1$s for %2$s on %3$s is due this week.</string>
+    <string name="automation_answer_bill_amount_on">%1$s for %2$s on %3$s</string>
+    <string name="automation_answer_bill_on">%1$s on %2$s</string>
+    <string name="automation_answer_bills_list">%1$s and %2$s are due in the next month.</string>
     <plurals name="automation_answer_bills_more">
-        <item quantity="one">%1$s on %2$s and %3$d more are due this week.</item>
-        <item quantity="other">%1$s on %2$s and %3$d more are due this week.</item>
+        <item quantity="one">%1$s and %2$d more are due in the next month.</item>
+        <item quantity="other">%1$s and %2$d more are due in the next month.</item>
     </plurals>
-    <plurals name="automation_answer_bills_more_amount">
-        <item quantity="one">%1$s for %2$s on %3$s and %4$d more are due this week.</item>
-        <item quantity="other">%1$s for %2$s on %3$s and %4$d more are due this week.</item>
-    </plurals>
+    <string name="automation_answer_bills_one">%1$s is due in the next month.</string>
     <string name="automation_answer_budgeted">%1$s is budgeted %2$s.</string>
     <string name="automation_answer_budgeted_category">%1$s is budgeted for %2$s %3$s.</string>
     <string name="automation_answer_many_over">%1$s and %2$s are over budget %3$s.</string>
-    <string name="automation_answer_no_bills">Nothing is due in the next week.</string>
+    <string name="automation_answer_no_bills">Nothing is due in the next month.</string>
     <string name="automation_answer_none_over">Nothing is over budget %1$s.</string>
     <string name="automation_answer_one_over">%1$s is over budget %2$s.</string>
     <string name="automation_answer_over_assigned">You’ve assigned %1$s more than you have %2$s.</string>

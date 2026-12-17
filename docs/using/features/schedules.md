@@ -87,6 +87,10 @@ With **Add automatically** on, the transaction is added on its date, the next ti
 
 With it off, the schedule waits for a matching transaction from your bank or one you add, or for **Post now**.
 
+## Bills due in the next month
+
+The Upcoming schedules widget, the Wear OS and Apple Watch bills, and the bills answer from Ask Tandem in Shortcuts all look one calendar month ahead: from today through the day before the same date next month. When next month is shorter, the window ends on its last day, so on January 31 it runs through February 28 (29 in a leap year). Income schedules are left out. Ask Tandem names the nearest three and counts the rest.
+
 ## Find recurring payments
 
 Tap **Find recurring payments**. Tandem looks through your open accounts for payments that have no schedule yet. A payment counts as recurring when the same payee paid a similar amount (within 7.5%) within two days of each of the last three dates of a pattern. The patterns are weekly, every two weeks, monthly, the last day of the month, and the 1st and 3rd or 2nd and 4th of a weekday. Transfers are left out. For each payee Tandem keeps the best fit, then moves the start back while older payments still match.

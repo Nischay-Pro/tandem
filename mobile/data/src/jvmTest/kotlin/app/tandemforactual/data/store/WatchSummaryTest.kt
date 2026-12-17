@@ -242,6 +242,22 @@ class WatchSummaryTest {
         }
 
     @Test
+    fun theAppleWatchUsesTheSharedBillWindow() =
+        runBlocking {
+            val database = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
+            try {
+                val repository = LocalBudgetRepository(database) { NOW }
+                repository.applyFullSnapshot("budget", "generation", "1", null, windowSchedules("budget", "generation"))
+                val summary = watchSummary(repository, open, WINDOW_TODAY, NOW, opened = true, summaryText, format)
+                val expected = upcomingBills(repository, "budget", WINDOW_TODAY).map { it.name to it.date }
+                assertEquals(expected, summary.bills.map { it.name to it.date })
+                assertEquals(WINDOW_LAST_DAY, summary.bills.last().date)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
     fun theDailyAllowanceSplitsWhatIsLeftOverTheRestOfTheMonth() {
         assertEquals(DailyAllowance(6_400, 5), dailyAllowance(32_000, "2026-11-26", CALENDAR))
         assertEquals(DailyAllowance(1_000, 1), dailyAllowance(1_000, "2026-12-31", CALENDAR))

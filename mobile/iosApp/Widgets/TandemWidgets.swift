@@ -262,7 +262,7 @@ struct NetWorthPart: View {
     }
 }
 
-/// Scheduled payments due in the next two weeks, soonest first.
+/// Scheduled payments due in the next month, soonest first.
 struct UpcomingBillsWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "UpcomingBills", provider: SnapshotProvider()) { entry in
@@ -270,7 +270,7 @@ struct UpcomingBillsWidget: Widget {
                 .containerBackground(.fill.tertiary, for: .widget)
         }
         .configurationDisplayName("Upcoming schedules")
-        .description("See the schedules due in the next two weeks.")
+        .description("See the schedules due in the next month.")
         .supportedFamilies([.systemMedium, .systemLarge])
     }
 }
@@ -292,7 +292,7 @@ private struct UpcomingBillsView: View {
                 WidgetStatusMessage(status: status)
             } else if bills.isEmpty {
                 Spacer(minLength: 0)
-                Text("Nothing due in the next two weeks.").font(.footnote).foregroundStyle(.secondary)
+                Text("Nothing due in the next month.").font(.footnote).foregroundStyle(.secondary)
             } else {
                 let count = WidgetCount.text(entry.snapshot?.bills?.count ?? 0, "bill due", "bills due")
                 let spoken = (entry.snapshot?.bills ?? []).map {

@@ -17,7 +17,7 @@ class UpcomingBillsWidgetSummaryTest {
     ) = RemoteBudgetRecord("budget", "schedule", id, "r-$id", json, "g")
 
     @Test
-    fun billsDueInTheNextTwoWeeksShowSoonestFirst() =
+    fun billsDueInTheNextMonthShowSoonestFirst() =
         runBlocking {
             val database = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
             try {
@@ -35,17 +35,34 @@ class UpcomingBillsWidgetSummaryTest {
                             schedule("bonus", """{"name":"Bonus","next_date":"2026-11-23","amount":{"num1":100,"num2":200}}"""),
                             schedule("split", """{"name":"Split","next_date":"2026-11-24","amount":{"num1":-100,"num2":200}}"""),
                             schedule("water", """{"name":"Water","next_date":"2026-11-25"}"""),
-                            schedule("later", """{"name":"Later","next_date":"2026-12-30","amount":-1}"""),
+                            schedule("edge", """{"name":"Edge","next_date":"2026-12-20","amount":-1}"""),
+                            schedule("later", """{"name":"Later","next_date":"2026-12-21","amount":-1}"""),
                         ),
                 )
                 val open = mapOf("selectedBudgetId" to "budget", "selectedBudget" to "Home")
                 val summary = upcomingBillsWidgetSummary(repository, open, "2026-11-21")!!
-                assertEquals(listOf("Rent", "Split", "Water", "Phone"), summary.bills.map { it.name })
+                assertEquals(listOf("Rent", "Split", "Water", "Phone", "Edge"), summary.bills.map { it.name })
                 assertEquals(-150_000L, summary.bills.first().amountMinor)
 
                 val hidden = upcomingBillsWidgetSummary(repository, open + ("biometricLockEnabled" to "true"), "2026-11-21")!!
                 assertTrue(hidden.amountsHidden && hidden.bills.isEmpty())
                 assertNull(upcomingBillsWidgetSummary(repository, emptyMap(), "2026-11-21"))
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun theWidgetUsesTheSharedWindow() =
+        runBlocking {
+            val database = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
+            try {
+                val repository = LocalBudgetRepository(database) { 1L }
+                repository.applyFullSnapshot("budget", "g", "1", null, windowSchedules("budget", "g"))
+                val open = mapOf("selectedBudgetId" to "budget", "selectedBudget" to "Home")
+                val summary = upcomingBillsWidgetSummary(repository, open, WINDOW_TODAY)!!
+                assertEquals(upcomingBills(repository, "budget", WINDOW_TODAY), summary.bills)
+                assertEquals(WINDOW_LAST_DAY, summary.bills.last().date)
             } finally {
                 database.close()
             }

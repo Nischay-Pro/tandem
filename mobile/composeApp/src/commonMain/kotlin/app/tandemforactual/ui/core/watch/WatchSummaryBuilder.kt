@@ -11,13 +11,13 @@ import app.tandemforactual.data.store.WatchMonthCategory
 import app.tandemforactual.data.store.WatchSettings
 import app.tandemforactual.data.store.WatchSummaryText
 import app.tandemforactual.data.store.dailyAllowance
-import app.tandemforactual.data.store.dueBills
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.findRecords
 import app.tandemforactual.data.store.findRecordsByIds
 import app.tandemforactual.data.store.readBudgetDisplaySettings
 import app.tandemforactual.data.store.readSyncState
 import app.tandemforactual.data.store.sharedBudgetId
+import app.tandemforactual.data.store.upcomingBills
 import app.tandemforactual.data.store.watchMonthCategories
 import app.tandemforactual.data.store.watchShownCategories
 import app.tandemforactual.ui.core.ACCOUNT_RECORD
@@ -25,7 +25,6 @@ import app.tandemforactual.ui.core.AFTER_AMOUNT_SYMBOL_POSITION
 import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
 import app.tandemforactual.ui.core.CLOSED_FIELD
 import app.tandemforactual.ui.core.LAST_TRANSACTION_ACCOUNT_ID_KEY
-import app.tandemforactual.ui.core.MAX_DAYS_PER_MONTH
 import app.tandemforactual.ui.core.NAME_FIELD
 import app.tandemforactual.ui.core.PAYEE_RECORD
 import app.tandemforactual.ui.core.PRIVACY_MODE_ENABLED_KEY
@@ -59,7 +58,6 @@ import app.tandemforactual.watch.WatchTransaction
 import org.jetbrains.compose.resources.getString
 
 private const val RECENT_DAYS = 60
-private const val BILL_DAYS = MAX_DAYS_PER_MONTH
 
 /**
  * What a paired watch shows for the open budget, or null when none is open so the watch clears. An encrypted budget
@@ -183,7 +181,7 @@ private suspend fun visibleSummary(
         recentPayees = recent.mapNotNull { it.payeeId?.let(payees::get) }.distinct().take(WatchSummary.MAX_CATEGORIES),
         accountName = watchAccount(repository, budgetId, preferences)?.second,
         bills =
-            dueBills(repository, budgetId, todayIso, ActualDates.addDays(todayIso, BILL_DAYS))
+            upcomingBills(repository, budgetId, todayIso)
                 .take(WatchSummary.MAX_BILLS)
                 .map { WatchBill(it.name, it.date, it.amountMinor) },
         money = watchMoneyFormat(repository.readBudgetDisplaySettings(budgetId)),
