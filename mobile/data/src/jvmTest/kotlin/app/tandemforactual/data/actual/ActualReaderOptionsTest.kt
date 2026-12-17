@@ -40,11 +40,6 @@ class ActualReaderOptionsTest {
         val before = ActualBudgetReader(db).read("2026-11-21")
         assertEquals("before", before.displaySettings.currencySymbolPosition)
         assertTrue(before.displaySettings.currencySpaceBetweenAmountAndSymbol)
-        assertEquals(0, before.displaySettings.firstDayOfWeekIdx)
-        db.execute("INSERT INTO preferences (id, value) VALUES ('firstDayOfWeekIdx', '1')")
-        assertEquals(1, ActualBudgetReader(db).read("2026-11-21").displaySettings.firstDayOfWeekIdx)
-        db.execute("UPDATE preferences SET value = '7' WHERE id = 'firstDayOfWeekIdx'")
-        assertEquals(0, ActualBudgetReader(db).read("2026-11-21").displaySettings.firstDayOfWeekIdx)
         val account =
             db
                 .first(
@@ -82,6 +77,17 @@ class ActualReaderOptionsTest {
         assertTrue(",-12.34," in csv && "Reconciled" in csv)
         assertTrue("Cleared" in csv.replace("Reconciled", "") || other == null)
         assertTrue("Not cleared" in csv || db.first("SELECT count(*) AS n FROM v_transactions")!!["n"] == 2L)
+        db.close()
+    }
+
+    @Test
+    fun readsTheFirstDayOfTheWeek() {
+        val db = fixtureDb()
+        assertEquals(0, ActualBudgetReader(db).read("2026-11-21").displaySettings.firstDayOfWeekIdx)
+        db.execute("INSERT INTO preferences (id, value) VALUES ('firstDayOfWeekIdx', '1')")
+        assertEquals(1, ActualBudgetReader(db).read("2026-11-21").displaySettings.firstDayOfWeekIdx)
+        db.execute("UPDATE preferences SET value = '7' WHERE id = 'firstDayOfWeekIdx'")
+        assertEquals(0, ActualBudgetReader(db).read("2026-11-21").displaySettings.firstDayOfWeekIdx)
         db.close()
     }
 

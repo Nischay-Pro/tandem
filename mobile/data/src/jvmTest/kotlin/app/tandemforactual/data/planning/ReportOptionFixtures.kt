@@ -13,7 +13,7 @@ import kotlinx.serialization.json.put
 
 /*
  * The report fixture budget with Actual's sort order on its groups, categories and accounts, two more categories, tags
- * in notes and a budget for each month, run through Actual's own custom report code for CustomReportOptionsTest.
+ * in notes and a budget for each month, run through Actual's own custom report code for the [ReportCase] tables.
  */
 
 private val OPTION_GROUPS =
