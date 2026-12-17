@@ -33,7 +33,7 @@ Tap the card to open Budget.
 
 ### Spending at a glance
 
-The four categories with the most spending this month, largest first. Each shows what you've spent, and under the name **Left** with what's left in the category or **Over budget by** with how far it's over. With amounts hidden, the second line is left out. **Budget** opens the Budget tab.
+The four categories with the most spending this month, largest first. Each shows the category's icon and what you've spent, marked **Spent**, and under the name **Left** with what's left in the category or **Over budget by** with how far it's over. With amounts hidden, the second line is left out. **Budget** opens the Budget tab.
 
 ### Upcoming schedules
 
@@ -100,11 +100,11 @@ Tap the card to open the Net worth report. This section shows only in Advanced m
 
 ### Shared bills
 
-Each shared bill, by name, with who has paid this month: **Everyone has paid**, **Waiting on** and the names still to pay, or **Not due yet**. It also shows how many have paid, such as `1 of 2 paid`. Tap a bill to open it. See [Shared bills](shared-bills.md).
+Each shared bill, by name and with the shared bills icon, with who has paid this month: **Everyone has paid**, **Waiting on** and the names still to pay, or **Not due yet**. It also shows how many have paid, such as `1 of 2 paid`. Tap a bill to open it. See [Shared bills](shared-bills.md).
 
 ## Set up cards
 
-**Debt overview** and **Savings goals** need details Actual doesn't hold. Until they have something to show, they appear as a card with **Set up** when they match a goal you chose or you added them in **Suggested for you**. Once you've arranged Home yourself in **Personalize Home**, they appear whenever they're switched on. A **Set up** card sits in the section's own place, so Home's order stays the same when the section gets something to show or loses it. **Set up** on Savings goals opens a new goal. On Debt overview it opens Accounts.
+**Debt overview** and **Savings goals** need details Actual doesn't hold. Until they have something to show, they appear as a card with the section's name and what it's for above **Set up**, laid out like the other sections, when they match a goal you chose or you added them in **Suggested for you**. Once you've arranged Home yourself in **Personalize Home**, they appear whenever they're switched on. A **Set up** card sits in the section's own place, so Home's order stays the same when the section gets something to show or loses it. **Set up** on Savings goals opens a new goal. On Debt overview it opens Accounts.
 
 ## Personalize Home
 

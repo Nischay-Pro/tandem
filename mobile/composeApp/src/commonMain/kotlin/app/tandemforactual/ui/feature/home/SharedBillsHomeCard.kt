@@ -74,7 +74,7 @@ private fun SharedBillHomeRow(
             else -> stringResource(Res.string.home_shared_bills_waiting_on, waiting.joinToString(", ") { it.member.name })
         },
         month?.let { stringResource(Res.string.home_shared_bills_paid_count, it.count { m -> m.state == ShareState.PAID }, it.size) },
-        leading = RowLeading.None,
+        leading = RowLeading.Icon(HomeModule.SHARED_BILLS.icon()),
         onClick = onOpen,
     )
 }

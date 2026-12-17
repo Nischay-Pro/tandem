@@ -71,10 +71,8 @@ internal fun CategoryProgressCard(
                 categoryBalanceLine(category.balanceMinor, state.privacyModeEnabled)?.let { (line, amount) ->
                     stringResource(line, formatCurrency(amount, settings))
                 },
-                trailingContent = {
-                    money(-category.activityMinor)
-                },
-                leading = RowLeading.None,
+                trailingContent = { SpentAmount { money(-category.activityMinor) } },
+                leading = RowLeading.Category(category.id, category.name),
                 options = ListRowOptions(showChevron = false),
             )
         }
