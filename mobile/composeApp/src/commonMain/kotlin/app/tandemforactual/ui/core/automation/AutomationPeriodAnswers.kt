@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.automation
 
 import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.planning.CountingPlan
 import app.tandemforactual.data.store.AverageComparison
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.LocalBudgetRepository
@@ -11,6 +12,7 @@ import app.tandemforactual.data.store.PeriodSpending
 import app.tandemforactual.data.store.PeriodTotal
 import app.tandemforactual.data.store.QuestionPeriod
 import app.tandemforactual.data.store.ReadingOnly
+import app.tandemforactual.data.store.StoredCounting
 import app.tandemforactual.data.store.averageComparison
 import app.tandemforactual.data.store.findPeriodCategory
 import app.tandemforactual.data.store.monthsBefore
@@ -19,6 +21,7 @@ import app.tandemforactual.data.store.periodTotal
 import app.tandemforactual.data.store.questionPeriod
 import app.tandemforactual.data.store.readBudgetDisplaySettings
 import app.tandemforactual.data.store.readPeriodMonths
+import app.tandemforactual.data.store.storedCounting
 import app.tandemforactual.data.store.topSpending
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatCurrency
@@ -110,8 +113,9 @@ suspend fun automationPeriodSpending(
     category: String?,
     period: String?,
     todayIso: String,
+    plan: CountingPlan,
 ): AutomationPeriodSpending {
-    val read = periodRead(database, budgetId, questionPeriod(period, todayIso))
+    val read = periodRead(database, budgetId, questionPeriod(period, todayIso), PeriodCounting(plan, todayIso))
     val named = read.category(category)
     val total = periodTotal(read.months, named?.id)
     val spent = read.money(total.spentMinor)
@@ -139,12 +143,14 @@ suspend fun automationAverage(
     period: String?,
     averageMonths: Int?,
     todayIso: String,
+    plan: CountingPlan,
 ): AutomationAverage {
     val month = questionPeriod(period, todayIso).months.last()
     val single = QuestionPeriod.Month(month, current = month == monthIdOf(todayIso))
-    val read = periodRead(database, budgetId, single) { uiText(Res.string.automation_month_missing, reportMonthLabel(month)) }
+    val counting = PeriodCounting(plan, todayIso)
+    val read = periodRead(database, budgetId, single, counting) { uiText(Res.string.automation_month_missing, reportMonthLabel(month)) }
     val count = (averageMonths ?: DEFAULT_AVERAGE_MONTHS).coerceIn(1, MAX_AVERAGE_MONTHS)
-    val earlier = readPeriodMonths(LocalBudgetRepository(database, writeLock = ReadingOnly) { 0L }, budgetId, monthsBefore(month, count))
+    val earlier = readPeriodMonths(read.repository, budgetId, monthsBefore(month, count), read.counting, todayIso)
     val named = read.category(category, earlier)
     val comparison =
         averageComparison(read.months.single(), earlier, named?.id)
@@ -206,8 +212,9 @@ suspend fun automationTopCategories(
     period: String?,
     limit: Int?,
     todayIso: String,
+    plan: CountingPlan,
 ): AutomationTopCategories {
-    val read = periodRead(database, budgetId, questionPeriod(period, todayIso))
+    val read = periodRead(database, budgetId, questionPeriod(period, todayIso), PeriodCounting(plan, todayIso))
     val top = topSpending(read.months, (limit ?: SPOKEN_TOP).coerceIn(1, MAX_TOP))
     val named = top.take(SPOKEN_TOP).flatMap { listOf(it.name, read.money(it.spentMinor)) }
     val sentence =
@@ -227,9 +234,10 @@ suspend fun automationOverBudget(
     budgetId: String,
     period: String?,
     todayIso: String,
+    plan: CountingPlan,
 ): AutomationOverBudget {
     val resolved = questionPeriod(period, todayIso)
-    val read = periodRead(database, budgetId, resolved)
+    val read = periodRead(database, budgetId, resolved, PeriodCounting(plan, todayIso))
     val over = overBudgetCategories(read.months)
     val names = over.map { it.name }
     val ongoing = resolved is QuestionPeriod.Month && resolved.current
@@ -275,7 +283,15 @@ internal suspend fun periodLabel(period: QuestionPeriod): String =
         }
     }
 
+/** What a period's spending is counted under, up to [todayIso]. */
+private class PeriodCounting(
+    val plan: CountingPlan,
+    val todayIso: String,
+)
+
 private class PeriodRead(
+    val repository: LocalBudgetRepository,
+    val counting: StoredCounting,
     val months: List<PeriodMonth>,
     val settings: BudgetDisplaySettings?,
     val label: String,
@@ -296,12 +312,14 @@ private suspend fun periodRead(
     database: TandemDatabase,
     budgetId: String,
     period: QuestionPeriod,
+    counted: PeriodCounting,
     missing: () -> UiText = { uiText(Res.string.automation_period_missing) },
 ): PeriodRead {
     val repository = LocalBudgetRepository(database, writeLock = ReadingOnly) { 0L }
-    val months = readPeriodMonths(repository, budgetId, period.months)
+    val counting = storedCounting(repository, budgetId, counted.plan)
+    val months = readPeriodMonths(repository, budgetId, period.months, counting, counted.todayIso)
     if (months.isEmpty()) throw AutomationException(AutomationErrorCode.NOT_ON_DEVICE, missing())
-    return PeriodRead(months, repository.readBudgetDisplaySettings(budgetId), periodLabel(period))
+    return PeriodRead(repository, counting, months, repository.readBudgetDisplaySettings(budgetId), periodLabel(period))
 }
 
 private const val DEFAULT_AVERAGE_MONTHS = 3

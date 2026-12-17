@@ -1,8 +1,10 @@
 package app.tandemforactual.data.store
 
 import androidx.room3.Room
+import app.tandemforactual.data.counting.CountingOptions
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.database.openTandemDatabase
+import app.tandemforactual.data.planning.AccountKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -58,17 +60,29 @@ class NetWorthWidgetSummaryTest {
                         ),
                 )
                 val open = mapOf("selectedBudgetId" to "budget", "selectedBudget" to "Home")
-                val summary = netWorthWidgetSummary(repository, open, TODAY)!!
+                val summary = netWorthWidgetSummary(repository, open, TODAY, ACTUAL_PLAN)!!
                 assertEquals(210_000L, summary.netWorthMinor)
                 assertEquals(250_000L, summary.assetsMinor)
                 assertEquals(40_000L, summary.debtsMinor)
                 assertEquals("Home", summary.budgetName)
+                val noLoans =
+                    ACTUAL_PLAN.copy(
+                        options = CountingOptions(debtsInNetWorth = false),
+                        chosenKinds =
+                            mapOf("card" to AccountKind.LOAN),
+                    )
+                assertEquals(250_000L, netWorthWidgetSummary(repository, open, TODAY, noLoans)!!.netWorthMinor, "the switches apply")
+                assertEquals(emptyList(), summary.missingRates)
+                val unrated = ACTUAL_PLAN.copy(accountCurrencies = mapOf("card" to "GBP", "checking" to "CAD"))
+                val leftOut = netWorthWidgetSummary(repository, open, TODAY, unrated)!!
+                assertEquals(listOf("CAD", "GBP"), leftOut.missingRates, "a missing rate is noted, as Home notes it")
+                assertEquals(0L, leftOut.netWorthMinor)
 
-                val hidden = netWorthWidgetSummary(repository, open + ("privacyModeEnabled" to "true"), TODAY)!!
+                val hidden = netWorthWidgetSummary(repository, open + ("privacyModeEnabled" to "true"), TODAY, ACTUAL_PLAN)!!
                 assertTrue(hidden.amountsHidden)
                 assertNull(hidden.netWorthMinor)
-                assertTrue(netWorthWidgetSummary(repository, open + ("selectedBudgetEncrypted" to "true"), TODAY)!!.locked)
-                assertNull(netWorthWidgetSummary(repository, emptyMap(), TODAY))
+                assertTrue(netWorthWidgetSummary(repository, open + ("selectedBudgetEncrypted" to "true"), TODAY, ACTUAL_PLAN)!!.locked)
+                assertNull(netWorthWidgetSummary(repository, emptyMap(), TODAY, ACTUAL_PLAN))
             } finally {
                 database.close()
             }

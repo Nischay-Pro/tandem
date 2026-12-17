@@ -11,6 +11,7 @@ import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.platform.IosEncryptedBudgetVault
 import app.tandemforactual.ui.core.platform.IosInboxFile
+import app.tandemforactual.ui.core.platform.iosCountingPlan
 import app.tandemforactual.ui.core.platform.iosReadablePassword
 import app.tandemforactual.ui.core.platform.iosTandemDatabase
 import app.tandemforactual.ui.core.platform.postIosReadOnlyRefusal
@@ -255,9 +256,11 @@ object IosAutomationReads {
         budget: String?,
         completion: (AutomationLeftToSpend?, IosAutomationFailure?) -> Unit,
     ) = answer(completion) {
-        val target = automationTarget(AppPreferencesStore(iosTandemDatabase).read(), AutomationKind.READ, budget)
+        val preferences = AppPreferencesStore(iosTandemDatabase).read()
+        val target = automationTarget(preferences, AutomationKind.READ, budget)
         withReadableBudget(target) { database ->
-            readAutomationBudget(database, target.budgetId, AutomationReadInput(category = categoryId), platformTodayIsoDate())
+            val plan = iosCountingPlan(database, target.budgetId, preferences)
+            readAutomationBudget(database, target.budgetId, AutomationReadInput(category = categoryId), platformTodayIsoDate(), plan)
                 .leftToSpend(categoryName?.takeIf { categoryId != null })
         }
     }
@@ -269,9 +272,11 @@ object IosAutomationReads {
         budget: String?,
         completion: (AutomationAccountBalance?, IosAutomationFailure?) -> Unit,
     ) = answer(completion) {
-        val target = automationTarget(AppPreferencesStore(iosTandemDatabase).read(), AutomationKind.READ, budget)
+        val preferences = AppPreferencesStore(iosTandemDatabase).read()
+        val target = automationTarget(preferences, AutomationKind.READ, budget)
         withReadableBudget(target) { database ->
-            readAutomationBudget(database, target.budgetId, AutomationReadInput(account = accountId), platformTodayIsoDate())
+            val plan = iosCountingPlan(database, target.budgetId, preferences)
+            readAutomationBudget(database, target.budgetId, AutomationReadInput(account = accountId), platformTodayIsoDate(), plan)
                 .accountBalance(accountName)
         }
     }
@@ -286,9 +291,13 @@ object IosAutomationReads {
         budget: String?,
         completion: (AutomationAnswer?, IosAutomationFailure?) -> Unit,
     ) = answer(completion) {
-        val target = automationTarget(AppPreferencesStore(iosTandemDatabase).read(), AutomationKind.READ, budget)
+        val preferences = AppPreferencesStore(iosTandemDatabase).read()
+        val target = automationTarget(preferences, AutomationKind.READ, budget)
         val question = AutomationQuestion(ask, category, account, period, averageMonths?.trim()?.toIntOrNull())
-        withReadableBudget(target) { database -> answerAutomationQuestion(database, target.budgetId, question, platformTodayIsoDate()) }
+        withReadableBudget(target) { database ->
+            val plan = iosCountingPlan(database, target.budgetId, preferences)
+            answerAutomationQuestion(database, target.budgetId, question, platformTodayIsoDate(), plan)
+        }
     }
 
     /** The names Ask Tandem may show the on-device model: only once reading budget numbers is allowed right now. */

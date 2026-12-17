@@ -8,9 +8,11 @@ import app.tandemforactual.android.AndroidEncryptedBudgetVault
 import app.tandemforactual.android.AndroidInboxFile
 import app.tandemforactual.android.BACKGROUND_KEY_STORE
 import app.tandemforactual.android.BackgroundBudgetSyncScheduler
+import app.tandemforactual.android.PLANNING_KEY_STORE
 import app.tandemforactual.android.ReadOnlyNotifications
 import app.tandemforactual.android.TandemProcess
 import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.planning.CountingPlan
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.PreferenceWriteLock
 import app.tandemforactual.ui.core.automation.AutomatedTransaction
@@ -40,6 +42,7 @@ import app.tandemforactual.ui.core.automation.syncEventsAllowed
 import app.tandemforactual.ui.core.automation.undoAutomatedTransaction
 import app.tandemforactual.ui.core.automation.withdrawSealedTransaction
 import app.tandemforactual.ui.core.session.SyncNetwork
+import app.tandemforactual.ui.core.session.planning.StoredCountingPlans
 import java.time.LocalDate
 
 /** Every automation call opens the budget the same way: Settings → Automation first, then the budget, never a prompt. */
@@ -90,15 +93,29 @@ internal object AutomationCalls {
     suspend fun read(
         context: Context,
         input: AutomationReadInput,
-    ): AutomationBudgetNumbers = read(context) { database, budgetId, today -> readAutomationBudget(database, budgetId, input, today) }
+    ): AutomationBudgetNumbers =
+        read(context) { database, budgetId, today, plan -> readAutomationBudget(database, budgetId, input, today, plan) }
 
-    /** Runs [block] on the open budget under the read rules: the opt-in, app lock, Hide budget amounts and encryption. */
+    /**
+     * Runs [block] on the open budget under the read rules: the opt-in, app lock, Hide budget amounts and encryption. It
+     * gets the budget's counting plan too, so spending is counted as the app counts it.
+     */
     suspend fun <T> read(
         context: Context,
-        block: suspend (database: TandemDatabase, budgetId: String, todayIso: String) -> T,
+        block: suspend (database: TandemDatabase, budgetId: String, todayIso: String, plan: CountingPlan) -> T,
     ): T {
-        val target = automationTarget(preferences(context), AutomationKind.READ)
-        return withBudget(context, target) { block(it, target.budgetId, LocalDate.now().toString()) }
+        val preferences = preferences(context)
+        val target = automationTarget(preferences, AutomationKind.READ)
+        return withBudget(context, target) { database ->
+            val plan =
+                StoredCountingPlans.read(
+                    database,
+                    AndroidDeviceCredentialStore(context, PLANNING_KEY_STORE),
+                    target.budgetId,
+                    preferences,
+                )
+            block(database, target.budgetId, LocalDate.now().toString(), plan)
+        }
     }
 
     /** A stored event for Tasker, once reads are allowed for it; null when it's gone, closed or the budget is locked. */

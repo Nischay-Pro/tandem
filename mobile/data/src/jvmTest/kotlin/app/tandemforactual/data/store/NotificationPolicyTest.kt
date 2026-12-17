@@ -342,25 +342,28 @@ class NotificationPolicyTest {
                     record("transaction", "nopayee", """{"date":"2026-11-21","amount":-7,"account":"checking"}"""),
                     record("transaction", "sorted", """{"date":"2026-11-20","amount":-1,"account":"checking","category":"food"}"""),
                     record("transaction", "offbudget", """{"date":"2026-11-20","amount":-1,"account":"loan"}"""),
-                    record("transaction", "moved", """{"date":"2026-11-20","amount":-1,"account":"checking","transferId":"x"}"""),
+                    record("payee", "to-savings", """{"name":"Savings","transfer_acct":"savings"}"""),
+                    record("payee", "to-loan", """{"name":"Loan","transfer_acct":"loan"}"""),
+                    record("transaction", "moved", """{"date":"2026-11-20","amount":-1,"account":"checking","payee":"to-savings"}"""),
+                    record("transaction", "paid", """{"date":"2026-11-19","amount":-3,"account":"checking","payee":"to-loan"}"""),
                     record("transaction", "split", """{"date":"2026-11-20","amount":-1,"account":"checking","isParent":true}"""),
                     record("transaction", "old", """{"date":"2026-10-01","amount":-1,"account":"checking"}"""),
                 ),
             )
             assertNull(alert(), "the first look only notes what is already waiting")
-            assertEquals("nopayee,fresh", preferences.read()[key])
+            assertEquals("nopayee,fresh,paid", preferences.read()[key], "a transfer to an off-budget account needs a category too")
             assertNull(alert(), "announced once")
 
-            preferences.putValue(key, "nopayee")
+            preferences.putValue(key, "nopayee,paid")
             val single = alert()!!
             assertEquals(AlertKind.UNCATEGORIZED, single.kind)
             assertEquals("New transaction to categorize", single.title)
             assertEquals("$1200 at Costco needs a category.", single.message)
-            preferences.putValue(key, "nopayee")
+            preferences.putValue(key, "nopayee,paid")
             assertEquals("A transaction at Costco needs a category.", alert(hide = true)?.message)
-            preferences.putValue(key, "fresh")
+            preferences.putValue(key, "fresh,paid")
             assertEquals("$7 needs a category.", alert()?.message)
-            preferences.putValue(key, "")
+            preferences.putValue(key, "paid")
             val both = alert()!!
             assertEquals("New transactions to categorize", both.title)
             assertEquals("2 new transactions need a category.", both.message)

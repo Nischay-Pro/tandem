@@ -246,7 +246,7 @@ private enum Demo {
         ],
         spending: WidgetSnapshot.Spending(
             spent: "$2,418.30",
-            compared: "$215.80 less than last month",
+            compared: "$215.80 less than this time last month",
             top: [
                 WidgetSnapshot.SpendingCategory(name: "Rent", amount: "$1,650.00"),
                 WidgetSnapshot.SpendingCategory(name: "Groceries", amount: "$418.30"),
@@ -292,7 +292,7 @@ private enum Demo {
         ),
         spending: WidgetSnapshot.Spending(
             spent: "$987,654.32",
-            compared: "$123,456.78 more than last month",
+            compared: "$123,456.78 more than this time last month",
             top: [WidgetSnapshot.SpendingCategory(name: "Rent and household bills", amount: "$654,321.00")]
         ),
         accounts: [

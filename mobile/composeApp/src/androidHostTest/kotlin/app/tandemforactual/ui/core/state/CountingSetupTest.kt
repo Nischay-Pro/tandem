@@ -5,6 +5,7 @@ import app.tandemforactual.data.counting.CountingOptions
 import app.tandemforactual.data.database.SearchableBudgetTransaction
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.MonthStart
+import app.tandemforactual.data.planning.accountKindOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

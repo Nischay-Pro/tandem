@@ -6853,7 +6853,7 @@
     <string name="what_counts_spending">Spending</string>
     <string name="widget_category_over">%1$s over</string>
     <string name="widget_saved_this_month">Saved this month</string>
-    <string name="widget_spent_less">%1$s less than last month</string>
-    <string name="widget_spent_more">%1$s more than last month</string>
+    <string name="widget_spent_less">%1$s less than this time last month</string>
+    <string name="widget_spent_more">%1$s more than this time last month</string>
     <string name="widget_spent_this_month">Spent this month</string>
 </resources>

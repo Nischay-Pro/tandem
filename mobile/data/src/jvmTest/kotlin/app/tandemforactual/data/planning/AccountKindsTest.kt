@@ -80,6 +80,20 @@ class AccountKindsTest {
     }
 
     @Test
+    fun anActualRecordGivesItsKindFromTheBanksNameAndType() {
+        val body = JsonObject(mapOf("official_name" to JsonPrimitive("Home mortgage"), "type" to JsonPrimitive("other")))
+        assertEquals(AccountKind.MORTGAGE, accountKindOf("house", body, "House", emptyMap(), emptyMap()).kind)
+        val typed = JsonObject(mapOf("type" to JsonPrimitive("savings")))
+        assertEquals(AccountKind.SAVINGS, accountKindOf("rainy", typed, "Rainy day", emptyMap(), emptyMap()).kind)
+        val chosen = accountKindOf("house", body, "House", mapOf("house" to AccountKind.BANK), emptyMap())
+        assertEquals(ResolvedAccountKind(AccountKind.BANK, chosen = true), chosen)
+        assertEquals(
+            AccountKind.CRYPTO,
+            accountKindOf("coins", null, "Cold storage", emptyMap(), mapOf("coins" to AccountKind.CRYPTO)).kind,
+        )
+    }
+
+    @Test
     fun coinsDontTurnAnInvestmentOrRetirementAccountIntoCrypto() {
         val crypto = AccountKind.CRYPTO
         assertEquals(AccountKind.INVESTMENT, resolveAccountKind(null, "Brokerage", linked = crypto).kind)

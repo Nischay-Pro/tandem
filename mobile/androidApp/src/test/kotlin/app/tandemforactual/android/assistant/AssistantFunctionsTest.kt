@@ -355,6 +355,11 @@ class AssistantFunctionsTest {
             ),
             record("account", "checking", """{"id":"checking","name":"Checking","offbudget":false,"closed":false}"""),
             record("category", "groceries", """{"id":"groceries","name":"Groceries","hidden":false}"""),
+            record("category", "dining", """{"id":"dining","name":"Dining","hidden":false}"""),
+            spend("last-food", "groceries", "$lastMonth-05", -6_000),
+            spend("last-meal", "dining", "$lastMonth-06", -3_000),
+            spend("food", "groceries", "$month-01", -12_000),
+            spend("meal", "dining", "$month-01", -6_000),
             record(
                 "budget-month",
                 month,
@@ -363,6 +368,25 @@ class AssistantFunctionsTest {
                     """{"id":"groceries","name":"Groceries","budgeted":10000,"spent":-12000,"balance":-2000}]}]}""",
             ),
         )
+
+    private fun spend(
+        id: String,
+        categoryId: String,
+        date: String,
+        amount: Long,
+    ) = RemoteBudgetRecord(
+        budgetId = BUDGET,
+        recordType = "transaction",
+        recordId = id,
+        revision = "revision-1",
+        bodyJson = """{"id":"$id","account":"checking","category":"$categoryId","amount":$amount,"date":"$date"}""",
+        generation = "generation-1",
+        recordDate = date,
+        accountId = "checking",
+        categoryId = categoryId,
+        amountMinor = amount,
+        budgetMonth = date.take(7),
+    )
 
     private fun record(
         type: String,

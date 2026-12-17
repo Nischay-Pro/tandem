@@ -1,11 +1,11 @@
 package app.tandemforactual.data.store
 
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
+import app.tandemforactual.data.planning.CountingPlan
 
-/** What the net worth widget shows for the open budget: what its open accounts hold and owe; amounts are null while hidden. */
+/**
+ * What the net worth widget shows for the open budget: what its counted accounts hold and owe; amounts are null while hidden.
+ * [missingRates] are the currencies left out of the total for want of an exchange rate, as Home notes them.
+ */
 data class NetWorthWidgetSummary(
     val budgetName: String?,
     val netWorthMinor: Long?,
@@ -14,41 +14,32 @@ data class NetWorthWidgetSummary(
     val amountsHidden: Boolean,
     val displaySettings: BudgetDisplaySettings?,
     val locked: Boolean = false,
+    val missingRates: List<String> = emptyList(),
 )
 
 /**
- * Null when no budget is open. Every open account counts, on and off budget, with edits not yet synced, through [todayIso];
- * debts are the accounts below zero, as a positive amount. Amounts stay hidden while app lock, privacy mode or encryption
- * protects it.
+ * Null when no budget is open. Net worth is counted as the app counts it, through [todayIso] with edits not yet synced:
+ * open accounts the "What counts in totals" choices in [plan] include, in the budget's currency; debts are the accounts
+ * below zero, as a positive amount. Amounts stay hidden while app lock, privacy mode or encryption protects it.
  */
 suspend fun netWorthWidgetSummary(
     repository: LocalBudgetRepository,
     preferences: Map<String, String>,
     todayIso: String,
+    plan: CountingPlan,
 ): NetWorthWidgetSummary? {
     val budget = widgetBudget(preferences) ?: return null
     if (budget.amountsHidden) {
         return NetWorthWidgetSummary(budget.name, null, null, null, amountsHidden = true, displaySettings = null, locked = budget.locked)
     }
-    val totals = repository.readAccountBalances(budget.id, todayIso)
-    val balances =
-        repository
-            .findRecords(budget.id, "account")
-            .filterNot { record -> isClosed(record.localJson ?: record.remoteJson) }
-            .map { totals[it.recordId] ?: 0L }
-    val assets = balances.filter { it > 0 }.sum()
-    val debts = balances.filter { it < 0 }.sumOf { -it }
+    val worth = storedCounting(repository, budget.id, plan).netWorth(todayIso)
     return NetWorthWidgetSummary(
         budget.name,
-        assets - debts,
-        assets,
-        debts,
+        worth.netMinor,
+        worth.assets.totalMinor,
+        worth.debts.totalMinor,
         amountsHidden = false,
         displaySettings = repository.readBudgetDisplaySettings(budget.id),
+        missingRates = worth.missingRates.filter { it.isNotEmpty() }.sorted(),
     )
 }
-
-private fun isClosed(json: String?): Boolean =
-    json
-        ?.let { runCatching { Json.parseToJsonElement(it) as? JsonObject }.getOrNull() }
-        ?.let { (it["closed"] as? JsonPrimitive)?.booleanOrNull } == true

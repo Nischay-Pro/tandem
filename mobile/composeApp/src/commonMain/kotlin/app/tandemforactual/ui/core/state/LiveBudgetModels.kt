@@ -3,6 +3,7 @@ package app.tandemforactual.ui.core.state
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.CardNetwork
+import app.tandemforactual.data.planning.accountKindOf
 import app.tandemforactual.ui.core.ACCOUNT_GROUP_ID_FIELD
 import app.tandemforactual.ui.core.BALANCE_CURRENT_COLUMN
 import app.tandemforactual.ui.core.CARRYOVER_FIELD

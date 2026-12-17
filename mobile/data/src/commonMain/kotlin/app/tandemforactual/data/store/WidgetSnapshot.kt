@@ -1,6 +1,7 @@
 package app.tandemforactual.data.store
 
 import app.tandemforactual.data.calendar.CivilCalendar
+import app.tandemforactual.data.planning.CountingPlan
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -11,11 +12,13 @@ import kotlinx.serialization.json.putJsonObject
 /**
  * The summary Tandem leaves for widgets that run outside the app, as JSON with amounts already formatted: this month's
  * totals and expense category balances, or only the budget's name while app lock, privacy mode or encryption protect it.
+ * Net worth and spending are counted under [plan], as the app counts them.
  */
 suspend fun widgetSnapshotJson(
     repository: LocalBudgetRepository,
     preferences: Map<String, String>,
     todayIso: String,
+    plan: CountingPlan,
     text: WidgetSnapshotText,
     format: (Long, BudgetDisplaySettings?) -> String,
 ): String {
@@ -37,7 +40,7 @@ suspend fun widgetSnapshotJson(
         budget?.let { put("budgetName", it.name ?: text.budget) }
         if (summary != null) {
             putAmounts(summary, categories, text, format)
-            putExtras(repository, preferences, todayIso, text, format)
+            putExtras(repository, preferences, todayIso, plan, text, format)
         }
     }.toString()
 }
@@ -47,16 +50,18 @@ private suspend fun JsonObjectBuilder.putExtras(
     repository: LocalBudgetRepository,
     preferences: Map<String, String>,
     todayIso: String,
+    plan: CountingPlan,
     text: WidgetSnapshotText,
     format: (Long, BudgetDisplaySettings?) -> String,
 ) {
-    netWorthWidgetSummary(repository, preferences, todayIso)?.let { worth ->
+    netWorthWidgetSummary(repository, preferences, todayIso, plan)?.let { worth ->
         val total = worth.netWorthMinor ?: 0L
         putJsonObject("netWorth") {
             put("total", format(total, worth.displaySettings))
             put("negative", total < 0)
             put("assets", format(worth.assetsMinor ?: 0L, worth.displaySettings))
             put("debts", format(worth.debtsMinor ?: 0L, worth.displaySettings))
+            if (worth.missingRates.isNotEmpty()) put("missingRates", text.missingRates(worth.missingRates.joinToString()))
         }
     }
     val bills = upcomingBillsWidgetSummary(repository, preferences, todayIso)
@@ -70,7 +75,7 @@ private suspend fun JsonObjectBuilder.putExtras(
             }
         }
     }
-    monthlySpendingWidgetSummary(repository, preferences, todayIso)?.let { spending ->
+    monthlySpendingWidgetSummary(repository, preferences, todayIso, plan)?.let { spending ->
         val settings = spending.displaySettings
         val compared = text.compared(spending.spentMinor, spending.lastMonthSpentMinor) { format(it, settings) }
         putJsonObject("spending") {
@@ -110,7 +115,7 @@ private suspend fun JsonObjectBuilder.putAccounts(
     }
 }
 
-/** "$90.00 less than last month", or just "Spent this month" when there's nothing to compare with. */
+/** "$90.00 less than this time last month", or just "Spent this month" when there's nothing to compare with. */
 internal suspend fun WidgetSnapshotText.compared(
     spentMinor: Long?,
     lastMonthMinor: Long?,
