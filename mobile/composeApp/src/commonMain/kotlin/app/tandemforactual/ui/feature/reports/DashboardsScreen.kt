@@ -23,6 +23,7 @@ import app.tandemforactual.data.store.CALENDAR_CARD
 import app.tandemforactual.data.store.CUSTOM_REPORT_CARD
 import app.tandemforactual.data.store.CalendarCard
 import app.tandemforactual.data.store.CrossoverCardData
+import app.tandemforactual.data.store.ExperimentalCardFeature
 import app.tandemforactual.data.store.FormulaCardDraft
 import app.tandemforactual.data.store.FormulaCardResult
 import app.tandemforactual.data.store.MonteCarloCardData
@@ -33,6 +34,7 @@ import app.tandemforactual.data.store.calendarCard
 import app.tandemforactual.data.store.crossoverCard
 import app.tandemforactual.data.store.evaluateFormulaCard
 import app.tandemforactual.data.store.formulaNumberFormat
+import app.tandemforactual.data.store.hiddenExperimentalCard
 import app.tandemforactual.data.store.observeRecords
 import app.tandemforactual.data.store.readDashboards
 import app.tandemforactual.data.store.readFormulaBudget
@@ -62,6 +64,7 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.reports_dashboard_custom_report
 import app.tandemforactual.ui.generated.resources.reports_dashboard_empty
 import app.tandemforactual.ui.generated.resources.reports_dashboard_empty_detail
+import app.tandemforactual.ui.generated.resources.reports_dashboard_empty_in_actual
 import app.tandemforactual.ui.generated.resources.reports_dashboard_no_text
 import app.tandemforactual.ui.generated.resources.reports_dashboard_not_drawn
 import app.tandemforactual.ui.generated.resources.reports_dashboard_open_as_report
@@ -102,8 +105,10 @@ internal fun DashboardsScreen(
         val loaded = pages ?: return@PageColumn
         val page = loaded.firstOrNull { it.id == selected } ?: loaded.first()
         if (loaded.size > 1) FilterPills(loaded.map { it.id to it.name }, page.id, { selected = it })
+        val formulaCards = ExperimentalCardFeature.FORMULA.isOn(state.budgetDisplaySettings)
         if (page.cards.isEmpty()) {
-            EmptyStateCard(stringResource(Res.string.reports_dashboard_empty), stringResource(Res.string.reports_dashboard_empty_detail))
+            val detail = if (formulaCards) Res.string.reports_dashboard_empty_detail else Res.string.reports_dashboard_empty_in_actual
+            EmptyStateCard(stringResource(Res.string.reports_dashboard_empty), stringResource(detail))
         }
         val cards =
             DashboardCards(
@@ -116,6 +121,7 @@ internal fun DashboardsScreen(
                 monteCarloCards,
             ) { editor.openCard(page.id, it) }
         page.cards.forEach { card -> DashboardCardSlot(card, cards, state, onOpenReport, onOpenActivity) }
+        if (!formulaCards) return@PageColumn
         TandemActionButton(
             stringResource(Res.string.reports_formula_add),
             TandemActionButtonTone.NEUTRAL,
@@ -189,7 +195,9 @@ private fun DashboardCardSlot(
 ) {
     val settings = state.budgetDisplaySettings
     val hideAmounts = state.privacyModeEnabled
+    val hidden = hiddenExperimentalCard(card.type, settings)
     when {
+        hidden != null -> ExperimentalCardNotice(card.title, hidden)
         card.formula != null -> FormulaCardView(card, results.formulas[card.id], settings, hideAmounts) { results.editFormula(card) }
         card.sankey != null -> SankeyCardView(card, results.sankeys[card.id], settings, hideAmounts, onOpenActivity)
         card.summary != null -> SummaryCardView(card, results.summaries[card.id], settings, hideAmounts)
