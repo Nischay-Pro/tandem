@@ -17,6 +17,7 @@ import app.tandemforactual.ui.core.format.budgetCurrencyCode
 import app.tandemforactual.ui.core.format.formatAccountMoney
 import app.tandemforactual.ui.core.format.formatCounted
 import app.tandemforactual.ui.core.format.groupNameResource
+import app.tandemforactual.ui.core.format.missingRateCurrencies
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
@@ -36,6 +37,7 @@ import app.tandemforactual.ui.core.ui.signCheckBadge
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
+import app.tandemforactual.ui.design.rows.SkeletonRows
 import app.tandemforactual.ui.design.templates.PageLazyColumn
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
@@ -301,11 +303,12 @@ private fun LazyListScope.netWorthItem(
         }
     if (!hasForeignAccounts) return
     item(key = "account-net-worth") {
-        val total = rememberBuiltCounting(state, mobileSession)?.todayBalances?.netWorth ?: return@item
-        val missing =
-            total.unconverted.keys
-                .filter { it.isNotEmpty() }
-                .sorted()
+        val total = rememberBuiltCounting(state, mobileSession)?.todayBalances?.netWorth
+        if (total == null) {
+            SurfaceCard { SkeletonRows(count = 1) }
+            return@item
+        }
+        val missing = total.missingRateCurrencies
         SurfaceCard {
             ListRow(
                 stringResource(Res.string.module_net_worth),

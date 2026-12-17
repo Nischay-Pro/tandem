@@ -42,6 +42,9 @@ internal fun AppState.formatConverted(total: ConvertedTotal): String =
 internal fun AppState.formatCounted(total: CountedMoney): String =
     if (total.approximate) "≈ ${formatCurrency(total.totalMinor)}" else formatCurrency(total.totalMinor)
 
+/** The currencies left out of this total for want of a rate, in order. */
+internal val CountedMoney.missingRateCurrencies: List<String> get() = unconverted.keys.sorted()
+
 /** The total of these accounts in the budget's currency, using the rates the person entered. */
 internal fun TandemMobileSession.convertedBalance(
     state: AppState,

@@ -32,6 +32,7 @@ import app.tandemforactual.data.planning.CashFlow
 import app.tandemforactual.data.planning.CashFlowProjection
 import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.maskedScheduledAmount
+import app.tandemforactual.ui.core.format.missingRateCurrencies
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.format.transactionDateLabels
@@ -138,7 +139,11 @@ internal fun CashFlowScreen(
     val converter = mobileSession.budgetCurrencyConverter(state)
     val onBudget = liveAccounts.filter { !it.offBudget && !it.closed }
     val accounts = remember(onBudget, converter) { converter.inBudgetCurrency(onBudget) }
-    val balance = rememberBuiltCounting(state, mobileSession)?.todayBalances?.onBudget ?: return
+    val balance = rememberBuiltCounting(state, mobileSession)?.todayBalances?.onBudget
+    if (balance == null) {
+        PageColumn(verticalSpacing = TandemSpacing.large) { SkeletonRows() }
+        return
+    }
     val start = balance.totalMinor
     val end = ActualDates.addDays(today, horizon)
     val events =
@@ -178,11 +183,7 @@ internal fun CashFlowScreen(
                     InlineMessageKind.WARNING,
                 )
             }
-            MissingRatesMessage(
-                balance.unconverted.keys
-                    .filter { it.isNotEmpty() }
-                    .sorted(),
-            )
+            MissingRatesMessage(balance.missingRateCurrencies)
             BalanceProjectionSection(state, mobileSession, ProjectionStart(accounts, start), schedules, converter)
         },
         secondary = { CashFlowEvents(state, events, horizon, sheet::open) },

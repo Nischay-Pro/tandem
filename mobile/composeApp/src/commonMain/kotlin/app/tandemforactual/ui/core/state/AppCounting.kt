@@ -111,6 +111,53 @@ internal class BuiltCounting(
         Counting.accountsTotal(counting.book, todayBalances, accountIds, today, counting.currency)
 }
 
+private fun CountingRecordSet.sameAs(other: CountingRecordSet): Boolean =
+    categories === other.categories && groups === other.groups && payees === other.payees && accounts == other.accounts
+
+/**
+ * The one counting for the open budget, built once per change of its data off the main thread and shared by every
+ * screen that counts. While a rebuild for the same budget runs, the last one stays, so nothing blinks after a save or
+ * sync; only switching budgets clears it. Each build is numbered, and one that lands after a newer build is dropped.
+ */
+internal class AppCountingHolder(
+    private val scope: CoroutineScope,
+) {
+    private val landing = Mutex()
+    private var building: CountingInputs? = null
+    private var started = 0L
+    private var landed = 0L
+    private var job: Job? = null
+    private var built by mutableStateOf<BuiltCounting?>(null)
+
+    fun valueFor(budgetId: String): BuiltCounting? = built?.takeIf { it.budgetId == budgetId }
+
+    fun load(inputs: CountingInputs) {
+        if (inputs.sameAs(building)) return
+        building = inputs
+        val generation = ++started
+        job?.cancel()
+        job =
+            scope.launch {
+                val result = inputs.build()
+                ensureActive()
+                land(generation, result)
+            }
+    }
+
+    /** Shows [result] unless a build started after [generation] has already landed. */
+    suspend fun land(
+        generation: Long,
+        result: BuiltCounting,
+    ) {
+        landing.withLock {
+            if (generation > landed) {
+                landed = generation
+                built = result
+            }
+        }
+    }
+}
+
 /** [rows] and the budget's records read for counting, in [budgetCurrency] with [rates]. */
 internal fun appCounting(
     rows: List<SearchableBudgetTransaction>,

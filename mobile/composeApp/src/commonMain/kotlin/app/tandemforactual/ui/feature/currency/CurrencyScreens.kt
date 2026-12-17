@@ -13,6 +13,7 @@ import app.tandemforactual.ui.core.format.budgetCurrencyCode
 import app.tandemforactual.ui.core.format.flagCode
 import app.tandemforactual.ui.core.format.formatCounted
 import app.tandemforactual.ui.core.format.maskedAccountMoney
+import app.tandemforactual.ui.core.format.missingRateCurrencies
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.ExchangeRateFetching
@@ -35,6 +36,7 @@ import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowBadge
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.rows.SkeletonRows
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -144,11 +146,14 @@ private fun ForeignCurrencySections(
     onEditRate: (String) -> Unit,
 ) {
     val palette = tandemPalette
-    rememberBuiltCounting(state, mobileSession)?.let { built ->
-        val total = built.todayBalances.netWorth
-        val rates = mobileSession.planning.exchangeRates
-        val oldestRate = foreign.mapNotNull { rateBetween(it, budgetCurrency, rates, built.today)?.asOf }.minOrNull()
-        SectionCard(stringResource(Res.string.module_net_worth), netWorthDetail(oldestRate, budgetCurrency)) {
+    val built = rememberBuiltCounting(state, mobileSession)
+    val rates = mobileSession.planning.exchangeRates
+    val oldestRate = built?.let { foreign.mapNotNull { code -> rateBetween(code, budgetCurrency, rates, it.today)?.asOf }.minOrNull() }
+    val total = built?.todayBalances?.netWorth
+    SectionCard(stringResource(Res.string.module_net_worth), netWorthDetail(oldestRate, budgetCurrency)) {
+        if (total == null) {
+            SkeletonRows(count = 1)
+        } else {
             ListRow(
                 stringResource(Res.string.currency_all_open_accounts),
                 stringResource(Res.string.currency_estimates_note),
@@ -157,12 +162,8 @@ private fun ForeignCurrencySections(
                 options = ListRowOptions(showChevron = false),
             )
         }
-        MissingRatesMessage(
-            total.unconverted.keys
-                .filter { it.isNotEmpty() }
-                .sorted(),
-        )
     }
+    MissingRatesMessage(total?.missingRateCurrencies.orEmpty())
     val fetching = state.exchangeRateFetching
     val service = if (fetching.server.isBlank()) "Frankfurter" else stringResource(Res.string.currency_your_server)
     SectionCard(
