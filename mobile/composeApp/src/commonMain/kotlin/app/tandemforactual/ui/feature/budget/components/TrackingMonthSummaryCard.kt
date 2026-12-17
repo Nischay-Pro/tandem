@@ -17,6 +17,7 @@ import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.TrackingMonthFigures
 import app.tandemforactual.ui.core.state.categoryCountLabel
@@ -68,10 +69,10 @@ internal fun TrackingMonthSummaryCard(
     summaryKey: String,
     groups: List<LiveCategoryGroupSummary>,
     billsDue: BillsStillDue,
-    totalBalanceMinor: Long?,
+    month: LiveBudgetMonthSummary?,
     sectionSpacing: Dp,
 ) {
-    val figures = remember(groups) { trackingMonthFigures(groups) }
+    val figures = remember(groups, month) { trackingMonthFigures(groups, month) }
     val savedColor = if (figures.savedMinor < 0) tandemPalette.negative else tandemPalette.positive
     val expanded = !state.isBudgetSectionCollapsed(summaryKey)
     Column {
@@ -116,7 +117,7 @@ internal fun TrackingMonthSummaryCard(
                     DividerLine()
                     TrackingSavedRow(state, figures, savedColor)
                     TrackingOverspentRow(state, figures)
-                    BudgetStillToSpendRow(state, isLiveBudget = true, billsDue = billsDue, totalBalanceMinor = totalBalanceMinor)
+                    BudgetStillToSpendRow(state, isLiveBudget = true, billsDue = billsDue, totalBalanceMinor = month?.totalBalanceMinor)
                 }
             }
         }

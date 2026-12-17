@@ -16,16 +16,24 @@ internal data class TrackingMonthFigures(
     val savedAgainstPlanMinor: Long get() = savedMinor - plannedSavingsMinor
 }
 
-/** Actual's tracking summary (`total-budget-income`, `total-budgeted`, `real-saved` and the rest) from the shown groups. */
-internal fun trackingMonthFigures(groups: List<LiveCategoryGroupSummary>): TrackingMonthFigures {
+/**
+ * Actual's tracking summary for [groups], the month's shown groups. Received income, budgeted and spent are the sheet's
+ * own `total-income`, `total-budgeted` and `total-spent` from [month] when it has them, which leave out hidden categories
+ * and hidden expense groups but always count the income group. Expected income is the income group's shown categories,
+ * as `total-budget-income` counts them, and overspending counts the shown expense categories.
+ */
+internal fun trackingMonthFigures(
+    groups: List<LiveCategoryGroupSummary>,
+    month: LiveBudgetMonthSummary?,
+): TrackingMonthFigures {
     val income = groups.filter { it.isIncome }
     val expenses = groups.filterNot { it.isIncome }.flatMap { it.categories }
     val overspent = expenses.filter { it.balanceMinor < 0 }
     return TrackingMonthFigures(
         expectedIncomeMinor = income.sumOf { it.assignedMinor },
-        receivedIncomeMinor = income.sumOf { it.activityMinor },
-        budgetedMinor = expenses.sumOf { it.assignedMinor },
-        spentMinor = -expenses.sumOf { it.activityMinor },
+        receivedIncomeMinor = month?.totalIncomeMinor ?: income.sumOf { it.activityMinor },
+        budgetedMinor = month?.totalBudgetedMinor ?: expenses.sumOf { it.assignedMinor },
+        spentMinor = -(month?.totalSpentMinor ?: expenses.sumOf { it.activityMinor }),
         overspentCategories = overspent.size,
         overspentMinor = -overspent.sumOf { it.balanceMinor },
     )

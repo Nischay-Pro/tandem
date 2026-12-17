@@ -84,7 +84,7 @@ class TrackingBudgetTest {
 
     @Test
     fun monthFiguresFollowActualsTrackingSummary() {
-        val figures = trackingMonthFigures(listOf(income, living))
+        val figures = trackingMonthFigures(listOf(income, living), null)
 
         assertEquals(500_000, figures.expectedIncomeMinor)
         assertEquals(450_000, figures.receivedIncomeMinor)
@@ -98,9 +98,34 @@ class TrackingBudgetTest {
         assertEquals(Res.string.budget_equation_saved, savedLabel(figures))
         assertEquals(uiText(Res.string.budget_plan_behind, "250000", "65000"), savedAgainstPlanLabel(figures, format))
         val windfall = income.copy(categories = listOf(salary.copy(assignedMinor = 0, activityMinor = 10)))
-        assertEquals(uiText(Res.string.budget_plan_ahead, "0", "10"), savedAgainstPlanLabel(trackingMonthFigures(listOf(windfall)), format))
-        assertEquals(uiText(Res.string.budget_plan_on_plan, "0"), savedAgainstPlanLabel(trackingMonthFigures(emptyList()), format))
-        assertEquals(Res.string.budget_overspent, savedLabel(trackingMonthFigures(listOf(living))))
+        assertEquals(
+            uiText(Res.string.budget_plan_ahead, "0", "10"),
+            savedAgainstPlanLabel(trackingMonthFigures(listOf(windfall), null), format),
+        )
+        assertEquals(uiText(Res.string.budget_plan_on_plan, "0"), savedAgainstPlanLabel(trackingMonthFigures(emptyList(), null), format))
+        assertEquals(Res.string.budget_overspent, savedLabel(trackingMonthFigures(listOf(living), null)))
+    }
+
+    @Test
+    fun receivedBudgetedAndSpentComeFromTheSheetTotalsWhichLeaveOutHiddenCategories() {
+        val month =
+            LiveBudgetMonthSummary(
+                toBudgetMinor = null,
+                incomeAvailableMinor = null,
+                totalBudgetedMinor = 240_000,
+                totalSpentMinor = -260_000,
+                groups = listOf(income, living),
+                totalIncomeMinor = 470_000,
+            )
+
+        val figures = trackingMonthFigures(month.groups, month)
+
+        assertEquals(500_000, figures.expectedIncomeMinor)
+        assertEquals(470_000, figures.receivedIncomeMinor)
+        assertEquals(240_000, figures.budgetedMinor)
+        assertEquals(260_000, figures.spentMinor)
+        assertEquals(210_000, figures.savedMinor)
+        assertEquals(1, figures.overspentCategories)
     }
 
     @Test

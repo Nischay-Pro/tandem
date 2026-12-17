@@ -93,6 +93,7 @@ class MonthReviewFiguresTest {
         assertEquals(133_000, figures.spentMinor)
         assertEquals(2, figures.deposits)
         assertEquals(3, figures.purchases)
+        assertEquals(7, figures.countedRows)
         assertEquals(UncategorizedOutflow(1, 700), figures.flows.uncategorizedOutflow)
         assertEquals(
             listOf("rent" to -100_000L, "saving" to -30_000L, "food" to -3_000L),
@@ -106,5 +107,13 @@ class MonthReviewFiguresTest {
 
         assertEquals(emptyList(), figures.topCategories)
         assertEquals(133_000, figures.spentMinor)
+    }
+
+    @Test
+    fun aMonthWithNothingCountedHasNoRows() {
+        val figures = counting.monthReviewFigures(counting.window("2026-10", "2026-12-15"), month)
+
+        assertEquals(0, figures.countedRows)
+        assertEquals(0, figures.incomeMinor)
     }
 }

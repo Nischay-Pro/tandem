@@ -147,7 +147,7 @@ internal fun homeBudgetFigure(
     month: LiveBudgetMonthSummary?,
 ): Pair<StringResource, Long> =
     if (isTrackingBudget) {
-        val figures = trackingMonthFigures(month?.groups.orEmpty())
+        val figures = trackingMonthFigures(month?.groups.orEmpty(), month)
         (if (figures.savedMinor < 0) Res.string.home_overspent else Res.string.home_saved) to figures.savedMinor
     } else {
         Res.string.budget_to_budget to (month?.toBudgetMinor ?: 0)
