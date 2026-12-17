@@ -1,7 +1,26 @@
 package app.tandemforactual.data.planning
 
-/** How a custom report splits its period over time; [NONE] gives one total per group. */
-enum class ReportInterval { NONE, MONTHLY, QUARTERLY, YEARLY }
+/**
+ * How a custom report splits its period over time; [NONE] gives one total per group. [defaultRange] is the period
+ * Actual moves to when the chosen one isn't offered with the interval.
+ */
+enum class ReportInterval(
+    val defaultRange: ReportRange,
+) {
+    NONE(ReportRange.LAST_6_MONTHS),
+    MONTHLY(ReportRange.LAST_6_MONTHS),
+    QUARTERLY(ReportRange.LAST_12_MONTHS),
+    YEARLY(ReportRange.YEAR_TO_DATE),
+    ;
+
+    /** Whether Actual's custom reports offer [range] with this interval. */
+    fun offers(range: ReportRange): Boolean =
+        when (range) {
+            ReportRange.YEAR_TO_DATE, ReportRange.LAST_YEAR, ReportRange.CUSTOM -> true
+            ReportRange.LAST_6_MONTHS, ReportRange.LAST_12_MONTHS -> this != YEARLY
+            else -> this != QUARTERLY && this != YEARLY
+        }
+}
 
 /** Calendar buckets for a report, keyed by month (2026-04), a quarter's first month (2026-04) or year (2026). */
 object ReportIntervals {

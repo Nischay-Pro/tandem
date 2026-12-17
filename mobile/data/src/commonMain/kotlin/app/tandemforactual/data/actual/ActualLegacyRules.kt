@@ -36,6 +36,9 @@ internal interface ActualLegacyRules {
     /** A Monte Carlo card's minimum spending can lift a year's spending above its plan. */
     val spendingFloorAbovePlan: Boolean
 
+    /** A custom report's empty rows include the categories and rows its show options leave out. */
+    val emptyRowsIgnoreOptions: Boolean
+
     /** What a category's `schedule` templates add at one priority. */
     fun schedules(
         budget: GoalTemplateBudget,

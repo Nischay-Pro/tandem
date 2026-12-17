@@ -26,6 +26,9 @@ enum class ActualRelease(
     /** A Monte Carlo card's minimum spending can lift a year's spending above its plan. */
     val spendingFloorAbovePlan get() = legacy?.spendingFloorAbovePlan == true
 
+    /** A custom report's empty rows leave out the categories and rows its show options hide. */
+    val reportRowsFollowOptions get() = legacy?.emptyRowsIgnoreOptions != true
+
     /** The first server version these rules cover, such as `26.11.0`. */
     val firstVersion get() = "$major.$minor.0"
 

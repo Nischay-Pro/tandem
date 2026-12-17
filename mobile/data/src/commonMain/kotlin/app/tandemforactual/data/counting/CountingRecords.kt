@@ -12,12 +12,16 @@ data class CountedAccount(
     val currency: String?,
 )
 
-/** A category as counting sees it: [income] covers its own flag and membership in an income group. */
+/**
+ * A category as counting sees it: [income] covers its own flag and membership in an income group, and [hidden] its own
+ * flag and its group's.
+ */
 data class CountedCategory(
     val id: String,
     val income: Boolean,
     val hidden: Boolean,
     val startingBalances: Boolean,
+    val groupId: String? = null,
 )
 
 /**
@@ -35,11 +39,13 @@ data class CountedTransaction(
     val startingBalance: Boolean,
 )
 
-/** Everything the counting rules read, keyed by id. */
+/** Everything the counting rules read, keyed by id, with every category group and payee id for reports' empty rows. */
 data class CountingBook(
     val accounts: Map<String, CountedAccount>,
     val categories: Map<String, CountedCategory>,
     val transactions: List<CountedTransaction>,
+    val groupIds: List<String> = emptyList(),
+    val payeeIds: List<String> = emptyList(),
 ) {
     internal fun onBudget(accountId: String?): Boolean = accountId?.let(accounts::get)?.offBudget != true
 
