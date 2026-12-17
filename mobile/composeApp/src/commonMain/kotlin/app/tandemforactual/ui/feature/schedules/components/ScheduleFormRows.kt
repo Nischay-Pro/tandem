@@ -59,10 +59,11 @@ internal fun ScheduleChoiceRow(
     onSelect: (String) -> Unit,
 ) {
     var choosing by rememberSaveable(label) { mutableStateOf(false) }
-    TransactionPickerRow(selectedLabel, label, icon, label = label) { choosing = true }
+    val title = stringResource(Res.string.field_choose, label)
+    TransactionPickerRow(selectedLabel, title, icon, label = label) { choosing = true }
     ChoiceSearchDialog(
         choosing,
-        stringResource(Res.string.field_choose, label),
+        title,
         stringResource(Res.string.rules_find_field, label.lowercase()),
         options,
         selectedLabel,
