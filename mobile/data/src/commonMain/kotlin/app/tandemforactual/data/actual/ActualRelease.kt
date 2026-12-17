@@ -17,6 +17,12 @@ enum class ActualRelease(
     /** Budgets open with an API key made in Actual's security settings. */
     val apiKeys get() = legacy?.apiKeys != false
 
+    /** A balance forecast card can compare named lines and start today, and marks today on a daily chart. */
+    val forecastLines get() = legacy?.forecastLines != false
+
+    /** A balance forecast counts a scheduled payment as made when any transaction links to it, filtered out or split. */
+    val forecastScheduleLinks get() = legacy?.forecastScheduleLinks != false
+
     /** Rule conditions can match a date between two dates. */
     val dateRanges get() = legacy?.dateRanges != false
 
