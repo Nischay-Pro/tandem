@@ -5825,6 +5825,8 @@
     <string name="sync_history_filter_setup">Payees and rules</string>
     <string name="sync_history_filter_transactions">Transactions</string>
     <string name="sync_history_hide_details">Hide details</string>
+    <string name="sync_history_next_date_moved">Moved the next date of %1$s to %2$s</string>
+    <string name="sync_history_next_date_moved_a">Moved a schedule’s next date to %1$s</string>
     <string name="sync_history_no">No</string>
     <string name="sync_history_note_changed">Changed the note on %1$s</string>
     <string name="sync_history_note_changed_a">Changed a note</string>

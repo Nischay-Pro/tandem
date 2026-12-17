@@ -36,7 +36,10 @@ import app.tandemforactual.ui.design.feedback.rememberNoticeCountdown
 import app.tandemforactual.ui.design.feedback.swipeToDismissNotice
 import kotlinx.coroutines.launch
 
-/** The live undo notices as a deck; every notice times out on its own, and all of them wait while the deck is hovered or focused. */
+/**
+ * The live undo notices as a deck; every notice times out on its own, and all of them wait while the deck is hovered or
+ * focused. A notice for a change still being applied waits until it lands.
+ */
 @Composable
 internal fun UndoNotices(ctx: ShellContext) {
     val notices = ctx.mobileSession.transactions.undoNotices
@@ -66,7 +69,8 @@ private fun UndoNoticeCard(
     val transactions = ctx.mobileSession.transactions
     val actionLabel = undoNoticeActionLabel(notice)?.resolve()
     val dismiss = { transactions.dismissUndoNotice(notice.id) }
-    val countdown = rememberNoticeCountdown(undoNoticeTimeoutMillis(notice, actionLabel != null), paused, dismiss)
+    val applying = notice.applying?.invoke() == true
+    val countdown = rememberNoticeCountdown(undoNoticeTimeoutMillis(notice, actionLabel != null), paused || applying, dismiss)
     SurfaceCard(Modifier.swipeToDismissNotice(enabled = front, onDismiss = dismiss)) {
         Box {
             FeedbackMessageView(

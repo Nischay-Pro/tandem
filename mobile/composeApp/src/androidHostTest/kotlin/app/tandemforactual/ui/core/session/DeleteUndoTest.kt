@@ -10,6 +10,7 @@ import app.tandemforactual.data.actual.SCHEDULE_RESTORE_NAME_TAKEN
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.beginBudgetMutation
+import app.tandemforactual.data.store.beginScheduleAction
 import app.tandemforactual.data.store.completeBudgetMutation
 import app.tandemforactual.data.store.readScheduleActionQueue
 import app.tandemforactual.ui.core.CATEGORY_RESTORE_UNAVAILABLE_ERROR_CODE
@@ -120,6 +121,27 @@ class DeleteUndoTest {
                 val unskip = repository.readScheduleActionQueue().single()
                 assertEquals(UNSKIP_ACTION to QUEUED_STATUS, unskip.action to unskip.status)
                 assertTrue(unskip.patchJson.contains(""""expectedNextDate":"2026-12-01""""))
+                session.stopWork()
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun aScheduleNoticeWaitsWhileItsActionIsBeingSent(): Unit =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 1_000L }
+                seedCachedBudget(repository, AppPreferencesStore(database), withPendingWrite = false)
+                val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
+
+                assertTrue(session.skipScheduleWithUndo("budget-1", rent, null))
+                val applying = checkNotNull(session.transactions.undoNotice?.applying)
+                assertFalse(applying())
+                assertTrue(repository.beginScheduleAction(repository.readScheduleActionQueue().single().operationId))
+                session.schedules.refreshScheduleActionQueue("budget-1")
+                assertTrue(applying())
                 session.stopWork()
             } finally {
                 database.close()
