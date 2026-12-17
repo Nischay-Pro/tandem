@@ -24,9 +24,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w320dp-h800dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ChipWrapTest {
     @get:Rule
     val composeTestRule = createComposeRule()
