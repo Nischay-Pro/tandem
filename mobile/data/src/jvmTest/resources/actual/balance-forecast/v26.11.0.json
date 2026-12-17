@@ -1184,5 +1184,121 @@
       ],
       "count": 9
     }
-  ]
+  ],
+  "tracking": {
+    "records": [
+      {
+        "type": "account",
+        "body": {
+          "id": "d95a0142-c7d8-444d-8068-b09e3d88064b",
+          "name": "Checking",
+          "offbudget": false,
+          "closed": false
+        }
+      },
+      {
+        "type": "account",
+        "body": {
+          "id": "e8052d7f-02d4-4967-beb2-37db595b02c5",
+          "name": "House",
+          "offbudget": true,
+          "closed": false
+        }
+      },
+      {
+        "type": "account",
+        "body": {
+          "id": "7afc7b1d-4cb0-4ac5-a352-4c5410357b29",
+          "name": "Old",
+          "offbudget": false,
+          "closed": true
+        }
+      },
+      {
+        "type": "budget-month",
+        "body": {
+          "month": "2026-11",
+          "totalBudgeted": 150000,
+          "categoryGroups": [
+            { "name": "Bills", "is_income": false, "budgeted": 150000 },
+            { "name": "Hidden", "is_income": false, "budgeted": 9900 },
+            { "name": "Income", "is_income": true, "budgeted": 399000 }
+          ]
+        }
+      },
+      {
+        "type": "budget-month",
+        "body": {
+          "month": "2026-12",
+          "totalBudgeted": 150000,
+          "categoryGroups": [
+            { "name": "Bills", "is_income": false, "budgeted": 150000 },
+            { "name": "Hidden", "is_income": false, "budgeted": 9900 },
+            { "name": "Income", "is_income": true, "budgeted": 400000 }
+          ]
+        }
+      },
+      {
+        "type": "budget-month",
+        "body": {
+          "month": "2027-01",
+          "totalBudgeted": 150000,
+          "categoryGroups": [
+            { "name": "Bills", "is_income": false, "budgeted": 150000 },
+            { "name": "Hidden", "is_income": false, "budgeted": 9900 },
+            { "name": "Income", "is_income": true, "budgeted": 401000 }
+          ]
+        }
+      },
+      {
+        "type": "budget-month",
+        "body": {
+          "month": "2027-02",
+          "totalBudgeted": 150000,
+          "categoryGroups": [
+            { "name": "Bills", "is_income": false, "budgeted": 150000 },
+            { "name": "Hidden", "is_income": false, "budgeted": 9900 },
+            { "name": "Income", "is_income": true, "budgeted": 402000 }
+          ]
+        }
+      },
+      {
+        "type": "transaction",
+        "body": {
+          "id": "47cd001f-4786-4738-9e82-7a93b7fa064c",
+          "account": "e8052d7f-02d4-4967-beb2-37db595b02c5",
+          "amount": 40000000,
+          "date": "2026-12-17"
+        }
+      },
+      {
+        "type": "transaction",
+        "body": {
+          "id": "74cda3a4-237d-408e-bb2d-81b52c5299f0",
+          "account": "d95a0142-c7d8-444d-8068-b09e3d88064b",
+          "amount": 250000,
+          "date": "2026-12-17"
+        }
+      },
+      {
+        "type": "transaction",
+        "body": {
+          "id": "ed3b760c-b9f1-44ac-b461-360bb0595330",
+          "account": "7afc7b1d-4cb0-4ac5-a352-4c5410357b29",
+          "amount": 1234,
+          "date": "2026-12-17"
+        }
+      }
+    ],
+    "start": "2026-12",
+    "end": "2027-05",
+    "chart": [
+      ["2026-12", 501234],
+      ["2027-01", 752234],
+      ["2027-02", 1004234],
+      ["2027-03", 1004234],
+      ["2027-04", 1004234],
+      ["2027-05", 1004234]
+    ]
+  }
 }
