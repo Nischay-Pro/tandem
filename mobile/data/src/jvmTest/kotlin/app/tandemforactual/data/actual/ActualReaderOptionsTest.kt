@@ -40,6 +40,11 @@ class ActualReaderOptionsTest {
         val before = ActualBudgetReader(db).read("2026-11-21")
         assertEquals("before", before.displaySettings.currencySymbolPosition)
         assertTrue(before.displaySettings.currencySpaceBetweenAmountAndSymbol)
+        assertEquals(0, before.displaySettings.firstDayOfWeekIdx)
+        db.execute("INSERT INTO preferences (id, value) VALUES ('firstDayOfWeekIdx', '1')")
+        assertEquals(1, ActualBudgetReader(db).read("2026-11-21").displaySettings.firstDayOfWeekIdx)
+        db.execute("UPDATE preferences SET value = '7' WHERE id = 'firstDayOfWeekIdx'")
+        assertEquals(0, ActualBudgetReader(db).read("2026-11-21").displaySettings.firstDayOfWeekIdx)
         val account =
             db
                 .first(

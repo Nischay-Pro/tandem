@@ -197,7 +197,7 @@ data class CustomReport(
             sortBy = body.choice("sortBy", ReportSort.DESCENDING),
             tagIds = body.texts("tagIds"),
             matchAny = body.text("conditionsOp") == "or",
-        ).withInterval(body.choice("interval", ReportInterval.NONE))
+        ).withInterval(body.choice("interval", ReportInterval.NONE)).let { it.withBalance(it.balanceType) }
     }
 }
 

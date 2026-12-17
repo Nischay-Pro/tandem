@@ -61,7 +61,8 @@ class ReportIntervalsTest {
             ReportIntervals.between(ReportInterval.QUARTERLY, "2025-12-15", "2026-04-01"),
         )
         assertEquals(listOf("2024", "2025", "2026"), ReportIntervals.between(ReportInterval.YEARLY, "2024-12-31", "2026-01-01"))
-        assertEquals(240, ReportIntervals.between(ReportInterval.MONTHLY, "2000-01-01", "2030-12-31").size)
+        assertEquals(372, ReportIntervals.between(ReportInterval.MONTHLY, "2000-01-01", "2030-12-31").size)
+        assertEquals(1100, ReportIntervals.between(ReportInterval.DAILY, "2000-01-01", "2030-12-31").size)
     }
 
     @Test
@@ -97,7 +98,7 @@ class ReportIntervalsTest {
                 ReportRange.CUSTOM,
                 startDate = "2000-01-01",
                 endDate = "2030-12-31",
-                interval = ReportInterval.MONTHLY,
+                interval = ReportInterval.DAILY,
             )
         val result = run(report, listOf(spent("2000-02-01", 10, "a"), spent("2030-06-01", 5, "a")))
         assertEquals(-15, result.totalMinor)

@@ -25,25 +25,14 @@ internal class ReportTally(
         val all = items.mapNotNull { row(it, bySlot[it].orEmpty()) }
         val totals = perInterval(counted)
         val shown = trimmed(all, totals)
+        val none = report.interval == ReportInterval.NONE
         val rows =
             if (report.grouping == ReportGrouping.INTERVAL) {
                 val byKey = counted.groupBy { key(it) }
                 shown.map { i -> ReportRow(keys[i], totals[i], byKey[keys[i]].orEmpty().count { balance.counts(it.deposit) }) }
             } else {
-                sorted(all).map { row ->
-                    row.copy(
-                        intervals =
-                            if (report.interval ==
-                                ReportInterval.NONE
-                            ) {
-                                emptyList()
-                            } else {
-                                shown.map(row.intervals::get)
-                            },
-                    )
-                }
+                sorted(all).map { row -> row.copy(intervals = if (none) emptyList() else shown.map(row.intervals::get)) }
             }
-        val none = report.interval == ReportInterval.NONE
         return CustomReportResult(
             from,
             to,

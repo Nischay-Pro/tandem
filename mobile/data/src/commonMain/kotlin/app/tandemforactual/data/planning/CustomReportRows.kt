@@ -82,11 +82,7 @@ internal class ReportRowRules(
             (options.showUncategorized || row.category != null || row.offBudget)
 
     private fun categorySlot(category: CountedCategory): ReportSlot? =
-        when (report.grouping) {
-            ReportGrouping.CATEGORY, ReportGrouping.INTERVAL -> ReportSlot(category.id)
-            ReportGrouping.GROUP -> category.groupId?.let(::ReportSlot)
-            else -> null
-        }
+        if (report.grouping == ReportGrouping.GROUP) category.groupId?.let(::ReportSlot) else ReportSlot(category.id)
 
     private fun slotOf(
         row: ReportedRow,
