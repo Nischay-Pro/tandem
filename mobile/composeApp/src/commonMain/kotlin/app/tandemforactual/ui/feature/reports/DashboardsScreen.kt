@@ -97,9 +97,9 @@ internal fun DashboardsScreen(
     val release = ActualRelease.of(mobileSession.serverVersions?.actual)
     val monteCarlo = remember(budgetId, release) { MonteCarloCards(release) }
     val monteCarloCards by rememberDashboardCards(state, mobileSession, pages, { it.monteCarlo }, monteCarlo::card)
-    val forecastCards by rememberForecastCards(state, mobileSession, pages, release)
     var selected by remember(budgetId) { mutableStateOf("") }
     val editor = rememberFormulaCardEditorState(budgetId)
+    val forecastCards by rememberForecastCards(state, mobileSession, pages, release)
     PageColumn(verticalSpacing = TandemSpacing.large) {
         val loaded = pages ?: return@PageColumn
         val page = loaded.firstOrNull { it.id == selected } ?: loaded.first()
