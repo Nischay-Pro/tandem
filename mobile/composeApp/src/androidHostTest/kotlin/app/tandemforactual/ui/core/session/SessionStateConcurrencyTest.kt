@@ -16,6 +16,7 @@ import org.robolectric.RobolectricTestRunner
 
 private const val ROUNDS = 20_000
 private const val ERASED_BUDGETS = 200
+private const val KEYRING_WRITERS = 3
 
 @RunWith(RobolectricTestRunner::class)
 class SessionStateConcurrencyTest {
@@ -53,5 +54,19 @@ class SessionStateConcurrencyTest {
             budgetIds.map { budgetId -> async(Dispatchers.Default) { session.eraseBudgetFromDevice(budgetId, null) } }.awaitAll()
 
             assertEquals(emptyList(), session.cachedBudgets)
+        }
+
+    @Test
+    fun concurrentKeyringWritesCountEveryWrite(): Unit =
+        runBlocking {
+            val writes = KeyringWrites()
+            writes.written("budget-1")
+            writes.written("budget-2")
+
+            val writers = List(KEYRING_WRITERS) { async(Dispatchers.Default) { repeat(ROUNDS) { writes.written("budget-1") } } }
+            val forgetters = async(Dispatchers.Default) { repeat(ROUNDS) { writes.allWritten() } }
+            (writers + forgetters).awaitAll()
+
+            assertEquals(mapOf("budget-1" to 1 + KEYRING_WRITERS * ROUNDS + ROUNDS, "budget-2" to 1 + ROUNDS), writes.versions.value)
         }
 }

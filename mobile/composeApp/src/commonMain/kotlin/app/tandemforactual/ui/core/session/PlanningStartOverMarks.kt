@@ -1,5 +1,7 @@
 package app.tandemforactual.ui.core.session
 
+import kotlinx.coroutines.flow.StateFlow
+
 private const val PENDING = "pending:"
 private const val REFUSED = "refused:"
 
@@ -25,8 +27,8 @@ internal interface StartOverMarks {
         mark: StartOverMark?,
     )
 
-    /** Changes whenever any keyring in this process writes [budgetId]'s start-over mark; reading it lets a screen follow the mark. */
-    fun startOverMarkVersion(budgetId: String): Int
+    /** Per budget, changes whenever any keyring in this process writes its start-over mark; collecting it lets a screen follow the mark. */
+    val startOverMarkVersions: StateFlow<Map<String, Int>>
 
     /** The id of the planning key a start over asked the server for, until this device learns whether it took it. */
     fun pendingStartOver(budgetId: String): String?
@@ -64,7 +66,7 @@ internal class StoredStartOverMarks(
         writes.written(budgetId)
     }
 
-    override fun startOverMarkVersion(budgetId: String): Int = writes.version(budgetId)
+    override val startOverMarkVersions = writes.versions
 
     override fun pendingStartOver(budgetId: String): String? = (startOverMark(budgetId) as? StartOverMark.Pending)?.keyId
 }
