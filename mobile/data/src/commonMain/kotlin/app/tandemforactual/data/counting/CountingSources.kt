@@ -59,14 +59,40 @@ private fun bookOf(
                 )
             }
         }
+    val accountJson = sources.accounts.associateBy { it.text("id") }
+    val accountOrder =
+        compareBy<CountedAccount>({ accountJson[it.id]?.number("sort_order") ?: 0.0 }, { accountJson[it.id]?.text("name").orEmpty() })
     return CountingBook(
-        accounts.associateBy { it.id },
+        accounts.sortedWith(accountOrder).associateBy { it.id },
         categories.associateBy { it.id },
         transactions,
         sources.groups.mapNotNull { it.text("id") },
-        sources.payees.mapNotNull { it.text("id") },
+        sources.payees.sortedWith(payeeOrder(accountJson)).mapNotNull { it.text("id") },
     )
 }
+
+/**
+ * Actual's payee list order: plain payees before transfer ones, then by name with ASCII case ignored, as SQLite's
+ * `NOCASE`, then on-budget accounts first and by the account's place.
+ */
+private fun payeeOrder(accounts: Map<String?, JsonObject>): Comparator<JsonObject> {
+    fun account(payee: JsonObject) = payee.text(TRANSFER_ACCOUNT_KEYS)?.let(accounts::get)
+    return compareBy(
+        { it.text(TRANSFER_ACCOUNT_KEYS) != null },
+        {
+            it
+                .text("name")
+                .orEmpty()
+                .map { c -> if (c in 'A'..'Z') c + ('a' - 'A') else c }
+                .joinToString("")
+        },
+        { account(it)?.truthy(OFF_BUDGET_KEYS) == true },
+        { account(it)?.number("sort_order") ?: 0.0 },
+        { it.text("id") },
+    )
+}
+
+private fun JsonObject.number(key: String): Double? = (this[key] as? JsonPrimitive)?.doubleOrNull
 
 private fun countedCategory(
     json: JsonObject,

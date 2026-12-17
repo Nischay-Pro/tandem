@@ -10,6 +10,7 @@ import app.tandemforactual.data.planning.ReportGrouping
 import app.tandemforactual.data.planning.ReportInterval
 import app.tandemforactual.data.planning.ReportRange
 import app.tandemforactual.data.planning.ReportRow
+import app.tandemforactual.data.planning.ReportSort
 import app.tandemforactual.data.planning.ReportSpecialRow
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
@@ -21,10 +22,12 @@ import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_categories
 import app.tandemforactual.ui.generated.resources.menu_payees
+import app.tandemforactual.ui.generated.resources.menu_tags
 import app.tandemforactual.ui.generated.resources.module_accounts
 import app.tandemforactual.ui.generated.resources.module_month_summary
 import app.tandemforactual.ui.generated.resources.report_range_last_year
 import app.tandemforactual.ui.generated.resources.report_range_year_to_date
+import app.tandemforactual.ui.generated.resources.reports_balance_budgeted
 import app.tandemforactual.ui.generated.resources.reports_balance_deposit
 import app.tandemforactual.ui.generated.resources.reports_balance_net_deposit
 import app.tandemforactual.ui.generated.resources.reports_balance_net_payment
@@ -32,37 +35,61 @@ import app.tandemforactual.ui.generated.resources.reports_balance_payment
 import app.tandemforactual.ui.generated.resources.reports_by_account
 import app.tandemforactual.ui.generated.resources.reports_by_category
 import app.tandemforactual.ui.generated.resources.reports_by_group
+import app.tandemforactual.ui.generated.resources.reports_by_interval
 import app.tandemforactual.ui.generated.resources.reports_by_payee
+import app.tandemforactual.ui.generated.resources.reports_by_tag
 import app.tandemforactual.ui.generated.resources.reports_filter_accounts
 import app.tandemforactual.ui.generated.resources.reports_filter_all_accounts
 import app.tandemforactual.ui.generated.resources.reports_filter_all_categories
 import app.tandemforactual.ui.generated.resources.reports_filter_all_payees
+import app.tandemforactual.ui.generated.resources.reports_filter_all_tags
 import app.tandemforactual.ui.generated.resources.reports_filter_categories
 import app.tandemforactual.ui.generated.resources.reports_filter_payees
+import app.tandemforactual.ui.generated.resources.reports_filter_tags
 import app.tandemforactual.ui.generated.resources.reports_filters
 import app.tandemforactual.ui.generated.resources.reports_flow_net
 import app.tandemforactual.ui.generated.resources.reports_grouping_account
 import app.tandemforactual.ui.generated.resources.reports_grouping_category
 import app.tandemforactual.ui.generated.resources.reports_grouping_group
+import app.tandemforactual.ui.generated.resources.reports_grouping_interval
 import app.tandemforactual.ui.generated.resources.reports_grouping_payee
+import app.tandemforactual.ui.generated.resources.reports_grouping_tag
+import app.tandemforactual.ui.generated.resources.reports_range_all_time
+import app.tandemforactual.ui.generated.resources.reports_range_current_quarter
 import app.tandemforactual.ui.generated.resources.reports_range_custom
 import app.tandemforactual.ui.generated.resources.reports_range_last_12_months
+import app.tandemforactual.ui.generated.resources.reports_range_last_30_days
 import app.tandemforactual.ui.generated.resources.reports_range_last_3_months
 import app.tandemforactual.ui.generated.resources.reports_range_last_6_months
 import app.tandemforactual.ui.generated.resources.reports_range_last_month
+import app.tandemforactual.ui.generated.resources.reports_range_last_week
+import app.tandemforactual.ui.generated.resources.reports_range_previous_quarter
+import app.tandemforactual.ui.generated.resources.reports_range_prior_year_to_date
+import app.tandemforactual.ui.generated.resources.reports_range_this_week
+import app.tandemforactual.ui.generated.resources.reports_sort_ascending
+import app.tandemforactual.ui.generated.resources.reports_sort_budget
+import app.tandemforactual.ui.generated.resources.reports_sort_descending
+import app.tandemforactual.ui.generated.resources.reports_sort_name
 import org.jetbrains.compose.resources.PluralStringResource
 import org.jetbrains.compose.resources.StringResource
 
 internal val ReportRange.label: StringResource
     get() =
         when (this) {
+            ReportRange.THIS_WEEK -> Res.string.reports_range_this_week
+            ReportRange.LAST_WEEK -> Res.string.reports_range_last_week
             ReportRange.THIS_MONTH -> Res.string.module_month_summary
             ReportRange.LAST_MONTH -> Res.string.reports_range_last_month
+            ReportRange.CURRENT_QUARTER -> Res.string.reports_range_current_quarter
+            ReportRange.PREVIOUS_QUARTER -> Res.string.reports_range_previous_quarter
+            ReportRange.LAST_30_DAYS -> Res.string.reports_range_last_30_days
             ReportRange.LAST_3_MONTHS -> Res.string.reports_range_last_3_months
             ReportRange.LAST_6_MONTHS -> Res.string.reports_range_last_6_months
             ReportRange.LAST_12_MONTHS -> Res.string.reports_range_last_12_months
             ReportRange.YEAR_TO_DATE -> Res.string.report_range_year_to_date
             ReportRange.LAST_YEAR -> Res.string.report_range_last_year
+            ReportRange.PRIOR_YEAR_TO_DATE -> Res.string.reports_range_prior_year_to_date
+            ReportRange.ALL_TIME -> Res.string.reports_range_all_time
             ReportRange.CUSTOM -> Res.string.reports_range_custom
         }
 
@@ -74,6 +101,7 @@ internal val ReportBalance.label: StringResource
             ReportBalance.NET -> Res.string.reports_flow_net
             ReportBalance.NET_PAYMENT -> Res.string.reports_balance_net_payment
             ReportBalance.NET_DEPOSIT -> Res.string.reports_balance_net_deposit
+            ReportBalance.BUDGETED -> Res.string.reports_balance_budgeted
         }
 
 internal val ReportGrouping.label: StringResource
@@ -83,6 +111,17 @@ internal val ReportGrouping.label: StringResource
             ReportGrouping.GROUP -> Res.string.reports_grouping_group
             ReportGrouping.PAYEE -> Res.string.reports_grouping_payee
             ReportGrouping.ACCOUNT -> Res.string.reports_grouping_account
+            ReportGrouping.TAG -> Res.string.reports_grouping_tag
+            ReportGrouping.INTERVAL -> Res.string.reports_grouping_interval
+        }
+
+internal val ReportSort.label: StringResource
+    get() =
+        when (this) {
+            ReportSort.ASCENDING -> Res.string.reports_sort_ascending
+            ReportSort.DESCENDING -> Res.string.reports_sort_descending
+            ReportSort.NAME -> Res.string.reports_sort_name
+            ReportSort.BUDGET -> Res.string.reports_sort_budget
         }
 
 /** Whether the figures can be either sign, so a negative one is shown as money out. */
@@ -97,6 +136,8 @@ internal val ReportGrouping.byLabel: StringResource
             ReportGrouping.GROUP -> Res.string.reports_by_group
             ReportGrouping.PAYEE -> Res.string.reports_by_payee
             ReportGrouping.ACCOUNT -> Res.string.reports_by_account
+            ReportGrouping.TAG -> Res.string.reports_by_tag
+            ReportGrouping.INTERVAL -> Res.string.reports_by_interval
         }
 
 /** A name such as "Deposit by payee" for a report that has none yet. */
@@ -117,12 +158,39 @@ internal fun CustomReport.summary(): List<UiText> {
     )
 }
 
-/** Names for a custom report's rows: [records] for categories, payees and accounts, [groups] by id, and Actual's own rows. */
+/**
+ * Names for a custom report's rows: [records] for categories, payees and accounts, [groups] by id, tag sets as Actual
+ * writes them, and Actual's own rows; an interval row's name is its interval key. [tags] are the visible tags by id.
+ */
 internal class ReportNames(
     val records: RecordNames,
     private val groups: Map<String, String>,
     private val own: Map<ReportSpecialRow, String>,
+    private val tags: Map<String, String> = emptyMap(),
 ) {
+    /** What [kind] can pick from, by id, in name order. */
+    fun options(kind: ReportFilterKind): List<Pair<String, String>> =
+        when (kind) {
+            ReportFilterKind.ACCOUNTS -> records.accounts
+            ReportFilterKind.CATEGORIES -> records.categories
+            ReportFilterKind.PAYEES -> records.payees
+            ReportFilterKind.TAGS -> tags.mapValues { "#${it.value}" }
+        }.entries
+            .sortedBy { it.value.lowercase() }
+            .map { it.key to it.value }
+
+    /** The name of [id], one of [kind]'s picks. */
+    fun picked(
+        kind: ReportFilterKind,
+        id: String,
+    ): String =
+        when (kind) {
+            ReportFilterKind.ACCOUNTS -> group(ReportGrouping.ACCOUNT, id)
+            ReportFilterKind.CATEGORIES -> records.category(id)
+            ReportFilterKind.PAYEES -> group(ReportGrouping.PAYEE, id)
+            ReportFilterKind.TAGS -> "#${tags[id] ?: id}"
+        }
+
     fun group(
         grouping: ReportGrouping,
         key: String?,
@@ -132,12 +200,16 @@ internal class ReportNames(
             ReportGrouping.GROUP -> key?.let(groups::get) ?: records.fallbacks.deletedCategory
             ReportGrouping.PAYEE -> key?.let { records.payees[it] ?: records.fallbacks.deletedPayee } ?: records.fallbacks.noPayee
             ReportGrouping.ACCOUNT -> key?.let { records.accounts[it] ?: records.fallbacks.deletedAccount } ?: records.fallbacks.noAccount
+            ReportGrouping.TAG, ReportGrouping.INTERVAL -> key.orEmpty()
         }
 
     fun row(
         grouping: ReportGrouping,
         row: ReportRow,
-    ): String = row.special?.let(own::getValue) ?: group(grouping, row.key)
+    ): String =
+        row.special?.let(own::getValue)
+            ?: row.tags.takeIf { grouping == ReportGrouping.TAG }?.joinToString(" + ") { "#$it" }
+            ?: group(grouping, row.key)
 }
 
 internal enum class ReportFilterKind(
@@ -148,13 +220,23 @@ internal enum class ReportFilterKind(
     ACCOUNTS(Res.string.module_accounts, Res.string.reports_filter_all_accounts, Res.plurals.reports_filter_accounts),
     CATEGORIES(Res.string.budget_categories, Res.string.reports_filter_all_categories, Res.plurals.reports_filter_categories),
     PAYEES(Res.string.menu_payees, Res.string.reports_filter_all_payees, Res.plurals.reports_filter_payees),
+    TAGS(Res.string.menu_tags, Res.string.reports_filter_all_tags, Res.plurals.reports_filter_tags),
     ;
+
+    /** Whether [report] offers this filter: Budgeted reads categories only, and tags narrow a report grouped by tag. */
+    fun offered(report: CustomReport): Boolean =
+        when (this) {
+            ACCOUNTS, PAYEES -> report.balanceType != ReportBalance.BUDGETED
+            CATEGORIES -> true
+            TAGS -> report.grouping == ReportGrouping.TAG
+        }
 
     fun selected(report: CustomReport): List<String> =
         when (this) {
             ACCOUNTS -> report.accountIds
             CATEGORIES -> report.categoryIds
             PAYEES -> report.payeeIds
+            TAGS -> report.tagIds
         }
 
     fun apply(
@@ -165,5 +247,6 @@ internal enum class ReportFilterKind(
             ACCOUNTS -> report.copy(accountIds = ids)
             CATEGORIES -> report.copy(categoryIds = ids)
             PAYEES -> report.copy(payeeIds = ids)
+            TAGS -> report.copy(tagIds = ids)
         }
 }

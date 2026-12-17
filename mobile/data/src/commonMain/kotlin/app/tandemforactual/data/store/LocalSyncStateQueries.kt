@@ -2,6 +2,7 @@ package app.tandemforactual.data.store
 
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.BudgetSyncStateEntity
+import app.tandemforactual.data.planning.SUNDAY
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
@@ -41,6 +42,7 @@ private fun budgetDisplaySettings(record: BudgetRecordEntity?): BudgetDisplaySet
                 currencySpaceBetweenAmountAndSymbol = settings.displayBoolean("currencySpaceBetweenAmountAndSymbol"),
                 budgetType = settings.displayString("budgetType")?.takeIf { it == "tracking" } ?: "envelope",
                 enabledFlags = settings["enabledFlags"]?.jsonArray?.mapTo(mutableSetOf()) { it.jsonPrimitive.content }.orEmpty(),
+                firstDayOfWeekIdx = settings.displayInt("firstDayOfWeekIdx") ?: SUNDAY,
             )
         }.getOrNull()
     }

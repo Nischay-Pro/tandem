@@ -10,8 +10,10 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import app.tandemforactual.data.planning.CustomReport
+import app.tandemforactual.data.planning.ReportInterval
 import app.tandemforactual.data.planning.ReportOptions
 import app.tandemforactual.data.planning.ReportRange
 import app.tandemforactual.ui.design.theme.AccentChoice
@@ -69,6 +71,16 @@ class IncludeCurrentMonthToggleTest {
         switch.assertIsEnabled().assertIsOn()
         switch.performClick()
         switch.assertIsOff()
+        assertEquals(false, latest().options.includeCurrentInterval)
+    }
+
+    @Test
+    fun lastWeekReadsAsAPeriodAndStaysChangeable() {
+        val latest = show(CustomReport("r", "R", ReportRange.LAST_WEEK, interval = ReportInterval.WEEKLY))
+        composeTestRule.onNodeWithText("Include this period").assertExists()
+        val switch = composeTestRule.onNode(isToggleable())
+        switch.assertIsEnabled().assertIsOn()
+        switch.performClick()
         assertEquals(false, latest().options.includeCurrentInterval)
     }
 }

@@ -123,6 +123,32 @@ class CountingSourcesTest {
     }
 
     @Test
+    fun accountsAndPayeesFollowActualsListOrder() {
+        val book =
+            read(
+                payees =
+                    listOf(
+                        """{"id":"p1","name":"bank"}""",
+                        """{"id":"p0","name":"Bank"}""",
+                        """{"id":"p2","name":"Zoo"}""",
+                        """{"id":"t-off","name":"Joint","transfer_acct":"a3"}""",
+                        """{"id":"t-late","name":"Joint","transfer_acct":"a2"}""",
+                        """{"id":"t-early","name":"Joint","transfer_acct":"a1"}""",
+                        """{"id":"t-none"}""",
+                    ),
+                accounts =
+                    listOf(
+                        """{"id":"a1","name":"Joint","sort_order":1}""",
+                        """{"id":"a2","name":"Joint","sort_order":2}""",
+                        """{"id":"a3","name":"Joint","sort_order":0,"offbudget":true}""",
+                        """{"id":"a4","name":"Card","sort_order":1}""",
+                    ),
+            )
+        assertEquals(listOf("t-none", "p0", "p1", "p2", "t-early", "t-late", "t-off"), book.payeeIds)
+        assertEquals(listOf("a3", "a4", "a1", "a2"), book.accounts.keys.toList())
+    }
+
+    @Test
     fun transactionsReadSplitsTransfersAndStartingBalances() {
         val book =
             read(
