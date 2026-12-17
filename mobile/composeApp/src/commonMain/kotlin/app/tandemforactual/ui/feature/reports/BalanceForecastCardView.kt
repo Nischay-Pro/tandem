@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -18,11 +19,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.actual.ActualRelease
+import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.store.BalanceForecastCardData
 import app.tandemforactual.data.store.BalanceForecastCards
 import app.tandemforactual.data.store.BudgetDashboardCard
 import app.tandemforactual.data.store.BudgetDashboardPage
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.data.store.observeRecords
+import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
 import app.tandemforactual.ui.core.MONTH_LENGTH
 import app.tandemforactual.ui.core.TRACKING_BUDGET_TYPE
 import app.tandemforactual.ui.core.format.displayTransactionDate
@@ -59,12 +63,14 @@ import app.tandemforactual.ui.generated.resources.reports_forecast_none
 import app.tandemforactual.ui.generated.resources.reports_forecast_range
 import app.tandemforactual.ui.generated.resources.reports_forecast_tracking
 import app.tandemforactual.ui.generated.resources.reports_forecast_unsupported
+import kotlinx.coroutines.flow.flowOf
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Balance forecast cards worked out from this device's budget, again when its transactions, schedules or rules change.
- * A card forecasts from the budget's plans only in a tracking budget, as in Actual.
+ * Balance forecast cards worked out from this device's budget, again when its transactions, schedules, rules, payees,
+ * accounts or categories change, and in a tracking budget when its plans change. A card forecasts from the budget's
+ * plans only in a tracking budget, as in Actual.
  */
 @Composable
 internal fun rememberForecastCards(
@@ -76,8 +82,14 @@ internal fun rememberForecastCards(
     val schedules = mobileSession.scheduleRecords
     val rules = mobileSession.ruleRecords
     val tracking = state.budgetDisplaySettings?.budgetType == TRACKING_BUDGET_TYPE
+    val budgetId = state.selectedBudgetId
+    val repository = mobileSession.repository
+    val plans by remember(budgetId, repository, tracking) {
+        repository?.takeIf { tracking }?.observeRecords(budgetId, BUDGET_MONTH_RECORD) ?: flowOf(emptyList<BudgetRecordEntity>())
+    }.collectAsState(emptyList<BudgetRecordEntity>())
+    val names = listOf(mobileSession.payeeRecords, mobileSession.accountRecords, mobileSession.categoryRecords)
     val forecast =
-        remember(state.selectedBudgetId, release, tracking, schedules, rules) {
+        remember(budgetId, release, tracking, schedules, rules, plans, names) {
             BalanceForecastCards(release, tracking, schedules.mapNotNull { it.recordBody() }, rules.mapNotNull { it.recordBody() })
         }
     return rememberDashboardCards(state, mobileSession, pages, { it.balanceForecast }, forecast::card)
@@ -257,7 +269,7 @@ private fun forecastChartLines(
     val palette = tandemPalette
     val names =
         result.lines.mapIndexed { index, line ->
-            line.name.ifBlank {
+            line.name.trim().ifEmpty {
                 stringResource(
                     Res.string.reports_forecast_line,
                     formatInteger(index + 1),

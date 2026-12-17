@@ -158,7 +158,7 @@ private fun DrawScope.drawLines(
     ) = Offset(areaChartX(i, count, size.width), areaChartY(value, range, top, bottom))
 
     val zeroY = areaChartY(0L, range, top, bottom).coerceIn(0f, size.height)
-    if (range.first < 0L && range.second > 0L) drawLine(palette.border, Offset(0f, zeroY), Offset(size.width, zeroY), 1.dp.toPx())
+    if (range.first < 0L && range.second >= 0L) drawLine(palette.border, Offset(0f, zeroY), Offset(size.width, zeroY), 1.dp.toPx())
     marker?.takeIf { (at, _) -> at in 0 until count }?.let { (at, color) -> drawScrubLine(areaChartX(at, count, size.width), color) }
     clipRect(right = size.width * revealFraction) {
         lines.forEach { line ->
