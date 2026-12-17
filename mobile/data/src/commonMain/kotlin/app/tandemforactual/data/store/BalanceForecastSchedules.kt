@@ -55,8 +55,9 @@ private fun forecastSchedule(
         vararg fields: String,
     ): JsonObject? = fields.firstNotNullOfOrNull { name -> conditions.firstOrNull { it.field("op") in ops && it.field("field") == name } }
 
-    val amount = schedule["amount"].present() ?: find(AMOUNT_OPS, "amount")?.get("value").present() ?: return null
-    val date = schedule["date"].present() ?: find(DATE_OPS, "date")?.get("value").present() ?: return null
+    val amount = schedule["amount"].present() ?: find(AMOUNT_OPS, "amount")?.get("value").present()
+    val date = schedule["date"].present() ?: find(DATE_OPS, "date")?.get("value").present()
+    if (amount == null || date == null) return null
     return ForecastSchedule(
         id = schedule.field("id").orEmpty(),
         nextDate = schedule.field("next_date"),
@@ -73,11 +74,11 @@ private fun JsonElement?.present(): JsonElement? = takeIf { it != null && it !is
 
 /** `getScheduledAmount`: an amount as it is, or the average of a range rounded as JavaScript rounds. */
 private fun scheduledAmount(amount: JsonElement): Long {
-    (amount as? JsonPrimitive)?.let { return it.doubleOrNull?.toLong() ?: 0L }
-    val range = amount as JsonObject
-    val low = (range["num1"] as? JsonPrimitive)?.doubleOrNull ?: return 0L
-    val high = (range["num2"] as? JsonPrimitive)?.doubleOrNull ?: return 0L
-    return jsMathRound((low + high) / 2).toLong()
+    if (amount is JsonPrimitive) return amount.doubleOrNull?.toLong() ?: 0L
+    val range = amount as? JsonObject
+    val low = (range?.get("num1") as? JsonPrimitive)?.doubleOrNull
+    val high = (range?.get("num2") as? JsonPrimitive)?.doubleOrNull
+    return if (low == null || high == null) 0L else jsMathRound((low + high) / 2).toLong()
 }
 
 /**

@@ -23,6 +23,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -56,10 +57,11 @@ internal fun LinesChart(
     accessibilityPointDescription: (Int) -> String,
     edgeLabels: Pair<String, String>,
     onScrub: (Int?) -> Unit,
+    style: LinesChartStyle = DEFAULT_STYLE,
 ) {
     val palette = tandemPalette
     val count = lines.maxOfOrNull { it.values.size } ?: 0
-    val range = remember(lines) { areaChartRange(lines.flatMap { line -> line.values.filterNotNull() }) }
+    val range = remember(lines, style.zeroBased) { linesChartRange(lines.flatMap { line -> line.values.filterNotNull() }, style.zeroBased) }
     val reveal = remember(lines) { Animatable(0f) }
     val reduceMotion = tandemReduceMotion
     LaunchedEffect(lines) { reveal.animateTo(1f, tandemMotionSpec(reduceMotion, TandemMotion.CHART_REVEAL_MILLIS)) }
@@ -86,13 +88,38 @@ internal fun LinesChart(
         ) {
             width[0] = size.width
             if (count == 0) return@Canvas
-            drawLines(lines, range, reveal.value, selected, marker, palette)
+            drawLines(lines, range, reveal.value, selected, marker?.let { it to (style.markerColor ?: palette.positive) }, palette)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
             Text(edgeLabels.first, Modifier.weight(1f), color = palette.muted, style = TandemTextStyles.caption)
             Text(edgeLabels.second, Modifier.weight(1f), color = palette.muted, style = TandemTextStyles.caption, textAlign = TextAlign.End)
         }
-        LinesChartLegend(lines)
+        if (style.legend) LinesChartLegend(lines)
+    }
+}
+
+/** From zero up, as [areaChartRange] draws, or over just the values' own range. */
+private fun linesChartRange(
+    values: List<Long>,
+    zeroBased: Boolean,
+): Pair<Long, Long> {
+    if (zeroBased) return areaChartRange(values)
+    val minimum = values.minOrNull() ?: 0L
+    val maximum = values.maxOrNull() ?: 0L
+    return if (minimum == maximum) minimum - 1 to maximum + 1 else minimum to maximum
+}
+
+/** A short sample of [line] as the legend draws it: solid, or broken when the line is dashed. */
+@Composable
+internal fun LineSwatch(line: ChartLine) {
+    if (line.dashed) {
+        Row(horizontalArrangement = Arrangement.spacedBy(SWATCH_GAP)) {
+            repeat(2) {
+                Box(Modifier.width(SWATCH_DASH).height(SWATCH_THICKNESS).background(line.color, RoundedCornerShape(TandemShapes.pill)))
+            }
+        }
+    } else {
+        Box(Modifier.width(SWATCH_WIDTH).height(SWATCH_THICKNESS).background(line.color, RoundedCornerShape(TandemShapes.pill)))
     }
 }
 
@@ -106,23 +133,7 @@ private fun LinesChartLegend(lines: List<ChartLine>) {
     ) {
         lines.forEach { line ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
-                if (line.dashed) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(SWATCH_GAP)) {
-                        repeat(
-                            2,
-                        ) {
-                            Box(
-                                Modifier
-                                    .width(
-                                        SWATCH_DASH,
-                                    ).height(SWATCH_THICKNESS)
-                                    .background(line.color, RoundedCornerShape(TandemShapes.pill)),
-                            )
-                        }
-                    }
-                } else {
-                    Box(Modifier.width(SWATCH_WIDTH).height(SWATCH_THICKNESS).background(line.color, RoundedCornerShape(TandemShapes.pill)))
-                }
+                LineSwatch(line)
                 Text(line.label, color = tandemPalette.muted, style = TandemTextStyles.caption)
             }
         }
@@ -134,7 +145,7 @@ private fun DrawScope.drawLines(
     range: Pair<Long, Long>,
     revealFraction: Float,
     selected: Int?,
-    marker: Int?,
+    marker: Pair<Int, Color>?,
     palette: TandemPalette,
 ) {
     val count = lines.maxOf { it.values.size }
@@ -146,16 +157,31 @@ private fun DrawScope.drawLines(
         value: Long,
     ) = Offset(areaChartX(i, count, size.width), areaChartY(value, range, top, bottom))
 
-    if (range.first < 0L) {
-        val zeroY = areaChartY(0L, range, top, bottom)
-        drawLine(palette.border, Offset(0f, zeroY), Offset(size.width, zeroY), 1.dp.toPx())
-    }
-    marker?.takeIf { it in 0 until count }?.let { drawScrubLine(areaChartX(it, count, size.width), palette.positive) }
-    val dash = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 5.dp.toPx()))
+    val zeroY = areaChartY(0L, range, top, bottom).coerceIn(0f, size.height)
+    if (range.first < 0L && range.second > 0L) drawLine(palette.border, Offset(0f, zeroY), Offset(size.width, zeroY), 1.dp.toPx())
+    marker?.takeIf { (at, _) -> at in 0 until count }?.let { (at, color) -> drawScrubLine(areaChartX(at, count, size.width), color) }
     clipRect(right = size.width * revealFraction) {
         lines.forEach { line ->
-            val stroke = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = dash.takeIf { line.dashed })
-            drawPath(linePath(line.values) { i, value -> point(i, value) }, line.color, style = stroke)
+            val pattern =
+                line.dashes
+                    .ifEmpty { DEFAULT_DASHES }
+                    .map { it.dp.toPx() }
+                    .toFloatArray()
+            val stroke =
+                Stroke(
+                    2.dp.toPx(),
+                    cap = StrokeCap.Round,
+                    join = StrokeJoin.Round,
+                    pathEffect = PathEffect.dashPathEffect(pattern).takeIf { line.dashed },
+                )
+            val path = linePath(line.values) { i, value -> point(i, value) }
+            val below = line.belowZero
+            if (below == null) {
+                drawPath(path, line.color, style = stroke)
+            } else {
+                clipRect(bottom = zeroY) { drawPath(path, line.color, style = stroke) }
+                clipRect(top = zeroY) { drawPath(path, below, style = stroke) }
+            }
         }
     }
     selected?.takeIf { it in 0 until count }?.let { i ->
@@ -163,7 +189,7 @@ private fun DrawScope.drawLines(
         lines.forEach { line ->
             line.values.getOrNull(i)?.let { value ->
                 drawCircle(palette.background, 6.dp.toPx(), point(i, value))
-                drawCircle(line.color, 4.dp.toPx(), point(i, value))
+                drawCircle(line.belowZero?.takeIf { value < 0L } ?: line.color, 4.dp.toPx(), point(i, value))
             }
         }
     }
@@ -187,6 +213,8 @@ private fun linePath(
         }
     }
 
+private val DEFAULT_STYLE = LinesChartStyle(zeroBased = true, legend = true, markerColor = null)
+private val DEFAULT_DASHES = listOf(5f, 5f)
 private val SWATCH_WIDTH = 14.dp
 private val SWATCH_DASH = 5.dp
 private val SWATCH_GAP = 4.dp

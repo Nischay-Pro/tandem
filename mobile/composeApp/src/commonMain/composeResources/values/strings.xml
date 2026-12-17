@@ -3337,6 +3337,26 @@
         <item quantity="other">%1$d filters</item>
     </plurals>
     <string name="reports_flow_net">Net</string>
+    <string name="reports_forecast_chart">Projected balance over time</string>
+    <plurals name="reports_forecast_count">
+        <item quantity="one">%1$s scheduled transaction included</item>
+        <item quantity="other">%1$s scheduled transactions included</item>
+    </plurals>
+    <plurals name="reports_forecast_count_filtered">
+        <item quantity="one">%1$s scheduled transaction included (filtered running total)</item>
+        <item quantity="other">%1$s scheduled transactions included (filtered running total)</item>
+    </plurals>
+    <string name="reports_forecast_empty">No transactions are included in this report. Change its filters, accounts or dates to see a projected balance.</string>
+    <string name="reports_forecast_ending">Ending: %1$s</string>
+    <string name="reports_forecast_filtered_none">Filtered running total only. No scheduled transactions fall in this range.</string>
+    <string name="reports_forecast_from_today">From today: %1$s – %2$s</string>
+    <string name="reports_forecast_line">Line %1$s</string>
+    <string name="reports_forecast_low">Low: %1$s</string>
+    <string name="reports_forecast_no_data">No data</string>
+    <string name="reports_forecast_none">No scheduled transactions in this range</string>
+    <string name="reports_forecast_range">%1$s – %2$s</string>
+    <string name="reports_forecast_tracking">Forecast = starting balance + budgeted income − budgeted expenses</string>
+    <string name="reports_forecast_unsupported">This card uses a filter or rule Tandem can’t apply yet. See it in Actual.</string>
     <string name="reports_formula_add">Add formula card</string>
     <string name="reports_formula_added">Formula card added</string>
     <string name="reports_formula_cancel">Cancel</string>
