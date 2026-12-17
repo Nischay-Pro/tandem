@@ -14,6 +14,7 @@ internal val TRIM_CASES =
                 ReportGrouping.CATEGORY,
                 ReportBalance.PAYMENT,
                 interval = ReportInterval.MONTHLY,
+                mode = ReportMode.TIME,
                 options = ReportOptions(trimIntervals = true),
             ),
             listOf(
@@ -39,6 +40,7 @@ internal val TRIM_CASES =
                 ReportGrouping.CATEGORY,
                 ReportBalance.DEPOSIT,
                 interval = ReportInterval.WEEKLY,
+                mode = ReportMode.TIME,
                 options = ReportOptions(trimIntervals = true, showEmpty = true),
             ),
             listOf(
@@ -67,6 +69,7 @@ internal val TRIM_CASES =
                 ReportBalance.PAYMENT,
                 categoryIds = listOf("gifts"),
                 interval = ReportInterval.DAILY,
+                mode = ReportMode.TIME,
                 options = ReportOptions(trimIntervals = true),
             ),
             listOf(
@@ -91,6 +94,7 @@ internal val FILTER_CASES =
                 categoryIds = listOf("food"),
                 payeeIds = listOf("cafe", "friend"),
                 interval = ReportInterval.MONTHLY,
+                mode = ReportMode.TIME,
                 matchAny = true,
             ),
             listOf(
@@ -114,6 +118,7 @@ internal val FILTER_CASES =
                 accountIds = listOf("brokerage"),
                 categoryIds = listOf("gifts"),
                 interval = ReportInterval.DAILY,
+                mode = ReportMode.TIME,
                 matchAny = true,
             ),
             listOf(
@@ -155,6 +160,7 @@ internal val BUDGETED_CASES =
                 ReportGrouping.CATEGORY,
                 ReportBalance.BUDGETED,
                 interval = ReportInterval.MONTHLY,
+                mode = ReportMode.TIME,
             ),
             listOf(
                 "2026-06-01..2026-12-31 826300",
@@ -177,6 +183,7 @@ internal val BUDGETED_CASES =
                 ReportGrouping.GROUP,
                 ReportBalance.BUDGETED,
                 interval = ReportInterval.YEARLY,
+                mode = ReportMode.TIME,
                 options = ReportOptions(showEmpty = true),
             ),
             listOf(
@@ -200,6 +207,7 @@ internal val BUDGETED_CASES =
                 ReportBalance.BUDGETED,
                 categoryIds = listOf("food", "games", "salary"),
                 interval = ReportInterval.QUARTERLY,
+                mode = ReportMode.TIME,
                 options = ReportOptions(showHiddenCategories = false, trimIntervals = true),
             ),
             listOf(
@@ -271,6 +279,7 @@ internal val RELEASE_CASES =
                 ReportGrouping.TAG,
                 ReportBalance.PAYMENT,
                 interval = ReportInterval.MONTHLY,
+                mode = ReportMode.TIME,
                 options = ReportOptions(showEmpty = true, showHiddenCategories = false),
             ),
             listOf(
@@ -294,6 +303,7 @@ internal val RELEASE_CASES =
                 ReportGrouping.CATEGORY,
                 ReportBalance.BUDGETED,
                 interval = ReportInterval.YEARLY,
+                mode = ReportMode.TIME,
                 options = ReportOptions(showEmpty = true),
             ),
             listOf(

@@ -7,7 +7,15 @@ internal val PERIOD_CASES =
     listOf(
         ReportCase(
             "range THIS_WEEK",
-            CustomReport("r", "R", ReportRange.THIS_WEEK, ReportGrouping.CATEGORY, ReportBalance.PAYMENT, interval = ReportInterval.DAILY),
+            CustomReport(
+                "r",
+                "R",
+                ReportRange.THIS_WEEK,
+                ReportGrouping.CATEGORY,
+                ReportBalance.PAYMENT,
+                interval = ReportInterval.DAILY,
+                mode = ReportMode.TIME,
+            ),
             listOf(
                 "2026-12-14..2026-12-20 -2500",
                 "misc -2500 0=-2500",
@@ -17,7 +25,15 @@ internal val PERIOD_CASES =
         ),
         ReportCase(
             "range LAST_WEEK",
-            CustomReport("r", "R", ReportRange.LAST_WEEK, ReportGrouping.CATEGORY, ReportBalance.PAYMENT, interval = ReportInterval.WEEKLY),
+            CustomReport(
+                "r",
+                "R",
+                ReportRange.LAST_WEEK,
+                ReportGrouping.CATEGORY,
+                ReportBalance.PAYMENT,
+                interval = ReportInterval.WEEKLY,
+                mode = ReportMode.TIME,
+            ),
             listOf(
                 "2026-12-07..2026-12-20 -14000",
                 "food -6000 0=-6000",
@@ -30,7 +46,15 @@ internal val PERIOD_CASES =
         ),
         ReportCase(
             "range THIS_MONTH",
-            CustomReport("r", "R", ReportRange.THIS_MONTH, ReportGrouping.CATEGORY, ReportBalance.PAYMENT, interval = ReportInterval.DAILY),
+            CustomReport(
+                "r",
+                "R",
+                ReportRange.THIS_MONTH,
+                ReportGrouping.CATEGORY,
+                ReportBalance.PAYMENT,
+                interval = ReportInterval.DAILY,
+                mode = ReportMode.TIME,
+            ),
             listOf(
                 "2026-12-01..2026-12-31 -65700",
                 "rent -25000 0=-25000",
@@ -53,6 +77,7 @@ internal val PERIOD_CASES =
                 ReportGrouping.CATEGORY,
                 ReportBalance.PAYMENT,
                 interval = ReportInterval.WEEKLY,
+                mode = ReportMode.TIME,
             ),
             listOf(
                 "2026-11-01..2026-12-31 -145000",
@@ -77,6 +102,7 @@ internal val PERIOD_CASES =
                 ReportGrouping.CATEGORY,
                 ReportBalance.PAYMENT,
                 interval = ReportInterval.QUARTERLY,
+                mode = ReportMode.TIME,
             ),
             listOf(
                 "2026-10-01..2026-12-31 -345000",
@@ -101,6 +127,7 @@ internal val PERIOD_CASES =
                 ReportGrouping.CATEGORY,
                 ReportBalance.PAYMENT,
                 interval = ReportInterval.MONTHLY,
+                mode = ReportMode.TIME,
             ),
             listOf(
                 "2026-07-01..2026-09-30 -800",
@@ -118,6 +145,7 @@ internal val PERIOD_CASES =
                 ReportGrouping.CATEGORY,
                 ReportBalance.PAYMENT,
                 interval = ReportInterval.DAILY,
+                mode = ReportMode.TIME,
             ),
             listOf(
                 "2026-11-18..2026-12-17 -71800",
@@ -158,6 +186,7 @@ internal val PERIOD_CASES =
                 ReportGrouping.CATEGORY,
                 ReportBalance.PAYMENT,
                 interval = ReportInterval.QUARTERLY,
+                mode = ReportMode.TIME,
             ),
             listOf(
                 "2026-06-01..2026-12-31 -345800",
@@ -182,6 +211,7 @@ internal val PERIOD_CASES =
                 ReportGrouping.CATEGORY,
                 ReportBalance.PAYMENT,
                 interval = ReportInterval.MONTHLY,
+                mode = ReportMode.TIME,
             ),
             listOf(
                 "2025-12-01..2026-12-31 -350899",
@@ -206,6 +236,7 @@ internal val PERIOD_CASES =
                 ReportGrouping.CATEGORY,
                 ReportBalance.PAYMENT,
                 interval = ReportInterval.WEEKLY,
+                mode = ReportMode.TIME,
             ),
             listOf(
                 "2026-01-01..2026-12-17 -345599",
@@ -223,7 +254,15 @@ internal val PERIOD_CASES =
         ),
         ReportCase(
             "range LAST_YEAR",
-            CustomReport("r", "R", ReportRange.LAST_YEAR, ReportGrouping.CATEGORY, ReportBalance.PAYMENT, interval = ReportInterval.YEARLY),
+            CustomReport(
+                "r",
+                "R",
+                ReportRange.LAST_YEAR,
+                ReportGrouping.CATEGORY,
+                ReportBalance.PAYMENT,
+                interval = ReportInterval.YEARLY,
+                mode = ReportMode.TIME,
+            ),
             listOf(
                 "2025-12-16..2025-12-31 -4100",
                 "food -4100 0=-4100",
@@ -240,6 +279,7 @@ internal val PERIOD_CASES =
                 ReportGrouping.CATEGORY,
                 ReportBalance.PAYMENT,
                 interval = ReportInterval.MONTHLY,
+                mode = ReportMode.TIME,
             ),
             listOf(
                 "2025-12-16..2025-12-17 -4100",
@@ -250,7 +290,15 @@ internal val PERIOD_CASES =
         ),
         ReportCase(
             "range ALL_TIME",
-            CustomReport("r", "R", ReportRange.ALL_TIME, ReportGrouping.CATEGORY, ReportBalance.PAYMENT, interval = ReportInterval.YEARLY),
+            CustomReport(
+                "r",
+                "R",
+                ReportRange.ALL_TIME,
+                ReportGrouping.CATEGORY,
+                ReportBalance.PAYMENT,
+                interval = ReportInterval.YEARLY,
+                mode = ReportMode.TIME,
+            ),
             listOf(
                 "2025-12-16..2027-01-03 -351999",
                 "rent -232300 1=-232300",
@@ -274,6 +322,7 @@ internal val PERIOD_CASES =
                 ReportGrouping.CATEGORY,
                 ReportBalance.PAYMENT,
                 interval = ReportInterval.DAILY,
+                mode = ReportMode.TIME,
                 options = ReportOptions(includeCurrentInterval = false),
             ),
             listOf(
@@ -301,6 +350,7 @@ internal val CUSTOM_DATE_CASES =
                 startDate = "2026-11-28",
                 endDate = "2026-12-09",
                 interval = ReportInterval.DAILY,
+                mode = ReportMode.TIME,
             ),
             listOf(
                 "2026-11-28..2026-12-09 -64300",
@@ -325,6 +375,7 @@ internal val CUSTOM_DATE_CASES =
                 startDate = "2026-11-02",
                 endDate = "2026-12-13",
                 interval = ReportInterval.WEEKLY,
+                mode = ReportMode.TIME,
             ),
             listOf(
                 "2026-11-02..2026-12-13 -84800",
@@ -351,6 +402,7 @@ internal val CUSTOM_DATE_CASES =
                 startDate = "2026-09-01",
                 endDate = "2026-11-30",
                 interval = ReportInterval.MONTHLY,
+                mode = ReportMode.TIME,
             ),
             listOf(
                 "2026-09-01..2026-11-30 77400",
@@ -364,7 +416,7 @@ internal val CUSTOM_DATE_CASES =
             ActualRelease.ACTUAL_26_12,
         ),
         ReportCase(
-            "custom NONE",
+            "custom total",
             CustomReport(
                 "r",
                 "R",
@@ -396,6 +448,7 @@ internal val CUSTOM_DATE_CASES =
                 startDate = "2026-07-01",
                 endDate = "2026-12-31",
                 interval = ReportInterval.QUARTERLY,
+                mode = ReportMode.TIME,
             ),
             listOf(
                 "2026-07-01..2026-12-31 14200",
@@ -423,6 +476,7 @@ internal val CUSTOM_DATE_CASES =
                 startDate = "2025-01-01",
                 endDate = "2026-12-31",
                 interval = ReportInterval.YEARLY,
+                mode = ReportMode.TIME,
             ),
             listOf(
                 "2025-01-01..2026-12-31 599101",

@@ -11,7 +11,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.planning.CustomReport
+import app.tandemforactual.data.planning.ReportMode
 import app.tandemforactual.data.planning.ReportOptions
+import app.tandemforactual.data.planning.labelsOffered
+import app.tandemforactual.data.planning.legendOffered
+import app.tandemforactual.data.planning.trendLinesOffered
+import app.tandemforactual.data.planning.withGraph
+import app.tandemforactual.data.planning.withMode
+import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.ui.DateField
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -25,17 +32,22 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.date_picker_choose_date
 import app.tandemforactual.ui.generated.resources.reports_delete
 import app.tandemforactual.ui.generated.resources.reports_from
+import app.tandemforactual.ui.generated.resources.reports_graph
 import app.tandemforactual.ui.generated.resources.reports_include_current_month
 import app.tandemforactual.ui.generated.resources.reports_include_current_period
 import app.tandemforactual.ui.generated.resources.reports_match
 import app.tandemforactual.ui.generated.resources.reports_match_all
 import app.tandemforactual.ui.generated.resources.reports_match_any
+import app.tandemforactual.ui.generated.resources.reports_mode
 import app.tandemforactual.ui.generated.resources.reports_save_changes
 import app.tandemforactual.ui.generated.resources.reports_save_report
 import app.tandemforactual.ui.generated.resources.reports_saved
 import app.tandemforactual.ui.generated.resources.reports_show_empty_rows
 import app.tandemforactual.ui.generated.resources.reports_show_hidden_categories
+import app.tandemforactual.ui.generated.resources.reports_show_labels
+import app.tandemforactual.ui.generated.resources.reports_show_legend
 import app.tandemforactual.ui.generated.resources.reports_show_off_budget
+import app.tandemforactual.ui.generated.resources.reports_show_trend_lines
 import app.tandemforactual.ui.generated.resources.reports_show_uncategorized
 import app.tandemforactual.ui.generated.resources.reports_to
 import app.tandemforactual.ui.generated.resources.reports_trim_intervals
@@ -194,3 +206,55 @@ internal fun ControlLabel(text: String) {
 }
 
 internal fun String?.isIsoDate() = this != null && Regex("""^\d{4}-\d{2}-\d{2}$""").matches(this)
+
+/** Actual's mode and graph choices: each mode offers its own graphs, and a change keeps the rest of the report valid. */
+@Composable
+internal fun ReportGraphPills(
+    draft: CustomReport,
+    onChange: (CustomReport) -> Unit,
+) {
+    ControlLabel(stringResource(Res.string.reports_mode))
+    WrappingFilterPills(
+        ReportMode.entries.map { it to stringResource(it.label) },
+        draft.mode,
+        { onChange(draft.withMode(it)) },
+        modifier = Modifier.padding(horizontal = TandemSpacing.large),
+    )
+    ControlLabel(stringResource(Res.string.reports_graph))
+    WrappingFilterPills(
+        draft.mode.graphs.map { it to stringResource(it.label) },
+        draft.graph,
+        { onChange(draft.withGraph(it)) },
+        modifier = Modifier.padding(horizontal = TandemSpacing.large),
+    )
+}
+
+/**
+ * Actual's legend, labels and trend line switches. The legend and labels stay on this device for every report and are
+ * off where the graph has none; trend lines are saved with the report and drawn on a line graph.
+ */
+@Composable
+internal fun ReportViewToggles(
+    state: AppState,
+    draft: CustomReport,
+    onChange: (CustomReport) -> Unit,
+) {
+    Column {
+        DividerLine()
+        ToggleRow(
+            stringResource(Res.string.reports_show_legend),
+            checked = state.reportsViewLegend && draft.legendOffered,
+            enabled = draft.legendOffered,
+        ) { state.reportsViewLegend = it }
+        ToggleRow(
+            stringResource(Res.string.reports_show_labels),
+            checked = state.reportsViewLabels && draft.labelsOffered,
+            enabled = draft.labelsOffered,
+        ) { state.reportsViewLabels = it }
+        ToggleRow(
+            stringResource(Res.string.reports_show_trend_lines),
+            checked = draft.showTrendLines && draft.trendLinesOffered,
+            enabled = draft.trendLinesOffered,
+        ) { onChange(draft.copy(showTrendLines = it)) }
+    }
+}

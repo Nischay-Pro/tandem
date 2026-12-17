@@ -13,8 +13,11 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 
-/** What a custom report's rows are; [INTERVAL] lists the report's intervals instead of groups. */
-enum class ReportGrouping { CATEGORY, GROUP, PAYEE, ACCOUNT, TAG, INTERVAL }
+/**
+ * What a custom report's rows are; [INTERVAL] lists the report's intervals instead of groups, and [CATEGORY_GROUP] has
+ * group rows with each group's categories under them, for Actual's two-ring donut.
+ */
+enum class ReportGrouping { CATEGORY, GROUP, CATEGORY_GROUP, PAYEE, ACCOUNT, TAG, INTERVAL }
 
 /** Actual's custom report balance types: what each group's figure is; [BUDGETED] reads the budget's amounts. */
 enum class ReportBalance { PAYMENT, DEPOSIT, NET, NET_PAYMENT, NET_DEPOSIT, BUDGETED }
@@ -71,11 +74,14 @@ data class CustomReport(
     val accountIds: List<String> = emptyList(),
     val categoryIds: List<String> = emptyList(),
     val payeeIds: List<String> = emptyList(),
-    val interval: ReportInterval = ReportInterval.NONE,
+    val interval: ReportInterval = ReportInterval.MONTHLY,
     val options: ReportOptions = ReportOptions(),
     val sortBy: ReportSort = ReportSort.DESCENDING,
     val tagIds: List<String> = emptyList(),
     val matchAny: Boolean = false,
+    val mode: ReportMode = ReportMode.TOTAL,
+    val graph: ReportGraph = ReportGraph.BAR,
+    val showTrendLines: Boolean = false,
 ) {
     /**
      * Whether the user can change [ReportOptions.includeCurrentInterval]. Actual greys the switch out for every other
@@ -180,6 +186,9 @@ data class CustomReport(
             "sortBy" to JsonPrimitive(sortBy.name),
             "tagIds" to JsonArray(tagIds.map(::JsonPrimitive)),
             "conditionsOp" to JsonPrimitive(if (matchAny) "or" else "and"),
+            "mode" to JsonPrimitive(mode.wire),
+            "graphType" to JsonPrimitive(graph.wire),
+            "showTrendLines" to JsonPrimitive(showTrendLines),
             *options.toJson().toTypedArray(),
         )
 
@@ -204,7 +213,10 @@ data class CustomReport(
             sortBy = body.choice("sortBy", ReportSort.DESCENDING),
             tagIds = body.texts("tagIds"),
             matchAny = body.text("conditionsOp") == "or",
-        ).withInterval(body.choice("interval", ReportInterval.NONE)).let { it.withBalance(it.balanceType) }
+            mode = ReportMode.entries.firstOrNull { it.wire == body.text("mode") } ?: ReportMode.TOTAL,
+            graph = ReportGraph.entries.firstOrNull { it.wire == body.text("graphType") } ?: ReportGraph.BAR,
+            showTrendLines = (body["showTrendLines"] as? JsonPrimitive)?.booleanOrNull == true,
+        ).withInterval(body.choice("interval", ReportInterval.MONTHLY)).let { it.withBalance(it.balanceType) }
     }
 }
 
@@ -237,16 +249,16 @@ data class CustomReportResult(
     val from: String,
     val to: String,
     val rows: List<ReportRow>,
-    /** The figure for every month in the range, oldest first, including months with nothing in them. */
-    val months: List<Pair<String, Long>>,
     val totalMinor: Long,
     val count: Int,
-    /** The interval keys the report is split into, oldest first; empty without an interval. */
+    /** The interval keys the report is split into, oldest first. */
     val intervals: List<String>,
     /** The report's figure in each of [intervals]. */
     val intervalTotals: List<Long>,
     /** Amounts in the range left out for want of an exchange rate, by currency. */
     val unconverted: Map<String, Long>,
+    /** By category, and by category and group, the groups with their categories under them, as Actual's table and donut show them. */
+    val groups: ReportGroups? = null,
 )
 
 /**
@@ -275,20 +287,29 @@ object CustomReports {
     ): CustomReportResult {
         val days = transactions.mapNotNull { tx -> tx.recordDate?.takeIf { it.length >= IsoText.DATE_LENGTH }?.let(IsoText::date) }
         val (from, to) = report.dates(today, days.minOrNull(), days.maxOrNull(), extras.weekStart)
-        val rules = ReportRowRules(report, book, release, extras)
-        if (report.balanceType == ReportBalance.BUDGETED) {
-            val entries = rules.budgetEntries(from, to)
-            return ReportTally(report, from to to, rules.items(entries), entries, extras.weekStart).result(emptyMap())
-        }
         val counted = report.countedDates(from to to)
         val candidates = transactions.mapNotNull { tx -> reportDate(report, tx, counted)?.let { tx.recordId to (tx to it) } }.toMap()
-        val reported = book.reportRows(candidates.keys, currency)
-        val entries =
-            reported.rows.sortedWith(queryOrder(candidates.keys.withIndex().associate { it.value to it.index })).mapNotNull { row ->
-                val (tx, date) = candidates.getValue(row.transaction.id)
-                rules.entry(row, tx, date)
+        val reported = if (report.balanceType == ReportBalance.BUDGETED) null else book.reportRows(candidates.keys, currency)
+        val ordered = reported?.rows?.sortedWith(queryOrder(candidates.keys.withIndex().associate { it.value to it.index }))
+
+        fun tally(shape: CustomReport): ReportTally {
+            val rules = ReportRowRules(shape, book, release, extras)
+            val entries =
+                ordered?.mapNotNull { row ->
+                    val (tx, date) = candidates.getValue(row.transaction.id)
+                    rules.entry(row, tx, date)
+                } ?: rules.budgetEntries(from, to)
+            return ReportTally(shape, from to to, rules.items(entries), entries, extras.weekStart)
+        }
+        val groups =
+            if (report.grouping == ReportGrouping.CATEGORY || report.grouping == ReportGrouping.CATEGORY_GROUP) {
+                reportGroups(tally(report.copy(grouping = ReportGrouping.GROUP)), tally(report.copy(grouping = ReportGrouping.CATEGORY))) {
+                    book.categories[it]?.groupId
+                }
+            } else {
+                null
             }
-        return ReportTally(report, from to to, rules.items(entries), entries, extras.weekStart).result(reported.unconverted)
+        return tally(report).result(reported?.unconverted.orEmpty()).copy(groups = groups)
     }
 
     /**
@@ -327,16 +348,29 @@ fun reportNameCompare(
     b: String,
 ): Int = a.lowercase().compareTo(b.lowercase()).takeIf { it != 0 } ?: b.compareTo(a)
 
-/** [result] with its rows in name order when [report] sorts by name, naming each with [nameOf]. */
+/**
+ * [result] with its rows, and its groups with their categories, in name order when [report] sorts by name, naming each
+ * row with [nameOf].
+ */
 fun CustomReportResult.sortedForReport(
     report: CustomReport,
     nameOf: (ReportRow) -> String,
-): CustomReportResult =
-    if (report.sortBy == ReportSort.NAME && report.grouping != ReportGrouping.INTERVAL) {
-        copy(rows = rows.sortedWith { a, b -> reportNameCompare(nameOf(a), nameOf(b)) })
-    } else {
-        this
-    }
+): CustomReportResult {
+    if (report.sortBy != ReportSort.NAME || report.grouping == ReportGrouping.INTERVAL) return this
+    val byName = Comparator<ReportRow> { a, b -> reportNameCompare(nameOf(a), nameOf(b)) }
+    return copy(
+        rows = rows.sortedWith(byName),
+        groups =
+            groups?.let { all ->
+                all.copy(
+                    groups =
+                        all.groups
+                            .sortedWith(compareBy(byName) { it.row })
+                            .map { it.copy(categories = it.categories.sortedWith(byName)) },
+                )
+            },
+    )
+}
 
 private inline fun <reified T : Enum<T>> JsonObject.choice(
     name: String,

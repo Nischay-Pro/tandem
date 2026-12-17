@@ -5,13 +5,12 @@ import app.tandemforactual.data.actual.Day
 import app.tandemforactual.data.calendar.CivilCalendar
 
 /**
- * How a custom report splits its period over time; [NONE] gives one total per group and counts like Actual's monthly
- * interval. [defaultRange] is the period Actual moves to when the chosen one isn't offered with the interval.
+ * How a custom report splits its period over time. [defaultRange] is the period Actual moves to when the chosen one isn't
+ * offered with the interval.
  */
 enum class ReportInterval(
     val defaultRange: ReportRange,
 ) {
-    NONE(ReportRange.LAST_6_MONTHS),
     DAILY(ReportRange.THIS_MONTH),
     WEEKLY(ReportRange.LAST_3_MONTHS),
     MONTHLY(ReportRange.LAST_6_MONTHS),
@@ -27,9 +26,6 @@ enum class ReportInterval(
 
     /** Whether Actual reads this interval's transactions by day rather than by whole month or year. */
     val byDay: Boolean get() = this == DAILY || this == WEEKLY
-
-    /** The interval Actual counts with: [NONE] counts month by month. */
-    internal val counted: ReportInterval get() = if (this == NONE) MONTHLY else this
 }
 
 /**
@@ -47,7 +43,6 @@ object ReportIntervals {
         weekStart: Int = SUNDAY,
     ): String =
         when (interval) {
-            ReportInterval.NONE -> ""
             ReportInterval.DAILY -> IsoText.date(date)
             ReportInterval.WEEKLY -> weekOf(date, weekStart)
             ReportInterval.MONTHLY -> IsoText.month(date)
@@ -62,7 +57,6 @@ object ReportIntervals {
         to: String,
         weekStart: Int = SUNDAY,
     ): List<String> {
-        if (interval == ReportInterval.NONE) return emptyList()
         val last = keyOf(interval, to, weekStart)
         return generateSequence(keyOf(interval, from, weekStart)) { next(interval, it) }
             .takeWhile { it <= last }

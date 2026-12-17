@@ -71,8 +71,8 @@ internal fun ReportCase.check() {
         CustomReports
             .run(report, OPTION_TRANSACTIONS, optionBook(), CountingCurrency("USD", emptyList()), "2026-12-17", release, extras)
             .sortedForReport(report) { name(report, it) }
-    val timed = report.interval != ReportInterval.NONE
-    val intervals = if (timed) result.intervalTotals else result.months.map { it.second }
+    val timed = report.mode == ReportMode.TIME
+    val intervals = result.intervalTotals
     val rows =
         result.rows.map { row ->
             if (report.grouping == ReportGrouping.INTERVAL) {

@@ -6,8 +6,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.planning.CustomReport
 import app.tandemforactual.data.planning.ReportBalance
+import app.tandemforactual.data.planning.ReportGraph
 import app.tandemforactual.data.planning.ReportGrouping
-import app.tandemforactual.data.planning.ReportInterval
+import app.tandemforactual.data.planning.ReportMode
 import app.tandemforactual.data.planning.ReportRange
 import app.tandemforactual.data.planning.ReportRow
 import app.tandemforactual.data.planning.ReportSort
@@ -34,6 +35,7 @@ import app.tandemforactual.ui.generated.resources.reports_balance_net_payment
 import app.tandemforactual.ui.generated.resources.reports_balance_payment
 import app.tandemforactual.ui.generated.resources.reports_by_account
 import app.tandemforactual.ui.generated.resources.reports_by_category
+import app.tandemforactual.ui.generated.resources.reports_by_category_group
 import app.tandemforactual.ui.generated.resources.reports_by_group
 import app.tandemforactual.ui.generated.resources.reports_by_interval
 import app.tandemforactual.ui.generated.resources.reports_by_payee
@@ -48,12 +50,21 @@ import app.tandemforactual.ui.generated.resources.reports_filter_payees
 import app.tandemforactual.ui.generated.resources.reports_filter_tags
 import app.tandemforactual.ui.generated.resources.reports_filters
 import app.tandemforactual.ui.generated.resources.reports_flow_net
+import app.tandemforactual.ui.generated.resources.reports_graph_area
+import app.tandemforactual.ui.generated.resources.reports_graph_bar
+import app.tandemforactual.ui.generated.resources.reports_graph_donut
+import app.tandemforactual.ui.generated.resources.reports_graph_line
+import app.tandemforactual.ui.generated.resources.reports_graph_stacked_bar
+import app.tandemforactual.ui.generated.resources.reports_graph_table
 import app.tandemforactual.ui.generated.resources.reports_grouping_account
 import app.tandemforactual.ui.generated.resources.reports_grouping_category
+import app.tandemforactual.ui.generated.resources.reports_grouping_category_group
 import app.tandemforactual.ui.generated.resources.reports_grouping_group
 import app.tandemforactual.ui.generated.resources.reports_grouping_interval
 import app.tandemforactual.ui.generated.resources.reports_grouping_payee
 import app.tandemforactual.ui.generated.resources.reports_grouping_tag
+import app.tandemforactual.ui.generated.resources.reports_mode_time
+import app.tandemforactual.ui.generated.resources.reports_mode_total
 import app.tandemforactual.ui.generated.resources.reports_range_all_time
 import app.tandemforactual.ui.generated.resources.reports_range_current_quarter
 import app.tandemforactual.ui.generated.resources.reports_range_custom
@@ -109,10 +120,29 @@ internal val ReportGrouping.label: StringResource
         when (this) {
             ReportGrouping.CATEGORY -> Res.string.reports_grouping_category
             ReportGrouping.GROUP -> Res.string.reports_grouping_group
+            ReportGrouping.CATEGORY_GROUP -> Res.string.reports_grouping_category_group
             ReportGrouping.PAYEE -> Res.string.reports_grouping_payee
             ReportGrouping.ACCOUNT -> Res.string.reports_grouping_account
             ReportGrouping.TAG -> Res.string.reports_grouping_tag
             ReportGrouping.INTERVAL -> Res.string.reports_grouping_interval
+        }
+
+internal val ReportMode.label: StringResource
+    get() =
+        when (this) {
+            ReportMode.TOTAL -> Res.string.reports_mode_total
+            ReportMode.TIME -> Res.string.reports_mode_time
+        }
+
+internal val ReportGraph.label: StringResource
+    get() =
+        when (this) {
+            ReportGraph.TABLE -> Res.string.reports_graph_table
+            ReportGraph.BAR -> Res.string.reports_graph_bar
+            ReportGraph.STACKED_BAR -> Res.string.reports_graph_stacked_bar
+            ReportGraph.LINE -> Res.string.reports_graph_line
+            ReportGraph.AREA -> Res.string.reports_graph_area
+            ReportGraph.DONUT -> Res.string.reports_graph_donut
         }
 
 internal val ReportSort.label: StringResource
@@ -134,6 +164,7 @@ internal val ReportGrouping.byLabel: StringResource
         when (this) {
             ReportGrouping.CATEGORY -> Res.string.reports_by_category
             ReportGrouping.GROUP -> Res.string.reports_by_group
+            ReportGrouping.CATEGORY_GROUP -> Res.string.reports_by_category_group
             ReportGrouping.PAYEE -> Res.string.reports_by_payee
             ReportGrouping.ACCOUNT -> Res.string.reports_by_account
             ReportGrouping.TAG -> Res.string.reports_by_tag
@@ -153,7 +184,7 @@ internal fun CustomReport.summary(): List<UiText> {
         } else {
             uiText(range.label)
         },
-        interval.takeIf { it != ReportInterval.NONE }?.let { uiText(it.label) },
+        interval.takeIf { mode == ReportMode.TIME }?.let { uiText(it.label) },
         filters.takeIf { it > 0 }?.let { pluralUiText(Res.plurals.reports_filters, it, it) },
     )
 }
@@ -197,7 +228,7 @@ internal class ReportNames(
     ): String =
         when (grouping) {
             ReportGrouping.CATEGORY -> records.category(key)
-            ReportGrouping.GROUP -> key?.let(groups::get) ?: records.fallbacks.deletedCategory
+            ReportGrouping.GROUP, ReportGrouping.CATEGORY_GROUP -> key?.let(groups::get) ?: records.fallbacks.deletedCategory
             ReportGrouping.PAYEE -> key?.let { records.payees[it] ?: records.fallbacks.deletedPayee } ?: records.fallbacks.noPayee
             ReportGrouping.ACCOUNT -> key?.let { records.accounts[it] ?: records.fallbacks.deletedAccount } ?: records.fallbacks.noAccount
             ReportGrouping.TAG, ReportGrouping.INTERVAL -> key.orEmpty()

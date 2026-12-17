@@ -14,6 +14,7 @@ internal val TAG_AND_INTERVAL_CASES =
                 ReportGrouping.TAG,
                 ReportBalance.NET,
                 interval = ReportInterval.WEEKLY,
+                mode = ReportMode.TIME,
                 sortBy = ReportSort.BUDGET,
             ),
             listOf(
@@ -48,6 +49,7 @@ internal val TAG_AND_INTERVAL_CASES =
                 ReportGrouping.TAG,
                 ReportBalance.PAYMENT,
                 interval = ReportInterval.MONTHLY,
+                mode = ReportMode.TIME,
                 options = ReportOptions(showEmpty = true),
             ),
             listOf(
@@ -72,6 +74,7 @@ internal val TAG_AND_INTERVAL_CASES =
                 ReportBalance.PAYMENT,
                 tagIds = listOf("t2", "t1", "t5"),
                 interval = ReportInterval.QUARTERLY,
+                mode = ReportMode.TIME,
                 options = ReportOptions(showEmpty = true),
             ),
             listOf(
@@ -109,6 +112,7 @@ internal val TAG_AND_INTERVAL_CASES =
                 ReportGrouping.INTERVAL,
                 ReportBalance.NET_DEPOSIT,
                 interval = ReportInterval.WEEKLY,
+                mode = ReportMode.TIME,
                 options = ReportOptions(trimIntervals = true),
             ),
             listOf(
@@ -131,6 +135,7 @@ internal val GROUPING_CASES =
                 ReportGrouping.GROUP,
                 ReportBalance.NET,
                 interval = ReportInterval.YEARLY,
+                mode = ReportMode.TIME,
                 options = ReportOptions(showOffBudget = true),
             ),
             listOf(
@@ -153,6 +158,7 @@ internal val GROUPING_CASES =
                 ReportGrouping.ACCOUNT,
                 ReportBalance.NET,
                 interval = ReportInterval.QUARTERLY,
+                mode = ReportMode.TIME,
                 options = ReportOptions(showOffBudget = true, showEmpty = true),
             ),
             listOf(
@@ -281,6 +287,7 @@ internal val SORT_CASES =
                 ReportGrouping.CATEGORY,
                 ReportBalance.NET,
                 interval = ReportInterval.MONTHLY,
+                mode = ReportMode.TIME,
                 sortBy = ReportSort.ASCENDING,
             ),
             listOf(
@@ -308,6 +315,7 @@ internal val SORT_CASES =
                 ReportGrouping.CATEGORY,
                 ReportBalance.PAYMENT,
                 interval = ReportInterval.MONTHLY,
+                mode = ReportMode.TIME,
                 sortBy = ReportSort.ASCENDING,
             ),
             listOf(
@@ -333,6 +341,7 @@ internal val SORT_CASES =
                 ReportGrouping.CATEGORY,
                 ReportBalance.NET_PAYMENT,
                 interval = ReportInterval.MONTHLY,
+                mode = ReportMode.TIME,
             ),
             listOf(
                 "2025-12-01..2026-12-31 -262199",

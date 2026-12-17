@@ -14,10 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -30,7 +26,6 @@ import app.tandemforactual.data.planning.CustomReportResult
 import app.tandemforactual.data.planning.ReportGrouping
 import app.tandemforactual.data.planning.ReportInterval
 import app.tandemforactual.data.planning.ReportRow
-import app.tandemforactual.ui.core.MAX_REPORT_CHART_ROWS
 import app.tandemforactual.ui.core.MAX_REPORT_TABLE_ROWS
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
@@ -40,38 +35,28 @@ import app.tandemforactual.ui.core.format.yearOf
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
-import app.tandemforactual.ui.design.charts.AreaChart
-import app.tandemforactual.ui.design.charts.SparkBars
-import app.tandemforactual.ui.design.charts.sparkBarRange
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.SectionCard
-import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.home_total
-import app.tandemforactual.ui.generated.resources.reports_custom_more_in_table
 import app.tandemforactual.ui.generated.resources.reports_custom_showing_top
-import app.tandemforactual.ui.generated.resources.reports_highest_month
 import app.tandemforactual.ui.generated.resources.reports_interval_daily
 import app.tandemforactual.ui.generated.resources.reports_interval_monthly
-import app.tandemforactual.ui.generated.resources.reports_interval_none
 import app.tandemforactual.ui.generated.resources.reports_interval_quarterly
 import app.tandemforactual.ui.generated.resources.reports_interval_weekly
 import app.tandemforactual.ui.generated.resources.reports_interval_yearly
-import app.tandemforactual.ui.generated.resources.reports_largest_first
 import app.tandemforactual.ui.generated.resources.reports_quarter_short
 import app.tandemforactual.ui.generated.resources.reports_table
-import app.tandemforactual.ui.generated.resources.reports_trend
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 internal val ReportInterval.label: StringResource
     get() =
         when (this) {
-            ReportInterval.NONE -> Res.string.reports_interval_none
             ReportInterval.DAILY -> Res.string.reports_interval_daily
             ReportInterval.WEEKLY -> Res.string.reports_interval_weekly
             ReportInterval.MONTHLY -> Res.string.reports_interval_monthly
@@ -89,7 +74,7 @@ internal fun reportIntervalLabel(
             formatLiveDate(key).asUiText()
         }
 
-        ReportInterval.NONE, ReportInterval.MONTHLY -> {
+        ReportInterval.MONTHLY -> {
             reportMonthAxisLabel(key, withYear = true)
         }
 
@@ -119,116 +104,6 @@ internal fun ReportNames.shown(
 private fun CustomReportResult.intervalLabels(interval: ReportInterval): List<String> =
     intervals.map { reportIntervalLabel(interval, it).resolve() }
 
-/** The totals over time as a line with its first and last point, scrubbable to read any of them. */
-@Composable
-internal fun CustomReportTrend(
-    state: AppState,
-    report: CustomReport,
-    points: List<Pair<String, Long>>,
-    from: String,
-    description: StringResource,
-) {
-    val palette = tandemPalette
-    var scrub by remember(points) { mutableStateOf<Int?>(null) }
-    val values = points.map { it.second }
-    val shown = scrub ?: values.indices.maxBy { values[it] }
-    Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                if (scrub == null) stringResource(Res.string.reports_highest_month, points[shown].first) else points[shown].first,
-                Modifier.weight(1f),
-                color = palette.muted,
-                fontSize = TandemTypography.caption,
-            )
-            Text(
-                state.maskedCurrency(values[shown]),
-                color = if (values[shown] < 0) palette.negative else palette.text,
-                fontSize = TandemTypography.compactBody,
-                fontWeight = FontWeight.SemiBold,
-                style = tabularTextStyle,
-            )
-        }
-        AreaChart(
-            values,
-            stringResource(description, stringResource(report.balanceType.label), formatLiveDate(from)),
-            height = 140.dp,
-            selected = scrub,
-            accessibilityInitialSelection = shown,
-            accessibilityPointDescription = { index -> "${points[index].first}, ${state.maskedCurrency(values[index])}" },
-            onScrub = { scrub = it },
-        )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(points.first().first, Modifier.weight(1f), color = palette.muted, fontSize = TandemTypography.caption)
-            Text(points.last().first, color = palette.muted, fontSize = TandemTypography.caption)
-        }
-    }
-}
-
-/** Each group's total in every interval as a row of bars on one scale; touching a bar reads that interval for every group. */
-@Composable
-internal fun CustomReportIntervalTrend(
-    state: AppState,
-    report: CustomReport,
-    result: CustomReportResult,
-    names: ReportNames,
-    noun: String,
-) {
-    val palette = tandemPalette
-    val labels = result.intervalLabels(report.interval)
-    val top = result.rows.take(MAX_REPORT_CHART_ROWS)
-    val range = remember(result) { sparkBarRange(top.flatMap { it.intervals }) }
-    var scrub by remember(result) { mutableStateOf<Int?>(null) }
-    SectionCard(stringResource(Res.string.reports_trend), stringResource(Res.string.reports_largest_first, noun)) {
-        SectionCardBody {
-            top.forEach { row ->
-                val name = names.shown(report, row)
-                Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            name,
-                            Modifier.weight(1f).padding(end = TandemSpacing.small),
-                            color = palette.text,
-                            fontSize = TandemTypography.compactBody,
-                        )
-                        val amount = scrub?.let { row.intervals[it] } ?: row.totalMinor
-                        Text(
-                            state.maskedCurrency(amount),
-                            color = if (amount < 0) palette.negative else palette.text,
-                            fontSize = TandemTypography.compactBody,
-                            fontWeight = if (scrub == null) FontWeight.Normal else FontWeight.SemiBold,
-                            style = tabularTextStyle,
-                        )
-                    }
-                    SparkBars(
-                        row.intervals,
-                        range,
-                        "$name, " + row.intervals.indices.joinToString { "${labels[it]} ${state.maskedCurrency(row.intervals[it])}" },
-                        selected = scrub,
-                        onScrub = { scrub = it },
-                    )
-                }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    scrub?.let { labels[it] } ?: labels.first(),
-                    Modifier.weight(1f),
-                    color = if (scrub == null) palette.muted else palette.text,
-                    fontSize = TandemTypography.caption,
-                    fontWeight = if (scrub == null) FontWeight.Normal else FontWeight.SemiBold,
-                )
-                if (scrub == null) Text(labels.last(), color = palette.muted, fontSize = TandemTypography.caption)
-            }
-            if (result.rows.size > top.size) {
-                Text(
-                    stringResource(Res.string.reports_custom_more_in_table, result.rows.size - top.size),
-                    color = palette.muted,
-                    fontSize = TandemTypography.caption,
-                )
-            }
-        }
-    }
-}
-
 /** Groups down the side and intervals across, with each group's total at the end of its row and each interval's at the foot. */
 @Composable
 internal fun CustomReportIntervalTable(
@@ -240,18 +115,20 @@ internal fun CustomReportIntervalTable(
     val palette = tandemPalette
     val scroll = rememberScrollState()
     val total = stringResource(Res.string.home_total)
-    val shown = result.rows.take(MAX_REPORT_TABLE_ROWS)
+    val lines = reportTableLines(report, result, names)
+    val shown = lines.take(MAX_REPORT_TABLE_ROWS)
     SectionCard(stringResource(Res.string.reports_table), null) {
         Column(Modifier.fillMaxWidth()) {
             IntervalTableRow(stringResource(report.grouping.label), result.intervalLabels(report.interval), total, scroll, header = true)
-            shown.forEach { row ->
+            shown.forEach { line ->
                 DividerLine()
                 IntervalTableRow(
-                    names.shown(report, row),
-                    row.intervals.map(state::maskedCurrency),
-                    state.maskedCurrency(row.totalMinor),
+                    line.name,
+                    line.row.intervals.map(state::maskedCurrency),
+                    state.maskedCurrency(line.row.totalMinor),
                     scroll,
-                    zeros = row.intervals.map { it == 0L },
+                    zeros = line.row.intervals.map { it == 0L },
+                    heading = line.heading,
                 )
             }
             DividerLine()
@@ -262,9 +139,9 @@ internal fun CustomReportIntervalTable(
                 scroll,
                 header = true,
             )
-            if (result.rows.size > shown.size) {
+            if (lines.size > shown.size) {
                 Text(
-                    stringResource(Res.string.reports_custom_showing_top, shown.size, result.rows.size),
+                    stringResource(Res.string.reports_custom_showing_top, shown.size, lines.size),
                     Modifier.padding(TandemSpacing.large),
                     color = palette.muted,
                     fontSize = TandemTypography.caption,
@@ -282,11 +159,12 @@ private fun IntervalTableRow(
     scroll: ScrollState,
     header: Boolean = false,
     zeros: List<Boolean> = emptyList(),
+    heading: Boolean = false,
 ) {
     val palette = tandemPalette
     val color = if (header) palette.muted else palette.text
     val size = if (header) TandemTypography.caption else TandemTypography.compactBody
-    val weight = if (header) FontWeight.SemiBold else FontWeight.Normal
+    val weight = if (header || heading) FontWeight.SemiBold else FontWeight.Normal
     Row(
         Modifier.fillMaxWidth().padding(vertical = TandemSpacing.small),
         verticalAlignment = Alignment.CenterVertically,

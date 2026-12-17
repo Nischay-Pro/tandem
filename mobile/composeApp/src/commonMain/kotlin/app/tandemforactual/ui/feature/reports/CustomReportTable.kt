@@ -17,6 +17,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.CustomReport
 import app.tandemforactual.data.planning.CustomReportResult
+import app.tandemforactual.data.planning.ReportGrouping
 import app.tandemforactual.ui.core.MAX_REPORT_TABLE_ROWS
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.maskedCurrency
@@ -32,7 +33,38 @@ import app.tandemforactual.ui.generated.resources.reports_count
 import app.tandemforactual.ui.generated.resources.reports_custom_showing_top
 import app.tandemforactual.ui.generated.resources.reports_share
 import app.tandemforactual.ui.generated.resources.reports_table
+import kotlin.math.abs
 import org.jetbrains.compose.resources.stringResource
+
+/**
+ * The table's lines for [report]: by category each group heads its categories, as Actual shows them, unless the groups
+ * cover other intervals than the report's; any other report lists its rows.
+ */
+@Composable
+internal fun reportTableLines(
+    report: CustomReport,
+    result: CustomReportResult,
+    names: ReportNames,
+): List<ReportTableLine> {
+    val groups =
+        result.groups?.takeIf { report.grouping == ReportGrouping.CATEGORY && it.intervals == result.intervals }
+            ?: return result.rows.map { ReportTableLine(names.shown(report, it), it, false) }
+    return groups.groups.flatMap { group ->
+        listOf(ReportTableLine(names.row(ReportGrouping.GROUP, group.row), group.row, true)) +
+            group.categories.map { ReportTableLine(names.row(ReportGrouping.CATEGORY, it), it, false) }
+    }
+}
+
+/** Each line's share among the lines like it, groups among groups and rows among rows, with the rows' total share. */
+private fun shares(lines: List<ReportTableLine>): Pair<List<String>, String>? {
+    val rows = lines.filterNot { it.heading }
+    val ofRows = customReportShareColumn(rows.map { abs(it.row.totalMinor) }) ?: return null
+    val ofGroups = customReportShareColumn(lines.filter { it.heading }.map { abs(it.row.totalMinor) })
+    var row = 0
+    var group = 0
+    val each = lines.map { if (it.heading) ofGroups?.rows?.get(group++) ?: "—" else ofRows.rows[row++] }
+    return each to ofRows.total
+}
 
 @Composable
 internal fun ReportTable(
@@ -42,7 +74,8 @@ internal fun ReportTable(
     names: ReportNames,
 ) {
     val palette = tandemPalette
-    val shares = if (report.balanceType.signed) null else customReportShareColumn(result.rows.map { kotlin.math.abs(it.totalMinor) })
+    val lines = reportTableLines(report, result, names)
+    val shares = if (report.balanceType.signed) null else shares(lines)
     SectionCard(stringResource(Res.string.reports_table), null) {
         Column(Modifier.fillMaxWidth()) {
             val shareLabel = stringResource(Res.string.reports_share)
@@ -53,26 +86,27 @@ internal fun ReportTable(
                 stringResource(Res.string.home_total),
                 header = true,
             )
-            result.rows.take(MAX_REPORT_TABLE_ROWS).forEachIndexed { index, row ->
+            lines.take(MAX_REPORT_TABLE_ROWS).forEachIndexed { index, line ->
                 DividerLine()
                 TableRow(
-                    names.shown(report, row),
-                    row.count.toString(),
-                    shares?.rows?.get(index),
-                    state.maskedCurrency(row.totalMinor),
+                    line.name,
+                    line.row.count.toString(),
+                    shares?.first?.get(index),
+                    state.maskedCurrency(line.row.totalMinor),
+                    heading = line.heading,
                 )
             }
             DividerLine()
             TableRow(
                 stringResource(Res.string.home_total),
                 result.count.toString(),
-                shares?.total,
+                shares?.second,
                 state.maskedCurrency(result.totalMinor),
                 header = true,
             )
-            if (result.rows.size > MAX_REPORT_TABLE_ROWS) {
+            if (lines.size > MAX_REPORT_TABLE_ROWS) {
                 Text(
-                    stringResource(Res.string.reports_custom_showing_top, MAX_REPORT_TABLE_ROWS, result.rows.size),
+                    stringResource(Res.string.reports_custom_showing_top, MAX_REPORT_TABLE_ROWS, lines.size),
                     Modifier.padding(TandemSpacing.large),
                     color = palette.muted,
                     fontSize = TandemTypography.caption,
@@ -89,11 +123,12 @@ private fun TableRow(
     share: String?,
     total: String,
     header: Boolean = false,
+    heading: Boolean = false,
 ) {
     val palette = tandemPalette
     val color = if (header) palette.muted else palette.text
     val size = if (header) TandemTypography.caption else TandemTypography.compactBody
-    val weight = if (header) FontWeight.SemiBold else FontWeight.Normal
+    val weight = if (header || heading) FontWeight.SemiBold else FontWeight.Normal
     Row(
         Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.small),
         verticalAlignment = Alignment.CenterVertically,
