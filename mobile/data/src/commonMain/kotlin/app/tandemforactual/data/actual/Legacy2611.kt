@@ -12,6 +12,7 @@ internal object Legacy2611 : ActualLegacyRules {
     override val fiveYearBudgets = false
     override val spendingFloorAbovePlan = true
     override val emptyRowsIgnoreOptions = true
+    override val quarterlyReports = false
 
     override fun schedules(
         budget: GoalTemplateBudget,

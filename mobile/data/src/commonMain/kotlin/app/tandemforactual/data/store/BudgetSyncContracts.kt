@@ -1,6 +1,7 @@
 package app.tandemforactual.data.store
 
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.data.planning.SUNDAY
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
@@ -22,6 +23,8 @@ data class BudgetDisplaySettings(
     val budgetType: String = "envelope",
     /** Actual's experimental features turned on in its settings, by flag name such as `formulaMode`. */
     val enabledFlags: Set<String> = emptySet(),
+    /** Actual's first day of the week, 0 for Sunday to 6 for Saturday. */
+    val firstDayOfWeekIdx: Int = SUNDAY,
 )
 
 data class RemoteBudgetSnapshot(
