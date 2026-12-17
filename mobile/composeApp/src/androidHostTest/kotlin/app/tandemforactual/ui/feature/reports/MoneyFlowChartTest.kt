@@ -242,7 +242,7 @@ class MoneyFlowChartTest {
                 conditionsOp = null,
             )
         val card = BudgetDashboardCard("card", "sankey-card", "Where it went", null, 4, null, meta, null, null, null, null)
-        val drawn = SankeyCard(meta, flow, "2026-01", "2026-03", "2026-01-01", "2026-03-31", transfersLeftOut = false)
+        val drawn = SankeyCard(meta, flow, "2026-01", "2026-03", "2026-01-01", "2026-03-31")
         val shown = mutableStateOf(drawn)
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {

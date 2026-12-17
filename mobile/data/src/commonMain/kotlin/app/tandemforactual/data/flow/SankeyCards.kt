@@ -30,7 +30,7 @@ data class SankeyCard(
     val endMonth: String,
     val fromDate: String,
     val throughDate: String,
-    val transfersLeftOut: Boolean,
+    val transfersLeftOut: Boolean = false,
 )
 
 /** A Sankey card over this budget, at most [maxNodes] nodes to a column, as the [release] of Actual the server runs draws it. */
