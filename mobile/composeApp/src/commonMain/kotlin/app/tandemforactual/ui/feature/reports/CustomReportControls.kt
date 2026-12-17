@@ -13,9 +13,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.planning.CustomReport
+import app.tandemforactual.data.planning.ReportOptions
 import app.tandemforactual.ui.core.ui.DateField
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
+import app.tandemforactual.ui.design.rows.DividerLine
+import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -23,9 +26,14 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.date_picker_choose_date
 import app.tandemforactual.ui.generated.resources.reports_delete
 import app.tandemforactual.ui.generated.resources.reports_from
+import app.tandemforactual.ui.generated.resources.reports_include_current_month
 import app.tandemforactual.ui.generated.resources.reports_save_changes
 import app.tandemforactual.ui.generated.resources.reports_save_report
 import app.tandemforactual.ui.generated.resources.reports_saved
+import app.tandemforactual.ui.generated.resources.reports_show_empty_rows
+import app.tandemforactual.ui.generated.resources.reports_show_hidden_categories
+import app.tandemforactual.ui.generated.resources.reports_show_off_budget
+import app.tandemforactual.ui.generated.resources.reports_show_uncategorized
 import app.tandemforactual.ui.generated.resources.reports_to
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Save
@@ -94,6 +102,41 @@ internal fun CustomRangeFields(
                 draft.endDate?.ifBlank { null },
                 stringResource(Res.string.date_picker_choose_date),
             ) { onChange(draft.copy(endDate = it)) }
+        }
+    }
+}
+
+/** The switch Actual offers for its "Last N months" periods: whether the month still running is part of them. */
+@Composable
+internal fun IncludeCurrentMonthToggle(
+    draft: CustomReport,
+    onChange: (CustomReport) -> Unit,
+) {
+    ToggleRow(stringResource(Res.string.reports_include_current_month), checked = draft.options.includeCurrentInterval) {
+        onChange(draft.copy(options = draft.options.copy(includeCurrentInterval = it)))
+    }
+}
+
+/** Actual's display options: empty rows, off-budget accounts, hidden categories and money with no category. */
+@Composable
+internal fun ReportOptionToggles(
+    draft: CustomReport,
+    onChange: (CustomReport) -> Unit,
+) {
+    val options = draft.options
+
+    fun set(changed: ReportOptions) = onChange(draft.copy(options = changed))
+    Column {
+        DividerLine()
+        ToggleRow(stringResource(Res.string.reports_show_empty_rows), checked = options.showEmpty) { set(options.copy(showEmpty = it)) }
+        ToggleRow(stringResource(Res.string.reports_show_off_budget), checked = options.showOffBudget) {
+            set(options.copy(showOffBudget = it))
+        }
+        ToggleRow(stringResource(Res.string.reports_show_hidden_categories), checked = options.showHiddenCategories) {
+            set(options.copy(showHiddenCategories = it))
+        }
+        ToggleRow(stringResource(Res.string.reports_show_uncategorized), checked = options.showUncategorized) {
+            set(options.copy(showUncategorized = it))
         }
     }
 }

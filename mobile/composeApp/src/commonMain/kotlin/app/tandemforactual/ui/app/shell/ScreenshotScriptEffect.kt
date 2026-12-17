@@ -12,7 +12,7 @@ import app.tandemforactual.data.planning.JurisdictionPeriod
 import app.tandemforactual.data.planning.PeriodKind
 import app.tandemforactual.data.planning.ReceiptPhotoSettings
 import app.tandemforactual.data.planning.Reimbursement
-import app.tandemforactual.data.planning.ReportFlow
+import app.tandemforactual.data.planning.ReportBalance
 import app.tandemforactual.data.planning.ReportGrouping
 import app.tandemforactual.data.planning.ReportRange
 import app.tandemforactual.data.planning.RetirementProfile
@@ -407,15 +407,21 @@ private suspend fun seedDemoDevicesAndReports(
                     "Groceries & dining (3 months)",
                     ReportRange.LAST_3_MONTHS,
                     ReportGrouping.CATEGORY,
-                    ReportFlow.SPENDING,
+                    ReportBalance.PAYMENT,
                 ),
-                CustomReport("demo-report-cash", "Net cash flow (YTD)", ReportRange.YEAR_TO_DATE, ReportGrouping.ACCOUNT, ReportFlow.NET),
+                CustomReport(
+                    "demo-report-cash",
+                    "Net cash flow (YTD)",
+                    ReportRange.YEAR_TO_DATE,
+                    ReportGrouping.ACCOUNT,
+                    ReportBalance.NET,
+                ),
                 CustomReport(
                     "demo-report-payees",
                     "Top payees (12 months)",
                     ReportRange.LAST_12_MONTHS,
                     ReportGrouping.PAYEE,
-                    ReportFlow.SPENDING,
+                    ReportBalance.PAYMENT,
                 ),
             )
         reports.forEach { planning.saveCustomReport(budgetId, it) }

@@ -36,7 +36,6 @@ import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.format.yearOf
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.RecordNames
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.design.charts.AreaChart
@@ -149,7 +148,7 @@ internal fun CustomReportIntervalTrend(
     state: AppState,
     report: CustomReport,
     result: CustomReportResult,
-    names: RecordNames,
+    names: ReportNames,
     noun: String,
 ) {
     val palette = tandemPalette
@@ -160,7 +159,7 @@ internal fun CustomReportIntervalTrend(
     SectionCard(stringResource(Res.string.reports_trend), stringResource(Res.string.reports_largest_first, noun)) {
         SectionCardBody {
             top.forEach { row ->
-                val name = names.group(report.grouping, row.key)
+                val name = names.row(report.grouping, row)
                 Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
@@ -214,7 +213,7 @@ internal fun CustomReportIntervalTable(
     state: AppState,
     report: CustomReport,
     result: CustomReportResult,
-    names: RecordNames,
+    names: ReportNames,
 ) {
     val palette = tandemPalette
     val scroll = rememberScrollState()
@@ -226,7 +225,7 @@ internal fun CustomReportIntervalTable(
             shown.forEach { row ->
                 DividerLine()
                 IntervalTableRow(
-                    names.group(report.grouping, row.key),
+                    names.row(report.grouping, row),
                     row.intervals.map(state::maskedCurrency),
                     state.maskedCurrency(row.totalMinor),
                     scroll,
