@@ -48,6 +48,7 @@ internal data class LiveBudgetMonthSummary(
     val totalIncomeMinor: Long? = null,
     val lastMonthOverspentMinor: Long? = null,
     val totalBalanceMinor: Long? = null,
+    val totalBudgetIncomeMinor: Long? = null,
 )
 
 internal fun liveBudgetMonthSummary(
@@ -113,6 +114,7 @@ private class LiveBudgetMonthBuilder(
     var heldForNextMonthOverride: Long? = null
     var heldForNextMonthPending = false
     var assignedDelta = 0L
+    var incomeAssignedDelta = 0L
     var replayBaseAssignedTotal = 0L
 
     fun build(): LiveBudgetMonthSummary {
@@ -145,6 +147,11 @@ private class LiveBudgetMonthBuilder(
             totalIncomeMinor = month.longValue("totalIncome"),
             lastMonthOverspentMinor = month.longValue("lastMonthOverspent"),
             totalBalanceMinor = month.longValue(TOTAL_BALANCE_FIELD)?.plus(assignedDelta),
+            totalBudgetIncomeMinor =
+                (month[CATEGORY_GROUPS_FIELD] as? JsonArray)
+                    ?.firstNotNullOfOrNull { (it as? JsonObject)?.takeIf { group -> group.isIncomeGroup() == true } }
+                    ?.longValue(BUDGETED_FIELD)
+                    ?.plus(incomeAssignedDelta),
         )
     }
 
@@ -288,7 +295,11 @@ private class LiveBudgetMonthBuilder(
         if (category.isHiddenCategory(categoryVisibilityOverrides[categoryId])) return null
         val originalAssigned = category.assignedMinor()
         val assigned = effectiveBudgetOverrides[categoryId] ?: originalAssigned
-        if (group.isIncomeGroup() != true) assignedDelta += assigned - originalAssigned
+        if (group.isIncomeGroup() == true) {
+            incomeAssignedDelta += assigned - originalAssigned
+        } else {
+            assignedDelta += assigned - originalAssigned
+        }
         val activity = category.activityMinor()
         val originalBalance = category.longValue(BALANCE_FIELD) ?: (originalAssigned + activity)
         return LiveCategorySummary(

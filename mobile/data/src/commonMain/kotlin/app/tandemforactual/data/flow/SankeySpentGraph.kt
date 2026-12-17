@@ -6,38 +6,38 @@ import app.tandemforactual.data.formula.ReportConditions
 import app.tandemforactual.data.formula.ReportTransaction
 import kotlin.math.abs
 
-/** One row of Actual's spent query: a category's total in one account, from one payee where the release splits by payee. */
+/**
+ * One row of Actual's spent query: a category's total in one account, from one payee where the query groups by payee.
+ * [first] is the row SQLite takes the payee name and the row's place in the results from: its earliest transaction.
+ */
 private class SpentRow(
     val category: FlowCategory,
-    val sample: ReportTransaction,
+    var first: ReportTransaction,
     val payee: String?,
     var amount: Long,
 )
 
-/** Spent view: payee to income category to account, then account to group to category, like Actual's transaction graph. */
+/**
+ * Spent view: payee to income category to account, then account to group to category, like Actual's transaction graph,
+ * with Actual's transfer bands between accounts. Also says whether transfers Actual can't draw were left out.
+ */
 internal fun spentGraph(
     meta: SankeyCardMeta,
     budget: FormulaBudget,
     range: SankeyRange,
     release: ActualRelease,
-): FlowGraph {
-    val categories = flowCategories(budget)
-    val byPayee = release.sankeyPayeePaths
-    val netted = meta.groupAccounts && byPayee
-    val rows = LinkedHashMap<Triple<String, String?, String?>, SpentRow>()
-    inRange(meta, budget, range).forEach { transaction ->
-        val category = transaction.category?.let(categories::get) ?: return@forEach
-        val account = transaction.account?.takeIf { transaction.names["account"] != null } ?: return@forEach
-        val payee = transaction.payee?.takeIf { transaction.names["payee"] != null }?.takeIf { byPayee || category.income }
-        val key = Triple(category.id, account.takeUnless { netted }, payee)
-        rows.getOrPut(key) { SpentRow(category, transaction, payee, 0L) }.amount += transaction.amount
-    }
+): Pair<FlowGraph, Boolean> {
+    val transactions = inRange(meta, budget, range)
     val graph = FlowGraph()
-    rows.values.forEach { row ->
-        val account = graph.add(accountNode(row.sample, meta.groupAccounts))
-        addSpentEntry(graph, row, account, byPayee)
+    spentRows(meta, budget, transactions, release).forEach { row ->
+        val account = graph.add(accountNode(row.first, meta.groupAccounts))
+        addSpentEntry(graph, row, account, release.sankeyPayeePaths)
     }
-    return graph
+    val transfers = sankeyTransfers(meta, transactions, release)
+    transfers.bands.forEach { band ->
+        graph.link(graph.add(accountNode(band.from, grouped = false)), graph.add(accountNode(band.to, grouped = false)), band.amount)
+    }
+    return graph to transfers.leftOut
 }
 
 private fun inRange(
@@ -47,6 +47,50 @@ private fun inRange(
 ): List<ReportTransaction> {
     val match = ReportConditions.matcher(meta.conditions, meta.conditionsOp)
     return budget.transactions.filter { it.date >= range.firstDay && it.date <= range.lastDay && match(it) }
+}
+
+/**
+ * Actual's spent query rows, category by category in budget order and in the query's order within each: by category,
+ * account and payee from Actual 26.12, netted across accounts by category and payee when accounts are grouped, and by
+ * category and account on Actual 26.11, where only income is also split by payee.
+ */
+private fun spentRows(
+    meta: SankeyCardMeta,
+    budget: FormulaBudget,
+    transactions: List<ReportTransaction>,
+    release: ActualRelease,
+): List<SpentRow> {
+    val categories = flowCategories(budget)
+    val byPayee = release.sankeyPayeePaths
+    val rows = LinkedHashMap<Triple<String, String, String?>, SpentRow>()
+    transactions.forEach { transaction ->
+        val category = transaction.category?.let(categories::get) ?: return@forEach
+        val account = transaction.account?.takeIf { !transaction.names["account"].isNullOrEmpty() } ?: return@forEach
+        val payee = transaction.payee?.takeIf { transaction.names["payee"] != null }?.takeIf { byPayee || category.income }
+        val row = rows.getOrPut(Triple(category.id, account, payee)) { SpentRow(category, transaction, payee, 0L) }
+        row.amount += transaction.amount
+        if (transaction.date < row.first.date) row.first = transaction
+    }
+    val order = (budgetOrder(budget).map { it.removePrefix(CATEGORY_PREFIX) } + categories.keys).distinct()
+    val rank = order.withIndex().associate { it.value to it.index }
+    val sorted = rows.values.sortedWith(compareBy<SpentRow> { rank[it.category.id] }.then(QUERY_ORDER))
+    return if (meta.groupAccounts && byPayee) netAcrossAccounts(sorted) else sorted
+}
+
+/** Actual's `ORDER BY date DESC, starting_balance_flag, sort_order DESC, id`, read from each row's first transaction. */
+private val QUERY_ORDER =
+    compareByDescending<SpentRow> { it.first.date }
+        .thenBy { it.first.startingBalance }
+        .thenByDescending { it.first.sortOrder }
+        .thenBy { it.first.id.orEmpty() }
+
+/** Actual 26.12's `aggregateCategoryData`: each category and payee netted across accounts, in first-seen order, zeros dropped. */
+private fun netAcrossAccounts(rows: List<SpentRow>): List<SpentRow> {
+    val netted = LinkedHashMap<Pair<String, String?>, SpentRow>()
+    rows.forEach { row ->
+        netted.getOrPut(row.category.id to row.payee) { SpentRow(row.category, row.first, row.payee, 0L) }.amount += row.amount
+    }
+    return netted.values.filter { it.amount != 0L }
 }
 
 private fun accountNode(
@@ -59,6 +103,10 @@ private fun accountNode(
         .copy(colorKey = "account:$id")
 }
 
+/**
+ * One row into the graph as Actual's `createTransactionsGraph` adds it. A node keeps the label of the row that made it,
+ * which for a reversed income and an Actual 26.11 refund is that row's payee, or its category when it has none.
+ */
 private fun addSpentEntry(
     graph: FlowGraph,
     row: SpentRow,
@@ -67,28 +115,19 @@ private fun addSpentEntry(
 ) {
     val category = row.category
     val value = abs(row.amount)
-    val payee = row.sample.takeIf { row.payee != null }
+    val label = row.first.names["payee"]?.takeIf { it.isNotEmpty() } ?: category.name
+    val payee = row.first.takeIf { row.payee != null }
     when {
         category.income && row.amount < 0L -> {
-            val name = payee?.names?.get("payee") ?: category.name
             val reversed =
-                FlowNode(
-                    "${category.id}__negative",
-                    FlowNodeKind.CATEGORY,
-                    FlowLayer.CATEGORY_GROUP,
-                    name,
-                    category.id,
-                    true,
-                    null,
-                    emptyList(),
-                )
+                FlowNode(category.negativeId, FlowNodeKind.CATEGORY, FlowLayer.CATEGORY_GROUP, label, category.id, true, null, emptyList())
             graph.link(account, graph.add(reversed), value)
         }
 
         category.income -> {
             val node = graph.add(incomeCategoryNode(category))
             graph.link(node, account, value)
-            if (payee != null) graph.link(graph.add(payeeNode(payee, "${category.id}__no_payee")), node, value)
+            if (payee != null) graph.link(graph.add(payeeNode(payee, category.noPayeeId)), node, value)
         }
 
         row.amount < 0L -> {
@@ -98,72 +137,16 @@ private fun addSpentEntry(
         }
 
         else -> {
-            val refund =
-                graph.add(
-                    flowNode("${category.id}__negative", FlowNodeKind.CATEGORY, FlowLayer.INCOME_CATEGORY, category.name, category.id),
-                )
+            val name = if (byPayee) category.name else label
+            val refund = graph.add(flowNode(category.negativeId, FlowNodeKind.CATEGORY, FlowLayer.INCOME_CATEGORY, name, category.id))
             graph.link(refund, account, value)
-            if (byPayee) graph.link(graph.add(payeeNode(payee, "${category.id}__no_payee")), refund, value)
+            if (byPayee) graph.link(graph.add(payeeNode(payee, category.noPayeeId)), refund, value)
         }
     }
 }
 
-/**
- * Whether Actual would draw transfers between accounts on this card: transfers in on-budget accounts whose both sides
- * match, netted between each pair of accounts on Actual 26.11, and with round trips through several accounts cancelled
- * from Actual 26.12, which leaves bands exactly when some account sends more than it receives.
- */
-internal fun transfersShown(
-    meta: SankeyCardMeta,
-    budget: FormulaBudget,
-    range: SankeyRange,
-    release: ActualRelease,
-): Boolean {
-    if (meta.mode != SankeyMode.SPENT || !meta.showTransfers || meta.groupAccounts) return false
-    if (meta.layerFrom > FlowLayer.ACCOUNT || meta.layerTo < FlowLayer.ACCOUNT) return false
-    val legs = inRange(meta, budget, range).filter { it.transferId != null && it.accountOffBudget != true && it.names["account"] != null }
-    val byId = legs.filter { it.id != null }.associateBy { it.id }
-    val totals = TransferTotals(perAccount = release.sankeyPayeePaths)
-    legs.forEach { from ->
-        val to = byId[from.transferId] ?: return@forEach
-        val (fromAccount, toAccount) = from.account.orEmpty() to to.account.orEmpty()
-        if (fromAccount <= toAccount) totals.add(fromAccount, toAccount, from.amount)
-    }
-    return totals.unbalanced
-}
+private val FlowCategory.negativeId get() = "${id}__negative"
 
-/** Transfer totals by account, where round trips cancel out, or by pair of accounts, where only a pair's own transfers do. */
-private class TransferTotals(
-    private val perAccount: Boolean,
-) {
-    private val totals = LinkedHashMap<String, Long>()
+private val FlowCategory.noPayeeId get() = "${id}__no_payee"
 
-    val unbalanced get() = totals.values.any { it != 0L }
-
-    fun add(
-        fromAccount: String,
-        toAccount: String,
-        amount: Long,
-    ) {
-        val source = if (amount < 0L) fromAccount else toAccount
-        val target = if (source == fromAccount) toAccount else fromAccount
-        val moved = abs(amount)
-        when {
-            !perAccount -> {
-                put("$fromAccount|$toAccount", if (source == fromAccount) moved else -moved)
-            }
-
-            source != target && moved != 0L -> {
-                put(source, -moved)
-                put(target, moved)
-            }
-        }
-    }
-
-    private fun put(
-        key: String,
-        change: Long,
-    ) {
-        totals[key] = (totals[key] ?: 0L) + change
-    }
-}
+private const val CATEGORY_PREFIX = "category:"

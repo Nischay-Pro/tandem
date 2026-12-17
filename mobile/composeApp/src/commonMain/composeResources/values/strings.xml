@@ -2612,7 +2612,7 @@
     <string name="money_flow_band_description">%1$s to %2$s: %3$s, %4$s of the total</string>
     <string name="money_flow_card_budgeted">%1$s · Budgeted</string>
     <string name="money_flow_card_spent">%1$s · Spent</string>
-    <string name="money_flow_card_transfers_left_out">In Actual, this card also shows transfers between your accounts. Tandem leaves them out of the chart, so account totals can differ.</string>
+    <string name="money_flow_card_transfers_left_out">This card’s transfers between your accounts go round in a circle, which your version of Actual can’t draw. Tandem leaves them out of the chart, so account totals can differ.</string>
     <string name="money_flow_card_unsupported">This card uses a filter Tandem can’t apply yet. See it in Actual.</string>
     <string name="money_flow_for">For %1$s</string>
     <string name="money_flow_from">From %1$s</string>

@@ -110,6 +110,10 @@ class MoneyFlow(
             .withIndex()
             .associate { it.value to it.index }
 
+    /** Each node's column, left to right, and how many columns there are. */
+    val columns: Map<String, Int> = flowColumnIndex(nodes, links)
+    val columnCount: Int = (columns.values.maxOrNull() ?: -1) + 1
+
     /** The largest amount any column carries, which every share is a part of. */
     val total: Long = nodes.groupBy { it.layer }.values.maxOfOrNull { column -> column.sumOf { value(it.id) } } ?: 0L
 
@@ -148,10 +152,14 @@ class MoneyFlow(
         return listOf(FlowFilter(field, listOf(id), node.name))
     }
 
-    /** A band's transactions: both ends' filters, when each end is either a record or a total every transaction passes. */
+    /**
+     * A band's transactions: both ends' filters, when each end is either a record or a total every transaction passes,
+     * and the two ends are different kinds of record, so a transfer between accounts has none.
+     */
     fun filters(link: FlowLink): List<FlowFilter>? {
         val ends = listOf(byId.getValue(link.from), byId.getValue(link.to)).filter { it.kind !in HUB_KINDS }
-        return ends.map { filters(it) ?: return null }.flatten().ifEmpty { null }
+        val filters = ends.map { filters(it) ?: return null }.flatten()
+        return filters.takeIf { it.map(FlowFilter::field).distinct().size == it.size }?.ifEmpty { null }
     }
 }
 

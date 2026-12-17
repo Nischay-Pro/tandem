@@ -23,6 +23,8 @@ internal data class ReportTransaction(
     val names: Map<String, String?>,
     val id: String? = null,
     val transferId: String? = null,
+    val sortOrder: Double = 0.0,
+    val startingBalance: Boolean = false,
 )
 
 internal typealias ReportMatch = (ReportTransaction) -> Boolean

@@ -86,6 +86,7 @@ internal class ActualBudgetMonths(
     private data class Cell(
         val amount: Any?,
         val carryover: Boolean,
+        val goal: Any?,
     )
 
     private val categories = groups.flatMap { it.categories }
@@ -122,7 +123,7 @@ internal class ActualBudgetMonths(
             val month = (it["month"] as? Number)?.toLong()
             val category = it["category"] as String?
             if (month != null && month != 0L && category != null) {
-                budgets["$month-$category"] = Cell(it["amount"], number(it["carryover"]) == 1L)
+                budgets["$month-$category"] = Cell(it["amount"], number(it["carryover"]) == 1L, it["goal"])
             }
         }
         if (!tracking) db.query("SELECT * FROM zero_budget_months").forEach { buffered[it["id"] as String] = it["buffered"] }
@@ -210,6 +211,7 @@ internal class ActualBudgetMonths(
         if (stored != null) {
             cells["budget-${cat.id}"] = stored.amount
             cells["carryover-${cat.id}"] = stored.carryover
+            cells["goal-${cat.id}"] = stored.goal
         }
         if (cat.isIncome) return
         if (cells["budget-${cat.id}"] == null) cells["budget-${cat.id}"] = 0L
@@ -231,6 +233,7 @@ internal class ActualBudgetMonths(
             val stored = budget(month, cat.id)
             cells["budget-${cat.id}"] = stored?.amount ?: 0L
             cells["carryover-${cat.id}"] = stored?.carryover ?: false
+            cells["goal-${cat.id}"] = stored?.goal
             val carried = if (truthy(prev["carryover-${cat.id}"])) number(prev["leftover-${cat.id}"]) else 0L
             val sum = number(cells["sum-amount-${cat.id}"])
             cells["leftover-${cat.id}"] = number(cells["budget-${cat.id}"]) + (if (cat.isIncome) -sum else sum) + carried

@@ -256,7 +256,11 @@ class MoneyFlowChartTest {
         composeTestRule.onNodeWithText("transfers between your accounts", substring = true).assertDoesNotExist()
 
         composeTestRule.runOnIdle { shown.value = drawn.copy(transfersLeftOut = true) }
-        composeTestRule.onNodeWithText("In Actual, this card also shows transfers between your accounts.", substring = true).assertExists()
+        composeTestRule.onNodeWithText("go round in a circle, which your version of Actual can’t draw", substring = true).assertExists()
+
+        composeTestRule.runOnIdle { shown.value = drawn.copy(flow = MoneyFlow(emptyList(), emptyList()), transfersLeftOut = true) }
+        composeTestRule.onNodeWithText("go round in a circle, which your version of Actual can’t draw", substring = true).assertExists()
+        composeTestRule.onNodeWithText("No data", substring = true).assertDoesNotExist()
 
         composeTestRule.runOnIdle { shown.value = drawn.copy(flow = null) }
         composeTestRule.onNodeWithText("This card uses a filter Tandem can’t apply yet. See it in Actual.").assertExists()

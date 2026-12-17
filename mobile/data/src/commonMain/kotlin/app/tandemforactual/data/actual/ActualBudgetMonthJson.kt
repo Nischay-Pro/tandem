@@ -14,6 +14,9 @@ internal fun budgetMonthJson(
     tracking: Boolean,
 ): JsonObject {
     fun value(name: String): JsonElement = cellJson(cells[name])
+
+    fun goal(category: BudgetCategory): Map<String, JsonElement> =
+        cells["goal-${category.id}"]?.takeIf { !category.isIncome }?.let { mapOf("goal" to cellJson(it)) }.orEmpty()
     return buildJsonObject {
         put("month", JsonPrimitive(month))
         put("incomeAvailable", value("available-funds"))
@@ -55,7 +58,7 @@ internal fun budgetMonthJson(
                                                 spentKey to value("sum-amount-${cat.id}"),
                                                 "balance" to value("leftover-${cat.id}"),
                                                 "carryover" to value("carryover-${cat.id}"),
-                                            ),
+                                            ) + goal(cat),
                                     )
                                 },
                             )

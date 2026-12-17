@@ -244,7 +244,9 @@ Sankey cards come from Actual's dashboards. Create and edit them in Actual. Tand
 - Under the title, the card shows its months and whether it shows spending or budgeting.
 - Like Actual, the card counts whole months, even when its period starts or ends partway through one. The months stay within the ones that have transactions: a period after your latest transaction shows that transaction's month, and one before your first transaction shows the first one. **All time** runs to your latest transaction's month when that's after this one.
 - **Spent** cards count categorized transactions in every account, off-budget ones included, and leave out uncategorized ones, as Actual does. Tandem follows the Actual release your server runs. From Actual 26.12, spending and refunds are added up per payee, so a refund from another payee shows as its own band, and grouped accounts net each category and payee across accounts. On Actual 26.11, each category is added up per account, refunds netted, and grouped accounts keep each account's own total.
-- When the card shows transfers between accounts in Actual, Tandem leaves those bands out of the chart and says so on the card, as account totals then differ from Actual's.
+- With **Show transfers** on and accounts kept apart, transfers between on-budget accounts show as bands from one account to the next, as in Actual. An account that money is transferred into sits in a column after the account it came from. On Actual 26.11, transfers are netted between each pair of accounts. From Actual 26.12, transfers that go round in a circle cancel out first. Tapping a transfer band shows its amount but has no **View transactions**.
+- On Actual 26.11, a card whose transfers go round in a circle, such as from Checking to Savings to Card and back to Checking, can't be drawn in Actual. Tandem draws the rest of the card without those transfers and says so on the card.
+- A reversed income takes the name of its payee, or of its category when it has none. On Actual 26.11, a category's refunds are named after a payee in the same way. When several payees could give the name, Tandem picks the one Actual's query returns first.
 
 Tap a node or band to see its amount and share, and **View transactions** for its payee, category, category group, account or **Other**, as in [Money flow](#money-flow). A card with a filter Tandem can't apply yet says "This card uses a filter Tandem can’t apply yet. See it in Actual."
 
@@ -348,7 +350,7 @@ Tap **Delete** in the editor to remove a card. After you save or delete, **Undo*
 
 Tandem can calculate:
 
-- The card's named queries with `QUERY`, `QUERY_COUNT` and `BALANCE_OF`, plus `BUDGET_QUERY`, `QUERY_EXTRACT_TIMEFRAME_START`, `QUERY_EXTRACT_TIMEFRAME_END`, `QUERY_EXTRACT_CATEGORIES` and `INTEGER_TO_AMOUNT`. As in Actual, `BUDGET_QUERY` reads an income category's spent amount as what it received, and counts its budgeted amount and balance as 0, in tracking budgets too.
+- The card's named queries with `QUERY`, `QUERY_COUNT` and `BALANCE_OF`, plus `BUDGET_QUERY`, `QUERY_EXTRACT_TIMEFRAME_START`, `QUERY_EXTRACT_TIMEFRAME_END`, `QUERY_EXTRACT_CATEGORIES` and `INTEGER_TO_AMOUNT`. As in Actual, `BUDGET_QUERY` reads an income category's spent amount as what it received, and counts its budgeted amount, balance and goal as 0, in tracking budgets too. Its `goal` adds up the goal that each category's templates set for each month.
 - Common spreadsheet functions: `SUM`, `PRODUCT`, `MIN`, `MAX`, `AVERAGE`, `ABS`, `SQRT`, `POWER`, `MOD`, `SIGN`, `INT`, `PI`, `ROUND`, `ROUNDUP`, `ROUNDDOWN`, `TRUNC`, `IF`, `IFERROR`, `AND`, `OR`, `NOT`, `TRUE`, `FALSE`, `CONCATENATE`, `LEN`, `UPPER`, `LOWER`, `TRIM`, `LEFT`, `RIGHT`, `FIXED`, `FORMATNUMBER` and `FORMATCURRENCY`.
 
 A number shows as money in the budget's currency. The card keeps the title setting, text size and colour chosen in Actual.

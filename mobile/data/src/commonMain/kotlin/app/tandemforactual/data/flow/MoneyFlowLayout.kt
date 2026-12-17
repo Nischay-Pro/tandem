@@ -230,22 +230,17 @@ private fun labelSide(
     }
 
 /**
- * Lays [flow] out in [spec]: one column per layer, nodes stacked in order and centred, bars sized by value and every
+ * Lays [flow] out in [spec]: nodes in their columns, stacked in order and centred, bars sized by value and every
  * slot tall enough for its label. Links that skip a column pass through a hidden slot in each column between.
  */
 fun layoutMoneyFlow(
     flow: MoneyFlow,
     spec: FlowLayoutSpec,
 ): FlowLayout {
-    val layers =
-        flow.nodes
-            .map { it.layer }
-            .distinct()
-            .sorted()
     val nodes = LinkedHashMap<String, LayoutNode>()
     flow.nodes.forEach {
-        val column = layers.indexOf(it.layer)
-        nodes[it.id] = LayoutNode(it.id, column, false, labelSide(column, layers.size), spec.labels[it.id] ?: NO_LABEL)
+        val column = flow.columns.getValue(it.id)
+        nodes[it.id] = LayoutNode(it.id, column, false, labelSide(column, flow.columnCount), spec.labels[it.id] ?: NO_LABEL)
     }
     val segments = segments(flow, nodes)
     segments.forEach { segment ->
@@ -279,7 +274,10 @@ private fun stacked(
     spec: FlowLayoutSpec,
 ): Float = column.sumOf { it.slotAt(scale, spec).toDouble() }.toFloat() + spec.nodeGap * (column.size - 1)
 
-/** Each link as segments between neighbouring columns, adding a hidden hop node in every column a link skips. */
+/**
+ * Each link as segments between neighbouring columns, adding a hidden hop node in every column a link skips. A link that
+ * doesn't run left to right, which only money going round in a circle has, isn't drawn.
+ */
 private fun segments(
     flow: MoneyFlow,
     nodes: LinkedHashMap<String, LayoutNode>,
@@ -287,6 +285,7 @@ private fun segments(
     flow.links.withIndex().flatMap { (index, link) ->
         val from = nodes.getValue(link.from)
         val to = nodes.getValue(link.to)
+        if (to.column <= from.column) return@flatMap emptyList()
         val path =
             listOf(from) +
                 (from.column + 1 until to.column).map { column ->
