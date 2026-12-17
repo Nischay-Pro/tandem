@@ -160,14 +160,17 @@ internal fun ReportOptionToggles(
     }
 }
 
-/** Whether a row must match every filter or any one, offered once two kinds of filter are set, as Actual does. */
+/**
+ * Whether a row must match every filter or any one, offered once two kinds of filter are kept, as Actual shows its
+ * filter bar. Budgeted hides account and payee filters but keeps them, and with "any" they still let every category
+ * row show, so the choice stays.
+ */
 @Composable
 internal fun ReportMatchPills(
     draft: CustomReport,
     onChange: (CustomReport) -> Unit,
 ) {
-    val set = ReportFilterKind.entries.filter { it != ReportFilterKind.TAGS && it.offered(draft) }.count { it.selected(draft).isNotEmpty() }
-    if (set < 2) return
+    if (listOf(draft.accountIds, draft.categoryIds, draft.payeeIds).count { it.isNotEmpty() } < 2) return
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
         ControlLabel(stringResource(Res.string.reports_match))
         WrappingFilterPills(

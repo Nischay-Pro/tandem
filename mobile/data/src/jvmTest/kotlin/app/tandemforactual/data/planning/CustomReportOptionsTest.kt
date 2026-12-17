@@ -2,6 +2,8 @@ package app.tandemforactual.data.planning
 
 import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.counting.CountingCurrency
+import app.tandemforactual.data.counting.countingBook
+import app.tandemforactual.data.database.SearchableBudgetTransaction
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -86,7 +88,33 @@ class CustomReportOptionsTest {
         assertEquals(false, quarterly.runsOn(ActualRelease.ACTUAL_26_11))
         assertEquals(true, quarterly.runsOn(ActualRelease.ACTUAL_26_12))
         assertEquals(true, quarterly.withInterval(ReportInterval.MONTHLY).runsOn(ActualRelease.ACTUAL_26_11))
+        assertEquals(false, quarterly.withBalance(ReportBalance.BUDGETED).runsOn(ActualRelease.ACTUAL_26_11))
         assertEquals(quarterly, CustomReport.fromJson("r", quarterly.toJson()))
+    }
+
+    @Test
+    fun meetsSameDayTagsInTheTransactionsOwnOrder() {
+        fun row(
+            id: String,
+            notes: String,
+        ) = SearchableBudgetTransaction(id, "2026-12-10", "checking", "food", "market", -1000, notes, null, null, null, null, null)
+
+        fun order(transactions: List<SearchableBudgetTransaction>) =
+            CustomReports
+                .run(
+                    CustomReport("r", "R", ReportRange.ALL_TIME, ReportGrouping.TAG, ReportBalance.NET, sortBy = ReportSort.BUDGET),
+                    transactions,
+                    countingBook(transactions, optionSources(), emptyMap(), emptyMap()),
+                    CountingCurrency("USD", emptyList()),
+                    "2026-12-17",
+                    ActualRelease.ACTUAL_26_12,
+                    ReportExtras(OPTION_TAGS),
+                ).rows
+                .map { it.key }
+        val trip = row("b", "#trip")
+        val weekly = row("a", "#Weekly")
+        assertEquals(listOf("tag-group:t1", "tag-group:t2"), order(listOf(trip, weekly)))
+        assertEquals(listOf("tag-group:t2", "tag-group:t1"), order(listOf(weekly, trip)))
     }
 
     @Test

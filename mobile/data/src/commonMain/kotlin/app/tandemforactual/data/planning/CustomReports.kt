@@ -284,7 +284,7 @@ object CustomReports {
         val candidates = transactions.mapNotNull { tx -> reportDate(report, tx, counted)?.let { tx.recordId to (tx to it) } }.toMap()
         val reported = book.reportRows(candidates.keys, currency)
         val entries =
-            reported.rows.sortedWith(queryOrder).mapNotNull { row ->
+            reported.rows.sortedWith(queryOrder(candidates.keys.withIndex().associate { it.value to it.index })).mapNotNull { row ->
                 val (tx, date) = candidates.getValue(row.transaction.id)
                 rules.entry(row, tx, date)
             }
@@ -293,13 +293,14 @@ object CustomReports {
 
     /**
      * The order Actual's query returns rows in, which decides the order a by-tag report meets its buckets: deposits
-     * first, then the transactions table's own order, newest first, starting balances last on a day.
+     * first, then the transactions table's own order, newest first, starting balances last on a day, then by each
+     * row's [position] in the transactions, which keeps Actual's sort order within a day.
      */
-    private val queryOrder: Comparator<ReportedRow> =
+    private fun queryOrder(position: Map<String, Int>): Comparator<ReportedRow> =
         compareBy<ReportedRow> { it.transaction.amountMinor < 0 }
             .thenByDescending { it.transaction.date }
             .thenBy { it.transaction.startingBalance }
-            .thenBy { it.transaction.id }
+            .thenBy { position[it.transaction.id] }
 
     /** [tx]'s date when the report's dates and filters take it in. */
     private fun reportDate(

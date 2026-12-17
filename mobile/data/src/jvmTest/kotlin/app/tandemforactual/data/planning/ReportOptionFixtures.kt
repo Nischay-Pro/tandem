@@ -302,10 +302,6 @@ internal val OPTION_MONTHS =
             }
     }
 
-internal fun optionBook(): CountingBook =
-    countingBook(
-        OPTION_TRANSACTIONS,
-        CountingSources(emptyList(), OPTION_CATEGORIES, OPTION_GROUPS, OPTION_PAYEES, OPTION_ACCOUNTS),
-        emptyMap(),
-        emptyMap(),
-    )
+internal fun optionSources() = CountingSources(emptyList(), OPTION_CATEGORIES, OPTION_GROUPS, OPTION_PAYEES, OPTION_ACCOUNTS)
+
+internal fun optionBook(): CountingBook = countingBook(OPTION_TRANSACTIONS, optionSources(), emptyMap(), emptyMap())
