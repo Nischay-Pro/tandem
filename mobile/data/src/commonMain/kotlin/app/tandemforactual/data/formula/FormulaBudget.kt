@@ -1,5 +1,6 @@
 package app.tandemforactual.data.formula
 
+import app.tandemforactual.data.actual.TRANSACTION_SORT_ORDER_FIELD
 import app.tandemforactual.data.counting.CountingBook
 import app.tandemforactual.data.counting.CountingSources
 import app.tandemforactual.data.counting.countingBook
@@ -43,7 +44,7 @@ class FormulaBudget(
     internal val scheduled: List<Triple<String?, String, String>> =
         transactions.mapNotNull { row -> row.field("schedule")?.let { Triple(row.field("id"), it, row.field("date").orEmpty()) } }
 
-    /** Each month's sheet cells by category: budgeted, spent, leftover and whether it carries over. */
+    /** Each month's sheet cells by category: budgeted, spent, leftover, whether it carries over, and its template goal. */
     private val months: Map<String, Map<String, Map<String, Any?>>> =
         budgetMonths.associate { month ->
             month.field("month").orEmpty() to
@@ -59,6 +60,7 @@ class FormulaBudget(
                                 "spent" to (category.amount("spent") ?: category.amount("received")),
                                 "leftover" to category.amount("balance"),
                                 "carryover" to category.flag("carryover"),
+                                "goal" to category.amount("goal"),
                             )
                     }
         }
@@ -91,6 +93,8 @@ class FormulaBudget(
                 ),
             id = json.field("id"),
             transferId = json.field("transferId") ?: json.field("transfer_id"),
+            sortOrder = json.amount(TRANSACTION_SORT_ORDER_FIELD) ?: 0.0,
+            startingBalance = json.flag("startingBalance") == true,
         )
     }
 

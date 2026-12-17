@@ -1,14 +1,9 @@
 package app.tandemforactual.data.store
 
-import androidx.room3.Room
-import app.tandemforactual.data.database.TandemDatabase
-import app.tandemforactual.data.database.openTandemDatabase
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
 
 class BudgetPeriodQuestionsTest {
     @Test
@@ -80,23 +75,29 @@ class BudgetPeriodQuestionsTest {
     }
 
     @Test
-    fun onlyMonthsSyncedToThisDeviceAreRead() =
-        runBlocking {
-            val database = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
-            try {
-                val repository = LocalBudgetRepository(database) { 1L }
-                repository.applyFullSnapshot(
-                    budgetId = "budget",
-                    generation = "g",
-                    cursor = "1",
-                    expectedCheckpoint = null,
-                    records = listOf(RemoteBudgetRecord("budget", "budget-month", "2026-11", "r1", NOVEMBER, "g")),
-                )
-                val read = readPeriodMonths(repository, "budget", listOf("2026-10", "2026-11"))
-                assertEquals(listOf("2026-11"), read.map { it.month })
-            } finally {
-                database.close()
-            }
+    fun onlyMonthsSyncedToThisDeviceAreReadWithTheirSpendingCounted() =
+        withStoredBudget(
+            listOf(
+                storedRecord("budget-month", "2026-11", NOVEMBER),
+                storedRecord("account", "checking", """{"id":"checking"}"""),
+                storedRecord("category", "dining", """{"id":"dining"}"""),
+                storedRecord("transaction", "meal", """{"date":"2026-11-05","account":"checking","category":"dining","amount":-25000}"""),
+            ),
+        ) { repository ->
+            val counting = storedCounting(repository, "budget", ACTUAL_PLAN)
+            val read = readPeriodMonths(repository, "budget", listOf("2026-10", "2026-11"), counting, "2026-11-30")
+            assertEquals(listOf("2026-11"), read.map { it.month })
+            assertEquals(25_000L, read.single().spentMinor)
+            val dining = read.single().categories.first { it.id == "dining" }
+            assertEquals(25_000L to 20_000L, dining.spentMinor to dining.budgetedMinor)
+            assertEquals(
+                0L,
+                read
+                    .single()
+                    .categories
+                    .first { it.id == "travel" }
+                    .spentMinor,
+            )
         }
 
     private fun months() =

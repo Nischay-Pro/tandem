@@ -20,13 +20,7 @@ internal fun AppCounting.spendingTrends(
     monthId: String,
     baseline: TrendBaseline,
     today: String,
-): TrendReport =
-    SpendingInsights.trends(
-        SpendingInsights.entries(book, currency, options, monthStart),
-        monthId,
-        baseline,
-        monthStart.periodDate(today),
-    )
+): TrendReport = SpendingInsights.countedTrends(book, currency, options, monthStart, monthId, baseline, today)
 
 /**
  * Where the period holding [today] is heading, as counting counts spending. Each category's limit is what it had to spend,

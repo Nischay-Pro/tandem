@@ -61,6 +61,14 @@
       android:visibility="gone" />
 
     <TextView
+      android:id="@+id/widget_net_worth_missing_rates"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:textColor="@color/widget_muted"
+      android:textSize="12sp"
+      android:visibility="gone" />
+
+    <TextView
       android:id="@+id/widget_net_worth_detail"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"

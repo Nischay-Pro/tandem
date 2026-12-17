@@ -9,6 +9,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import app.tandemforactual.data.counting.CountingOptions
+import app.tandemforactual.data.counting.FlowKind
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.SearchableBudgetTransaction
 import app.tandemforactual.ui.core.format.MissingNames
@@ -18,6 +20,7 @@ import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.core.search.matchesActivitySearch
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.CountingRecordSet
+import app.tandemforactual.ui.core.state.forSearch
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
@@ -119,17 +122,18 @@ class ActivityCategoryGroupFilterTest {
             categories = mapOf("rent" to "Rent", "power" to "Power", "salary" to "Salary", "bonus" to "Bonus"),
             categoryGroups = groups,
             missing = MissingNames("No payee", "No account"),
-            counted =
-                searchCounting(
-                    transactions,
-                    CountingRecordSet(
-                        categories = categoryEntities,
-                        groups = groupEntities,
-                        payees = listOf(entity("to-savings", "Savings", """{"transfer_acct":"savings"}""")),
-                        accounts = listOf(entity("bank", "Bank", "{}"), entity("savings", "Savings", "{}")),
-                    ),
-                ),
+            counted = searchCounting(transactions, recordSet(categoryEntities), CountingOptions()),
         )
+
+    private fun recordSet(
+        categories: List<BudgetRecordEntity>,
+        savings: String = "{}",
+    ) = CountingRecordSet(
+        categories = categories,
+        groups = groupEntities,
+        payees = listOf(entity("to-savings", "Savings", """{"transfer_acct":"savings"}""")),
+        accounts = listOf(entity("bank", "Bank", "{}"), entity("savings", "Savings", savings)),
+    )
 
     private fun matching(vararg filters: ActivitySearchFilter): List<String?> =
         records.filter { matchesActivitySearch(it, "", filters.toList()) }.map { it.recordId }
@@ -169,6 +173,51 @@ class ActivityCategoryGroupFilterTest {
     fun incomeAndSpendingCountAsTheMoneyFlowReportDoes() {
         assertEquals(listOf("pay", "gift", "bonus"), matching(filter(ActivitySearchField.INCOME)))
         assertEquals(listOf("split-rent", "split-power", "refund"), matching(filter(ActivitySearchField.SPENDING)))
+    }
+
+    @Test
+    fun spendingFollowsTheWhatCountsChoices() {
+        val hiddenPower =
+            categoryEntities.map {
+                if (it.recordId ==
+                    "power"
+                ) {
+                    entity("power", "Power", """{"cat_group":"bills","hidden":true}""")
+                } else {
+                    it
+                }
+            }
+        val counted = searchCounting(transactions, recordSet(hiddenPower), CountingOptions(hiddenCategoriesInSpending = false))
+        assertEquals(
+            listOf("split-rent"),
+            counted.kinds
+                .filterValues { it == FlowKind.SPENDING }
+                .keys
+                .toList(),
+        )
+        val everything = searchCounting(transactions, recordSet(hiddenPower), CountingOptions())
+        assertEquals(setOf("split-rent", "split-power", "refund"), everything.kinds.filterValues { it == FlowKind.SPENDING }.keys)
+    }
+
+    @Test
+    fun contributionsCountAsSpendingOnlyWhileTheirSwitchIsOn() {
+        val rows = transactions + transaction("contribution", "rent", -2_000, transfer = true)
+        val offBudget = recordSet(categoryEntities, savings = """{"offbudget":true}""")
+
+        fun spending(options: CountingOptions) =
+            searchCounting(rows, offBudget, options).kinds.filterValues { it == FlowKind.SPENDING }.keys
+
+        assertEquals(setOf("split-rent", "split-power", "refund", "contribution"), spending(CountingOptions()))
+        assertEquals(setOf("split-rent", "split-power", "refund"), spending(CountingOptions(offBudgetTransfersAsSpending = false)))
+    }
+
+    @Test
+    fun onlyTheSpendingSwitchesReachSearch() {
+        val netWorthOff =
+            CountingOptions(retirementInNetWorth = false, cryptoInNetWorth = false, investmentsInNetWorth = false, debtsInNetWorth = false)
+        assertEquals(CountingOptions(), netWorthOff.forSearch())
+        val spendingOff = CountingOptions(offBudgetTransfersAsSpending = false, hiddenCategoriesInSpending = false)
+        assertEquals(spendingOff, spendingOff.copy(debtsInNetWorth = false).forSearch())
     }
 
     @Test

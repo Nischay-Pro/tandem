@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.automation
 
 import app.tandemforactual.data.actual.ActualDates
 import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.planning.CountingPlan
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.QuestionPeriod
 import app.tandemforactual.data.store.ReadingOnly
@@ -67,12 +68,13 @@ data class AutomationQuestion(
     val averageMonths: Int? = null,
 )
 
-/** What Siri says back, read from this device's copy of [budgetId] only. */
+/** What Siri says back, read from this device's copy of [budgetId] only, with spending counted under [plan]. */
 suspend fun answerAutomationQuestion(
     database: TandemDatabase,
     budgetId: String,
     question: AutomationQuestion,
     todayIso: String,
+    plan: CountingPlan,
 ): AutomationAnswer {
     val period = questionPeriod(question.period, todayIso)
     val ranged = period !is QuestionPeriod.Month
@@ -81,18 +83,35 @@ suspend fun answerAutomationQuestion(
     val category = automationInput(question.category)
     val read = AutomationReadInput(category = category, month = month)
     val ask = question.ask.trim().lowercase()
-    if (ranged && ask in RANGED_ASKS) return rangedAnswer(database, budgetId, ask, question, todayIso)
+    if (ranged && ask in RANGED_ASKS) return rangedAnswer(database, budgetId, ask, question, todayIso, plan)
     val sentence =
         when (ask) {
-            "left" -> readAutomationBudget(database, budgetId, read, todayIso).leftToSpend(category).sentence
-            SPENT_FIELD -> spentAnswer(database, budgetId, read, todayIso, whenText)
-            BUDGETED_FIELD -> budgetedAnswer(database, budgetId, read, todayIso, whenText)
-            BALANCE_FIELD -> balanceAnswer(database, budgetId, question.account, todayIso)
-            "ready" -> readyAnswer(database, budgetId, read, todayIso, whenText)
+            "left" -> readAutomationBudget(database, budgetId, read, todayIso, plan).leftToSpend(category).sentence
+
+            SPENT_FIELD -> spentAnswer(database, budgetId, read, todayIso, whenText, plan)
+
+            BUDGETED_FIELD -> budgetedAnswer(database, budgetId, read, todayIso, whenText, plan)
+
+            BALANCE_FIELD -> balanceAnswer(database, budgetId, question.account, todayIso, plan)
+
+            "ready" -> readyAnswer(database, budgetId, read, todayIso, whenText, plan)
+
             "overspent" -> overspentAnswer(database, budgetId, month, whenText)
+
             "bills" -> billsAnswer(database, budgetId, todayIso)
-            "average" -> return automationAverage(database, budgetId, category, question.period, question.averageMonths, todayIso).answer
-            "top" -> return automationTopCategories(database, budgetId, question.period, null, todayIso).answer
+
+            "average" -> return automationAverage(
+                database,
+                budgetId,
+                category,
+                question.period,
+                question.averageMonths,
+                todayIso,
+                plan,
+            ).answer
+
+            "top" -> return automationTopCategories(database, budgetId, question.period, null, todayIso, plan).answer
+
             else -> getString(Res.string.automation_answer_unknown)
         }
     return AutomationAnswer(sentence, sentence)
@@ -104,9 +123,10 @@ private suspend fun rangedAnswer(
     ask: String,
     question: AutomationQuestion,
     todayIso: String,
+    plan: CountingPlan,
 ): AutomationAnswer {
-    if (ask == "overspent") return automationOverBudget(database, budgetId, question.period, todayIso).answer
-    val spending = automationPeriodSpending(database, budgetId, question.category, question.period, todayIso)
+    if (ask == "overspent") return automationOverBudget(database, budgetId, question.period, todayIso, plan).answer
+    val spending = automationPeriodSpending(database, budgetId, question.category, question.period, todayIso, plan)
     if (ask == SPENT_FIELD) return spending.answer
     val amount = formatCurrency(spending.total.budgetedMinor, spending.displaySettings)
     val sentence =
@@ -121,8 +141,9 @@ private suspend fun spentAnswer(
     read: AutomationReadInput,
     todayIso: String,
     whenText: String,
+    plan: CountingPlan,
 ): String {
-    val numbers = readAutomationBudget(database, budgetId, read, todayIso)
+    val numbers = readAutomationBudget(database, budgetId, read, todayIso, plan)
     val amount = formatCurrency(numbers.spentMinor ?: 0L, numbers.displaySettings)
     return read.category?.let { getString(Res.string.automation_answer_spent_category, amount, it, whenText) }
         ?: getString(Res.string.automation_answer_spent, amount, whenText)
@@ -134,8 +155,9 @@ private suspend fun budgetedAnswer(
     read: AutomationReadInput,
     todayIso: String,
     whenText: String,
+    plan: CountingPlan,
 ): String {
-    val numbers = readAutomationBudget(database, budgetId, read, todayIso)
+    val numbers = readAutomationBudget(database, budgetId, read, todayIso, plan)
     val amount = formatCurrency(numbers.budgetedMinor ?: 0L, numbers.displaySettings)
     return read.category?.let { getString(Res.string.automation_answer_budgeted_category, amount, it, whenText) }
         ?: getString(Res.string.automation_answer_budgeted, amount, whenText)
@@ -146,9 +168,10 @@ private suspend fun balanceAnswer(
     budgetId: String,
     account: String?,
     todayIso: String,
+    plan: CountingPlan,
 ): String {
     val name = automationInput(account) ?: return getString(Res.string.automation_answer_which_account)
-    return readAutomationBudget(database, budgetId, AutomationReadInput(account = name), todayIso).accountBalance(name).sentence
+    return readAutomationBudget(database, budgetId, AutomationReadInput(account = name), todayIso, plan).accountBalance(name).sentence
 }
 
 private suspend fun readyAnswer(
@@ -157,8 +180,9 @@ private suspend fun readyAnswer(
     read: AutomationReadInput,
     todayIso: String,
     whenText: String,
+    plan: CountingPlan,
 ): String {
-    val numbers = readAutomationBudget(database, budgetId, read.copy(category = null), todayIso)
+    val numbers = readAutomationBudget(database, budgetId, read.copy(category = null), todayIso, plan)
     val ready = numbers.toBudgetMinor ?: return getString(Res.string.automation_answer_tracking)
     val amount = formatCurrency(kotlin.math.abs(ready), numbers.displaySettings)
     return getString(if (ready < 0) Res.string.automation_answer_over_assigned else Res.string.automation_answer_ready, amount, whenText)

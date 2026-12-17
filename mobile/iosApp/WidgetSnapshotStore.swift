@@ -17,6 +17,7 @@ struct WidgetSnapshot: Codable, Equatable {
         let negative: Bool
         let assets: String
         let debts: String
+        var missingRates: String?
     }
 
     struct Bill: Codable, Equatable, Identifiable {

@@ -21,7 +21,7 @@ enum class SankeyMode {
 
 /**
  * A Sankey card worked out: its flow, or null when it uses a filter Tandem can't apply, the months its subtitle names,
- * the days its figures come from, and whether Actual would also draw transfers between accounts that Tandem leaves out.
+ * the days its figures come from, and whether it leaves out transfers between accounts that Actual 26.11 can't draw.
  */
 data class SankeyCard(
     val meta: SankeyCardMeta,
@@ -41,22 +41,22 @@ fun sankeyCard(
     release: ActualRelease,
 ): SankeyCard {
     val range = sankeyRange(meta, budget)
-    val graph =
+    val built =
         try {
-            if (meta.mode == SankeyMode.SPENT) spentGraph(meta, budget, range, release) else budgetedGraph(meta, budget, range)
+            if (meta.mode == SankeyMode.SPENT) spentGraph(meta, budget, range, release) else budgetedGraph(meta, budget, range) to false
         } catch (_: UnsupportedFormulaException) {
             null
         }
     val flow =
-        graph?.run {
+        built?.first?.run {
             clean()
             groupOther(minOf(meta.topN, maxNodes), perGroup = meta.sort != FlowSort.GLOBAL)
             sort(meta.sort, budgetOrder(budget))
+            shares.putAll(sankeyShares(toFlow(), release))
             keepLayers(meta.layerFrom, meta.layerTo)
             toFlow()
         }
-    val transfers = flow != null && transfersShown(meta, budget, range, release)
-    return SankeyCard(meta, flow, range.startMonth, range.endMonth, range.firstDay, range.lastDay, transfers)
+    return SankeyCard(meta, flow, range.startMonth, range.endMonth, range.firstDay, range.lastDay, built?.second == true)
 }
 
 /** Groups and categories in the order the budget shows them, from the latest month that lists them. */

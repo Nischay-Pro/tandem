@@ -67,6 +67,10 @@ internal fun SankeyCardView(
                     NoteText(stringResource(Res.string.money_flow_card_unsupported))
                 }
 
+                flow.links.isEmpty() && result.transfersLeftOut -> {
+                    InlineMessage(stringResource(Res.string.money_flow_card_transfers_left_out), InlineMessageKind.INFO)
+                }
+
                 flow.links.isEmpty() -> {
                     NoteText(stringResource(Res.string.reports_no_period_data))
                 }

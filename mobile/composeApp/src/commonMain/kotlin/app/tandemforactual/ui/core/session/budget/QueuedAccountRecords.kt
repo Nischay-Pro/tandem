@@ -18,7 +18,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
-/** The budget's accounts as every screen lists and counts them: queued creates added, queued closes and reopens applied. */
+/** The budget's accounts as every screen lists and counts them: queued creates added, queued renames, closes and reopens applied. */
 internal fun BudgetEditQueue.accountRecordsWithQueuedEdits(
     budgetId: String,
     records: List<BudgetRecordEntity>,
@@ -33,8 +33,18 @@ internal fun queuedAccountRecords(
         moves
             .filter { it.budgetId == budgetId && it.kind in setOf(BudgetReorderKind.CLOSE_ACCOUNT, BudgetReorderKind.REOPEN_ACCOUNT) }
             .associate { it.itemId to (it.kind == BudgetReorderKind.CLOSE_ACCOUNT) }
+    val renamed =
+        moves
+            .filter { it.budgetId == budgetId && it.kind == BudgetReorderKind.RENAME_ACCOUNT }
+            .mapNotNull { move ->
+                move.payloadJson
+                    ?.let(::parseQueuePayload)
+                    ?.stringValue(NAME_FIELD)
+                    ?.let { move.itemId to it }
+            }.toMap()
     return withPendingAccountCreates(budgetId, records, moves).map { record ->
-        closed[record.recordId]?.let { record.withClosed(it) } ?: record
+        val named = renamed[record.recordId]?.let { record.withName(it) } ?: record
+        closed[record.recordId]?.let { named.withClosed(it) } ?: named
     }
 }
 
@@ -42,6 +52,9 @@ private fun BudgetRecordEntity.withClosed(closed: Boolean): BudgetRecordEntity {
     val body = recordBody() ?: return this
     return copy(localJson = JsonObject(body + (CLOSED_FIELD to JsonPrimitive(closed))).toString())
 }
+
+private fun BudgetRecordEntity.withName(name: String): BudgetRecordEntity =
+    copy(localJson = recordBody()?.let { JsonObject(it + (NAME_FIELD to JsonPrimitive(name))).toString() } ?: localJson, displayName = name)
 
 internal fun withPendingAccountCreates(
     budgetId: String,

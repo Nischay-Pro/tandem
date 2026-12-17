@@ -1,12 +1,9 @@
 package app.tandemforactual.data.store
 
-import app.tandemforactual.data.planning.SpendingInsights
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.longOrNull
+import app.tandemforactual.data.counting.CountedFlows
+import app.tandemforactual.data.counting.firstFlowDate
+import app.tandemforactual.data.planning.CountingPlan
+import app.tandemforactual.data.planning.TrendBaseline
 
 /** A category and what was spent in it this month, as a positive amount. */
 data class SpendingCategory(
@@ -28,21 +25,16 @@ data class MonthlySpendingWidgetSummary(
 /** How many categories the widget names. */
 const val MONTHLY_SPENDING_TOP_CATEGORIES = 3
 
-/** The categories that took the most spending in one Actual budget month, biggest first; refunds beyond spending don't count. */
-fun topSpendingCategories(budgetMonthJson: String): List<SpendingCategory> {
-    val month = runCatching { Json.parseToJsonElement(budgetMonthJson) as? JsonObject }.getOrNull() ?: return emptyList()
-    return (month["categoryGroups"] as? JsonArray)
-        .orEmpty()
-        .mapNotNull { it as? JsonObject }
-        .flatMap { (it["categories"] as? JsonArray).orEmpty() }
-        .mapNotNull { category ->
-            val body = category as? JsonObject ?: return@mapNotNull null
-            val name = (body["name"] as? JsonPrimitive)?.contentOrNull ?: return@mapNotNull null
-            val spent = -((body["spent"] as? JsonPrimitive)?.longOrNull ?: 0L)
-            SpendingCategory(name, spent).takeIf { spent > 0 }
-        }.sortedByDescending { it.spentMinor }
+/** The categories that took the most of [flows]' spending, biggest first, named from [names]; refunds beyond spending don't count. */
+fun topSpendingCategories(
+    flows: CountedFlows,
+    names: Map<String, String>,
+): List<SpendingCategory> =
+    flows.spendingByCategory
+        .filterValues { it > 0 }
+        .mapNotNull { (id, spent) -> names[id]?.let { SpendingCategory(it, spent) } }
+        .sortedByDescending { it.spentMinor }
         .take(MONTHLY_SPENDING_TOP_CATEGORIES)
-}
 
 /** How much more this month's spending is than last month's, negative when less, or null when there's nothing to compare. */
 fun spendingChangeMinor(
@@ -50,11 +42,16 @@ fun spendingChangeMinor(
     lastMonthMinor: Long?,
 ): Long? = if (spentMinor == null || lastMonthMinor == null || spentMinor == lastMonthMinor) null else spentMinor - lastMonthMinor
 
-/** Null when no budget is open; amounts and names stay hidden while app lock, privacy mode or encryption protects the budget. */
+/**
+ * Null when no budget is open. Spending is counted as the app counts it under [plan]: this month so far against last month
+ * through the same day, as Spending trends compares them, each from where the budget's month starts; a month before the
+ * first spending has nothing to compare. Amounts and names stay hidden while app lock, privacy mode or encryption protects it.
+ */
 suspend fun monthlySpendingWidgetSummary(
     repository: LocalBudgetRepository,
     preferences: Map<String, String>,
     todayIso: String,
+    plan: CountingPlan,
 ): MonthlySpendingWidgetSummary? {
     val budget = widgetBudget(preferences) ?: return null
     if (budget.amountsHidden) {
@@ -68,16 +65,18 @@ suspend fun monthlySpendingWidgetSummary(
             locked = budget.locked,
         )
     }
-    val monthId = todayIso.take(7)
-
-    suspend fun monthJson(id: String) = repository.findRecord(budget.id, "budget-month", id)?.let { it.localJson ?: it.remoteJson }
-    val thisMonth = monthJson(monthId)
-    val lastMonth = monthJson(SpendingInsights.shiftMonth(monthId, -1))
+    val counting = storedCounting(repository, budget.id, plan)
+    val first = counting.book.firstFlowDate()
+    val monthId = plan.monthStart.monthOf(todayIso)
+    val thisMonth = counting.flows(monthId, todayIso).takeIf { first != null && first <= todayIso }
+    val trend = counting.trends(monthId, TrendBaseline.LAST_MONTH, todayIso)
     return MonthlySpendingWidgetSummary(
         budget.name,
-        thisMonth?.let { budgetMonthTotals(it).second },
-        lastMonth?.let { budgetMonthTotals(it).second },
-        thisMonth?.let(::topSpendingCategories).orEmpty(),
+        thisMonth?.spendingMinor?.coerceAtLeast(0),
+        trend.total.baselineMinor
+            .coerceAtLeast(0)
+            .takeIf { trend.baselineMonths > 0 },
+        thisMonth?.let { topSpendingCategories(it, counting.categoryNames) }.orEmpty(),
         amountsHidden = false,
         displaySettings = repository.readBudgetDisplaySettings(budget.id),
     )

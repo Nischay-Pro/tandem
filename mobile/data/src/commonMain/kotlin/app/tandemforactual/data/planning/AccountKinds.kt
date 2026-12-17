@@ -96,6 +96,16 @@ fun resolveAccountKind(
     return ResolvedAccountKind(kept ?: guess ?: AccountKind.OTHER, chosen = false)
 }
 
+/** [accountId]'s kind from its Actual record [body] and [name]: the person's choice, else what planning links to it, else a guess. */
+fun accountKindOf(
+    accountId: String,
+    body: JsonObject?,
+    name: String,
+    chosenKinds: Map<String, AccountKind>,
+    linkedKinds: Map<String, AccountKind>,
+): ResolvedAccountKind =
+    resolveAccountKind(chosenKinds[accountId], name, body?.text("official_name"), body?.text("type"), linkedKinds[accountId])
+
 /**
  * The kinds Tandem works out from planning: [AccountKind.RETIREMENT] for an account linked to a pension plan, else
  * [AccountKind.CRYPTO] for one holding coins but no stocks or funds. The person's own choice still wins over these.

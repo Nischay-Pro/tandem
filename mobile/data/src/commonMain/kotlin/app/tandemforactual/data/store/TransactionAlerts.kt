@@ -1,7 +1,10 @@
 package app.tandemforactual.data.store
 
 import app.tandemforactual.data.actual.ActualDates
+import app.tandemforactual.data.counting.Counting
+import app.tandemforactual.data.counting.countingBook
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.data.database.SearchableBudgetTransaction
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
@@ -79,26 +82,29 @@ suspend fun uncategorizedAlert(
     }
 }
 
+/** The rows from the last couple of weeks that still need a category, as counting decides it, newest first. */
 private suspend fun waitingForCategory(
     repository: LocalBudgetRepository,
     budgetId: String,
     today: String,
-): List<BudgetRecordEntity> {
-    val offBudget =
-        repository
-            .findRecords(budgetId, "account")
-            .filter { account -> account.body()?.get("offbudget")?.let { (it as? JsonPrimitive)?.booleanOrNull } == true }
-            .map { it.recordId }
-            .toSet()
-    return repository
-        .findRecords(budgetId, "transaction", fromDate = ActualDates.addDays(today, -UNCATEGORIZED_WINDOW_DAYS))
-        .filter { it.categoryId == null && !it.isParent && it.transfer != true && it.accountId !in offBudget && !it.localDeleted }
+): List<SearchableBudgetTransaction> {
+    val from = ActualDates.addDays(today, -UNCATEGORIZED_WINDOW_DAYS)
+    val rows =
+        repository.database
+            .budgetRecordDao()
+            .findSearchableTransactions(budgetId)
+            .filter { it.recordDate.orEmpty() >= from }
+    val sources =
+        countingSources(emptyList(), emptyList(), repository.findRecords(budgetId, "payee"), repository.findRecords(budgetId, "account"))
+    val book = countingBook(rows, sources, emptyMap(), emptyMap())
+    val waiting = book.transactions.filter { Counting.needsCategory(book, it) }.mapTo(HashSet()) { it.id }
+    return rows.filter { it.recordId in waiting }
 }
 
 private suspend fun uncategorizedTransactionAlert(
     repository: LocalBudgetRepository,
     budgetId: String,
-    only: BudgetRecordEntity,
+    only: SearchableBudgetTransaction,
     policy: NotificationPolicy,
     formatAmount: (Long) -> String,
 ): LocalAlert {

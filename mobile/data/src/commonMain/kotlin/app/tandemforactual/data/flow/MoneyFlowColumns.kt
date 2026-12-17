@@ -44,3 +44,35 @@ private fun FlowGutter.capped(cap: Float): FlowGutter = FlowGutter(maxOf(least, 
 
 /** An outer column's labels never take more than this share of the chart's width unless a word needs it. */
 private const val MAX_GUTTER_SHARE = 0.3f
+
+/**
+ * Each node's column, left to right: one for each layer, except that a node money reaches from another node of its own
+ * layer, such as an account a transfer comes into, sits a column after that node, as Actual's chart places it. Nodes
+ * that send money round in a circle within a layer stay where the circle is entered.
+ */
+internal fun flowColumnIndex(
+    nodes: List<FlowNode>,
+    links: List<FlowLink>,
+): Map<String, Int> {
+    val layerOf = nodes.associate { it.id to it.layer }
+    val inner = links.filter { it.from != it.to && it.from in layerOf && layerOf[it.from] == layerOf[it.to] }
+    val depth = nodes.associate { it.id to 0 }.toMutableMap()
+    val waiting = inner.groupingBy { it.to }.eachCount().toMutableMap()
+    val ready = ArrayDeque(nodes.map { it.id }.filter { it !in waiting })
+    while (ready.isNotEmpty()) {
+        val id = ready.removeFirst()
+        inner.filter { it.from == id }.forEach { link ->
+            depth[link.to] = maxOf(depth.getValue(link.to), depth.getValue(id) + 1)
+            waiting[link.to] = waiting.getValue(link.to) - 1
+            if (waiting.getValue(link.to) == 0) ready.add(link.to)
+        }
+    }
+    val columns = HashMap<String, Int>()
+    var start = 0
+    nodes.map { it.layer }.distinct().sorted().forEach { layer ->
+        val members = nodes.filter { it.layer == layer }
+        members.forEach { columns[it.id] = start + depth.getValue(it.id) }
+        start += members.maxOf { depth.getValue(it.id) } + 1
+    }
+    return columns
+}

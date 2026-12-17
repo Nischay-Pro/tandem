@@ -24,7 +24,7 @@ import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.SearchableBudgetTransaction
 import app.tandemforactual.data.planning.ExchangeRate
 import app.tandemforactual.data.planning.MonthStart
-import app.tandemforactual.ui.core.ID_FIELD
+import app.tandemforactual.data.store.countingSources
 import app.tandemforactual.ui.core.format.budgetCurrencyCode
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -35,8 +35,6 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 
 /** The open budget as the counting module reads it, with the one converter and the counting choices every total uses. */
 internal data class AppCounting(
@@ -64,11 +62,8 @@ internal class CountingRecordSet(
     val payees: List<BudgetRecordEntity>,
     val accounts: List<BudgetRecordEntity>,
 ) {
-    fun sources(): CountingSources = CountingSources(emptyList(), categories.bodies(), groups.bodies(), payees.bodies(), accounts.bodies())
+    fun sources(): CountingSources = countingSources(categories, groups, payees, accounts)
 }
-
-private fun List<BudgetRecordEntity>.bodies(): List<JsonObject> =
-    map { record -> JsonObject((record.recordBody() ?: JsonObject(emptyMap())) + (ID_FIELD to JsonPrimitive(record.recordId))) }
 
 /** Everything the open budget's counting is built from, and the day its balances are for. */
 internal class CountingInputs(
