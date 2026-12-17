@@ -27,6 +27,7 @@ import app.tandemforactual.data.store.BudgetDashboardPage
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.observeRecords
 import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
+import app.tandemforactual.ui.core.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.MONTH_LENGTH
 import app.tandemforactual.ui.core.TRACKING_BUDGET_TYPE
 import app.tandemforactual.ui.core.format.displayTransactionDate
@@ -130,7 +131,9 @@ private fun ForecastBody(
     result: BalanceForecastCardData,
     money: CrossoverMoney,
 ) {
-    val lines = forecastChartLines(card, result)
+    val hideNames = money.hideAmounts && result.compared
+    val lines = forecastChartLines(card, result, hideNames)
+    val spoken = if (hideNames) result.lines.indices.map { forecastNumberedLine(it) } else lines.map { it.label }
     when {
         result.unsupported -> {
             InlineMessage(stringResource(Res.string.reports_forecast_unsupported), InlineMessageKind.INFO)
@@ -142,7 +145,7 @@ private fun ForecastBody(
 
         else -> {
             if (result.compared) ForecastLineSummaries(result, lines, money) else ForecastSummary(result, money)
-            ForecastChart(result, lines, money)
+            ForecastChart(result, lines, spoken, money)
             if (!result.compared) InlineMessage(forecastCaption(result), InlineMessageKind.INFO)
         }
     }
@@ -165,7 +168,7 @@ private fun ForecastSummary(
             style = tabularTextStyle,
         )
         Text(
-            forecastDateLabel(if (result.fromToday) result.end else ending.date, short = false),
+            if (money.hideAmounts) HIDDEN_AMOUNT else forecastDateLabel(if (result.fromToday) result.end else ending.date, short = false),
             color = palette.muted,
             fontSize = TandemTypography.label,
         )
@@ -214,6 +217,7 @@ private fun ForecastLineSummaries(
 private fun ForecastChart(
     result: BalanceForecastCardData,
     lines: List<ChartLine>,
+    spoken: List<String>,
     money: CrossoverMoney,
 ) {
     val palette = tandemPalette
@@ -221,7 +225,10 @@ private fun ForecastChart(
     val hidden = stringResource(Res.string.privacy_amount_hidden)
     val dates = result.dates
 
-    fun rows(index: Int) = lines.mapNotNull { line -> line.values.getOrNull(index)?.let { line.label to it } }
+    fun rows(
+        index: Int,
+        labels: List<String> = lines.map { it.label },
+    ) = lines.mapIndexedNotNull { at, line -> line.values.getOrNull(index)?.let { labels[at] to it } }
 
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         LinesChart(
@@ -232,7 +239,7 @@ private fun ForecastChart(
             marker = dates.indexOf(result.today).takeIf { it >= 0 },
             accessibilityPointDescription = { index ->
                 val values =
-                    rows(index).joinToString { (label, value) ->
+                    rows(index, spoken).joinToString { (label, value) ->
                         "$label ${if (money.hideAmounts) hidden else money.amount(value)}"
                     }
                 "${forecastDateLabel(dates[index], short = false)}: $values"
@@ -260,21 +267,20 @@ private fun ForecastChart(
     }
 }
 
-/** The card's lines as Actual draws them: one line that turns red below zero, or up to four told apart by their dashes. */
+/**
+ * The card's lines as Actual draws them: one line that turns red below zero, or up to four told apart by their dashes.
+ * Compared lines' names are hidden with amounts, as Actual's privacy filter hides them.
+ */
 @Composable
 private fun forecastChartLines(
     card: BudgetDashboardCard,
     result: BalanceForecastCardData,
+    hideNames: Boolean,
 ): List<ChartLine> {
     val palette = tandemPalette
     val names =
         result.lines.mapIndexed { index, line ->
-            line.name.trim().ifEmpty {
-                stringResource(
-                    Res.string.reports_forecast_line,
-                    formatInteger(index + 1),
-                )
-            }
+            if (hideNames) HIDDEN_AMOUNT else line.name.trim().ifEmpty { forecastNumberedLine(index) }
         }
     return remember(result, palette, names) {
         if (!result.compared) {
@@ -288,6 +294,9 @@ private fun forecastChartLines(
         }
     }
 }
+
+@Composable
+private fun forecastNumberedLine(index: Int): String = stringResource(Res.string.reports_forecast_line, formatInteger(index + 1))
 
 @Composable
 private fun forecastCaption(result: BalanceForecastCardData): String {
