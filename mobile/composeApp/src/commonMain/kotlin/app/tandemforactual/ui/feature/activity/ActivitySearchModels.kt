@@ -128,15 +128,16 @@ internal class SearchCounting(
     val kinds: Map<String, FlowKind>,
 )
 
-/** [records] as counting sees them, with Actual's rules for what needs a category and what counts as income or spending. */
+/** [records] as counting sees them: Actual's rule for what needs a category, and [options] for what counts as income or spending. */
 internal fun searchCounting(
     records: List<SearchableBudgetTransaction>,
     recordSet: CountingRecordSet,
+    options: CountingOptions,
 ): SearchCounting {
     val book = countingBook(records, recordSet.sources(), emptyMap(), emptyMap())
     return SearchCounting(
         book.transactions.filter { Counting.needsCategory(book, it) }.mapTo(HashSet()) { it.id },
-        book.flowKinds(CountingOptions()),
+        book.flowKinds(options),
     )
 }
 

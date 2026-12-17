@@ -1,35 +1,43 @@
-@file:Suppress("ktlint:standard:function-naming")
-
 package app.tandemforactual.ui.core.state
+
+import app.tandemforactual.data.counting.CountingOptions
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.SearchableBudgetTransaction
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.search.ActivitySearchRecord
 
+/** What search indexes: the budget's transactions and records, its display settings and how it counts income and spending. */
+internal data class ActivitySearchSources(
+    val transactions: List<SearchableBudgetTransaction>,
+    val accounts: List<BudgetRecordEntity>,
+    val payees: List<BudgetRecordEntity>,
+    val categories: List<BudgetRecordEntity>,
+    val categoryGroups: List<BudgetRecordEntity>,
+    val displaySettings: BudgetDisplaySettings?,
+    val countingOptions: CountingOptions,
+) {
+    /** Whether [other] holds these very lists and equal settings, without comparing every record. */
+    fun sameAs(other: ActivitySearchSources): Boolean =
+        transactions === other.transactions &&
+            accounts === other.accounts &&
+            payees === other.payees &&
+            categories === other.categories &&
+            categoryGroups === other.categoryGroups &&
+            displaySettings == other.displaySettings &&
+            countingOptions == other.countingOptions
+}
+
+/** Only the switches that change what search counts as income or spending, so the net-worth ones never rebuild the index. */
+internal fun CountingOptions.forSearch(): CountingOptions =
+    CountingOptions(offBudgetTransfersAsSpending = offBudgetTransfersAsSpending, hiddenCategoriesInSpending = hiddenCategoriesInSpending)
+
 internal data class ActivitySearchCache(
     val budgetId: String,
-    val sourceTransactions: List<SearchableBudgetTransaction>,
-    val sourceAccounts: List<BudgetRecordEntity>,
-    val sourcePayees: List<BudgetRecordEntity>,
-    val sourceCategories: List<BudgetRecordEntity>,
-    val sourceCategoryGroups: List<BudgetRecordEntity>,
-    val displaySettings: BudgetDisplaySettings?,
+    val sources: ActivitySearchSources,
     val searchableRecords: List<ActivitySearchRecord>,
 ) {
     fun matches(
         budgetId: String,
-        transactions: List<SearchableBudgetTransaction>,
-        accounts: List<BudgetRecordEntity>,
-        payees: List<BudgetRecordEntity>,
-        categories: List<BudgetRecordEntity>,
-        categoryGroups: List<BudgetRecordEntity>,
-        displaySettings: BudgetDisplaySettings?,
-    ): Boolean =
-        this.budgetId == budgetId &&
-            sourceTransactions === transactions &&
-            sourceAccounts === accounts &&
-            sourcePayees === payees &&
-            sourceCategories === categories &&
-            sourceCategoryGroups === categoryGroups &&
-            this.displaySettings == displaySettings
+        sources: ActivitySearchSources,
+    ): Boolean = this.budgetId == budgetId && this.sources.sameAs(sources)
 }

@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.state
 
+import app.tandemforactual.data.counting.AccountClass
 import app.tandemforactual.data.database.SearchableBudgetTransaction
 import app.tandemforactual.data.planning.MonthStart
 import app.tandemforactual.ui.core.session.BudgetReorderKind
@@ -55,5 +56,25 @@ class QueuedAccountCountingTest {
         assertEquals(listOf("checking", "old", "cash"), shown.map { it.id })
         assertEquals(1_350L, total.totalMinor)
         assertEquals(shown.sumOf { it.balanceMinor ?: 0L }, total.totalMinor)
+    }
+
+    @Test
+    fun aQueuedRenameChangesTheAccountsNameAndKind() {
+        val accounts =
+            queuedAccountRecords(
+                "budget",
+                listOf(record("account", "savings", "Savings", """{"name":"Savings"}"""), record("account", "bare", "Bare")),
+                listOf(
+                    move(BudgetReorderKind.RENAME_ACCOUNT, "savings", """{"name":"Roth IRA"}"""),
+                    move(BudgetReorderKind.RENAME_ACCOUNT, "bare", """{"name":"Pension"}"""),
+                    move(BudgetReorderKind.RENAME_ACCOUNT, "other", null),
+                ),
+            )
+
+        assertEquals(listOf("Roth IRA", "Pension"), accounts.map { it.displayName })
+        assertEquals("Roth IRA", accounts.first().recordBody()?.stringValue("name"))
+        assertEquals(null, accounts.last().localJson)
+        val classes = ACTUAL_COUNTING.accountClasses(accounts)
+        assertEquals(mapOf("savings" to AccountClass.RETIREMENT, "bare" to AccountClass.RETIREMENT), classes)
     }
 }

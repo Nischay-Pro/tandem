@@ -1,15 +1,14 @@
 package app.tandemforactual.ui.feature.reports
 
+import app.tandemforactual.data.counting.AccountClass
 import app.tandemforactual.data.counting.CountingCurrency
 import app.tandemforactual.data.counting.CountingOptions
 import app.tandemforactual.data.counting.CountingWindow
 import app.tandemforactual.data.database.SearchableBudgetTransaction
 import app.tandemforactual.data.flow.CashFlowSource
 import app.tandemforactual.data.formula.FormulaBudget
-import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.MonthStart
 import app.tandemforactual.ui.core.format.formatInteger
-import app.tandemforactual.ui.core.state.ACTUAL_COUNTING
 import app.tandemforactual.ui.core.state.CountingRecordSet
 import app.tandemforactual.ui.core.state.CountingSetup
 import app.tandemforactual.ui.core.state.ReportKind
@@ -206,12 +205,38 @@ class ReportCountingTest {
     fun theReportsCacheKeepsEachSetOfCountingChoicesApart() {
         val window = ReportWindow("2026-12-01", "2026-12-31", "2026-12", "2026-12", listOf("2026-12"))
 
-        fun key(setup: CountingSetup) = reportsCacheKey("budget", window, window, mapOf("food" to "Food"), 0, setup)
+        fun key(counting: ReportCountingKey) = reportsCacheKey("budget", window, window, mapOf("food" to "Food"), 0, counting)
 
-        val crypto = CountingSetup(CountingOptions(), emptyMap(), mapOf("coins" to AccountKind.CRYPTO))
-        assertEquals(key(ACTUAL_COUNTING), key(CountingSetup(CountingOptions(), emptyMap(), emptyMap())))
-        assertNotEquals(key(ACTUAL_COUNTING), key(ACTUAL_COUNTING.copy(options = CountingOptions(cryptoInNetWorth = false))))
-        assertNotEquals(key(ACTUAL_COUNTING), key(crypto))
-        assertNotEquals(key(crypto), key(crypto.copy(chosenKinds = mapOf("coins" to AccountKind.INVESTMENT))))
+        val actual = ReportCountingKey(CountingOptions(), mapOf("coins" to AccountClass.EVERYDAY))
+        val crypto = actual.copy(accountClasses = mapOf("coins" to AccountClass.CRYPTO))
+        assertEquals(key(actual), key(ReportCountingKey(CountingOptions(), mapOf("coins" to AccountClass.EVERYDAY))))
+        assertNotEquals(key(actual), key(actual.copy(options = CountingOptions(cryptoInNetWorth = false))))
+        assertNotEquals(key(actual), key(crypto))
+        assertNotEquals(key(crypto), key(crypto.copy(accountClasses = mapOf("coins" to AccountClass.INVESTMENT))))
+    }
+
+    @Test
+    fun figuresAreKeyedByTheCountingTheyCameFrom() {
+        val accounts =
+            listOf(
+                record("account", "checking", "Checking", """{"id":"checking"}"""),
+                record("account", "roth", "Roth IRA", """{"id":"roth"}"""),
+            )
+        val setup = CountingSetup(CountingOptions(debtsInNetWorth = false), emptyMap(), emptyMap())
+        val counting =
+            appCounting(
+                emptyList(),
+                CountingRecordSet(emptyList(), emptyList(), emptyList(), accounts),
+                emptyMap(),
+                "USD",
+                emptyList(),
+                MonthStart(1, false),
+                setup,
+            )
+
+        val key = counting.reportCountingKey()
+
+        assertEquals(ReportCountingKey(setup.options, setup.accountClasses(accounts)), key)
+        assertEquals(mapOf("checking" to AccountClass.EVERYDAY, "roth" to AccountClass.RETIREMENT), key.accountClasses)
     }
 }
