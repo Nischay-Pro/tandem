@@ -90,22 +90,24 @@ internal fun DashboardsScreen(
         val repository = mobileSession.repository ?: return@produceState
         repository.observeRecords(budgetId, "dashboard-card").collect { value = repository.readDashboards(budgetId) }
     }
-    val formulaResults by rememberFormulaResults(budgetId, mobileSession, pages, state.budgetDisplaySettings)
-    val sankeyCards by rememberSankeyCards(budgetId, mobileSession, pages)
-    val summaryCards by rememberSummaryCards(state, mobileSession, pages)
-    val calendarCards by rememberDashboardCards(state, mobileSession, pages, reportCardMeta(CALENDAR_CARD), ::calendarCard)
-    val ageCards by rememberDashboardCards(state, mobileSession, pages, reportCardMeta(AGE_OF_MONEY_CARD), ::ageOfMoneyCard)
-    val crossoverCards by rememberDashboardCards(state, mobileSession, pages, { it.crossover }, ::crossoverCard)
+    val settings = state.budgetDisplaySettings
+    val shown = remember(pages, settings?.enabledFlags) { pages?.withoutHiddenCards(settings) }
+    val formulaResults by rememberFormulaResults(budgetId, mobileSession, shown, settings)
+    val sankeyCards by rememberSankeyCards(budgetId, mobileSession, shown)
+    val summaryCards by rememberSummaryCards(state, mobileSession, shown)
+    val calendarCards by rememberDashboardCards(state, mobileSession, shown, reportCardMeta(CALENDAR_CARD), ::calendarCard)
+    val ageCards by rememberDashboardCards(state, mobileSession, shown, reportCardMeta(AGE_OF_MONEY_CARD), ::ageOfMoneyCard)
+    val crossoverCards by rememberDashboardCards(state, mobileSession, shown, { it.crossover }, ::crossoverCard)
     val release = ActualRelease.of(mobileSession.serverVersions?.actual)
     val monteCarlo = remember(budgetId, release) { MonteCarloCards(release) }
-    val monteCarloCards by rememberDashboardCards(state, mobileSession, pages, { it.monteCarlo }, monteCarlo::card)
+    val monteCarloCards by rememberDashboardCards(state, mobileSession, shown, { it.monteCarlo }, monteCarlo::card)
     var selected by remember(budgetId) { mutableStateOf("") }
     val editor = rememberFormulaCardEditorState(budgetId)
     PageColumn(verticalSpacing = TandemSpacing.large) {
         val loaded = pages ?: return@PageColumn
         val page = loaded.firstOrNull { it.id == selected } ?: loaded.first()
         if (loaded.size > 1) FilterPills(loaded.map { it.id to it.name }, page.id, { selected = it })
-        val formulaCards = ExperimentalCardFeature.FORMULA.isOn(state.budgetDisplaySettings)
+        val formulaCards = ExperimentalCardFeature.FORMULA.isOn(settings)
         if (page.cards.isEmpty()) {
             val detail = if (formulaCards) Res.string.reports_dashboard_empty_detail else Res.string.reports_dashboard_empty_in_actual
             EmptyStateCard(stringResource(Res.string.reports_dashboard_empty), stringResource(detail))
@@ -132,6 +134,10 @@ internal fun DashboardsScreen(
     }
     FormulaCardEditorSheet(editor, rememberFormulaEditorContext(state, mobileSession))
 }
+
+/** The pages without the cards Actual leaves empty while their experimental feature is off, so those aren't worked out. */
+private fun List<BudgetDashboardPage>.withoutHiddenCards(settings: BudgetDisplaySettings?) =
+    map { page -> page.copy(cards = page.cards.filter { hiddenExperimentalCard(it.type, settings) == null }) }
 
 /** The editor's link to the session: writes through Actual's change log, with undo offered in the app's notice. */
 @Composable
