@@ -12,7 +12,10 @@ import app.tandemforactual.ui.core.session.schedules.manageBudgetSchedule
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
+import app.tandemforactual.ui.core.state.SelectorGroup
+import app.tandemforactual.ui.core.state.SelectorItem
 import app.tandemforactual.ui.core.state.booleanValue
+import app.tandemforactual.ui.core.state.categoryGroupId
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
@@ -40,11 +43,13 @@ import org.jetbrains.compose.resources.stringResource
 internal fun rememberScheduleFormOptions(
     accounts: List<LiveAccountSummary>,
     payeeRecords: List<BudgetRecordEntity>,
-    categoryRecords: List<BudgetRecordEntity>,
+    mobileSession: TandemMobileSession,
     selectedSchedule: LiveScheduleSummary?,
 ): ScheduleFormOptions {
+    val categoryRecords = mobileSession.categoryRecords
+    val categoryGroupRecords = mobileSession.categoryGroupRecords
     val transferLabel = stringResource(Res.string.schedules_transfer_payee, NAME_SLOT)
-    return remember(accounts, payeeRecords, categoryRecords, selectedSchedule?.payeeId, transferLabel) {
+    return remember(accounts, payeeRecords, categoryRecords, categoryGroupRecords, selectedSchedule?.payeeId, transferLabel) {
         val live = { record: BudgetRecordEntity -> !record.localDeleted && !record.remoteDeleted }
         val payees =
             payeeRecords.filter(live).mapNotNull { record ->
@@ -58,19 +63,40 @@ internal fun rememberScheduleFormOptions(
                 .map { it.first to it.second }
                 .toMutableList()
         selectedSchedule?.payeeId?.let { id -> if (payeeOptions.none { it.first == id }) payeeOptions += id to id }
+        val openAccounts = accounts.filterNot(LiveAccountSummary::closed)
+        val shownCategories = categoryRecords.filter { live(it) && it.recordBody()?.booleanValue(HIDDEN_FIELD) != true }
         ScheduleFormOptions(
-            accounts = accounts.filterNot(LiveAccountSummary::closed).sortedBy { it.name.lowercase() }.map { it.id to it.name },
+            accounts = openAccounts.sortedBy { it.name.lowercase() }.map { it.id to it.name },
             payees = payeeOptions,
             categories =
-                categoryRecords
-                    .filter { live(it) && it.recordBody()?.booleanValue(HIDDEN_FIELD) != true }
+                shownCategories
                     .mapNotNull { record -> record.recordName()?.let { record.recordId to it } }
                     .sortedBy { it.second.lowercase() },
+            liveAccounts = openAccounts,
+            categoryGroups = scheduleCategoryGroups(shownCategories, categoryGroupRecords.filter(live)),
         )
     }
 }
 
 private const val NAME_SLOT = "{name}"
+
+/** The categories under their groups' names, both in budget order, for the grouped category picker. */
+internal fun scheduleCategoryGroups(
+    categoryRecords: List<BudgetRecordEntity>,
+    groupRecords: List<BudgetRecordEntity>,
+): List<SelectorGroup> {
+    val byGroup =
+        categoryRecords
+            .sortedBy { it.sortOrder }
+            .groupBy { it.recordBody()?.categoryGroupId() }
+    return groupRecords.sortedBy { it.sortOrder }.mapNotNull { group ->
+        val name = group.recordName() ?: return@mapNotNull null
+        byGroup[group.recordId]
+            ?.mapNotNull { record -> record.recordName()?.let { SelectorItem(record.recordId, it) } }
+            ?.takeIf { it.isNotEmpty() }
+            ?.let { SelectorGroup(name, it, key = "schedule-group:${group.recordId}", searchByTitle = true) }
+    }
+}
 
 /** Parses the draft's amounts and shows its first problem, returning the amounts to save when it's valid. */
 private fun ScheduleEditDraft.checked(

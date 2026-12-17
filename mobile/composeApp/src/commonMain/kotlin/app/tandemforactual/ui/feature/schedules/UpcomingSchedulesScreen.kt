@@ -94,7 +94,7 @@ internal fun UpcomingSchedulesScreen(
             ScheduleEditDraft(selection.createValues)
         }
     val scope = rememberCoroutineScope()
-    val options = rememberScheduleFormOptions(accounts, payeeRecords, mobileSession.categoryRecords, selectedSchedule)
+    val options = rememberScheduleFormOptions(accounts, payeeRecords, mobileSession, selectedSchedule)
     val editForm = rememberScheduleEditForm(state, mobileSession, editDraft, options, dateValue, selectedSchedule, selection, dialog, scope)
     val createForm = rememberScheduleCreateForm(state, mobileSession, createDraft, options, selection, scope)
     ListDetailPanes(

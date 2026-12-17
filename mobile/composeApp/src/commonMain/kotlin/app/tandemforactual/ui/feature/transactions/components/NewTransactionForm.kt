@@ -2,7 +2,6 @@
 
 package app.tandemforactual.ui.feature.transactions.components
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,7 +13,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.app.routes.CategoryPickerModel
@@ -139,25 +137,33 @@ private fun NewTransactionFormContent(
     TransactionSaveConfirmationDialogs(save.confirmations, budgetAmountPreview, save.create)
 }
 
-/** Saved templates, centred and sliding in once there is one to use or save, then split and the receipt scanner. */
+/**
+ * Saved templates, sliding in once there is one, then split, the receipt scanner and Save as template. Save as template
+ * always holds its place, so choosing a payee or typing an amount never moves the form below.
+ */
 @Composable
-private fun NewTransactionTools(
+internal fun NewTransactionTools(
     state: AppState,
     mobileSession: TandemMobileSession,
     offBudget: Boolean,
     receiptScan: TransactionReceiptScanState,
     onDismissKeypad: () -> Unit,
 ) {
-    AnimatedReveal(visible = mobileSession.planning.transactionTemplates.isNotEmpty() || templateFromForm(state, "") != null) {
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            TransactionTemplatesRow(state, mobileSession)
+    var templateFailed by remember { mutableStateOf(false) }
+    val onTemplateResult = { succeeded: Boolean -> templateFailed = !succeeded }
+    val templates = mobileSession.planning.transactionTemplates
+    AnimatedReveal(visible = templates.isNotEmpty()) {
+        TransactionTemplatesRow(state, mobileSession, templates, onTemplateResult)
+    }
+    if (state.transactionType != TRANSFER) {
+        TransactionToolsRow {
+            if (state.transactionSplit == null && !offBudget) TransactionSplitButton(state, onDismissKeypad)
+            TransactionReceiptScanButton(receiptScan, onDismissKeypad)
+            SaveTemplateButton(state, mobileSession, onTemplateResult)
         }
     }
+    TemplateChangeFailedMessage(templateFailed)
     if (state.transactionType == TRANSFER) return
-    TransactionToolsRow {
-        if (state.transactionSplit == null && !offBudget) TransactionSplitButton(state, onDismissKeypad)
-        TransactionReceiptScanButton(receiptScan, onDismissKeypad)
-    }
     TransactionReceiptScanMessage(receiptScan)
     NewTransactionReceiptPhoto(state)
 }
