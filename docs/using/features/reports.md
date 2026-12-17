@@ -77,7 +77,8 @@ Each row in **Details** shows a month's income, spending, and **Net** (income mi
 For each category, what you budgeted against what you spent over the period, largest spending first. The summary reads, for example, "You spent $900.00 of $1,000.00 budgeted."
 
 - **Budgeted** adds up what you assigned to the category in each month of the period. Money carried over from earlier months isn't included.
-- Hidden categories, categories in hidden groups and income categories are left out.
+- **Spent** is counted the way Actual's budget counts it, the same figure [Spending by category](#spending-by-category) shows: net of refunds, so it can be below zero, and only from on-budget accounts.
+- Hidden categories and categories in hidden groups count, as they do in Actual. Income categories are left out.
 - A category that spent more than it was budgeted shows **Over budget**.
 
 The card on the Reports screen shows the 5 categories with the most spending. The full report shows them all. Tap a category to see its transactions for the period.
@@ -90,9 +91,9 @@ Net worth doesn't use the period picker. In the full report, its own pills pick 
 
 How Tandem works it out:
 
-- It starts from each account's balance today and works back through your transactions to find the balance at the end of each month. That's why the summary says "Estimated net worth".
-- The current month uses today's balance.
-- Accounts in another currency are converted into the budget's currency at the rate for the end of each month. An account with no rate is left out.
+- Like Actual's net worth report, it adds up every account's transactions to the end of each month. Accounts you've closed since count for the months they were open.
+- Months follow your month start setting, so with a month starting on the 25th, each point is the balance on the 24th. The current month uses today's balance, the same total as Home and Accounts.
+- Accounts in another currency are converted into the budget's currency at the rate for the end of each month. If a currency has no rate, its accounts are left out and a note names it.
 
 Tap a point on the chart to see that month's net worth, assets and debts at the top. The **Monthly history** list shows the same figures for every month. Net worth doesn't open transactions.
 
@@ -204,8 +205,9 @@ How each kind of card shows:
 - Summary cards show their total, average or percentage. See [Summary cards](#summary-cards).
 - Calendar cards show each day's money in and out. See [Calendar cards](#calendar-cards).
 - Age of Money cards show how long your money sits before you spend it. See [Age of Money cards](#age-of-money-cards).
+- Crossover cards show how many years until your savings could pay for your monthly expenses. See [Crossover cards](#crossover-cards).
 - Custom report cards show one of Actual's custom reports. Tandem keeps its own [custom reports](#custom-reports) apart from Actual's, so the card says to see it in Actual on the desktop.
-- Other cards, such as crossover, Monte Carlo and balance forecast cards, say "Tandem can’t show this card yet. See it in Actual on the desktop."
+- Other cards, such as Monte Carlo and balance forecast cards, say "Tandem can’t show this card yet. See it in Actual on the desktop."
 
 ## Sankey cards
 
@@ -256,6 +258,19 @@ Age of Money cards come from Actual's dashboards. Create and edit them in Actual
 - Transfers between on-budget accounts don't count, since the money stays in your budget. Transfers to and from off-budget accounts do. When the card filters by account, transfers to or from on-budget accounts the filter leaves out count too.
 
 If some spending had no recorded income left to pay for it, the card says its figure is incomplete. With no payments in the period, it says Age of Money shows once your recorded income covers your recent spending. Amounts in accounts with another currency are converted at the rate on each transaction's date, and the card names any currency without a rate. A card with a filter Tandem can't apply yet says "This card uses a filter Tandem can’t apply yet. See it in Actual."
+
+## Crossover cards
+
+Crossover cards come from Actual's dashboards. Create and edit them in Actual. Tandem works out each one on your device the same way Actual's card does, and updates it when your transactions change:
+
+- Each month, the card adds up your spending in the card's expense categories, refunds netted, and your savings: the balance of the card's accounts at the month's end. Without picked categories, every category that isn't an income category counts, and hidden ones only when the card shows hidden categories. Without picked accounts, every account counts.
+- **Monthly investment income** is what the savings would pay each month at the card's safe withdrawal rate, 4% a year unless the card sets another.
+- After the last month, the card projects your savings forward with the card's expected monthly contribution added and its estimated return applied. Without an estimated return, the savings grow at the rate they grew over the card's months. Expenses stay flat at the median month with outliers left out, the plain median or the average, as the card is set up in Actual.
+- **Target income** is the projected expenses times the card's adjustment. The crossover is the first month the investment income reaches it, marked with a dashed line. The card projects up to 50 years ahead.
+- The big number is the years from now until the crossover, as Actual counts them, or **N/A** when there's no crossover within 50 years.
+- The card covers every full month up to last month unless the card saves another period. Periods are kept within the months you've recorded, up to last month.
+
+Touch the chart to see a month's investment income, expenses, target income and life savings. Projected months say **(projected)**. When amounts are hidden, the years and the figures are hidden too, as in Actual. Amounts in accounts with another currency are converted by the rate on each transaction's date for expenses and on each month's last day for savings, and the card names any currency without a rate.
 
 ## Formula cards
 

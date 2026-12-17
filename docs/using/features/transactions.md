@@ -86,6 +86,8 @@ Switching to **Transfer** clears the payee, category and any split. Switching ba
 3. Tap **Add a category** for more parts. A new part starts with whatever is still unassigned.
 4. Tap the cross next to a part to remove it. A split always keeps at least two parts.
 
+When you leave a part's amount, it shows in your budget's format, such as `18.00`. While you type a part's amount, **Use remaining** fills it with whatever the other parts leave of the total, as in Actual. Tandem never changes an amount you typed on its own.
+
 The card shows how much is left to assign, how much the parts go over the total, or **Every part is assigned**. Its last row, **Left to split**, shows the amount not yet given to a part, as in Actual. It turns red when the parts go over the total. A split saves only when it has at least two parts, every part has a category and a non-zero amount, and the parts add up to the total exactly. A part with a negative amount runs the other way, such as a refund inside a purchase.
 
 Tap **Remove split** to go back to one category. The first part's category is kept. Transfers and transactions in off-budget accounts can't be split.
@@ -115,9 +117,9 @@ Before saving, Tandem checks:
 Tap a transaction to see its details:
 
 - The payee or category icon, the amount, and a cloud that shows whether it's **Synced to Actual** or has **Changes not synced to Actual**. While a change is waiting, a notice says **Waiting to sync**, **Syncing**, **Status unknown**, **Change rejected** or **Needs review**. Tap it to see your pending changes. See [Sync status names](../sync-status.md).
-- **Account**, **Category**, **Date** and **Notes**.
+- **Account**, **Category**, **Date** and **Notes**. A split's category reads **Split**, as in Actual.
 - **Payee text**, when the payee came in under a different name. See [Original payee text](#original-payee-text).
-- **Split**, with each part's category and amount, when it's split.
+- **Split**, with each part's category and amount, signed and in your currency like the amount above, when it's split.
 - **Expect a reimbursement**, for spending. Enter **Who pays you back**, the **Amount owed** and an optional **Claim by** date, then tap **Track it**. It's kept with your planning details, not in Actual. See [Reimbursements](reimbursements.md).
 - **Receipt**, to add or view a receipt photo. See [Receipt scanning](../bank-sync/receipt-scanning.md#photos-on-a-transaction).
 
@@ -130,11 +132,11 @@ At the bottom:
 
 ## Edit or delete a transaction
 
-The edit form works like the add form. **Save transaction** appears once you change something. Saving closes the form and returns to the transaction's details.
+The edit form works like the add form, with **Cancel** and **Save transaction** always at the bottom. Save turns on once you change something. Saving closes the form and returns to the transaction's details.
 
-Tap **Delete** to remove the transaction. A notice offers **Undo** until the budget syncs.
+**Delete** sits at the end of the form, away from Save. It removes the transaction, and a notice offers **Undo** until the budget syncs.
 
-If you go back with unsaved changes, **Discard changes?** asks first. **Discard** leaves the transaction as it was. **Keep editing** returns to the form.
+If you tap **Cancel**, the close button or go back with unsaved changes, **Discard changes?** asks first. **Discard** leaves the transaction as it was. **Keep editing** returns to the form.
 
 ### Reconciled transactions
 

@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -19,9 +21,17 @@ import androidx.compose.material.Icon
 import androidx.compose.material.IconButton
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -34,10 +44,14 @@ import app.tandemforactual.ui.core.TABULAR_NUMERALS
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.LocalRouteScrollState
 import app.tandemforactual.ui.core.state.SplitLine
 import app.tandemforactual.ui.core.state.TransactionSplitDraft
+import app.tandemforactual.ui.core.state.finishAmount
 import app.tandemforactual.ui.core.state.formatAmount
+import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
+import app.tandemforactual.ui.core.state.remainingFor
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.money.tabularTextStyle
@@ -66,12 +80,14 @@ import app.tandemforactual.ui.generated.resources.transactions_split_over
 import app.tandemforactual.ui.generated.resources.transactions_split_remove
 import app.tandemforactual.ui.generated.resources.transactions_split_this_part
 import app.tandemforactual.ui.generated.resources.transactions_split_transaction
+import app.tandemforactual.ui.generated.resources.transactions_split_use_remaining
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Scale
 import com.composables.icons.lucide.Split
 import com.composables.icons.lucide.Tags
 import com.composables.icons.lucide.X
+import kotlinx.coroutines.flow.collectLatest
 import org.jetbrains.compose.resources.stringResource
 
 /** Starts splitting the transaction, with the form's category and amount on the first line. */
@@ -121,7 +137,12 @@ internal fun TransactionSplitCard(
     ) {
         split.lines.forEachIndexed { index, line ->
             if (index > 0) DividerLine()
-            SplitLineRow(state, line, removable = split.lines.size > 2) {
+            SplitLineRow(
+                state,
+                line,
+                removable = split.lines.size > 2,
+                useRemaining = SplitUseRemaining(split.remainingFor(line.key, totalMinor, parse), enabled = remaining != 0L),
+            ) {
                 onDismissKeypad()
                 state.transactionSplit = split.choosingCategoryFor(line.key)
                 navigation.open(AppRoute.CHOOSE_CATEGORY)
@@ -135,11 +156,12 @@ internal fun TransactionSplitCard(
         DividerLine()
         ListRow(
             stringResource(Res.string.transactions_split_left_to_split),
-            trailing = state.formatAmount(remaining),
+            trailing = state.formatCurrency(remaining),
             leading = RowLeading.Icon(Lucide.Scale),
             options =
                 ListRowOptions(
                     trailingColor = if (remaining < 0) tandemPalette.negative else null,
+                    dense = true,
                     showChevron = false,
                 ),
         )
@@ -155,16 +177,55 @@ private fun splitStatus(
     when {
         remaining == 0L && isReady -> stringResource(Res.string.transactions_split_assigned)
         remaining == 0L -> stringResource(Res.string.transactions_split_incomplete)
-        remaining > 0 -> stringResource(Res.string.transactions_split_left, state.formatAmount(remaining))
-        else -> stringResource(Res.string.transactions_split_over, state.formatAmount(-remaining))
+        remaining > 0 -> stringResource(Res.string.transactions_split_left, state.formatCurrency(remaining))
+        else -> stringResource(Res.string.transactions_split_over, state.formatCurrency(-remaining))
     }
 
-/** A line's category and its share of the amount, with a way to drop the line when there are more than two. */
+/** What a part would hold to use up the rest of the total, and whether anything is left to use. */
+private class SplitUseRemaining(
+    val amountMinor: Long,
+    val enabled: Boolean,
+)
+
+/**
+ * A line's category and its share of the amount, with a way to drop the line when there are more than two. While its
+ * amount is being typed, "Use remaining" fills in the rest of the total, as in Actual.
+ */
 @Composable
 private fun SplitLineRow(
     state: AppState,
     line: SplitLine,
     removable: Boolean,
+    useRemaining: SplitUseRemaining,
+    onChooseCategory: () -> Unit,
+) {
+    val parse = state::parseAmountMinorUnits
+    val focus =
+        rememberSplitAmountFocus {
+            state.transactionSplit = state.transactionSplit?.finishAmount(line.key, parse, state::formatAmount)
+        }
+    Column(Modifier.bringIntoViewRequester(focus.requester)) {
+        SplitLineFields(state, line, removable, focus, onChooseCategory)
+        if (focus.focused) {
+            TandemActionButton(
+                stringResource(Res.string.transactions_split_use_remaining, state.formatCurrency(useRemaining.amountMinor)),
+                TandemActionButtonTone.NEUTRAL,
+                Modifier.fillMaxWidth().padding(bottom = TandemSpacing.small),
+                icon = Lucide.Split,
+                enabled = useRemaining.enabled,
+            ) {
+                state.transactionSplit = state.transactionSplit?.setAmount(line.key, state.formatAmount(useRemaining.amountMinor))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SplitLineFields(
+    state: AppState,
+    line: SplitLine,
+    removable: Boolean,
+    focus: SplitAmountFocus,
     onChooseCategory: () -> Unit,
 ) {
     Row(
@@ -180,7 +241,7 @@ private fun SplitLineRow(
                 onClick = onChooseCategory,
             )
         }
-        SplitAmountField(state, line.amountText, line.categoryName) { text ->
+        SplitAmountField(state, line.amountText, line.categoryName, focus) { text ->
             state.transactionSplit = state.transactionSplit?.setAmount(line.key, text)
         }
         if (removable) {
@@ -207,6 +268,7 @@ private fun SplitAmountField(
     state: AppState,
     value: String,
     categoryName: String,
+    focus: SplitAmountFocus,
     onValueChange: (String) -> Unit,
 ) {
     val palette = tandemPalette
@@ -245,6 +307,7 @@ private fun SplitAmountField(
             modifier =
                 Modifier
                     .fillMaxWidth()
+                    .onFocusChanged { focus.focused = it.isFocused }
                     .semantics {
                         contentDescription = description
                     },
@@ -264,4 +327,26 @@ private fun SplitAmountField(
             },
         )
     }
+}
+
+/** Whether a part's amount field has focus, and how the part is kept in view above the save bar while the keyboard opens. */
+private class SplitAmountFocus(
+    val requester: BringIntoViewRequester,
+) {
+    var focused by mutableStateOf(false)
+}
+
+/** Tracks the field's focus, keeps it in view while focused, and runs [onFinish] when it loses focus. */
+@Composable
+private fun rememberSplitAmountFocus(onFinish: () -> Unit): SplitAmountFocus {
+    val focus = remember { SplitAmountFocus(BringIntoViewRequester()) }
+    val scroll = LocalRouteScrollState.current
+    val finish by rememberUpdatedState(onFinish)
+    var wasFocused by remember { mutableStateOf(false) }
+    LaunchedEffect(focus.focused) {
+        if (wasFocused && !focus.focused) finish()
+        wasFocused = focus.focused
+        if (focus.focused) snapshotFlow { scroll?.maxValue }.collectLatest { focus.requester.bringIntoView() }
+    }
+    return focus
 }

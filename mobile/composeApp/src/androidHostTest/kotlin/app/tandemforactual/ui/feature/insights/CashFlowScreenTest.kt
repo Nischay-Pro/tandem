@@ -22,6 +22,7 @@ import app.tandemforactual.data.store.readScheduleActionQueue
 import app.tandemforactual.ui.BUDGET
 import app.tandemforactual.ui.OVERDUE_DATE
 import app.tandemforactual.ui.TestDatabases
+import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -105,6 +106,7 @@ class CashFlowScreenTest {
                 CashFlowScreen(state, session, navigation(), listOf(checking), schedules)
             }
         }
+        composeTestRule.waitUntil(5_000) { composeTestRule.onAllNodes(hasText("60 days")).fetchSemanticsNodes().isNotEmpty() }
     }
 
     private fun showOverdueRent() =
@@ -139,6 +141,13 @@ class CashFlowScreenTest {
 
     private fun awaitSheetClosed() {
         composeTestRule.waitUntil(5_000) { composeTestRule.onAllNodes(hasText("Post now")).fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test
+    fun todaysBalanceIsTheCountingModulesOnBudgetTotal() {
+        showCashFlow(emptyList())
+
+        composeTestRule.onNodeWithText("Today ${formatCurrency(0, null)} across 1 on-budget account").assertExists()
     }
 
     @Test

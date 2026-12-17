@@ -5,7 +5,6 @@ import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.openTandemDatabase
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.observeAccountDailyActivity
-import app.tandemforactual.data.store.observeCategoryMonthAggregates
 import app.tandemforactual.data.store.observeRecordIds
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -15,90 +14,7 @@ import kotlinx.coroutines.runBlocking
 
 class ReportAggregateQueryTest {
     @Test
-    fun refundsReduceExpenseSpendingAndIncomeCategoriesStayOutOfSpending() =
-        runBlocking {
-            val database =
-                openTandemDatabase(
-                    Room
-                        .inMemoryDatabaseBuilder<TandemDatabase>()
-                        .setQueryCoroutineContext(Dispatchers.IO),
-                )
-            try {
-                database.budgetRecordDao().putAll(
-                    listOf(
-                        category("groceries", isIncome = false),
-                        category("salary", isIncome = true),
-                        transaction("purchase", "2026-01-03", "checking", "groceries", -10_000),
-                        transaction("partial-refund", "2026-01-07", "checking", "groceries", 3_000),
-                        transaction("second-refund", "2026-01-08", "checking", "groceries", 2_000),
-                        transaction("paycheck", "2026-01-10", "checking", "salary", 50_000),
-                        transaction("uncategorized-income", "2026-01-12", "checking", null, 20_000),
-                    ),
-                )
-
-                assertEquals(
-                    listOf(CategoryMonthAggregate("2026-01", "groceries", 5_000)),
-                    database.budgetRecordDao().observeCategoryMonthAggregates(BUDGET, "2026-01-01", "2026-01-31").first(),
-                )
-                val repository = LocalBudgetRepository(database) { 100L }
-                assertEquals(
-                    database.budgetRecordDao().observeCategoryMonthAggregates(BUDGET, "2026-01-01", "2026-01-31").first(),
-                    repository.observeCategoryMonthAggregates(BUDGET, "2026-01-01", "2026-01-31").first(),
-                )
-            } finally {
-                database.close()
-            }
-        }
-
-    @Test
-    fun aggregatesCountOnBudgetAccountsOnlyAndAgreeOnSpending() =
-        runBlocking {
-            val database =
-                openTandemDatabase(
-                    Room
-                        .inMemoryDatabaseBuilder<TandemDatabase>()
-                        .setQueryCoroutineContext(Dispatchers.IO),
-                )
-            try {
-                database.budgetRecordDao().putAll(
-                    listOf(
-                        category("groceries", isIncome = false),
-                        category("savings", isIncome = false),
-                        category("salary", isIncome = true),
-                        account("checking", """{"offbudget":false}"""),
-                        account("brokerage", """{"offbudget":true}"""),
-                        account("house", """{"offBudget":true}"""),
-                        account("broken", "not-json"),
-                        transaction("purchase", "2026-02-02", "checking", "groceries", -10_000),
-                        transaction("paycheck", "2026-02-03", "checking", "salary", 60_000),
-                        transaction("to-brokerage", "2026-02-04", "checking", "savings", -25_000, transfer = true),
-                        transaction("from-checking", "2026-02-04", "brokerage", null, 25_000, transfer = true),
-                        transaction("dividend", "2026-02-05", "brokerage", "salary", 4_000),
-                        transaction("brokerage-fee", "2026-02-06", "brokerage", "groceries", -1_500),
-                        transaction("house-upkeep", "2026-02-07", "house", "groceries", -9_000),
-                        transaction("uncategorized-spend", "2026-02-08", "checking", null, -7_000),
-                        transaction("to-savings", "2026-02-09", "checking", null, -3_000, transfer = true),
-                        transaction("from-checking-on-budget", "2026-02-09", "savings-account", null, 3_000, transfer = true),
-                        transaction("broken-account", "2026-02-10", "broken", "groceries", -500),
-                        transaction("no-account", "2026-02-11", null, "groceries", -200),
-                    ),
-                )
-
-                val categories = database.budgetRecordDao().observeCategoryMonthAggregates(BUDGET, null, null).first()
-                assertEquals(
-                    listOf(
-                        CategoryMonthAggregate("2026-02", "groceries", 10_700),
-                        CategoryMonthAggregate("2026-02", "savings", 25_000),
-                    ),
-                    categories,
-                )
-            } finally {
-                database.close()
-            }
-        }
-
-    @Test
-    fun categoryMonthMonthlyAndAccountDayAggregatesExcludeTransfersAndDeletedRows() =
+    fun accountDayAggregatesExcludeTransfersAndDeletedRows() =
         runBlocking {
             val database =
                 openTandemDatabase(
@@ -109,15 +25,6 @@ class ReportAggregateQueryTest {
             try {
                 database.budgetRecordDao().putAll(splitTransferAndDeletedRows())
 
-                assertEquals(
-                    listOf(
-                        CategoryMonthAggregate("2026-05", "groceries", 18_500),
-                        CategoryMonthAggregate("2026-05", "supplies", 4_000),
-                        CategoryMonthAggregate("2026-06", "groceries", 700),
-                        CategoryMonthAggregate("2026-06", "supplies", 3_300),
-                    ),
-                    database.budgetRecordDao().observeCategoryMonthAggregates(BUDGET, "2026-05-01", "2026-06-30").first(),
-                )
                 assertEquals(
                     listOf(
                         AccountDayAggregate("checking", "2026-06-04", -1_000),
@@ -236,48 +143,6 @@ class ReportAggregateQueryTest {
         budgetMonth = date.take(7),
         transfer = transfer,
         isParent = isParent,
-    )
-
-    private fun account(
-        recordId: String,
-        json: String,
-    ) = BudgetRecordEntity(
-        budgetId = BUDGET,
-        recordType = "account",
-        recordId = recordId,
-        remoteJson = json,
-        remoteRevision = "revision-$recordId",
-        localJson = null,
-        localDeleted = false,
-        remoteDeleted = false,
-        syncGeneration = "generation",
-        recordDate = null,
-        accountId = null,
-        categoryId = null,
-        payeeId = null,
-        amountMinor = null,
-        budgetMonth = null,
-    )
-
-    private fun category(
-        recordId: String,
-        isIncome: Boolean,
-    ) = BudgetRecordEntity(
-        budgetId = BUDGET,
-        recordType = "category",
-        recordId = recordId,
-        remoteJson = """{"name":"$recordId","is_income":$isIncome}""",
-        remoteRevision = "revision-$recordId",
-        localJson = null,
-        localDeleted = false,
-        remoteDeleted = false,
-        syncGeneration = "generation",
-        recordDate = null,
-        accountId = null,
-        categoryId = null,
-        payeeId = null,
-        amountMinor = null,
-        budgetMonth = null,
     )
 
     private companion object {

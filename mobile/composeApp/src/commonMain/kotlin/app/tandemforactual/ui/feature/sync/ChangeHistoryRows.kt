@@ -30,6 +30,7 @@ import app.tandemforactual.api.client.BudgetChangeHistory
 import app.tandemforactual.data.actual.ChangeSet
 import app.tandemforactual.ui.core.ACCOUNTS_SCOPE
 import app.tandemforactual.ui.core.CATEGORIES_FIELD
+import app.tandemforactual.ui.core.SCHEDULES_NEXT_DATE_TABLE
 import app.tandemforactual.ui.core.TRANSACTIONS_FIELD
 import app.tandemforactual.ui.core.format.platformFormatTimeAtEpochMilliseconds
 import app.tandemforactual.ui.core.format.platformIsoDateAtEpochMilliseconds
@@ -259,7 +260,7 @@ private fun datasetIcon(dataset: String): ImageVector =
         CATEGORIES_FIELD, "category_groups", "category_mapping" -> Lucide.Tags
         ACCOUNTS_SCOPE -> Lucide.WalletCards
         "rules" -> Lucide.Wand
-        "schedules" -> Lucide.CalendarClock
+        "schedules", SCHEDULES_NEXT_DATE_TABLE -> Lucide.CalendarClock
         "dashboard" -> Lucide.LayoutDashboard
         "zero_budgets", "reflect_budgets", "zero_budget_months" -> Lucide.PiggyBank
         else -> if (dataset.startsWith("planning.") || dataset.startsWith("profile.")) Lucide.Puzzle else Lucide.FileText

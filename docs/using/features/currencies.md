@@ -37,7 +37,7 @@ To remove the latest rate, tap **Remove rate** and confirm **Remove this rate?**
 
 Tandem converts with each currency's latest rate. A rate entered the other way round, such as USD to EUR, is used inverted.
 
-- **Net worth** on this screen and on Accounts is the total of all open accounts in the budget's currency. On this screen its detail names the oldest rate date used: "Approximate, in USD with rates from Nov 21, 2026" (for example).
+- **Net worth** on this screen and on Accounts is the total of all open accounts in the budget's currency, the same total Home shows. On this screen its detail names the oldest rate date used: "Approximate, in USD with rates from Nov 21, 2026" (for example).
 - If a currency has no rate, its accounts are left out of the total and Tandem says "Add a rate for EUR to include those accounts in the total."
 - Group totals on Accounts, an account's balance in the budget's currency, [payment readiness](credit-cards.md#payment-readiness) and [holdings](holdings.md) use the same rates.
 

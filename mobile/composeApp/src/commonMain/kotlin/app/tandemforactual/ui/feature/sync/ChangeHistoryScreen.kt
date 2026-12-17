@@ -15,6 +15,7 @@ import app.tandemforactual.data.actual.ChangeSet
 import app.tandemforactual.data.actual.RowChange
 import app.tandemforactual.data.actual.UndoResult
 import app.tandemforactual.data.planning.PlanningHistory
+import app.tandemforactual.ui.core.SCHEDULES_NEXT_DATE_TABLE
 import app.tandemforactual.ui.core.TRANSACTIONS_FIELD
 import app.tandemforactual.ui.core.automation.automatedTransactionSources
 import app.tandemforactual.ui.core.format.UiText
@@ -112,11 +113,11 @@ internal fun ChangeHistoryScreen(
     }
 }
 
-/** Payee, category and account names by id, for describing changes. */
+/** Payee, category, account and schedule names by id, for describing changes. */
 @Composable
 private fun rememberRecordNames(mobileSession: TandemMobileSession): Map<String, String> =
-    remember(mobileSession.payeeRecords, mobileSession.categoryRecords, mobileSession.accountRecords) {
-        (mobileSession.payeeRecords + mobileSession.categoryRecords + mobileSession.accountRecords)
+    remember(mobileSession.payeeRecords, mobileSession.categoryRecords, mobileSession.accountRecords, mobileSession.scheduleRecords) {
+        (mobileSession.payeeRecords + mobileSession.categoryRecords + mobileSession.accountRecords + mobileSession.scheduleRecords)
             .mapNotNull { record -> record.recordName()?.let { record.recordId to it } }
             .toMap()
     }
@@ -213,9 +214,8 @@ private fun visibleChangeSets(
     history
         ?.changes
         .orEmpty()
-        .mapNotNull { set ->
-            set.copy(rows = set.rows.filter { it.dataset !in INTERNAL_DATASETS }).takeIf { it.rows.isNotEmpty() }
-        }.filter { set ->
+        .mapNotNull { set -> set.copy(rows = visibleRows(set.rows)).takeIf { it.rows.isNotEmpty() } }
+        .filter { set ->
             when (filter) {
                 ChangeFilter.ALL -> true
                 ChangeFilter.TRANSACTIONS -> set.rows.any { it.dataset == TRANSACTIONS_FIELD }
@@ -261,17 +261,6 @@ internal enum class ChangeFilter(
     OTHER_DEVICES(Res.string.sync_history_filter_other_devices),
 }
 
-private val INTERNAL_DATASETS =
-    setOf(
-        "payee_mapping",
-        "category_mapping",
-        "preferences",
-        "messages_clock",
-        "schedules_next_date",
-        "schedules_json_paths",
-        "zero_budget_months",
-    )
-
 private val BUDGET_DATASETS = setOf("zero_budgets", "reflect_budgets", "zero_budget_months", "categories", "category_groups")
 
-private val SETUP_DATASETS = setOf("payees", "rules", "schedules", "payee_mapping", "category_mapping")
+private val SETUP_DATASETS = setOf("payees", "rules", "schedules", SCHEDULES_NEXT_DATE_TABLE, "payee_mapping", "category_mapping")

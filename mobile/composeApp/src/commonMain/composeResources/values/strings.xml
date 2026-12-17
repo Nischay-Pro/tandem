@@ -3276,6 +3276,15 @@
     <string name="reports_choose_period_detail">Choose a month to see this report.</string>
     <string name="reports_choose_period_reports_detail">Choose a month to see your reports.</string>
     <string name="reports_count">Count</string>
+    <string name="reports_crossover_chart">Monthly investment income against monthly expenses</string>
+    <string name="reports_crossover_expenses">Monthly expenses</string>
+    <string name="reports_crossover_income">Monthly investment income</string>
+    <string name="reports_crossover_life_savings">Life savings</string>
+    <string name="reports_crossover_not_available">N/A</string>
+    <string name="reports_crossover_projected">(projected)</string>
+    <string name="reports_crossover_target">Target income</string>
+    <string name="reports_crossover_years">%1$s years</string>
+    <string name="reports_crossover_years_to_retire">Years to retire</string>
     <string name="reports_custom_detail">Build your own by category, payee or account</string>
     <string name="reports_custom_empty_message">Pick a period, group by category, payee or account, and filter down to what you want to see. Save it to come back later.</string>
     <string name="reports_custom_empty_title">Build your own report</string>
@@ -5825,6 +5834,8 @@
     <string name="sync_history_filter_setup">Payees and rules</string>
     <string name="sync_history_filter_transactions">Transactions</string>
     <string name="sync_history_hide_details">Hide details</string>
+    <string name="sync_history_next_date_moved">Moved the next date of %1$s to %2$s</string>
+    <string name="sync_history_next_date_moved_a">Moved a schedule’s next date to %1$s</string>
     <string name="sync_history_no">No</string>
     <string name="sync_history_note_changed">Changed the note on %1$s</string>
     <string name="sync_history_note_changed_a">Changed a note</string>
@@ -6625,6 +6636,7 @@
     <string name="transactions_split_remove">Remove %1$s</string>
     <string name="transactions_split_this_part">this part</string>
     <string name="transactions_split_transaction">Split transaction</string>
+    <string name="transactions_split_use_remaining">Use remaining: %1$s</string>
     <string name="transactions_synced_to_actual">Synced to Actual</string>
     <string name="transactions_take_photo">Take a photo</string>
     <string name="transactions_template_change_failed">Tandem couldn’t update your templates on this device. Try again.</string>

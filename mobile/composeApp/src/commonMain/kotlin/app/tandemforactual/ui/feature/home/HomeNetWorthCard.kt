@@ -16,7 +16,8 @@ import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,13 +33,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.counting.CountedMoney
 import app.tandemforactual.data.store.BudgetDisplaySettings
-import app.tandemforactual.data.store.observeAccountDailyActivity
 import app.tandemforactual.ui.core.HIDDEN_AMOUNT
-import app.tandemforactual.ui.core.format.BudgetCurrencyConverter
-import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.state.AppCounting
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -48,6 +47,7 @@ import app.tandemforactual.ui.core.state.MonthNetWorth
 import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.core.state.netWorthByMonth
 import app.tandemforactual.ui.core.state.recentMonthIds
+import app.tandemforactual.ui.core.state.rememberBuiltCounting
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.badgeSurface
 import app.tandemforactual.ui.design.money.PrivacyAmountText
@@ -70,9 +70,7 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.TrendingDown
 import com.composables.icons.lucide.TrendingUp
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 
 private const val NET_WORTH_SPARKLINE_MONTHS = 6
@@ -88,11 +86,11 @@ internal fun HomeNetWorthEntry(
     open: List<LiveAccountSummary>,
     settings: BudgetDisplaySettings?,
 ) {
-    val converter = mobileSession.budgetCurrencyConverter(state)
-    val total = rememberHomeBalances(state, mobileSession)?.let { homeAccountRows(HomeModule.NET_WORTH, open, it).second } ?: return
+    val built = rememberBuiltCounting(state, mobileSession) ?: return
+    val total = homeAccountRows(HomeModule.NET_WORTH, open, built.todayBalances).second
     NetWorthHomeCard(
         total.totalMinor,
-        rememberNetWorthHistory(mobileSession, state.selectedBudgetId, open, converter),
+        rememberNetWorthHistory(built.counting),
         settings,
         state.privacyModeEnabled,
         total,
@@ -234,24 +232,15 @@ private fun NetWorthSparkline(values: List<Long>) {
 
 private val SparklineHeight = 48.dp
 
-/** Each of the last six months' closing net worth for the open accounts, updating as transactions sync. */
+/** Each of the last six months' closing net worth as the counting module counts it, worked out off the main thread. */
 @Composable
-internal fun rememberNetWorthHistory(
-    mobileSession: TandemMobileSession,
-    budgetId: String,
-    accounts: List<LiveAccountSummary>,
-    converter: BudgetCurrencyConverter,
-): List<MonthNetWorth> {
-    val repository = mobileSession.repository
+internal fun rememberNetWorthHistory(counting: AppCounting): List<MonthNetWorth> {
     val today = rememberTodayIsoDate()
-    val history =
-        remember(repository, budgetId, today, accounts, converter) {
-            repository
-                ?.takeIf { budgetId.isNotBlank() }
-                ?.observeAccountDailyActivity(budgetId, today)
-                ?.map { days -> netWorthByMonth(days, accounts, recentMonthIds(today, NET_WORTH_SPARKLINE_MONTHS), today, converter) }
-                ?.flowOn(Dispatchers.Default)
-                ?: flowOf(emptyList())
-        }
-    return history.collectAsState(emptyList()).value
+    val history by produceState(emptyList<MonthNetWorth>(), counting, today) {
+        value =
+            withContext(Dispatchers.Default) {
+                counting.netWorthByMonth(recentMonthIds(counting.monthStart.monthOf(today), NET_WORTH_SPARKLINE_MONTHS), today)
+            }
+    }
+    return history
 }

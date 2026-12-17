@@ -9,6 +9,7 @@ import app.tandemforactual.data.actual.CrdtValue
 import app.tandemforactual.data.actual.RowChange
 import app.tandemforactual.ui.core.ACCOUNTS_SCOPE
 import app.tandemforactual.ui.core.AMOUNT_FIELD
+import app.tandemforactual.ui.core.BASE_NEXT_DATE_COLUMN
 import app.tandemforactual.ui.core.BUDGETED_FIELD
 import app.tandemforactual.ui.core.CARRYOVER_FIELD
 import app.tandemforactual.ui.core.CATEGORIES_FIELD
@@ -20,10 +21,13 @@ import app.tandemforactual.ui.core.DATE_FIELD
 import app.tandemforactual.ui.core.DESCRIPTION_FIELD
 import app.tandemforactual.ui.core.HIDDEN_FIELD
 import app.tandemforactual.ui.core.IS_INCOME_COLUMN
+import app.tandemforactual.ui.core.LOCAL_NEXT_DATE_COLUMN
 import app.tandemforactual.ui.core.NAME_FIELD
 import app.tandemforactual.ui.core.NOTES_FIELD
 import app.tandemforactual.ui.core.OFFBUDGET_FIELD
 import app.tandemforactual.ui.core.RECONCILED_FIELD
+import app.tandemforactual.ui.core.SCHEDULES_NEXT_DATE_TABLE
+import app.tandemforactual.ui.core.SCHEDULE_ID_COLUMN
 import app.tandemforactual.ui.core.TAGS_TABLE
 import app.tandemforactual.ui.core.TAG_COLUMN
 import app.tandemforactual.ui.core.TOMBSTONE_FIELD
@@ -115,6 +119,7 @@ internal class ChangeDescriber(
         when (row.dataset) {
             TRANSACTIONS_FIELD -> transactionSubject(row)
             TAGS_TABLE -> (row.written(TAG_COLUMN) ?: row.current[TAG_COLUMN])?.let { "#$it" }
+            SCHEDULES_NEXT_DATE_TABLE -> row.current[SCHEDULE_ID_COLUMN]?.let(names::get)
             else -> row.written(NAME_FIELD) ?: row.current[NAME_FIELD] ?: names[row.row]
         }
 
@@ -141,7 +146,7 @@ internal class ChangeDescriber(
                 "category_groups" -> Res.plurals.sync_history_noun_category_group
                 ACCOUNTS_SCOPE -> Res.plurals.sync_history_noun_account
                 "rules" -> Res.plurals.sync_history_noun_rule
-                "schedules" -> Res.plurals.sync_history_noun_schedule
+                "schedules", SCHEDULES_NEXT_DATE_TABLE -> Res.plurals.sync_history_noun_schedule
                 "dashboard" -> Res.plurals.sync_history_noun_dashboard_card
                 "zero_budgets", "reflect_budgets" -> Res.plurals.sync_history_noun_budget_amount
                 NOTES_FIELD -> Res.plurals.sync_history_noun_note
@@ -165,7 +170,7 @@ internal class ChangeDescriber(
                 (value as? CrdtValue.Number)?.let { state.maskedCurrency(it.value.toLong()) } ?: value.display()
             }
 
-            column == DATE_FIELD -> {
+            column in DATE_COLUMNS -> {
                 compactDateText(value) ?: value.display()
             }
 
@@ -191,6 +196,7 @@ internal class ChangeDescriber(
 
     private companion object {
         val MONEY_COLUMNS = setOf(AMOUNT_FIELD, BUDGETED_FIELD, "goal", "long_goal")
+        val DATE_COLUMNS = setOf(DATE_FIELD, LOCAL_NEXT_DATE_COLUMN, BASE_NEXT_DATE_COLUMN)
         val FLAG_COLUMNS =
             setOf(
                 CLEARED_FIELD,
@@ -209,7 +215,7 @@ internal class ChangeDescriber(
 /** The text this change wrote to [column], when it wrote one. */
 private fun RowChange.written(column: String): String? = (fields.firstOrNull { it.column == column }?.after as? CrdtValue.Text)?.value
 
-private fun compactDateText(value: CrdtValue): String? =
+internal fun compactDateText(value: CrdtValue): String? =
     (value as? CrdtValue.Number)?.value?.toLong()?.toString()?.let {
         if (it.length == COMPACT_DATE_LENGTH) {
             formatLiveDate("${it.take(YEAR_LENGTH)}-${it.substring(YEAR_LENGTH, COMPACT_MONTH_END)}-${it.takeLast(2)}")

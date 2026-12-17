@@ -141,6 +141,24 @@ internal data class TransactionSplitDraft(
     }
 }
 
+/** Shows the amount typed into [key] in the budget's format; an empty or unreadable amount is left as it is. */
+internal fun TransactionSplitDraft.finishAmount(
+    key: Int,
+    parse: (String) -> Long?,
+    format: (Long) -> String,
+): TransactionSplitDraft {
+    val text = lines.firstOrNull { it.key == key }?.amountText.orEmpty()
+    val typed = text.takeIf(String::isNotBlank)?.let(parse) ?: return this
+    return setAmount(key, format(typed))
+}
+
+/** What [key] would hold to use up the rest of the total: the total less every other part, as Actual's "Use remaining" sets. */
+internal fun TransactionSplitDraft.remainingFor(
+    key: Int,
+    totalMinor: Long,
+    parse: (String) -> Long?,
+): Long = totalMinor - lines.zip(amounts(parse)).sumOf { (line, amount) -> if (line.key == key) 0L else amount ?: 0L }
+
 /** One line of an edited split as it is sent: the existing line it replaces, if any, its signed amount and category. */
 internal data class SplitEditLine(
     val id: String?,
