@@ -37,12 +37,16 @@ data class ChangeSet(
     val rows: List<RowChange>,
     /** Tandem extension data, such as a savings goal, rather than budget data in Actual. */
     val extension: Boolean = false,
+    /** Changes to a private record, which stay on this device. */
+    val local: Boolean = false,
 )
 
 data class UndoResult(
     val reverted: Int,
     /** Cells changed again after this edit, which undo leaves alone. */
     val skipped: Int,
+    /** Rows deleted since this edit, which undo can't change. */
+    val missing: Int = 0,
 )
 
 /** Reads Actual's change log (`messages_crdt`) as a history of edits, and reverts an edit by writing the earlier values. */
@@ -113,7 +117,7 @@ class ActualChangeHistory(
         writer.batch {
             set.rows.filter { it.dataset !in MAPPING_TABLES }.forEach { row ->
                 val undone = if (row.created) undoCreated(row) else undoFields(row)
-                result = UndoResult(result.reverted + undone.reverted, result.skipped + undone.skipped)
+                result = UndoResult(result.reverted + undone.reverted, result.skipped + undone.skipped, result.missing + undone.missing)
             }
         }
         return result
@@ -126,8 +130,9 @@ class ActualChangeHistory(
         return UndoResult(1, 0)
     }
 
-    /** Writes back each field's earlier value, skipping fields changed again since. */
+    /** Writes back each field's earlier value, skipping fields changed again since and rows deleted since. */
     private fun undoFields(row: RowChange): UndoResult {
+        if (deletedSince(row)) return UndoResult(0, 0, 1)
         val fields = LinkedHashMap<String, Any?>()
         var reverted = 0
         for (field in row.fields) {
@@ -141,6 +146,9 @@ class ActualChangeHistory(
         writer.update(row.dataset, row.row, fields)
         return UndoResult(reverted, row.fields.size - reverted)
     }
+
+    private fun deletedSince(row: RowChange): Boolean =
+        row.fields.none { it.column == "tombstone" } && latest(row.dataset, row.row, "tombstone")?.second == CrdtValue.Number(1.0)
 
     private fun losesTransferLink(row: RowChange): Boolean =
         row.dataset == "transactions" &&
@@ -234,6 +242,7 @@ private val INSERT_COLUMNS =
         "rules" to listOf("conditions", "actions", "tombstone"),
         "schedules" to listOf("rule"),
         "dashboard" to listOf("type", "width", "height", "x", "y"),
+        "tags" to listOf("tag"),
     )
 
 private val INSERT_MAPPINGS = mapOf("payees" to "payee_mapping", "categories" to "category_mapping")

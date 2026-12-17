@@ -27,6 +27,7 @@ import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.DebtTermsSheet
 import app.tandemforactual.ui.core.ui.debtTermsSummary
+import app.tandemforactual.ui.core.ui.saveDebtTermsWithUndo
 import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -199,7 +200,7 @@ internal fun AccountDebtTermsRow(
         mobileSession.budgetDisplaySettings,
         month?.groups.orEmpty().flatMap { it.categories },
         onSave = { saved ->
-            scope.launch { mobileSession.planning.saveDebtTerms(state.selectedBudgetId, saved) }
+            scope.launch { mobileSession.saveDebtTermsWithUndo(state.selectedBudgetId, saved, account.name) }
             editing = false
         },
         onDismiss = { editing = false },

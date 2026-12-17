@@ -19,16 +19,13 @@ import app.tandemforactual.ui.core.COMPACT_MONTH_END
 import app.tandemforactual.ui.core.DATE_FIELD
 import app.tandemforactual.ui.core.DESCRIPTION_FIELD
 import app.tandemforactual.ui.core.HIDDEN_FIELD
-import app.tandemforactual.ui.core.IS_CHILD_COLUMN
-import app.tandemforactual.ui.core.IS_CHILD_FIELD
 import app.tandemforactual.ui.core.IS_INCOME_COLUMN
-import app.tandemforactual.ui.core.IS_PARENT_FIELD
 import app.tandemforactual.ui.core.NAME_FIELD
 import app.tandemforactual.ui.core.NOTES_FIELD
 import app.tandemforactual.ui.core.OFFBUDGET_FIELD
-import app.tandemforactual.ui.core.PARENT_ID_COLUMN
 import app.tandemforactual.ui.core.RECONCILED_FIELD
-import app.tandemforactual.ui.core.SORT_ORDER_COLUMN
+import app.tandemforactual.ui.core.TAGS_TABLE
+import app.tandemforactual.ui.core.TAG_COLUMN
 import app.tandemforactual.ui.core.TOMBSTONE_FIELD
 import app.tandemforactual.ui.core.TRANSACTIONS_FIELD
 import app.tandemforactual.ui.core.YEAR_LENGTH
@@ -51,6 +48,7 @@ import app.tandemforactual.ui.generated.resources.sync_history_noun_note
 import app.tandemforactual.ui.generated.resources.sync_history_noun_payee
 import app.tandemforactual.ui.generated.resources.sync_history_noun_rule
 import app.tandemforactual.ui.generated.resources.sync_history_noun_schedule
+import app.tandemforactual.ui.generated.resources.sync_history_noun_tag
 import app.tandemforactual.ui.generated.resources.sync_history_noun_transaction
 import app.tandemforactual.ui.generated.resources.sync_history_title_many
 import app.tandemforactual.ui.generated.resources.sync_history_verb_added
@@ -93,14 +91,15 @@ internal class ChangeDescriber(
         }
     }
 
+    /** Each field that means something to people, with its value before and after; internal ids and order stay hidden. */
     @Composable
     fun details(row: RowChange): List<Pair<String, String>> =
-        row.fields
-            .filter { it.column !in HIDDEN_COLUMNS }
-            .map { field ->
+        row.fields.mapNotNull { field ->
+            sentence.label(field.column, row.dataset)?.let { label ->
                 val after = format(field.column, field.after)
-                sentence.label(field.column, row.dataset) to (field.before?.let { "${format(field.column, it)} → $after" } ?: after)
+                label to (field.before?.let { "${format(field.column, it)} → $after" } ?: after)
             }
+        }
 
     @Composable
     private fun verb(rows: List<RowChange>) =
@@ -112,20 +111,21 @@ internal class ChangeDescriber(
             },
         )
 
-    private fun subject(row: RowChange): String? {
-        if (row.dataset == TRANSACTIONS_FIELD) {
-            val payee = row.current[DESCRIPTION_FIELD]?.let { names[it] }
-            val amount =
-                row.current[AMOUNT_FIELD]
-                    ?.toDoubleOrNull()
-                    ?.toLong()
-                    ?.let(state::maskedCurrency)
-            return listOfNotNull(payee, amount).joinToString(" · ").ifBlank { null }
+    private fun subject(row: RowChange): String? =
+        when (row.dataset) {
+            TRANSACTIONS_FIELD -> transactionSubject(row)
+            TAGS_TABLE -> (row.written(TAG_COLUMN) ?: row.current[TAG_COLUMN])?.let { "#$it" }
+            else -> row.written(NAME_FIELD) ?: row.current[NAME_FIELD] ?: names[row.row]
         }
-        return row.fields
-            .firstOrNull { it.column == NAME_FIELD }
-            ?.after
-            ?.text() ?: row.current[NAME_FIELD] ?: names[row.row]
+
+    private fun transactionSubject(row: RowChange): String? {
+        val payee = row.current[DESCRIPTION_FIELD]?.let { names[it] }
+        val amount =
+            row.current[AMOUNT_FIELD]
+                ?.toDoubleOrNull()
+                ?.toLong()
+                ?.let(state::maskedCurrency)
+        return listOfNotNull(payee, amount).joinToString(" · ").ifBlank { null }
     }
 
     @Composable
@@ -145,6 +145,7 @@ internal class ChangeDescriber(
                 "dashboard" -> Res.plurals.sync_history_noun_dashboard_card
                 "zero_budgets", "reflect_budgets" -> Res.plurals.sync_history_noun_budget_amount
                 NOTES_FIELD -> Res.plurals.sync_history_noun_note
+                TAGS_TABLE -> Res.plurals.sync_history_noun_tag
                 else -> Res.plurals.sync_history_noun_item
             }
         return pluralStringResource(word, count)
@@ -202,9 +203,11 @@ internal class ChangeDescriber(
                 CARRYOVER_FIELD,
                 "starting_balance_flag",
             )
-        val HIDDEN_COLUMNS = setOf(SORT_ORDER_COLUMN, PARENT_ID_COLUMN, IS_CHILD_FIELD, IS_PARENT_FIELD, "is_parent", IS_CHILD_COLUMN)
     }
 }
+
+/** The text this change wrote to [column], when it wrote one. */
+private fun RowChange.written(column: String): String? = (fields.firstOrNull { it.column == column }?.after as? CrdtValue.Text)?.value
 
 private fun compactDateText(value: CrdtValue): String? =
     (value as? CrdtValue.Number)?.value?.toLong()?.toString()?.let {

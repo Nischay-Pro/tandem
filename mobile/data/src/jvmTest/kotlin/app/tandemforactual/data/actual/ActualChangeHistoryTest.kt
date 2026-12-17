@@ -87,6 +87,28 @@ class ActualChangeHistoryTest {
     }
 
     @Test
+    fun undoingAnEditToARowDeletedSinceLeavesItDeletedAndSaysSo() {
+        val writer = writer()
+        val history = ActualChangeHistory(writer)
+        val payee = writer.insert("payees", mapOf("name" to "Cafe"))
+        now += 1_000
+        writer.update("payees", payee, mapOf("name" to "Corner Cafe"))
+        val rename = history.recent().first()
+        now += 1_000
+        writer.delete("payees", payee)
+
+        assertEquals(UndoResult(0, 0, 1), history.undo(rename))
+        assertEquals("Corner Cafe", writer.value("payees", payee, "name"))
+        assertEquals(1L, writer.value("payees", payee, "tombstone"))
+    }
+
+    @Test
+    fun aNewTagIsReadAsCreated() {
+        assertTrue(RowChange("tags", "t", listOf(FieldChange("tag", null, CrdtValue.Text("zztest"), "t"))).created)
+        assertFalse(RowChange("tags", "t", listOf(FieldChange("color", null, CrdtValue.Text("#FF0000"), "t"))).created)
+    }
+
+    @Test
     fun undoingEditsToRowsFromTheDownloadedBudgetRevertsThemInsteadOfDeleting() {
         val writer = writer()
         val history = ActualChangeHistory(writer)

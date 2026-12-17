@@ -256,6 +256,60 @@ class PlanningHistoryTest {
         }
 
     @Test
+    fun undoingAChangeToARecordDeletedSinceLeavesItDeleted() =
+        devices(1) { _, (phone) ->
+            phone.store.save(house)
+            phone.time = 2_000
+            phone.store.save(house.copy(targetMinor = 1_200_000))
+            val edit =
+                phone.store
+                    .history(50)
+                    .changes
+                    .first()
+            phone.time = 3_000
+            phone.store.delete("g", SavingsGoal.TYPE)
+
+            assertEquals(UndoResult(0, 0, 1), phone.store.undo(edit.id))
+            assertEquals(emptyList(), phone.goals())
+        }
+
+    @Test
+    fun deletingAPrivateRecordIsKeptInTheHistoryAndUndoingItBringsItBack() =
+        devices(1) { _, (phone) ->
+            val goal = house.copy(shared = false)
+            phone.store.save(goal)
+            phone.time = 2_000
+            phone.store.save(goal.copy(targetMinor = 1_200_000))
+            val edit =
+                phone.store
+                    .history(50)
+                    .changes
+                    .first()
+            phone.time = 3_000
+            phone.store.delete("g", SavingsGoal.TYPE)
+
+            val deletion =
+                phone.store
+                    .history(50)
+                    .changes
+                    .first()
+            assertTrue(edit.local)
+            assertTrue(deletion.local)
+            val row = deletion.rows.single()
+            assertTrue(row.deleted)
+            assertEquals(CrdtValue.Text("\"House\""), row.fields.single { it.column == "name" }.before)
+            assertNull(phone.dao.find("b", "g"))
+            assertTrue(phone.dao.allHistory("b").none { it.shared })
+            assertEquals(UndoResult(0, 0, 1), phone.store.undo(edit.id))
+
+            phone.time = 4_000
+            assertEquals(UndoResult(5, 0), phone.store.undo(deletion.id))
+            assertEquals(listOf(goal.copy(targetMinor = 1_200_000)), phone.goals())
+            assertEquals(UndoResult(0, 5), phone.store.undo(deletion.id))
+            assertTrue(phone.dao.allHistory("b").none { it.shared })
+        }
+
+    @Test
     fun historyNamesRecordsWithNonTextFieldsAndKeepsOnlyTheNewestEntries() =
         runBlocking {
             val db = planningDatabase()

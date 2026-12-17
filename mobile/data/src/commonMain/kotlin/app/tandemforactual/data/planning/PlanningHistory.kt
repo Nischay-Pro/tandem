@@ -121,6 +121,7 @@ internal fun changeSets(
                         )
                     },
                 extension = true,
+                local = group.none { it.entry.shared },
             )
         }
 

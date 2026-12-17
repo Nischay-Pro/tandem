@@ -17,13 +17,13 @@ import app.tandemforactual.data.actual.UndoResult
 import app.tandemforactual.data.planning.PlanningHistory
 import app.tandemforactual.ui.core.TRANSACTIONS_FIELD
 import app.tandemforactual.ui.core.automation.automatedTransactionSources
-import app.tandemforactual.ui.core.format.load
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.changeHistory
 import app.tandemforactual.ui.core.session.planning.undoChange
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.recordName
-import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.templates.PageLazyColumn
@@ -39,7 +39,9 @@ import app.tandemforactual.ui.generated.resources.sync_history_undo_confirm
 import app.tandemforactual.ui.generated.resources.sync_history_undo_dismiss
 import app.tandemforactual.ui.generated.resources.sync_history_undo_done
 import app.tandemforactual.ui.generated.resources.sync_history_undo_failed
+import app.tandemforactual.ui.generated.resources.sync_history_undo_gone
 import app.tandemforactual.ui.generated.resources.sync_history_undo_message
+import app.tandemforactual.ui.generated.resources.sync_history_undo_message_device
 import app.tandemforactual.ui.generated.resources.sync_history_undo_message_extension
 import app.tandemforactual.ui.generated.resources.sync_history_undo_nothing
 import app.tandemforactual.ui.generated.resources.sync_history_undo_partial
@@ -62,7 +64,7 @@ internal fun ChangeHistoryScreen(
     var reload by remember { mutableIntStateOf(0) }
     var filter by rememberSaveable { mutableStateOf(ChangeFilter.ALL) }
     var expanded by rememberSaveable { mutableStateOf<String?>(null) }
-    var notice by remember { mutableStateOf<Pair<String, InlineMessageKind>?>(null) }
+    var undone by rememberSaveable(state.selectedBudgetId) { mutableStateOf(emptyList<String>()) }
     var confirmingUndo by remember { mutableStateOf<ChangeSet?>(null) }
     var sources by remember(state.selectedBudgetId) { mutableStateOf(emptyMap<String, String>()) }
     val password = state.encryptedPassword.takeIf { it.isNotBlank() }
@@ -75,7 +77,6 @@ internal fun ChangeHistoryScreen(
     }
     val names = rememberRecordNames(mobileSession)
     val texts = ChangeTexts(ChangeDescriber(names, state), ExtensionChangeDescriber(names, state))
-    val undoTexts = undoNoticeTexts()
     val visible = (visibleChangeSets(history, filter) + visibleExtensionSets(extension, filter)).sortedByDescending { it.millis }
     PageLazyColumn(
         verticalSpacing = TandemSpacing.small,
@@ -83,7 +84,6 @@ internal fun ChangeHistoryScreen(
         onRefresh = { reload++ },
     ) {
         changeFilterItem(filter) { filter = it }
-        notice?.let { (text, kind) -> item(key = "notice") { InlineMessage(text, kind, onDismiss = { notice = null }) } }
         changeHistoryStatusItems(history, loading, visible.isEmpty())
         changeSetItems(visible) { set ->
             val thisDevice = if (set.extension) extension?.node else history?.deviceNode
@@ -92,6 +92,7 @@ internal fun ChangeHistoryScreen(
                 texts = texts,
                 deviceLabel = changeLabel(set, thisDevice, mobileSession.planning.deviceNames, sources),
                 expanded = expanded == set.id,
+                undone = set.key in undone,
                 canUndo = !state.readOnlyMode,
                 undoing = mobileSession.isPerformingBudgetAction,
                 onToggle = { expanded = if (expanded == set.id) null else set.id },
@@ -100,11 +101,10 @@ internal fun ChangeHistoryScreen(
         }
     }
     confirmingUndo?.let { set ->
-        UndoChangeDialog(texts.title(set), set.extension, onDismiss = { confirmingUndo = null }) {
+        UndoChangeDialog(texts.title(set), set, onDismiss = { confirmingUndo = null }) {
             confirmingUndo = null
             scope.launch {
-                val result = mobileSession.undoChangeSet(state.selectedBudgetId, set, password)
-                notice = undoNotice(result, mobileSession.budgetActionMessage?.load().takeUnless { set.extension }, undoTexts)
+                if (mobileSession.undoFromHistory(state.selectedBudgetId, set, password)) undone = undone + set.key
                 expanded = null
                 reload++
             }
@@ -136,16 +136,25 @@ internal class ChangeTexts(
     ) = if (set.extension) extension.details(row) else budget.details(row)
 }
 
-private suspend fun TandemMobileSession.undoChangeSet(
+/** Undoes [set] and says how it went in the notice; true when the change was undone, so the row can show it. */
+private suspend fun TandemMobileSession.undoFromHistory(
     budgetId: String,
     set: ChangeSet,
     password: String?,
-): UndoResult? = if (set.extension) planning.undoChange(budgetId, set.id) else insights.undoChange(budgetId, set.id, password)
+): Boolean {
+    val result = if (set.extension) planning.undoChange(budgetId, set.id) else insights.undoChange(budgetId, set.id, password)
+    val (message, kind) = undoNotice(result, budgetActionMessage.takeUnless { set.extension })
+    transactions.showNotice(message, budgetId, kind)
+    return kind == InlineMessageKind.SUCCESS
+}
+
+/** Budget and extension change sets can share a timestamp, so each kind keeps its own key. */
+internal val ChangeSet.key get() = if (extension) "extension-$id" else id
 
 @Composable
 private fun UndoChangeDialog(
     title: String,
-    extension: Boolean,
+    set: ChangeSet,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
@@ -153,7 +162,11 @@ private fun UndoChangeDialog(
         title = stringResource(Res.string.sync_history_undo_title),
         message =
             stringResource(
-                if (extension) Res.string.sync_history_undo_message_extension else Res.string.sync_history_undo_message,
+                when {
+                    set.local -> Res.string.sync_history_undo_message_device
+                    set.extension -> Res.string.sync_history_undo_message_extension
+                    else -> Res.string.sync_history_undo_message
+                },
                 title,
             ),
         confirmLabel = stringResource(Res.string.sync_history_undo_confirm),
@@ -225,45 +238,17 @@ private fun visibleExtensionSets(
         }
     }
 
-private class UndoNoticeTexts(
-    val failed: String,
-    val nothing: String,
-    val partial: String,
-    val done: String,
-)
-
-@Composable
-private fun undoNoticeTexts() =
-    UndoNoticeTexts(
-        failed = stringResource(Res.string.sync_history_undo_failed),
-        nothing = stringResource(Res.string.sync_history_undo_nothing),
-        partial = stringResource(Res.string.sync_history_undo_partial),
-        done = stringResource(Res.string.sync_history_undo_done),
-    )
-
-private fun undoNotice(
+/** What the notice says after undoing a change from the history, and how it looks. */
+internal fun undoNotice(
     result: UndoResult?,
-    budgetActionMessage: String?,
-    texts: UndoNoticeTexts,
-): Pair<String, InlineMessageKind> =
+    budgetActionMessage: UiText?,
+): Pair<UiText, InlineMessageKind> =
     when {
-        result == null -> {
-            (budgetActionMessage ?: texts.failed) to
-                InlineMessageKind.ERROR
-        }
-
-        result.skipped > 0 && result.reverted == 0 -> {
-            texts.nothing to InlineMessageKind.WARNING
-        }
-
-        result.skipped > 0 -> {
-            texts.partial to
-                InlineMessageKind.SUCCESS
-        }
-
-        else -> {
-            texts.done to InlineMessageKind.SUCCESS
-        }
+        result == null -> (budgetActionMessage ?: uiText(Res.string.sync_history_undo_failed)) to InlineMessageKind.ERROR
+        result.reverted == 0 && result.missing > 0 -> uiText(Res.string.sync_history_undo_gone) to InlineMessageKind.WARNING
+        result.reverted == 0 -> uiText(Res.string.sync_history_undo_nothing) to InlineMessageKind.WARNING
+        result.skipped > 0 -> uiText(Res.string.sync_history_undo_partial) to InlineMessageKind.SUCCESS
+        else -> uiText(Res.string.sync_history_undo_done) to InlineMessageKind.SUCCESS
     }
 
 internal enum class ChangeFilter(
