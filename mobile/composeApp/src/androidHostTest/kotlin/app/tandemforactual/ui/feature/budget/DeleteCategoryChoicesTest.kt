@@ -1,13 +1,17 @@
 package app.tandemforactual.ui.feature.budget
 
+import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.store.RecordUsage
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.SelectorItem
 import app.tandemforactual.ui.core.usage.UsageState
+import app.tandemforactual.ui.feature.budget.components.CategoryRecordsView
+import app.tandemforactual.ui.feature.budget.components.DeleteDestination
 import app.tandemforactual.ui.feature.budget.components.deleteDestinationChoices
+import app.tandemforactual.ui.feature.budget.components.deleteDestinations
 import app.tandemforactual.ui.feature.budget.components.deleteNeedsTransfer
-import app.tandemforactual.ui.feature.budget.components.groupDeleteDestinations
+import app.tandemforactual.ui.feature.budget.components.liveDestinationId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -15,6 +19,12 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class DeleteCategoryChoicesTest {
+    private val bills = LiveCategoryGroupSummary("bills", "Bills", listOf(category("rent", "Rent", 0)))
+    private val food = LiveCategoryGroupSummary("food", "Food", listOf(category("eat", "Eating out", 0), category("shop", "Groceries", 0)))
+    private val income = LiveCategoryGroupSummary("income", "Income", listOf(category("pay", "Salary", 0)), isIncome = true)
+    private val bonus = LiveCategoryGroupSummary("bonus", "Bonus", listOf(category("extra", "Extra", 0)), isIncome = true)
+    private val groups = listOf(bills, food, income, bonus)
+
     @Test
     fun onlyACategoryWithSomethingToMoveAsksWhereItGoes() {
         assertNull(deleteNeedsTransfer(UsageState.Checking))
@@ -25,29 +35,118 @@ class DeleteCategoryChoicesTest {
     }
 
     @Test
-    fun destinationsAreGroupedAndNeverOfferLeavingThingsUnassigned() {
-        val (values, groups) =
+    fun destinationsAreGroupedMarkedWhenHiddenAndNeverOfferLeavingThingsUnassigned() {
+        val (values, choiceGroups) =
             deleteDestinationChoices(
-                listOf("Bills" to category("rent", "Rent", 120_00), "Food" to category("eat", "Eating out", -5_00)),
-            )
-        assertEquals(listOf(SelectorItem("rent", "Rent", 120_00), SelectorItem("eat", "Eating out", -5_00)), values)
-        assertEquals(listOf("Bills", "Food"), groups.map { it.title })
-        assertEquals(listOf("rent"), groups.first().items.map { it.id })
-        assertTrue(groups.all { it.searchByTitle })
+                listOf(
+                    DeleteDestination("Bills", "rent", "Rent", 120_00, hidden = false, groupHidden = false),
+                    DeleteDestination("Bills", "old", "Old rent", null, hidden = true, groupHidden = false),
+                    DeleteDestination("Stash", "kept", "Kept", null, hidden = false, groupHidden = true),
+                ),
+            ) { "$it (hidden)" }
+        assertEquals(
+            listOf(SelectorItem("rent", "Rent", 120_00), SelectorItem("old", "Old rent (hidden)"), SelectorItem("kept", "Kept (hidden)")),
+            values,
+        )
+        assertEquals(listOf("Bills", "Stash (hidden)"), choiceGroups.map { it.title })
+        assertEquals(listOf("rent", "old"), choiceGroups.first().items.map { it.id })
+        assertTrue(choiceGroups.all { it.searchByTitle })
     }
 
     @Test
     fun aDeletedGroupMovesToCategoriesOfTheOtherGroupsOfTheSameKind() {
-        val bills = LiveCategoryGroupSummary("bills", "Bills", listOf(category("rent", "Rent", 0)))
-        val food = LiveCategoryGroupSummary("food", "Food", listOf(category("eat", "Eating out", 0), category("shop", "Groceries", 0)))
-        val income = LiveCategoryGroupSummary("income", "Income", listOf(category("pay", "Salary", 0)), isIncome = true)
-        val bonus = LiveCategoryGroupSummary("bonus", "Bonus", listOf(category("extra", "Extra", 0)), isIncome = true)
-        val groups = listOf(bills, food, income, bonus)
+        fun destinations(group: LiveCategoryGroupSummary) =
+            deleteDestinations(groups, records(), group.isIncome, group.id, null).map { it.groupName to it.id }
 
-        assertEquals(listOf("Food" to "eat", "Food" to "shop"), groupDeleteDestinations(groups, bills).map { it.first to it.second.id })
-        assertEquals(listOf("Bonus" to "extra"), groupDeleteDestinations(groups, income).map { it.first to it.second.id })
-        assertTrue(groupDeleteDestinations(listOf(bills), bills).isEmpty())
+        assertEquals(listOf("Food" to "eat", "Food" to "shop"), destinations(bills))
+        assertEquals(listOf("Bonus" to "extra"), destinations(income))
+        assertTrue(deleteDestinations(listOf(bills), records(), isIncome = false, "bills", null).isEmpty())
     }
+
+    @Test
+    fun hiddenCategoriesAndHiddenGroupsAreOfferedAsActualsMobileAppOffersThem() {
+        val records =
+            records(
+                categories =
+                    listOf(
+                        record("rent", "Rent", """{"cat_group":"bills"}"""),
+                        record("old", "Old rent", """{"cat_group":"bills","hidden":true}"""),
+                        record("kept", "Kept", """{"cat_group":"stash"}"""),
+                        record("gone", "Gone", """{"cat_group":"stash","hidden":true}"""),
+                        record("tomb", "Tomb", """{"cat_group":"bills","hidden":true,"deleted":true}"""),
+                        record("queued", "Queued", """{"cat_group":"bills","hidden":true}"""),
+                        record("side", "Side", """{"cat_group":"perks","hidden":true}"""),
+                    ),
+                groups =
+                    listOf(
+                        record("stash", "Stash", """{"hidden":true,"is_income":false}"""),
+                        record("perks", "Perks", """{"hidden":true,"isIncome":true}"""),
+                        record("shown", "Shown", """{"hidden":false}"""),
+                    ),
+                deleted = setOf("queued"),
+            )
+
+        val forRent = deleteDestinations(groups, records, isIncome = false, excludeGroupId = null, excludeCategoryId = "rent")
+        assertEquals(
+            listOf(
+                DeleteDestination("Bills", "old", "Old rent", null, hidden = true, groupHidden = false),
+                DeleteDestination("Food", "eat", "Eating out", 0, hidden = false, groupHidden = false),
+                DeleteDestination("Food", "shop", "Groceries", 0, hidden = false, groupHidden = false),
+                DeleteDestination("Stash", "kept", "Kept", null, hidden = false, groupHidden = true),
+                DeleteDestination("Stash", "gone", "Gone", null, hidden = true, groupHidden = true),
+            ),
+            forRent,
+        )
+        assertEquals(
+            listOf("extra", "side"),
+            deleteDestinations(groups, records, isIncome = true, excludeGroupId = "income", excludeCategoryId = null).map { it.id },
+        )
+        assertEquals(
+            listOf("eat", "shop"),
+            deleteDestinations(groups, records.showing("stash"), isIncome = false, excludeGroupId = "bills", excludeCategoryId = null)
+                .map { it.id },
+        )
+    }
+
+    @Test
+    fun aChoiceASyncDeletedIsDroppedSoItsAskedForAgain() {
+        val offered = listOf(DeleteDestination("Food", "eat", "Eating out", 0, hidden = false, groupHidden = false))
+        assertEquals("eat", liveDestinationId(offered, "eat"))
+        assertNull(liveDestinationId(offered, "gone"))
+        assertNull(liveDestinationId(offered, null))
+    }
+
+    private fun records(
+        categories: List<BudgetRecordEntity> = emptyList(),
+        groups: List<BudgetRecordEntity> = emptyList(),
+        deleted: Set<String> = emptySet(),
+    ) = CategoryRecordsView(categories, groups, mapOf("old" to true), emptyMap(), deleted)
+
+    private fun CategoryRecordsView.showing(groupId: String) =
+        CategoryRecordsView(categoryRecords, groupRecords, categoryHidden, mapOf(groupId to false), deletedCategoryIds)
+
+    private fun record(
+        id: String,
+        name: String,
+        json: String,
+    ) = BudgetRecordEntity(
+        budgetId = "b",
+        recordType = "category",
+        recordId = id,
+        remoteJson = json,
+        remoteRevision = "r",
+        localJson = null,
+        localDeleted = false,
+        remoteDeleted = false,
+        syncGeneration = "g",
+        recordDate = null,
+        accountId = null,
+        categoryId = null,
+        payeeId = null,
+        amountMinor = null,
+        budgetMonth = null,
+        displayName = name,
+    )
 
     private fun category(
         id: String,

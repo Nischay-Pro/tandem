@@ -10,8 +10,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
-import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.SelectorGroup
 import app.tandemforactual.ui.core.state.SelectorItem
 import app.tandemforactual.ui.core.ui.CategoryPickerContent
@@ -29,6 +27,7 @@ import app.tandemforactual.ui.generated.resources.budget_move_find_category
 import app.tandemforactual.ui.generated.resources.budget_move_no_categories
 import app.tandemforactual.ui.generated.resources.budget_move_search_categories
 import app.tandemforactual.ui.generated.resources.budget_move_transactions_to
+import app.tandemforactual.ui.generated.resources.budget_named_hidden
 import app.tandemforactual.ui.generated.resources.route_choose_category
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Tags
@@ -41,14 +40,15 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun DeleteDestinationPicker(
     state: AppState,
-    destinations: List<Pair<String, LiveCategorySummary>>,
+    destinations: List<DeleteDestination>,
     selectedId: String?,
     showError: Boolean,
     onSelect: (String) -> Unit,
 ) {
     var picking by rememberSaveable { mutableStateOf(false) }
-    val choices = remember(destinations) { deleteDestinationChoices(destinations) }
-    val destination = destinations.firstOrNull { it.second.id == selectedId }?.second
+    val hiddenLabel = stringResource(Res.string.budget_named_hidden)
+    val choices = remember(destinations, hiddenLabel) { deleteDestinationChoices(destinations) { hiddenLabel.replace("%1\$s", it) } }
+    val destination = destinations.firstOrNull { it.id == selectedId }
     CompositionLocalProvider(*rowsAmongFields) {
         ListRow(
             stringResource(Res.string.budget_move_transactions_to),
@@ -81,23 +81,23 @@ internal fun DeleteDestinationPicker(
     )
 }
 
-/** Each destination under its group's heading, for the category picker. */
+/** Each destination under its group's heading, marked hidden the way Actual's picker marks it. */
 internal fun deleteDestinationChoices(
-    deleteDestinations: List<Pair<String, LiveCategorySummary>>,
+    destinations: List<DeleteDestination>,
+    hiddenName: (String) -> String,
 ): Pair<List<SelectorItem>, List<SelectorGroup>> {
-    val items = deleteDestinations.map { (_, category) -> SelectorItem(category.id, category.name, category.balanceMinor) }
+    fun item(destination: DeleteDestination) =
+        SelectorItem(
+            destination.id,
+            if (destination.hidden || destination.groupHidden) hiddenName(destination.name) else destination.name,
+            destination.balanceMinor,
+        )
     val groups =
-        deleteDestinations
-            .groupBy({ it.first }, { (_, category) -> SelectorItem(category.id, category.name, category.balanceMinor) })
-            .map { (name, members) -> SelectorGroup(name, members, key = "delete-group:$name", searchByTitle = true) }
-    return items to groups
+        destinations
+            .groupBy({ it.groupName to it.groupHidden }, ::item)
+            .map { (group, members) ->
+                val (name, hidden) = group
+                SelectorGroup(if (hidden) hiddenName(name) else name, members, key = "delete-group:$name", searchByTitle = true)
+            }
+    return destinations.map(::item) to groups
 }
-
-/** As Actual offers when a group goes: every category of the other groups of the same kind, income or expense. */
-internal fun groupDeleteDestinations(
-    groups: List<LiveCategoryGroupSummary>,
-    group: LiveCategoryGroupSummary,
-): List<Pair<String, LiveCategorySummary>> =
-    groups
-        .filter { it.id != group.id && it.isIncome == group.isIncome }
-        .flatMap { destinationGroup -> destinationGroup.categories.map { destinationGroup.name to it } }

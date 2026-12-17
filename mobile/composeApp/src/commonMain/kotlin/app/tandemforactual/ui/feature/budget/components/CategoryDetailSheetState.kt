@@ -14,7 +14,6 @@ import androidx.compose.runtime.setValue
 internal class CategoryDetailSheetState(
     showEditDialog: MutableState<Boolean>,
     showDeleteDialog: MutableState<Boolean>,
-    confirmCategoryDelete: MutableState<Boolean>,
     showAssignedAmountDialog: MutableState<Boolean>,
     showMoveMoneyDialog: MutableState<Boolean>,
     moveMoneyFromId: MutableState<String>,
@@ -30,7 +29,6 @@ internal class CategoryDetailSheetState(
 ) {
     var showEditDialog by showEditDialog
     var showDeleteDialog by showDeleteDialog
-    var confirmCategoryDelete by confirmCategoryDelete
     var showAssignedAmountDialog by showAssignedAmountDialog
     var showMoveMoneyDialog by showMoveMoneyDialog
     var moveMoneyFromId by moveMoneyFromId
@@ -54,7 +52,6 @@ internal fun rememberCategoryDetailSheetState(
 ): CategoryDetailSheetState {
     val showEditDialog = rememberSaveable(budgetId, categoryId) { mutableStateOf(false) }
     val showDeleteDialog = rememberSaveable(budgetId, categoryId) { mutableStateOf(false) }
-    val confirmCategoryDelete = rememberSaveable(budgetId, categoryId) { mutableStateOf(false) }
     val showAssignedAmountDialog = rememberSaveable(budgetId, categoryId, monthId) { mutableStateOf(false) }
     val showMoveMoneyDialog = rememberSaveable(budgetId, categoryId, monthId) { mutableStateOf(false) }
     val moveMoneyFromId = rememberSaveable(budgetId, categoryId, monthId) { mutableStateOf("") }
@@ -71,7 +68,6 @@ internal fun rememberCategoryDetailSheetState(
         CategoryDetailSheetState(
             showEditDialog,
             showDeleteDialog,
-            confirmCategoryDelete,
             showAssignedAmountDialog,
             showMoveMoneyDialog,
             moveMoneyFromId,

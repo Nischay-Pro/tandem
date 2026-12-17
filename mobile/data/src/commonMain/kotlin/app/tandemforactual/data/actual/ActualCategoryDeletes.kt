@@ -69,10 +69,9 @@ internal fun ActualBudgetEdits.deleteGroup(
     if (targetId != null) {
         val cats = categories()
         val inGroup = cats.filter { it["cat_group"] == groupId }
-        val destination = cats.firstOrNull { it["id"] == targetId && !truthy(it["hidden"]) }
-        val destinationGroup = all.firstOrNull { it["id"] == destination?.get("cat_group") && !truthy(it["hidden"]) }
-        if (destination == null || destinationGroup == null || inGroup.any { !canReceive(it, destination) }) {
-            fail("Choose a visible category outside this group with the same income type")
+        val destination = cats.firstOrNull { it["id"] == targetId }
+        if (destination == null || destination["cat_group"] == groupId || inGroup.any { !canReceive(it, destination) }) {
+            fail("Choose a category outside this group with the same income type")
         }
         doTransfer(inGroup.map { it["id"] as String }, targetId)
     }

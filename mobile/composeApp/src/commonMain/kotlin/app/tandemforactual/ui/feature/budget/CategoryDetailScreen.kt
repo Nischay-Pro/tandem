@@ -47,7 +47,7 @@ import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.feature.budget.components.AssignedAmountSheet
-import app.tandemforactual.ui.feature.budget.components.CategoryDeleteSheets
+import app.tandemforactual.ui.feature.budget.components.CategoryDeleteFlow
 import app.tandemforactual.ui.feature.budget.components.CategoryDetailSheetState
 import app.tandemforactual.ui.feature.budget.components.CategoryIconTile
 import app.tandemforactual.ui.feature.budget.components.CategoryInsightsSection
@@ -176,7 +176,6 @@ private fun CategoryMoveMoneyRequestEffect(
 private class CategoryDetailModel(
     val category: LiveCategorySummary?,
     val currentIncomeType: Boolean,
-    val deleteDestinations: List<Pair<String, LiveCategorySummary>>,
     val moveMoneyCategories: List<Pair<String, LiveCategorySummary>>,
     val selectedGroup: LiveCategoryGroupSummary?,
 )
@@ -205,10 +204,6 @@ private fun categoryDetailModel(
         CategoryDetailModel(
             category = groups.asSequence().flatMap { it.categories.asSequence() }.firstOrNull { it.id == selectedCategoryId },
             currentIncomeType = currentIncomeType,
-            deleteDestinations =
-                groups.flatMap { group ->
-                    group.categories.filter { it.id != selectedCategoryId && sameType(it) }.map { group.name to it }
-                },
             moveMoneyCategories = groups.flatMap { group -> group.categories.filter(::sameType).map { group.name to it } },
             selectedGroup = groups.firstOrNull { group -> group.categories.any { it.id == selectedCategoryId } },
         )
@@ -328,7 +323,16 @@ private fun CategoryDetailSheets(
         sheets = sheets,
         scope = scope,
     )
-    CategoryDeleteSheets(state, navigation, mobileSession, category, model.deleteDestinations, sheets, scope)
+    CategoryDeleteFlow(
+        state,
+        navigation,
+        mobileSession,
+        category,
+        liveBudgetMonth?.groups.orEmpty(),
+        model.currentIncomeType,
+        sheets,
+        scope,
+    )
     if (category != null) CategoryUsageSheet(state, navigation, mobileSession, category, sheets)
 }
 

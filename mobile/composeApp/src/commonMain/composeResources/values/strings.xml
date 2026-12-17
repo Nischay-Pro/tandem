@@ -1146,7 +1146,6 @@
         <item quantity="one">Review %1$d change.</item>
         <item quantity="other">Review %1$d changes.</item>
     </plurals>
-    <string name="budget_continue">Continue</string>
     <string name="budget_copy">Copy</string>
     <string name="budget_copy_last_month">Copy last month</string>
     <string name="budget_copy_last_month_question">Replace %1$s amounts with last month’s?</string>
@@ -1159,9 +1158,7 @@
     <string name="budget_copying">Copying…</string>
     <string name="budget_create_group">Create group</string>
     <string name="budget_delete">Delete</string>
-    <string name="budget_delete_category">Delete category</string>
     <string name="budget_delete_category_in_use">%1$s is used by existing transactions or has a budgeted amount in at least one month. Are you sure you want to delete it? If so, you must select another category to transfer existing transactions and balance to.</string>
-    <string name="budget_delete_category_message">Transactions will be moved to %1$s.</string>
     <string name="budget_delete_category_nothing_to_move">No transactions use this category, and nothing is budgeted in it.</string>
     <string name="budget_delete_group">Delete group</string>
     <string name="budget_delete_group_empty">This category group is empty.</string>
@@ -1251,8 +1248,6 @@
     <string name="budget_insights">Insights</string>
     <string name="budget_item">item</string>
     <string name="budget_keep_amounts">Keep amounts</string>
-    <string name="budget_keep_category">Keep category</string>
-    <string name="budget_keep_group">Keep group</string>
     <string name="budget_last_month">Last month</string>
     <string name="budget_last_month_less">%1$s spent · %2$s less this month</string>
     <string name="budget_last_month_more">%1$s spent · %2$s more this month</string>
@@ -1286,6 +1281,7 @@
     <string name="budget_move_transactions_to">Move transactions to</string>
     <string name="budget_moving">Moving…</string>
     <string name="budget_name">Name</string>
+    <string name="budget_named_hidden">%1$s (hidden)</string>
     <string name="budget_new_category_group">New category group</string>
     <string name="budget_next_year">Next year</string>
     <string name="budget_no_category_group">No category group</string>

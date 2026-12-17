@@ -67,20 +67,21 @@ import app.tandemforactual.ui.feature.budget.components.HiddenCategoryLists
 import app.tandemforactual.ui.feature.budget.components.categoryGroupCategoryItems
 import app.tandemforactual.ui.feature.budget.components.categoryGroupHeaderItems
 import app.tandemforactual.ui.feature.budget.components.deleteNeedsTransfer
-import app.tandemforactual.ui.feature.budget.components.groupDeleteDestinations
 import app.tandemforactual.ui.feature.budget.components.hiddenCategoryItems
+import app.tandemforactual.ui.feature.budget.components.liveDestinationId
 import app.tandemforactual.ui.feature.budget.components.rememberCategoryGroupScreenState
+import app.tandemforactual.ui.feature.budget.components.rememberDeleteDestinations
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_add_category
+import app.tandemforactual.ui.generated.resources.budget_cancel
 import app.tandemforactual.ui.generated.resources.budget_choose_a_budget
 import app.tandemforactual.ui.generated.resources.budget_choose_budget
 import app.tandemforactual.ui.generated.resources.budget_choose_categories_detail
-import app.tandemforactual.ui.generated.resources.budget_delete_group
+import app.tandemforactual.ui.generated.resources.budget_delete
 import app.tandemforactual.ui.generated.resources.budget_delete_group_empty
 import app.tandemforactual.ui.generated.resources.budget_delete_group_message
 import app.tandemforactual.ui.generated.resources.budget_delete_group_nothing_to_move
 import app.tandemforactual.ui.generated.resources.budget_delete_named
-import app.tandemforactual.ui.generated.resources.budget_keep_group
 import app.tandemforactual.ui.generated.resources.budget_no_category_group
 import app.tandemforactual.ui.generated.resources.budget_no_category_group_detail
 import com.composables.icons.lucide.Lucide
@@ -301,12 +302,12 @@ private fun DeleteCategoryGroupDialog(
     screen: CategoryGroupScreenState,
     scope: CoroutineScope,
 ) {
-    val destinations = remember(groups, group.id) { groupDeleteDestinations(groups, group) }
     val usage = rememberRecordUsage(mobileSession, state.selectedBudgetId, UsageSubject.CATEGORY_GROUP, group.id)
     val needsTransfer = deleteNeedsTransfer(usage) ?: return
+    val destinations = rememberDeleteDestinations(state, mobileSession, groups, group.isIncome, group.id, null)
     val groupHasCategories = rememberGroupHasCategories(mobileSession, group)
     var showError by rememberSaveable(group.id) { mutableStateOf(false) }
-    val destinationId = screen.deleteGroupDestinationId.takeIf { needsTransfer && it.isNotBlank() }
+    val destinationId = liveDestinationId(destinations, screen.deleteGroupDestinationId).takeIf { needsTransfer }
     DestructiveConfirmationDialog(
         title = stringResource(Res.string.budget_delete_named, group.name),
         message =
@@ -315,8 +316,8 @@ private fun DeleteCategoryGroupDialog(
                 groupHasCategories -> stringResource(Res.string.budget_delete_group_nothing_to_move)
                 else -> stringResource(Res.string.budget_delete_group_empty)
             },
-        confirmLabel = stringResource(Res.string.budget_delete_group),
-        dismissLabel = stringResource(Res.string.budget_keep_group),
+        confirmLabel = stringResource(Res.string.budget_delete),
+        dismissLabel = stringResource(Res.string.budget_cancel),
         enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction,
         dismissEnabled = !mobileSession.isPerformingBudgetAction,
         content = {
@@ -329,6 +330,7 @@ private fun DeleteCategoryGroupDialog(
         onDismissRequest = { if (!mobileSession.isPerformingBudgetAction) screen.showDeleteGroupDialog = false },
         onConfirm = {
             if (needsTransfer && destinationId == null) {
+                screen.deleteGroupDestinationId = ""
                 showError = true
             } else {
                 scope.launch {
