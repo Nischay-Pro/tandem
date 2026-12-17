@@ -263,5 +263,7 @@ class CustomReportsTest {
                     """{"range":"NOPE","grouping":"NOPE","balanceType":"NOPE","interval":"NOPE","accountIds":[1,{}],"showEmpty":"x"}""",
                 ).jsonObject
         assertEquals(CustomReport("r2", "", accountIds = listOf("1")), CustomReport.fromJson("r2", odd))
+        val unpaired = CustomReport("r3", "", ReportRange.THIS_MONTH, interval = ReportInterval.YEARLY)
+        assertEquals(unpaired.copy(range = ReportRange.YEAR_TO_DATE), CustomReport.fromJson("r3", unpaired.toJson()))
     }
 }

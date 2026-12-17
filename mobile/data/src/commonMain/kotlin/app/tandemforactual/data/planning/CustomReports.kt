@@ -178,9 +178,8 @@ data class CustomReport(
             accountIds = body.texts("accountIds"),
             categoryIds = body.texts("categoryIds"),
             payeeIds = body.texts("payeeIds"),
-            interval = body.choice("interval", ReportInterval.NONE),
             options = reportOptionsOf(body),
-        )
+        ).withInterval(body.choice("interval", ReportInterval.NONE))
     }
 }
 
