@@ -23,8 +23,13 @@ class AccountKindsTest {
         assertEquals(AccountKind.CREDIT_CARD, guessAccountKind("Credit card"))
         assertEquals(AccountKind.CREDIT_CARD, guessAccountKind("Amex Gold"))
         assertEquals(AccountKind.CASH, guessAccountKind("Wallet"))
-        assertEquals(AccountKind.INVESTMENT, guessAccountKind("Roth IRA"))
-        assertEquals(AccountKind.INVESTMENT, guessAccountKind("401k"))
+        assertEquals(AccountKind.RETIREMENT, guessAccountKind("Roth IRA"))
+        assertEquals(AccountKind.RETIREMENT, guessAccountKind("401k"))
+        assertEquals(AccountKind.RETIREMENT, guessAccountKind("Retirement savings"))
+        assertEquals(AccountKind.CRYPTO, guessAccountKind("Bitcoin"))
+        assertEquals(AccountKind.CRYPTO, guessAccountKind("Crypto wallet"))
+        assertEquals(AccountKind.INVESTMENT, guessAccountKind("TFSA"))
+        assertEquals(AccountKind.INVESTMENT, guessAccountKind("Brokerage"))
         assertEquals(AccountKind.LOAN, guessAccountKind("Car loan"))
         assertEquals(AccountKind.MORTGAGE, guessAccountKind("Home mortgage"))
         assertNull(guessAccountKind("Primary"))
@@ -46,6 +51,10 @@ class AccountKindsTest {
         assertEquals(AccountKind.CASH, guessAccountKind("x", storedType = "cash"))
         assertEquals(AccountKind.INVESTMENT, guessAccountKind("x", storedType = "investment"))
         assertEquals(AccountKind.INVESTMENT, guessAccountKind("x", storedType = "brokerage"))
+        assertEquals(AccountKind.RETIREMENT, guessAccountKind("x", storedType = "retirement"))
+        assertEquals(AccountKind.RETIREMENT, guessAccountKind("x", storedType = "pension"))
+        assertEquals(AccountKind.CRYPTO, guessAccountKind("x", storedType = "crypto"))
+        assertEquals(AccountKind.CRYPTO, guessAccountKind("x", storedType = "cryptocurrency"))
         assertEquals(AccountKind.LOAN, guessAccountKind("x", storedType = "debt"))
         assertEquals(AccountKind.LOAN, guessAccountKind("x", storedType = "loan"))
         assertEquals(AccountKind.MORTGAGE, guessAccountKind("x", storedType = "mortgage"))
@@ -58,6 +67,14 @@ class AccountKindsTest {
         assertEquals(ResolvedAccountKind(AccountKind.SAVINGS, chosen = true), resolveAccountKind(AccountKind.SAVINGS, "Credit card"))
         assertEquals(ResolvedAccountKind(AccountKind.CREDIT_CARD, chosen = false), resolveAccountKind(null, "Credit card"))
         assertEquals(ResolvedAccountKind(AccountKind.OTHER, chosen = false), resolveAccountKind(null, "Primary"))
+        assertEquals(
+            ResolvedAccountKind(AccountKind.CRYPTO, chosen = false),
+            resolveAccountKind(null, "Checking", linked = AccountKind.CRYPTO),
+        )
+        assertEquals(
+            ResolvedAccountKind(AccountKind.LOAN, chosen = true),
+            resolveAccountKind(AccountKind.LOAN, "Checking", linked = AccountKind.RETIREMENT),
+        )
     }
 
     @Test
@@ -95,6 +112,15 @@ class AccountKindsTest {
         assertNull(CardNetwork.fromKey(null))
         assertEquals("American Express", CardNetwork.AMEX.label)
         assertEquals("diners-club", CardNetwork.DINERS.iconSlug)
+    }
+
+    @Test
+    fun retirementPlansAndCoinHoldingsDecideKindsAndARetirementPlanWins() {
+        assertEquals(
+            mapOf("coins" to AccountKind.CRYPTO, "ira" to AccountKind.RETIREMENT, "both" to AccountKind.RETIREMENT),
+            linkedAccountKinds(listOf("ira", "both"), listOf("coins", "both")),
+        )
+        assertTrue(linkedAccountKinds(emptyList(), emptyList()).isEmpty())
     }
 
     @Test
