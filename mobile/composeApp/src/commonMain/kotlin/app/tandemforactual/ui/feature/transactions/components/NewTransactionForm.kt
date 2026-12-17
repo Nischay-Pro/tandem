@@ -87,14 +87,13 @@ private fun NewTransactionFormContent(
     val parsedAmountMinorUnits = state.parseAmountMinorUnits(state.transactionAmount)
     val amountMinorUnits = transactionAmountInputMagnitude(parsedAmountMinorUnits)
     val budgetAmountPreview = transactionBudgetAmountPreview(state, parsedAmountMinorUnits)
-    val transactionTargetIsValid = newTransactionTargetIsValid(state, mobileSession, offBudget)
+    val transferDestination = rememberTransferDestinationAccountId(state, mobileSession)
     val receiptScan = rememberTransactionReceiptScan(state, mobileSession, isForeground) { amountEntry.keypadVisible = false }
     LaunchedEffect(state.transactionsAddedInARow) { receiptScan.receiptLines = null }
-    val dismissKeypad = dismissKeypadAction(amountEntry)
+    val dismissKeypad = dismissKeypadAction(amountEntry) { foreign.finishSum(state, editing = false) }
     val save = rememberNewTransactionSave(state, offBudget, budgetAmountPreview, dismissKeypad, onCreateTransaction)
-    val saveEnabled =
-        !mobileSession.isSavingTransaction &&
-            (foreign.needsRate || newTransactionCanSave(state, transactionTargetIsValid || save.needsCategory))
+    val canSave = { foreign.needsRate || newTransactionCanSave(state, offBudget, transferDestination) }
+    val saveEnabled = !mobileSession.isSavingTransaction && (amountEntry.sumWaiting || canSave())
     TransactionFormScaffold(
         layout,
         amountEntry.keypadVisible,
@@ -118,7 +117,7 @@ private fun NewTransactionFormContent(
                 stringResource(Res.string.transaction_save_add_another),
                 Modifier.fillMaxWidth(),
                 enabled = saveEnabled,
-            ) { foreign.unlessRateMissing { feeSave.beforeSave { save.request(addAnother = true) } } }
+            ) { foreign.saveAfterSum(state, editing = false, {}, canSave) { feeSave.beforeSave { save.request(addAnother = true) } } }
         }
         NewTransactionActionBar(
             amountEntry.keypadVisible && !layout.keypadBeside,
@@ -128,7 +127,9 @@ private fun NewTransactionFormContent(
                 dismissKeypad()
                 navigation.back()
             },
-            onSave = { addAnother -> foreign.unlessRateMissing { feeSave.beforeSave { save.request(addAnother) } } },
+            onSave = { addAnother ->
+                foreign.saveAfterSum(state, editing = false, {}, canSave) { feeSave.beforeSave { save.request(addAnother) } }
+            },
         )
     }
     ReceiptScanOverlay(receiptScan.scanningReceipt, receiptScan.receiptPreview, receiptScan::cancel)
@@ -181,27 +182,36 @@ private fun NewTransactionActionBar(
     }
 }
 
+/** Whether Save can go ahead now: an account, a positive amount, and a valid target, or a missing category that Save points at. */
 private fun newTransactionCanSave(
     state: AppState,
-    targetReady: Boolean,
+    offBudget: Boolean,
+    transferDestinationAccountId: String?,
 ): Boolean {
     val parsed = state.parseAmountMinorUnits(state.transactionAmount)
+    val targetReady =
+        newTransactionTargetIsValid(state, offBudget, transferDestinationAccountId) || needsCategoryBeforeSave(state, offBudget)
     return state.newTransactionAccountId.isNotBlank() && targetReady && transactionAmountInputMagnitude(parsed) > 0 && (parsed ?: 0L) > 0
 }
 
+/** The account a transfer payee moves money to, if the chosen payee is a transfer. */
 @Composable
-private fun newTransactionTargetIsValid(
+private fun rememberTransferDestinationAccountId(
     state: AppState,
     mobileSession: TandemMobileSession,
+): String? =
+    remember(state.newTransactionPayeeId, mobileSession.payeeRecords) {
+        mobileSession.payeeRecords
+            .firstOrNull { it.recordId == state.newTransactionPayeeId }
+            ?.recordBody()
+            ?.stringValue(TRANSFER_ACCT_COLUMN)
+    }
+
+private fun newTransactionTargetIsValid(
+    state: AppState,
     offBudget: Boolean,
+    transferDestinationAccountId: String?,
 ): Boolean {
-    val transferDestinationAccountId =
-        remember(state.newTransactionPayeeId, mobileSession.payeeRecords) {
-            mobileSession.payeeRecords
-                .firstOrNull { it.recordId == state.newTransactionPayeeId }
-                ?.recordBody()
-                ?.stringValue(TRANSFER_ACCT_COLUMN)
-        }
     val split = state.transactionSplit
     return when {
         state.transactionType == TRANSFER -> {

@@ -46,7 +46,7 @@ import app.tandemforactual.ui.design.theme.tandemRevealEnter
 import app.tandemforactual.ui.design.theme.tandemRevealExit
 
 internal val SHORT_FORM_MAX_HEIGHT = 560.dp
-private val KEYPAD_SIDE_WIDTH = 320.dp
+private val KEYPAD_SIDE_WIDTH = 336.dp
 private val KEYPAD_BESIDE_MIN_WIDTH = KEYPAD_SIDE_WIDTH + TandemLayout.minDetailPaneWidth
 private val KEYPAD_SIDE_MAX_HEIGHT = 320.dp
 private val KEYPAD_MIN_HEIGHT = 168.dp

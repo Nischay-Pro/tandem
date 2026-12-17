@@ -247,7 +247,7 @@ class ShortWindowTransactionFormTest {
     fun wideShortWindowPutsTheKeypadBesideTheForm() {
         showNewTransaction()
 
-        val keypad = composeTestRule.onNodeWithTag(AMOUNT_KEYPAD_TAG).assertIsDisplayed().assertWidthIsEqualTo(320.dp)
+        val keypad = composeTestRule.onNodeWithTag(AMOUNT_KEYPAD_TAG).assertIsDisplayed().assertWidthIsEqualTo(336.dp)
         val cancel = composeTestRule.onNodeWithText("Cancel").assertIsDisplayed()
         assertTrue(keypad.getBoundsInRoot().left >= cancel.getBoundsInRoot().right)
     }

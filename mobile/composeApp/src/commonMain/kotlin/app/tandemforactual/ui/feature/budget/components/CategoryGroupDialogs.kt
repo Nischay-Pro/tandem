@@ -12,6 +12,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.allCategoryGroups
 import app.tandemforactual.ui.core.state.categoriesInGroup
+import app.tandemforactual.ui.core.state.nameChanged
 import app.tandemforactual.ui.core.state.nameClash
 import app.tandemforactual.ui.feature.budget.CategoryGroupNameDialog
 import app.tandemforactual.ui.generated.resources.Res
@@ -80,6 +81,7 @@ internal fun EditCategoryGroupDialog(
         nameError =
             nameClash(screen.groupNameDraft, allCategoryGroups(groups, mobileSession.categoryGroupRecords), group.id)
                 ?.let { stringResource(Res.string.budget_group_name_taken, it.name) },
+        changed = nameChanged(screen.groupNameDraft, group.name),
     )
 }
 

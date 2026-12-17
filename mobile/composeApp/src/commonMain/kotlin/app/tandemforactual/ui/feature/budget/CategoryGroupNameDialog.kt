@@ -60,7 +60,9 @@ internal fun CategoryGroupNameDialog(
     onDelete: (() -> Unit)? = null,
     extraContent: (@Composable () -> Unit)? = null,
     nameError: String? = null,
+    changed: Boolean = true,
 ) {
+    val canSave = changed && name.isNotBlank() && nameError == null
     TandemTaskSheet(
         visible = visible,
         onDismissRequest = { if (!busy) onDismiss() },
@@ -75,7 +77,7 @@ internal fun CategoryGroupNameDialog(
                     leadingIcon = leadingIcon,
                 )
             },
-            actions = { CategoryGroupNameActions(saveLabel, name.isNotBlank() && nameError == null, busy, onDismiss, onSave, onDelete) },
+            actions = { CategoryGroupNameActions(saveLabel, canSave, busy, onDismiss, onSave, onDelete) },
         ) {
             description?.let {
                 Text(

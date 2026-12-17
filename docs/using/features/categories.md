@@ -89,7 +89,7 @@ Each category shows a line such as what it spent and what's left. Tap one to ope
 ### Rename or delete a group
 
 1. On the group's page, tap the pencil next to the month.
-2. Change the name or the group's icon, and tap **Save**.
+2. Change the name and tap **Save**. **Save** stays dimmed until the name changes. A new icon applies as soon as you pick it.
 
 To delete the group, tap **Delete group** in the same dialog. If it still has categories, the group's categories are deleted too. Under **Reassign to**, pick where their budget amounts and transactions go:
 
