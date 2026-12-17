@@ -234,6 +234,7 @@ class MoneyFlowChartTest {
                 FlowSort.PER_GROUP,
                 showPercentages = true,
                 groupAccounts = true,
+                showTransfers = false,
                 layerFrom = FlowLayer.PAYEE,
                 layerTo = FlowLayer.CATEGORY,
                 timeFrame = JsonObject(emptyMap()),
@@ -241,7 +242,7 @@ class MoneyFlowChartTest {
                 conditionsOp = null,
             )
         val card = BudgetDashboardCard("card", "sankey-card", "Where it went", null, 4, null, meta, null, null, null, null)
-        val drawn = SankeyCard(meta, flow, "2026-01", "2026-03", "2026-01-01", "2026-03-31")
+        val drawn = SankeyCard(meta, flow, "2026-01", "2026-03", "2026-01-01", "2026-03-31", transfersLeftOut = false)
         val shown = mutableStateOf(drawn)
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
@@ -252,6 +253,10 @@ class MoneyFlowChartTest {
         composeTestRule.onNodeWithText("Where it went").assertExists()
         composeTestRule.onNode(describedAs("Rent:")).assertExists()
         assertEquals(listOf("2026-01", "2026-02", "2026-03"), sankeyCardWindow(drawn).monthIds)
+        composeTestRule.onNodeWithText("transfers between your accounts", substring = true).assertDoesNotExist()
+
+        composeTestRule.runOnIdle { shown.value = drawn.copy(transfersLeftOut = true) }
+        composeTestRule.onNodeWithText("In Actual, this card also shows transfers between your accounts.", substring = true).assertExists()
 
         composeTestRule.runOnIdle { shown.value = drawn.copy(flow = null) }
         composeTestRule.onNodeWithText("This card uses a filter Tandem can’t apply yet. See it in Actual.").assertExists()

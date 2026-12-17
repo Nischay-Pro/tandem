@@ -84,6 +84,7 @@ class FormulaBudget(
                     "category_group" to groupNames[group],
                 ),
             id = json.field("id"),
+            transferId = json.field("transferId") ?: json.field("transfer_id"),
         )
     }
 

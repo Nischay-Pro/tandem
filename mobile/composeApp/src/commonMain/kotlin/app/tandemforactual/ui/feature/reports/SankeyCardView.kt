@@ -12,6 +12,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.flow.FlowFilter
 import app.tandemforactual.data.flow.FlowHit
 import app.tandemforactual.data.flow.FlowSort
@@ -24,10 +25,13 @@ import app.tandemforactual.data.store.BudgetDashboardPage
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.observeRecords
 import app.tandemforactual.data.store.readFormulaBudget
+import app.tandemforactual.ui.core.MONTH_LENGTH
 import app.tandemforactual.ui.core.THIN_NODE_SHARE
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.NoteText
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
@@ -35,6 +39,7 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.money_flow_card_budgeted
 import app.tandemforactual.ui.generated.resources.money_flow_card_spent
+import app.tandemforactual.ui.generated.resources.money_flow_card_transfers_left_out
 import app.tandemforactual.ui.generated.resources.money_flow_card_unsupported
 import app.tandemforactual.ui.generated.resources.reports_no_period_data
 import kotlinx.coroutines.Dispatchers
@@ -74,6 +79,9 @@ internal fun SankeyCardView(
                     var selection by remember(shown) { mutableStateOf<FlowHit?>(null) }
                     val window = sankeyCardWindow(result)
                     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
+                        if (result.transfersLeftOut) {
+                            InlineMessage(stringResource(Res.string.money_flow_card_transfers_left_out), InlineMessageKind.INFO)
+                        }
                         MoneyFlowChart(shown, words, selection, { selection = it }, CARD_CHART_HEIGHT)
                         MoneyFlowSelection(shown, words, selection, format, { filters -> onOpenActivity(filters, window) })
                     }
@@ -107,15 +115,11 @@ private fun sankeyCardDetail(card: SankeyCard): String {
 }
 
 /** The dates a card's transactions come from, for opening them in Activity. */
-internal fun sankeyCardWindow(card: SankeyCard): ReportWindow =
-    ReportWindow(
-        card.fromDate,
-        card.throughDate,
-        card.startMonth,
-        card.endMonth,
-        reportMonthsBetween(card.startMonth, card.endMonth),
-        exactDays = true,
-    )
+internal fun sankeyCardWindow(card: SankeyCard): ReportWindow {
+    val first = card.fromDate.take(MONTH_LENGTH)
+    val last = card.throughDate.take(MONTH_LENGTH)
+    return ReportWindow(card.fromDate, card.throughDate, first, last, reportMonthsBetween(first, last), exactDays = true)
+}
 
 /** Every Sankey card on the dashboards worked out from this device's budget, again whenever its transactions change. */
 @Composable
@@ -128,11 +132,12 @@ internal fun rememberSankeyCards(
         val repository = mobileSession.repository ?: return@produceState
         val cards = pages.orEmpty().flatMap { it.cards }.filter { it.sankey != null }
         if (cards.isEmpty()) return@produceState
+        val release = ActualRelease.of(mobileSession.serverVersions?.actual)
         repository.observeRecords(budgetId, TRANSACTION_RECORD).collect {
             val budget = repository.readFormulaBudget(budgetId, platformTodayIsoDate())
             value =
                 withContext(Dispatchers.Default) {
-                    cards.associate { card -> card.id to sankeyCard(checkNotNull(card.sankey), budget, CARD_MAX_NODES) }
+                    cards.associate { card -> card.id to sankeyCard(checkNotNull(card.sankey), budget, CARD_MAX_NODES, release) }
                 }
         }
     }
