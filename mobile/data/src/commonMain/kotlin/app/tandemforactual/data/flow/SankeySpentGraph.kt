@@ -123,22 +123,47 @@ internal fun transfersShown(
     if (meta.layerFrom > FlowLayer.ACCOUNT || meta.layerTo < FlowLayer.ACCOUNT) return false
     val legs = inRange(meta, budget, range).filter { it.transferId != null && it.accountOffBudget != true && it.names["account"] != null }
     val byId = legs.filter { it.id != null }.associateBy { it.id }
-    val totals = LinkedHashMap<String, Long>()
+    val totals = TransferTotals(perAccount = release.sankeyPayeePaths)
     legs.forEach { from ->
         val to = byId[from.transferId] ?: return@forEach
         val (fromAccount, toAccount) = from.account.orEmpty() to to.account.orEmpty()
-        if (fromAccount > toAccount) return@forEach
-        val source = if (from.amount < 0L) fromAccount else toAccount
+        if (fromAccount <= toAccount) totals.add(fromAccount, toAccount, from.amount)
+    }
+    return totals.unbalanced
+}
+
+/** Transfer totals by account, where round trips cancel out, or by pair of accounts, where only a pair's own transfers do. */
+private class TransferTotals(
+    private val perAccount: Boolean,
+) {
+    private val totals = LinkedHashMap<String, Long>()
+
+    val unbalanced get() = totals.values.any { it != 0L }
+
+    fun add(
+        fromAccount: String,
+        toAccount: String,
+        amount: Long,
+    ) {
+        val source = if (amount < 0L) fromAccount else toAccount
         val target = if (source == fromAccount) toAccount else fromAccount
-        val amount = abs(from.amount)
-        if (release.sankeyPayeePaths) {
-            if (source == target || amount == 0L) return@forEach
-            totals[source] = (totals[source] ?: 0L) - amount
-            totals[target] = (totals[target] ?: 0L) + amount
-        } else {
-            val pair = "$fromAccount|$toAccount"
-            totals[pair] = (totals[pair] ?: 0L) + if (source == fromAccount) amount else -amount
+        val moved = abs(amount)
+        when {
+            !perAccount -> {
+                put("$fromAccount|$toAccount", if (source == fromAccount) moved else -moved)
+            }
+
+            source != target && moved != 0L -> {
+                put(source, -moved)
+                put(target, moved)
+            }
         }
     }
-    return totals.values.any { it != 0L }
+
+    private fun put(
+        key: String,
+        change: Long,
+    ) {
+        totals[key] = (totals[key] ?: 0L) + change
+    }
 }
