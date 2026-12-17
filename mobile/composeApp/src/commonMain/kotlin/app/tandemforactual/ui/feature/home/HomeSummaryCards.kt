@@ -18,7 +18,6 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.HomeModule
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.TransactionItem
-import app.tandemforactual.ui.core.state.categoryIconFor
 import app.tandemforactual.ui.core.state.currencyFractionDigitsForDisplay
 import app.tandemforactual.ui.core.state.isTrackingBudget
 import app.tandemforactual.ui.core.state.trackingMonthFigures
@@ -26,6 +25,7 @@ import app.tandemforactual.ui.core.state.uncategorized
 import app.tandemforactual.ui.core.ui.PlanningEditors
 import app.tandemforactual.ui.core.ui.TransactionAmount
 import app.tandemforactual.ui.core.ui.activityTransactionLeading
+import app.tandemforactual.ui.core.ui.transactionRowSubtitle
 import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -144,14 +144,10 @@ internal fun RecentActivityCard(
             if (index > 0) DividerLine()
             ListRow(
                 item.payee,
-                item.dateLabel,
+                transactionRowSubtitle(item, showDate = true),
                 trailingContent = { TransactionAmount(item, state.privacyModeEnabled, state.currencyFractionDigitsForDisplay) },
                 onClick = { openTransaction(state, navigation, item, isLive = true) },
-                leading =
-                    RowLeading.Payee(
-                        item.payee,
-                        state.categoryIconFor(item),
-                    ),
+                leading = activityTransactionLeading(item),
             )
         }
     }

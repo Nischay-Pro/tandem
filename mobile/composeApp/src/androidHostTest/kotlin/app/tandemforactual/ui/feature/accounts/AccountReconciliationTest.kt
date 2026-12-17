@@ -3,6 +3,7 @@ package app.tandemforactual.ui.feature.accounts
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.ACCOUNT_RECONCILIATION_PAGE_SIZE
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
+import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -73,6 +74,24 @@ class AccountReconciliationTest {
         assertEquals(false, canFinishReconciliation(10_000, 1, busy = false))
         assertEquals(false, canFinishReconciliation(10_000, 0, busy = true))
         assertEquals(true, canFinishReconciliation(10_000, 0, busy = false))
+    }
+
+    @Test
+    fun differenceWaitsForBothBalances() {
+        assertNull(reconciliationDifferenceMinor(null, 8_800))
+        assertNull(reconciliationDifferenceMinor(10_000, null))
+        assertEquals(1_200L, reconciliationDifferenceMinor(10_000, 8_800))
+    }
+
+    @Test
+    fun statementBalanceReadsLikeOtherAmountsOnceTyped() {
+        val state = AppState().apply { budgetDisplaySettings = US_DOLLARS }
+
+        assertEquals("7,155.37", state.formattedStatementBalance("7155.37"))
+        assertEquals("-1,200.00", state.formattedStatementBalance("-1200"))
+        assertEquals("7,155.37", state.formattedStatementBalance("7,155.37"))
+        assertEquals("", state.formattedStatementBalance(""))
+        assertEquals("abc", state.formattedStatementBalance("abc"))
     }
 
     @Test

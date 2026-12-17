@@ -53,7 +53,6 @@ import app.tandemforactual.ui.generated.resources.transaction_row_amount_none
 import app.tandemforactual.ui.generated.resources.transaction_row_amount_spending
 import app.tandemforactual.ui.generated.resources.transaction_row_has_receipt
 import app.tandemforactual.ui.generated.resources.transaction_row_select
-import app.tandemforactual.ui.generated.resources.transactions_type_transfer
 import com.composables.icons.lucide.ArrowLeftRight
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.ExternalLink
@@ -154,8 +153,7 @@ private fun TransactionRowContent(
     onClick: () -> Unit,
 ) {
     val palette = tandemPalette
-    val subtitle =
-        activityTransactionSubtitle(transaction, showAccount, stringResource(Res.string.transactions_type_transfer), extras.showDate)
+    val subtitle = transactionRowSubtitle(transaction, showAccount, extras.showDate)
     val secondaryLabel = if (privacyModeEnabled) notesWithForeignAmountHidden(subtitle, HIDDEN_AMOUNT) else subtitle
     val customTrailing =
         activityStyle || extras.syncStatus != null || extras.runningBalance != null || privacyModeEnabled || extras.hasReceipt
