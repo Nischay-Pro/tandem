@@ -27,7 +27,9 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.CustomReport
 import app.tandemforactual.data.planning.CustomReportResult
+import app.tandemforactual.data.planning.ReportGrouping
 import app.tandemforactual.data.planning.ReportInterval
+import app.tandemforactual.data.planning.ReportRow
 import app.tandemforactual.ui.core.MAX_REPORT_CHART_ROWS
 import app.tandemforactual.ui.core.MAX_REPORT_TABLE_ROWS
 import app.tandemforactual.ui.core.format.UiText
@@ -53,9 +55,11 @@ import app.tandemforactual.ui.generated.resources.home_total
 import app.tandemforactual.ui.generated.resources.reports_custom_more_in_table
 import app.tandemforactual.ui.generated.resources.reports_custom_showing_top
 import app.tandemforactual.ui.generated.resources.reports_highest_month
+import app.tandemforactual.ui.generated.resources.reports_interval_daily
 import app.tandemforactual.ui.generated.resources.reports_interval_monthly
 import app.tandemforactual.ui.generated.resources.reports_interval_none
 import app.tandemforactual.ui.generated.resources.reports_interval_quarterly
+import app.tandemforactual.ui.generated.resources.reports_interval_weekly
 import app.tandemforactual.ui.generated.resources.reports_interval_yearly
 import app.tandemforactual.ui.generated.resources.reports_largest_first
 import app.tandemforactual.ui.generated.resources.reports_quarter_short
@@ -68,18 +72,24 @@ internal val ReportInterval.label: StringResource
     get() =
         when (this) {
             ReportInterval.NONE -> Res.string.reports_interval_none
+            ReportInterval.DAILY -> Res.string.reports_interval_daily
+            ReportInterval.WEEKLY -> Res.string.reports_interval_weekly
             ReportInterval.MONTHLY -> Res.string.reports_interval_monthly
             ReportInterval.QUARTERLY -> Res.string.reports_interval_quarterly
             ReportInterval.YEARLY -> Res.string.reports_interval_yearly
         }
 
-/** A column or axis name for one interval key: Nov ’26, Q2 ’26 or 2026. */
+/** A column or axis name for one interval key: a day (a week by its first day), Nov ’26, Q2 ’26 or 2026. */
 internal fun reportIntervalLabel(
     interval: ReportInterval,
     key: String,
 ): UiText =
     when (interval) {
-        ReportInterval.MONTHLY -> {
+        ReportInterval.DAILY, ReportInterval.WEEKLY -> {
+            formatLiveDate(key).asUiText()
+        }
+
+        ReportInterval.NONE, ReportInterval.MONTHLY -> {
             reportMonthAxisLabel(key, withYear = true)
         }
 
@@ -91,6 +101,18 @@ internal fun reportIntervalLabel(
         else -> {
             key.asUiText()
         }
+    }
+
+/** A row's name as shown: an interval row reads as its interval, any other as [ReportNames.row] names it. */
+@Composable
+internal fun ReportNames.shown(
+    report: CustomReport,
+    row: ReportRow,
+): String =
+    if (report.grouping == ReportGrouping.INTERVAL) {
+        reportIntervalLabel(report.interval, row.key.orEmpty()).resolve()
+    } else {
+        row(report.grouping, row)
     }
 
 @Composable
@@ -159,7 +181,7 @@ internal fun CustomReportIntervalTrend(
     SectionCard(stringResource(Res.string.reports_trend), stringResource(Res.string.reports_largest_first, noun)) {
         SectionCardBody {
             top.forEach { row ->
-                val name = names.row(report.grouping, row)
+                val name = names.shown(report, row)
                 Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
@@ -225,7 +247,7 @@ internal fun CustomReportIntervalTable(
             shown.forEach { row ->
                 DividerLine()
                 IntervalTableRow(
-                    names.row(report.grouping, row),
+                    names.shown(report, row),
                     row.intervals.map(state::maskedCurrency),
                     state.maskedCurrency(row.totalMinor),
                     scroll,

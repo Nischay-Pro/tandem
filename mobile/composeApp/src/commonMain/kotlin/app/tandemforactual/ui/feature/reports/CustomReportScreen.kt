@@ -16,7 +16,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.planning.CustomReport
 import app.tandemforactual.data.planning.CustomReportResult
@@ -24,7 +23,10 @@ import app.tandemforactual.data.planning.ReportBalance
 import app.tandemforactual.data.planning.ReportGrouping
 import app.tandemforactual.data.planning.ReportInterval
 import app.tandemforactual.data.planning.ReportRange
+import app.tandemforactual.data.planning.ReportSort
 import app.tandemforactual.data.planning.ReportSpecialRow
+import app.tandemforactual.data.planning.offers
+import app.tandemforactual.data.planning.sortedForReport
 import app.tandemforactual.ui.core.MAX_REPORT_CHART_ROWS
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
@@ -32,12 +34,10 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.recordName
-import app.tandemforactual.ui.core.state.rememberAppCounting
-import app.tandemforactual.ui.core.state.rememberBudgetTransactions
 import app.tandemforactual.ui.core.state.rememberRecordNames
+import app.tandemforactual.ui.core.tags.rememberBudgetTags
 import app.tandemforactual.ui.core.ui.CountingNotes
 import app.tandemforactual.ui.core.ui.UnsavedChangesGuard
 import app.tandemforactual.ui.core.ui.rememberSubmitOnce
@@ -61,7 +61,6 @@ import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
-import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
@@ -74,7 +73,6 @@ import app.tandemforactual.ui.generated.resources.reports_custom_enter_dates
 import app.tandemforactual.ui.generated.resources.reports_custom_more_in_table
 import app.tandemforactual.ui.generated.resources.reports_custom_nothing_matches
 import app.tandemforactual.ui.generated.resources.reports_custom_nothing_matches_detail
-import app.tandemforactual.ui.generated.resources.reports_custom_summary
 import app.tandemforactual.ui.generated.resources.reports_delete
 import app.tandemforactual.ui.generated.resources.reports_delete_message
 import app.tandemforactual.ui.generated.resources.reports_delete_title
@@ -83,14 +81,11 @@ import app.tandemforactual.ui.generated.resources.reports_each_period_from
 import app.tandemforactual.ui.generated.resources.reports_group_by
 import app.tandemforactual.ui.generated.resources.reports_interval
 import app.tandemforactual.ui.generated.resources.reports_largest_first
-import app.tandemforactual.ui.generated.resources.reports_noun_account
-import app.tandemforactual.ui.generated.resources.reports_noun_category
-import app.tandemforactual.ui.generated.resources.reports_noun_group
-import app.tandemforactual.ui.generated.resources.reports_noun_payee
 import app.tandemforactual.ui.generated.resources.reports_period
 import app.tandemforactual.ui.generated.resources.reports_row_transfers
 import app.tandemforactual.ui.generated.resources.reports_row_uncategorized_off_budget
-import app.tandemforactual.ui.generated.resources.session_dot_pair
+import app.tandemforactual.ui.generated.resources.reports_row_untagged
+import app.tandemforactual.ui.generated.resources.reports_sort_by
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import org.jetbrains.compose.resources.pluralStringResource
@@ -117,11 +112,12 @@ internal fun CustomReportScreen(
     var naming by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf<ReportFilterKind?>(null) }
-    val names = mobileSession.rememberReportNames()
+    val names = mobileSession.rememberReportNames(state.selectedBudgetId)
     val customValid = draft.customDatesValid()
-    val result = rememberCustomReportResult(state, mobileSession, draft)
+    val result = rememberCustomReportResult(state, mobileSession, draft, names)
+    val release = ActualRelease.of(mobileSession.serverVersions?.actual)
     PageColumn(verticalSpacing = TandemSpacing.large) {
-        ReportControls(draft, names, { draft = it }, { picking = it })
+        ReportControls(draft, release, names, { draft = it }, { picking = it })
         CustomReportOutcome(state, draft, names, customValid, result)
         CustomReportActions(saved, draft, onDelete = { confirmDelete = true }) {
             if (saved == null) {
@@ -165,29 +161,44 @@ private fun rememberCustomReportResult(
     state: AppState,
     mobileSession: TandemMobileSession,
     draft: CustomReport,
+    names: ReportNames,
 ): CustomReportResult? {
-    val records = rememberBudgetTransactions(state, mobileSession)
-    val counting = rememberAppCounting(state, mobileSession)
+    val inputs = rememberCustomReportInputs(state, mobileSession)
     val today = platformTodayIsoDate()
     val customValid = draft.customDatesValid()
-    val release = ActualRelease.of(mobileSession.serverVersions?.actual)
-    return remember(draft, records, counting, today, customValid, release) {
-        if (customValid && records != null && counting != null) runInPeriods(draft, records, counting, today, release) else null
+    return remember(draft, inputs, today, customValid) {
+        inputs?.takeIf { customValid }?.let {
+            runInPeriods(
+                draft,
+                it.transactions,
+                it.counting,
+                today,
+                it.release,
+                it.extras,
+            ).sortedForReport(draft) { row -> names.row(draft.grouping, row) }
+        }
     }
 }
 
 @Composable
-private fun TandemMobileSession.rememberReportNames(): ReportNames {
+private fun TandemMobileSession.rememberReportNames(budgetId: String): ReportNames {
     val records = rememberRecordNames()
+    val tags by rememberBudgetTags(this, budgetId)
     val own =
         mapOf(
+            ReportSpecialRow.UNTAGGED to stringResource(Res.string.reports_row_untagged),
             ReportSpecialRow.UNCATEGORIZED to records.fallbacks.uncategorized,
             ReportSpecialRow.TRANSFERS to stringResource(Res.string.reports_row_transfers),
             ReportSpecialRow.OFF_BUDGET to stringResource(Res.string.bank_off_budget),
             ReportSpecialRow.UNCATEGORIZED_AND_OFF_BUDGET to stringResource(Res.string.reports_row_uncategorized_off_budget),
         )
-    return remember(records, categoryGroupRecords, own) {
-        ReportNames(records, categoryGroupRecords.mapNotNull { r -> r.recordName()?.let { r.recordId to it } }.toMap(), own)
+    return remember(records, categoryGroupRecords, own, tags) {
+        ReportNames(
+            records,
+            categoryGroupRecords.mapNotNull { r -> r.recordName()?.let { r.recordId to it } }.toMap(),
+            own,
+            tags.filterNot { it.hidden }.associate { it.id to it.name },
+        )
     }
 }
 
@@ -242,14 +253,7 @@ private fun ReportFilterChoiceSheet(
     onDismiss: () -> Unit,
     onDraftChange: (CustomReport) -> Unit,
 ) {
-    val options =
-        when (kind) {
-            ReportFilterKind.ACCOUNTS -> names.records.accounts
-            ReportFilterKind.CATEGORIES -> names.records.categories
-            ReportFilterKind.PAYEES -> names.records.payees
-        }.entries
-            .sortedBy { it.value.lowercase() }
-            .map { it.key to it.value }
+    val options = names.options(kind)
     ChoiceSheet(stringResource(kind.title), options, kind.selected(draft).toSet(), onDismiss) { chosen ->
         onDraftChange(kind.apply(draft, options.map { it.first }.filter { it in chosen }))
         onDismiss()
@@ -259,6 +263,7 @@ private fun ReportFilterChoiceSheet(
 @Composable
 private fun ReportControls(
     draft: CustomReport,
+    release: ActualRelease,
     names: ReportNames,
     onChange: (CustomReport) -> Unit,
     onPick: (ReportFilterKind) -> Unit,
@@ -275,12 +280,12 @@ private fun ReportControls(
             WrappingFilterPills(
                 ReportBalance.entries.map { it to stringResource(it.label) },
                 draft.balanceType,
-                { onChange(draft.copy(balanceType = it)) },
+                { onChange(draft.withBalance(it)) },
                 modifier = Modifier.padding(horizontal = TandemSpacing.large),
             )
             ControlLabel(stringResource(Res.string.reports_group_by))
             WrappingFilterPills(
-                ReportGrouping.entries.map { it to stringResource(it.label) },
+                ReportGrouping.entries.filter { draft.balanceType.offers(it) }.map { it to stringResource(it.label) },
                 draft.grouping,
                 { onChange(draft.copy(grouping = it)) },
                 modifier = Modifier.padding(horizontal = TandemSpacing.large),
@@ -296,12 +301,22 @@ private fun ReportControls(
             IncludeCurrentMonthToggle(draft, onChange)
             ControlLabel(stringResource(Res.string.reports_interval))
             WrappingFilterPills(
-                ReportInterval.entries.map { it to stringResource(it.label) },
+                ReportInterval.entries
+                    .filter { it.offeredOn(release) && draft.balanceType.offers(it) }
+                    .map { it to stringResource(it.label) },
                 draft.interval,
                 { onChange(draft.withInterval(it)) },
                 modifier = Modifier.padding(horizontal = TandemSpacing.large),
             )
+            ControlLabel(stringResource(Res.string.reports_sort_by))
+            WrappingFilterPills(
+                ReportSort.entries.map { it to stringResource(it.label) },
+                draft.sortBy,
+                { onChange(draft.copy(sortBy = it)) },
+                modifier = Modifier.padding(horizontal = TandemSpacing.large),
+            )
             ReportFilterRows(draft, names, onPick)
+            ReportMatchPills(draft, onChange)
             ReportOptionToggles(draft, onChange)
         }
     }
@@ -316,7 +331,7 @@ private fun ReportFilterRows(
 ) {
     val palette = tandemPalette
     Column {
-        ReportFilterKind.entries.forEach { kind ->
+        ReportFilterKind.entries.filter { it.offered(draft) }.forEach { kind ->
             DividerLine()
             val chosen = kind.selected(draft)
             ListRow(
@@ -327,13 +342,7 @@ private fun ReportFilterRows(
                     }
 
                     chosen.size <= 2 -> {
-                        chosen.joinToString {
-                            when (kind) {
-                                ReportFilterKind.ACCOUNTS -> names.group(ReportGrouping.ACCOUNT, it)
-                                ReportFilterKind.CATEGORIES -> names.records.category(it)
-                                ReportFilterKind.PAYEES -> names.group(ReportGrouping.PAYEE, it)
-                            }
-                        }
+                        chosen.joinToString { names.picked(kind, it) }
                     }
 
                     else -> {
@@ -355,56 +364,38 @@ private fun ReportResult(
     result: CustomReportResult,
     names: ReportNames,
 ) {
-    val palette = tandemPalette
-    Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
-        Text(
-            stringResource(
-                Res.string.session_dot_pair,
-                stringResource(report.balanceType.label),
-                "${formatLiveDate(result.from)} – ${formatLiveDate(result.to)}",
-            ),
-            color = palette.muted,
-            fontSize = TandemTypography.body,
-        )
-        Text(
-            state.maskedCurrency(result.totalMinor),
-            color = palette.text,
-            fontSize = TandemTypography.heroTitle,
-            fontWeight = FontWeight.SemiBold,
-            fontFamily = tandemAlloFamily(),
-            style = tabularTextStyle,
-        )
-        Text(
-            pluralStringResource(
-                Res.plurals.reports_custom_summary,
-                result.count,
-                result.count,
-                result.rows.size,
-                groupNoun(report.grouping, result.rows.size),
-            ),
-            color = palette.muted,
-            fontSize = TandemTypography.compactBody,
-        )
-    }
-    if (report.interval == ReportInterval.NONE) {
-        if (result.months.size >= MIN_TREND_MONTHS) {
-            CustomReportTrend(
-                state,
-                report,
-                result.months.map { reportMonthLabelShort(it.first) to it.second },
-                result.from,
-                Res.string.reports_each_month_from,
-            )
+    ReportHeadline(state, report, result)
+    when {
+        report.grouping == ReportGrouping.INTERVAL -> {
+            if (result.rows.size >= 2) {
+                val points = result.rows.map { names.shown(report, it) to it.totalMinor }
+                CustomReportTrend(state, report, points, result.from, Res.string.reports_each_period_from)
+            }
+            ReportTable(state, report, result, names)
         }
-        CustomReportGroups(state, report, result, names)
-        ReportTable(state, report, result, names)
-    } else {
-        val labels = result.intervals.map { reportIntervalLabel(report.interval, it).resolve() }
-        if (result.intervals.size >= 2) {
-            CustomReportTrend(state, report, labels.zip(result.intervalTotals), result.from, Res.string.reports_each_period_from)
+
+        report.interval == ReportInterval.NONE -> {
+            if (result.months.size >= MIN_TREND_MONTHS) {
+                CustomReportTrend(
+                    state,
+                    report,
+                    result.months.map { reportMonthLabelShort(it.first) to it.second },
+                    result.from,
+                    Res.string.reports_each_month_from,
+                )
+            }
+            CustomReportGroups(state, report, result, names)
+            ReportTable(state, report, result, names)
         }
-        CustomReportIntervalTrend(state, report, result, names, groupNoun(report.grouping))
-        CustomReportIntervalTable(state, report, result, names)
+
+        else -> {
+            val labels = result.intervals.map { reportIntervalLabel(report.interval, it).resolve() }
+            if (result.intervals.size >= 2) {
+                CustomReportTrend(state, report, labels.zip(result.intervalTotals), result.from, Res.string.reports_each_period_from)
+            }
+            CustomReportIntervalTrend(state, report, result, names, groupNoun(report.grouping))
+            CustomReportIntervalTable(state, report, result, names)
+        }
     }
 }
 
@@ -427,7 +418,7 @@ private fun CustomReportGroups(
                 Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            names.row(report.grouping, row),
+                            names.shown(report, row),
                             Modifier.weight(1f).padding(end = TandemSpacing.small),
                             color = palette.text,
                             fontSize = TandemTypography.compactBody,
@@ -455,15 +446,3 @@ private fun CustomReportGroups(
         }
     }
 }
-
-@Composable
-private fun groupNoun(
-    grouping: ReportGrouping,
-    count: Int = 2,
-): String =
-    when (grouping) {
-        ReportGrouping.CATEGORY -> pluralStringResource(Res.plurals.reports_noun_category, count)
-        ReportGrouping.GROUP -> pluralStringResource(Res.plurals.reports_noun_group, count)
-        ReportGrouping.PAYEE -> pluralStringResource(Res.plurals.reports_noun_payee, count)
-        ReportGrouping.ACCOUNT -> pluralStringResource(Res.plurals.reports_noun_account, count)
-    }

@@ -25,7 +25,7 @@ data class ReportBudgets(
                 }
             val budgeted =
                 groups.associate { (month, list) ->
-                    month to list.flatMap(::categoriesOf).mapNotNull { c -> c.id()?.let { it to (c.number("budgeted") ?: 0L) } }.toMap()
+                    month to list.flatMap(::categoriesOf).mapNotNull { c -> c.id()?.let { it to c.budgeted() } }.toMap()
                 }
             val layout = groups.maxByOrNull { it.first }?.second.orEmpty()
             return ReportBudgets(budgeted, layout.mapNotNull { it.id() }, layout.flatMap(::categoriesOf).mapNotNull { it.id() })
@@ -36,6 +36,8 @@ data class ReportBudgets(
         private fun JsonObject.id() = (this["id"] as? JsonPrimitive)?.contentOrNull
 
         private fun JsonObject.number(key: String) = (this[key] as? JsonPrimitive)?.longOrNull
+
+        private fun JsonObject.budgeted() = number("budgeted") ?: number("assigned") ?: 0L
     }
 }
 

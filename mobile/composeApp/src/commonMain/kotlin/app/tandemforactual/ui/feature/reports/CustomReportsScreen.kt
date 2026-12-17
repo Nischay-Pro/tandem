@@ -5,11 +5,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -17,8 +14,6 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.maskedCurrency
-import app.tandemforactual.ui.core.state.rememberAppCounting
-import app.tandemforactual.ui.core.state.rememberBudgetTransactions
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
@@ -48,16 +43,14 @@ internal fun CustomReportsScreen(
     navigation: AppNavigation,
 ) {
     val reports = mobileSession.planning.customReports
-    val records = rememberBudgetTransactions(state, mobileSession)
-    val counting = rememberAppCounting(state, mobileSession)
+    val inputs = rememberCustomReportInputs(state, mobileSession)
     val today = platformTodayIsoDate()
-    val release = ActualRelease.of(mobileSession.serverVersions?.actual)
     val totals =
-        remember(reports, records, counting, today, release) {
-            if (records == null || counting == null) {
-                null
-            } else {
-                reports.associate { it.id to runInPeriods(it, records, counting, today, release).totalMinor }
+        remember(reports, inputs, today) {
+            inputs?.let { input ->
+                reports.associate {
+                    it.id to runInPeriods(it, input.transactions, input.counting, today, input.release, input.extras).totalMinor
+                }
             }
         }
 

@@ -3255,6 +3255,7 @@
     <string name="reports_age_of_money_trend">Age of Money at the end of each month</string>
     <string name="reports_assets_amount">Assets: %1$s</string>
     <string name="reports_average">Average %1$s</string>
+    <string name="reports_balance_budgeted">Budgeted</string>
     <string name="reports_balance_deposit">Deposit</string>
     <string name="reports_balance_net_deposit">Net deposit</string>
     <string name="reports_balance_net_payment">Net payment</string>
@@ -3263,7 +3264,9 @@
     <string name="reports_by_account">%1$s by account</string>
     <string name="reports_by_category">%1$s by category</string>
     <string name="reports_by_group">%1$s by group</string>
+    <string name="reports_by_interval">%1$s by interval</string>
     <string name="reports_by_payee">%1$s by payee</string>
+    <string name="reports_by_tag">%1$s by tag</string>
     <string name="reports_calendar_day_description">%1$s: income %2$s, expenses %3$s</string>
     <string name="reports_calendar_day_expenses">Expenses %1$s (%2$s)</string>
     <string name="reports_calendar_day_income">Income %1$s (%2$s)</string>
@@ -3336,6 +3339,7 @@
     <string name="reports_filter_all_accounts">All accounts</string>
     <string name="reports_filter_all_categories">All categories</string>
     <string name="reports_filter_all_payees">All payees</string>
+    <string name="reports_filter_all_tags">All tags</string>
     <plurals name="reports_filter_categories">
         <item quantity="one">%1$d category</item>
         <item quantity="other">%1$d categories</item>
@@ -3343,6 +3347,10 @@
     <plurals name="reports_filter_payees">
         <item quantity="one">%1$d payee</item>
         <item quantity="other">%1$d payees</item>
+    </plurals>
+    <plurals name="reports_filter_tags">
+        <item quantity="one">%1$d tag</item>
+        <item quantity="other">%1$d tags</item>
     </plurals>
     <plurals name="reports_filters">
         <item quantity="one">%1$d filter</item>
@@ -3392,14 +3400,19 @@
     <string name="reports_grouping_account">Account</string>
     <string name="reports_grouping_category">Category</string>
     <string name="reports_grouping_group">Group</string>
+    <string name="reports_grouping_interval">Interval</string>
     <string name="reports_grouping_payee">Payee</string>
+    <string name="reports_grouping_tag">Tag</string>
     <string name="reports_highest_month">Highest · %1$s</string>
     <string name="reports_include_current_month">Include this month</string>
+    <string name="reports_include_current_period">Include this period</string>
     <string name="reports_income_amount">Income %1$s</string>
     <string name="reports_interval">Interval</string>
+    <string name="reports_interval_daily">Daily</string>
     <string name="reports_interval_monthly">Monthly</string>
     <string name="reports_interval_none">None</string>
     <string name="reports_interval_quarterly">Quarterly</string>
+    <string name="reports_interval_weekly">Weekly</string>
     <string name="reports_interval_yearly">Yearly</string>
     <string name="reports_kind_budgeted_and_spent">Budgeted and spent</string>
     <string name="reports_kind_income_and_spending">Income and spending</string>
@@ -3407,6 +3420,9 @@
     <string name="reports_kind_spending_over_time">Spending over time</string>
     <string name="reports_largest_first">Largest %1$s first</string>
     <string name="reports_loading">Loading</string>
+    <string name="reports_match">Match</string>
+    <string name="reports_match_all">All filters</string>
+    <string name="reports_match_any">Any filter</string>
     <string name="reports_money_flow_detail">Where your income goes</string>
     <string name="reports_monte_carlo_age">Age %1$s</string>
     <string name="reports_monte_carlo_best">Best 10%</string>
@@ -3444,22 +3460,38 @@
         <item quantity="one">group</item>
         <item quantity="other">groups</item>
     </plurals>
+    <plurals name="reports_noun_interval">
+        <item quantity="one">interval</item>
+        <item quantity="other">intervals</item>
+    </plurals>
     <plurals name="reports_noun_payee">
         <item quantity="one">payee</item>
         <item quantity="other">payees</item>
+    </plurals>
+    <plurals name="reports_noun_tag">
+        <item quantity="one">tag</item>
+        <item quantity="other">tags</item>
     </plurals>
     <string name="reports_open_report">Open %1$s</string>
     <string name="reports_over_budget">Over budget</string>
     <string name="reports_period">Period</string>
     <string name="reports_previous_end_month">Previous end month</string>
     <string name="reports_quarter_short">Q%1$d ’%2$s</string>
+    <string name="reports_range_all_time">All time</string>
+    <string name="reports_range_current_quarter">Current quarter</string>
     <string name="reports_range_custom">Custom</string>
     <string name="reports_range_last_3_months">Last 3 months</string>
     <string name="reports_range_last_6_months">Last 6 months</string>
     <string name="reports_range_last_12_months">Last 12 months</string>
+    <string name="reports_range_last_30_days">Last 30 days</string>
     <string name="reports_range_last_month">Last month</string>
+    <string name="reports_range_last_week">Last week</string>
+    <string name="reports_range_previous_quarter">Previous quarter</string>
+    <string name="reports_range_prior_year_to_date">Prior year to date</string>
+    <string name="reports_range_this_week">This week</string>
     <string name="reports_row_transfers">Transfers</string>
     <string name="reports_row_uncategorized_off_budget">Uncategorized and off budget</string>
+    <string name="reports_row_untagged">Untagged</string>
     <string name="reports_save">Save</string>
     <string name="reports_save_changes">Save changes</string>
     <string name="reports_save_report">Save report</string>
@@ -3478,6 +3510,11 @@
     <string name="reports_show_hidden_categories">Show hidden categories</string>
     <string name="reports_show_off_budget">Show off-budget accounts</string>
     <string name="reports_show_uncategorized">Show uncategorized</string>
+    <string name="reports_sort_ascending">Ascending</string>
+    <string name="reports_sort_budget">Budget</string>
+    <string name="reports_sort_by">Sort by</string>
+    <string name="reports_sort_descending">Descending</string>
+    <string name="reports_sort_name">Name</string>
     <string name="reports_spending">Spending</string>
     <string name="reports_spending_amount">Spending %1$s</string>
     <string name="reports_spending_forecast_detail">Where this month is heading</string>
@@ -3502,6 +3539,7 @@
     <string name="reports_table">Table</string>
     <string name="reports_to">To</string>
     <string name="reports_trend">Trend</string>
+    <string name="reports_trim_intervals">Trim empty intervals at the start and end</string>
     <string name="reports_view_category_activity">View %1$s activity</string>
     <string name="reports_view_month_transactions">View %1$s transactions</string>
     <string name="residence_add_period">Add a period</string>

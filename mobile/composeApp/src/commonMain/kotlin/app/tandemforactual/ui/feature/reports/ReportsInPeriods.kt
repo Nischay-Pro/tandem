@@ -6,6 +6,7 @@ import app.tandemforactual.data.database.SearchableBudgetTransaction
 import app.tandemforactual.data.planning.CustomReport
 import app.tandemforactual.data.planning.CustomReportResult
 import app.tandemforactual.data.planning.CustomReports
+import app.tandemforactual.data.planning.ReportExtras
 import app.tandemforactual.data.planning.ReportRange
 import app.tandemforactual.data.planning.SpendingInsights
 import app.tandemforactual.ui.core.format.monthIdOf
@@ -19,8 +20,9 @@ internal fun customReportDraft(
 ): CustomReport = saved ?: justSaved?.takeIf { it.id == selectedId } ?: CustomReport("", "")
 
 /**
- * Runs [report] over [counting]'s rows by the server [release]'s custom report rules, with months starting on the
- * budget's chosen day, reporting the real first and last day it covers; a report between two fixed dates keeps them.
+ * Runs [report] over [counting]'s rows by the server [release]'s custom report rules and [extras], with months starting
+ * on the budget's chosen day, reporting the real first and last day it covers; a report between two fixed dates, or
+ * counted in days or weeks, keeps its calendar days.
  */
 internal fun runInPeriods(
     report: CustomReport,
@@ -28,12 +30,13 @@ internal fun runInPeriods(
     counting: AppCounting,
     today: String,
     release: ActualRelease,
+    extras: ReportExtras = ReportExtras(),
 ): CustomReportResult {
     val start =
-        counting.monthStart.takeIf { report.range != ReportRange.CUSTOM }
-            ?: return CustomReports.run(report, transactions, counting.book, counting.currency, today, release)
+        counting.monthStart.takeIf { report.range != ReportRange.CUSTOM && !report.interval.byDay && !report.range.shortPeriod }
+            ?: return CustomReports.run(report, transactions, counting.book, counting.currency, today, release, extras)
     val periodToday = start.periodDate(today)
-    val result = CustomReports.run(report, start.inPeriods(transactions), counting.book, counting.currency, periodToday, release)
+    val result = CustomReports.run(report, start.inPeriods(transactions), counting.book, counting.currency, periodToday, release, extras)
     val to =
         when (result.to) {
             periodToday -> today
