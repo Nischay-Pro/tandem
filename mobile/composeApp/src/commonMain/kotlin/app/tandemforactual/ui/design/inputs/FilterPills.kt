@@ -34,6 +34,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -258,15 +259,25 @@ private fun FilterPillLabel(
 ) {
     val weight = if (selected) FontWeight.SemiBold else FontWeight.Medium
     if (emoji.isEmpty()) {
-        Text(
-            label,
-            decoration.wrapContentHeight(),
-            color = content,
-            textAlign = TextAlign.Center,
-            fontSize = TandemTypography.compactBody,
-            fontWeight = weight,
-            style = if (amount) tabularTextStyle else LocalTextStyle.current,
-        )
+        val style = if (amount) tabularTextStyle else LocalTextStyle.current
+        Box(decoration.wrapContentHeight(), contentAlignment = Alignment.Center) {
+            Text(
+                label,
+                Modifier.alpha(0f).clearAndSetSemantics {},
+                textAlign = TextAlign.Center,
+                fontSize = TandemTypography.compactBody,
+                fontWeight = FontWeight.SemiBold,
+                style = style,
+            )
+            Text(
+                label,
+                color = content,
+                textAlign = TextAlign.Center,
+                fontSize = TandemTypography.compactBody,
+                fontWeight = weight,
+                style = style,
+            )
+        }
     } else {
         Row(
             decoration,

@@ -5,18 +5,18 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -62,15 +62,17 @@ import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.X
 import org.jetbrains.compose.resources.stringResource
 
-/** Horizontally scrolling row of account type filter chips. */
+/** Account type filter chips, wrapping onto more rows so every one shows whole. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AccountTypeFilters(
     selectedFilter: String,
     onFilterChange: (String) -> Unit,
 ) {
-    Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+    FlowRow(
+        Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+        verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
     ) {
         ACCOUNT_FILTERS.forEach { filter ->
             AccountFilterChip(accountFilterLabel(filter), selected = selectedFilter == filter) {

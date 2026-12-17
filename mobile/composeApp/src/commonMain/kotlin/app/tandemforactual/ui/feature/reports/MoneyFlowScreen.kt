@@ -54,7 +54,7 @@ import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.ErrorState
 import app.tandemforactual.ui.design.feedback.LoadState
 import app.tandemforactual.ui.design.feedback.LoadingContent
-import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.money.PrivacyAmountText
 import app.tandemforactual.ui.design.templates.PageDashboardLazyColumn
 import app.tandemforactual.ui.design.theme.TandemIconSize
@@ -141,7 +141,7 @@ private fun MoneyFlowCard(
             val load by rememberCashFlow(state.selectedBudgetId, mobileSession, CashFlowQuery(window, counting, source, maxNodes), attempt)
             val format = MoneyFlowFormat(state.budgetDisplaySettings, state.privacyModeEnabled, showPercentages = false)
             Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
-                FilterPills(
+                WrappingFilterPills(
                     listOf(
                         CashFlowSource.PAYEES to stringResource(Res.string.money_flow_source_payees),
                         CashFlowSource.INCOME_CATEGORIES to stringResource(Res.string.money_flow_source_categories),
