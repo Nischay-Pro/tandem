@@ -12,10 +12,9 @@ import app.tandemforactual.data.planning.HouseholdSpending
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.incomeCategoryIds
 import app.tandemforactual.ui.core.state.maskedCurrency
-import app.tandemforactual.ui.core.state.offBudgetAccountIds
-import app.tandemforactual.ui.core.state.rememberBudgetTransactions
+import app.tandemforactual.ui.core.state.rememberAppCounting
+import app.tandemforactual.ui.core.ui.CountingNotes
 import app.tandemforactual.ui.design.feedback.LoadState
 import app.tandemforactual.ui.design.feedback.LoadingContent
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -23,6 +22,7 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.rows.SkeletonRows
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.household_month_detail
@@ -86,13 +86,11 @@ internal fun HouseholdSpendingSection(
             )
             return@SectionCard
         }
-        val records = rememberBudgetTransactions(state, mobileSession)
-        val monthId = rememberTodayIsoDate().take(7)
-        val income = mobileSession.incomeCategoryIds()
-        val offBudget = mobileSession.offBudgetAccountIds()
+        val counting = rememberAppCounting(state, mobileSession)
+        val today = rememberTodayIsoDate()
         val month =
-            remember(household, records, monthId, income, offBudget) {
-                records?.let { HouseholdSpending.month(household, it, monthId, income, offBudget) }
+            remember(household, counting, today) {
+                counting?.let { HouseholdSpending.month(household, it.rows(it.window(it.monthStart.monthOf(today), today))) }
             }
         LoadingContent(
             LoadState.of(month),
@@ -100,6 +98,9 @@ internal fun HouseholdSpendingSection(
         ) { loaded ->
             Column {
                 HouseholdMonthRows(state, household, loaded)
+                if (loaded.uncategorized.count > 0 || loaded.unconverted.isNotEmpty()) {
+                    SectionCardBody { CountingNotes(state, loaded.uncategorized, loaded.unconverted) }
+                }
             }
         }
         DividerLine()

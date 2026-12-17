@@ -9,7 +9,26 @@ class ReportIntervalsTest {
         date: String,
         amount: Long,
         category: String,
-    ) = SearchableBudgetTransaction("id", date, "checking", category, null, -amount, null, null, null, null, null, false, false)
+    ) = SearchableBudgetTransaction(
+        "$date-$category",
+        date,
+        "checking",
+        category,
+        null,
+        -amount,
+        null,
+        null,
+        null,
+        null,
+        null,
+        false,
+        false,
+    )
+
+    private fun run(
+        report: CustomReport,
+        transactions: List<SearchableBudgetTransaction>,
+    ) = CustomReports.run(report, transactions, reportCounting(transactions), "2026-11-21")
 
     @Test
     fun keysDatesByCalendarBucket() {
@@ -46,7 +65,7 @@ class ReportIntervalsTest {
                 spent("2026-11-20", 20, "food"),
             )
         val report = CustomReport("r", "R", ReportRange.YEAR_TO_DATE, interval = ReportInterval.QUARTERLY)
-        val result = CustomReports.run(report, transactions, emptySet(), "2026-11-21")
+        val result = run(report, transactions)
         assertEquals(listOf("2026-01", "2026-04", "2026-07", "2026-10"), result.intervals)
         assertEquals(
             listOf(ReportRow("food", 170, 3, listOf(150, 0, 0, 20)), ReportRow("rent", 30, 1, listOf(0, 30, 0, 0))),
@@ -54,7 +73,7 @@ class ReportIntervalsTest {
         )
         assertEquals(listOf(150L, 30, 0, 20), result.intervalTotals)
 
-        val none = CustomReports.run(report.copy(interval = ReportInterval.NONE), transactions, emptySet(), "2026-11-21")
+        val none = run(report.copy(interval = ReportInterval.NONE), transactions)
         assertEquals(emptyList(), none.intervals)
         assertEquals(emptyList(), none.intervalTotals)
         assertEquals(ReportRow("food", 170, 3), none.rows.first())
@@ -71,7 +90,7 @@ class ReportIntervalsTest {
                 endDate = "2030-12-31",
                 interval = ReportInterval.MONTHLY,
             )
-        val result = CustomReports.run(report, listOf(spent("2000-02-01", 10, "a"), spent("2030-06-01", 5, "a")), emptySet(), "2026-11-21")
+        val result = run(report, listOf(spent("2000-02-01", 10, "a"), spent("2030-06-01", 5, "a")))
         assertEquals(15, result.totalMinor)
         assertEquals(10L, result.intervalTotals.sum())
     }

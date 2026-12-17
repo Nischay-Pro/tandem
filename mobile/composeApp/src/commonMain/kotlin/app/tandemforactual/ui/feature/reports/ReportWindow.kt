@@ -9,6 +9,7 @@ import app.tandemforactual.ui.core.state.ReportRangePreset
 
 private const val ALL_DATES_START = "0000-01-01"
 
+/** A report's months; [exactDays] when [startDate] and [throughDate] are the very days, as on Actual's dashboard cards. */
 internal data class ReportWindow(
     val startDate: String,
     val throughDate: String,
@@ -16,6 +17,7 @@ internal data class ReportWindow(
     val endMonthId: String,
     val monthIds: List<String>,
     val allDates: Boolean = false,
+    val exactDays: Boolean = false,
 ) {
     val monthCount: Int get() = monthIds.size
 }

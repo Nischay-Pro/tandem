@@ -35,6 +35,14 @@ class ReportNavigationTest {
     }
 
     @Test
+    fun aDashboardCardOpensItsOwnDaysWhateverTheMonthStart() {
+        val payday = MonthStart(25, previousWorkingDay = false)
+        val card = ReportWindow("2026-03-01", "2026-03-31", "2026-03", "2026-03", listOf("2026-03"), exactDays = true)
+        assertEquals("2026-03-01..2026-03-31", reportDateFilter(card, payday, "2026-12-15").value)
+        assertEquals("2026-03-01..2026-03-10", reportDateFilter(card, payday, "2026-03-10").value)
+    }
+
+    @Test
     fun aMonthWithoutACategoryOpensEveryTransactionThatMonth() {
         val state = AppState()
         var opened: AppRoute? = null

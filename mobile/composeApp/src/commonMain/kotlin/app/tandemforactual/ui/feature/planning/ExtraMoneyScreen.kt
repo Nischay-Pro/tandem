@@ -17,6 +17,7 @@ import app.tandemforactual.data.planning.ExtraMoneyGuide
 import app.tandemforactual.data.planning.GoalGap
 import app.tandemforactual.data.planning.RetirementContributions
 import app.tandemforactual.data.planning.RetirementProfile
+import app.tandemforactual.data.planning.TypicalMonth
 import app.tandemforactual.data.planning.UkPensionPayees
 import app.tandemforactual.data.planning.YearMovements
 import app.tandemforactual.data.planning.movementsIn
@@ -40,6 +41,7 @@ import app.tandemforactual.ui.design.feedback.EmptyState
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.rows.SkeletonRows
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.PageColumns
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -68,8 +70,25 @@ internal fun ExtraMoneyScreen(
         }
         return
     }
+    val typical = rememberTypicalMonth(state, mobileSession)
+    if (typical == null) {
+        PageColumn(verticalSpacing = TandemSpacing.large) { SkeletonRows() }
+        return
+    }
+    ExtraMoneyContent(state, mobileSession, navigation, liveAccounts, month, typical)
+}
+
+@Composable
+private fun ExtraMoneyContent(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    navigation: AppNavigation,
+    liveAccounts: List<LiveAccountSummary>,
+    month: LiveBudgetMonthSummary,
+    typical: TypicalMonth,
+) {
     val settings = state.budgetDisplaySettings
-    val spending = rememberTypicalMonth(state, mobileSession, month).money.spendingMinor
+    val spending = typical.money.spendingMinor
     var draft by rememberSaveable(state.selectedBudgetId) {
         mutableStateOf(formatAmount(WhatIfStart.of(spending), settings))
     }
@@ -111,9 +130,8 @@ internal fun ExtraMoneyScreen(
                     InlineMessageKind.INFO,
                 )
             }
-            MissingRatesMessage(
-                (converter.missingRates(liveAccounts.filterNot(LiveAccountSummary::closed)) + matchMissingRates).distinct().sorted(),
-            )
+            val accountRates = converter.missingRates(liveAccounts.filterNot(LiveAccountSummary::closed))
+            MissingRatesMessage(typical.missingRates(accountRates + matchMissingRates))
         },
         secondary = { ExtraMoneyOptions(comparison, { state.maskedCurrency(it) }, navigation.open) },
     )

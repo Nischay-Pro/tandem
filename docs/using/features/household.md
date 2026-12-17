@@ -62,11 +62,13 @@ This setup is kept in Tandem's encrypted planning data. Nothing is written to Ac
 
 For each person, the amount is what their own accounts spent this month. A line such as "Paid $80.00 of shared costs" shows how much of that was in shared-cost categories. **Joint accounts** shows what joint accounts spent, and how much of it was shared costs, which are already split.
 
-Spending is counted as the reports count it:
+The month follows your **Month starts on** setting and runs to today. Spending is counted as the [reports](reports.md#what-the-built-in-reports-count) count it:
 
-- Off-budget accounts, transfers and income categories are left out.
+- Off-budget accounts, transfers between budget accounts and income categories are left out. A categorized transfer to an off-budget account, such as a loan payment, counts as spending.
 - A split transaction counts by its parts.
-- A deposit with a category counts as a refund and lowers spending. A deposit without a category is income and is left out.
+- A deposit with a category counts as a refund and lowers spending.
+- A payment without a category isn't spending. A note says how many there are and their total.
+- Amounts in another currency are converted into the budget's currency. If a currency has no exchange rate, a message names it.
 
 ### How settling up works
 

@@ -24,7 +24,6 @@ import app.tandemforactual.data.planning.ReportGrouping
 import app.tandemforactual.data.planning.ReportInterval
 import app.tandemforactual.data.planning.ReportRange
 import app.tandemforactual.ui.core.MAX_REPORT_CHART_ROWS
-import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -33,10 +32,11 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.RecordNames
 import app.tandemforactual.ui.core.state.formatLiveDate
-import app.tandemforactual.ui.core.state.incomeCategoryIds
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.state.rememberAppCounting
 import app.tandemforactual.ui.core.state.rememberBudgetTransactions
 import app.tandemforactual.ui.core.state.rememberRecordNames
+import app.tandemforactual.ui.core.ui.CountingNotes
 import app.tandemforactual.ui.core.ui.UnsavedChangesGuard
 import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -160,15 +160,12 @@ private fun rememberCustomReportResult(
     mobileSession: TandemMobileSession,
     draft: CustomReport,
 ): CustomReportResult? {
-    val converter = mobileSession.budgetCurrencyConverter(state)
     val records = rememberBudgetTransactions(state, mobileSession)
-    val transactions = remember(records, converter) { records?.let { converter.transactionsInBudgetCurrency(it) } }
-    val income = remember(mobileSession.categoryRecords, mobileSession.categoryGroupRecords) { mobileSession.incomeCategoryIds() }
+    val counting = rememberAppCounting(state, mobileSession)
     val today = platformTodayIsoDate()
     val customValid = draft.customDatesValid()
-    val monthStart = state.monthStart
-    return remember(draft, transactions, income, today, customValid, monthStart) {
-        if (customValid) transactions?.let { runInPeriods(draft, it, income, today, monthStart) } else null
+    return remember(draft, records, counting, today, customValid) {
+        if (customValid && records != null && counting != null) runInPeriods(draft, records, counting, today) else null
     }
 }
 
@@ -205,7 +202,10 @@ private fun CustomReportOutcome(
                     stringResource(Res.string.reports_custom_nothing_matches_detail),
                 )
             },
-        ) { ReportResult(state, draft, it, names) }
+        ) {
+            ReportResult(state, draft, it, names)
+            CountingNotes(state, null, it.unconverted)
+        }
     } else {
         InlineMessage(stringResource(Res.string.reports_custom_enter_dates), InlineMessageKind.INFO)
     }

@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.search
 
+import app.tandemforactual.data.counting.FlowKind
 import app.tandemforactual.ui.core.ACTIVITY_SEARCH_VALUE_SEPARATOR
 import app.tandemforactual.ui.core.MONTHS_PER_YEAR
 import app.tandemforactual.ui.core.format.UiText
@@ -102,8 +103,8 @@ internal data class ActivitySearchRecord(
     val hasReceipt: Boolean = false,
     val categoryGroupId: String? = null,
     val categoryGroup: String = "",
-    val incomeCategory: Boolean = false,
     val needsCategory: Boolean = false,
+    val flowKind: FlowKind? = null,
 ) {
     val tagNames: List<String> = parseActivitySearchTags(notes)
 

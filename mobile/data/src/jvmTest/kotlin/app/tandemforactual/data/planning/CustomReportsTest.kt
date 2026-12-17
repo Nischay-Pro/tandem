@@ -8,14 +8,14 @@ import kotlinx.serialization.json.jsonObject
 
 class CustomReportsTest {
     private fun tx(
+        id: String,
         date: String?,
         amount: Long?,
         category: String?,
         payee: String? = "shop",
         account: String? = "checking",
-        transfer: Boolean? = false,
         parent: Boolean = false,
-    ) = SearchableBudgetTransaction("id", date, account, category, payee, amount, null, null, null, null, null, transfer, parent)
+    ) = SearchableBudgetTransaction(id, date, account, category, payee, amount, null, null, null, null, null, null, parent)
 
     private val today = "2026-11-21"
 
@@ -38,55 +38,56 @@ class CustomReportsTest {
         assertEquals(today to today, dates(ReportRange.CUSTOM))
     }
 
-    @Test
-    fun groupsAndFiltersTransactions() {
-        val transactions =
-            listOf(
-                tx("2026-11-02", -1_000, "food", "market"),
-                tx("2026-11-03", -500, "food", "cafe"),
-                tx("2026-10-15", -2_000, "rent", "landlord"),
-                tx("2026-10-20", 200, "food", "market"),
-                tx("2026-11-01", 300_000, "salary", "employer"),
-                tx("2026-11-04", 4_000, null, "friend"),
-                tx("2026-11-05", -700, null, null, "card"),
-                tx("2026-11-05", -900, "food", transfer = true),
-                tx("2026-11-05", -900, "food", parent = true),
-                tx("2026-11-05", null, "food"),
-                tx(null, -10, "food"),
-                tx("2026-08-01", -50, "food"),
-                tx("2026-11-06", -100, "food", transfer = null),
-            )
-        val income = setOf("salary")
-        val spending = CustomReports.run(CustomReport("r", "Spending"), transactions, income, today)
-        assertEquals("2026-09-01", spending.from)
-        assertEquals(
-            listOf(ReportRow("rent", 2_000, 1), ReportRow("food", 1_400, 4), ReportRow(null, 700, 1)),
-            spending.rows,
+    private val transactions =
+        listOf(
+            tx("a", "2026-11-02", -1_000, "food", "market"),
+            tx("b", "2026-11-03", -500, "food", "cafe"),
+            tx("c", "2026-10-15", -2_000, "rent", "landlord"),
+            tx("d", "2026-10-20", 200, "food", "market"),
+            tx("e", "2026-11-01", 300_000, "salary", "employer"),
+            tx("f", "2026-11-04", 4_000, null, "friend"),
+            tx("g", "2026-11-05", -700, null, null, "card"),
+            tx("h", "2026-11-05", -900, "food", "to-savings"),
+            tx("i", "2026-11-05", -900, "food", parent = true),
+            tx("j", "2026-11-05", null, "food"),
+            tx("k", null, -10, "food"),
+            tx("l", "2026-08-01", -50, "food"),
+            tx("m", "2026-11-06", -100, "food"),
+            tx("n", "2026-11-07", -300, "food", account = "brokerage"),
+            tx("o", "2026-11-08", -1_000, "food", account = "yen"),
+            tx("p", "2026-11-09", -2_500, "rent", "to-brokerage"),
         )
-        assertEquals(listOf("2026-09" to 0L, "2026-10" to 1_800L, "2026-11" to 2_300L), spending.months)
-        assertEquals(4_100, spending.totalMinor)
-        assertEquals(6, spending.count)
+    private val counted = reportCounting(transactions)
 
-        val earned =
-            CustomReports.run(
-                CustomReport("r", "Income", flow = ReportFlow.INCOME, grouping = ReportGrouping.PAYEE),
-                transactions,
-                income,
-                today,
-            )
+    private fun run(report: CustomReport) = CustomReports.run(report, transactions, counted, today)
+
+    @Test
+    fun spendingCountsUncategorizedPaymentsUnderNoCategory() {
+        val spending = run(CustomReport("r", "Spending"))
+        assertEquals("2026-09-01", spending.from)
+        assertEquals(listOf(ReportRow("rent", 4_500, 2), ReportRow("food", 1_400, 4), ReportRow(null, 700, 1)), spending.rows)
+        assertEquals(listOf("2026-09" to 0L, "2026-10" to 1_800L, "2026-11" to 4_800L), spending.months)
+        assertEquals(6_600, spending.totalMinor)
+        assertEquals(7, spending.count)
+        assertEquals(mapOf("JPY" to -1_000L), spending.unconverted)
+    }
+
+    @Test
+    fun incomeIsIncomeCategoriesAndUncategorizedDeposits() {
+        val earned = run(CustomReport("r", "Income", flow = ReportFlow.INCOME, grouping = ReportGrouping.PAYEE))
         assertEquals(listOf(ReportRow("employer", 300_000, 1), ReportRow("friend", 4_000, 1)), earned.rows)
+    }
 
-        val net =
-            CustomReports.run(
-                CustomReport("r", "Net", ReportRange.THIS_MONTH, ReportGrouping.ACCOUNT, ReportFlow.NET),
-                transactions,
-                income,
-                today,
-            )
-        assertEquals(listOf(ReportRow("checking", 302_400, 5), ReportRow("card", -700, 1)), net.rows)
+    @Test
+    fun netCountsEveryPaymentAndDeposit() {
+        val net = run(CustomReport("r", "Net", ReportRange.THIS_MONTH, ReportGrouping.ACCOUNT, ReportFlow.NET))
+        assertEquals(listOf(ReportRow("checking", 299_900, 6), ReportRow("card", -700, 1)), net.rows)
+    }
 
+    @Test
+    fun filtersByAccountCategoryAndPayee() {
         val filtered =
-            CustomReports.run(
+            run(
                 CustomReport(
                     "r",
                     "Market",
@@ -95,12 +96,10 @@ class CustomReportsTest {
                     categoryIds = listOf("food"),
                     payeeIds = listOf("market", "cafe"),
                 ),
-                transactions,
-                income,
-                today,
             )
         assertEquals(listOf(ReportRow("food", 1_300, 3)), filtered.rows)
         assertEquals(12, filtered.months.size)
+        assertEquals(emptyMap(), filtered.unconverted)
     }
 
     @Test

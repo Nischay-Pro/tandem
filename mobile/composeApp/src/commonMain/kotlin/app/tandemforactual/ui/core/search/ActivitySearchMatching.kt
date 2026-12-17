@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.search
 
+import app.tandemforactual.data.counting.FlowKind
 import app.tandemforactual.ui.core.DATE_LENGTH
 import app.tandemforactual.ui.core.MONTH_START
 
@@ -170,16 +171,13 @@ private fun matchesKindFilter(
     field: ActivitySearchField,
 ): Boolean =
     when (field) {
-        ActivitySearchField.INCOME -> record.isIncome()
-        ActivitySearchField.SPENDING -> record.categoryId != null && !record.incomeCategory
+        ActivitySearchField.INCOME -> record.flowKind == FlowKind.INCOME || record.flowKind == FlowKind.UNCATEGORIZED_IN
+        ActivitySearchField.SPENDING -> record.flowKind == FlowKind.SPENDING
         ActivitySearchField.TRANSFER -> record.transfer
         ActivitySearchField.HAS_RECEIPT -> record.hasReceipt
         ActivitySearchField.NO_RECEIPT -> !record.hasReceipt
         else -> false
     }
-
-/** Income as the money flow report counts it: in an income category, or an uncategorized deposit that isn't a transfer. */
-private fun ActivitySearchRecord.isIncome(): Boolean = incomeCategory || (categoryId == null && !transfer && amountMinorUnits > 0)
 
 private fun matchesAnyText(
     record: ActivitySearchRecord,
