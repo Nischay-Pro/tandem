@@ -652,7 +652,7 @@ jobs:
           retention-days: 7
 
   ios:
-    name: Test the iOS app on iPhone and iPad simulators
+    name: Test the iOS app on iPhone simulators
     needs: [changes, merchant_icon_pack]
     if: needs.changes.outputs.docs_only == 'false' && needs.changes.outputs.ios == 'true'
     runs-on: xcode-27
@@ -701,12 +701,11 @@ jobs:
           fi
           ./gradlew "${tasks[@]}"
 
-      - name: Test iOS app host, watch app build and background scheduler on iPhone and iPad
+      - name: Test iOS app host, watch app build and background scheduler on iPhone
         working-directory: mobile
         timeout-minutes: 55
         env:
           EXTRA_DESTINATIONS: ${{ github.ref == 'refs/heads/main' }}
-          # iPad on iOS 27.0 hangs on this image: https://github.com/actions/runner-images/issues/15374
           PREFERRED_RUNTIME: "27.2"
         run: |
           pick() {
@@ -726,18 +725,17 @@ jobs:
           ' "$1" "$(xcrun --sdk iphonesimulator --show-sdk-version)" "$PREFERRED_RUNTIME"
           }
           iphone="$(pick '^iPhone (?!Duo)')"
-          ipad="$(pick '^iPad')"
           test -n "$iphone"
-          test -n "$ipad"
-          names=(iphone ipad)
-          simulators=("$iphone" "$ipad")
+          names=(iphone)
+          simulators=("$iphone")
+          echo "::notice::iPad simulator testing is off until https://github.com/actions/runner-images/issues/15374 is fixed."
           if [[ "$EXTRA_DESTINATIONS" == true ]]; then
             duo="$(pick '^iPhone Duo')"
             if [[ -n "$duo" ]]; then
               names+=(iphone-duo)
               simulators+=("$duo")
             else
-              echo "::notice::No iPhone Duo simulator on this runner image; testing iPhone and iPad only."
+              echo "::notice::No iPhone Duo simulator on this runner image; testing iPhone only."
             fi
           fi
           ../scripts/version.sh xcconfig "$(../scripts/version.sh local)" "$GITHUB_RUN_NUMBER"
