@@ -155,6 +155,14 @@ private fun csvLine(row: Row): String =
 
 private val csvQuoted = setOf(',', '"', '\n', '\r')
 
+private const val FEATURE_FLAG = "flags."
+
+/** Actual's experimental features that are on: a `flags.` preference reading `true`, as Actual's `useFeatureFlag` reads it. */
+private fun enabledFlags(preferences: Map<String, String?>): Set<String> =
+    preferences.keys
+        .filter { it.startsWith(FEATURE_FLAG) && preferences[it] == "true" }
+        .mapTo(mutableSetOf()) { it.removePrefix(FEATURE_FLAG) }
+
 private val numberFormats = setOf("comma-dot", "dot-comma", "space-comma", "apostrophe-dot", "comma-dot-in")
 
 internal fun budgetDisplaySettings(preferences: Map<String, String?>): BudgetDisplaySettings {
@@ -183,5 +191,6 @@ internal fun budgetDisplaySettings(preferences: Map<String, String?>): BudgetDis
         currencySpaceBetweenAmountAndSymbol =
             configuredMetadata != null && preferences["currencySpaceBetweenAmountAndSymbol"] == "true",
         budgetType = if (preferences["budgetType"] == "tracking") "tracking" else "envelope",
+        enabledFlags = enabledFlags(preferences),
     )
 }

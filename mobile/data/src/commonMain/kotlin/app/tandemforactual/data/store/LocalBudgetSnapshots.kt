@@ -6,6 +6,7 @@ import app.tandemforactual.data.database.BudgetSnapshotProgressEntity
 import app.tandemforactual.data.database.BudgetSnapshotRecordEntity
 import app.tandemforactual.data.database.BudgetSyncStateEntity
 import app.tandemforactual.data.database.RemoteBudgetRecordKey
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -260,6 +261,7 @@ internal suspend fun LocalBudgetRepository.storeBudgetDisplaySettings(
             put("currencySymbolPosition", settings.currencySymbolPosition?.let { JsonPrimitive(it) } ?: JsonNull)
             put("currencySpaceBetweenAmountAndSymbol", settings.currencySpaceBetweenAmountAndSymbol)
             put("budgetType", settings.budgetType)
+            put("enabledFlags", JsonArray(settings.enabledFlags.sorted().map(::JsonPrimitive)))
         }.toString()
     val record =
         BudgetRecordEntity(

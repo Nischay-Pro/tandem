@@ -1,8 +1,13 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.BudgetSyncStateEntity
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 suspend fun LocalBudgetRepository.readSyncState(budgetId: String): BudgetSyncStateEntity? = database.budgetSyncStateDao().find(budgetId)
 
@@ -16,7 +21,14 @@ suspend fun LocalBudgetRepository.findCachedBudgetIds(): List<String> =
 suspend fun LocalBudgetRepository.hasAnyLocalBudgetData(): Boolean = database.budgetSyncStateDao().hasAnyBudgetData()
 
 suspend fun LocalBudgetRepository.readBudgetDisplaySettings(budgetId: String): BudgetDisplaySettings? =
-    database.budgetRecordDao().find(budgetId, "budget-settings", "display")?.remoteJson?.let { body ->
+    budgetDisplaySettings(database.budgetRecordDao().find(budgetId, "budget-settings", "display"))
+
+/** The budget's display settings each time a sync changes them, such as an experimental feature turned on in Actual. */
+fun LocalBudgetRepository.observeBudgetDisplaySettings(budgetId: String): Flow<BudgetDisplaySettings?> =
+    observeRecord(budgetId, "budget-settings", "display").map(::budgetDisplaySettings)
+
+private fun budgetDisplaySettings(record: BudgetRecordEntity?): BudgetDisplaySettings? =
+    record?.remoteJson?.let { body ->
         runCatching {
             val settings = Json.parseToJsonElement(body).jsonObject
             BudgetDisplaySettings(
@@ -28,6 +40,7 @@ suspend fun LocalBudgetRepository.readBudgetDisplaySettings(budgetId: String): B
                 currencySymbolPosition = settings.displayString("currencySymbolPosition"),
                 currencySpaceBetweenAmountAndSymbol = settings.displayBoolean("currencySpaceBetweenAmountAndSymbol"),
                 budgetType = settings.displayString("budgetType")?.takeIf { it == "tracking" } ?: "envelope",
+                enabledFlags = settings["enabledFlags"]?.jsonArray?.mapTo(mutableSetOf()) { it.jsonPrimitive.content }.orEmpty(),
             )
         }.getOrNull()
     }

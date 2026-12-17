@@ -70,7 +70,6 @@ import app.tandemforactual.ui.generated.resources.reports_formula_cancel
 import app.tandemforactual.ui.generated.resources.reports_formula_delete
 import app.tandemforactual.ui.generated.resources.reports_formula_deleted
 import app.tandemforactual.ui.generated.resources.reports_formula_edit_title
-import app.tandemforactual.ui.generated.resources.reports_formula_flag_note
 import app.tandemforactual.ui.generated.resources.reports_formula_formula
 import app.tandemforactual.ui.generated.resources.reports_formula_functions
 import app.tandemforactual.ui.generated.resources.reports_formula_insert
@@ -203,7 +202,6 @@ internal fun FormulaCardEditorSheet(
             FormulaEditorFields(editor)
             FormulaPreview(editor, context)
             FormulaQueriesSection(editor.draft.queries, { editor.draft = editor.draft.copy(queries = it) }, editor::insert)
-            Text(stringResource(Res.string.reports_formula_flag_note), color = tandemPalette.muted, fontSize = TandemTypography.caption)
             context.feedback()
         }
     }

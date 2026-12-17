@@ -20,6 +20,8 @@ data class BudgetDisplaySettings(
     val currencySymbolPosition: String?,
     val currencySpaceBetweenAmountAndSymbol: Boolean,
     val budgetType: String = "envelope",
+    /** Actual's experimental features turned on in its settings, by flag name such as `formulaMode`. */
+    val enabledFlags: Set<String> = emptySet(),
 )
 
 data class RemoteBudgetSnapshot(

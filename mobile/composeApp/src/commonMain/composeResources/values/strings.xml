@@ -3300,6 +3300,8 @@
     <string name="reports_dashboard_custom_report">This card shows one of Actual’s custom reports. Tandem keeps its own custom reports apart from Actual’s, so see this one in Actual on the desktop.</string>
     <string name="reports_dashboard_empty">No cards on this dashboard</string>
     <string name="reports_dashboard_empty_detail">Add a formula card below, or add other cards in Actual on the desktop and sync to see them here.</string>
+    <string name="reports_dashboard_empty_in_actual">Add cards in Actual on the desktop and sync to see them here.</string>
+    <string name="reports_dashboard_experimental_off">Actual shows this card only while its experimental feature “%1$s” is on. Turn it on in Actual’s settings, under Experimental features, to see the card here.</string>
     <string name="reports_dashboard_formula_error">Formula error: %1$s</string>
     <string name="reports_dashboard_formula_start">Formula must start with =</string>
     <string name="reports_dashboard_formula_unsupported">This formula uses %1$s, which Tandem can’t calculate yet. See the result in Actual.</string>
@@ -3317,6 +3319,11 @@
     <string name="reports_details">Details</string>
     <string name="reports_each_month_from">%1$s each month from %2$s</string>
     <string name="reports_each_period_from">%1$s in each period from %2$s</string>
+    <string name="reports_experimental_balance_forecast">Balance Forecast Report</string>
+    <string name="reports_experimental_budget_analysis">Budget Analysis Report</string>
+    <string name="reports_experimental_formula">Excel formula mode</string>
+    <string name="reports_experimental_monte_carlo">Monte Carlo Analysis Report</string>
+    <string name="reports_experimental_sankey">Sankey report</string>
     <plurals name="reports_filter_accounts">
         <item quantity="one">%1$d account</item>
         <item quantity="other">%1$d accounts</item>
@@ -3364,7 +3371,6 @@
     <string name="reports_formula_deleted">Formula card deleted</string>
     <string name="reports_formula_edit">Edit</string>
     <string name="reports_formula_edit_title">Edit formula card</string>
-    <string name="reports_formula_flag_note">Actual’s web app shows formula cards only while its experimental formula mode is on.</string>
     <string name="reports_formula_formula">Formula</string>
     <string name="reports_formula_functions">Tap a function to add it to the formula</string>
     <string name="reports_formula_insert">Add %1$s to the formula</string>
