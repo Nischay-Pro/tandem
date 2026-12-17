@@ -12,8 +12,8 @@ import kotlinx.serialization.json.JsonObject
 
 /**
  * Actual's `runRules` over the records on this device, for the transactions a forecast imagines. A rule that names a
- * payee the budget doesn't have leaves the payee empty: Actual adds the payee to the budget, which only viewing a report
- * shouldn't do.
+ * payee the budget doesn't have gets a payee by that name for this forecast only: Actual adds it to the budget, which
+ * only viewing a report shouldn't do, so nothing is saved.
  */
 internal class ForecastRules(
     rules: List<JsonObject>,
@@ -32,6 +32,7 @@ internal class ForecastRules(
         }
     private val payeeNames = budget.payees.associate { it.field("id") to it.field("name") }
     private val payeesByName = HashMap<String, String>()
+    private val newPayees = HashMap<String, String>()
     private val categories = budget.categories.associateBy { it.field("id") }
     private val accounts: Map<String?, Row> =
         budget.accounts.associate { account ->
@@ -52,6 +53,9 @@ internal class ForecastRules(
             if (id != null && name != null) payeesByName.getOrPut(name.lowercase()) { id }
         }
     }
+
+    /** The name of [payee] when it's one a rule named that the budget doesn't have. */
+    fun newPayeeName(payee: String?): String? = newPayees[payee]
 
     /** The transaction with every rule that applies run on it, in Actual's order; a schedule's own rule always runs. */
     fun run(transaction: Map<String, Any?>): Map<String, Any?> {
@@ -102,6 +106,13 @@ internal class ForecastRules(
     private fun withPayee(transaction: Map<String, Any?>): Map<String, Any?> {
         if (!transaction.containsKey("payee_name") || transaction["payee"] != "new") return transaction
         val name = (transaction["payee_name"] as String?)?.takeIf(String::isNotEmpty)
-        return LinkedHashMap(transaction).apply { this["payee"] = name?.let { payeesByName[it.lowercase()] } }
+        return LinkedHashMap(transaction).apply { this["payee"] = name?.let(::payeeNamed) }
     }
+
+    private fun payeeNamed(name: String): String =
+        payeesByName.getOrPut(name.lowercase()) {
+            "$NEW_PAYEE${newPayees.size}".also { newPayees[it] = name }
+        }
 }
+
+private const val NEW_PAYEE = "forecast-payee-"

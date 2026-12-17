@@ -101,15 +101,19 @@ class BalanceForecastCardsTest {
                 Json.parseToJsonElement(rules).jsonArray.map { it.jsonObject },
             )
 
-        fun count(payee: String) =
-            cards
-                .card(
-                    meta("""{"conditions":[{"field":"payee","op":"is","value":"$payee"}],"timeFrame":$MARCH}"""),
-                    budget(),
-                    usd,
-                ).scheduled
+        fun count(
+            payee: String,
+            op: String = "is",
+        ) = cards
+            .card(
+                meta("""{"conditions":[{"field":"payee","op":"$op","value":"$payee"}],"timeFrame":$MARCH}"""),
+                budget(),
+                usd,
+            ).scheduled
         assertEquals(1, count("landlord"))
         assertEquals(0, count("shop"))
+        assertEquals(1, count("nobody", "contains"))
+        assertEquals(1, count("landlord", "contains"))
     }
 
     @Test

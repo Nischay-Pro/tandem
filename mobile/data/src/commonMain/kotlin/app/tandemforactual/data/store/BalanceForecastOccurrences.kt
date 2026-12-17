@@ -100,7 +100,9 @@ internal class ForecastOccurrences(
     private fun filterable(transaction: Map<String, Any?>): ReportTransaction {
         val text = TEXT_FIELDS.associate { (key, field) -> key to JsonPrimitive(transaction[field] as? String) }
         val flags = FLAG_FIELDS.associateWith { JsonPrimitive(truthy(transaction[it])) }
-        return budget.reportTransaction(JsonObject(text + flags + ("amount" to JsonPrimitive(amountOf(transaction)))))
+        val filterable = budget.reportTransaction(JsonObject(text + flags + ("amount" to JsonPrimitive(amountOf(transaction)))))
+        val newPayee = rules.newPayeeName(filterable.payee) ?: return filterable
+        return filterable.copy(names = filterable.names + ("payee" to newPayee))
     }
 
     private fun amountOf(transaction: Map<String, Any?>): Long = (transaction["amount"] as? Number)?.toLong() ?: 0L
