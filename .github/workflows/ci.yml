@@ -747,14 +747,43 @@ jobs:
           xcodebuild "${xcode[@]}" -destination "generic/platform=iOS Simulator" build-for-testing
           ./gradlew --stop
           sudo mdutil -a -i off >/dev/null
+          xcrun simctl runtime list
+          mkdir -p "$RUNNER_TEMP/xcresults"
+          diagnose() {
+            echo "::error::Testing on $1 did not finish within $((limit / 60)) minutes; the simulator state and logs follow."
+            xcrun simctl runtime list || true
+            xcrun simctl list devices booted || true
+            sysctl vm.swapusage || true
+            ps -Ao pid,%cpu,%mem,etime,comm -r | head -n 20 || true
+            log show --last 30m --style compact \
+              --predicate 'process IN {"simdiskimaged", "cryptexd", "CoreSimulatorService", "xcodebuild"}' \
+              > "$RUNNER_TEMP/xcresults/$1-simulator.log" || true
+            tail -n 100 "$RUNNER_TEMP/xcresults/$1-simulator.log" || true
+          }
+          limit=1500
           failed=0
           for i in "${!simulators[@]}"; do
-            xcrun simctl bootstatus "${simulators[$i]}" -b
-            xcodebuild "${xcode[@]}" \
-              -destination "platform=iOS Simulator,id=${simulators[$i]}" \
-              -resultBundlePath "$RUNNER_TEMP/xcresults/${names[$i]}.xcresult" \
-              -parallel-testing-enabled NO \
-              test-without-building || failed=1
+            (
+              xcrun simctl bootstatus "${simulators[$i]}" -b
+              xcodebuild "${xcode[@]}" \
+                -destination "platform=iOS Simulator,id=${simulators[$i]}" \
+                -resultBundlePath "$RUNNER_TEMP/xcresults/${names[$i]}.xcresult" \
+                -parallel-testing-enabled NO \
+                test-without-building
+            ) &
+            run=$!
+            started=$SECONDS
+            while kill -0 "$run" 2>/dev/null && ((SECONDS - started < limit)); do
+              sleep 5
+            done
+            if kill -0 "$run" 2>/dev/null; then
+              diagnose "${names[$i]}"
+              failed=1
+              pkill -TERM -P "$run" || true
+              sleep 30
+              pkill -KILL -P "$run" || true
+            fi
+            wait "$run" || failed=1
             xcrun simctl shutdown "${simulators[$i]}" || true
           done
           exit "$failed"
