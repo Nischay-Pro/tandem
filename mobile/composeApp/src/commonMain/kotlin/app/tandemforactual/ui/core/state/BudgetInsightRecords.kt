@@ -6,15 +6,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import app.tandemforactual.data.database.SearchableBudgetTransaction
-import app.tandemforactual.ui.core.CAT_GROUP_COLUMN
-import app.tandemforactual.ui.core.GROUP_FIELD
-import app.tandemforactual.ui.core.GROUP_ID_COLUMN
-import app.tandemforactual.ui.core.IS_INCOME_COLUMN
 import app.tandemforactual.ui.core.format.ENGLISH_TRANSACTION_DATE_LABELS
 import app.tandemforactual.ui.core.format.TransactionDateLabels
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
-import app.tandemforactual.ui.core.format.rememberTodayIsoDate
-import app.tandemforactual.ui.core.format.transactionDateLabels
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.observeActivitySearchRecords
 import app.tandemforactual.ui.generated.resources.Res
@@ -37,21 +31,6 @@ internal fun rememberBudgetTransactions(
         if (budgetId.isNotBlank()) mobileSession.observeActivitySearchRecords(budgetId)
     }
     return mobileSession.activitySearchRecords.takeIf { mobileSession.activitySearchRecordsBudgetId == budgetId && budgetId.isNotBlank() }
-}
-
-/** Ids of categories that hold income, either flagged themselves or sitting in an income group. */
-internal fun TandemMobileSession.incomeCategoryIds(): Set<String> {
-    val incomeGroups =
-        categoryGroupRecords
-            .filter { it.recordBody()?.booleanValue(IS_INCOME_COLUMN) == true }
-            .mapTo(mutableSetOf()) { it.recordId }
-    return categoryRecords
-        .filter { record ->
-            val body = record.recordBody()
-            body?.booleanValue(IS_INCOME_COLUMN) == true ||
-                (body?.stringValue(GROUP_FIELD) ?: body?.stringValue(CAT_GROUP_COLUMN) ?: body?.stringValue(GROUP_ID_COLUMN)) in
-                incomeGroups
-        }.mapTo(mutableSetOf()) { it.recordId }
 }
 
 /** Ids of the accounts kept off budget, whose money the budget and its reports leave out. */
@@ -130,23 +109,6 @@ internal fun monthMoneyIn(
         incomeCategories.filterNot { it.id in startingBalances }.sumOf { it.activityMinor } +
             monthTransactions.filter { it.amountMinorUnits > 0 && it.categoryId.isNullOrBlank() }.sumOf { it.amountMinorUnits }
     return income to monthTransactions
-}
-
-/** The selected month's on-budget transactions from the whole local history, not just the latest page. */
-@Composable
-internal fun rememberMonthTransactions(
-    state: AppState,
-    mobileSession: TandemMobileSession,
-): List<TransactionItem> {
-    val records = rememberBudgetTransactions(state, mobileSession)
-    val names = mobileSession.rememberRecordNames()
-    val accountRecords = mobileSession.accountRecords
-    val todayIso = rememberTodayIsoDate()
-    val dateLabels = transactionDateLabels()
-    return remember(records, names, accountRecords, state.selectedMonthId, todayIso, dateLabels) {
-        val offBudget = mobileSession.offBudgetAccountIds()
-        monthTransactionItems(records.orEmpty(), state.selectedMonthId, names, offBudget, todayIso, dateLabels)
-    }
 }
 
 internal fun monthTransactionItems(
