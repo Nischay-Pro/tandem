@@ -38,8 +38,10 @@ import app.tandemforactual.ui.design.money.AvailableAmountPill
 import app.tandemforactual.ui.design.money.PrivacyAmountText
 import app.tandemforactual.ui.design.money.amountAnnotatedString
 import app.tandemforactual.ui.design.money.tabularTextStyle
+import app.tandemforactual.ui.design.rows.LabeledAmount
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
+import app.tandemforactual.ui.design.rows.MetaLine
 import app.tandemforactual.ui.design.rows.RowLeadingRing
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemMotion
@@ -217,34 +219,17 @@ private fun CategoryAssignedAndSpent(
     category: LiveCategorySummary,
     words: BudgetCategoryWords,
 ) {
-    WrappingPieces(TandemSpacing.xxSmall) {
-        words.plan?.let { plan ->
-            Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
-                Text(stringResource(plan), color = tandemPalette.muted, fontSize = TandemTypography.caption)
-                PrivacyAmountText(
-                    state.formatCurrency(category.assignedMinor),
-                    privacyModeEnabled = state.privacyModeEnabled,
-                    fractionDigits = state.currencyFractionDigitsForDisplay,
-                    color = tandemPalette.muted,
-                    fontSize = TandemTypography.caption,
-                )
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
-            Text(
-                if (words.plan == null) stringResource(words.actual) else "· ${stringResource(words.actual)}",
-                color = tandemPalette.muted,
-                fontSize = TandemTypography.caption,
-            )
-            PrivacyAmountText(
-                state.formatCurrency(categoryActivityShownMinor(category.activityMinor, words.isIncome)),
-                privacyModeEnabled = state.privacyModeEnabled,
-                fractionDigits = state.currencyFractionDigitsForDisplay,
-                color = tandemPalette.muted,
-                fontSize = TandemTypography.caption,
-            )
-        }
-    }
+    val privacy = state.privacyModeEnabled
+    val digits = state.currencyFractionDigitsForDisplay
+    val assigned = state.formatCurrency(category.assignedMinor)
+    val actual = state.formatCurrency(categoryActivityShownMinor(category.activityMinor, words.isIncome))
+    val plan = words.plan
+    MetaLine(
+        buildList<@Composable () -> Unit> {
+            if (plan != null) add { LabeledAmount(stringResource(plan), assigned, privacy, digits) }
+            add { LabeledAmount(stringResource(words.actual), actual, privacy, digits) }
+        },
+    )
 }
 
 @Composable

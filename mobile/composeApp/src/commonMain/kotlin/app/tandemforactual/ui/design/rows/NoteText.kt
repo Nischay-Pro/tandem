@@ -7,6 +7,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -16,18 +19,25 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
+import app.tandemforactual.ui.design.inputs.NoteTagChip
+import app.tandemforactual.ui.design.inputs.noteTagChipSize
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -64,28 +74,74 @@ internal fun linkedNote(
     note: String,
     linkColor: Color,
     uriHandler: UriHandler,
+    showTags: Boolean = false,
 ): AnnotatedString =
     buildAnnotatedString {
-        append(note)
         val styles = TextLinkStyles(SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline))
+        var next = 0
         noteLinks(note).forEach { link ->
-            addLink(
-                LinkAnnotation.Url(link.url, styles) { runCatching { uriHandler.openUri(link.url) } },
-                link.range.first,
-                link.range.last + 1,
-            )
+            appendNoteText(note.substring(next, link.range.first), showTags)
+            val start = length
+            append(note.substring(link.range))
+            addLink(LinkAnnotation.Url(link.url, styles) { runCatching { uriHandler.openUri(link.url) } }, start, length)
+            next = link.range.last + 1
         }
+        appendNoteText(note.substring(next), showTags)
     }
 
-/** A note with tappable web addresses; past [COLLAPSED_LINES] it folds behind "Show more". */
+private fun AnnotatedString.Builder.appendNoteText(
+    text: String,
+    showTags: Boolean,
+) {
+    if (!showTags) {
+        append(text)
+        return
+    }
+    notePieces(text).forEach { piece ->
+        when (piece) {
+            is NotePiece.Plain -> append(piece.text)
+            is NotePiece.Tag -> appendInlineContent(noteTagContentId(piece.name), "#${piece.name}")
+        }
+    }
+}
+
+/** A chip for each tag [note] shows, sized to its label so it sits in the line like a word. */
+@Composable
+private fun rememberNoteTagChips(
+    note: String,
+    tags: Map<String, NoteTagLook>?,
+): Map<String, InlineTextContent> {
+    if (tags == null) return emptyMap()
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val style = LocalTextStyle.current.merge(TextStyle(fontSize = TandemTypography.compactBody, fontWeight = FontWeight.Medium))
+    return remember(note, tags, measurer, density, style) {
+        val names = notePieces(note).filterIsInstance<NotePiece.Tag>().map { it.name }.toSet()
+        names.associate { name ->
+            val size = with(density) { noteTagChipSize(measurer.measure("#$name", style, maxLines = 1, softWrap = false).size) }
+            val placeholder =
+                with(density) { Placeholder(size.width.toSp(), size.height.toSp(), PlaceholderVerticalAlign.TextCenter) }
+            noteTagContentId(name) to
+                InlineTextContent(placeholder) { NoteTagChip(name, tags[name]?.color, tags[name]?.hidden == true, style) }
+        }
+    }
+}
+
+/**
+ * A note with tappable web addresses; past [COLLAPSED_LINES] it folds behind "Show more". Given [tags], each `#tag`
+ * shows as a chip in the saved tag's colour, the way Actual shows tags in notes.
+ */
 @Composable
 internal fun NoteText(
     note: String,
     modifier: Modifier = Modifier,
+    tags: Map<String, NoteTagLook>? = null,
 ) {
     val uriHandler = LocalUriHandler.current
     val linkColor = tandemPalette.accent
-    val text = remember(note, linkColor, uriHandler) { linkedNote(note, linkColor, uriHandler) }
+    val showTags = tags != null
+    val text = remember(note, linkColor, uriHandler, showTags) { linkedNote(note, linkColor, uriHandler, showTags) }
+    val chips = rememberNoteTagChips(note, tags)
     var expanded by rememberSaveable(note) { mutableStateOf(false) }
     var overflows by remember(note) { mutableStateOf(false) }
     Column(modifier.animateContentSize(tandemMotionSpec(tandemReduceMotion, TandemMotion.CONTENT_SIZE_MILLIS))) {
@@ -98,6 +154,7 @@ internal fun NoteText(
             maxLines = if (expanded) Int.MAX_VALUE else COLLAPSED_LINES,
             overflow = TextOverflow.Ellipsis,
             onTextLayout = { if (!expanded) overflows = it.hasVisualOverflow },
+            inlineContent = chips,
         )
         if (overflows) {
             Text(

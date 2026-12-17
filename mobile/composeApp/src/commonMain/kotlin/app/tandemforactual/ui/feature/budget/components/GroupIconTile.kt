@@ -26,6 +26,7 @@ import app.tandemforactual.ui.core.state.setCategoryIconChoice
 import app.tandemforactual.ui.core.ui.IconPickerSheet
 import app.tandemforactual.ui.core.ui.SelectedIcon
 import app.tandemforactual.ui.core.ui.categoryIconLibrary
+import app.tandemforactual.ui.core.ui.categoryLeading
 import app.tandemforactual.ui.core.ui.colorFor
 import app.tandemforactual.ui.core.ui.groupIconChoice
 import app.tandemforactual.ui.core.ui.groupIconFor
@@ -114,7 +115,6 @@ internal fun CategoryIconTile(
     var choosing by rememberSaveable(category.id) { mutableStateOf(false) }
     val shape = RoundedCornerShape(TandemShapes.medium)
     val choice = state.categoryIconChoice(category.id)?.takeUnless { it == "Automatic" }
-    val automatic = financeIcon(category.name) ?: Lucide.Receipt
     val surface = color.copy(alpha = GROUP_WASH).compositeOver(palette.raised)
     Box(
         modifier
@@ -141,18 +141,43 @@ internal fun CategoryIconTile(
             surface,
         )
     }
-    if (editable) {
-        IconPickerSheet(
-            visible = choosing,
-            itemName = category.name,
-            choices = categoryIconLibrary,
-            selectedKey = choice,
-            automaticIcon = automatic,
-            tint = color,
-            onPick = { state.setCategoryIconChoice(category.id, it ?: "Automatic") },
-            onDismiss = { choosing = false },
-        )
-    }
+    if (editable) CategoryIconSheet(state, category, choosing) { choosing = false }
+}
+
+/** The category's Icon row; with [editable], it opens the icon picker. */
+@Composable
+internal fun CategoryIconPickerRow(
+    state: AppState,
+    category: LiveCategorySummary,
+    editable: Boolean,
+) {
+    var choosing by rememberSaveable(category.id) { mutableStateOf(false) }
+    ListRow(
+        stringResource(Res.string.budget_icon),
+        state.categoryIconChoice(category.id)?.let { iconChoiceText(it) } ?: stringResource(Res.string.budget_icon_automatic),
+        leading = state.categoryLeading(category.id, category.name),
+        onClick = if (editable) ({ choosing = true }) else null,
+    )
+    if (editable) CategoryIconSheet(state, category, choosing) { choosing = false }
+}
+
+@Composable
+private fun CategoryIconSheet(
+    state: AppState,
+    category: LiveCategorySummary,
+    visible: Boolean,
+    onDismiss: () -> Unit,
+) {
+    IconPickerSheet(
+        visible = visible,
+        itemName = category.name,
+        choices = categoryIconLibrary,
+        selectedKey = state.categoryIconChoice(category.id)?.takeUnless { it == "Automatic" },
+        automaticIcon = financeIcon(category.name) ?: Lucide.Receipt,
+        tint = tandemPalette.colorFor(category.id),
+        onPick = { state.setCategoryIconChoice(category.id, it ?: "Automatic") },
+        onDismiss = onDismiss,
+    )
 }
 
 /** Icon picker row inside the Edit category group sheet, matching [CategoryIconPicker]. */

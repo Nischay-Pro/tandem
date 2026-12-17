@@ -191,10 +191,6 @@ private fun listRowClicks(
         Modifier
     }
 
-/** Whether the row's icon carries meaning, so it stays even at the font sizes that hide decorative icons. */
-private fun ListRowOptions.keepsLeading(leading: RowLeading): Boolean =
-    badge != null || leadingRing != null || (leading as? RowLeading.Icon)?.showsSelection == true
-
 /** Leading icon, merchant logo or letter tile of a list row, with its badge. */
 @Composable
 private fun ListRowLeadingTile(
@@ -456,6 +452,17 @@ private fun ListRowTrailingText(
     }
 }
 
+/** The chevron of a row that opens something, for custom trailing content to end with. */
+@Composable
+internal fun RowChevron() {
+    Icon(
+        Lucide.ChevronRight,
+        contentDescription = null,
+        modifier = Modifier.size(TandemIconSize.medium).clearAndSetSemantics { testTag = LIST_ROW_CHEVRON_TAG },
+        tint = tandemPalette.muted,
+    )
+}
+
 /** Chevron and trailing action of a list row. */
 @Composable
 private fun ListRowTrailing(
@@ -464,14 +471,7 @@ private fun ListRowTrailing(
     trailingContent: (@Composable () -> Unit)?,
 ) {
     val palette = tandemPalette
-    if (trailingContent == null && showChevron) {
-        Icon(
-            Lucide.ChevronRight,
-            contentDescription = null,
-            modifier = Modifier.size(TandemIconSize.medium).clearAndSetSemantics { testTag = LIST_ROW_CHEVRON_TAG },
-            tint = palette.muted,
-        )
-    }
+    if (trailingContent == null && showChevron) RowChevron()
     options.trailingAction?.let { action ->
         TandemIconButton(
             icon = action.icon,

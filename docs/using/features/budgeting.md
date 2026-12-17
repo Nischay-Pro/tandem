@@ -17,7 +17,7 @@ From top to bottom, the screen shows:
 - **Month note**: plans or reminders for the month. Actual keeps it as the month's note, so it syncs.
 - **Essentials**: the categories you added to Essentials. See [Categories](categories.md#essentials).
 - **Months side by side**, on wide windows. See [Months side by side](#months-side-by-side).
-- Your category groups and their categories. Tap a group's name to open it, or its arrow to collapse it. Tap a category to open it. See [Categories](categories.md).
+- Your category groups and their categories. Tap a group's name to open it, or its arrow to collapse it. Tap a category to open it. See [Categories](categories.md). Under each name, the amounts such as **Assigned** and **Spent** wrap onto a new line whole when the text is large.
 - Upcoming schedules, and **Recent activity** with your latest three transactions.
 
 If the month has no budget yet, Budget shows **No plan for this month**. Sync a month that exists in Actual, or pick another month.
@@ -79,7 +79,7 @@ On a wide window, you can also type amounts straight into the [budget grid](#mon
 Move money changes two categories in the same month at once, without going through To budget. It works between spending categories.
 
 1. Open a spending category and tap **Move money** under **This month**.
-2. Pick **From** and **To**. Each list starts with **To budget**, then every category under its group with what it has available.
+2. Tap **From** and **To** to pick each side. Each list starts with **To budget**, then every category under its group with what it has available.
 3. Enter an **Amount**, or tap **Move all** to move everything the **From** category has.
 4. Tap **Move money**.
 

@@ -26,12 +26,9 @@ import app.tandemforactual.ui.core.session.budget.setBudgetCategoryCarryover
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategorySummary
-import app.tandemforactual.ui.core.state.categoryIconChoice
 import app.tandemforactual.ui.core.state.currencyFractionDigitsForDisplay
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.maskedCurrency
-import app.tandemforactual.ui.core.ui.categoryLeading
-import app.tandemforactual.ui.core.ui.iconChoiceText
 import app.tandemforactual.ui.design.money.PrivacyAmountText
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.LabelAndValue
@@ -51,8 +48,6 @@ import app.tandemforactual.ui.generated.resources.budget_available_detail
 import app.tandemforactual.ui.generated.resources.budget_edit_amount
 import app.tandemforactual.ui.generated.resources.budget_equation_available
 import app.tandemforactual.ui.generated.resources.budget_equation_budgeted
-import app.tandemforactual.ui.generated.resources.budget_icon
-import app.tandemforactual.ui.generated.resources.budget_icon_automatic
 import app.tandemforactual.ui.generated.resources.budget_move_money
 import app.tandemforactual.ui.generated.resources.budget_remaining_detail
 import app.tandemforactual.ui.generated.resources.budget_rollover_balance
@@ -65,7 +60,9 @@ import app.tandemforactual.ui.generated.resources.budget_this_month
 import app.tandemforactual.ui.generated.resources.budget_word_assigned
 import app.tandemforactual.ui.generated.resources.budget_word_expected
 import app.tandemforactual.ui.generated.resources.budget_word_remaining
+import com.composables.icons.lucide.ArrowLeftRight
 import com.composables.icons.lucide.Gauge
+import com.composables.icons.lucide.HandCoins
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.PiggyBank
@@ -115,16 +112,12 @@ internal fun CategoryThisMonthSection(
             DividerLine()
             ListRow(
                 stringResource(Res.string.budget_move_money),
-                leading = RowLeading.Icon(Lucide.WalletCards),
+                leading = RowLeading.Icon(Lucide.ArrowLeftRight),
                 onClick = { openMoveMoney(state, mobileSession, category, sheets, moveMoneyCategories) },
             )
         }
         DividerLine()
-        ListRow(
-            stringResource(Res.string.budget_icon),
-            state.categoryIconChoice(category.id)?.let { iconChoiceText(it) } ?: stringResource(Res.string.budget_icon_automatic),
-            leading = state.categoryLeading(category.id, category.name),
-        )
+        CategoryIconPickerRow(state, category, editable = isLiveBudget && !state.readOnlyMode)
         if (!isIncome) {
             DividerLine()
             if (isTrackingBudget) {
@@ -241,7 +234,7 @@ private fun AssignedAmountRow(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                Lucide.WalletCards,
+                Lucide.HandCoins,
                 contentDescription = null,
                 modifier = Modifier.size(TandemLayout.listRowIconSize),
                 tint = tandemPalette.accent,

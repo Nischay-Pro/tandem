@@ -38,7 +38,7 @@ Spending in each category this month against an earlier baseline, with the bigge
 2. Open **Spending trends**.
 3. Pick what to compare with: **Last month**, **3-month average** or **6-month average**.
 
-The top shows **Spent in** the month, the total, and how it compares, for example "$120.00 more than last month".
+The top shows **Spent in** the month, the total, and how it compares, for example "$120.00 more than last month". Amounts show their cents smaller, as elsewhere in the app.
 
 **By category** lists each category with this month's spending, the baseline amount ("... last month" or "... on average"), and a badge:
 

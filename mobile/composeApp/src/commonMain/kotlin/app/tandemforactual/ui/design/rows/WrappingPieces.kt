@@ -1,6 +1,6 @@
 @file:Suppress("ktlint:standard:function-naming")
 
-package app.tandemforactual.ui.feature.budget.components
+package app.tandemforactual.ui.design.rows
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember

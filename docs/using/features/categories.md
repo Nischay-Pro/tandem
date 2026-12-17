@@ -26,7 +26,7 @@ Category insights compare this month's spending with an even spread of the categ
 - **Spending faster than planned**: spending is more than 10% above the even spread for today's date.
 - **Over budget**: spending is more than the category's money.
 
-Under the status, Tandem shows what's left and about how much a day you can spend for the rest of the month, counting today. On the last day it shows what's left today. Once over, it shows how much more than available you spent, counting money carried over from earlier months.
+Under the status, Tandem shows what's left and about how much a day you can spend for the rest of the month, counting today, rounded to the nearest cent. On the last day it shows what's left today. Once over, it shows how much more than available you spent, counting money carried over from earlier months.
 
 **Last month** shows what the category spent last month. For a month that's already over, it also says how much more or less was spent than the month before.
 
@@ -46,6 +46,8 @@ Refunds count against spending, so a category's spending never goes below zero.
 ## Notes
 
 **Category note** holds what the category is for, and its `#template` lines. Tandem saves it as the category's note in Actual, so it syncs. Category groups have a **Group note**, and each month has a **Month note** on Budget.
+
+Tap **Edit**, or anywhere on the note, to change it. Links in a note open in the browser, and `#tags` show as chips in their colors. See [Tags](tags.md).
 
 ## Essentials
 
