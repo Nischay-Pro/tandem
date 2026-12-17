@@ -158,6 +158,25 @@ class UsageQueryTest {
         }
 
     @Test
+    fun groupNeedsMovingWhenAnyOfItsCategoriesHasABudgetedAmount() =
+        withRepository { database, repository ->
+            database.budgetRecordDao().putAll(
+                listOf(
+                    record("category", "rent", """{"name":"Rent","group_id":"bills"}"""),
+                    record("category", "water", """{"name":"Water","group_id":"bills"}"""),
+                    record("category", "spare", """{"name":"Spare","group_id":"unused"}"""),
+                    month("2026-11", """{"id":"rent","budgeted":120000},{"id":"water","budgeted":0},{"id":"spare","budgeted":0}"""),
+                    month("2026-12", """{"id":"water","budgeted":3000}"""),
+                ),
+            )
+
+            val bills = repository.categoryGroupUsage(BUDGET, "bills")
+            assertEquals(RecordUsage(childCategories = 2, budgetedMonths = 2), bills)
+            assertTrue(bills.needsTransfer)
+            assertFalse(repository.categoryGroupUsage(BUDGET, "unused").needsTransfer)
+        }
+
+    @Test
     fun accountCountsTransactionsRulesAndBalanceThroughTheDate() =
         withRepository { database, repository ->
             database.budgetRecordDao().putAll(

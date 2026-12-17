@@ -6,8 +6,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.app.FloatingAction
@@ -19,7 +23,6 @@ import app.tandemforactual.ui.core.GROUP_ID_COLUMN
 import app.tandemforactual.ui.core.HIDDEN_CATEGORY_SCOPE_SUFFIX
 import app.tandemforactual.ui.core.HIDDEN_FIELD
 import app.tandemforactual.ui.core.TRACKING_BUDGET_TYPE
-import app.tandemforactual.ui.core.UNSELECTED_GROUP_DELETE_DESTINATION
 import app.tandemforactual.ui.core.navigation.openRulesUsing
 import app.tandemforactual.ui.core.session.DragReorderState
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -39,21 +42,16 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.LiveCategorySummary
-import app.tandemforactual.ui.core.state.SelectorItem
 import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.stringValue
-import app.tandemforactual.ui.core.ui.AccountActionDropdown
 import app.tandemforactual.ui.core.usage.UsageLinks
 import app.tandemforactual.ui.core.usage.UsageSubject
 import app.tandemforactual.ui.core.usage.UsageSummary
 import app.tandemforactual.ui.core.usage.UsageTarget
 import app.tandemforactual.ui.core.usage.WhereUsedSheet
-import app.tandemforactual.ui.core.usage.isChecking
 import app.tandemforactual.ui.core.usage.rememberRecordUsage
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
-import app.tandemforactual.ui.design.feedback.InlineMessage
-import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.templates.LocalFloatingActionClearance
 import app.tandemforactual.ui.design.templates.PageLazyColumn
@@ -63,10 +61,13 @@ import app.tandemforactual.ui.feature.budget.components.AddCategoryDialog
 import app.tandemforactual.ui.feature.budget.components.CategoryGroupListContext
 import app.tandemforactual.ui.feature.budget.components.CategoryGroupReorder
 import app.tandemforactual.ui.feature.budget.components.CategoryGroupScreenState
+import app.tandemforactual.ui.feature.budget.components.DeleteDestinationPicker
 import app.tandemforactual.ui.feature.budget.components.EditCategoryGroupDialog
 import app.tandemforactual.ui.feature.budget.components.HiddenCategoryLists
 import app.tandemforactual.ui.feature.budget.components.categoryGroupCategoryItems
 import app.tandemforactual.ui.feature.budget.components.categoryGroupHeaderItems
+import app.tandemforactual.ui.feature.budget.components.deleteNeedsTransfer
+import app.tandemforactual.ui.feature.budget.components.groupDeleteDestinations
 import app.tandemforactual.ui.feature.budget.components.hiddenCategoryItems
 import app.tandemforactual.ui.feature.budget.components.rememberCategoryGroupScreenState
 import app.tandemforactual.ui.generated.resources.Res
@@ -74,19 +75,14 @@ import app.tandemforactual.ui.generated.resources.budget_add_category
 import app.tandemforactual.ui.generated.resources.budget_choose_a_budget
 import app.tandemforactual.ui.generated.resources.budget_choose_budget
 import app.tandemforactual.ui.generated.resources.budget_choose_categories_detail
-import app.tandemforactual.ui.generated.resources.budget_choose_destination
 import app.tandemforactual.ui.generated.resources.budget_delete_group
-import app.tandemforactual.ui.generated.resources.budget_delete_group_choose_destination
 import app.tandemforactual.ui.generated.resources.budget_delete_group_empty
 import app.tandemforactual.ui.generated.resources.budget_delete_group_message
-import app.tandemforactual.ui.generated.resources.budget_delete_group_move
-import app.tandemforactual.ui.generated.resources.budget_delete_group_unassigned
+import app.tandemforactual.ui.generated.resources.budget_delete_group_nothing_to_move
 import app.tandemforactual.ui.generated.resources.budget_delete_named
 import app.tandemforactual.ui.generated.resources.budget_keep_group
-import app.tandemforactual.ui.generated.resources.budget_leave_unassigned
 import app.tandemforactual.ui.generated.resources.budget_no_category_group
 import app.tandemforactual.ui.generated.resources.budget_no_category_group_detail
-import app.tandemforactual.ui.generated.resources.budget_reassign_to
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import kotlinx.coroutines.CoroutineScope
@@ -305,111 +301,54 @@ private fun DeleteCategoryGroupDialog(
     screen: CategoryGroupScreenState,
     scope: CoroutineScope,
 ) {
-    val groupDeleteDestinations = rememberGroupDeleteDestinations(groups, group)
+    val destinations = remember(groups, group.id) { groupDeleteDestinations(groups, group) }
     val usage = rememberRecordUsage(mobileSession, state.selectedBudgetId, UsageSubject.CATEGORY_GROUP, group.id)
+    val needsTransfer = deleteNeedsTransfer(usage) ?: return
     val groupHasCategories = rememberGroupHasCategories(mobileSession, group)
+    var showError by rememberSaveable(group.id) { mutableStateOf(false) }
+    val destinationId = screen.deleteGroupDestinationId.takeIf { needsTransfer && it.isNotBlank() }
     DestructiveConfirmationDialog(
         title = stringResource(Res.string.budget_delete_named, group.name),
-        message = stringResource(if (groupHasCategories) Res.string.budget_delete_group_message else Res.string.budget_delete_group_empty),
+        message =
+            when {
+                needsTransfer -> stringResource(Res.string.budget_delete_group_message, group.name)
+                groupHasCategories -> stringResource(Res.string.budget_delete_group_nothing_to_move)
+                else -> stringResource(Res.string.budget_delete_group_empty)
+            },
         confirmLabel = stringResource(Res.string.budget_delete_group),
         dismissLabel = stringResource(Res.string.budget_keep_group),
-        enabled =
-            !state.readOnlyMode &&
-                !mobileSession.isPerformingBudgetAction &&
-                !usage.isChecking &&
-                (!groupHasCategories || screen.deleteGroupDestinationId != UNSELECTED_GROUP_DELETE_DESTINATION),
+        enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction,
         dismissEnabled = !mobileSession.isPerformingBudgetAction,
         content = {
             UsageSummary(usage, UsageSubject.CATEGORY_GROUP)
-            if (groupHasCategories) {
-                GroupDeleteDestinationPicker(screen, groupDeleteDestinations)
+            if (needsTransfer) {
+                DeleteDestinationPicker(state, destinations, destinationId, showError) { screen.deleteGroupDestinationId = it }
             }
             budgetActionFeedbackMessage(mobileSession)
         },
         onDismissRequest = { if (!mobileSession.isPerformingBudgetAction) screen.showDeleteGroupDialog = false },
         onConfirm = {
-            scope.launch {
-                val deleted =
-                    mobileSession.budgetQueue.enqueueBudgetCategoryGroupDelete(
-                        state.selectedBudgetId,
-                        group.id,
-                        screen.deleteGroupDestinationId
-                            .takeUnless {
-                                it.isBlank() || it == UNSELECTED_GROUP_DELETE_DESTINATION
-                            },
-                        groups.map { it.id },
-                        state.encryptedPassword.takeIf(String::isNotBlank),
-                    )
-                if (deleted) {
-                    screen.showDeleteGroupDialog = false
-                    navigation.back()
+            if (needsTransfer && destinationId == null) {
+                showError = true
+            } else {
+                scope.launch {
+                    val deleted =
+                        mobileSession.budgetQueue.enqueueBudgetCategoryGroupDelete(
+                            state.selectedBudgetId,
+                            group.id,
+                            destinationId,
+                            groups.map { it.id },
+                            state.encryptedPassword.takeIf(String::isNotBlank),
+                        )
+                    if (deleted) {
+                        screen.showDeleteGroupDialog = false
+                        navigation.back()
+                    }
                 }
             }
         },
     )
 }
-
-@Composable
-private fun GroupDeleteDestinationPicker(
-    screen: CategoryGroupScreenState,
-    groupDeleteDestinations: List<SelectorItem>,
-) {
-    val deleteGroupDestinationId = screen.deleteGroupDestinationId
-    val leaveUnassigned = stringResource(Res.string.budget_leave_unassigned)
-    AccountActionDropdown(
-        title = stringResource(Res.string.budget_reassign_to),
-        selectedLabel =
-            when {
-                deleteGroupDestinationId == UNSELECTED_GROUP_DELETE_DESTINATION -> {
-                    stringResource(Res.string.budget_choose_destination)
-                }
-
-                deleteGroupDestinationId.isBlank() -> {
-                    leaveUnassigned
-                }
-
-                else -> {
-                    groupDeleteDestinations.firstOrNull { it.id == deleteGroupDestinationId }?.label
-                        ?: leaveUnassigned
-                }
-            },
-        options =
-            listOf(leaveUnassigned to null) +
-                groupDeleteDestinations.map { it.label to it.id },
-        onSelect = { screen.deleteGroupDestinationId = it.orEmpty() },
-    )
-    InlineMessage(
-        when {
-            deleteGroupDestinationId == UNSELECTED_GROUP_DELETE_DESTINATION -> {
-                stringResource(Res.string.budget_delete_group_choose_destination)
-            }
-
-            deleteGroupDestinationId.isBlank() -> {
-                stringResource(Res.string.budget_delete_group_unassigned)
-            }
-
-            else -> {
-                stringResource(Res.string.budget_delete_group_move)
-            }
-        },
-        InlineMessageKind.INFO,
-    )
-}
-
-@Composable
-private fun rememberGroupDeleteDestinations(
-    groups: List<LiveCategoryGroupSummary>,
-    group: LiveCategoryGroupSummary,
-): List<SelectorItem> =
-    remember(groups, group.id) {
-        groups
-            .filter { it.id != group.id && it.isIncome == group.isIncome }
-            .flatMap { destinationGroup ->
-                destinationGroup.categories.map { category ->
-                    SelectorItem(category.id, "${category.name} · ${destinationGroup.name}")
-                }
-            }
-    }
 
 @Composable
 private fun rememberGroupHasCategories(
