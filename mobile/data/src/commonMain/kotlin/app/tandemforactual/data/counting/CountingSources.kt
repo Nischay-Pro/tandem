@@ -59,7 +59,13 @@ private fun bookOf(
                 )
             }
         }
-    return CountingBook(accounts.associateBy { it.id }, categories.associateBy { it.id }, transactions)
+    return CountingBook(
+        accounts.associateBy { it.id },
+        categories.associateBy { it.id },
+        transactions,
+        sources.groups.mapNotNull { it.text("id") },
+        sources.payees.mapNotNull { it.text("id") },
+    )
 }
 
 private fun countedCategory(
@@ -71,7 +77,7 @@ private fun countedCategory(
     val group = json.text(GROUP_KEYS)
     val income = json.truthy(INCOME_KEYS) || group in incomeGroups
     val startingBalances = income && json.text("name").equals(STARTING_BALANCES_CATEGORY, ignoreCase = true)
-    return CountedCategory(id, income, json.truthy("hidden") || group in hiddenGroups, startingBalances)
+    return CountedCategory(id, income, json.truthy("hidden") || group in hiddenGroups, startingBalances, group)
 }
 
 private class TransactionReader(

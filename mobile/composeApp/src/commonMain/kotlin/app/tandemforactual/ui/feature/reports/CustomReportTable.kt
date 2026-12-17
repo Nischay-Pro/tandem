@@ -17,11 +17,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.CustomReport
 import app.tandemforactual.data.planning.CustomReportResult
-import app.tandemforactual.data.planning.ReportFlow
-import app.tandemforactual.data.planning.ReportRow
 import app.tandemforactual.ui.core.MAX_REPORT_TABLE_ROWS
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.RecordNames
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -42,10 +39,10 @@ internal fun ReportTable(
     state: AppState,
     report: CustomReport,
     result: CustomReportResult,
-    names: RecordNames,
+    names: ReportNames,
 ) {
     val palette = tandemPalette
-    val shares = if (report.flow == ReportFlow.NET) null else customReportShareColumn(result.rows.map(ReportRow::totalMinor))
+    val shares = if (report.balanceType.signed) null else customReportShareColumn(result.rows.map { kotlin.math.abs(it.totalMinor) })
     SectionCard(stringResource(Res.string.reports_table), null) {
         Column(Modifier.fillMaxWidth()) {
             val shareLabel = stringResource(Res.string.reports_share)
@@ -59,7 +56,7 @@ internal fun ReportTable(
             result.rows.take(MAX_REPORT_TABLE_ROWS).forEachIndexed { index, row ->
                 DividerLine()
                 TableRow(
-                    names.group(report.grouping, row.key),
+                    names.row(report.grouping, row),
                     row.count.toString(),
                     shares?.rows?.get(index),
                     state.maskedCurrency(row.totalMinor),

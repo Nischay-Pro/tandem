@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -50,12 +51,13 @@ internal fun CustomReportsScreen(
     val records = rememberBudgetTransactions(state, mobileSession)
     val counting = rememberAppCounting(state, mobileSession)
     val today = platformTodayIsoDate()
+    val release = ActualRelease.of(mobileSession.serverVersions?.actual)
     val totals =
-        remember(reports, records, counting, today) {
+        remember(reports, records, counting, today, release) {
             if (records == null || counting == null) {
                 null
             } else {
-                reports.associate { it.id to runInPeriods(it, records, counting, today).totalMinor }
+                reports.associate { it.id to runInPeriods(it, records, counting, today, release).totalMinor }
             }
         }
 

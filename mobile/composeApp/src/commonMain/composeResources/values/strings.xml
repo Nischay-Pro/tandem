@@ -3259,9 +3259,14 @@
     <string name="reports_age_of_money_trend">Age of Money at the end of each month</string>
     <string name="reports_assets_amount">Assets: %1$s</string>
     <string name="reports_average">Average %1$s</string>
+    <string name="reports_balance_deposit">Deposit</string>
+    <string name="reports_balance_net_deposit">Net deposit</string>
+    <string name="reports_balance_net_payment">Net payment</string>
+    <string name="reports_balance_payment">Payment</string>
     <string name="reports_budgeted_amount">Budgeted %1$s</string>
     <string name="reports_by_account">%1$s by account</string>
     <string name="reports_by_category">%1$s by category</string>
+    <string name="reports_by_group">%1$s by group</string>
     <string name="reports_by_payee">%1$s by payee</string>
     <string name="reports_calendar_day_description">%1$s: income %2$s, expenses %3$s</string>
     <string name="reports_calendar_day_expenses">Expenses %1$s (%2$s)</string>
@@ -3390,8 +3395,10 @@
     <string name="reports_group_by">Group by</string>
     <string name="reports_grouping_account">Account</string>
     <string name="reports_grouping_category">Category</string>
+    <string name="reports_grouping_group">Group</string>
     <string name="reports_grouping_payee">Payee</string>
     <string name="reports_highest_month">Highest · %1$s</string>
+    <string name="reports_include_current_month">Include this month</string>
     <string name="reports_income_amount">Income %1$s</string>
     <string name="reports_interval">Interval</string>
     <string name="reports_interval_monthly">Monthly</string>
@@ -3437,6 +3444,10 @@
         <item quantity="one">category</item>
         <item quantity="other">categories</item>
     </plurals>
+    <plurals name="reports_noun_group">
+        <item quantity="one">group</item>
+        <item quantity="other">groups</item>
+    </plurals>
     <plurals name="reports_noun_payee">
         <item quantity="one">payee</item>
         <item quantity="other">payees</item>
@@ -3451,6 +3462,8 @@
     <string name="reports_range_last_6_months">Last 6 months</string>
     <string name="reports_range_last_12_months">Last 12 months</string>
     <string name="reports_range_last_month">Last month</string>
+    <string name="reports_row_transfers">Transfers</string>
+    <string name="reports_row_uncategorized_off_budget">Uncategorized and off budget</string>
     <string name="reports_save">Save</string>
     <string name="reports_save_changes">Save changes</string>
     <string name="reports_save_report">Save report</string>
@@ -3465,6 +3478,10 @@
     <string name="reports_selected_net_worth">Selected: %1$s: net worth %2$s, assets %3$s, debts %4$s</string>
     <string name="reports_selected_spending">Selected: %1$s: spending %2$s</string>
     <string name="reports_share">Share</string>
+    <string name="reports_show_empty_rows">Show empty rows</string>
+    <string name="reports_show_hidden_categories">Show hidden categories</string>
+    <string name="reports_show_off_budget">Show off-budget accounts</string>
+    <string name="reports_show_uncategorized">Show uncategorized</string>
     <string name="reports_spending">Spending</string>
     <string name="reports_spending_amount">Spending %1$s</string>
     <string name="reports_spending_forecast_detail">Where this month is heading</string>

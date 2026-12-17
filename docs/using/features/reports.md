@@ -142,23 +142,32 @@ Open it from the **Custom reports** link on the Reports screen, or from the App 
 
 ### Build a report
 
-The custom reports builder has these controls. A new report starts with **Spending**, **Category** and **Last 3 months**.
+The custom reports builder has these controls. They match the options of Actual's custom reports, and a new report starts with Actual's defaults: **Payment**, **Category** and **Last 6 months**.
 
-- **Show**: **Spending** (money out), **Income** (money in), or **Net** (money in minus money out).
-- **Group by**: **Category**, **Payee** or **Account**.
-- **Period**: **This month**, **Last month**, **Last 3 months**, **Last 6 months**, **Last 12 months**, **Year to date**, **Last year** or **Custom**. "Last 3 months" means this month and the two before it, up to today.
+- **Show**: Actual's balance types. **Payment** is money out and **Deposit** is money in, each counted in full, so a refund adds to **Deposit** instead of lowering **Payment**. **Net** is deposits minus payments. **Net payment** and **Net deposit** keep only the side of **Net** that each group ends up on.
+- **Group by**: **Category**, **Group** (category group), **Payee** or **Account**.
+- **Period**: **This month**, **Last month**, **Last 3 months**, **Last 6 months**, **Last 12 months**, **Year to date**, **Last year** or **Custom**. As in Actual, "Last 3 months" means the 3 whole months before this one, plus this month while **Include this month** is on. Months run to their last day, so a transaction dated later this month already counts. A **Custom** period takes in every whole month it touches, or every whole year with the **Yearly** interval, as Actual's custom dates do.
+- **Include this month**: shown for every period and on by default, as in Actual. You can change it only for **Last 3 months**, **Last 6 months** and **Last 12 months**. For other periods it’s greyed out and shows the report’s saved setting. **Last month** still counts that setting: on adds this month to last month, off counts last month alone. For **This month**, **Year to date**, **Last year** and **Custom** it has no effect. To change it for **Last month**, pick **Last 3 months**, change the switch, then pick **Last month** again.
 - **Custom** adds **From** and **To** date fields. Until both are filled in, the report says "Enter both dates like 2026-01-31."
-- **Interval**: **None**, **Monthly**, **Quarterly** or **Yearly**. With an interval, the report splits each group's total into one column per month, quarter or year.
+- **Interval**: **None**, **Monthly**, **Quarterly** or **Yearly**. With an interval, the report splits each group's total into one column per month, quarter or year. As in Actual, **Quarterly** offers only **Last 6 months**, **Last 12 months**, **Year to date**, **Last year** and **Custom**, and **Yearly** only **Year to date**, **Last year** and **Custom**. Picking one of them moves another period to **Last 12 months** or **Year to date**.
 - **Accounts**, **Categories** and **Payees**: tap one to pick which ones the report includes. With none picked, the row says **All accounts**, **All categories** or **All payees**, and everything is included.
+- **Show empty rows** (off by default) lists groups with nothing in the period too.
+- **Show off-budget accounts** (off by default), **Show hidden categories** (on by default) and **Show uncategorized** (on by default) work as in Actual.
 
 Custom reports follow the **Month starts on** setting, so "this month" runs from your chosen start day. A **Custom** period always uses the exact dates you enter. See [Settings reference](settings.md#reports-and-insights).
 
 ### What a custom report counts
 
-- Off-budget accounts and transfers between on-budget accounts are left out. A categorized transfer to an off-budget account, such as a loan payment, counts in its category.
-- Split parents are left out. Each split line counts on its own.
-- Income is money into income categories plus deposits with no category. Starting balances never count. Everything else is spending, and a refund lowers its category's spending.
-- Payments with no category count as spending under **Uncategorized**, as in Actual's custom reports and unlike the built-in reports.
+Custom reports count the way Actual's custom reports do, not the way the budget and the rest of Tandem count totals. The same report gives the same figures in Tandem and in Actual.
+
+- Every transaction in the period counts, including transfers and starting balances. Split parents are left out, and each split line counts on its own.
+- Payments are negative and deposits positive, as Actual shows them.
+- By category, a categorized transaction in an on-budget account counts in its category. Starting balances count as deposits in **Starting Balances**. The rest go to rows of their own: **Uncategorized**, **Transfers** (transfers between budget accounts, and transfers with no category) and **Off budget**. By group, those three are one row, **Uncategorized and off budget**.
+- By payee or account, a transaction with no payee or account isn't in any row.
+- Off-budget accounts count only with **Show off-budget accounts** on. **Show uncategorized** off leaves out transactions with no category in budget accounts, transfers included. **Show hidden categories** off leaves out hidden categories and categories in hidden groups.
+- **Net payment** and **Net deposit** totals add up each month, or each period with an interval, on its own, as Actual does.
+- **Year to date** and **Last year** start no earlier than your first transaction.
+- From Actual 26.12, **Show empty rows** leaves out the rows that the other options hide, and categories a **Categories** filter leaves out. On Actual 26.10 and 26.11 it lists every category and own row.
 - Amounts in another currency are converted into the budget's currency. If a currency has no exchange rate, a message names it.
 
 ### Read the result
@@ -169,7 +178,7 @@ Without an interval:
 
 - When the period covers 3 months or more, a line chart shows the total for each month. Above it, **Highest** names the month with the largest total. Touch the chart to read any month.
 - **Chart** shows bars for the 8 largest groups. The rest are counted in **Table**.
-- **Table** lists up to 50 groups with their **Count**, **Share** and **Total**, and a **Total** row at the bottom. **Share** is each group's part of everything that added up above zero. It isn't shown for **Net**.
+- **Table** lists up to 50 groups with their **Count**, **Share** and **Total**, and a **Total** row at the bottom. **Share** is each group's part of the total. It isn't shown for **Net**.
 
 With an interval:
 
@@ -182,7 +191,7 @@ If nothing matches, the report says **Nothing matches**. Try a longer period or 
 ### Save, change or delete a report
 
 1. Tap **Save report**.
-2. Type a **Name** (up to 60 characters). Tandem suggests one, such as "Spending by category".
+2. Type a **Name** (up to 60 characters). Tandem suggests one, such as "Payment by category".
 3. Tap **Save**.
 
 After you change a saved report, the button reads **Save changes**. When nothing has changed, it reads **Saved**. If you leave with unsaved changes, Tandem asks first.
