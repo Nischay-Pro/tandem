@@ -59,6 +59,43 @@ class CustomReportsTest {
     }
 
     @Test
+    fun widensAtMonthAndYearEdges() {
+        val leap = CustomReport("r", "R", ReportRange.CUSTOM, startDate = "2024-02-10", endDate = "2024-02-12")
+        assertEquals("2024-02-01" to "2024-02-29", leap.dates("2026-11-21"))
+        val lastMonth = CustomReport("r", "R", ReportRange.LAST_MONTH, options = ReportOptions(false))
+        assertEquals("2026-12-01" to "2026-12-31", lastMonth.dates("2027-01-03"))
+        assertEquals("2026-12-01" to "2027-01-31", lastMonth.copy(options = ReportOptions()).dates("2027-01-03"))
+    }
+
+    @Test
+    fun offersTheRangesActualPairsWithEachInterval() {
+        val offered = ReportInterval.entries.associateWith { interval -> ReportRange.entries.filter(interval::offers) }
+        assertEquals(ReportRange.entries, offered.getValue(ReportInterval.NONE))
+        assertEquals(ReportRange.entries, offered.getValue(ReportInterval.MONTHLY))
+        assertEquals(
+            listOf(
+                ReportRange.LAST_6_MONTHS,
+                ReportRange.LAST_12_MONTHS,
+                ReportRange.YEAR_TO_DATE,
+                ReportRange.LAST_YEAR,
+                ReportRange.CUSTOM,
+            ),
+            offered.getValue(ReportInterval.QUARTERLY),
+        )
+        assertEquals(
+            listOf(ReportRange.YEAR_TO_DATE, ReportRange.LAST_YEAR, ReportRange.CUSTOM),
+            offered.getValue(ReportInterval.YEARLY),
+        )
+        val thisMonth = CustomReport("r", "R", ReportRange.THIS_MONTH)
+        assertEquals(ReportRange.YEAR_TO_DATE, thisMonth.withInterval(ReportInterval.YEARLY).range)
+        assertEquals(ReportRange.LAST_12_MONTHS, thisMonth.withInterval(ReportInterval.QUARTERLY).range)
+        assertEquals(ReportRange.THIS_MONTH, thisMonth.withInterval(ReportInterval.MONTHLY).range)
+        assertEquals(ReportInterval.MONTHLY, thisMonth.withInterval(ReportInterval.MONTHLY).interval)
+        assertEquals(ReportRange.LAST_YEAR, thisMonth.copy(range = ReportRange.LAST_YEAR).withInterval(ReportInterval.YEARLY).range)
+        assertEquals(ReportRange.LAST_6_MONTHS, ReportInterval.NONE.defaultRange)
+    }
+
+    @Test
     fun paymentsAreGrossWithTransfersAndUncategorizedRows() {
         val result = run(report())
         assertEquals("2026-06-01" to "2026-12-31", result.from to result.to)

@@ -13,6 +13,7 @@ import app.tandemforactual.data.planning.ReportRow
 import app.tandemforactual.data.planning.ReportSpecialRow
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
+import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.RecordNames
@@ -106,7 +107,11 @@ internal fun CustomReport.summary(): List<UiText> {
     val filters = accountIds.size + categoryIds.size + payeeIds.size
     return listOfNotNull(
         defaultName(),
-        if (range == ReportRange.CUSTOM) "${formatLiveDate(startDate)} – ${formatLiveDate(endDate)}".asUiText() else uiText(range.label),
+        if (range == ReportRange.CUSTOM) {
+            dates(platformTodayIsoDate()).let { (from, to) -> "${formatLiveDate(from)} – ${formatLiveDate(to)}".asUiText() }
+        } else {
+            uiText(range.label)
+        },
         interval.takeIf { it != ReportInterval.NONE }?.let { uiText(it.label) },
         filters.takeIf { it > 0 }?.let { pluralUiText(Res.plurals.reports_filters, it, it) },
     )

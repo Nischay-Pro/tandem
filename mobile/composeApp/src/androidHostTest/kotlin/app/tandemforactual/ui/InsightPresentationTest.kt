@@ -5,11 +5,13 @@ import app.tandemforactual.data.planning.ReportGrouping
 import app.tandemforactual.data.planning.ReportRange
 import app.tandemforactual.data.planning.ReportRow
 import app.tandemforactual.data.planning.ReportSpecialRow
+import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.format.wholePercent
 import app.tandemforactual.ui.core.state.RecordNameFallbacks
 import app.tandemforactual.ui.core.state.RecordNames
+import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.feature.activity.summary
 import app.tandemforactual.ui.feature.reports.ReportNames
 import app.tandemforactual.ui.feature.reports.summary
@@ -34,6 +36,8 @@ class InsightPresentationTest {
             ),
             report.summary(),
         )
+        val custom = CustomReport("c", "Spring", ReportRange.CUSTOM, startDate = "2026-03-15", endDate = "2026-05-10")
+        assertEquals("${formatLiveDate("2026-03-01")} – ${formatLiveDate("2026-05-31")}".asUiText(), custom.summary()[1])
         val fallbacks =
             RecordNameFallbacks("Uncategorized", "Deleted category", "No payee", "Deleted payee", "No account", "Deleted account")
         val names =

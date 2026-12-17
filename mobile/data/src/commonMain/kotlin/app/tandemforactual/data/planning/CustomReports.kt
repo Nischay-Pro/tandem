@@ -142,6 +142,10 @@ data class CustomReport(
         }
     }
 
+    /** This report split by [interval], moved to the interval's default period when Actual doesn't offer its own with it. */
+    fun withInterval(interval: ReportInterval): CustomReport =
+        copy(interval = interval, range = range.takeIf(interval::offers) ?: interval.defaultRange)
+
     fun toJson(): JsonObject =
         jsonOf(
             "name" to JsonPrimitive(name),

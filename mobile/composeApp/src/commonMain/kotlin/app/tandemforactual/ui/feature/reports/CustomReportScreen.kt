@@ -287,7 +287,7 @@ private fun ReportControls(
             )
             ControlLabel(stringResource(Res.string.reports_period))
             WrappingFilterPills(
-                ReportRange.entries.map { it to stringResource(it.label) },
+                ReportRange.entries.filter(draft.interval::offers).map { it to stringResource(it.label) },
                 draft.range,
                 { onChange(draft.copy(range = it)) },
                 modifier = Modifier.padding(horizontal = TandemSpacing.large),
@@ -298,7 +298,7 @@ private fun ReportControls(
             WrappingFilterPills(
                 ReportInterval.entries.map { it to stringResource(it.label) },
                 draft.interval,
-                { onChange(draft.copy(interval = it)) },
+                { onChange(draft.withInterval(it)) },
                 modifier = Modifier.padding(horizontal = TandemSpacing.large),
             )
             ReportFilterRows(draft, names, onPick)
