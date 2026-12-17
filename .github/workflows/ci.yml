@@ -747,15 +747,40 @@ jobs:
           xcodebuild "${xcode[@]}" -destination "generic/platform=iOS Simulator" build-for-testing
           ./gradlew --stop
           sudo mdutil -a -i off >/dev/null
-          xcrun simctl runtime list
+          set -m
+          running() {
+            local started=$SECONDS
+            while kill -0 -- "$1" 2>/dev/null; do
+              ((SECONDS - started < $2)) || return 0
+              sleep 1
+            done
+            return 1
+          }
+          halt() {
+            kill -TERM -- "-$1" 2>/dev/null || true
+            if running "-$1" 30; then
+              kill -KILL -- "-$1" 2>/dev/null || true
+            fi
+          }
+          bounded() {
+            local job
+            "${@:2}" </dev/null &
+            job=$!
+            if running "$job" "$1"; then
+              halt "$job"
+              return 124
+            fi
+            wait "$job"
+          }
+          bounded 120 xcrun simctl runtime list
           mkdir -p "$RUNNER_TEMP/xcresults"
           diagnose() {
             echo "::error::Testing on $1 did not finish within $((limit / 60)) minutes; the simulator state and logs follow."
-            xcrun simctl runtime list || true
-            xcrun simctl list devices booted || true
+            bounded 60 xcrun simctl runtime list || true
+            bounded 60 xcrun simctl list devices booted || true
             sysctl vm.swapusage || true
             ps -Ao pid,%cpu,%mem,etime,comm -r | head -n 20 || true
-            log show --last 30m --style compact \
+            bounded 300 log show --last 30m --style compact \
               --predicate 'process IN {"simdiskimaged", "cryptexd", "CoreSimulatorService", "xcodebuild"}' \
               > "$RUNNER_TEMP/xcresults/$1-simulator.log" || true
             tail -n 100 "$RUNNER_TEMP/xcresults/$1-simulator.log" || true
@@ -770,18 +795,13 @@ jobs:
                 -resultBundlePath "$RUNNER_TEMP/xcresults/${names[$i]}.xcresult" \
                 -parallel-testing-enabled NO \
                 test-without-building
-            ) &
+            ) </dev/null &
             run=$!
-            started=$SECONDS
-            while kill -0 "$run" 2>/dev/null && ((SECONDS - started < limit)); do
-              sleep 5
-            done
-            if kill -0 "$run" 2>/dev/null; then
+            if running "$run" "$limit"; then
               diagnose "${names[$i]}"
+              halt "$run"
               failed=1
-              pkill -TERM -P "$run" || true
-              sleep 30
-              pkill -KILL -P "$run" || true
+              break
             fi
             wait "$run" || failed=1
             xcrun simctl shutdown "${simulators[$i]}" || true
