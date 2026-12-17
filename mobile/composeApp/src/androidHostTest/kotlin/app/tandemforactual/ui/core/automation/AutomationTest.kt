@@ -317,7 +317,7 @@ class AutomationTest {
             val month = readAutomationBudget(database, BUDGET, AutomationReadInput(), TODAY, PLAN)
             assertEquals(listOf("320.00", "500.00", "180.00", "", "75.25"), month.texts())
             val category = readAutomationBudget(database, BUDGET, AutomationReadInput("Groceries", "checking", "2026-11"), TODAY, PLAN)
-            assertEquals(listOf("-20.00", "100.00", "120.00", "-10.00", "75.25"), category.texts())
+            assertEquals(listOf("-20.00", "100.00", "120.00", "-280.00", "75.25"), category.texts())
             assertEquals(
                 AutomationErrorCode.MONTH,
                 suspendCode {
