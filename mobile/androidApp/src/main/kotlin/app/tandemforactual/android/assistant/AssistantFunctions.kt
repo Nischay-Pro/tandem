@@ -108,7 +108,7 @@ abstract class AssistantFunctions : AppFunctionService() {
             val spending =
                 AutomationCalls.read(
                     this,
-                ) { database, budgetId, today -> automationPeriodSpending(database, budgetId, category, period, today) }
+                ) { database, budgetId, today, plan -> automationPeriodSpending(database, budgetId, category, period, today, plan) }
             AssistantSpendingSummary(
                 spent = spending.text(spending.total.spentMinor),
                 budgeted = spending.text(spending.total.budgetedMinor),
@@ -136,8 +136,8 @@ abstract class AssistantFunctions : AppFunctionService() {
     ): AssistantAverageComparison =
         assistantCall(this) {
             val average =
-                AutomationCalls.read(this) { database, budgetId, today ->
-                    automationAverage(database, budgetId, category, month, months, today)
+                AutomationCalls.read(this) { database, budgetId, today, plan ->
+                    automationAverage(database, budgetId, category, month, months, today, plan)
                 }
             AssistantAverageComparison(
                 spent = average.text(average.comparison.spentMinor),
@@ -167,7 +167,7 @@ abstract class AssistantFunctions : AppFunctionService() {
             val top =
                 AutomationCalls.read(
                     this,
-                ) { database, budgetId, today -> automationTopCategories(database, budgetId, period, limit, today) }
+                ) { database, budgetId, today, plan -> automationTopCategories(database, budgetId, period, limit, today, plan) }
             AssistantTopCategories(
                 categories = top.categories.map { AssistantCategorySpending(it.name, top.text(it.spentMinor)) },
                 text = top.answer.text,
@@ -186,7 +186,10 @@ abstract class AssistantFunctions : AppFunctionService() {
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     suspend fun overBudgetCategories(period: String? = null): AssistantOverBudget =
         assistantCall(this) {
-            val over = AutomationCalls.read(this) { database, budgetId, today -> automationOverBudget(database, budgetId, period, today) }
+            val over =
+                AutomationCalls.read(
+                    this,
+                ) { database, budgetId, today, plan -> automationOverBudget(database, budgetId, period, today, plan) }
             AssistantOverBudget(
                 categories = over.categories.map { AssistantOverBudgetCategory(it.name, it.months) },
                 text = over.answer.text,

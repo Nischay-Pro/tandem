@@ -3,7 +3,10 @@ package app.tandemforactual.ui.core.automation
 import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.tandemforactual.data.actual.RULES_SET_CATEGORY
+import app.tandemforactual.data.counting.CountingOptions
 import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.planning.CountingPlan
+import app.tandemforactual.data.planning.MonthStart
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.RemoteBudgetRecord
@@ -311,27 +314,27 @@ class AutomationTest {
     @Test
     fun readsBudgetNumbersFromThisDevice() =
         withBudget { database ->
-            val month = readAutomationBudget(database, BUDGET, AutomationReadInput(), TODAY)
+            val month = readAutomationBudget(database, BUDGET, AutomationReadInput(), TODAY, PLAN)
             assertEquals(listOf("320.00", "500.00", "180.00", "", "75.25"), month.texts())
-            val category = readAutomationBudget(database, BUDGET, AutomationReadInput("Groceries", "checking", "2026-11"), TODAY)
+            val category = readAutomationBudget(database, BUDGET, AutomationReadInput("Groceries", "checking", "2026-11"), TODAY, PLAN)
             assertEquals(listOf("-20.00", "100.00", "120.00", "-10.00", "75.25"), category.texts())
             assertEquals(
                 AutomationErrorCode.MONTH,
                 suspendCode {
-                    readAutomationBudget(database, BUDGET, AutomationReadInput(month = "11/2026"), TODAY)
+                    readAutomationBudget(database, BUDGET, AutomationReadInput(month = "11/2026"), TODAY, PLAN)
                 },
             )
             assertEquals(
                 AutomationErrorCode.NOT_ON_DEVICE,
-                suspendCode { readAutomationBudget(database, BUDGET, AutomationReadInput(month = "2025-01"), TODAY) },
+                suspendCode { readAutomationBudget(database, BUDGET, AutomationReadInput(month = "2025-01"), TODAY, PLAN) },
             )
             assertEquals(
                 AutomationErrorCode.CATEGORY,
-                suspendCode { readAutomationBudget(database, BUDGET, AutomationReadInput("Fun"), TODAY) },
+                suspendCode { readAutomationBudget(database, BUDGET, AutomationReadInput("Fun"), TODAY, PLAN) },
             )
             assertEquals(
                 AutomationErrorCode.ACCOUNT,
-                suspendCode { readAutomationBudget(database, BUDGET, AutomationReadInput(account = "x"), TODAY) },
+                suspendCode { readAutomationBudget(database, BUDGET, AutomationReadInput(account = "x"), TODAY, PLAN) },
             )
             assertEquals("-12", automationDecimal(-1240, 0))
             assertEquals("0", automationDecimal(-40, 0))
@@ -429,11 +432,11 @@ class AutomationTest {
     @Test
     fun leftToSpendIsSaidAndShownTheWayTandemFormatsIt() =
         withBudget { database ->
-            val month = readAutomationBudget(database, BUDGET, AutomationReadInput(), TODAY).leftToSpend(null)
+            val month = readAutomationBudget(database, BUDGET, AutomationReadInput(), TODAY, PLAN).leftToSpend(null)
             assertTrue(month.sentence.endsWith("320.00 left to spend this month."), month.sentence)
             assertFalse(month.overspent)
             assertEquals("320.00", month.value)
-            val groceries = readAutomationBudget(database, BUDGET, AutomationReadInput("groceries"), TODAY).leftToSpend("Groceries")
+            val groceries = readAutomationBudget(database, BUDGET, AutomationReadInput("groceries"), TODAY, PLAN).leftToSpend("Groceries")
             assertTrue(groceries.overspent)
             assertTrue(groceries.sentence.startsWith("Groceries is "), groceries.sentence)
             assertTrue(groceries.sentence.endsWith("20.00 over budget."), groceries.sentence)
@@ -502,7 +505,7 @@ class AutomationTest {
     @Test
     fun questionsAreAnsweredFromTheDevicesCopy() =
         withBudget { database ->
-            suspend fun ask(question: AutomationQuestion) = answerAutomationQuestion(database, BUDGET, question, TODAY).sentence
+            suspend fun ask(question: AutomationQuestion) = answerAutomationQuestion(database, BUDGET, question, TODAY, PLAN).sentence
 
             assertTrue(ask(AutomationQuestion("left", "Groceries")).startsWith("Groceries is "))
             val spent = ask(AutomationQuestion("Spent", "Groceries"))
@@ -526,7 +529,7 @@ class AutomationTest {
     @Test
     fun questionsOverSeveralMonthsAddUpEveryMonthOnTheDevice() =
         withBudget { database ->
-            suspend fun answer(question: AutomationQuestion) = answerAutomationQuestion(database, BUDGET, question, TODAY)
+            suspend fun answer(question: AutomationQuestion) = answerAutomationQuestion(database, BUDGET, question, TODAY, PLAN)
 
             val year = answer(AutomationQuestion("spent", "groceries", period = "year"))
             assertTrue(year.sentence.endsWith("180.00 on Groceries this year."), year.sentence)
@@ -554,24 +557,34 @@ class AutomationTest {
         }
 
     @Test
+    fun spendingFollowsTheWhatCountsChoices() =
+        withBudget { database ->
+            val plan = PLAN.copy(options = CountingOptions(hiddenCategoriesInSpending = false))
+            val spent = answerAutomationQuestion(database, BUDGET, AutomationQuestion("spent"), TODAY, plan).sentence
+            assertTrue(spent.endsWith("120.00 this month."), spent)
+            val month = readAutomationBudget(database, BUDGET, AutomationReadInput(), TODAY, plan)
+            assertEquals(12_000L, month.spentMinor)
+        }
+
+    @Test
     fun periodAnswersExplainWhatIsMissing() =
         withBudget { database ->
-            val missing = failure { automationPeriodSpending(database, BUDGET, null, "2025", TODAY) }
+            val missing = failure { automationPeriodSpending(database, BUDGET, null, "2025", TODAY, PLAN) }
             assertEquals(AutomationErrorCode.NOT_ON_DEVICE, missing.code)
             assertEquals("This device has no budget for that time yet. Open Tandem to sync it.", missing.loadMessage())
-            val noHistory = failure { automationAverage(database, BUDGET, null, "last", 3, TODAY) }
+            val noHistory = failure { automationAverage(database, BUDGET, null, "last", 3, TODAY, PLAN) }
             assertEquals("This device has no earlier months to compare with yet. Open Tandem to sync them.", noHistory.loadMessage())
-            val noMonth = failure { automationAverage(database, BUDGET, null, "2026-09", 3, TODAY) }
+            val noMonth = failure { automationAverage(database, BUDGET, null, "2026-09", 3, TODAY, PLAN) }
             assertEquals("This device has no budget for September 2026 yet. Open Tandem to sync it.", noMonth.loadMessage())
-            val category = failure { automationPeriodSpending(database, BUDGET, "Rent", "year", TODAY) }
+            val category = failure { automationPeriodSpending(database, BUDGET, "Rent", "year", TODAY, PLAN) }
             assertEquals(AutomationErrorCode.CATEGORY, category.code)
-            val less = automationAverage(database, BUDGET, "Dining", "last", 1, "2026-12-01")
+            val less = automationAverage(database, BUDGET, "Dining", "last", 1, "2026-12-01", PLAN)
             assertTrue(less.comparison.differenceMinor < 0)
             assertTrue(less.answer.sentence.contains("on Dining in November 2026, "), less.answer.sentence)
             assertTrue(less.answer.sentence.contains(" less than your 1-month average of "), less.answer.sentence)
-            val now = automationOverBudget(database, BUDGET, null, TODAY)
+            val now = automationOverBudget(database, BUDGET, null, TODAY, PLAN)
             assertEquals(AutomationAnswer("Groceries", "Groceries is over budget this month."), now.answer)
-            assertEquals(1, automationTopCategories(database, BUDGET, "last-2", 1, TODAY).categories.size)
+            assertEquals(1, automationTopCategories(database, BUDGET, "last-2", 1, TODAY, PLAN).categories.size)
         }
 
     private fun withBudget(block: suspend (TandemDatabase) -> Unit) =
@@ -587,6 +600,11 @@ class AutomationTest {
             record("account", "old", """{"id":"old","name":"Old card","offbudget":false,"closed":true}"""),
             record("category", "groceries", """{"id":"groceries","name":"Groceries","hidden":false}"""),
             record("category", "hidden", """{"id":"hidden","name":"Archive","hidden":true}"""),
+            record("category", "dining", """{"id":"dining","name":"Dining","hidden":true}"""),
+            spend("october-food", "groceries", "2026-10-05", -6_000),
+            spend("october-meal", "dining", "2026-10-06", -3_000),
+            spend("november-food", "groceries", "2026-11-05", -12_000),
+            spend("november-old", "hidden", "2026-11-06", -6_000),
             record("payee", "cafe", """{"id":"cafe","name":"Corner Café"}"""),
             record("payee", "to-savings", """{"id":"to-savings","name":"Transfer: Savings","transfer_acct":"savings"}"""),
             record("schedule", "pay", """{"name":"Pay","next_date":"$TODAY","amount":250000}"""),
@@ -615,6 +633,25 @@ class AutomationTest {
             ),
         )
 
+    private fun spend(
+        id: String,
+        categoryId: String,
+        date: String,
+        amount: Long,
+    ) = RemoteBudgetRecord(
+        budgetId = BUDGET,
+        recordType = "transaction",
+        recordId = id,
+        revision = "revision-1",
+        bodyJson = """{"id":"$id","account":"checking","category":"$categoryId","amount":$amount,"date":"$date"}""",
+        generation = "generation-1",
+        recordDate = date,
+        accountId = "checking",
+        categoryId = categoryId,
+        amountMinor = amount,
+        budgetMonth = date.take(7),
+    )
+
     private fun record(
         type: String,
         id: String,
@@ -634,3 +671,5 @@ class AutomationTest {
         budgetMonth = "2026-11".takeIf { type == "transaction" },
     )
 }
+
+private val PLAN = CountingPlan.actual(MonthStart(1, false))

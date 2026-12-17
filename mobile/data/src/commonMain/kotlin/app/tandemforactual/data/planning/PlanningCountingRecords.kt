@@ -1,7 +1,9 @@
 package app.tandemforactual.data.planning
 
 import app.tandemforactual.data.counting.CountingOptions
+import app.tandemforactual.data.regions.global.retirement.RetirementPlans
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -52,3 +54,45 @@ fun PlanningStore.countingOptions(): Flow<CountingOptions> =
     observe(CountingChoices.TYPE).map { list -> list.firstOrNull()?.let { CountingChoices.fromJson(it.second) } ?: CountingOptions() }
 
 suspend fun PlanningStore.save(options: CountingOptions) = put(CountingChoices.ID, CountingChoices.TYPE, CountingChoices.toJson(options))
+
+/**
+ * What every total is counted under, beyond Actual's own records: the "What counts in totals" choices, the account kinds
+ * picked or linked by planning, each account's currency with the rates to convert it, and where a month starts.
+ */
+data class CountingPlan(
+    val options: CountingOptions,
+    val chosenKinds: Map<String, AccountKind>,
+    val linkedKinds: Map<String, AccountKind>,
+    val accountCurrencies: Map<String, String>,
+    val rates: List<ExchangeRate>,
+    val monthStart: MonthStart,
+) {
+    companion object {
+        /** Actual's own counting, for a budget whose planning records this device can't read. */
+        fun actual(monthStart: MonthStart): CountingPlan =
+            CountingPlan(CountingOptions(), emptyMap(), emptyMap(), emptyMap(), emptyList(), monthStart)
+    }
+}
+
+/** The kinds planning gives accounts: those linked to pension plans, not health or savings ones, and those holding only coins. */
+fun planningLinkedKinds(
+    profiles: List<RetirementProfile>,
+    cryptoAccountIds: Collection<String>,
+    holdings: List<Holding>,
+): Map<String, AccountKind> =
+    linkedAccountKinds(
+        profiles.filter { RetirementPlans.byId(it.planId)?.isPension == true }.flatMap { it.accountIds },
+        cryptoAccountIds,
+        holdings.map { it.accountId },
+    )
+
+/** The budget's [CountingPlan] as its planning records hold it now, under [monthStart]. */
+suspend fun PlanningStore.countingPlan(monthStart: MonthStart): CountingPlan =
+    CountingPlan(
+        countingOptions().first(),
+        accountKinds().first().associate { it.accountId to it.kind },
+        planningLinkedKinds(retirementProfiles().first(), cryptoHoldings().first().mapNotNull { it.accountId }, holdings().first()),
+        accountCurrencies().first().associate { it.accountId to it.currency },
+        exchangeRates().first(),
+        monthStart,
+    )

@@ -8,6 +8,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.planning.CountingPlan
 import app.tandemforactual.data.store.AccountBalancesWidgetSummary
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.BudgetWidgetSummary
@@ -24,6 +25,7 @@ import app.tandemforactual.data.store.monthlySpendingWidgetSummary
 import app.tandemforactual.data.store.netWorthWidgetSummary
 import app.tandemforactual.data.store.sharedBudgetId
 import app.tandemforactual.data.store.upcomingBillsWidgetSummary
+import app.tandemforactual.ui.core.session.planning.StoredCountingPlans
 import java.time.LocalDate
 import java.time.ZonedDateTime
 import kotlinx.coroutines.CoroutineScope
@@ -138,13 +140,15 @@ internal object TandemWidgets {
         accountChoices: Map<Int, List<String>>,
     ): WidgetData {
         val database = TandemProcess.database(context)
-        return withWidgetBudget(context, database, AppPreferencesStore(database).read()) { repository, preferences ->
+        return withWidgetBudgetDatabase(context, database, AppPreferencesStore(database).read()) { budgetDatabase, preferences ->
+            val repository = widgetRepository(budgetDatabase)
             val today = LocalDate.now().toString()
+            val plan = widgetCountingPlan(context, budgetDatabase, preferences)
             val budget = if (wanted.budget) budgetWidgetSummary(repository, preferences, today) else null
             val categories = categoryChoices.mapValues { (_, ids) -> categoryWidgetSummary(repository, preferences, today, ids) }
-            val netWorth = if (wanted.netWorth) netWorthWidgetSummary(repository, preferences, today) else null
+            val netWorth = if (wanted.netWorth) netWorthWidgetSummary(repository, preferences, today, plan) else null
             val bills = if (wanted.bills) upcomingBillsWidgetSummary(repository, preferences, today) else null
-            val spending = if (wanted.spending) monthlySpendingWidgetSummary(repository, preferences, today) else null
+            val spending = if (wanted.spending) monthlySpendingWidgetSummary(repository, preferences, today, plan) else null
             val accounts = accountChoices.mapValues { (_, ids) -> accountBalancesWidgetSummary(repository, preferences, today, ids) }
             WidgetData(budget, categories, netWorth, bills, spending, accounts)
         }
@@ -156,15 +160,12 @@ internal object TandemWidgets {
         database: TandemDatabase,
         stored: Map<String, String>,
         read: suspend (LocalBudgetRepository, Map<String, String>) -> T,
-    ): T {
-        val vault = readableVault(context, stored)
-        try {
-            val repository = LocalBudgetRepository(vault ?: database, writeLock = ReadingOnly) { System.currentTimeMillis() }
-            return read(repository, widgetPreferences(stored, vaultOpen = vault != null))
-        } finally {
-            vault?.close()
-        }
-    }
+    ): T =
+        withWidgetBudgetDatabase(
+            context,
+            database,
+            stored,
+        ) { budgetDatabase, preferences -> read(widgetRepository(budgetDatabase), preferences) }
 
     internal fun widgetPreferences(
         stored: Map<String, String>,
@@ -187,6 +188,39 @@ internal object TandemWidgets {
         alarms.set(AlarmManager.RTC, at, monthChangeIntent(context))
     }
 }
+
+/** The same as [TandemWidgets.withWidgetBudget], handing over the budget's own database, which also holds its planning records. */
+private suspend fun <T> withWidgetBudgetDatabase(
+    context: Context,
+    database: TandemDatabase,
+    stored: Map<String, String>,
+    read: suspend (TandemDatabase, Map<String, String>) -> T,
+): T {
+    val vault = readableVault(context, stored)
+    try {
+        return read(vault ?: database, TandemWidgets.widgetPreferences(stored, vaultOpen = vault != null))
+    } finally {
+        vault?.close()
+    }
+}
+
+private fun widgetRepository(database: TandemDatabase) =
+    LocalBudgetRepository(database, writeLock = ReadingOnly) {
+        System.currentTimeMillis()
+    }
+
+/** How the budget counts its totals, so widgets show the same net worth and spending as the app. */
+private suspend fun widgetCountingPlan(
+    context: Context,
+    budgetDatabase: TandemDatabase,
+    preferences: Map<String, String>,
+): CountingPlan =
+    StoredCountingPlans.read(
+        budgetDatabase,
+        AndroidDeviceCredentialStore(context, PLANNING_KEY_STORE),
+        sharedBudgetId(preferences).orEmpty(),
+        preferences,
+    )
 
 private const val ACTION_MONTH_CHANGED = "app.tandemforactual.android.WIDGET_MONTH_CHANGED"
 

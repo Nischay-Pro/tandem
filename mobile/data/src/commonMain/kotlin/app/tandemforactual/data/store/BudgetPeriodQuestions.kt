@@ -51,14 +51,20 @@ fun periodMonth(
     return PeriodMonth(month, body.amount("totalBudgeted"), -body.amount("totalSpent"), categories)
 }
 
-/** The months of [months] this device has, oldest first; ones not synced yet are left out. */
+/** The months of [months] this device has, oldest first, with spending counted by [counting] up to [todayIso]; ones not synced yet are left out. */
 suspend fun readPeriodMonths(
     repository: LocalBudgetRepository,
     budgetId: String,
     months: List<String>,
+    counting: StoredCounting,
+    todayIso: String,
 ): List<PeriodMonth> =
     months.mapNotNull { month ->
-        repository.findRecord(budgetId, "budget-month", month)?.let { it.localJson ?: it.remoteJson }?.let { periodMonth(month, it) }
+        repository
+            .findRecord(budgetId, "budget-month", month)
+            ?.let { it.localJson ?: it.remoteJson }
+            ?.let { periodMonth(month, it) }
+            ?.countedBy(counting.flows(month, todayIso))
     }
 
 /** The category [text] names, by ID or by name ignoring case, as the newest month knows it. */

@@ -36,10 +36,12 @@ fun readIosWidgetSnapshot(completion: (String?) -> Unit) {
                 val preferences = AppPreferencesStore(database).read()
                 val vault = readableVault(preferences)
                 try {
+                    val budgetDatabase = vault ?: database
                     widgetSnapshotJson(
-                        LocalBudgetRepository(vault ?: database, writeLock = ReadingOnly) { Clock.System.now().toEpochMilliseconds() },
+                        LocalBudgetRepository(budgetDatabase, writeLock = ReadingOnly) { Clock.System.now().toEpochMilliseconds() },
                         if (vault == null) preferences else preferences - SELECTED_BUDGET_ENCRYPTED_KEY,
                         platformTodayIsoDate(),
+                        iosCountingPlan(budgetDatabase, sharedBudgetId(preferences).orEmpty(), preferences),
                         widgetSnapshotText(),
                         ::formatBudgetCurrency,
                     )
