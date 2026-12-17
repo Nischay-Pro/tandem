@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The total, then the missing-rate notice and the assets and debts, dropping lines that don't fit. The notice
-/// wins over the breakdown, and Small shows only one of them. VoiceOver always hears every line.
+/// wins over the breakdown, and Small shows only one of them. VoiceOver hears every line it may show.
 struct NetWorthAmounts: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.redactionReasons) private var redaction
@@ -34,6 +34,7 @@ struct NetWorthAmounts: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
+        .accessibilityHidden(spoken.isEmpty)
     }
 
     private func lines(notice: Bool, parts: Bool) -> some View {
