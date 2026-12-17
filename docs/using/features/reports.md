@@ -146,8 +146,8 @@ The custom reports builder has these controls. They match the options of Actual'
 
 - **Show**: Actual's balance types. **Payment** is money out and **Deposit** is money in, each counted in full, so a refund adds to **Deposit** instead of lowering **Payment**. **Net** is deposits minus payments. **Net payment** and **Net deposit** keep only the side of **Net** that each group ends up on.
 - **Group by**: **Category**, **Group** (category group), **Payee** or **Account**.
-- **Period**: **This month**, **Last month**, **Last 3 months**, **Last 6 months**, **Last 12 months**, **Year to date**, **Last year** or **Custom**. As in Actual, "Last 3 months" means the 3 whole months before this one, plus this month while **Include this month** is on. Months run to their last day, so a transaction dated later this month already counts.
-- **Include this month**: shown for **Last 3 months**, **Last 6 months** and **Last 12 months**. On by default.
+- **Period**: **This month**, **Last month**, **Last 3 months**, **Last 6 months**, **Last 12 months**, **Year to date**, **Last year** or **Custom**. As in Actual, "Last 3 months" means the 3 whole months before this one, plus this month while **Include this month** is on. Months run to their last day, so a transaction dated later this month already counts. A **Custom** period takes in every whole month it touches, or every whole year with the **Yearly** interval, as Actual's custom dates do.
+- **Include this month**: shown for **Last month**, **Last 3 months**, **Last 6 months** and **Last 12 months**. On by default. As in Actual, it adds this month to **Last month** too, so turn it off for last month alone.
 - **Custom** adds **From** and **To** date fields. Until both are filled in, the report says "Enter both dates like 2026-01-31."
 - **Interval**: **None**, **Monthly**, **Quarterly** or **Yearly**. With an interval, the report splits each group's total into one column per month, quarter or year.
 - **Accounts**, **Categories** and **Payees**: tap one to pick which ones the report includes. With none picked, the row says **All accounts**, **All categories** or **All payees**, and everything is included.
@@ -167,7 +167,7 @@ Custom reports count the way Actual's custom reports do, not the way the budget 
 - Off-budget accounts count only with **Show off-budget accounts** on. **Show uncategorized** off leaves out transactions with no category in budget accounts, transfers included. **Show hidden categories** off leaves out hidden categories and categories in hidden groups.
 - **Net payment** and **Net deposit** totals add up each month, or each period with an interval, on its own, as Actual does.
 - **Year to date** and **Last year** start no earlier than your first transaction.
-- From Actual 26.12, **Show empty rows** leaves out the rows that the other options hide, and categories a **Categories** filter leaves out. On Actual 26.11 it lists every category and own row.
+- From Actual 26.12, **Show empty rows** leaves out the rows that the other options hide, and categories a **Categories** filter leaves out. On Actual 26.10 and 26.11 it lists every category and own row.
 - Amounts in another currency are converted into the budget's currency. If a currency has no exchange rate, a message names it.
 
 ### Read the result

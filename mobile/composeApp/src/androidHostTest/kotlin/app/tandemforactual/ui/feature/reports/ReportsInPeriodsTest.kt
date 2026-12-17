@@ -62,8 +62,8 @@ class ReportsInPeriodsTest {
         ) = run(CustomReport("r", "Report", range), emptyList(), monthStart).let { it.from to it.to }
 
         assertEquals("2026-11-25" to "2026-12-24", dates(ReportRange.THIS_MONTH, payday))
-        assertEquals("2026-10-25" to "2026-11-24", dates(ReportRange.LAST_MONTH, payday))
-        assertEquals("2026-10-01" to "2026-10-31", dates(ReportRange.LAST_MONTH, calendar))
+        assertEquals("2026-10-25" to "2026-12-24", dates(ReportRange.LAST_MONTH, payday))
+        assertEquals("2026-10-01" to "2026-11-30", dates(ReportRange.LAST_MONTH, calendar))
     }
 
     @Test

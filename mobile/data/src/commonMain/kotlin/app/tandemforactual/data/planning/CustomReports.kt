@@ -73,18 +73,19 @@ data class CustomReport(
     val interval: ReportInterval = ReportInterval.NONE,
     val options: ReportOptions = ReportOptions(),
 ) {
-    /** Whether the period can leave out the month still running, as Actual allows for its "Last N months" ranges. */
+    /** Whether the period can take in the month still running, as Actual's "Last month" and "Last N months" ranges do. */
     val rollingRange: Boolean
         get() =
             when (range) {
-                ReportRange.LAST_3_MONTHS, ReportRange.LAST_6_MONTHS, ReportRange.LAST_12_MONTHS -> true
+                ReportRange.LAST_MONTH, ReportRange.LAST_3_MONTHS, ReportRange.LAST_6_MONTHS, ReportRange.LAST_12_MONTHS -> true
                 else -> false
             }
 
     /**
      * The first and last day the report covers, both included, as Actual's live ranges: a month runs to its last day,
-     * "Last N months" are the N months before this one, plus this one while [ReportOptions.includeCurrentInterval], and
-     * "Year to date" and "Last year" start no earlier than the budget's [firstDay].
+     * "Last month" and "Last N months" are the N months before this one, plus this one while
+     * [ReportOptions.includeCurrentInterval], "Year to date" and "Last year" start no earlier than the budget's [firstDay],
+     * and a custom period takes in the whole months, or by year the whole years, it touches.
      */
     fun dates(
         today: String,
@@ -105,7 +106,7 @@ data class CustomReport(
         }
         return when (range) {
             ReportRange.THIS_MONTH -> "$month-01" to monthEnd(month)
-            ReportRange.LAST_MONTH -> SpendingInsights.shiftMonth(month, -1).let { "$it-01" to monthEnd(it) }
+            ReportRange.LAST_MONTH -> monthsBack(count = 1)
             ReportRange.LAST_3_MONTHS -> monthsBack(count = 3)
             ReportRange.LAST_6_MONTHS -> monthsBack(count = 6)
             ReportRange.LAST_12_MONTHS -> monthsBack(count = 12)
@@ -117,7 +118,7 @@ data class CustomReport(
 
     /**
      * The days whose transactions count, which Actual widens to whole months, or whole years by year, so a period that
-     * ends today still counts what's dated later this month. A custom period counts exactly its own days.
+     * ends today still counts what's dated later this month.
      */
     fun countedDates(
         today: String,
@@ -125,7 +126,6 @@ data class CustomReport(
     ): ClosedRange<String> {
         val (from, to) = dates(today, firstDay)
         return when {
-            range == ReportRange.CUSTOM -> from..to
             interval == ReportInterval.YEARLY -> "${from.take(IsoText.YEAR_LENGTH)}-01-01".."${to.take(IsoText.YEAR_LENGTH)}-12-31"
             else -> from..monthEnd(IsoText.month(to))
         }
@@ -134,7 +134,12 @@ data class CustomReport(
     private fun customDates(today: String): Pair<String, String> {
         val from = startDate ?: today
         val to = endDate ?: today
-        return if (from <= to) from to to else to to from
+        val (first, last) = if (from <= to) from to to else to to from
+        return if (interval == ReportInterval.YEARLY) {
+            "${first.take(IsoText.YEAR_LENGTH)}-01-01" to "${last.take(IsoText.YEAR_LENGTH)}-12-31"
+        } else {
+            "${IsoText.month(first)}-01" to monthEnd(IsoText.month(last))
+        }
     }
 
     fun toJson(): JsonObject =

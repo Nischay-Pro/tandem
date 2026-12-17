@@ -34,22 +34,27 @@ class CustomReportsTest {
             include: Boolean = true,
         ) = CustomReport("r", "R", range, startDate = start, endDate = end, options = ReportOptions(include)).dates("2026-11-21")
         assertEquals("2026-11-01" to "2026-11-30", dates(ReportRange.THIS_MONTH))
-        assertEquals("2026-10-01" to "2026-10-31", dates(ReportRange.LAST_MONTH))
+        assertEquals("2026-10-01" to "2026-11-30", dates(ReportRange.LAST_MONTH))
+        assertEquals("2026-10-01" to "2026-10-31", dates(ReportRange.LAST_MONTH, include = false))
         assertEquals("2026-08-01" to "2026-11-30", dates(ReportRange.LAST_3_MONTHS))
         assertEquals("2026-08-01" to "2026-10-31", dates(ReportRange.LAST_3_MONTHS, include = false))
         assertEquals("2026-05-01" to "2026-11-30", dates(ReportRange.LAST_6_MONTHS))
         assertEquals("2025-11-01" to "2026-11-30", dates(ReportRange.LAST_12_MONTHS))
         assertEquals("2026-01-01" to "2026-11-21", dates(ReportRange.YEAR_TO_DATE))
         assertEquals("2025-01-01" to "2025-12-31", dates(ReportRange.LAST_YEAR))
-        assertEquals("2026-02-01" to "2026-03-01", dates(ReportRange.CUSTOM, "2026-03-01", "2026-02-01"))
-        assertEquals("2026-02-01" to "2026-11-21", dates(ReportRange.CUSTOM, "2026-02-01"))
-        assertEquals("2026-11-21" to "2026-11-21", dates(ReportRange.CUSTOM))
+        assertEquals("2026-02-01" to "2026-03-31", dates(ReportRange.CUSTOM, "2026-03-15", "2026-02-10"))
+        assertEquals("2026-02-01" to "2026-11-30", dates(ReportRange.CUSTOM, "2026-02-10"))
+        assertEquals("2026-11-01" to "2026-11-30", dates(ReportRange.CUSTOM))
+        val custom =
+            CustomReport("r", "R", ReportRange.CUSTOM, startDate = "2025-03-15", endDate = "2026-05-10", interval = ReportInterval.YEARLY)
+        assertEquals("2025-01-01" to "2026-12-31", custom.dates("2026-11-21"))
         val ytd = CustomReport("r", "R", ReportRange.YEAR_TO_DATE)
         assertEquals("2026-05-20" to "2026-11-21", ytd.dates("2026-11-21", "2026-05-20"))
         assertEquals("2026-01-01" to "2026-11-21", ytd.dates("2026-11-21", "2027-01-01"))
         assertEquals("2026-01-01".."2026-12-31", ytd.copy(interval = ReportInterval.YEARLY).countedDates("2026-11-21"))
         assertEquals("2026-01-01".."2026-11-30", ytd.countedDates("2026-11-21"))
         assertEquals(true, report().rollingRange)
+        assertEquals(true, report(range = ReportRange.LAST_MONTH).rollingRange)
         assertEquals(false, ytd.rollingRange)
     }
 
@@ -155,7 +160,7 @@ class CustomReportsTest {
 
     @Test
     fun emptyRowsFollowTheServerRelease() {
-        val empty = report(range = ReportRange.LAST_MONTH, options = ReportOptions(showEmpty = true, showHiddenCategories = false))
+        val empty = report(range = ReportRange.LAST_MONTH, options = ReportOptions(false, showEmpty = true, showHiddenCategories = false))
         assertEquals(
             listOf("TRANSFERS", "food", "UNCATEGORIZED", "rent", "salary", "starting"),
             run(empty).figures().map { it.first },
