@@ -120,7 +120,7 @@ private class LiveBudgetMonthBuilder(
     fun build(): LiveBudgetMonthSummary {
         val monthId = month.stringValue(MONTH_FIELD) ?: monthRecord.recordId
         val matchingPlanMutations =
-            pendingBudgetMutations.filter { it.isForBudgetMonth(monthId) || it.kind == BudgetReorderKind.DELETE_CATEGORY }
+            pendingBudgetMutations.filter { it.isForBudgetMonth(monthId) || it.kind in budgetDeleteKinds }
         val originalAssignments = originalAssignments()
         if (matchingPlanMutations.isNotEmpty()) replayPlanMutations(matchingPlanMutations, originalAssignments)
         val groups = monthGroups()
@@ -155,6 +155,10 @@ private class LiveBudgetMonthBuilder(
                         budgets = effectiveBudgetOverrides + transferredBudgets,
                         visibility = categoryVisibilityOverrides,
                         deletedCategoryIds = deletedCategoryIds,
+                        deletedGroupIds =
+                            pendingBudgetMutations
+                                .filter { it.kind == BudgetReorderKind.DELETE_CATEGORY_GROUP }
+                                .mapTo(mutableSetOf()) { it.itemId },
                         groupIds = categoryGroupIdOverrides,
                         pendingCategories = pendingCategories,
                     ),
@@ -182,9 +186,10 @@ private class LiveBudgetMonthBuilder(
         val replayedAssignments = originalAssignments.toMutableMap()
         replayBaseAssignedTotal = originalAssignments.values.sum()
         var replayedHold = month.longValue("forNextMonth")
+        val homes = categoryHomes(month, pendingCategories, categoryGroupIdOverrides)
         matchingPlanMutations.forEach { move ->
-            if (move.kind == BudgetReorderKind.DELETE_CATEGORY) {
-                transferredBudgets.transferDeletedBudget(move, replayedAssignments, incomeCategoryIds(month, pendingCategories))
+            if (move.kind in budgetDeleteKinds) {
+                transferredBudgets.transferDeletedBudget(move, replayedAssignments, homes)
                 return@forEach
             }
             val payload = move.payloadJson?.let(::parseQueuedBudgetPayload) ?: return@forEach

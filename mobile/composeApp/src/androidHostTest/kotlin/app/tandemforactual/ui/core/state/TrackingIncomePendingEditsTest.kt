@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.state
 
+import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import kotlin.test.Test
@@ -85,6 +86,18 @@ class TrackingIncomePendingEditsTest {
     }
 
     @Test
+    fun aDeletedGroupMovesEveryBudgetAndTheNextIncomeGroupTakesOver() {
+        val income = { mutations: List<QueuedBudgetReorder> -> expectedIncome(mutations = mutations, month = twoIncomeGroups) }
+
+        assertEquals(7_000L, income(listOf(deleteGroup("income", "freelance"))))
+        assertEquals(1_000L, income(listOf(deleteGroup("income", null))))
+        assertEquals(6_000L, income(listOf(delete("bonus"), deleteGroup("income", "freelance"))))
+        assertEquals(7_000L, income(listOf(deleteGroup("gigs", "salary"))))
+        assertEquals(6_000L, income(listOf(deleteGroup("gigs", null))))
+        assertEquals(6_000L, income(listOf(delete("freelance", transferTo = "salary"))))
+    }
+
+    @Test
     fun anIncomeGroupWithoutAnIdHasNoBudgetedIncomeTotal() {
         val month =
             record(
@@ -108,6 +121,7 @@ class TrackingIncomePendingEditsTest {
         visibility: Map<String, Boolean> = emptyMap(),
         pending: List<PendingCategorySummary> = emptyList(),
         mutations: List<QueuedBudgetReorder> = emptyList(),
+        month: BudgetRecordEntity = this.month,
     ): Long? {
         val summary =
             liveBudgetMonthSummary(
@@ -132,6 +146,11 @@ class TrackingIncomePendingEditsTest {
         category: String,
         transferTo: String? = null,
     ) = mutation(BudgetReorderKind.DELETE_CATEGORY, category, null, transferTo)
+
+    private fun deleteGroup(
+        group: String,
+        transferTo: String?,
+    ) = mutation(BudgetReorderKind.DELETE_CATEGORY_GROUP, group, null, transferTo)
 
     private fun mutation(
         kind: BudgetReorderKind,
@@ -159,5 +178,16 @@ class TrackingIncomePendingEditsTest {
                     """{"id":"salary","budgeted":5000},{"id":"bonus","budgeted":1000},{"name":"No id","hidden":true,"budgeted":40}]},""" +
                     """{"id":"home","is_income":false,"categories":[{"id":"rent","budgeted":2500},{"id":"food","budgeted":300},""" +
                     """{"id":"fuel","budgeted":100}]}]}""",
+        )
+
+    private val twoIncomeGroups =
+        record(
+            type = "budget-month",
+            id = "2026-11",
+            json =
+                """{"month":"2026-11","categoryGroups":[{"id":"income","is_income":true,"budgeted":6000,"categories":[""" +
+                    """{"id":"salary","budgeted":5000},{"id":"bonus","budgeted":1000}]},""" +
+                    """{"id":"gigs","is_income":true,"budgeted":1000,"categories":[{"id":"freelance","budgeted":800},""" +
+                    """{"id":"resale","budgeted":200}]}]}""",
         )
 }

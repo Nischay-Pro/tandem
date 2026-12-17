@@ -5,6 +5,7 @@ import app.tandemforactual.ui.core.CATEGORIES_FIELD
 import app.tandemforactual.ui.core.CATEGORY_GROUPS_FIELD
 import app.tandemforactual.ui.core.ID_FIELD
 import app.tandemforactual.ui.core.TRACKING_BUDGET_TYPE
+import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -51,20 +52,24 @@ internal data class PendingIncomeEdits(
     val budgets: Map<String, Long>,
     val visibility: Map<String, Boolean>,
     val deletedCategoryIds: Set<String>,
+    val deletedGroupIds: Set<String>,
     val groupIds: Map<String, String>,
     val pendingCategories: List<PendingCategorySummary>,
 )
 
+/** The queued deletes whose transfer category takes the deleted categories' budgets. */
+internal val budgetDeleteKinds = setOf(BudgetReorderKind.DELETE_CATEGORY, BudgetReorderKind.DELETE_CATEGORY_GROUP)
+
 /**
- * The sheet's `total-budget-income` once [edits] sync: the income group's shown categories, hidden group or not, with
- * deleted categories gone and categories moved in or out of the group, as Actual's sheet follows them.
+ * The sheet's `total-budget-income` once [edits] sync: the first income group left, hidden or not, counting its shown
+ * categories, with deleted categories gone and categories moved in or out of the group, as Actual's sheet follows them.
  */
 internal fun budgetIncomeMinor(
     month: JsonObject,
     edits: PendingIncomeEdits,
 ): Long? {
     val groups = month.objects(CATEGORY_GROUPS_FIELD)
-    val group = groups.firstOrNull { it.isIncomeGroup() == true }
+    val group = groups.firstOrNull { it.isIncomeGroup() == true && it.stringValue(ID_FIELD) !in edits.deletedGroupIds }
     val budgeted = group?.longValue(BUDGETED_FIELD) ?: return null
     val incomeId = group.stringValue(ID_FIELD) ?: return null
     val synced = groups.flatMap { g -> g.objects(CATEGORIES_FIELD).map { g.stringValue(ID_FIELD) to it } }
@@ -84,29 +89,50 @@ internal fun budgetIncomeMinor(
     return budgeted + syncedChange + created
 }
 
-/** The ids of the income group's categories as Actual created them, which decides whether a delete moves the budget. */
-internal fun incomeCategoryIds(
+/** Each category's group once queued moves sync, and the income groups, which decide where a delete moves budgets. */
+internal class CategoryHomes(
+    val groupOf: MutableMap<String, String>,
+    val incomeGroupIds: Set<String>,
+)
+
+internal fun categoryHomes(
     month: JsonObject,
     pendingCategories: List<PendingCategorySummary>,
-): Set<String> {
-    val group = month.objects(CATEGORY_GROUPS_FIELD).firstOrNull { it.isIncomeGroup() == true }
-    val synced = group?.objects(CATEGORIES_FIELD).orEmpty().mapNotNull { it.stringValue(ID_FIELD) }
-    val incomeId = group?.stringValue(ID_FIELD)
-    return (synced + pendingCategories.filter { it.groupId == incomeId }.map { it.category.id }).toSet()
+    groupIds: Map<String, String>,
+): CategoryHomes {
+    val groups = month.objects(CATEGORY_GROUPS_FIELD)
+    val synced =
+        groups.flatMap { group ->
+            group.objects(CATEGORIES_FIELD).mapNotNull { category ->
+                category.stringValue(ID_FIELD)?.let { it to group.stringValue(ID_FIELD).orEmpty() }
+            }
+        }
+    val homes = (pendingCategories.map { it.category.id to it.groupId } + synced).toMap()
+    return CategoryHomes(
+        groupOf = homes.mapValuesTo(mutableMapOf()) { (id, groupId) -> groupIds[id] ?: groupId },
+        incomeGroupIds = groups.filter { it.isIncomeGroup() == true }.mapNotNull { it.stringValue(ID_FIELD) }.toSet(),
+    )
 }
 
 /**
- * Replays a queued category delete on [this], the budgets that transfers moved: like Actual's delete, an expense
- * category's budget is added to its transfer category's, and an income category's budget goes nowhere.
+ * Replays a queued delete on [this], the budgets that transfers moved. Like Actual, a deleted expense category's budget
+ * is added to its transfer category's and an income category's goes nowhere, while a deleted group moves every
+ * category's budget, income or not.
  */
 internal fun MutableMap<String, Long>.transferDeletedBudget(
     delete: QueuedBudgetReorder,
     assignments: Map<String, Long>,
-    incomeCategoryIds: Set<String>,
+    homes: CategoryHomes,
 ) {
+    val sources =
+        if (delete.kind == BudgetReorderKind.DELETE_CATEGORY_GROUP) {
+            homes.groupOf.filterValues { it == delete.itemId }.keys
+        } else {
+            setOf(delete.itemId).filterNot { homes.groupOf[it] in homes.incomeGroupIds }
+        }
+    val moved = sources.sumOf { this[it] ?: assignments[it] ?: 0L }
+    if (delete.kind == BudgetReorderKind.DELETE_CATEGORY) homes.groupOf -= delete.itemId
     val transferId = delete.targetId ?: return
-    if (delete.itemId in incomeCategoryIds) return
-    val moved = this[delete.itemId] ?: assignments[delete.itemId] ?: 0L
     this[transferId] = (this[transferId] ?: assignments[transferId] ?: 0L) + moved
 }
 
