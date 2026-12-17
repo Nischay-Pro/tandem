@@ -5168,7 +5168,7 @@
     <string name="settings_balance_after_save">Balance after saving</string>
     <string name="settings_balance_after_save_detail">Show what’s left in the category and the account’s balance when you add a transaction</string>
     <string name="settings_budget_preferences">Budget preferences</string>
-    <string name="settings_budget_preferences_detail">Currency, start of week and planning</string>
+    <string name="settings_budget_preferences_detail">Currency, start of week, planning and what counts in totals</string>
     <string name="settings_budget_rules">Budget rules</string>
     <string name="settings_budget_rules_detail">Rules that categorize transactions</string>
     <string name="settings_connected_services">Connected services</string>

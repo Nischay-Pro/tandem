@@ -1,8 +1,11 @@
 package app.tandemforactual.ui.feature.budget
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -67,8 +70,10 @@ class WhatCountsSectionsTest {
     }
 
     @Test
-    fun everySwitchStartsOnWithActualsDefaultsExplained() {
+    fun everySwitchStartsOnUnderItsHeadingWithActualsDefaultsExplained() {
         show()
+        val isHeading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
+        composeTestRule.onNode(hasText("What counts in totals") and isHeading).assertExists()
         SWITCHES.forEach { composeTestRule.onNodeWithText(it).performScrollTo().assertIsOn() }
         composeTestRule.onNodeWithText("Net worth").assertExists()
         composeTestRule.onNodeWithText("Spending").assertExists()

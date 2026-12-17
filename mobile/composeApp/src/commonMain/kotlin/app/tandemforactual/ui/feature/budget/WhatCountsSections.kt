@@ -2,8 +2,14 @@
 
 package app.tandemforactual.ui.feature.budget
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import app.tandemforactual.data.counting.CountingOptions
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
@@ -12,7 +18,12 @@ import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.ToggleRow
+import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.design.theme.TandemTextStyles
+import app.tandemforactual.ui.design.theme.tandemAlloFamily
+import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.settings_what_counts
 import app.tandemforactual.ui.generated.resources.what_counts_actual_defaults
 import app.tandemforactual.ui.generated.resources.what_counts_contributions
 import app.tandemforactual.ui.generated.resources.what_counts_contributions_detail
@@ -50,6 +61,13 @@ internal fun WhatCountsSections(
     val scope = rememberCoroutineScope()
     val enabled = !state.readOnlyMode
     val save = { next: CountingOptions -> scope.launch { planning.saveCountingOptions(state.selectedBudgetId, next) } }
+    Text(
+        stringResource(Res.string.settings_what_counts),
+        Modifier.fillMaxWidth().padding(top = TandemSpacing.small).semantics { heading() },
+        color = tandemPalette.text,
+        fontFamily = tandemAlloFamily(),
+        style = TandemTextStyles.sectionTitle,
+    )
     NetWorthChoices(options, enabled) { save(it) }
     SpendingChoices(options, enabled) { save(it) }
     InlineMessage(stringResource(Res.string.what_counts_actual_defaults), InlineMessageKind.INFO)
