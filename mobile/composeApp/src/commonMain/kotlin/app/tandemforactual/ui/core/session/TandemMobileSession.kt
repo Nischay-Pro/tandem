@@ -48,6 +48,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -182,8 +183,14 @@ internal class TandemMobileSession(
     var budgets by mutableStateOf<List<BudgetCatalogItem>>(emptyList())
         internal set
 
-    var cachedBudgets by mutableStateOf<List<BudgetCatalogItem>>(emptyList())
-        internal set
+    /** The budgets kept on this device, for screens to collect; removals use update so concurrent ones keep each other's change. */
+    internal val cachedBudgetsState = MutableStateFlow<List<BudgetCatalogItem>>(emptyList())
+
+    var cachedBudgets: List<BudgetCatalogItem>
+        get() = cachedBudgetsState.value
+        internal set(value) {
+            cachedBudgetsState.value = value
+        }
 
     var budgetCatalogLoaded by mutableStateOf(false)
         internal set

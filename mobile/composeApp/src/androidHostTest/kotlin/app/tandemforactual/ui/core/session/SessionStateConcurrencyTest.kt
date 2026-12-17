@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.ui.core.UNDO_NOTICE_STACK_LIMIT
 import app.tandemforactual.ui.core.format.asUiText
@@ -14,9 +15,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 private const val ROUNDS = 20_000
+private const val ERASED_BUDGETS = 200
 
 @RunWith(RobolectricTestRunner::class)
-class UndoNoticeConcurrencyTest {
+class SessionStateConcurrencyTest {
     @Test
     fun concurrentPushesAndDismissesNeitherLoseNorRestoreNotices(): Unit =
         runBlocking {
@@ -39,5 +41,17 @@ class UndoNoticeConcurrencyTest {
 
             assertEquals(UNDO_NOTICE_STACK_LIMIT * ROUNDS, ids.toSet().size)
             assertEquals(emptyList(), transactions.undoNotices)
+        }
+
+    @Test
+    fun concurrentErasesForgetEveryCachedBudget(): Unit =
+        runBlocking {
+            val session = TandemMobileSession(TandemApiClient(), null, { 0L })
+            val budgetIds = List(ERASED_BUDGETS) { "budget-$it" }
+            session.cachedBudgets = budgetIds.map { BudgetCatalogItem(it, it, isEncrypted = false) }
+
+            budgetIds.map { budgetId -> async(Dispatchers.Default) { session.eraseBudgetFromDevice(budgetId, null) } }.awaitAll()
+
+            assertEquals(emptyList(), session.cachedBudgets)
         }
 }

@@ -4,9 +4,12 @@ package app.tandemforactual.ui.core.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import app.tandemforactual.data.planning.DebtTerms
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.budget.SignCheckState
 import app.tandemforactual.ui.core.session.budget.refreshSignFlags
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
@@ -45,10 +48,24 @@ internal fun SignCheckFlagsEffect(
     }
 }
 
+/** What the sign check knows now, kept current as it changes. */
+@Composable
+internal fun signCheckState(mobileSession: TandemMobileSession): SignCheckState {
+    val flags by mobileSession.budgetEdits.signFlags.state
+        .collectAsState()
+    return flags
+}
+
 /** The Accounts list's mark for an account whose imports look reversed, or null when they don't. */
 @Composable
-internal fun signCheckBadge(flagged: Boolean): RowBadge? =
-    if (flagged) RowBadge(Lucide.ArrowUpDown, tandemPalette.warning, stringResource(Res.string.sign_check_badge)) else null
+internal fun signCheckBadge(
+    mobileSession: TandemMobileSession,
+    budgetId: String,
+    accountId: String,
+): RowBadge? {
+    if (accountId !in signCheckState(mobileSession).flagged(budgetId)) return null
+    return RowBadge(Lucide.ArrowUpDown, tandemPalette.warning, stringResource(Res.string.sign_check_badge))
+}
 
 /**
  * The line under a sync or import when it brought in amounts that look reversed. Review opens the first such account;
@@ -60,14 +77,13 @@ internal fun SignCheckResultMessage(
     mobileSession: TandemMobileSession,
     onOpenAccount: (String) -> Unit,
 ) {
-    val flags = mobileSession.budgetEdits.signFlags
-    val accounts = flags.reported(state.selectedBudgetId)
+    val accounts = signCheckState(mobileSession).reported(state.selectedBudgetId)
     val first = accounts.firstOrNull() ?: return
     InlineMessage(
         pluralStringResource(Res.plurals.sign_check_result, accounts.size, accounts.size),
         InlineMessageKind.WARNING,
         actionLabel = stringResource(Res.string.sign_check_review),
         onAction = { onOpenAccount(first) },
-        onDismiss = { flags.dismissReport(state.selectedBudgetId) },
+        onDismiss = { mobileSession.budgetEdits.signFlags.dismissReport(state.selectedBudgetId) },
     )
 }

@@ -10,6 +10,14 @@ import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.ui.signCheckAccounts
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.runBlocking
+
+private const val WORKERS = 4
+private const val ROUNDS = 10_000
 
 class SignCheckFlagsTest {
     private fun finding(
@@ -21,9 +29,9 @@ class SignCheckFlagsTest {
     fun theFirstCheckMarksAccountsWithoutReportingThem() {
         val flags = SignCheckFlags()
         flags.update("budget", listOf(finding("card")))
-        assertEquals(setOf("card"), flags.flagged("budget"))
-        assertEquals(emptyList(), flags.reported("budget"))
-        assertEquals(emptySet(), flags.flagged("other"))
+        assertEquals(setOf("card"), flags.state.value.flagged("budget"))
+        assertEquals(emptyList(), flags.state.value.reported("budget"))
+        assertEquals(emptySet(), flags.state.value.flagged("other"))
     }
 
     @Test
@@ -31,14 +39,14 @@ class SignCheckFlagsTest {
         val flags = SignCheckFlags()
         flags.update("budget", emptyList())
         flags.update("budget", listOf(finding("card"), finding("visa")))
-        assertEquals(listOf("card", "visa"), flags.reported("budget"))
-        assertEquals(emptyList(), flags.reported("other"))
+        assertEquals(listOf("card", "visa"), flags.state.value.reported("budget"))
+        assertEquals(emptyList(), flags.state.value.reported("other"))
         flags.put("budget", "card", null)
-        assertEquals(setOf("visa"), flags.flagged("budget"))
-        assertEquals(listOf("visa"), flags.reported("budget"))
+        assertEquals(setOf("visa"), flags.state.value.flagged("budget"))
+        assertEquals(listOf("visa"), flags.state.value.reported("budget"))
         flags.dismissReport("budget")
-        assertEquals(emptyList(), flags.reported("budget"))
-        assertEquals(setOf("visa"), flags.flagged("budget"))
+        assertEquals(emptyList(), flags.state.value.reported("budget"))
+        assertEquals(setOf("visa"), flags.state.value.flagged("budget"))
     }
 
     @Test
@@ -47,16 +55,16 @@ class SignCheckFlagsTest {
         flags.update("budget", emptyList())
         flags.put("budget", "card", finding("card"))
         flags.update("budget", listOf(finding("card")))
-        assertEquals(emptyList(), flags.reported("budget"))
+        assertEquals(emptyList(), flags.state.value.reported("budget"))
         flags.put("budget", "card", null)
         flags.update("budget", listOf(finding("card")))
-        assertEquals(emptyList(), flags.reported("budget"))
+        assertEquals(emptyList(), flags.state.value.reported("budget"))
         flags.update("budget", listOf(finding("card", "2026-11-21")))
-        assertEquals(listOf("card"), flags.reported("budget"))
+        assertEquals(listOf("card"), flags.state.value.reported("budget"))
         flags.update("budget", emptyList())
-        assertEquals(emptyList(), flags.reported("budget"))
+        assertEquals(emptyList(), flags.state.value.reported("budget"))
         flags.update("budget", listOf(finding("card", "2026-11-21")))
-        assertEquals(emptyList(), flags.reported("budget"))
+        assertEquals(emptyList(), flags.state.value.reported("budget"))
     }
 
     @Test
@@ -65,11 +73,30 @@ class SignCheckFlagsTest {
         flags.update("budget", emptyList())
         flags.update("budget", listOf(finding("card")))
         flags.update("next", listOf(finding("card")))
-        assertEquals(emptyList(), flags.reported("next"))
+        assertEquals(emptyList(), flags.state.value.reported("next"))
         flags.put("budget", "card", null)
         flags.dismissReport("budget")
-        assertEquals(setOf("card"), flags.flagged("next"))
+        assertEquals(setOf("card"), flags.state.value.flagged("next"))
     }
+
+    @Test
+    fun concurrentPutsFromSeveralThreadsKeepEveryChange(): Unit =
+        runBlocking {
+            val flags = SignCheckFlags()
+            flags.update("budget", emptyList())
+            List(WORKERS) { worker ->
+                async(Dispatchers.Default) {
+                    repeat(ROUNDS) {
+                        flags.put("budget", "card-$worker", finding("card-$worker"))
+                        assertTrue("card-$worker" in flags.state.value.flagged("budget"))
+                        flags.put("budget", "card-$worker", null)
+                    }
+                }
+            }.awaitAll()
+
+            assertEquals(emptySet(), flags.state.value.flagged("budget"))
+            assertEquals(List(WORKERS) { "card-$it" }.toSet(), flags.state.value.seen.keys)
+        }
 
     @Test
     fun onlyOpenAccountsAreCheckedAndCardsAreKnownByKindOrTerms() {
