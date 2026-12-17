@@ -23,8 +23,10 @@ import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.reimbursement_marked_owed
 import app.tandemforactual.ui.generated.resources.reimbursement_marked_received
 import app.tandemforactual.ui.generated.resources.reimbursement_removed
+import app.tandemforactual.ui.generated.resources.reimbursement_saved
 import app.tandemforactual.ui.generated.resources.reimbursement_tracked
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -33,6 +35,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.jetbrains.compose.resources.StringResource
 import org.junit.After
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -77,6 +80,14 @@ class ReimbursementTrackingTest {
         }
     }
 
+    private fun waitForSave(
+        message: StringResource,
+        saved: () -> Boolean,
+    ) {
+        val expected = uiText(message, "Online Marketplace")
+        composeTestRule.waitUntil(5_000) { saved() && session.transactions.undoNotice?.message == expected }
+    }
+
     private fun trackFromTheCard() {
         composeTestRule.onNodeWithText("Expect a reimbursement").performClick()
         composeTestRule.onAllNodes(hasSetTextAction())[0].performTextReplacement("Work")
@@ -88,11 +99,10 @@ class ReimbursementTrackingTest {
         show()
         trackFromTheCard()
 
-        composeTestRule.waitUntil(5_000) { session.planning.reimbursements == listOf(tracked) }
+        waitForSave(Res.string.reimbursement_tracked) { session.planning.reimbursements == listOf(tracked) }
         composeTestRule.onNodeWithText("Reimbursement pending").assertExists()
         composeTestRule.onNodeWithText("Mark paid back").assertExists()
         val notice = assertNotNull(session.transactions.undoNotice)
-        assertEquals(uiText(Res.string.reimbursement_tracked, "Online Marketplace"), notice.message)
 
         composeTestRule.onNodeWithText("See all reimbursements").performClick()
         assertEquals(listOf(AppRoute.REIMBURSEMENTS), opened)
@@ -107,8 +117,7 @@ class ReimbursementTrackingTest {
         trackFromTheCard()
         shown = false
 
-        composeTestRule.waitUntil(5_000) { session.planning.reimbursements == listOf(tracked) }
-        assertNotNull(session.transactions.undoNotice)
+        waitForSave(Res.string.reimbursement_tracked) { session.planning.reimbursements == listOf(tracked) }
     }
 
     @Test
@@ -120,20 +129,18 @@ class ReimbursementTrackingTest {
         composeTestRule.onNodeWithText("Reimbursement pending").performClick()
         composeTestRule.onAllNodes(hasSetTextAction())[0].performTextReplacement("Sam")
         composeTestRule.onNodeWithText("Save").performClick()
-        composeTestRule.waitUntil(5_000) { only()?.from == "Sam" }
+        waitForSave(Res.string.reimbursement_saved) { only()?.from == "Sam" }
 
         composeTestRule.onNodeWithText("Mark paid back").performClick()
-        composeTestRule.waitUntil(5_000) { only()?.received == true }
-        assertEquals(uiText(Res.string.reimbursement_marked_received, "Online Marketplace"), session.transactions.undoNotice?.message)
+        waitForSave(Res.string.reimbursement_marked_received) { only()?.received == true }
         composeTestRule.onNodeWithText("Mark still owed").performClick()
-        composeTestRule.waitUntil(5_000) { only()?.received == false }
+        waitForSave(Res.string.reimbursement_marked_owed) { only()?.received == false }
 
         composeTestRule.onNodeWithText("Reimbursement pending").performClick()
         composeTestRule.onNodeWithText("Stop tracking").performClick()
-        composeTestRule.waitUntil(5_000) { session.planning.reimbursements.isEmpty() }
+        waitForSave(Res.string.reimbursement_removed) { session.planning.reimbursements.isEmpty() }
         composeTestRule.onNodeWithText("Expect a reimbursement").assertExists()
         val notice = assertNotNull(session.transactions.undoNotice)
-        assertEquals(uiText(Res.string.reimbursement_removed, "Online Marketplace"), notice.message)
         runBlocking { notice.undo!!.invoke() }
         composeTestRule.waitUntil(5_000) { only()?.from == "Sam" }
     }
