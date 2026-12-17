@@ -206,8 +206,9 @@ How each kind of card shows:
 - Calendar cards show each day's money in and out. See [Calendar cards](#calendar-cards).
 - Age of Money cards show how long your money sits before you spend it. See [Age of Money cards](#age-of-money-cards).
 - Crossover cards show how many years until your savings could pay for your monthly expenses. See [Crossover cards](#crossover-cards).
+- Monte Carlo cards show the chance a retirement plan's money lasts. See [Monte Carlo cards](#monte-carlo-cards).
 - Custom report cards show one of Actual's custom reports. Tandem keeps its own [custom reports](#custom-reports) apart from Actual's, so the card says to see it in Actual on the desktop.
-- Other cards, such as Monte Carlo and balance forecast cards, say "Tandem can’t show this card yet. See it in Actual on the desktop."
+- Other cards, such as balance forecast cards, say "Tandem can’t show this card yet. See it in Actual on the desktop."
 
 ## Sankey cards
 
@@ -271,6 +272,17 @@ Crossover cards come from Actual's dashboards. Create and edit them in Actual. T
 - The card covers every full month up to last month unless the card saves another period. Periods are kept within the months you've recorded, up to last month.
 
 Touch the chart to see a month's investment income, expenses, target income and life savings. Projected months say **(projected)**. When amounts are hidden, the years and the figures are hidden too, as in Actual. Amounts in accounts with another currency are converted by the rate on each transaction's date for expenses and on each month's last day for savings, and the card names any currency without a rate.
+
+## Monte Carlo cards
+
+Monte Carlo cards come from Actual's dashboards. Create and edit the plan in Actual. Tandem runs each one on your device the same way Actual's card does, with the same simulated markets, so both show the same result:
+
+- The plan's pots, spending phases, income, contributions, one-off withdrawals, taxes, fees, spending rule and return model all count as the card saves them.
+- A pot linked to an account starts from the account's balance, counting every transaction, and never below zero. When your transactions change, the card runs again.
+- The big number is the share of runs whose money lasts to the plan's last age, to one decimal place, with **Success rate to age** under it.
+- The chart shows savings by age, in today's money when the plan has inflation: the median run as a line, with the middle half and the middle 80% of runs shaded around it.
+
+Touch the chart to see an age's best 10%, top quartile, median, bottom quartile and worst 10%. When amounts are hidden, the success rate and the savings are hidden too, as in Actual. A pot linked to an account in another currency is converted at today's rate. Without a rate, the pot keeps the balance the plan saved, and the card names the currency. Actual's web app shows Monte Carlo cards only while its experimental Monte Carlo report is on; Tandem shows them either way. On Actual 26.11, a spending floor higher than a cheaper spending phase lifts that phase's spending in Actual; Tandem keeps the phase as planned, as Actual 26.12 does.
 
 ## Formula cards
 

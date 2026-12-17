@@ -9,8 +9,8 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
 
 /**
- * A card on a dashboard set up in Actual, with its name and, for text, formula, Sankey, summary, calendar, Age of Money and
- * crossover cards, what it holds.
+ * A card on a dashboard set up in Actual, with its name and, for text, formula, Sankey, summary, calendar, Age of Money,
+ * crossover and Monte Carlo cards, what it holds.
  */
 data class BudgetDashboardCard(
     val id: String,
@@ -23,6 +23,7 @@ data class BudgetDashboardCard(
     val summary: SummaryCardMeta?,
     val report: DashboardReportMeta?,
     val crossover: CrossoverCardMeta?,
+    val monteCarlo: MonteCarloCardMeta?,
 )
 
 /** One dashboard page and its cards, top to bottom and left to right as the desktop lays them out. */
@@ -62,6 +63,7 @@ private fun dashboardCard(body: JsonObject): BudgetDashboardCard {
         summary = if (type == SUMMARY_CARD) summaryCardMeta(meta) else null,
         report = if (type == CALENDAR_CARD || type == AGE_OF_MONEY_CARD) dashboardReportMeta(meta) else null,
         crossover = if (type == CROSSOVER_CARD) crossoverCardMeta(meta) else null,
+        monteCarlo = if (type == MONTE_CARLO_CARD) monteCarloCardMeta(meta) else null,
     )
 }
 
@@ -83,7 +85,7 @@ private val DEFAULT_TITLES =
         "budget-analysis-card" to "Budget analysis",
         AGE_OF_MONEY_CARD to "Age of Money",
         CROSSOVER_CARD to "Crossover point",
-        "monte-carlo-card" to "Monte Carlo analysis",
+        MONTE_CARLO_CARD to "Monte Carlo Analysis",
         "balance-forecast-card" to "Balance forecast",
     )
 
@@ -101,3 +103,6 @@ const val CUSTOM_REPORT_CARD = "custom-report"
 
 /** Actual's type for a crossover card: when savings could pay for monthly expenses. */
 const val CROSSOVER_CARD = "crossover-card"
+
+/** Actual's type for a Monte Carlo card: the chance a retirement plan's money lasts, from thousands of simulated markets. */
+const val MONTE_CARLO_CARD = "monte-carlo-card"
