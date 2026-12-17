@@ -1,20 +1,16 @@
 package app.tandemforactual.data.planning
 
-import app.tandemforactual.data.database.SearchableBudgetTransaction
+import app.tandemforactual.data.counting.Counting
+import app.tandemforactual.data.counting.CountingOptions
+import app.tandemforactual.data.counting.USD
+import app.tandemforactual.data.counting.book
+import app.tandemforactual.data.counting.countingWindow
+import app.tandemforactual.data.counting.tx
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class SpendingInsightsTest {
-    private fun tx(
-        date: String?,
-        amount: Long?,
-        category: String?,
-        transfer: Boolean? = false,
-        parent: Boolean = false,
-        account: String = "acct",
-    ) = SearchableBudgetTransaction("id", date, account, category, "payee", amount, null, null, null, null, null, transfer, parent)
-
     private fun spend(
         category: String,
         date: String,
@@ -22,30 +18,43 @@ class SpendingInsightsTest {
     ) = SpendingEntry(category, date, amount)
 
     @Test
-    fun readsSpendingLikeTheReports() {
-        val entries =
-            SpendingInsights.entries(
-                listOf(
-                    tx(null, -100, "food"),
-                    tx("2026-11", -100, "food"),
-                    tx("2026-11-02", null, "food"),
-                    tx("2026-11-02", -100, "food", parent = true),
-                    tx("2026-11-02", -100, "food", transfer = true),
-                    tx("2026-11-02", -300, null),
-                    tx("2026-11-02", 300, null),
-                    tx("2026-11-02", 5_000, "salary"),
-                    tx("2026-11-03T00:00", -250, "food", transfer = null),
-                    tx("2026-11-04", 40, "food"),
-                    tx("2026-11-05", -900, null, account = "brokerage"),
-                    tx("2026-11-05", -900, "food", account = "brokerage"),
-                ),
-                setOf("salary"),
-                setOf("brokerage"),
-            )
+    fun spendingIsWhatCountingCountsDatedInItsPeriod() {
+        val entries = SpendingInsights.entries(PERIOD_BOOK, USD, CountingOptions(), PAYDAY)
         assertEquals(
-            listOf(spend("", "2026-11-02", 300), spend("food", "2026-11-03", 250), spend("food", "2026-11-04", -40)),
+            listOf(
+                spend("food", "2026-10-31", 5_000),
+                spend("food", "2026-11-01", 1_000),
+                spend("food", "2026-11-09", -400),
+                spend("rent", "2026-11-11", 2_000),
+            ),
             entries,
         )
+    }
+
+    @Test
+    fun trendsTotalsMatchCountingForTheSamePeriod() {
+        val entries = SpendingInsights.entries(PERIOD_BOOK, USD, CountingOptions(), PAYDAY)
+        val running = SpendingInsights.trends(entries, "2026-11", TrendBaseline.LAST_MONTH, PAYDAY.periodDate(TODAY))
+        val finished = SpendingInsights.trends(entries, "2026-10", TrendBaseline.LAST_MONTH, PAYDAY.periodDate(TODAY))
+        assertEquals(counted("2026-11"), running.total.currentMinor)
+        assertEquals(counted("2026-10"), finished.total.currentMinor)
+        assertEquals(2_600, running.total.currentMinor)
+    }
+
+    @Test
+    fun forecastSpendingMatchesCountingAndItsBudgetIsWhatWasAssigned() {
+        val entries = SpendingInsights.entries(PERIOD_BOOK, USD, CountingOptions(), PAYDAY)
+        val forecast =
+            SpendingInsights.forecast(
+                entries,
+                "2026-11",
+                PAYDAY.periodDate(TODAY),
+                mapOf("food" to 1_000, "emergency" to 2_500_000),
+                mapOf("food" to 300, "emergency" to 0, "spare" to -5),
+            )
+        assertEquals(counted("2026-11"), forecast.spentMinor)
+        assertEquals(300, forecast.limitMinor)
+        assertEquals(forecast.categories.single { it.categoryId == "food" }.projectedMinor, forecast.budgetedProjectedMinor)
     }
 
     @Test
@@ -115,6 +124,7 @@ class SpendingInsightsTest {
                 "2026-11",
                 "2026-11-10",
                 mapOf("food" to 400, "rent" to 1_000, "dining" to 200, "spare" to 100),
+                mapOf("food" to 400, "rent" to 1_000, "dining" to 200, "spare" to 100),
             )
         assertEquals(10, forecast.dayOfMonth)
         assertEquals(30, forecast.daysInMonth)
@@ -179,7 +189,7 @@ class SpendingInsightsTest {
                 spend("gym", "2026-11-02", 30),
                 spend("pet", "2026-11-05", 50),
             )
-        val forecast = SpendingInsights.forecast(entries, "2026-11", "2026-11-10", mapOf("pet" to 100, "gym" to 100))
+        val forecast = SpendingInsights.forecast(entries, "2026-11", "2026-11-10", BUDGETS, BUDGETS)
         val byId = forecast.categories.associateBy { it.categoryId }
         assertEquals(ForecastBasis.PACE, byId.getValue("pet").basis)
         assertEquals(150, byId.getValue("pet").projectedMinor)
@@ -194,19 +204,28 @@ class SpendingInsightsTest {
     @Test
     fun stretchesThePaceWithoutHistoryAndKeepsFinishedMonthsFinal() {
         val entries = listOf(spend("food", "2026-11-04", 100), spend("food", "2026-11-28", 50))
-        val pace = SpendingInsights.forecast(entries, "2026-11", "2026-11-10", mapOf("food" to 250))
+        val pace = SpendingInsights.forecast(entries, "2026-11", "2026-11-10", mapOf("food" to 250), mapOf("food" to 250))
         assertEquals(
             CategoryForecast("food", 100, 300, 250, ForecastBasis.PACE, 0, ForecastStatus.AT_RISK, "2026-11-25"),
             pace.categories.single(),
         )
-        val final = SpendingInsights.forecast(entries, "2026-11", "2026-12-02", emptyMap()).categories.single()
+        val final = SpendingInsights.forecast(entries, "2026-11", "2026-12-02", emptyMap(), emptyMap()).categories.single()
         assertEquals(ForecastBasis.FINAL, final.basis)
         assertEquals(150, final.projectedMinor)
-        val ahead = SpendingInsights.forecast(entries, "2026-12", "2026-11-10", mapOf("food" to 10))
+        val ahead = SpendingInsights.forecast(entries, "2026-12", "2026-11-10", mapOf("food" to 10), mapOf("food" to 10))
         assertEquals(0, ahead.dayOfMonth)
         assertEquals(ForecastBasis.HISTORY, ahead.categories.single().basis)
         assertEquals(150, ahead.categories.single().projectedMinor)
-        val fresh = SpendingInsights.forecast(emptyList(), "2026-12", "2026-11-10", mapOf("food" to 10)).categories.single()
+        val fresh =
+            SpendingInsights
+                .forecast(
+                    emptyList(),
+                    "2026-12",
+                    "2026-11-10",
+                    mapOf("food" to 10),
+                    mapOf("food" to 10),
+                ).categories
+                .single()
         assertEquals(ForecastBasis.PACE, fresh.basis)
         assertEquals(0, fresh.projectedMinor)
     }
@@ -219,3 +238,26 @@ class SpendingInsightsTest {
         assertEquals(31, SpendingInsights.daysInMonth("2026-12"))
     }
 }
+
+private val PAYDAY = MonthStart(25, previousWorkingDay = false)
+
+private const val TODAY = "2026-12-05"
+
+private val BUDGETS = mapOf("pet" to 100L, "gym" to 100L)
+
+private val PERIOD_BOOK =
+    book(
+        listOf(
+            tx("a", -5_000, "food", date = "2026-11-24"),
+            tx("b", -1_000, "food", date = "2026-11-25"),
+            tx("c", 400, "food", date = "2026-12-03"),
+            tx("d", -900),
+            tx("e", -2_000, "rent", transfer = "brokerage"),
+            tx("f", -3_000, transfer = "savings"),
+            tx("g", 400_000, "salary"),
+            tx("h", -700, "food", account = "brokerage"),
+        ),
+    )
+
+private fun counted(monthId: String): Long =
+    Counting.flows(PERIOD_BOOK, countingWindow(monthId, PAYDAY, TODAY), USD, CountingOptions()).spendingMinor

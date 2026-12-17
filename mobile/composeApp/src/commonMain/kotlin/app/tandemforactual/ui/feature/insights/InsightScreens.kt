@@ -49,8 +49,10 @@ import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.monthMoneyIn
 import app.tandemforactual.ui.core.state.monthTransactionItems
 import app.tandemforactual.ui.core.state.offBudgetAccountIds
+import app.tandemforactual.ui.core.state.rememberAppCounting
 import app.tandemforactual.ui.core.state.rememberBudgetTransactions
 import app.tandemforactual.ui.core.state.rememberRecordNames
+import app.tandemforactual.ui.core.ui.CountingNotes
 import app.tandemforactual.ui.core.ui.MissingRatesMessage
 import app.tandemforactual.ui.core.ui.ScheduleActionsSheet
 import app.tandemforactual.ui.core.ui.maskedName
@@ -283,12 +285,21 @@ internal fun MonthlyReviewScreen(
                 monthTransactionItems(it, state.selectedMonthId, names, mobileSession.offBudgetAccountIds(), todayIso, dateLabels)
             }
         }
+    val counting = rememberAppCounting(state, mobileSession)
+    val biggest =
+        remember(counting, records, names, state.selectedMonthId, todayIso, dateLabels) {
+            counting?.biggestPurchaseItems(counting.window(state.selectedMonthId, todayIso), records.orEmpty(), names, todayIso, dateLabels)
+        }
+    val figures =
+        remember(counting, month, state.selectedMonthId, todayIso) {
+            counting?.let { it.monthReviewFigures(it.window(state.selectedMonthId, todayIso), month) }
+        }
     LoadingContent(
-        LoadState.of(transactions?.takeIf { month != null }),
+        LoadState.of(transactions?.takeIf { month != null && biggest != null && figures != null }),
         Modifier.fillMaxSize(),
         loading = { PageColumn(verticalSpacing = TandemSpacing.large) { SkeletonRows() } },
     ) { loaded ->
-        MonthlyReviewContent(state, month, loaded, onOpenCategoryActivity)
+        figures?.let { MonthlyReviewContent(state, month, loaded, it, biggest.orEmpty(), onOpenCategoryActivity) }
     }
 }
 
@@ -297,25 +308,24 @@ private fun MonthlyReviewContent(
     state: AppState,
     month: LiveBudgetMonthSummary?,
     transactions: List<TransactionItem>,
+    figures: MonthReviewFigures,
+    biggest: List<TransactionItem>,
     onOpenCategoryActivity: (categoryId: String, categoryName: String) -> Unit,
 ) {
-    val (income, monthTransactions) = monthMoneyIn(state, month, transactions)
-    val categories =
+    val monthTransactions = monthMoneyIn(state, month, transactions).second
+    val overspent =
         month
             ?.groups
             .orEmpty()
             .filterNot { it.isIncome }
             .flatMap { it.categories }
-    val spent = -categories.sumOf { it.activityMinor }
-    val top = categories.filter { it.activityMinor < 0 }.sortedBy { it.activityMinor }.take(6)
-    val overspent = categories.filter { it.balanceMinor < 0 }
-    val deposits = monthTransactions.count { it.amountMinorUnits > 0 }
-    val purchases = monthTransactions.count { it.amountMinorUnits < 0 }
-    val biggest = monthTransactions.filter { it.amountMinorUnits < 0 }.sortedBy { it.amountMinorUnits }.take(5)
+            .filter { it.balanceMinor < 0 }
+    val top = figures.topCategories
     PageColumns(
         primary = {
-            MonthReviewHeadline(state, income, spent)
-            MoneyInOutTiles(state, income, deposits, spent, purchases)
+            MonthReviewHeadline(state, figures.incomeMinor, figures.spentMinor)
+            MoneyInOutTiles(state, figures.incomeMinor, figures.deposits, figures.spentMinor, figures.purchases)
+            CountingNotes(state, figures.flows.uncategorizedOutflow, figures.flows.unconverted)
             if (overspent.isNotEmpty()) {
                 InlineMessage(
                     pluralStringResource(

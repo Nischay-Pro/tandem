@@ -13,7 +13,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.font.FontWeight
-import app.tandemforactual.data.planning.SpendingInsights
 import app.tandemforactual.data.planning.TrendBaseline
 import app.tandemforactual.data.planning.TrendDirection
 import app.tandemforactual.data.planning.TrendReport
@@ -21,10 +20,8 @@ import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.RecordNames
-import app.tandemforactual.ui.core.state.incomeCategoryIds
 import app.tandemforactual.ui.core.state.maskedCurrency
-import app.tandemforactual.ui.core.state.offBudgetAccountIds
-import app.tandemforactual.ui.core.state.rememberBudgetTransactions
+import app.tandemforactual.ui.core.state.rememberAppCounting
 import app.tandemforactual.ui.core.state.rememberRecordNames
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
@@ -71,18 +68,11 @@ internal fun SpendingTrendsScreen(
     onOpenCategoryActivity: (categoryId: String, categoryName: String) -> Unit,
 ) {
     var baseline by rememberSaveable { mutableStateOf(TrendBaseline.LAST_MONTH) }
-    val transactions = rememberBudgetTransactions(state, mobileSession)
+    val counting = rememberAppCounting(state, mobileSession)
     val names = mobileSession.rememberRecordNames()
-    val income = remember(mobileSession.categoryRecords, mobileSession.categoryGroupRecords) { mobileSession.incomeCategoryIds() }
-    val offBudget = remember(mobileSession.accountRecords) { mobileSession.offBudgetAccountIds() }
-    val monthStart = state.monthStart
-    val entries =
-        remember(transactions, income, offBudget, monthStart) {
-            transactions?.let { SpendingInsights.entries(monthStart.inPeriods(it), income, offBudget) }
-        }
     val monthId = state.selectedMonthId
-    val today = monthStart.periodDate(platformTodayIsoDate())
-    val report = remember(entries, monthId, baseline, today) { entries?.let { SpendingInsights.trends(it, monthId, baseline, today) } }
+    val today = platformTodayIsoDate()
+    val report = remember(counting, monthId, baseline, today) { counting?.spendingTrends(monthId, baseline, today) }
     val comparedWith =
         when (baseline) {
             TrendBaseline.LAST_MONTH -> stringResource(Res.string.insights_trends_vs_last_month)

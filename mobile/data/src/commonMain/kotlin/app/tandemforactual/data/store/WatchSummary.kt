@@ -1,6 +1,7 @@
 package app.tandemforactual.data.store
 
-import app.tandemforactual.data.actual.daysInMonth
+import app.tandemforactual.data.counting.daysToGo
+import app.tandemforactual.data.planning.MonthStart
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonObject
@@ -210,18 +211,21 @@ private fun JsonObjectBuilder.putChoice(choice: WatchChoice) {
     put("n", choice.name)
 }
 
-/** What's left split evenly over the rest of the month, today included. */
+/** What's left split evenly over the rest of the period, today included. */
 data class DailyAllowance(
     val perDayMinor: Long,
     val daysLeft: Int,
 )
 
-/** An even split of [leftMinor] over the days left in [todayIso]'s month; an overspend is shown whole, not divided. */
+/**
+ * An even split of [leftMinor] over the days left in the period holding [todayIso] under [monthStart], today included; an
+ * overspend is shown whole, not divided.
+ */
 fun dailyAllowance(
     leftMinor: Long,
     todayIso: String,
+    monthStart: MonthStart,
 ): DailyAllowance {
-    val (year, month, day) = todayIso.split('-').map(String::toLong)
-    val daysLeft = (daysInMonth(year, month) - day + 1).toInt()
+    val daysLeft = daysToGo(monthStart.monthOf(todayIso), monthStart, todayIso)
     return DailyAllowance(if (leftMinor > 0) leftMinor / daysLeft else leftMinor, daysLeft)
 }

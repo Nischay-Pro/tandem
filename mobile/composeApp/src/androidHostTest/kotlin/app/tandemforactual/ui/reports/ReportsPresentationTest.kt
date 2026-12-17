@@ -3,7 +3,6 @@ package app.tandemforactual.ui.reports
 import app.tandemforactual.data.database.AccountDayAggregate
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.CategoryMonthAggregate
-import app.tandemforactual.data.database.MonthlyIncomeSpendingAggregate
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.ExchangeRate
 import app.tandemforactual.data.store.BudgetDisplaySettings
@@ -16,6 +15,7 @@ import app.tandemforactual.ui.core.state.ReportPeriodMode
 import app.tandemforactual.ui.core.state.ReportRangePreset
 import app.tandemforactual.ui.feature.reports.BudgetedSpentPoint
 import app.tandemforactual.ui.feature.reports.CategorySpendingPoint
+import app.tandemforactual.ui.feature.reports.MonthlyIncomeSpendingAggregate
 import app.tandemforactual.ui.feature.reports.MonthlyMoneyPoint
 import app.tandemforactual.ui.feature.reports.MonthlySpendingAverage
 import app.tandemforactual.ui.feature.reports.NetWorthPoint
@@ -24,7 +24,6 @@ import app.tandemforactual.ui.feature.reports.budgetedSpentPoints
 import app.tandemforactual.ui.feature.reports.budgetedSpentSummary
 import app.tandemforactual.ui.feature.reports.categoryChartPoints
 import app.tandemforactual.ui.feature.reports.categoryPercentage
-import app.tandemforactual.ui.feature.reports.categorySpendingPoints
 import app.tandemforactual.ui.feature.reports.categorySpendingSummary
 import app.tandemforactual.ui.feature.reports.createReportHistoryWindow
 import app.tandemforactual.ui.feature.reports.createReportWindow
@@ -150,23 +149,6 @@ class ReportsPresentationTest {
         val window = createReportWindow("2024-03", ReportPeriodMode.RANGE, ReportRangePreset.LAST_6_MONTHS, "2024-03-15")
 
         assertEquals(listOf("2023-10", "2023-11", "2023-12", "2024-01", "2024-02", "2024-03"), window?.monthIds)
-    }
-
-    @Test
-    fun categoryPointsSumAcrossMonthsAndRankByAmount() {
-        val points =
-            categorySpendingPoints(
-                listOf(
-                    CategoryMonthAggregate("2025-01", "food", 12_000),
-                    CategoryMonthAggregate("2025-02", "food", 8_000),
-                    CategoryMonthAggregate("2025-01", "rent", 50_000),
-                    CategoryMonthAggregate("2025-02", "other", 50_000),
-                ),
-                mapOf("food" to "Groceries", "rent" to "Rent", "other" to "Other"),
-            )
-
-        assertEquals(listOf("Other", "Rent", "Groceries"), points.map(CategorySpendingPoint::category))
-        assertEquals(listOf(50_000L, 50_000L, 20_000L), points.map(CategorySpendingPoint::spendingMinor))
     }
 
     @Test

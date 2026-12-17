@@ -2,7 +2,6 @@ package app.tandemforactual.ui.reports
 
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.CategoryMonthAggregate
-import app.tandemforactual.data.database.MonthlyIncomeSpendingAggregate
 import app.tandemforactual.ui.core.OTHER_CATEGORY_CHART_ID
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.pluralUiText
@@ -10,6 +9,7 @@ import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.core.state.ReportPeriodMode
 import app.tandemforactual.ui.feature.reports.BudgetedSpentPoint
 import app.tandemforactual.ui.feature.reports.CategorySpendingPoint
+import app.tandemforactual.ui.feature.reports.MonthlyIncomeSpendingAggregate
 import app.tandemforactual.ui.feature.reports.MonthlyMoneyPoint
 import app.tandemforactual.ui.feature.reports.ReportDataBundle
 import app.tandemforactual.ui.feature.reports.budgetedSpentPoints

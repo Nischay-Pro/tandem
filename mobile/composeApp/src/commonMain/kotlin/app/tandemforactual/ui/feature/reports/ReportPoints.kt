@@ -3,7 +3,6 @@ package app.tandemforactual.ui.feature.reports
 import app.tandemforactual.data.database.AccountDayAggregate
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.CategoryMonthAggregate
-import app.tandemforactual.data.database.MonthlyIncomeSpendingAggregate
 import app.tandemforactual.ui.core.ASSIGNED_FIELD
 import app.tandemforactual.ui.core.BUDGETED_FIELD
 import app.tandemforactual.ui.core.CATEGORIES_FIELD
@@ -25,20 +24,6 @@ import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.stringValue
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
-
-internal fun categorySpendingPoints(
-    aggregates: List<CategoryMonthAggregate>,
-    categoryNames: Map<String, String>,
-): List<CategorySpendingPoint> =
-    aggregates
-        .groupBy(CategoryMonthAggregate::categoryId)
-        .map { (categoryId, monthlyValues) ->
-            CategorySpendingPoint(
-                categoryId,
-                categoryNames[categoryId] ?: categoryId,
-                monthlyValues.sumOf(CategoryMonthAggregate::spendingMinor).coerceAtLeast(0L),
-            )
-        }.sortedWith(compareByDescending<CategorySpendingPoint> { it.spendingMinor }.thenBy { it.category.lowercase() })
 
 internal fun monthlyMoneyPoints(
     aggregates: List<MonthlyIncomeSpendingAggregate>,

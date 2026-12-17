@@ -36,7 +36,6 @@ import app.tandemforactual.data.flow.FlowFilterField
 import app.tandemforactual.data.flow.FlowHit
 import app.tandemforactual.data.flow.FlowNodeKind
 import app.tandemforactual.data.flow.MoneyFlow
-import app.tandemforactual.data.flow.cashFlowSankey
 import app.tandemforactual.data.flow.foldThinNodes
 import app.tandemforactual.data.store.observeRecords
 import app.tandemforactual.data.store.readFormulaBudget
@@ -47,6 +46,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.ReportPeriodMode
 import app.tandemforactual.ui.core.state.ReportRangePreset
+import app.tandemforactual.ui.core.ui.CountingNotes
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.EmptyState
@@ -137,7 +137,8 @@ private fun MoneyFlowCard(
         BoxWithConstraints(Modifier.padding(TandemSpacing.large)) {
             val maxNodes = if (maxWidth < WIDE_CARD) PHONE_NODES else TABLET_NODES
             var attempt by remember { mutableIntStateOf(0) }
-            val load by rememberCashFlow(state.selectedBudgetId, mobileSession, window, source, maxNodes, attempt)
+            val counting = rememberFlowCounting(state, mobileSession)
+            val load by rememberCashFlow(state.selectedBudgetId, mobileSession, CashFlowQuery(window, counting, source, maxNodes), attempt)
             val format = MoneyFlowFormat(state.budgetDisplaySettings, state.privacyModeEnabled, showPercentages = false)
             Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
                 FilterPills(
@@ -153,8 +154,11 @@ private fun MoneyFlowCard(
                     loading = { ReportChartSkeleton(CHART_HEIGHT) },
                     empty = { EmptyState(stringResource(Res.string.reports_no_data), stringResource(Res.string.reports_no_data_detail)) },
                     error = { ErrorState(stringResource(Res.string.report_load_failed), { attempt += 1 }) },
-                ) { flow ->
-                    MoneyFlowContent(flow, format, onOpen)
+                ) { counted ->
+                    Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
+                        MoneyFlowContent(counted.flow, format, onOpen)
+                        CountingNotes(state, null, counted.unconverted)
+                    }
                 }
             }
         }
@@ -166,20 +170,17 @@ private fun MoneyFlowCard(
 private fun rememberCashFlow(
     budgetId: String,
     mobileSession: TandemMobileSession,
-    window: ReportWindow,
-    source: CashFlowSource,
-    maxNodes: Int,
+    query: CashFlowQuery,
     attempt: Int,
-): State<LoadState<MoneyFlow>> =
-    produceState<LoadState<MoneyFlow>>(LoadState.Loading, budgetId, mobileSession.repository, window, source, maxNodes, attempt) {
+): State<LoadState<CountedCashFlow>> =
+    produceState<LoadState<CountedCashFlow>>(LoadState.Loading, budgetId, mobileSession.repository, query, attempt) {
         val repository = mobileSession.repository ?: return@produceState
         repository
             .observeRecords(budgetId, TRANSACTION_RECORD)
             .map {
-                val budget = repository.readFormulaBudget(budgetId, platformTodayIsoDate())
-                val flow =
-                    withContext(Dispatchers.Default) { cashFlowSankey(budget, window.startDate, window.throughDate, source, maxNodes) }
-                LoadState.of(flow) { it.links.isEmpty() }
+                val budget = repository.readFormulaBudget(budgetId, query.counting.today)
+                val counted = withContext(Dispatchers.Default) { countedCashFlow(budget, query) }
+                LoadState.of(counted) { it.flow.links.isEmpty() }
             }.catch { emit(LoadState.Error(it)) }
             .collect { value = it }
     }

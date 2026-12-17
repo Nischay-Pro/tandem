@@ -27,6 +27,7 @@ import app.tandemforactual.ui.core.session.observeActivitySearchRecords
 import app.tandemforactual.ui.core.state.ActivitySearchCache
 import app.tandemforactual.ui.core.state.ActivitySearchResultCache
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.CountingRecordSet
 import app.tandemforactual.ui.core.state.offBudgetAccountIds
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.ui.LocalReceiptPhotoKeys
@@ -34,6 +35,7 @@ import app.tandemforactual.ui.feature.activity.activityCategoryGroups
 import app.tandemforactual.ui.feature.activity.activitySearchSuggestions
 import app.tandemforactual.ui.feature.activity.buildSearchActivityRecords
 import app.tandemforactual.ui.feature.activity.initialSortedMatches
+import app.tandemforactual.ui.feature.activity.needsCategoryIds
 import app.tandemforactual.ui.feature.activity.recentActivitySearchMonthFilters
 import app.tandemforactual.ui.feature.activity.sortActivitySearchIndices
 import app.tandemforactual.ui.generated.resources.Res
@@ -130,6 +132,7 @@ private suspend fun indexRecords(
             categories = namesById(categoryRecords),
             categoryGroups = activityCategoryGroups(categoryRecords, groupRecords),
             missing = missing,
+            needsCategory = needsCategoryIds(records, CountingRecordSet(categoryRecords, groupRecords, payeeRecords, accountRecords)),
             offBudgetAccounts = offBudgetAccountIds(accountRecords),
         )
     }

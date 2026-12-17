@@ -1113,7 +1113,7 @@
     <string name="budget_applying">Applying…</string>
     <string name="budget_auto_assign">Auto-assign</string>
     <string name="budget_auto_assign_detail">Share out what’s left to budget</string>
-    <string name="budget_available_detail">Assigned plus activity</string>
+    <string name="budget_available_detail">Carried over plus assigned plus activity</string>
     <string name="budget_budgeted_amount">Budgeted amount</string>
     <string name="budget_bulk_average_3">3-month avg</string>
     <string name="budget_bulk_average_6">6-month avg</string>
@@ -1299,6 +1299,7 @@
     <string name="budget_open_named">Open %1$s</string>
     <string name="budget_open_named_in_month">Open %1$s in %2$s</string>
     <string name="budget_over_budget">Over budget</string>
+    <string name="budget_over_this_month">Over budget this month</string>
     <string name="budget_overspent">Overspent</string>
     <string name="budget_overview">Overview</string>
     <string name="budget_overwrite_amounts">Overwrite amounts</string>
@@ -1783,6 +1784,10 @@
     <string name="connections_rate_server_saved">Server saved</string>
     <string name="connections_title">Connections to other services</string>
     <string name="connections_what_is_shared">What’s shared</string>
+    <plurals name="counting_uncategorized_note">
+        <item quantity="one">%1$d uncategorized payment, %2$s, isn’t counted as spending.</item>
+        <item quantity="other">%1$d uncategorized payments, %2$s, aren’t counted as spending.</item>
+    </plurals>
     <string name="crypto_account_balance">Balance in Actual</string>
     <string name="crypto_account_detail">Coins linked to this account</string>
     <string name="crypto_account_no_value">Not valued</string>
@@ -2275,6 +2280,7 @@
     </plurals>
     <string name="insights_forecast_all_on_pace">Every budgeted category is on pace to stay within its budget.</string>
     <string name="insights_forecast_already_over">%1$s is already %2$s over budget.</string>
+    <string name="insights_forecast_available">%1$s available</string>
     <string name="insights_forecast_budgeted">%1$s budgeted</string>
     <string name="insights_forecast_by_category_detail">Spent so far and where it’s heading</string>
     <string name="insights_forecast_could_end_over">%1$s could end %2$s over budget.</string>

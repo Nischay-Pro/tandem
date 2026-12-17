@@ -53,6 +53,14 @@ data class MonthStart(
         return "$month-${dayOfMonth.toString().padStart(2, '0')}"
     }
 
+    /** The day [periodDate], a date [periodDate] moved into its period's month, really falls on. */
+    fun dateOf(periodDate: String): String =
+        if (isCalendar) {
+            periodDate
+        } else {
+            Day.parse(startOf(IsoText.month(periodDate))).plus(IsoText.dayOfMonth(periodDate) - 1L).toString()
+        }
+
     /** [transactions] with their dates moved into periods; dates too short to read stay as they are. */
     fun inPeriods(transactions: List<SearchableBudgetTransaction>): List<SearchableBudgetTransaction> =
         if (isCalendar) {
@@ -69,3 +77,14 @@ data class MonthStart(
         private const val SUNDAY = 7
     }
 }
+
+const val MONTH_START_DAY_KEY = "monthStartDay"
+
+const val MONTH_START_PREVIOUS_WORKING_DAY_KEY = "monthStartPreviousWorkingDay"
+
+/** The month start saved in the app's [preferences], or the calendar month when it isn't set. */
+fun monthStartOf(preferences: Map<String, String>): MonthStart =
+    MonthStart(
+        preferences[MONTH_START_DAY_KEY]?.toIntOrNull()?.coerceIn(1, MonthStart.MAX_DAY) ?: 1,
+        preferences[MONTH_START_PREVIOUS_WORKING_DAY_KEY]?.toBooleanStrictOrNull() == true,
+    )

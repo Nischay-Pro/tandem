@@ -19,12 +19,20 @@ fun countingWindow(
     monthId: String,
     monthStart: MonthStart,
     today: String,
-): CountingWindow =
-    countingRange(
-        monthStart.startOf(monthId),
-        Day.parse(monthStart.startOf(SpendingInsights.shiftMonth(monthId, 1))).plus(-1L).toString(),
-        today,
-    )
+): CountingWindow = countingRange(monthStart.startOf(monthId), periodEnd(monthId, monthStart), today)
+
+/** The last day of [monthId]'s period under [monthStart]. */
+fun periodEnd(
+    monthId: String,
+    monthStart: MonthStart,
+): String = Day.parse(monthStart.startOf(SpendingInsights.shiftMonth(monthId, 1))).plus(-1L).toString()
+
+/** The days left in [monthId]'s period seen from [today], today included; none once the period is over. */
+fun daysToGo(
+    monthId: String,
+    monthStart: MonthStart,
+    today: String,
+): Int = (Day.parse(periodEnd(monthId, monthStart)).epoch - Day.parse(today).epoch + 1).coerceAtLeast(0L).toInt()
 
 /** The days from [from] through [through], cut at [today] when it falls before [through]. */
 fun countingRange(

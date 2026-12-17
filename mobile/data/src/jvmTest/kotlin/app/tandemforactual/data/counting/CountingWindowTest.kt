@@ -59,4 +59,14 @@ class CountingWindowTest {
         assertFalse(window.contains("2026-11-30"))
         assertFalse(window.contains("2026-12-16"))
     }
+
+    @Test
+    fun daysToGoCountTodayThroughThePeriodsLastDay() {
+        val calendar = MonthStart(1, previousWorkingDay = false)
+        assertEquals("2026-12-31", periodEnd("2026-12", calendar))
+        assertEquals(17, daysToGo("2026-12", calendar, "2026-12-15"))
+        assertEquals(1, daysToGo("2026-12", calendar, "2026-12-31"))
+        assertEquals(0, daysToGo("2026-12", calendar, "2027-01-02"))
+        assertEquals(10, daysToGo("2026-12", MonthStart(25, previousWorkingDay = false), "2027-01-15"))
+    }
 }

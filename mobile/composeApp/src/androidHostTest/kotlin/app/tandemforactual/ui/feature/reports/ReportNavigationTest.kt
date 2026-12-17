@@ -2,11 +2,13 @@ package app.tandemforactual.ui.feature.reports
 
 import app.tandemforactual.data.flow.FlowFilter
 import app.tandemforactual.data.flow.FlowFilterField
+import app.tandemforactual.data.planning.MonthStart
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.ReportPeriodMode
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.activity_search_any_of
 import app.tandemforactual.ui.generated.resources.activity_search_category_group
@@ -15,6 +17,23 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class ReportNavigationTest {
+    @Test
+    fun theDateFilterOpensTheDaysTheTotalsCount() {
+        val calendar = MonthStart(1, previousWorkingDay = false)
+        val payday = MonthStart(25, previousWorkingDay = false)
+        val march = reportMonthWindow("2026-03")!!
+        val range = createReportWindow("2026-03", ReportPeriodMode.RANGE, 3)!!
+
+        assertEquals(
+            ActivitySearchField.DATE_MONTH to "2026-03",
+            reportDateFilter(march, calendar, "2026-12-15").let { it.field to it.value },
+        )
+        assertEquals("2026-03-01..2026-03-10", reportDateFilter(march, calendar, "2026-03-10").value)
+        assertEquals("2026-03-25..2026-04-24", reportDateFilter(march, payday, "2026-12-15").value)
+        assertEquals("2026-01-25..2026-04-24", reportDateFilter(range, payday, "2026-12-15").value)
+        assertEquals(ActivitySearchField.DATE_RANGE, reportDateFilter(range, payday, "2026-12-15").field)
+    }
+
     @Test
     fun aMonthWithoutACategoryOpensEveryTransactionThatMonth() {
         val state = AppState()

@@ -17,9 +17,8 @@ import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.format.transactionDateLabels
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.TandemMobileSession
-import app.tandemforactual.ui.core.session.budget.accountClosedOverridesFor
 import app.tandemforactual.ui.core.session.budget.accountNameOverridesFor
-import app.tandemforactual.ui.core.session.budget.accountRecordsWithPendingCreates
+import app.tandemforactual.ui.core.session.budget.accountRecordsWithQueuedEdits
 import app.tandemforactual.ui.core.session.budget.categoryGroupIdOverridesFor
 import app.tandemforactual.ui.core.session.budget.categoryGroupNameOverridesFor
 import app.tandemforactual.ui.core.session.budget.categoryGroupVisibilityOverridesFor
@@ -72,7 +71,7 @@ internal fun LiveDataEffects(ctx: ShellContext) {
         rememberDerived(
             mobileSession,
             state,
-        ) { budgetQueue.accountRecordsWithPendingCreates(state.selectedBudgetId, mobileSession.accountRecords) }
+        ) { budgetQueue.accountRecordsWithQueuedEdits(state.selectedBudgetId, mobileSession.accountRecords) }
     LiveTransactionEffects(ctx, accountRecords)
     UncategorizedEffect(ctx, accountRecords)
     AccountAndScheduleEffects(ctx, accountRecords)
@@ -89,7 +88,6 @@ private fun AccountAndScheduleEffects(
     val mobileSession = ctx.mobileSession
     val budgetQueue = mobileSession.budgetQueue
     val accountNameOverrides = rememberDerived(mobileSession, state) { budgetQueue.accountNameOverridesFor(state.selectedBudgetId) }
-    val accountClosedOverrides = rememberDerived(mobileSession, state) { budgetQueue.accountClosedOverridesFor(state.selectedBudgetId) }
     val accountKinds = mobileSession.planning.accountKinds
     val cardNetworks = mobileSession.planning.accountCardNetworks
     val unnamedSchedule = stringResource(Res.string.schedules_unnamed)
@@ -100,7 +98,6 @@ private fun AccountAndScheduleEffects(
         accountRecords,
         accountGroups,
         accountNameOverrides,
-        accountClosedOverrides,
         accountKinds,
         cardNetworks,
         ledgerBalances,
@@ -111,7 +108,6 @@ private fun AccountAndScheduleEffects(
                     accountRecords,
                     accountGroups,
                     accountNameOverrides,
-                    accountClosedOverrides,
                     accountKinds,
                     cardNetworks,
                     ledgerBalances,

@@ -2,7 +2,9 @@ package app.tandemforactual.ui.feature.reports
 
 import app.tandemforactual.data.flow.FlowFilter
 import app.tandemforactual.data.flow.FlowFilterField
+import app.tandemforactual.data.planning.MonthStart
 import app.tandemforactual.ui.core.ACTIVITY_SEARCH_VALUE_SEPARATOR
+import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.reportMonthLabel
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.search.ActivitySearchField
@@ -33,7 +35,7 @@ internal fun openReportCategoryActivity(
 ) {
     state.activitySearchQuery = ""
     state.activitySearchFocusRequest += 1
-    val dateFilter = reportDateFilter(window)
+    val dateFilter = reportDateFilter(window, state.monthStart, platformTodayIsoDate())
     val categoryFilter =
         if (categoryId.isBlank() && categoryName.isBlank()) {
             null
@@ -48,37 +50,41 @@ internal fun openReportCategoryActivity(
     navigation.open(AppRoute.ACTIVITY_SEARCH)
 }
 
-/** The date filter Activity opens with for [window]: all dates, one month, or the months between. */
-internal fun reportDateFilter(window: ReportWindow): ActivitySearchFilter =
-    when {
-        window.allDates -> {
-            ActivitySearchFilter(
-                ActivitySearchField.DATE_RANGE,
-                "${window.startDate}..${window.throughDate}",
-                uiText(Res.string.activity_search_date, uiText(Res.string.activity_search_all_dates)),
-            )
-        }
+/**
+ * The date filter Activity opens with for [window]: the same days its totals count under [monthStart], up to [today]. A
+ * finished calendar month opens as that month.
+ */
+internal fun reportDateFilter(
+    window: ReportWindow,
+    monthStart: MonthStart,
+    today: String,
+): ActivitySearchFilter {
+    val days = reportCountingWindow(window, monthStart, today)
+    val label =
+        when {
+            window.allDates -> {
+                uiText(Res.string.activity_search_date, uiText(Res.string.activity_search_all_dates))
+            }
 
-        window.monthCount == 1 -> {
-            ActivitySearchFilter(
-                ActivitySearchField.DATE_MONTH,
-                window.endMonthId,
-                uiText(Res.string.activity_search_date, reportMonthLabel(window.endMonthId)),
-            )
-        }
+            window.monthCount == 1 -> {
+                uiText(Res.string.activity_search_date, reportMonthLabel(window.endMonthId))
+            }
 
-        else -> {
-            ActivitySearchFilter(
-                ActivitySearchField.DATE_RANGE,
-                "${window.startDate}..${window.throughDate}",
+            else -> {
                 uiText(
                     Res.string.activity_search_date_between,
                     reportMonthLabel(window.startMonthId),
                     reportMonthLabel(window.endMonthId),
-                ),
-            )
+                )
+            }
         }
+    val wholeMonth = !window.allDates && window.monthCount == 1 && monthStart.isCalendar && !days.soFar
+    return if (wholeMonth) {
+        ActivitySearchFilter(ActivitySearchField.DATE_MONTH, window.endMonthId, label)
+    } else {
+        ActivitySearchFilter(ActivitySearchField.DATE_RANGE, "${days.from}..${days.through}", label)
     }
+}
 
 /** Opens Activity filtered to [window] and to the payee, category or account each of [filters] names. */
 internal fun openReportFlowActivity(
@@ -89,7 +95,7 @@ internal fun openReportFlowActivity(
 ) {
     state.activitySearchQuery = ""
     state.activitySearchFocusRequest += 1
-    state.activitySearchFilters = filters.map(::flowActivityFilter) + reportDateFilter(window)
+    state.activitySearchFilters = filters.map(::flowActivityFilter) + reportDateFilter(window, state.monthStart, platformTodayIsoDate())
     navigation.open(AppRoute.ACTIVITY_SEARCH)
 }
 

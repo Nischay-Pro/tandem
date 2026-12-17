@@ -22,6 +22,7 @@ class MonthStartTest {
         assertEquals("2026-11", payday.monthOf("2026-12-24"))
         assertEquals("2026-11-01", payday.periodDate("2026-11-25"))
         assertEquals("2026-11-30", payday.periodDate("2026-12-24"))
+        assertEquals("2026-12-03", payday.dateOf(payday.periodDate("2026-12-03")))
     }
 
     @Test
@@ -42,6 +43,7 @@ class MonthStartTest {
         val calendar = MonthStart(1, previousWorkingDay = false)
         assertTrue(calendar.isCalendar)
         assertEquals("2026-11-30", calendar.periodDate("2026-11-30"))
+        assertEquals("2026-11-30", calendar.dateOf("2026-11-30"))
         val transactions = listOf(tx("2026-11-30"))
         assertSame(transactions, calendar.inPeriods(transactions))
         assertFailsWith<IllegalArgumentException> { MonthStart(0, previousWorkingDay = false) }

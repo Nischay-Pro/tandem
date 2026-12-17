@@ -7,20 +7,24 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.InterfaceMode
+import app.tandemforactual.ui.core.state.record
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,7 +35,10 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class HideAmountsSweepTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val databases = TestDatabases()
+
+    @get:Rule(order = 1)
     val composeTestRule = createComposeRule()
 
     @Test
@@ -68,17 +75,40 @@ class HideAmountsSweepTest {
                 back = {},
                 backToList = {},
             )
-        val session = TandemMobileSession(TandemApiClient(), null, { 0L })
+        val session = monthWithRentPaid(state.selectedBudgetId, state.selectedMonthId)
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true, interfaceMode = InterfaceMode.ADVANCED) {
                 screenRegistry.getValue(AppRoute.MONTHLY_REVIEW)(sampleScreenContext(AppRoute.MONTHLY_REVIEW, state, session, navigation))
             }
         }
+        composeTestRule.waitUntil(WAIT_MILLIS) { composeTestRule.onAllNodesWithText("Rent").fetchSemanticsNodes().isNotEmpty() }
         composeTestRule.onNodeWithText("Rent").performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(listOf(AppRoute.ACTIVITY_SEARCH), opened)
         val filters = state.activitySearchFilters.associate { it.field to it.value }
         assertEquals("rent", filters[ActivitySearchField.CATEGORY])
         assertEquals(state.selectedMonthId, filters[ActivitySearchField.DATE_MONTH])
+    }
+
+    private fun monthWithRentPaid(
+        budgetId: String,
+        monthId: String,
+    ): TandemMobileSession {
+        val database = databases.open()
+        val rent =
+            record("transaction", "rent-paid", json = "{}").copy(
+                budgetId = budgetId,
+                localJson = "{}",
+                recordDate = "$monthId-01",
+                accountId = "checking",
+                categoryId = "rent",
+                amountMinor = -120_000,
+            )
+        runBlocking { database.budgetRecordDao().put(rent) }
+        return TandemMobileSession(TandemApiClient(), database, { 0L }).apply {
+            accountRecords = listOf(record("account", "checking", "Checking", "{}"))
+            categoryGroupRecords = listOf(record("category_group", "essentials", "Essentials", "{}"))
+            categoryRecords = listOf(record("category", "rent", "Rent", """{"cat_group":"essentials"}"""))
+        }
     }
 
     private fun sweep(hideAmounts: Boolean): List<String> {
@@ -117,6 +147,7 @@ class HideAmountsSweepTest {
             }
 
     private companion object {
+        const val WAIT_MILLIS = 5_000L
         val FORMATTED_AMOUNT = Regex("[$€£¥₹]\\s?\\d")
         val SWEPT_ROUTES =
             listOf(
