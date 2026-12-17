@@ -98,7 +98,7 @@ After you scan a receipt or share an order, **Split by item** can build the spli
 
 Templates are saved payee and amount pairs, shown as chips at the top of the add form.
 
-- Fill in a payee and an amount, then tap **Save as template**. The template also keeps the type, category and account.
+- Fill in a payee and an amount, then tap **Save as template** next to **Scan receipt**. The button stays in place and turns on once the payee and amount aren't saved yet, so the form doesn't move. The template also keeps the type, category and account.
 - Tap a template to fill in the form. If its account is closed or gone, the form keeps its current account.
 - Long-press a template and tap **Remove** to delete it. Transactions you already added stay as they are.
 

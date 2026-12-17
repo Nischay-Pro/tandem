@@ -17,6 +17,7 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -98,6 +99,35 @@ class UsageQueryTest {
 
             assertEquals(RecordUsage(transactions = 2, rules = 2), repository.categoryUsage(BUDGET, "food"))
             assertEquals(RecordUsage(transactions = 1, rules = 1), repository.categoryUsage(BUDGET, "fuel"))
+        }
+
+    @Test
+    fun categoryNeedsMovingOnlyWithTransactionsOrABudgetedAmount() =
+        withRepository { database, repository ->
+            database.budgetRecordDao().putAll(
+                listOf(
+                    transaction("groceries", categoryId = "food"),
+                    transaction("gone", categoryId = "spare", localDeleted = true),
+                    month("2026-11", """{"id":"rent","budgeted":120000},{"id":"spare","budgeted":0},{"id":"fuel","budgeted":null}"""),
+                    month("2026-12", """{"id":"spare"},"odd",{"id":"gym","budgeted":-500}"""),
+                    record(
+                        "budget-month",
+                        "2026-10",
+                        """{"categoryGroups":[{"id":"g","categories":[{"id":"spare","budgeted":900}]}]}""",
+                        localDeleted = true,
+                    ),
+                    record("budget-month", "broken", "not json"),
+                    record("budget-month", "no-groups", """{"categoryGroups":["odd"]}"""),
+                ),
+            )
+
+            assertEquals(RecordUsage(transactions = 1), repository.categoryUsage(BUDGET, "food"))
+            assertTrue(repository.categoryUsage(BUDGET, "food").needsTransfer)
+            assertEquals(RecordUsage(budgetedMonths = 1), repository.categoryUsage(BUDGET, "rent"))
+            assertTrue(repository.categoryUsage(BUDGET, "rent").needsTransfer)
+            assertTrue(repository.categoryUsage(BUDGET, "gym").needsTransfer)
+            assertFalse(repository.categoryUsage(BUDGET, "spare").needsTransfer)
+            assertFalse(repository.categoryUsage(BUDGET, "fuel").needsTransfer)
         }
 
     @Test
@@ -229,6 +259,11 @@ class UsageQueryTest {
         json: String,
         localDeleted: Boolean = false,
     ) = BudgetRecordEntity(BUDGET, type, id, json, "r", null, localDeleted, false, "g", null, null, null, null, null, null)
+
+    private fun month(
+        id: String,
+        categories: String,
+    ) = record("budget-month", id, """{"month":"$id","categoryGroups":[{"id":"g","categories":[$categories]}]}""")
 
     private fun transaction(
         id: String,

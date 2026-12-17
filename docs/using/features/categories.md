@@ -57,7 +57,7 @@ The watch shows your Essentials too, unless you pick its categories under **Sett
 
 ## Category icons
 
-Tandem picks an icon from the category's name. To choose your own, tap the icon on the category's page, or use **Icon** in **Edit category**. Pick **Automatic** to go back.
+Tandem picks an icon from the category's name, such as a wrench for **Car maintenance** and a fuel pump for **Fuel**. Within a group no two categories get the same automatic icon: when two names suggest the same one, the second gets its next best fit, or a plain shape when nothing else fits. An icon you chose yourself is kept out of the group's automatic ones. To choose your own, tap the icon on the category's page, or use **Icon** in **Edit category**. Pick **Automatic** to go back.
 
 ## Where is this used?
 
@@ -72,8 +72,8 @@ Tap **Where is this used?** to see the transactions and rules that use the categ
 To delete it:
 
 1. In **Edit category**, tap **Delete**.
-2. Under **Move transactions to**, pick another category, or **Leave unassigned**. Only categories of the same kind are offered: income for an income category, spending for a spending one.
-3. Tap **Continue**, then **Delete category** to confirm, or **Keep category**.
+2. If the category has transactions, or a budgeted amount in any month, Tandem asks where they go, as Actual does. Tap **Move transactions to** and pick another category from the category picker, grouped like the budget and showing each category's balance, or **Leave unassigned**. Only categories of the same kind are offered: income for an income category, spending for a spending one. Then tap **Continue**.
+3. Tap **Delete category** to confirm, or **Keep category**. A category with nothing to move goes straight to this step.
 
 The notice then offers **Undo**. A delete that hasn't been sent yet is simply dropped. Otherwise the category stays hidden until Tandem brings it back as it was, with its budget amounts, its transactions and its icon, and takes the moved budget amounts back out of the other category. If anything the delete changed was edited since, even by another device whose change arrives later, or Tandem restarted before sending the undo, Undo changes nothing and the category stays deleted. **Pending changes** then lists the undo as rejected and says why.
 

@@ -39,13 +39,15 @@ The notice after a post, skip or delete starts its countdown once the change has
 The form has:
 
 - **Name**: optional for a new schedule; when empty Actual uses the payee. Required when editing. Up to 100 characters, and each schedule needs a different name.
-- **Money out** or **Money in**: the direction. Type the amount without a sign.
+- **Money out** or **Money in**: the direction. Type the amount without a sign, in the large amount field.
 - **Amount** and **Amount rule**: see [Amount matching](#amount-matching).
-- **Account**: an open account. Required.
 - **Payee**: required. Transfer payees show as **Transfer:** and the account, at the end of the list.
-- **Category**: the category posted transactions get, or **No category**. Hidden categories aren't offered.
+- **Category**: the category posted transactions get, or **No category**. The picker groups categories under their groups, as the transaction form's does. Hidden categories aren't offered.
+- **Account**: an open account. Required. The picker lists accounts under **On budget** and **Off budget**, as the transaction form's does.
 - **Repeats** and its settings: see [Repeat options](#repeat-options).
 - **Add automatically**: see [Adding automatically](#adding-automatically).
+
+Payee, category and account sit together in one card, with the same rows, icons and pickers as a transaction. The other choices, such as **Amount rule**, **Repeats** and **Ends**, are rows of the same kind, and **Starts** has the same **Previous day** and **Next day** arrows as a transaction's date.
 
 If something is missing or wrong, Tandem points at the field, for example **Choose a payee.** or **The end date must be on or after the start date.**
 

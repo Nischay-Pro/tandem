@@ -33,6 +33,7 @@ import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.NamedItem
+import app.tandemforactual.ui.core.state.automaticCategoryIcon
 import app.tandemforactual.ui.core.state.categoriesInGroup
 import app.tandemforactual.ui.core.state.categoryIconVector
 import app.tandemforactual.ui.core.state.nameClash
@@ -54,7 +55,6 @@ import app.tandemforactual.ui.design.rows.rowsAmongFields
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
-import app.tandemforactual.ui.design.templates.financeIcon
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -72,7 +72,6 @@ import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Folder
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
-import com.composables.icons.lucide.Receipt
 import com.composables.icons.lucide.Trash2
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -208,7 +207,7 @@ private fun CategoryIconPicker(
 ) {
     var choosing by rememberSaveable(category.id) { mutableStateOf(false) }
     val choice = sheets.selectedIconChoice.takeUnless { it == "Automatic" }
-    val automatic = financeIcon(category.name) ?: Lucide.Receipt
+    val automatic = state.automaticCategoryIcon(category.id, category.name)
     val color = tandemPalette.colorFor(category.id)
     val thesvgIcon = thesvgIconResourceForChoice(choice)
     CompositionLocalProvider(*rowsAmongFields) {

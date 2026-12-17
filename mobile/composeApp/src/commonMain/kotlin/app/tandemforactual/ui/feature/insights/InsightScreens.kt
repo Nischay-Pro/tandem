@@ -69,7 +69,7 @@ import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.LoadState
 import app.tandemforactual.ui.design.feedback.LoadingContent
-import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.money.amountColor
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -168,7 +168,7 @@ internal fun CashFlowScreen(
                 edgeLabels = formatLiveDate(today) to formatLiveDate(end),
                 onScrub = { scrub = it },
             )
-            FilterPills(
+            WrappingFilterPills(
                 CASH_FLOW_HORIZON_DAYS.map { it to pluralStringResource(Res.plurals.insights_days, it, it) },
                 horizon,
                 { horizon = it },

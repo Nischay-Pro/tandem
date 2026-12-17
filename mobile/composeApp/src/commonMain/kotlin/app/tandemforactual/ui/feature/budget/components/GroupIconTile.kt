@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.Role
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.LiveCategorySummary
+import app.tandemforactual.ui.core.state.automaticCategoryIcon
 import app.tandemforactual.ui.core.state.categoryIconChoice
 import app.tandemforactual.ui.core.state.categoryIconFor
 import app.tandemforactual.ui.core.state.setCategoryIconChoice
@@ -37,7 +38,6 @@ import app.tandemforactual.ui.core.ui.thesvgIconResourceForChoice
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
-import app.tandemforactual.ui.design.templates.financeIcon
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -46,7 +46,6 @@ import app.tandemforactual.ui.generated.resources.budget_icon
 import app.tandemforactual.ui.generated.resources.budget_icon_automatic
 import app.tandemforactual.ui.generated.resources.icon_picker_change_group
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Receipt
 import org.jetbrains.compose.resources.stringResource
 
 /** A category group's symbol on a soft wash of its colour; with [editable], tapping it picks another. */
@@ -173,7 +172,7 @@ private fun CategoryIconSheet(
         itemName = category.name,
         choices = categoryIconLibrary,
         selectedKey = state.categoryIconChoice(category.id)?.takeUnless { it == "Automatic" },
-        automaticIcon = financeIcon(category.name) ?: Lucide.Receipt,
+        automaticIcon = state.automaticCategoryIcon(category.id, category.name),
         tint = tandemPalette.colorFor(category.id),
         onPick = { state.setCategoryIconChoice(category.id, it ?: "Automatic") },
         onDismiss = onDismiss,

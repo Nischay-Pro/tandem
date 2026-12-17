@@ -40,7 +40,7 @@ internal fun CategoryPickerDialog(
     TandemChoiceDialog(visible, onDismiss) {
         SheetCard(
             scrollBody = false,
-            modifier = Modifier.heightIn(max = CATEGORY_PICKER_MAX_HEIGHT),
+            modifier = Modifier.heightIn(max = PICKER_DIALOG_MAX_HEIGHT),
             spacing = TandemSpacing.small,
             header = { TandemModalHeader(title = content.title, titleSize = TandemTypography.cardTitle, onClose = onDismiss) },
         ) {
@@ -60,4 +60,5 @@ internal fun CategoryPickerDialog(
     }
 }
 
-private val CATEGORY_PICKER_MAX_HEIGHT = 640.dp
+/** How tall a picker dialog grows before its list scrolls. */
+internal val PICKER_DIALOG_MAX_HEIGHT = 640.dp

@@ -60,6 +60,24 @@ interface BudgetUsageDao {
         categoryIds: List<String>,
     ): Long
 
+    /** Months whose budget gives [categoryId] a non-zero amount, as Actual checks before it lets a category go without moving it. */
+    @Query(
+        """
+    SELECT COUNT(*) FROM budget_records
+    WHERE budgetId = :budgetId AND recordType = 'budget-month' AND $USAGE_VISIBLE
+      AND (CASE WHEN json_valid($USAGE_BODY) = 1 THEN EXISTS (
+        SELECT 1 FROM json_each($USAGE_BODY, '$.categoryGroups') AS grp,
+          json_each(CASE WHEN grp.type = 'object' THEN grp.value ELSE '{}' END, '$.categories') AS cat
+        WHERE cat.type = 'object' AND json_extract(cat.value, '$.id') = :categoryId
+          AND COALESCE(json_extract(cat.value, '$.budgeted'), 0) != 0
+      ) ELSE 0 END) = 1
+    """,
+    )
+    suspend fun countCategoryBudgetedMonths(
+        budgetId: String,
+        categoryId: String,
+    ): Long
+
     @Query(
         """
     SELECT recordId FROM budget_records
