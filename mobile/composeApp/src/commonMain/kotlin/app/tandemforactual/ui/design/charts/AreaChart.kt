@@ -68,7 +68,8 @@ import org.jetbrains.compose.resources.stringResource
  * sideways reports the nearest point through [onScrub], and lifting reports null, so the caller can show that point's value.
  * With [valueLabel] the highest and lowest values get labelled guides and the low point a dot that stays selected when tapped;
  * with [pointLabel] every point but a zero one is labelled, above the line or below it when negative;
- * [edgeLabels] names the first and last points under the chart.
+ * [edgeLabels] names the first and last points under the chart. Labels are measured again whenever their text changes,
+ * so hiding amounts updates them at once.
  */
 @Composable
 internal fun AreaChart(
@@ -91,15 +92,17 @@ internal fun AreaChart(
     val scrub = rememberUpdatedState(onScrub)
     val measurer = rememberTextMeasurer()
     val labelStyle = areaChartValueLabelStyle(palette.muted)
-    val guides = valueLabel?.let { label -> remember(values, label, labelStyle) { areaChartGuides(values, label, measurer, labelStyle) } }
+    val guideTexts = valueLabel?.let { label -> values.map(label) }
+    val guides =
+        valueLabel?.let { label ->
+            remember(values, guideTexts, labelStyle) { areaChartGuides(values, label, measurer, labelStyle) }
+        }
     val layout = remember { AreaChartLayout() }
     layout.points =
         pointLabel
-            ?.let { label ->
-                remember(values, label, labelStyle) {
-                    values.map { v -> if (v == 0L) null else measurer.measure(label(v), labelStyle) }
-                }
-            }.orEmpty()
+            ?.let { label -> values.map { v -> if (v == 0L) null else label(v) } }
+            ?.let { texts -> remember(texts, labelStyle) { texts.map { text -> text?.let { measurer.measure(it, labelStyle) } } } }
+            .orEmpty()
     val density = LocalDensity.current.density
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
         Canvas(

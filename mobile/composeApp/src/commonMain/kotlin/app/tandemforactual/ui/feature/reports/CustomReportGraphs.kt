@@ -29,6 +29,7 @@ import app.tandemforactual.ui.core.FULL_TURN_DEGREES
 import app.tandemforactual.ui.core.RING_START_DEGREES
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.ReportSettings
 import app.tandemforactual.ui.core.state.maskAmount
@@ -39,7 +40,8 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 
 /**
  * One series a custom report graph draws: a row's [name] and [color], its [figure] as the table shows it, and its
- * [values] in each interval as the graph plots them, payments upward as Actual draws them.
+ * [values] in each interval as the graph plots them, payments upward as Actual draws them. [drill] is the record whose
+ * transactions it opens.
  */
 internal data class ReportSeries(
     val name: String,
@@ -47,7 +49,24 @@ internal data class ReportSeries(
     val figure: Long,
     val plotted: Long,
     val values: List<Long>,
+    val drill: ReportDrill? = null,
 )
+
+/** The record a graph's series stands for, so its transactions can be opened: a [key] read by [grouping]. */
+internal data class ReportDrill(
+    val grouping: ReportGrouping,
+    val key: String,
+)
+
+/** What a series of [grouping] opens, or null for an interval, a tag set or one of Actual's own rows. */
+internal fun reportDrill(
+    grouping: ReportGrouping,
+    row: ReportRow,
+): ReportDrill? =
+    row.key
+        ?.takeIf {
+            row.special == null && grouping != ReportGrouping.INTERVAL && grouping != ReportGrouping.TAG
+        }?.let { ReportDrill(grouping, it) }
 
 /**
  * A line of a custom report's table: a row's name and figures, or a group's heading over its categories, as Actual's
@@ -145,6 +164,7 @@ internal fun reportSeries(
             row.totalMinor,
             balance.plotted(row.totalMinor),
             row.intervals.map(balance::plotted),
+            reportDrill(report.grouping, row),
         )
     }
 }
@@ -153,6 +173,7 @@ internal fun reportSeries(
 @Composable
 internal fun CustomReportGraph(
     state: AppState,
+    navigation: AppNavigation,
     report: CustomReport,
     result: CustomReportResult,
     names: ReportNames,
@@ -179,7 +200,7 @@ internal fun CustomReportGraph(
         }
 
         ReportGraph.DONUT -> {
-            ReportDonutGraph(state, report, result, names, labels)
+            ReportDonutGraph(state, navigation, report, result, names, labels)
         }
 
         ReportGraph.STACKED_BAR -> {

@@ -104,7 +104,7 @@ internal fun CustomReportScreen(
     val release = ActualRelease.of(mobileSession.serverVersions?.actual)
     PageColumn(verticalSpacing = TandemSpacing.large) {
         ReportControls(state, draft, release, names, { draft = it }, { picking = it })
-        CustomReportOutcome(state, draft, names, draft.notice(customValid, release), result)
+        CustomReportOutcome(state, navigation, draft, names, draft.notice(customValid, release), result)
         CustomReportActions(saved, draft, onDelete = { confirmDelete = true }) {
             if (saved == null) {
                 naming = true
@@ -207,6 +207,7 @@ private fun DeleteReportDialog(
 @Composable
 private fun CustomReportOutcome(
     state: AppState,
+    navigation: AppNavigation,
     draft: CustomReport,
     names: ReportNames,
     notice: StringResource?,
@@ -222,7 +223,7 @@ private fun CustomReportOutcome(
                 )
             },
         ) {
-            ReportResult(state, draft, it, names)
+            ReportResult(state, navigation, draft, it, names)
             CountingNotes(state, null, it.unconverted)
         }
     } else {
@@ -351,10 +352,11 @@ private fun ReportFilterRows(
 @Composable
 private fun ReportResult(
     state: AppState,
+    navigation: AppNavigation,
     report: CustomReport,
     result: CustomReportResult,
     names: ReportNames,
 ) {
     ReportHeadline(state, report, result)
-    CustomReportGraph(state, report, result, names)
+    CustomReportGraph(state, navigation, report, result, names)
 }
