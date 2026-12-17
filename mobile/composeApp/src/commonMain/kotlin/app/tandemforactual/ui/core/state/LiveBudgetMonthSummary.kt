@@ -48,6 +48,7 @@ internal data class LiveBudgetMonthSummary(
     val totalIncomeMinor: Long? = null,
     val lastMonthOverspentMinor: Long? = null,
     val totalBalanceMinor: Long? = null,
+    val totalBudgetIncomeMinor: Long? = null,
 )
 
 internal fun liveBudgetMonthSummary(
@@ -145,6 +146,7 @@ private class LiveBudgetMonthBuilder(
             totalIncomeMinor = month.longValue("totalIncome"),
             lastMonthOverspentMinor = month.longValue("lastMonthOverspent"),
             totalBalanceMinor = month.longValue(TOTAL_BALANCE_FIELD)?.plus(assignedDelta),
+            totalBudgetIncomeMinor = budgetIncomeMinor(month, effectiveBudgetOverrides, categoryVisibilityOverrides),
         )
     }
 
@@ -427,16 +429,16 @@ private fun MutableList<LiveCategoryGroupSummary>.removeCategory(categoryId: Str
     }
 }
 
-private fun JsonObject.isHiddenCategory(visibilityOverride: Boolean?): Boolean =
+internal fun JsonObject.isHiddenCategory(visibilityOverride: Boolean?): Boolean =
     (visibilityOverride ?: booleanValue(HIDDEN_FIELD) ?: false) || booleanValue(DELETED_FIELD) == true
 
 private fun JsonObject.carryover(override: Boolean?): Boolean = override ?: booleanValue(CARRYOVER_FIELD) ?: false
 
-private fun JsonObject.assignedMinor(): Long = longValue(BUDGETED_FIELD) ?: longValue(ASSIGNED_FIELD) ?: 0L
+internal fun JsonObject.assignedMinor(): Long = longValue(BUDGETED_FIELD) ?: longValue(ASSIGNED_FIELD) ?: 0L
 
 private fun JsonObject.activityMinor(): Long = longValue(ACTIVITY_FIELD) ?: longValue(SPENT_FIELD) ?: longValue("received") ?: 0L
 
-private fun JsonObject.isIncomeGroup(): Boolean? = booleanValue(IS_INCOME_COLUMN) ?: booleanValue(IS_INCOME_FIELD)
+internal fun JsonObject.isIncomeGroup(): Boolean? = booleanValue(IS_INCOME_COLUMN) ?: booleanValue(IS_INCOME_FIELD)
 
 private fun parseQueuedBudgetPayload(payload: String): JsonObject? =
     runCatching { Json.parseToJsonElement(payload) as? JsonObject }.getOrNull()

@@ -84,13 +84,13 @@ internal data class MoneyFlowFormat(
         total: Long,
     ): String = formatReportPercentage(if (total <= 0L) 0.0 else amount.toDouble() / total.toDouble())
 
-    /** A node label's second line: its share when the chart shows percentages, else its amount, masked while amounts are hidden. */
+    /** A node label's second line: its [share] when the chart shows percentages, else its amount, masked while amounts are hidden. */
     fun label(
         amount: Long,
-        total: Long,
+        share: Double,
     ): String =
         when {
-            showPercentages -> share(amount, total)
+            showPercentages -> formatReportPercentage(share)
             hideAmounts -> HIDDEN_AMOUNT
             else -> money(amount)
         }
@@ -142,7 +142,7 @@ internal fun moneyFlowWords(
                 format.share(link.amount, flow.total),
             )
         }
-    val values = flow.nodes.associate { it.id to format.label(flow.value(it.id), flow.total) }
+    val values = flow.nodes.associate { it.id to format.label(flow.value(it.id), flow.share(it.id)) }
     return MoneyFlowWords(names, values, parts, nodeDescriptions, bandDescriptions)
 }
 

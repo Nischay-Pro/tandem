@@ -65,12 +65,13 @@ class SankeyCardReleasesTest {
     }
 
     @Test
-    fun refundsFromAnotherPayeeShowOnTheirOwnFromActual2612() {
+    fun refundsFromAnotherPayeeShowOnTheirOwnFromActual2612AndTransfersBetweenAccountsShowInBoth() {
         val latest = card(TRANSFERS_MARCH, ActualRelease.ACTUAL_26_12, transferBudget)
         val older = card(TRANSFERS_MARCH, ActualRelease.ACTUAL_26_11, transferBudget)
 
         assertEquals(
             setOf(
+                "account:a1>account:a2=7000",
                 "payee:p_work>category:c_salary=50000",
                 "category:c_salary>account:a1=50700",
                 "payee:p_other>c_food__negative=1000",
@@ -83,6 +84,7 @@ class SankeyCardReleasesTest {
         )
         assertEquals(
             setOf(
+                "account:a1>account:a2=7000",
                 "payee:p_work>category:c_salary=50000",
                 "category:c_salary>account:a1=50700",
                 "account:a1>group:g_every=12000",
@@ -91,8 +93,8 @@ class SankeyCardReleasesTest {
             ),
             older.flow!!.linkText(),
         )
-        assertTrue(latest.transfersLeftOut)
-        assertTrue(older.transfersLeftOut)
+        assertFalse(latest.transfersLeftOut)
+        assertFalse(older.transfersLeftOut)
     }
 
     @Test
@@ -106,7 +108,7 @@ class SankeyCardReleasesTest {
     }
 
     @Test
-    fun transfersOnlyShowWhereActualDrawsThem() {
+    fun noTransfersAreLeftOutWhereActualDrawsThemOrShowsNone() {
         val release = ActualRelease.ACTUAL_26_12
         val grouped = """{"groupAccounts":true,"showTransfers":true,"timeFrame":{"start":"2026-03","end":"2026-03","mode":"static"}}"""
         val oneSide =

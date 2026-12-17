@@ -58,7 +58,6 @@ internal class FormulaCardData(
         end: String,
     ): Double {
         require(dimension in DIMENSIONS && MONTH.matches(start) && MONTH.matches(end))
-        if (dimension == "goal") throw UnsupportedFormulaException("BUDGET_QUERY goal")
         return ActualAmounts.toMajor(budgetTotals.total(dimension, categories, start, end))
     }
 }
@@ -106,7 +105,10 @@ private class FormulaCategorySelection(
     }
 }
 
-/** `BUDGET_QUERY` as Actual reads its month sheet, where an income category only has what it received, even in a tracking budget. */
+/**
+ * `BUDGET_QUERY` as Actual reads its month sheet, where an income category only has what it received, even in a tracking
+ * budget, and a category's goal is the one its templates last set for the month.
+ */
 private class FormulaBudgetTotals(
     private val budget: FormulaBudget,
 ) {
@@ -124,10 +126,7 @@ private class FormulaBudgetTotals(
     ): Double {
         val first = start.take(CivilCalendar.MONTH_TEXT_LENGTH)
         val months = ActualMonths.rangeInclusive(first, end.take(CivilCalendar.MONTH_TEXT_LENGTH)).ifEmpty { listOf(first) }
-        if (dimension == "budgeted" || dimension == "spent") {
-            val cell = if (dimension == "spent") "spent" else "budget"
-            return months.sumOf { m -> categories.sumOf { number(m, it, cell) } }
-        }
+        SUMMED[dimension]?.let { cell -> return months.sumOf { m -> categories.sumOf { number(m, it, cell) } } }
         var running = carried(ActualMonths.add(first, -1), categories)
         val startBalance = running
         var endBalance = running
@@ -155,6 +154,9 @@ private class FormulaBudgetTotals(
         }
 }
 
-private val DIMENSIONS = setOf("budgeted", "spent", "balance_start", "balance_end", "goal")
+/** The dimensions that add up one sheet cell over the months, with that cell: what was budgeted, spent, or set as a goal. */
+private val SUMMED = mapOf("budgeted" to "budget", "spent" to "spent", "goal" to "goal")
+
+private val DIMENSIONS = SUMMED.keys + setOf("balance_start", "balance_end")
 
 private val MONTH = Regex("""\d{4}-\d{2}.*""")

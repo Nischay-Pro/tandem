@@ -29,6 +29,9 @@ enum class ActualRelease(
     /** A Sankey card splits spending by payee, nets grouped accounts by category and payee, and cancels transfer round trips. */
     val sankeyPayeePaths get() = legacy?.sankeyAccountTotals != true
 
+    /** A Sankey card's account percentages share one sum across columns, and a node nothing flows into counts what flows out. */
+    val sankeyAccountShares get() = legacy?.sankeyAccountTotals != true
+
     /** A Monte Carlo card's minimum spending can lift a year's spending above its plan. */
     val spendingFloorAbovePlan get() = legacy?.spendingFloorAbovePlan == true
 

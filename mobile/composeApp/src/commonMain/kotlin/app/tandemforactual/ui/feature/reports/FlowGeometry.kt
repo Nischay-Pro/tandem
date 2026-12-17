@@ -51,20 +51,15 @@ internal fun flowGeometry(
     room: Size,
 ): FlowGeometry =
     with(density) {
-        val layers =
-            flow.nodes
-                .map { it.layer }
-                .distinct()
-                .sorted()
-        val last = layers.lastIndex
-        val columnOf = flow.nodes.associate { it.id to layers.indexOf(it.layer) }
+        val last = flow.columnCount - 1
+        val columnOf = flow.columns
         val gap = LABEL_GAP.toPx()
         val text = FlowLabelText(words, measurer)
         val inColumn = { column: Int -> flow.nodes.filter { columnOf[it.id] == column } }
         val leading = if (last > 0) text.gutter(inColumn(0), gap) else FlowGutter(0f, 0f)
         val inner = flow.nodes.filter { columnOf.getValue(it.id) in 1 until last }
         val minPitch = maxOf(MIN_PITCH.toPx(), (inner.maxOfOrNull(text::longestWord) ?: 0f) + gap * 2)
-        val columns = flowColumns(room.width, layers.size, NODE_WIDTH.toPx(), minPitch, leading, text.gutter(inColumn(last), gap))
+        val columns = flowColumns(room.width, flow.columnCount, NODE_WIDTH.toPx(), minPitch, leading, text.gutter(inColumn(last), gap))
         val labelWidth = { node: FlowNode ->
             when (columnOf.getValue(node.id)) {
                 last -> columns.trailing - gap

@@ -36,13 +36,13 @@ internal val TEST_BUDGET =
             listOf(
                 json(
                     """{"month":"2026-02","categoryGroups":[
-                    {"categories":[{"id":"c1","budgeted":20000,"spent":-5000,"balance":15000,"carryover":false},
+                    {"categories":[{"id":"c1","budgeted":20000,"spent":-5000,"balance":15000,"carryover":false,"goal":20000},
                     {"id":"c2","budgeted":0,"spent":-2550,"balance":-2550,"carryover":true}]},
-                    {"categories":[{"id":"c3","received":50000}]}]}""",
+                    {"categories":[{"id":"c3","received":50000,"goal":7000}]}]}""",
                 ),
                 json(
                     """{"month":"2026-03","categoryGroups":[
-                    {"categories":[{"id":"c1","budgeted":10000,"spent":-4000,"balance":21000,"carryover":false},
+                    {"categories":[{"id":"c1","budgeted":10000,"spent":-4000,"balance":21000,"carryover":false,"goal":12550},
                     {"id":"c2","budgeted":3000,"spent":0,"balance":450,"carryover":false},
                     {"id":"c4","budgeted":0,"spent":-100,"balance":-100,"carryover":false}]}]}""",
                 ),
@@ -121,7 +121,13 @@ class FormulaCardDataTest {
         assertFailsWith<IllegalArgumentException> { data.budget("other", listOf("c1"), "2026-03", "2026-03") }
         assertFailsWith<IllegalArgumentException> { data.budget("spent", listOf("c1"), "x", "2026-03") }
         assertFailsWith<IllegalArgumentException> { data.budget("spent", listOf("c1"), "2026-03", "x") }
-        assertFailsWith<UnsupportedFormulaException> { data.budget("goal", listOf("c1"), "2026-03", "2026-03") }
+    }
+
+    @Test
+    fun budgetQueryGoalsAddUpEachMonthsTemplateGoalAndNoneForIncome() {
+        assertEquals(325.5, data.budget("goal", listOf("c1", "c2"), "2026-02", "2026-03"))
+        assertEquals(125.5, data.budget("goal", listOf("c1"), "2026-03", "2026-04"))
+        assertEquals(0.0, data.budget("goal", listOf("c3", "c4"), "2026-02", "2026-03"))
     }
 
     @Test
