@@ -33,6 +33,12 @@ internal interface ActualLegacyRules {
     /** A Monte Carlo card's minimum spending can lift a year's spending above its plan. */
     val spendingFloorAbovePlan: Boolean
 
+    /** A balance forecast card can compare named lines and start today, and marks today on a daily chart. */
+    val forecastLines: Boolean
+
+    /** A balance forecast counts a scheduled payment as made when any transaction links to it, filtered out or split. */
+    val forecastScheduleLinks: Boolean
+
     /** What a category's `schedule` templates add at one priority. */
     fun schedules(
         budget: GoalTemplateBudget,

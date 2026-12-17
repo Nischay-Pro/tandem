@@ -16,6 +16,8 @@ import app.tandemforactual.data.flow.FlowFilter
 import app.tandemforactual.data.flow.SankeyCard
 import app.tandemforactual.data.store.AGE_OF_MONEY_CARD
 import app.tandemforactual.data.store.AgeOfMoneyCardData
+import app.tandemforactual.data.store.BalanceForecastCardData
+import app.tandemforactual.data.store.BalanceForecastCards
 import app.tandemforactual.data.store.BudgetDashboardCard
 import app.tandemforactual.data.store.BudgetDashboardPage
 import app.tandemforactual.data.store.BudgetDisplaySettings
@@ -52,7 +54,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
-import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.rows.NoteText
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
@@ -96,12 +98,13 @@ internal fun DashboardsScreen(
     val release = ActualRelease.of(mobileSession.serverVersions?.actual)
     val monteCarlo = remember(budgetId, release) { MonteCarloCards(release) }
     val monteCarloCards by rememberDashboardCards(state, mobileSession, pages, { it.monteCarlo }, monteCarlo::card)
+    val forecastCards by rememberForecastCards(state, mobileSession, pages, release)
     var selected by remember(budgetId) { mutableStateOf("") }
     val editor = rememberFormulaCardEditorState(budgetId)
     PageColumn(verticalSpacing = TandemSpacing.large) {
         val loaded = pages ?: return@PageColumn
         val page = loaded.firstOrNull { it.id == selected } ?: loaded.first()
-        if (loaded.size > 1) FilterPills(loaded.map { it.id to it.name }, page.id, { selected = it })
+        if (loaded.size > 1) WrappingFilterPills(loaded.map { it.id to it.name }, page.id, { selected = it })
         if (page.cards.isEmpty()) {
             EmptyStateCard(stringResource(Res.string.reports_dashboard_empty), stringResource(Res.string.reports_dashboard_empty_detail))
         }
@@ -114,6 +117,7 @@ internal fun DashboardsScreen(
                 ageCards,
                 crossoverCards,
                 monteCarloCards,
+                forecastCards,
             ) { editor.openCard(page.id, it) }
         page.cards.forEach { card -> DashboardCardSlot(card, cards, state, onOpenReport, onOpenActivity) }
         TandemActionButton(
@@ -176,6 +180,7 @@ private class DashboardCards(
     val ages: Map<String, AgeOfMoneyCardData>,
     val crossovers: Map<String, CrossoverCardData>,
     val monteCarlos: Map<String, MonteCarloCardData>,
+    val forecasts: Map<String, BalanceForecastCardData>,
     val editFormula: (BudgetDashboardCard) -> Unit,
 )
 
@@ -197,6 +202,7 @@ private fun DashboardCardSlot(
         card.type == AGE_OF_MONEY_CARD -> DashboardAgeOfMoneyView(card, results.ages[card.id], hideAmounts)
         card.crossover != null -> CrossoverCardView(card, results.crossovers[card.id], settings, hideAmounts)
         card.monteCarlo != null -> MonteCarloCardView(card, results.monteCarlos[card.id], settings, hideAmounts)
+        card.balanceForecast != null -> BalanceForecastCardView(card, results.forecasts[card.id], settings, hideAmounts)
         else -> DashboardCardView(card, onOpenReport)
     }
 }

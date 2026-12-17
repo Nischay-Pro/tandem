@@ -1,0 +1,107 @@
+package app.tandemforactual.data.store
+
+import app.tandemforactual.data.actual.EngineRule
+import app.tandemforactual.data.actual.Row
+import app.tandemforactual.data.actual.ScheduleScope
+import app.tandemforactual.data.actual.applyActions
+import app.tandemforactual.data.actual.engineRules
+import app.tandemforactual.data.formula.FormulaBudget
+import app.tandemforactual.data.formula.field
+import app.tandemforactual.data.formula.flag
+import kotlinx.serialization.json.JsonObject
+
+/**
+ * Actual's `runRules` over the records on this device, for the transactions a forecast imagines. A rule that names a
+ * payee the budget doesn't have leaves the payee empty: Actual adds the payee to the budget, which only viewing a report
+ * shouldn't do.
+ */
+internal class ForecastRules(
+    rules: List<JsonObject>,
+    schedules: List<JsonObject>,
+    budget: FormulaBudget,
+) {
+    private val ranked = EngineRule.rank(engineRules(rules))
+    private val scheduleRows: List<Row> =
+        schedules.map { schedule ->
+            mapOf(
+                "id" to schedule.field("id"),
+                "rule" to schedule.field("rule"),
+                "completed" to if (schedule.flag("completed") == true) 1L else 0L,
+                "tombstone" to 0L,
+            )
+        }
+    private val payeeNames = budget.payees.associate { it.field("id") to it.field("name") }
+    private val payeesByName = HashMap<String, String>()
+    private val categories = budget.categories.associateBy { it.field("id") }
+    private val accounts: Map<String?, Row> =
+        budget.accounts.associate { account ->
+            account.field("id") to
+                mapOf(
+                    "id" to account.field("id"),
+                    "name" to account.field("name"),
+                    "offbudget" to if (account.flag("offbudget") == true) 1L else 0L,
+                    "closed" to if (account.flag("closed") == true) 1L else 0L,
+                )
+        } + (UNASSIGNED_ACCOUNT to mapOf("id" to UNASSIGNED_ACCOUNT, "name" to "", "offbudget" to 0L, "closed" to 0L))
+    private var splitIds = 0
+
+    init {
+        budget.payees.forEach { payee ->
+            val id = payee.field("id")
+            val name = payee.field("name")
+            if (id != null && name != null) payeesByName.getOrPut(name.lowercase()) { id }
+        }
+    }
+
+    /** The transaction with every rule that applies run on it, in Actual's order; a schedule's own rule always runs. */
+    fun run(transaction: Map<String, Any?>): Map<String, Any?> {
+        val scope = ScheduleScope(scheduleRows, transaction["schedule"] as String?)
+        var current = prepared(transaction)
+        var lastCategory = current["category"] as String?
+        for (rule in ranked.filter(scope::considers)) {
+            if (scope.runs(rule) { rule.matches(current) }) current = applyActions(rule.actions, current) { "forecast-split-${splitIds++}" }
+            current = withPayee(current)
+            val category = current["category"] as String?
+            if (category != lastCategory) {
+                current = withCategory(current, category)
+                lastCategory = category
+            }
+        }
+        return withPayee(current)
+    }
+
+    /** `prepareTransactionForRules`: the payee's name, the account and the category's name and group, as rules read them. */
+    private fun prepared(transaction: Map<String, Any?>): Map<String, Any?> {
+        val prepared = LinkedHashMap(transaction)
+        listOf("payee", "category").forEach { prepared.putIfAbsent(it, null) }
+        val payee = prepared["payee"] as String?
+        if (payee != null && payee in payeeNames) prepared["payee_name"] = payeeNames[payee]
+        prepared["balance"] = 0L
+        (prepared["account"] as String?)?.let { account ->
+            val row = accounts[account]
+            prepared["_account"] = row
+            prepared["_account_name"] = row?.get("name") ?: ""
+        }
+        return withCategory(prepared, prepared["category"] as String?)
+    }
+
+    private fun withCategory(
+        transaction: Map<String, Any?>,
+        category: String?,
+    ): Map<String, Any?> =
+        LinkedHashMap(transaction).apply {
+            val record = category?.let(categories::get)
+            if (record != null) {
+                this["_category_name"] = record.field("name")
+                this["category_group"] = record.field("group_id")
+            } else {
+                remove("category_group")
+            }
+        }
+
+    private fun withPayee(transaction: Map<String, Any?>): Map<String, Any?> {
+        if (!transaction.containsKey("payee_name") || transaction["payee"] != "new") return transaction
+        val name = (transaction["payee_name"] as String?)?.takeIf(String::isNotEmpty)
+        return LinkedHashMap(transaction).apply { this["payee"] = name?.let { payeesByName[it.lowercase()] } }
+    }
+}

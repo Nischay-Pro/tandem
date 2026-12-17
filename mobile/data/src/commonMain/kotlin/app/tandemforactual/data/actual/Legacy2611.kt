@@ -11,6 +11,8 @@ internal object Legacy2611 : ActualLegacyRules {
     override val apiKeys = false
     override val fiveYearBudgets = false
     override val spendingFloorAbovePlan = true
+    override val forecastLines = false
+    override val forecastScheduleLinks = false
 
     override fun schedules(
         budget: GoalTemplateBudget,

@@ -71,7 +71,7 @@ class DashboardsScreenTest {
     @Test
     fun calendarAndAgeOfMoneyCardsPickTheirOwnSettings() {
         val meta = DashboardReportMeta(JsonObject(emptyMap()), JsonArray(emptyList()), null, AgeOfMoneyGranularity.MONTHLY)
-        val calendar = BudgetDashboardCard("c", "calendar-card", "Days", null, 4, null, null, null, meta, null, null)
+        val calendar = BudgetDashboardCard("c", "calendar-card", "Days", null, 4, null, null, null, meta, null, null, null)
         assertEquals(meta, reportCardMeta("calendar-card")(calendar))
         assertNull(reportCardMeta("age-of-money-card")(calendar))
         assertNull(reportCardMeta("calendar-card")(card("calendar-card", null)))
@@ -179,5 +179,5 @@ class DashboardsScreenTest {
     private fun card(
         type: String,
         text: String?,
-    ) = BudgetDashboardCard("id", type, "Title", text, 4, null, null, null, null, null, null)
+    ) = BudgetDashboardCard("id", type, "Title", text, 4, null, null, null, null, null, null, null)
 }
