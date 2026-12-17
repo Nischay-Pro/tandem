@@ -53,11 +53,10 @@ class CustomReportsTest {
         assertEquals("2026-01-01" to "2026-11-21", ytd.dates("2026-11-21", "2027-01-01"))
         assertEquals("2026-01-01".."2026-12-31", ytd.copy(interval = ReportInterval.YEARLY).countedDates("2026-11-21"))
         assertEquals("2026-01-01".."2026-11-30", ytd.countedDates("2026-11-21"))
-        assertEquals(true, report().rollingRange)
-        assertEquals(true, report(range = ReportRange.LAST_MONTH).rollingRange)
-        assertEquals(false, ytd.rollingRange)
-        assertEquals(false, report(range = ReportRange.LAST_MONTH).includeCurrentEditable)
-        assertEquals(true, report().includeCurrentEditable)
+        assertEquals(
+            listOf(ReportRange.LAST_3_MONTHS, ReportRange.LAST_6_MONTHS, ReportRange.LAST_12_MONTHS),
+            ReportRange.entries.filter { report(range = it).includeCurrentEditable },
+        )
     }
 
     @Test

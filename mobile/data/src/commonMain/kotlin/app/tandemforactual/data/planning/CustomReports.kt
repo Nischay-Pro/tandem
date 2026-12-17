@@ -73,20 +73,16 @@ data class CustomReport(
     val interval: ReportInterval = ReportInterval.NONE,
     val options: ReportOptions = ReportOptions(),
 ) {
-    /** Whether the period can take in the month still running, as Actual's "Last month" and "Last N months" ranges do. */
-    val rollingRange: Boolean
-        get() =
-            when (range) {
-                ReportRange.LAST_MONTH, ReportRange.LAST_3_MONTHS, ReportRange.LAST_6_MONTHS, ReportRange.LAST_12_MONTHS -> true
-                else -> false
-            }
-
     /**
-     * Whether the user can change [ReportOptions.includeCurrentInterval]. Actual greys the switch out for "Last month"
-     * but still counts the saved value, so the report keeps whatever was saved.
+     * Whether the user can change [ReportOptions.includeCurrentInterval]. Actual greys the switch out for every other
+     * period, yet "Last month" still counts the saved value.
      */
     val includeCurrentEditable: Boolean
-        get() = range != ReportRange.LAST_MONTH
+        get() =
+            when (range) {
+                ReportRange.LAST_3_MONTHS, ReportRange.LAST_6_MONTHS, ReportRange.LAST_12_MONTHS -> true
+                else -> false
+            }
 
     /**
      * The first and last day the report covers, both included, as Actual's live ranges: a month runs to its last day,

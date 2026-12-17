@@ -53,6 +53,16 @@ class IncludeCurrentMonthToggleTest {
     }
 
     @Test
+    fun thisMonthShowsTheSavedValueGreyedOut() {
+        val latest = show(CustomReport("r", "R", ReportRange.THIS_MONTH))
+        val switch = composeTestRule.onNode(isToggleable())
+        switch.assertIsNotEnabled().assertIsOn()
+        switch.performClick()
+        switch.assertIsOn()
+        assertEquals(true, latest().options.includeCurrentInterval)
+    }
+
+    @Test
     fun lastMonthsStayChangeable() {
         val latest = show(CustomReport("r", "R", ReportRange.LAST_3_MONTHS))
         val switch = composeTestRule.onNode(isToggleable())

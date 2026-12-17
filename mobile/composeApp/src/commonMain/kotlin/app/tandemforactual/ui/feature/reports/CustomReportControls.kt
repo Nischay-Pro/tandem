@@ -106,7 +106,7 @@ internal fun CustomRangeFields(
     }
 }
 
-/** The switch Actual offers for its "Last N months" periods: whether the month still running is part of them. */
+/** Actual's switch for whether the month still running is part of the period, changeable only for "Last N months". */
 @Composable
 internal fun IncludeCurrentMonthToggle(
     draft: CustomReport,
