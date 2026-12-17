@@ -11,6 +11,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.flow.FlowFilter
 import app.tandemforactual.data.flow.SankeyCard
 import app.tandemforactual.data.store.AGE_OF_MONEY_CARD
@@ -92,7 +93,8 @@ internal fun DashboardsScreen(
     val calendarCards by rememberDashboardCards(state, mobileSession, pages, reportCardMeta(CALENDAR_CARD), ::calendarCard)
     val ageCards by rememberDashboardCards(state, mobileSession, pages, reportCardMeta(AGE_OF_MONEY_CARD), ::ageOfMoneyCard)
     val crossoverCards by rememberDashboardCards(state, mobileSession, pages, { it.crossover }, ::crossoverCard)
-    val monteCarlo = remember(budgetId) { MonteCarloCards() }
+    val release = ActualRelease.of(mobileSession.serverVersions?.actual)
+    val monteCarlo = remember(budgetId, release) { MonteCarloCards(release) }
     val monteCarloCards by rememberDashboardCards(state, mobileSession, pages, { it.monteCarlo }, monteCarlo::card)
     var selected by remember(budgetId) { mutableStateOf("") }
     val editor = rememberFormulaCardEditorState(budgetId)

@@ -11,13 +11,13 @@ import kotlin.math.sqrt
 /** Uniform random numbers from 0 up to 1. */
 internal fun interface MonteCarloRandom {
     fun next(): Double
+}
 
-    /** A standard normal draw by the Box-Muller transform, as Actual draws it. */
-    fun normal(): Double {
-        val first = 1 - next()
-        val second = next()
-        return sqrt(2 * -ln(first)) * cos(2 * PI * second)
-    }
+/** A standard normal draw by the Box-Muller transform, as Actual draws it. */
+internal fun MonteCarloRandom.normal(): Double {
+    val first = 1 - next()
+    val second = next()
+    return sqrt(2 * -ln(first)) * cos(2 * PI * second)
 }
 
 /** Actual's random numbers: mulberry32 from a fixed seed, so the same plan always gives the same result. */
@@ -59,6 +59,7 @@ internal class MonteCarloOutcome(
 internal class MonteCarloRuns(
     private val plan: MonteCarloPlan,
     private val random: MonteCarloRandom,
+    private val floorAbovePlan: Boolean,
 ) {
     private val pots = plan.potSetup
     private val rule = MonteCarloSpendingRule(plan.meta.rule, plan.firstSpendingYear, plan.potFundedToday, plan.accessibleStart)
@@ -154,7 +155,8 @@ internal class MonteCarloRuns(
     ): Double {
         val floorSet = plan.meta.rule.type != MonteCarloRuleType.NONE && plan.minimumSpending > 0.0
         if (!floorSet || planned <= 0.0) return withdrawal
-        val fromPots = minOf(planned, maxOf(0.0, plan.minimumSpending * cumulativeInflation - incomeTowards))
+        val floor = maxOf(0.0, plan.minimumSpending * cumulativeInflation - incomeTowards)
+        val fromPots = if (floorAbovePlan) floor else minOf(planned, floor)
         return maxOf(withdrawal, fromPots)
     }
 

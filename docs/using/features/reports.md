@@ -282,7 +282,7 @@ Monte Carlo cards come from Actual's dashboards. Create and edit the plan in Act
 - The big number is the share of runs whose money lasts to the plan's last age, to one decimal place, with **Success rate to age** under it.
 - The chart shows savings by age, in today's money when the plan has inflation: the median run as a line, with the middle half and the middle 80% of runs shaded around it.
 
-Touch the chart to see an age's best 10%, top quartile, median, bottom quartile and worst 10%. When amounts are hidden, the success rate and the savings are hidden too, as in Actual. A pot linked to an account in another currency is converted at today's rate. Without a rate, the pot keeps the balance the plan saved, and the card names the currency. Actual's web app shows Monte Carlo cards only while its experimental Monte Carlo report is on; Tandem shows them either way. On Actual 26.11, a spending floor higher than a cheaper spending phase lifts that phase's spending in Actual; Tandem keeps the phase as planned, as Actual 26.12 does.
+Touch the chart to see an age's best 10%, top quartile, median, bottom quartile and worst 10%. When amounts are hidden, the success rate and the savings are hidden too, as in Actual. A pot linked to an account in another currency is converted at today's rate. Without a rate, the pot keeps the balance the plan saved, and the card names the currency. Actual's web app shows Monte Carlo cards only while its experimental Monte Carlo report is on; Tandem shows them either way. Tandem follows the Actual release your server runs: a spending floor higher than a cheaper spending phase lifts that phase's spending on Actual 26.11, and from Actual 26.12 the phase keeps its planned spending.
 
 ## Formula cards
 

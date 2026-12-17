@@ -20,6 +20,9 @@ enum class ActualRelease(
     /** Rule conditions can match a date between two dates. */
     val dateRanges get() = legacy?.dateRanges != false
 
+    /** A Monte Carlo card's minimum spending can lift a year's spending above its plan. */
+    val spendingFloorAbovePlan get() = legacy?.spendingFloorAbovePlan == true
+
     /** The first server version these rules cover, such as `26.11.0`. */
     val firstVersion get() = "$major.$minor.0"
 

@@ -1,5 +1,6 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.actual.jsMathRound
 import app.tandemforactual.data.counting.CountingCurrency
 import app.tandemforactual.data.formula.FormulaBudget
@@ -59,6 +60,7 @@ class MonteCarloCardsTest {
         assertNull(assetWeights(mix.copy(bonds = 0.2)))
         assertNull(assetWeights(mix.copy(stocks = Double.NaN)))
         assertNull(assetWeights(mix.copy(allocation = MonteCarloAllocation.CUSTOM)))
+        assertEquals(MonteCarloWeights(1.0, 0.0, 0.0), assetWeights(mix.copy(allocation = MonteCarloAllocation.EQUITY_100)))
     }
 
     @Test
@@ -91,7 +93,7 @@ class MonteCarloCardsTest {
 
     @Test
     fun linkedPotsStartFromTheirAccountsAndResultsAreKept() {
-        val cards = MonteCarloCards()
+        val cards = MonteCarloCards(ActualRelease.ACTUAL_26_12)
         val linked = meta("""{"simulationCount":1000,"pots":[{"id":"a","accountId":"save"},{"id":"b","accountId":"loan"}]}""")
         val card = cards.card(linked, budget(), USD)
         val expected = linked.copy(pots = linked.pots.map { it.copy(startingBalance = if (it.id == "a") 1_200_000.0 else 0.0) })
@@ -114,10 +116,26 @@ class MonteCarloCardsTest {
                 {"id":"b","accountId":"loan","startingBalance":5}]}
                 """,
             )
-        val card = MonteCarloCards().card(saved, budget(), currencies)
+        val card = MonteCarloCards(ActualRelease.ACTUAL_26_12).card(saved, budget(), currencies)
         val expected = saved.copy(pots = saved.pots.map { if (it.id == "a") it.copy(startingBalance = 2_400_000.0) else it })
         assertEquals(simulateMonteCarlo(expected, Mulberry32(MONTE_CARLO_SEED)).bands, card.bands)
         assertEquals(setOf("GBP"), card.missingRates)
+    }
+
+    @Test
+    fun onActual2611TheSpendingFloorLiftsACheaperPhaseAboveItsPlan() {
+        val floored =
+            meta(
+                """
+                {"simulationCount":1000,"withdrawalRule":{"type":"guardrails"},"minimumSpending":3000000,
+                "spendingPhases":[{"id":"a","annualWithdrawal":2000000}]}
+                """,
+            )
+        val card = MonteCarloCards(ActualRelease.ACTUAL_26_11).card(floored, budget(), USD)
+        assertEquals(211L, card.successPermille)
+        assertEquals(listOf(10L, 15527080L, 21834187L, 30521259L, 42103476L, 55255962L), card.bands[10].values())
+        assertEquals(listOf(30L, 0L, 0L, 0L, 0L, 23725228L), card.bands.last().values())
+        assertEquals(772L, MonteCarloCards(ActualRelease.ACTUAL_26_12).card(floored, budget(), USD).successPermille)
     }
 
     private fun MonteCarloBand.values() = listOf(year.toLong(), p10, p25, p50, p75, p90)
@@ -272,7 +290,7 @@ class MonteCarloCardsTest {
                     {"simulationCount":1000,"pots":[{"id":"a","startingBalance":1000000}],"lumpSums":[{"id":"big",
                     "age":61,"amount":90000000}],"spendingPhases":[{"annualWithdrawal":0}]}
                 """,
-                    0,
+                    0.0,
                     listOf(10L, 0L, 0L, 0L, 0L, 0L),
                     listOf(30L, 0L, 0L, 0L, 0L, 0L),
                 ),

@@ -1,5 +1,6 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.actual.jsMathRound
 import app.tandemforactual.data.formula.FormulaBudget
 
@@ -21,7 +22,9 @@ data class MonteCarloCardData(
  * Works out Monte Carlo cards and keeps each result for as long as its plan and linked balances stay the same, as
  * Actual caches its runs, so a budget change that doesn't touch the plan doesn't run thousands of simulations again.
  */
-class MonteCarloCards {
+class MonteCarloCards(
+    private val release: ActualRelease,
+) {
     private var results: List<Pair<MonteCarloCardMeta, MonteCarloOutcome>> = emptyList()
 
     /** The card for [meta] over this budget, with linked pots starting from their accounts' balances. */
@@ -35,7 +38,7 @@ class MonteCarloCards {
         val kept = results
         val outcome =
             kept.firstOrNull { it.first == resolved }?.second
-                ?: simulateMonteCarlo(resolved, Mulberry32(MONTE_CARLO_SEED)).also {
+                ?: simulateMonteCarlo(resolved, Mulberry32(MONTE_CARLO_SEED), release.spendingFloorAbovePlan).also {
                     results =
                         (kept + (resolved to it)).takeLast(KEPT_RESULTS)
                 }
@@ -49,11 +52,15 @@ class MonteCarloCards {
     }
 }
 
-/** Runs [meta]'s plan over Actual's historical series with [random]'s numbers. */
+/**
+ * Runs [meta]'s plan over Actual's historical series with [random]'s numbers. With [floorAbovePlan] the minimum spending can
+ * lift a year above its plan, as on Actual 26.11.
+ */
 internal fun simulateMonteCarlo(
     meta: MonteCarloCardMeta,
     random: MonteCarloRandom,
-): MonteCarloOutcome = MonteCarloRuns(MonteCarloPlan(meta, MONTE_CARLO_HISTORY), random).outcome()
+    floorAbovePlan: Boolean = false,
+): MonteCarloOutcome = MonteCarloRuns(MonteCarloPlan(meta, MONTE_CARLO_HISTORY), random, floorAbovePlan).outcome()
 
 /**
  * A pot linked to an account starts from the account's balance, every transaction counted and never below zero, as

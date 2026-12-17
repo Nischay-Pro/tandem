@@ -41,7 +41,7 @@ internal fun <M : Any, T> rememberDashboardCards(
         remember(currencyCode, planning.exchangeRates, planning.accountCurrencies) {
             SummaryCurrencies(CountingCurrency(currencyCode, planning.exchangeRates), planning.accountCurrencies)
         }
-    return produceState(emptyMap(), budgetId, mobileSession.repository, pages, currencies) {
+    return produceState(emptyMap(), budgetId, mobileSession.repository, pages, currencies, compute) {
         val repository = mobileSession.repository ?: return@produceState
         val cards = pages.orEmpty().flatMap { it.cards }.mapNotNull { card -> select(card)?.let { card.id to it } }
         if (cards.isEmpty()) return@produceState

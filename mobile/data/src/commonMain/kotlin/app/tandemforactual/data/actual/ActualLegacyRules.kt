@@ -30,6 +30,9 @@ internal interface ActualLegacyRules {
     /** Budget months reach past the twelfth month ahead, following the latest amount, up to five years. */
     val fiveYearBudgets: Boolean
 
+    /** A Monte Carlo card's minimum spending can lift a year's spending above its plan. */
+    val spendingFloorAbovePlan: Boolean
+
     /** What a category's `schedule` templates add at one priority. */
     fun schedules(
         budget: GoalTemplateBudget,
