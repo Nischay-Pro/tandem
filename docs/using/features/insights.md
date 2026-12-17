@@ -103,11 +103,11 @@ The top shows the projected balance at the end of the period, or on the day you 
 
 How it's worked out:
 
-- It starts from the total balance of your open on-budget accounts today.
+- It starts from the total balance of your open on-budget accounts today, the same total Home shows.
 - Each scheduled transaction is added on the days it falls, using Actual's repeat rules.
 - A schedule with an amount range uses the middle of the range.
 - A transfer between two on-budget accounts doesn't change the total, so it's left out. A transfer to or from an off-budget account counts as money out or in.
-- Amounts in another currency are converted into the budget's currency. If an account has no exchange rate, a message asks you to add one.
+- Amounts in another currency are converted into the budget's currency. If an account has no exchange rate, it's left out of today's balance and a message asks you to add one.
 - Only schedules are counted here. Everyday spending that isn't scheduled is in [Months ahead](#months-ahead).
 
 If the balance goes below zero, a warning says "Your balance dips to ... on _date_."

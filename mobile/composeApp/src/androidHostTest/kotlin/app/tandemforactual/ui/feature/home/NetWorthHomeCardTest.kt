@@ -4,13 +4,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import app.tandemforactual.data.counting.CountedMoney
-import app.tandemforactual.data.database.AccountDayAggregate
-import app.tandemforactual.data.planning.AccountKind
-import app.tandemforactual.ui.core.format.BudgetCurrencyConverter
 import app.tandemforactual.ui.core.format.formatCurrency
-import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.MonthNetWorth
-import app.tandemforactual.ui.core.state.netWorthByMonth
 import app.tandemforactual.ui.core.state.recentMonthIds
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
@@ -47,19 +42,8 @@ class NetWorthHomeCardTest {
     }
 
     @Test
-    fun historyWalksTodaysBalancesBackToEachMonthsClose() {
-        val accounts =
-            listOf(
-                LiveAccountSummary("bank", "Bank", 1_000, AccountKind.BANK, offBudget = false),
-                LiveAccountSummary("card", "Card", -300, AccountKind.CREDIT_CARD, offBudget = false),
-            )
-        val days = listOf(AccountDayAggregate("bank", "2026-12-02", 400), AccountDayAggregate("card", "2026-11-20", -100))
-        val converter = BudgetCurrencyConverter(emptyMap(), "USD", emptyList())
-        val months = netWorthByMonth(days, accounts, recentMonthIds("2026-12-03", 3), "2026-12-03", converter)
-
-        assertEquals(listOf("2026-10", "2026-11", "2026-12"), months.map(MonthNetWorth::monthId))
-        assertEquals(listOf(400L, 300L, 700L), months.map(MonthNetWorth::netMinor))
-        assertEquals(listOf("2025-11", "2025-12", "2026-01"), recentMonthIds("2026-01-15", 3))
+    fun sparklineMonthsEndAtTheCurrentMonth() {
+        assertEquals(listOf("2025-11", "2025-12", "2026-01"), recentMonthIds("2026-01", 3))
         assertTrue(recentMonthIds("soon", 3).isEmpty())
     }
 

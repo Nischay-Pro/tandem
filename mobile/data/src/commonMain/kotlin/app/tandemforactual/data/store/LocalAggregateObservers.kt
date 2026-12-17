@@ -1,16 +1,8 @@
 package app.tandemforactual.data.store
 
 import app.tandemforactual.data.database.AccountDayAggregate
-import app.tandemforactual.data.database.CategoryMonthAggregate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-
-fun LocalBudgetRepository.observeCategoryMonthAggregates(
-    budgetId: String,
-    fromDate: String?,
-    throughDate: String?,
-): Flow<List<CategoryMonthAggregate>> =
-    database.budgetRecordDao().observeCategoryMonthAggregates(budgetId, fromDate, throughDate).stabilized()
 
 fun LocalBudgetRepository.observeAccountDailyActivity(
     budgetId: String,

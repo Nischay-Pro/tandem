@@ -68,22 +68,28 @@ private class ProjectionModel(
     val flow: UnscheduledFlow,
 )
 
+/** The on-budget [accounts] in the budget's currency, for their schedules and history, and today's counted total of them. */
+internal class ProjectionStart(
+    val accounts: List<LiveAccountSummary>,
+    val balanceMinor: Long,
+)
+
 /**
- * Projects [accounts], already in the budget's currency, months ahead: schedules on their days plus the average month of
+ * Projects [start] months ahead: schedules on their days plus the average month of
  * everything else, with an optimistic and a pessimistic line from how much recent months strayed from that average.
  */
 @Composable
 internal fun BalanceProjectionSection(
     state: AppState,
     mobileSession: TandemMobileSession,
-    accounts: List<LiveAccountSummary>,
+    start: ProjectionStart,
     schedules: List<LiveScheduleSummary>,
     converter: BudgetCurrencyConverter,
 ) {
     var months by rememberSaveable { mutableStateOf(6) }
     var scrub by remember(months) { mutableStateOf<Int?>(null) }
     val today = platformTodayIsoDate()
-    val model = rememberProjectionModel(state, mobileSession, accounts, schedules, converter, today, months) ?: return
+    val model = rememberProjectionModel(state, mobileSession, start, schedules, converter, today, months) ?: return
     val projection = model.projection
     val end = ActualDates.addDays(today, projection.days.last())
     SectionCard(stringResource(Res.string.insights_projection_title), stringResource(Res.string.insights_projection_detail)) {
@@ -124,12 +130,13 @@ internal fun BalanceProjectionSection(
 private fun rememberProjectionModel(
     state: AppState,
     mobileSession: TandemMobileSession,
-    accounts: List<LiveAccountSummary>,
+    start: ProjectionStart,
     schedules: List<LiveScheduleSummary>,
     converter: BudgetCurrencyConverter,
     today: String,
     months: Int,
 ): ProjectionModel? {
+    val accounts = start.accounts
     val records = rememberBudgetTransactions(state, mobileSession)
     val ids = remember(accounts) { accounts.mapTo(mutableSetOf()) { it.id } }
     val skipped =
@@ -155,14 +162,14 @@ private fun rememberProjectionModel(
             val end = ActualDates.addDays(today, BalanceProjections.daysIn(HORIZON_MONTHS.last()))
             cashFlowEvents(schedules, accounts, today, end) { id, amount -> if (id == null) amount else converter.convert(id, amount) }
         }
-    val start = accounts.sumOf { it.balanceMinor ?: 0 }
-    return remember(history, events, start, months, today) {
+    val balance = start.balanceMinor
+    return remember(history, events, balance, months, today) {
         history?.let { nets ->
             val yearAhead = ActualDates.addDays(today, 365)
             val scheduled = events.filter { it.overdueSince == null && it.date < yearAhead }.sumOf { it.amountMinor } / 12
             val flow = BalanceProjections.unscheduled(nets, scheduled)
             val dated = events.map { it.date to it.amountMinor }
-            ProjectionModel(BalanceProjections.project(start, today, BalanceProjections.daysIn(months), dated, flow), flow)
+            ProjectionModel(BalanceProjections.project(balance, today, BalanceProjections.daysIn(months), dated, flow), flow)
         }
     }
 }

@@ -34,7 +34,6 @@ internal val reportsScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit> 
                     ReportsScreen(
                         state,
                         mobileSession,
-                        liveAccounts,
                         reportsDataCache,
                         onOpenReport = { kind ->
                             state.selectedReportKindName = kind.name
@@ -59,7 +58,6 @@ internal val reportsScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit> 
                         kind,
                         state,
                         mobileSession,
-                        liveAccounts,
                         reportsDataCache,
                         onOpenCategoryActivity = { categoryId, categoryName, window ->
                             openReportCategoryActivity(state, navigation, categoryId, categoryName, window)

@@ -31,7 +31,6 @@ import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.ReportInsight
 import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.core.state.ReportPeriodMode
@@ -95,7 +94,6 @@ import org.jetbrains.compose.resources.stringResource
 internal fun ReportsScreen(
     state: AppState,
     mobileSession: TandemMobileSession,
-    accounts: List<LiveAccountSummary>,
     reportsDataCache: ReportsDataCache,
     onOpenReport: (ReportKind) -> Unit,
     onOpenCategoryActivity: (String, String, ReportWindow) -> Unit,
@@ -136,7 +134,7 @@ internal fun ReportsScreen(
         return
     }
     val netWorthWindow = rememberNetWorthWindow(state, mobileSession.budgetMonthIds, today) ?: window
-    val load = rememberReportData(state, mobileSession, accounts, window, netWorthWindow, reportsDataCache)
+    val load = rememberReportData(state, mobileSession, window, netWorthWindow, reportsDataCache)
     val cards =
         listOf(
             DashboardCard("reports-period", fullWidth = true) {

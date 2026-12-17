@@ -10,12 +10,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.counting.CountedFlows
 import app.tandemforactual.data.store.BudgetDisplaySettings
-import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppCounting
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.rememberAppCounting
 import app.tandemforactual.ui.design.feedback.LoadState
@@ -72,7 +70,6 @@ internal data class ReportChartSelection(
 internal fun rememberReportData(
     state: AppState,
     mobileSession: TandemMobileSession,
-    accounts: List<LiveAccountSummary>,
     window: ReportWindow,
     netWorthWindow: ReportWindow,
     reportsDataCache: ReportsDataCache,
@@ -93,18 +90,18 @@ internal fun rememberReportData(
             counting?.let { countedReportFlow(it, window, today, categoryNames, unnamed) } ?: emptyFlow()
         }
     val budgetedFlow =
-        remember(models, attempt, budgetId, window, categoryNames) {
-            reportFlow(models) { it.budgetedAndSpent.observe(budgetId, window, categoryNames) }
+        remember(models, attempt, budgetId, window, categoryNames, counting, today) {
+            counting?.let { counted -> reportFlow(models) { it.budgetedAndSpent.observe(budgetId, window, categoryNames, counted, today) } }
+                ?: emptyFlow()
         }
-    val converter = mobileSession.budgetCurrencyConverter(state)
     val netWorthFlow =
-        remember(models, attempt, budgetId, netWorthWindow, today, accounts, converter) {
-            reportFlow(models) { it.netWorth.observe(budgetId, netWorthWindow.monthIds, today, accounts, converter) }
+        remember(counting, attempt, netWorthWindow, today) {
+            counting?.let { netWorthReportFlow(it, netWorthWindow.monthIds, today) } ?: emptyFlow()
         }
     val cacheKey =
-        remember(budgetId, window, netWorthWindow, categoryNames, accounts, converter, attempt) {
+        remember(budgetId, window, netWorthWindow, categoryNames, attempt) {
             "$budgetId|${window.startDate}|${window.throughDate}|${window.allDates}|${netWorthWindow.monthIds}|" +
-                listOf(categoryNames, accounts, converter, attempt).joinToString("|") { it.hashCode().toString() }
+                listOf(categoryNames, attempt).joinToString("|") { it.hashCode().toString() }
         }
     val cachedData = reportsDataCache.get(cacheKey)
     val counted by countedFlow.collectAsState(cachedData?.let { Result.success(CountedReports(it.categories, it.monthly, it.counted)) })
@@ -190,6 +187,15 @@ private fun countedReportFlow(
     unnamed: String,
 ): Flow<Result<CountedReports>> =
     flow { emit(Result.success(countedReports(counting, window, today, categoryNames, unnamed))) }
+        .catch { error -> emit(Result.failure(error)) }
+        .flowOn(Dispatchers.Default)
+
+private fun netWorthReportFlow(
+    counting: AppCounting,
+    monthIds: List<String>,
+    today: String,
+): Flow<Result<List<NetWorthPoint>>> =
+    flow { emit(Result.success(counting.netWorthPoints(monthIds, today))) }
         .catch { error -> emit(Result.failure(error)) }
         .flowOn(Dispatchers.Default)
 

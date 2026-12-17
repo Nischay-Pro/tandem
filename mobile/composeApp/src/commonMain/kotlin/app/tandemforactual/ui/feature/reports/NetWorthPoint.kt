@@ -5,6 +5,7 @@ internal data class NetWorthPoint(
     val month: String,
     val allAccountsAssetsMinor: Long,
     val allAccountsDebtsMinor: Long,
+    val missingRates: Set<String> = emptySet(),
 ) {
     val allAccountsMinor: Long get() = allAccountsAssetsMinor - allAccountsDebtsMinor
 }

@@ -13,6 +13,7 @@ import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
+import app.tandemforactual.ui.feature.reports.NetWorthPoint
 import app.tandemforactual.ui.feature.reports.ReportCountingNotes
 import app.tandemforactual.ui.feature.reports.ReportDataBundle
 import kotlin.test.Test
@@ -69,5 +70,19 @@ class CountingNotesTest {
         }
 
         composeTestRule.onAllNodesWithText("uncategorized", substring = true).assertCountEquals(1)
+    }
+
+    @Test
+    fun netWorthNamesEachCurrencyLeftOutOfAnyMonth() {
+        val months =
+            listOf(
+                NetWorthPoint("2026-11", "Nov", 0, 0, setOf("JPY")),
+                NetWorthPoint("2026-12", "Dec", 0, 0, setOf("EUR", "JPY")),
+            )
+        val data = ReportDataBundle(emptyList(), emptyList(), emptyList(), emptyList(), months, null, counted = flows)
+        show { ReportCountingNotes(state, ReportKind.NET_WORTH, data) }
+
+        composeTestRule.onNodeWithText("Add a rate for EUR, JPY to include those accounts in the total.").assertExists()
+        composeTestRule.onAllNodesWithText("uncategorized", substring = true).assertCountEquals(0)
     }
 }

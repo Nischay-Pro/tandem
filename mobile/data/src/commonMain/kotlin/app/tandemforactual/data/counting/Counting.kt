@@ -77,6 +77,28 @@ object Counting {
             total(counted.filter { options.inNetWorth(it.accountClass) }),
         )
     }
+
+    /** Net worth at the end of each day in [ends], oldest first, split into assets and debts; [today] as for [balances]. */
+    fun netWorthHistory(
+        book: CountingBook,
+        ends: List<String>,
+        today: String,
+        currency: CountingCurrency,
+        options: CountingOptions,
+    ): List<CountedNetWorth> = book.netWorthHistory(ends, today, currency, options)
+
+    /** [accountIds]' balances from [balances] added up in the budget's currency at the rate on [onOrBefore]. */
+    fun accountsTotal(
+        book: CountingBook,
+        balances: CountedBalances,
+        accountIds: Collection<String>,
+        onOrBefore: String,
+        currency: CountingCurrency,
+    ): CountedMoney =
+        currency.total(
+            accountIds.mapNotNull { id -> book.accounts[id]?.let { (balances.byAccount[id] ?: 0L) to it.currency } },
+            onOrBefore,
+        )
 }
 
 /** Each account's balance in its own currency, and the on-budget and net worth totals in the budget's currency. */

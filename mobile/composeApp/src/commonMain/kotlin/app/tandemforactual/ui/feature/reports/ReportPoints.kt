@@ -1,8 +1,6 @@
 package app.tandemforactual.ui.feature.reports
 
-import app.tandemforactual.data.database.AccountDayAggregate
 import app.tandemforactual.data.database.BudgetRecordEntity
-import app.tandemforactual.data.database.CategoryMonthAggregate
 import app.tandemforactual.ui.core.ASSIGNED_FIELD
 import app.tandemforactual.ui.core.BUDGETED_FIELD
 import app.tandemforactual.ui.core.CATEGORIES_FIELD
@@ -13,10 +11,9 @@ import app.tandemforactual.ui.core.ID_FIELD
 import app.tandemforactual.ui.core.IS_INCOME_COLUMN
 import app.tandemforactual.ui.core.IS_INCOME_FIELD
 import app.tandemforactual.ui.core.NAME_FIELD
-import app.tandemforactual.ui.core.format.BudgetCurrencyConverter
 import app.tandemforactual.ui.core.format.formatMonth
 import app.tandemforactual.ui.core.format.parseReportMonth
-import app.tandemforactual.ui.core.state.LiveAccountSummary
+import app.tandemforactual.ui.core.state.AppCounting
 import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.longValue
 import app.tandemforactual.ui.core.state.netWorthByMonth
@@ -49,14 +46,19 @@ internal fun monthlyMoneyPoints(
     }
 }
 
+/**
+ * Each category's assigned and net spent over [window]. Spent is the counting module's [spending] for the window, and
+ * assigned follows the same rules: income and deleted categories never count, hidden ones only when [countHidden].
+ */
 internal fun budgetedSpentPoints(
     budgetMonthRecords: List<BudgetRecordEntity>,
-    spendingByCategoryMonth: List<CategoryMonthAggregate>,
+    spending: Map<String, Long>,
     window: ReportWindow,
     categoryNames: Map<String, String>,
+    countHidden: Boolean,
 ): List<BudgetedSpentPoint> {
     val selectedMonthIds = window.monthIds.toSet()
-    val totals = BudgetedTotals(categoryNames)
+    val totals = BudgetedTotals(categoryNames, countHidden)
     budgetMonthRecords
         .asSequence()
         .filter { window.covers(it.recordId, selectedMonthIds) && !it.localDeleted && !it.remoteDeleted }
@@ -65,48 +67,38 @@ internal fun budgetedSpentPoints(
         .mapNotNull { it as? JsonObject }
         .forEach(totals::add)
     val budgeted = totals.budgeted
-    val excluded = totals.excluded
-    val resolvedNames = totals.names
-    excluded.removeAll(budgeted.keys)
-    val spent =
-        spendingByCategoryMonth
-            .filter { window.covers(it.monthId, selectedMonthIds) && it.categoryId !in excluded }
-            .groupBy(CategoryMonthAggregate::categoryId)
-            .mapValues { (_, values) -> values.sumOf(CategoryMonthAggregate::spendingMinor).coerceAtLeast(0L) }
-    return (budgeted.keys + spent.keys)
+    return (budgeted.keys + spending.keys)
         .map { categoryId ->
             BudgetedSpentPoint(
                 categoryId,
-                resolvedNames[categoryId] ?: categoryId,
+                totals.names[categoryId] ?: categoryId,
                 budgeted[categoryId] ?: 0,
-                spent[categoryId] ?: 0,
+                spending[categoryId] ?: 0,
             )
         }.sortedWith(compareByDescending<BudgetedSpentPoint> { it.spentMinor }.thenBy { it.category.lowercase() })
 }
 
 private class BudgetedTotals(
     categoryNames: Map<String, String>,
+    private val countHidden: Boolean,
 ) {
     val budgeted = mutableMapOf<String, Long>()
-    val excluded = mutableSetOf<String>()
     val names = categoryNames.toMutableMap()
 
     fun add(group: JsonObject) {
-        val groupExcluded = group.booleanValue(HIDDEN_FIELD) == true || group.isIncomeGroup()
+        val groupLeftOut = (!countHidden && group.booleanValue(HIDDEN_FIELD) == true) || group.isIncomeGroup()
         (group[CATEGORIES_FIELD] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }.forEach { category ->
-            addCategory(category, groupExcluded)
+            addCategory(category, groupLeftOut)
         }
     }
 
     private fun addCategory(
         category: JsonObject,
-        groupExcluded: Boolean,
+        groupLeftOut: Boolean,
     ) {
         val categoryId = category.stringValue(ID_FIELD) ?: return
-        if (groupExcluded || category.booleanValue(HIDDEN_FIELD) == true || category.booleanValue(DELETED_FIELD) == true) {
-            excluded += categoryId
-            return
-        }
+        val hiddenLeftOut = !countHidden && category.booleanValue(HIDDEN_FIELD) == true
+        if (groupLeftOut || hiddenLeftOut || category.booleanValue(DELETED_FIELD) == true) return
         val assigned = category.longValue(BUDGETED_FIELD) ?: category.longValue(ASSIGNED_FIELD) ?: 0L
         budgeted[categoryId] = (budgeted[categoryId] ?: 0L) + assigned
         category.stringValue(NAME_FIELD)?.let { names[categoryId] = it }
@@ -120,14 +112,12 @@ private fun ReportWindow.covers(
 
 private fun JsonObject.isIncomeGroup(): Boolean = booleanValue(IS_INCOME_COLUMN) ?: booleanValue(IS_INCOME_FIELD) ?: false
 
-internal fun netWorthPoints(
-    accountDays: List<AccountDayAggregate>,
-    accounts: List<LiveAccountSummary>,
+/** Each month's closing net worth in [monthIds], as the counting module counts it. */
+internal fun AppCounting.netWorthPoints(
     monthIds: List<String>,
-    todayIsoDate: String,
-    converter: BudgetCurrencyConverter,
+    today: String,
 ): List<NetWorthPoint> =
-    netWorthByMonth(accountDays, accounts, monthIds, todayIsoDate, converter).mapNotNull { month ->
+    netWorthByMonth(monthIds, today).mapNotNull { month ->
         val parsed = parseReportMonth(month.monthId) ?: return@mapNotNull null
-        NetWorthPoint(month.monthId, formatMonth(parsed.year, parsed.month), month.assetsMinor, month.debtsMinor)
+        NetWorthPoint(month.monthId, formatMonth(parsed.year, parsed.month), month.assetsMinor, month.debtsMinor, month.missingRates)
     }
