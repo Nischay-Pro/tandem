@@ -102,7 +102,7 @@ internal fun accountFilterFor(kind: AccountKind): String =
         AccountKind.BANK, AccountKind.SAVINGS, AccountKind.CASH -> "Bank"
         AccountKind.CREDIT_CARD -> "Credit"
         AccountKind.LOAN, AccountKind.MORTGAGE -> "Loans"
-        AccountKind.INVESTMENT, AccountKind.OTHER -> "Other"
+        AccountKind.INVESTMENT, AccountKind.RETIREMENT, AccountKind.CRYPTO, AccountKind.OTHER -> "Other"
     }
 
 internal fun accountMatchesFilter(

@@ -35,6 +35,7 @@ import app.tandemforactual.ui.core.state.PendingActivityOverlay
 import app.tandemforactual.ui.core.state.PendingCategorySummary
 import app.tandemforactual.ui.core.state.buildLiveTransactionItems
 import app.tandemforactual.ui.core.state.isOffBudgetAccount
+import app.tandemforactual.ui.core.state.kindsFromPlanning
 import app.tandemforactual.ui.core.state.liveAccountSummaries
 import app.tandemforactual.ui.core.state.liveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.liveScheduleSummaries
@@ -91,6 +92,7 @@ private fun AccountAndScheduleEffects(
     val accountNameOverrides = rememberDerived(mobileSession, state) { budgetQueue.accountNameOverridesFor(state.selectedBudgetId) }
     val accountKinds = mobileSession.planning.accountKinds
     val cardNetworks = mobileSession.planning.accountCardNetworks
+    val linkedKinds = mobileSession.planning.kindsFromPlanning()
     val unnamedSchedule = stringResource(Res.string.schedules_unnamed)
     val today = rememberTodayIsoDate()
     val accountGroups = mobileSession.accountGroupRecords
@@ -102,6 +104,7 @@ private fun AccountAndScheduleEffects(
         accountKinds,
         cardNetworks,
         ledgerBalances,
+        linkedKinds,
     ) {
         shell.liveAccounts =
             withContext(Dispatchers.Default) {
@@ -112,6 +115,7 @@ private fun AccountAndScheduleEffects(
                     accountKinds,
                     cardNetworks,
                     ledgerBalances,
+                    linkedKinds,
                 )
             }
     }

@@ -147,7 +147,7 @@ private fun HoldingsSetUpRow(
     account: LiveAccountSummary,
     onSetUp: () -> Unit,
 ) {
-    if (account.kind != AccountKind.INVESTMENT || !account.offBudget || state.readOnlyMode) return
+    if (account.kind !in setOf(AccountKind.INVESTMENT, AccountKind.RETIREMENT) || !account.offBudget || state.readOnlyMode) return
     SurfaceCard {
         ListRow(
             stringResource(Res.string.accounts_holdings_set_up),

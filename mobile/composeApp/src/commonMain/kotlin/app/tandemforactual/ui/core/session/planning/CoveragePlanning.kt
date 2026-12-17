@@ -3,10 +3,12 @@ package app.tandemforactual.ui.core.session.planning
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import app.tandemforactual.data.counting.CountingOptions
 import app.tandemforactual.data.planning.JurisdictionPeriod
 import app.tandemforactual.data.planning.JurisdictionTimeline
 import app.tandemforactual.data.planning.PlanningSettings
 import app.tandemforactual.data.planning.PlanningStore
+import app.tandemforactual.data.planning.countingOptions
 import app.tandemforactual.data.planning.deleteJurisdictionPeriod
 import app.tandemforactual.data.planning.ignoreChecks
 import app.tandemforactual.data.planning.jurisdictionPeriods
@@ -19,6 +21,14 @@ import kotlinx.coroutines.launch
 internal interface CoveragePlanning {
     var settings: PlanningSettings
     var jurisdictionPeriods: List<JurisdictionPeriod>
+
+    /** The budget's "What counts in totals" choices. */
+    val countingOptions: CountingOptions
+
+    suspend fun saveCountingOptions(
+        budgetId: String,
+        options: CountingOptions,
+    ): Boolean
 
     suspend fun saveJurisdictionPeriods(
         budgetId: String,
@@ -48,6 +58,13 @@ internal class CoveragePlanningState(
 ) : CoveragePlanning {
     override var settings by mutableStateOf(PlanningSettings())
     override var jurisdictionPeriods by mutableStateOf<List<JurisdictionPeriod>>(emptyList())
+    override var countingOptions by mutableStateOf(CountingOptions())
+        private set
+
+    override suspend fun saveCountingOptions(
+        budgetId: String,
+        options: CountingOptions,
+    ): Boolean = stores.writableStore(budgetId)?.save(options) != null
 
     override suspend fun saveJurisdictionPeriods(
         budgetId: String,
@@ -85,5 +102,6 @@ internal class CoveragePlanningState(
     ) {
         scope.launch { store.settings().collect { settings = it } }
         scope.launch { store.jurisdictionPeriods().collect { jurisdictionPeriods = it } }
+        scope.launch { store.countingOptions().collect { countingOptions = it } }
     }
 }

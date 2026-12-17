@@ -50,6 +50,7 @@ Spending trends and custom reports use this month.
 These rows show only for your own budgets, not the sample.
 
 - **Budget preferences**: see [below](#budget-preferences).
+- **What counts in totals**: see [below](#what-counts-in-totals).
 - **Manage payees**: see [Payees](payees.md).
 - **Budget rules**: see [Rules](rules.md).
 - **Tags**: see [Tags](tags.md).
@@ -64,6 +65,24 @@ These rows show only for your own budgets, not the sample.
 - **Roll overspending into next month** (envelope) or **Roll the balance into next month** (tracking): set **Per category**. Turn it on for a category from its page in Budget.
 
 Under Planning, a note explains rollover. For an envelope budget: "Unused money always stays in its category. Overspending rollover only changes where a shortfall comes from." For a tracking budget: "Without rollover, each month starts from its own plan. With it, a category's leftover or overspending carries forward."
+
+## What counts in totals
+
+Choose which accounts make up net worth and what counts as spending. The choices belong to the budget, so your other devices with Tandem Extension Sync use them too. Every switch starts on, which is how Actual counts, so Tandem's totals match Actual's.
+
+**Net worth** leaves out the accounts of a type you turn off. Tandem works out each account's type from its name, from the retirement plan it's linked to, and from the coins it holds. Change it with **Type** in [Account options](accounts.md#account-options).
+
+- **Retirement accounts** (on): accounts linked to a retirement plan or set to **Retirement**.
+- **Crypto** (on): accounts that hold coins or are set to **Crypto**.
+- **Investments** (on): accounts set to **Investment**.
+- **Loans and mortgages** (on): what you owe on accounts set to **Loan** or **Mortgage**. Credit cards always count.
+
+**Spending**:
+
+- **Contributions and loan payments** (on): categorized transfers to off-budget accounts, such as retirement contributions and loan payments, count as spending in their category.
+- **Hidden categories** (on): spending in categories hidden in the budget counts.
+
+These choices change Home, the account list's net worth, the Spending, Income, Budgeted vs spent, Net worth and Money flow reports, the Currencies net worth, Spending trends, Spending forecast, the monthly review, What if, Extra money and Household. Custom reports, dashboards and the budget itself always follow Actual's own rules, as in Actual. Search's **Income** and **Spending** filters keep Actual's rules too. An info box on the page repeats that every switch on is Actual's default.
 
 ## Privacy and security
 

@@ -33,12 +33,14 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.account_kind_bank
 import app.tandemforactual.ui.generated.resources.account_kind_cash
 import app.tandemforactual.ui.generated.resources.account_kind_credit_card
+import app.tandemforactual.ui.generated.resources.account_kind_crypto
 import app.tandemforactual.ui.generated.resources.account_kind_hint_choose
 import app.tandemforactual.ui.generated.resources.account_kind_hint_suggested
 import app.tandemforactual.ui.generated.resources.account_kind_investment
 import app.tandemforactual.ui.generated.resources.account_kind_loan
 import app.tandemforactual.ui.generated.resources.account_kind_mortgage
 import app.tandemforactual.ui.generated.resources.account_kind_other
+import app.tandemforactual.ui.generated.resources.account_kind_retirement
 import app.tandemforactual.ui.generated.resources.account_kind_savings
 import app.tandemforactual.ui.generated.resources.account_kind_type
 import app.tandemforactual.ui.generated.resources.card_network_label
@@ -105,6 +107,8 @@ private fun accountKindPickerLabel(kind: AccountKind): String =
             AccountKind.CREDIT_CARD -> Res.string.account_kind_credit_card
             AccountKind.CASH -> Res.string.account_kind_cash
             AccountKind.INVESTMENT -> Res.string.account_kind_investment
+            AccountKind.RETIREMENT -> Res.string.account_kind_retirement
+            AccountKind.CRYPTO -> Res.string.account_kind_crypto
             AccountKind.LOAN -> Res.string.account_kind_loan
             AccountKind.MORTGAGE -> Res.string.account_kind_mortgage
             AccountKind.OTHER -> Res.string.account_kind_other

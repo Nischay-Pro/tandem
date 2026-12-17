@@ -15,6 +15,8 @@ enum class AccountKind(
     CREDIT_CARD("credit_card", "Credit card", true),
     CASH("cash", "Cash", false),
     INVESTMENT("investment", "Investment", false),
+    RETIREMENT("retirement", "Retirement", false),
+    CRYPTO("crypto", "Crypto", false),
     LOAN("loan", "Loan", true),
     MORTGAGE("mortgage", "Mortgage", true),
     OTHER("other", "Other", false),
@@ -83,9 +85,20 @@ fun resolveAccountKind(
     name: String,
     officialName: String? = null,
     storedType: String? = null,
+    linked: AccountKind? = null,
 ): ResolvedAccountKind =
     chosen?.let { ResolvedAccountKind(it, chosen = true) }
-        ?: ResolvedAccountKind(guessAccountKind(name, officialName, storedType) ?: AccountKind.OTHER, chosen = false)
+        ?: ResolvedAccountKind(linked ?: guessAccountKind(name, officialName, storedType) ?: AccountKind.OTHER, chosen = false)
+
+/**
+ * The kinds Tandem works out from planning: [AccountKind.RETIREMENT] for an account linked to a retirement plan, else
+ * [AccountKind.CRYPTO] for one holding coins. The person's own choice still wins over these.
+ */
+fun linkedAccountKinds(
+    retirementAccountIds: Collection<String>,
+    cryptoAccountIds: Collection<String>,
+): Map<String, AccountKind> =
+    cryptoAccountIds.associateWith { AccountKind.CRYPTO } + retirementAccountIds.associateWith { AccountKind.RETIREMENT }
 
 /**
  * A best guess at an account's kind from what Actual has: a type left by older versions or bank links, the bank's
@@ -110,6 +123,8 @@ private fun kindFromType(type: String?): AccountKind? =
         "credit", "credit card" -> AccountKind.CREDIT_CARD
         "cash" -> AccountKind.CASH
         "investment", "brokerage" -> AccountKind.INVESTMENT
+        "retirement", "pension" -> AccountKind.RETIREMENT
+        "crypto", "cryptocurrency" -> AccountKind.CRYPTO
         "loan", "debt" -> AccountKind.LOAN
         "mortgage" -> AccountKind.MORTGAGE
         else -> null
@@ -119,10 +134,11 @@ private val NAME_HINTS: List<Pair<Set<String>, AccountKind>> =
     listOf(
         setOf("mortgage", "heloc") to AccountKind.MORTGAGE,
         setOf("loan", "loans", "debt", "lease") to AccountKind.LOAN,
+        setOf("401k", "403b", "457b", "ira", "roth", "rrsp", "sipp", "pension", "superannuation", "retirement") to AccountKind.RETIREMENT,
+        setOf("crypto", "cryptocurrency", "bitcoin", "btc", "ethereum", "eth") to AccountKind.CRYPTO,
         setOf("credit", "card", "visa", "mastercard", "amex") to AccountKind.CREDIT_CARD,
         setOf("savings", "saving", "isa", "deposit", "emergency") to AccountKind.SAVINGS,
-        setOf("investment", "investments", "brokerage", "401k", "403b", "ira", "roth", "rrsp", "tfsa", "pension", "stocks", "retirement") to
-            AccountKind.INVESTMENT,
+        setOf("investment", "investments", "brokerage", "tfsa", "stocks") to AccountKind.INVESTMENT,
         setOf("cash", "wallet") to AccountKind.CASH,
         setOf("checking", "chequing", "current", "everyday", "bank", "debit") to AccountKind.BANK,
     )

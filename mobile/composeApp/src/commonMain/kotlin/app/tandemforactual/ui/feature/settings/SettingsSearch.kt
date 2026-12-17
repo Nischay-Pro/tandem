@@ -56,6 +56,7 @@ import app.tandemforactual.ui.generated.resources.settings_search_keywords_secur
 import app.tandemforactual.ui.generated.resources.settings_search_keywords_server
 import app.tandemforactual.ui.generated.resources.settings_search_keywords_start
 import app.tandemforactual.ui.generated.resources.settings_search_keywords_sync
+import app.tandemforactual.ui.generated.resources.settings_search_keywords_what_counts
 import app.tandemforactual.ui.generated.resources.settings_search_label
 import app.tandemforactual.ui.generated.resources.settings_search_no_results
 import app.tandemforactual.ui.generated.resources.settings_search_placeholder
@@ -70,6 +71,7 @@ import app.tandemforactual.ui.generated.resources.settings_security
 import app.tandemforactual.ui.generated.resources.settings_server_device
 import app.tandemforactual.ui.generated.resources.settings_sync_preferences
 import app.tandemforactual.ui.generated.resources.settings_tags
+import app.tandemforactual.ui.generated.resources.settings_what_counts
 import app.tandemforactual.ui.generated.resources.watch_title
 import com.composables.icons.lucide.ArchiveRestore
 import com.composables.icons.lucide.Bell
@@ -89,6 +91,7 @@ import com.composables.icons.lucide.LockKeyhole
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Palette
 import com.composables.icons.lucide.Receipt
+import com.composables.icons.lucide.Scale
 import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.SearchX
 import com.composables.icons.lucide.ShieldCheck
@@ -167,6 +170,13 @@ private fun budgetEntries(): List<SettingsEntry> {
             Lucide.WalletCards,
             AppRoute.BUDGET_PREFERENCES,
             Res.string.settings_search_keywords_budget,
+        ),
+        SettingsEntry(
+            Res.string.settings_what_counts,
+            budget,
+            Lucide.Scale,
+            AppRoute.WHAT_COUNTS,
+            Res.string.settings_search_keywords_what_counts,
         ),
         SettingsEntry(Res.string.settings_manage_payees, budget, Lucide.Store, AppRoute.MANAGE_PAYEES),
         SettingsEntry(Res.string.settings_tags, budget, Lucide.Hash, AppRoute.TAGS),

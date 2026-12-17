@@ -15,6 +15,7 @@ import app.tandemforactual.data.planning.PlanningStore
 import app.tandemforactual.data.planning.accountCurrencies
 import app.tandemforactual.data.planning.accountIcons
 import app.tandemforactual.data.planning.accountKinds
+import app.tandemforactual.data.planning.cryptoHoldings
 import app.tandemforactual.data.planning.deleteAccountIcon
 import app.tandemforactual.data.planning.deleteAccountKind
 import app.tandemforactual.data.planning.deleteExchangeRate
@@ -43,6 +44,9 @@ internal interface AccountPlanning {
 
     /** The currencies amounts were last typed in, newest first. */
     val recentCurrencies: List<String>
+
+    /** The accounts that hold coins in the crypto list. */
+    val cryptoAccountIds: Set<String>
 
     suspend fun saveAccountCurrency(
         budgetId: String,
@@ -113,6 +117,8 @@ internal class AccountPlanningState(
     override var foreignTransactionFees by mutableStateOf<Map<String, ForeignTransactionFee>>(emptyMap())
         private set
     override var recentCurrencies by mutableStateOf<List<String>>(emptyList())
+        private set
+    override var cryptoAccountIds by mutableStateOf<Set<String>>(emptySet())
         private set
 
     override suspend fun saveAccountCurrency(
@@ -209,5 +215,6 @@ internal class AccountPlanningState(
         scope.launch { store.recentCurrencies().collect { recentCurrencies = it } }
         scope.launch { store.deviceNames().collect { list -> deviceNames = list.associate { it.node to it.name } } }
         scope.launch { store.accountIcons().collect { list -> accountIcons = list.associate { it.accountId to it.icon } } }
+        scope.launch { store.cryptoHoldings().collect { list -> cryptoAccountIds = list.mapNotNullTo(HashSet()) { it.accountId } } }
     }
 }
