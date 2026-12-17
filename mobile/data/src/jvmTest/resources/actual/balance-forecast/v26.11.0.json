@@ -1,0 +1,1304 @@
+{
+  "today": "2026-12-17",
+  "records": [
+    {
+      "type": "account",
+      "body": {
+        "id": "0c7ee647-b324-4bbc-96c0-99520e11441f",
+        "name": "Car loan",
+        "offbudget": true,
+        "closed": false
+      }
+    },
+    {
+      "type": "account",
+      "body": {
+        "id": "8fa2f1b7-f4cd-4d85-8913-8959b6e32ea3",
+        "name": "Checking",
+        "offbudget": false,
+        "closed": false
+      }
+    },
+    {
+      "type": "account",
+      "body": {
+        "id": "336d2a3d-0ab3-4283-8208-8cfc0c409703",
+        "name": "Savings",
+        "offbudget": false,
+        "closed": false
+      }
+    },
+    {
+      "type": "category-group",
+      "body": {
+        "id": "bd0b42a8-22fc-4173-96ec-caeb1375c55f",
+        "name": "Everyday",
+        "is_income": false
+      }
+    },
+    {
+      "type": "category-group",
+      "body": {
+        "id": "2E1F5BDB-209B-43F9-AF2C-3CE28E380C00",
+        "name": "Income",
+        "is_income": true
+      }
+    },
+    {
+      "type": "category",
+      "body": {
+        "id": "493fbe32-13da-4ffb-89ee-359e9556a2e9",
+        "name": "Food",
+        "group_id": "bd0b42a8-22fc-4173-96ec-caeb1375c55f",
+        "is_income": false
+      }
+    },
+    {
+      "type": "category",
+      "body": {
+        "id": "3c1699a5-522a-435e-86dc-93d900a14f0e",
+        "name": "Income",
+        "group_id": "2E1F5BDB-209B-43F9-AF2C-3CE28E380C00",
+        "is_income": true
+      }
+    },
+    {
+      "type": "category",
+      "body": {
+        "id": "506e8d9d-7ed0-4397-84e4-07a9185dc6b2",
+        "name": "Starting Balances",
+        "group_id": "2E1F5BDB-209B-43F9-AF2C-3CE28E380C00",
+        "is_income": true
+      }
+    },
+    {
+      "type": "payee",
+      "body": {
+        "id": "9faa400e-098c-4062-931c-77eadc6878f0",
+        "name": "Checking",
+        "transfer_acct": "8fa2f1b7-f4cd-4d85-8913-8959b6e32ea3"
+      }
+    },
+    {
+      "type": "payee",
+      "body": {
+        "id": "92e7a9d7-3186-4fb1-9a7b-10011e7748af",
+        "name": "Starting Balance",
+        "transfer_acct": null
+      }
+    },
+    {
+      "type": "payee",
+      "body": {
+        "id": "a3d15d41-7c16-42ef-a31d-747625c24b2b",
+        "name": "Savings",
+        "transfer_acct": "336d2a3d-0ab3-4283-8208-8cfc0c409703"
+      }
+    },
+    {
+      "type": "payee",
+      "body": {
+        "id": "d90015fb-56be-4e2b-8598-22259ea852f3",
+        "name": "Car loan",
+        "transfer_acct": "0c7ee647-b324-4bbc-96c0-99520e11441f"
+      }
+    },
+    {
+      "type": "payee",
+      "body": {
+        "id": "6fb14240-4345-460e-8461-9f284c3e0cb2",
+        "name": "Employer",
+        "transfer_acct": null
+      }
+    },
+    {
+      "type": "payee",
+      "body": {
+        "id": "68fb823d-4d80-4404-bcef-607ef3e4dffe",
+        "name": "Landlord",
+        "transfer_acct": null
+      }
+    },
+    {
+      "type": "payee",
+      "body": {
+        "id": "e1bf6b32-3610-40c3-84a3-9cc10f838ef7",
+        "name": "Grocer",
+        "transfer_acct": null
+      }
+    },
+    {
+      "type": "schedule",
+      "body": {
+        "id": "bca04b7d-8a54-4d78-ac91-336deb61fc1d",
+        "name": "Salary",
+        "rule": "db602a84-ec83-42ed-b42d-f87f86cf28db",
+        "next_date": "2027-01-15",
+        "completed": false,
+        "posts_transaction": false,
+        "payee": "6fb14240-4345-460e-8461-9f284c3e0cb2",
+        "account": "8fa2f1b7-f4cd-4d85-8913-8959b6e32ea3",
+        "amount": 300000,
+        "amountOp": "is",
+        "date": {
+          "start": "2026-11-15",
+          "frequency": "monthly",
+          "interval": 1,
+          "patterns": [],
+          "skipWeekend": false,
+          "weekendSolveMode": "after",
+          "endMode": "never"
+        }
+      }
+    },
+    {
+      "type": "schedule",
+      "body": {
+        "id": "59172c52-2338-4be7-8247-b8690100fe58",
+        "name": "Rent",
+        "rule": "4108e88f-9de8-4b8b-a444-c4d3ef100222",
+        "next_date": "2027-01-01",
+        "completed": false,
+        "posts_transaction": false,
+        "payee": "68fb823d-4d80-4404-bcef-607ef3e4dffe",
+        "account": "8fa2f1b7-f4cd-4d85-8913-8959b6e32ea3",
+        "amount": -150000,
+        "amountOp": "is",
+        "date": {
+          "start": "2026-11-01",
+          "frequency": "monthly",
+          "interval": 1,
+          "patterns": [],
+          "skipWeekend": false,
+          "weekendSolveMode": "after",
+          "endMode": "never"
+        }
+      }
+    },
+    {
+      "type": "schedule",
+      "body": {
+        "id": "45c5c766-42c3-4f54-a28e-39af31da79bc",
+        "name": "Save",
+        "rule": "3fff851c-7835-4c8f-b491-c673b5050b15",
+        "next_date": "2026-12-20",
+        "completed": false,
+        "posts_transaction": false,
+        "payee": "a3d15d41-7c16-42ef-a31d-747625c24b2b",
+        "account": "8fa2f1b7-f4cd-4d85-8913-8959b6e32ea3",
+        "amount": -20000,
+        "amountOp": "is",
+        "date": {
+          "start": "2026-11-20",
+          "frequency": "monthly",
+          "interval": 1,
+          "patterns": [],
+          "skipWeekend": false,
+          "weekendSolveMode": "after",
+          "endMode": "never"
+        }
+      }
+    },
+    {
+      "type": "schedule",
+      "body": {
+        "id": "a8526340-e79f-471f-9c6d-afaad299c0c3",
+        "name": "Loan payment",
+        "rule": "ce2f6434-c943-426a-aa97-6fd95b9e6fba",
+        "next_date": "2026-12-25",
+        "completed": false,
+        "posts_transaction": true,
+        "payee": "d90015fb-56be-4e2b-8598-22259ea852f3",
+        "account": "8fa2f1b7-f4cd-4d85-8913-8959b6e32ea3",
+        "amount": -35000,
+        "amountOp": "is",
+        "date": {
+          "start": "2026-11-25",
+          "frequency": "monthly",
+          "interval": 1,
+          "patterns": [],
+          "skipWeekend": true,
+          "weekendSolveMode": "before",
+          "endMode": "never"
+        }
+      }
+    },
+    {
+      "type": "schedule",
+      "body": {
+        "id": "e50d8784-c5ce-4fbc-9a24-235aeacff066",
+        "name": "Groceries",
+        "rule": "038ce162-d89e-4552-a2f1-701214b4bbdc",
+        "next_date": "2026-12-30",
+        "completed": false,
+        "posts_transaction": false,
+        "payee": "e1bf6b32-3610-40c3-84a3-9cc10f838ef7",
+        "account": "8fa2f1b7-f4cd-4d85-8913-8959b6e32ea3",
+        "amount": { "num1": -8000, "num2": -12001 },
+        "amountOp": "isbetween",
+        "date": {
+          "start": "2026-11-04",
+          "frequency": "weekly",
+          "interval": 2,
+          "patterns": [],
+          "skipWeekend": false,
+          "weekendSolveMode": "after",
+          "endMode": "never"
+        }
+      }
+    },
+    {
+      "type": "schedule",
+      "body": {
+        "id": "f7b63513-819b-406d-972d-41c3ed843f87",
+        "name": "Gift",
+        "rule": "94d9453e-c436-4ab3-beb3-decca38de9dc",
+        "next_date": "2027-03-10",
+        "completed": false,
+        "posts_transaction": false,
+        "payee": null,
+        "account": "null",
+        "amount": -50000,
+        "amountOp": "is",
+        "date": "2027-03-10"
+      }
+    },
+    {
+      "type": "schedule",
+      "body": {
+        "id": "81227d5e-ed90-45a7-ac91-19ea1a7ef630",
+        "name": "Gift card",
+        "rule": "a4210b9e-975a-4a9c-a690-bac1c32a6bd9",
+        "next_date": "2027-02-05",
+        "completed": false,
+        "posts_transaction": false,
+        "payee": null,
+        "account": null,
+        "amount": -7500,
+        "amountOp": "is",
+        "date": "2027-02-05"
+      }
+    },
+    {
+      "type": "schedule",
+      "body": {
+        "id": "7090bc48-e86b-47fa-a200-0304d98b7bf5",
+        "name": "Bonus",
+        "rule": "50cb08c4-6bcd-4da7-aedc-0737d028b30a",
+        "next_date": "2026-12-18",
+        "completed": false,
+        "posts_transaction": false,
+        "payee": "6fb14240-4345-460e-8461-9f284c3e0cb2",
+        "account": "8fa2f1b7-f4cd-4d85-8913-8959b6e32ea3",
+        "amount": 10000,
+        "amountOp": "is",
+        "date": "2026-12-18"
+      }
+    },
+    {
+      "type": "rule",
+      "body": {
+        "id": "77d6aade-845f-4093-8b2f-cc8c8ddd3e5c",
+        "stage": null,
+        "conditionsOp": "and",
+        "conditions": [
+          {
+            "op": "is",
+            "field": "payee",
+            "value": "e1bf6b32-3610-40c3-84a3-9cc10f838ef7",
+            "type": "id"
+          }
+        ],
+        "actions": [
+          {
+            "op": "set",
+            "field": "category",
+            "value": "493fbe32-13da-4ffb-89ee-359e9556a2e9",
+            "type": "id"
+          }
+        ]
+      }
+    },
+    {
+      "type": "rule",
+      "body": {
+        "id": "cad80771-3b79-4886-9c32-b275e1097222",
+        "stage": null,
+        "conditionsOp": "and",
+        "conditions": [
+          {
+            "op": "is",
+            "field": "payee",
+            "value": "6fb14240-4345-460e-8461-9f284c3e0cb2",
+            "type": "id"
+          }
+        ],
+        "actions": [
+          { "op": "set", "field": "notes", "value": "pay", "type": "string" }
+        ]
+      }
+    },
+    {
+      "type": "rule",
+      "body": {
+        "id": "db602a84-ec83-42ed-b42d-f87f86cf28db",
+        "stage": null,
+        "conditionsOp": "and",
+        "conditions": [
+          {
+            "op": "is",
+            "field": "payee",
+            "value": "6fb14240-4345-460e-8461-9f284c3e0cb2",
+            "type": "id"
+          },
+          {
+            "op": "is",
+            "field": "account",
+            "value": "8fa2f1b7-f4cd-4d85-8913-8959b6e32ea3",
+            "type": "id"
+          },
+          {
+            "op": "isapprox",
+            "field": "date",
+            "value": {
+              "start": "2026-11-15",
+              "frequency": "monthly",
+              "interval": 1,
+              "patterns": [],
+              "skipWeekend": false,
+              "weekendSolveMode": "after",
+              "endMode": "never"
+            },
+            "type": "date"
+          },
+          { "op": "is", "field": "amount", "value": 300000, "type": "number" }
+        ],
+        "actions": [
+          {
+            "op": "link-schedule",
+            "field": null,
+            "value": "bca04b7d-8a54-4d78-ac91-336deb61fc1d",
+            "type": "id"
+          }
+        ]
+      }
+    },
+    {
+      "type": "rule",
+      "body": {
+        "id": "4108e88f-9de8-4b8b-a444-c4d3ef100222",
+        "stage": null,
+        "conditionsOp": "and",
+        "conditions": [
+          {
+            "op": "is",
+            "field": "payee",
+            "value": "68fb823d-4d80-4404-bcef-607ef3e4dffe",
+            "type": "id"
+          },
+          {
+            "op": "is",
+            "field": "account",
+            "value": "8fa2f1b7-f4cd-4d85-8913-8959b6e32ea3",
+            "type": "id"
+          },
+          {
+            "op": "isapprox",
+            "field": "date",
+            "value": {
+              "start": "2026-11-01",
+              "frequency": "monthly",
+              "interval": 1,
+              "patterns": [],
+              "skipWeekend": false,
+              "weekendSolveMode": "after",
+              "endMode": "never"
+            },
+            "type": "date"
+          },
+          { "op": "is", "field": "amount", "value": -150000, "type": "number" }
+        ],
+        "actions": [
+          {
+            "op": "link-schedule",
+            "field": null,
+            "value": "59172c52-2338-4be7-8247-b8690100fe58",
+            "type": "id"
+          }
+        ]
+      }
+    },
+    {
+      "type": "rule",
+      "body": {
+        "id": "3fff851c-7835-4c8f-b491-c673b5050b15",
+        "stage": null,
+        "conditionsOp": "and",
+        "conditions": [
+          {
+            "op": "is",
+            "field": "payee",
+            "value": "a3d15d41-7c16-42ef-a31d-747625c24b2b",
+            "type": "id"
+          },
+          {
+            "op": "is",
+            "field": "account",
+            "value": "8fa2f1b7-f4cd-4d85-8913-8959b6e32ea3",
+            "type": "id"
+          },
+          {
+            "op": "isapprox",
+            "field": "date",
+            "value": {
+              "start": "2026-11-20",
+              "frequency": "monthly",
+              "interval": 1,
+              "patterns": [],
+              "skipWeekend": false,
+              "weekendSolveMode": "after",
+              "endMode": "never"
+            },
+            "type": "date"
+          },
+          { "op": "is", "field": "amount", "value": -20000, "type": "number" }
+        ],
+        "actions": [
+          {
+            "op": "link-schedule",
+            "field": null,
+            "value": "45c5c766-42c3-4f54-a28e-39af31da79bc",
+            "type": "id"
+          }
+        ]
+      }
+    },
+    {
+      "type": "rule",
+      "body": {
+        "id": "ce2f6434-c943-426a-aa97-6fd95b9e6fba",
+        "stage": null,
+        "conditionsOp": "and",
+        "conditions": [
+          {
+            "op": "is",
+            "field": "payee",
+            "value": "d90015fb-56be-4e2b-8598-22259ea852f3",
+            "type": "id"
+          },
+          {
+            "op": "is",
+            "field": "account",
+            "value": "8fa2f1b7-f4cd-4d85-8913-8959b6e32ea3",
+            "type": "id"
+          },
+          {
+            "op": "isapprox",
+            "field": "date",
+            "value": {
+              "start": "2026-11-25",
+              "frequency": "monthly",
+              "interval": 1,
+              "patterns": [],
+              "skipWeekend": true,
+              "weekendSolveMode": "before",
+              "endMode": "never"
+            },
+            "type": "date"
+          },
+          { "op": "is", "field": "amount", "value": -35000, "type": "number" }
+        ],
+        "actions": [
+          {
+            "op": "link-schedule",
+            "field": null,
+            "value": "a8526340-e79f-471f-9c6d-afaad299c0c3",
+            "type": "id"
+          }
+        ]
+      }
+    },
+    {
+      "type": "rule",
+      "body": {
+        "id": "038ce162-d89e-4552-a2f1-701214b4bbdc",
+        "stage": null,
+        "conditionsOp": "and",
+        "conditions": [
+          {
+            "op": "is",
+            "field": "payee",
+            "value": "e1bf6b32-3610-40c3-84a3-9cc10f838ef7",
+            "type": "id"
+          },
+          {
+            "op": "is",
+            "field": "account",
+            "value": "8fa2f1b7-f4cd-4d85-8913-8959b6e32ea3",
+            "type": "id"
+          },
+          {
+            "op": "isapprox",
+            "field": "date",
+            "value": {
+              "start": "2026-11-04",
+              "frequency": "weekly",
+              "interval": 2,
+              "patterns": [],
+              "skipWeekend": false,
+              "weekendSolveMode": "after",
+              "endMode": "never"
+            },
+            "type": "date"
+          },
+          {
+            "op": "isbetween",
+            "field": "amount",
+            "value": { "num1": -8000, "num2": -12001 },
+            "type": "number"
+          }
+        ],
+        "actions": [
+          {
+            "op": "link-schedule",
+            "field": null,
+            "value": "e50d8784-c5ce-4fbc-9a24-235aeacff066",
+            "type": "id"
+          }
+        ]
+      }
+    },
+    {
+      "type": "rule",
+      "body": {
+        "id": "94d9453e-c436-4ab3-beb3-decca38de9dc",
+        "stage": null,
+        "conditionsOp": "and",
+        "conditions": [
+          { "op": "is", "field": "payee", "value": "null", "type": "id" },
+          { "op": "is", "field": "account", "value": "null", "type": "id" },
+          {
+            "op": "isapprox",
+            "field": "date",
+            "value": "2027-03-10",
+            "type": "date"
+          },
+          { "op": "is", "field": "amount", "value": -50000, "type": "number" }
+        ],
+        "actions": [
+          {
+            "op": "link-schedule",
+            "field": null,
+            "value": "f7b63513-819b-406d-972d-41c3ed843f87",
+            "type": "id"
+          }
+        ]
+      }
+    },
+    {
+      "type": "rule",
+      "body": {
+        "id": "a4210b9e-975a-4a9c-a690-bac1c32a6bd9",
+        "stage": null,
+        "conditionsOp": "and",
+        "conditions": [
+          {
+            "op": "isapprox",
+            "field": "date",
+            "value": "2027-02-05",
+            "type": "date"
+          },
+          { "op": "is", "field": "amount", "value": -7500, "type": "number" }
+        ],
+        "actions": [
+          {
+            "op": "link-schedule",
+            "field": null,
+            "value": "81227d5e-ed90-45a7-ac91-19ea1a7ef630",
+            "type": "id"
+          }
+        ]
+      }
+    },
+    {
+      "type": "rule",
+      "body": {
+        "id": "50cb08c4-6bcd-4da7-aedc-0737d028b30a",
+        "stage": null,
+        "conditionsOp": "and",
+        "conditions": [
+          {
+            "op": "is",
+            "field": "payee",
+            "value": "6fb14240-4345-460e-8461-9f284c3e0cb2",
+            "type": "id"
+          },
+          {
+            "op": "is",
+            "field": "account",
+            "value": "8fa2f1b7-f4cd-4d85-8913-8959b6e32ea3",
+            "type": "id"
+          },
+          {
+            "op": "isapprox",
+            "field": "date",
+            "value": "2026-12-18",
+            "type": "date"
+          },
+          { "op": "is", "field": "amount", "value": 10000, "type": "number" }
+        ],
+        "actions": [
+          {
+            "op": "link-schedule",
+            "field": null,
+            "value": "7090bc48-e86b-47fa-a200-0304d98b7bf5",
+            "type": "id"
+          }
+        ]
+      }
+    },
+    {
+      "type": "transaction",
+      "body": {
+        "id": "43fde282-e016-4f91-aa6a-b8574609b1ae",
+        "account": "8fa2f1b7-f4cd-4d85-8913-8959b6e32ea3",
+        "amount": 10000,
+        "date": "2026-12-17",
+        "payee": "6fb14240-4345-460e-8461-9f284c3e0cb2",
+        "category": null,
+        "notes": null,
+        "cleared": true,
+        "reconciled": false,
+        "importedId": null,
+        "importedPayee": null,
+        "startingBalance": false,
+        "schedule": "7090bc48-e86b-47fa-a200-0304d98b7bf5",
+        "transferId": null,
+        "isParent": false,
+        "isChild": false,
+        "parentId": null,
+        "sortOrder": 1797501391401,
+        "subtransactions": []
+      }
+    },
+    {
+      "type": "transaction",
+      "body": {
+        "id": "5743ea0e-4dcf-4cd7-9b1f-0459a1b6336f",
+        "account": "8fa2f1b7-f4cd-4d85-8913-8959b6e32ea3",
+        "amount": 100000,
+        "date": "2026-12-17",
+        "payee": "92e7a9d7-3186-4fb1-9a7b-10011e7748af",
+        "category": "506e8d9d-7ed0-4397-84e4-07a9185dc6b2",
+        "notes": null,
+        "cleared": true,
+        "reconciled": false,
+        "importedId": null,
+        "importedPayee": null,
+        "startingBalance": true,
+        "schedule": null,
+        "transferId": null,
+        "isParent": false,
+        "isChild": false,
+        "parentId": null,
+        "sortOrder": 1797501391260,
+        "subtransactions": []
+      }
+    },
+    {
+      "type": "transaction",
+      "body": {
+        "id": "592d37b6-274b-4287-a58e-7a4ef78d304b",
+        "account": "8fa2f1b7-f4cd-4d85-8913-8959b6e32ea3",
+        "amount": -150000,
+        "date": "2026-12-01",
+        "payee": "68fb823d-4d80-4404-bcef-607ef3e4dffe",
+        "category": null,
+        "notes": null,
+        "cleared": true,
+        "reconciled": false,
+        "importedId": null,
+        "importedPayee": null,
+        "startingBalance": false,
+        "schedule": "59172c52-2338-4be7-8247-b8690100fe58",
+        "transferId": null,
+        "isParent": false,
+        "isChild": false,
+        "parentId": null,
+        "sortOrder": 1797501389253,
+        "subtransactions": []
+      }
+    },
+    {
+      "type": "transaction",
+      "body": {
+        "id": "6a63161c-5cd0-453e-a0ea-7215d88dbaa5",
+        "account": "336d2a3d-0ab3-4283-8208-8cfc0c409703",
+        "amount": 500000,
+        "date": "2026-12-17",
+        "payee": "92e7a9d7-3186-4fb1-9a7b-10011e7748af",
+        "category": "506e8d9d-7ed0-4397-84e4-07a9185dc6b2",
+        "notes": null,
+        "cleared": true,
+        "reconciled": false,
+        "importedId": null,
+        "importedPayee": null,
+        "startingBalance": true,
+        "schedule": null,
+        "transferId": null,
+        "isParent": false,
+        "isChild": false,
+        "parentId": null,
+        "sortOrder": 1797501391267,
+        "subtransactions": []
+      }
+    },
+    {
+      "type": "transaction",
+      "body": {
+        "id": "768ace60-3d48-42d0-8503-606be7f0564d",
+        "account": "0c7ee647-b324-4bbc-96c0-99520e11441f",
+        "amount": -2000000,
+        "date": "2026-12-17",
+        "payee": "92e7a9d7-3186-4fb1-9a7b-10011e7748af",
+        "category": null,
+        "notes": null,
+        "cleared": true,
+        "reconciled": false,
+        "importedId": null,
+        "importedPayee": null,
+        "startingBalance": true,
+        "schedule": null,
+        "transferId": null,
+        "isParent": false,
+        "isChild": false,
+        "parentId": null,
+        "sortOrder": 1797501391277,
+        "subtransactions": []
+      }
+    },
+    {
+      "type": "transaction",
+      "body": {
+        "id": "8d1ea47e-27d9-42b7-bff6-0b6c8079a7e7",
+        "account": "336d2a3d-0ab3-4283-8208-8cfc0c409703",
+        "amount": 1250,
+        "date": "2026-11-20",
+        "payee": null,
+        "category": null,
+        "notes": "interest",
+        "cleared": true,
+        "reconciled": false,
+        "importedId": null,
+        "importedPayee": null,
+        "startingBalance": false,
+        "schedule": null,
+        "transferId": null,
+        "isParent": false,
+        "isChild": false,
+        "parentId": null,
+        "sortOrder": 1797501391311,
+        "subtransactions": []
+      }
+    },
+    {
+      "type": "transaction",
+      "body": {
+        "id": "8dfa36e3-4fb8-4ae4-907a-7ca1a99e4303",
+        "account": "8fa2f1b7-f4cd-4d85-8913-8959b6e32ea3",
+        "amount": -4512,
+        "date": "2026-11-03",
+        "payee": "e1bf6b32-3610-40c3-84a3-9cc10f838ef7",
+        "category": "493fbe32-13da-4ffb-89ee-359e9556a2e9",
+        "notes": null,
+        "cleared": true,
+        "reconciled": false,
+        "importedId": null,
+        "importedPayee": null,
+        "startingBalance": false,
+        "schedule": null,
+        "transferId": null,
+        "isParent": false,
+        "isChild": false,
+        "parentId": null,
+        "sortOrder": 1797501391301,
+        "subtransactions": []
+      }
+    },
+    {
+      "type": "transaction",
+      "body": {
+        "id": "d88e2e67-e7a5-4300-8fce-5d9082e042d1",
+        "account": "8fa2f1b7-f4cd-4d85-8913-8959b6e32ea3",
+        "amount": -2399,
+        "date": "2026-12-02",
+        "payee": "e1bf6b32-3610-40c3-84a3-9cc10f838ef7",
+        "category": "493fbe32-13da-4ffb-89ee-359e9556a2e9",
+        "notes": null,
+        "cleared": true,
+        "reconciled": false,
+        "importedId": null,
+        "importedPayee": null,
+        "startingBalance": false,
+        "schedule": null,
+        "transferId": null,
+        "isParent": false,
+        "isChild": false,
+        "parentId": null,
+        "sortOrder": 1797501388229,
+        "subtransactions": []
+      }
+    },
+    {
+      "type": "transaction",
+      "body": {
+        "id": "d937b2fe-284b-4abe-a2d4-29cd8e2b69bb",
+        "account": "8fa2f1b7-f4cd-4d85-8913-8959b6e32ea3",
+        "amount": 300000,
+        "date": "2026-11-15",
+        "payee": "6fb14240-4345-460e-8461-9f284c3e0cb2",
+        "category": null,
+        "notes": "pay",
+        "cleared": true,
+        "reconciled": false,
+        "importedId": null,
+        "importedPayee": null,
+        "startingBalance": false,
+        "schedule": "bca04b7d-8a54-4d78-ac91-336deb61fc1d",
+        "transferId": null,
+        "isParent": false,
+        "isChild": false,
+        "parentId": null,
+        "sortOrder": 1797501390277,
+        "subtransactions": []
+      }
+    }
+  ],
+  "cases": [
+    {
+      "name": "all",
+      "meta": {},
+      "start": "2026-12",
+      "end": "2027-11",
+      "granularity": "Monthly",
+      "chart": [
+        ["2026-12", -1255661],
+        ["2027-01", -1125661],
+        ["2027-02", -1003161],
+        ["2027-03", -873161],
+        ["2027-04", -743161],
+        ["2027-05", -613161],
+        ["2027-06", -493161],
+        ["2027-07", -363161],
+        ["2027-08", -233161],
+        ["2027-09", -103161],
+        ["2027-10", 26839],
+        ["2027-11", 156839]
+      ],
+      "count": 71
+    },
+    {
+      "name": "checking",
+      "meta": { "accounts": ["8fa2f1b7-f4cd-4d85-8913-8959b6e32ea3"] },
+      "start": "2026-12",
+      "end": "2027-11",
+      "granularity": "Monthly",
+      "chart": [
+        ["2026-12", 188089],
+        ["2027-01", 263089],
+        ["2027-02", 338089],
+        ["2027-03", 413089],
+        ["2027-04", 488089],
+        ["2027-05", 563089],
+        ["2027-06", 628089],
+        ["2027-07", 703089],
+        ["2027-08", 778089],
+        ["2027-09", 853089],
+        ["2027-10", 928089],
+        ["2027-11", 1003089]
+      ],
+      "count": 70
+    },
+    {
+      "name": "income",
+      "meta": { "conditions": [{ "field": "amount", "op": "gt", "value": 0 }] },
+      "start": "2026-12",
+      "end": "2027-11",
+      "granularity": "Monthly",
+      "chart": [
+        ["2026-12", 966250],
+        ["2027-01", 1321250],
+        ["2027-02", 1676250],
+        ["2027-03", 2031250],
+        ["2027-04", 2386250],
+        ["2027-05", 2741250],
+        ["2027-06", 3096250],
+        ["2027-07", 3451250],
+        ["2027-08", 3806250],
+        ["2027-09", 4161250],
+        ["2027-10", 4516250],
+        ["2027-11", 4871250]
+      ],
+      "count": 35
+    },
+    {
+      "name": "savingsOnly",
+      "meta": {
+        "conditions": [
+          {
+            "field": "account",
+            "op": "is",
+            "value": "336d2a3d-0ab3-4283-8208-8cfc0c409703"
+          }
+        ]
+      },
+      "start": "2026-12",
+      "end": "2027-11",
+      "granularity": "Monthly",
+      "chart": [
+        ["2026-12", 521250],
+        ["2027-01", 541250],
+        ["2027-02", 561250],
+        ["2027-03", 581250],
+        ["2027-04", 601250],
+        ["2027-05", 621250],
+        ["2027-06", 641250],
+        ["2027-07", 661250],
+        ["2027-08", 681250],
+        ["2027-09", 701250],
+        ["2027-10", 721250],
+        ["2027-11", 741250]
+      ],
+      "count": 12
+    },
+    {
+      "name": "notesOr",
+      "meta": {
+        "conditions": [
+          { "field": "notes", "op": "contains", "value": "pay" },
+          {
+            "field": "account",
+            "op": "is",
+            "value": "336d2a3d-0ab3-4283-8208-8cfc0c409703"
+          }
+        ],
+        "conditionsOp": "or"
+      },
+      "start": "2026-12",
+      "end": "2027-11",
+      "granularity": "Monthly",
+      "chart": [
+        ["2026-12", 831250],
+        ["2027-01", 1151250],
+        ["2027-02", 1471250],
+        ["2027-03", 1791250],
+        ["2027-04", 2111250],
+        ["2027-05", 2431250],
+        ["2027-06", 2751250],
+        ["2027-07", 3071250],
+        ["2027-08", 3391250],
+        ["2027-09", 3711250],
+        ["2027-10", 4031250],
+        ["2027-11", 4351250]
+      ],
+      "count": 24
+    },
+    {
+      "name": "food",
+      "meta": {
+        "conditions": [
+          {
+            "field": "category",
+            "op": "is",
+            "value": "493fbe32-13da-4ffb-89ee-359e9556a2e9"
+          }
+        ]
+      },
+      "start": "2026-12",
+      "end": "2027-11",
+      "granularity": "Monthly",
+      "chart": [
+        ["2026-12", -16911],
+        ["2027-01", -36911],
+        ["2027-02", -56911],
+        ["2027-03", -76911],
+        ["2027-04", -96911],
+        ["2027-05", -116911],
+        ["2027-06", -146911],
+        ["2027-07", -166911],
+        ["2027-08", -186911],
+        ["2027-09", -206911],
+        ["2027-10", -226911],
+        ["2027-11", -246911]
+      ],
+      "count": 24
+    },
+    {
+      "name": "pay",
+      "meta": {
+        "conditions": [{ "field": "notes", "op": "contains", "value": "pay" }]
+      },
+      "start": "2026-12",
+      "end": "2027-01",
+      "granularity": "Daily",
+      "chart": [
+        ["2026-12-01", 300000],
+        ["2026-12-02", 300000],
+        ["2026-12-03", 300000],
+        ["2026-12-04", 300000],
+        ["2026-12-05", 300000],
+        ["2026-12-06", 300000],
+        ["2026-12-07", 300000],
+        ["2026-12-08", 300000],
+        ["2026-12-09", 300000],
+        ["2026-12-10", 300000],
+        ["2026-12-11", 300000],
+        ["2026-12-12", 300000],
+        ["2026-12-13", 300000],
+        ["2026-12-14", 300000],
+        ["2026-12-15", 300000],
+        ["2026-12-16", 300000],
+        ["2026-12-17", 300000],
+        ["2026-12-18", 310000],
+        ["2026-12-19", 310000],
+        ["2026-12-20", 310000],
+        ["2026-12-21", 310000],
+        ["2026-12-22", 310000],
+        ["2026-12-23", 310000],
+        ["2026-12-24", 310000],
+        ["2026-12-25", 310000],
+        ["2026-12-26", 310000],
+        ["2026-12-27", 310000],
+        ["2026-12-28", 310000],
+        ["2026-12-29", 310000],
+        ["2026-12-30", 310000],
+        ["2026-12-31", 310000],
+        ["2027-01-01", 310000],
+        ["2027-01-02", 310000],
+        ["2027-01-03", 310000],
+        ["2027-01-04", 310000],
+        ["2027-01-05", 310000],
+        ["2027-01-06", 310000],
+        ["2027-01-07", 310000],
+        ["2027-01-08", 310000],
+        ["2027-01-09", 310000],
+        ["2027-01-10", 310000],
+        ["2027-01-11", 310000],
+        ["2027-01-12", 310000],
+        ["2027-01-13", 310000],
+        ["2027-01-14", 310000],
+        ["2027-01-15", 610000],
+        ["2027-01-16", 610000],
+        ["2027-01-17", 610000],
+        ["2027-01-18", 610000],
+        ["2027-01-19", 610000],
+        ["2027-01-20", 610000],
+        ["2027-01-21", 610000],
+        ["2027-01-22", 610000],
+        ["2027-01-23", 610000],
+        ["2027-01-24", 610000],
+        ["2027-01-25", 610000],
+        ["2027-01-26", 610000],
+        ["2027-01-27", 610000],
+        ["2027-01-28", 610000],
+        ["2027-01-29", 610000],
+        ["2027-01-30", 610000],
+        ["2027-01-31", 610000]
+      ],
+      "count": 2
+    },
+    {
+      "name": "dailyMonths",
+      "meta": {
+        "accounts": [
+          "8fa2f1b7-f4cd-4d85-8913-8959b6e32ea3",
+          "336d2a3d-0ab3-4283-8208-8cfc0c409703"
+        ]
+      },
+      "start": "2026-12",
+      "end": "2027-01",
+      "granularity": "Daily",
+      "chart": [
+        ["2026-12-01", 146738],
+        ["2026-12-02", 144339],
+        ["2026-12-03", 144339],
+        ["2026-12-04", 144339],
+        ["2026-12-05", 144339],
+        ["2026-12-06", 144339],
+        ["2026-12-07", 144339],
+        ["2026-12-08", 144339],
+        ["2026-12-09", 144339],
+        ["2026-12-10", 144339],
+        ["2026-12-11", 144339],
+        ["2026-12-12", 144339],
+        ["2026-12-13", 144339],
+        ["2026-12-14", 144339],
+        ["2026-12-15", 144339],
+        ["2026-12-16", 144339],
+        ["2026-12-17", 754339],
+        ["2026-12-18", 754339],
+        ["2026-12-19", 754339],
+        ["2026-12-20", 754339],
+        ["2026-12-21", 754339],
+        ["2026-12-22", 754339],
+        ["2026-12-23", 754339],
+        ["2026-12-24", 754339],
+        ["2026-12-25", 719339],
+        ["2026-12-26", 719339],
+        ["2026-12-27", 719339],
+        ["2026-12-28", 719339],
+        ["2026-12-29", 719339],
+        ["2026-12-30", 709339],
+        ["2026-12-31", 709339],
+        ["2027-01-01", 559339],
+        ["2027-01-02", 559339],
+        ["2027-01-03", 559339],
+        ["2027-01-04", 559339],
+        ["2027-01-05", 559339],
+        ["2027-01-06", 559339],
+        ["2027-01-07", 559339],
+        ["2027-01-08", 559339],
+        ["2027-01-09", 559339],
+        ["2027-01-10", 559339],
+        ["2027-01-11", 559339],
+        ["2027-01-12", 559339],
+        ["2027-01-13", 549339],
+        ["2027-01-14", 549339],
+        ["2027-01-15", 849339],
+        ["2027-01-16", 849339],
+        ["2027-01-17", 849339],
+        ["2027-01-18", 849339],
+        ["2027-01-19", 849339],
+        ["2027-01-20", 849339],
+        ["2027-01-21", 849339],
+        ["2027-01-22", 849339],
+        ["2027-01-23", 849339],
+        ["2027-01-24", 849339],
+        ["2027-01-25", 814339],
+        ["2027-01-26", 814339],
+        ["2027-01-27", 804339],
+        ["2027-01-28", 804339],
+        ["2027-01-29", 804339],
+        ["2027-01-30", 804339],
+        ["2027-01-31", 804339]
+      ],
+      "count": 9
+    }
+  ],
+  "tracking": {
+    "records": [
+      {
+        "type": "account",
+        "body": {
+          "id": "d95a0142-c7d8-444d-8068-b09e3d88064b",
+          "name": "Checking",
+          "offbudget": false,
+          "closed": false
+        }
+      },
+      {
+        "type": "account",
+        "body": {
+          "id": "e8052d7f-02d4-4967-beb2-37db595b02c5",
+          "name": "House",
+          "offbudget": true,
+          "closed": false
+        }
+      },
+      {
+        "type": "account",
+        "body": {
+          "id": "7afc7b1d-4cb0-4ac5-a352-4c5410357b29",
+          "name": "Old",
+          "offbudget": false,
+          "closed": true
+        }
+      },
+      {
+        "type": "budget-month",
+        "body": {
+          "month": "2026-11",
+          "totalBudgeted": 150000,
+          "categoryGroups": [
+            { "name": "Bills", "is_income": false, "budgeted": 150000 },
+            { "name": "Hidden", "is_income": false, "budgeted": 9900 },
+            { "name": "Income", "is_income": true, "budgeted": 399000 }
+          ]
+        }
+      },
+      {
+        "type": "budget-month",
+        "body": {
+          "month": "2026-12",
+          "totalBudgeted": 150000,
+          "categoryGroups": [
+            { "name": "Bills", "is_income": false, "budgeted": 150000 },
+            { "name": "Hidden", "is_income": false, "budgeted": 9900 },
+            { "name": "Income", "is_income": true, "budgeted": 400000 }
+          ]
+        }
+      },
+      {
+        "type": "budget-month",
+        "body": {
+          "month": "2027-01",
+          "totalBudgeted": 150000,
+          "categoryGroups": [
+            { "name": "Bills", "is_income": false, "budgeted": 150000 },
+            { "name": "Hidden", "is_income": false, "budgeted": 9900 },
+            { "name": "Income", "is_income": true, "budgeted": 401000 }
+          ]
+        }
+      },
+      {
+        "type": "budget-month",
+        "body": {
+          "month": "2027-02",
+          "totalBudgeted": 150000,
+          "categoryGroups": [
+            { "name": "Bills", "is_income": false, "budgeted": 150000 },
+            { "name": "Hidden", "is_income": false, "budgeted": 9900 },
+            { "name": "Income", "is_income": true, "budgeted": 402000 }
+          ]
+        }
+      },
+      {
+        "type": "transaction",
+        "body": {
+          "id": "47cd001f-4786-4738-9e82-7a93b7fa064c",
+          "account": "e8052d7f-02d4-4967-beb2-37db595b02c5",
+          "amount": 40000000,
+          "date": "2026-12-17"
+        }
+      },
+      {
+        "type": "transaction",
+        "body": {
+          "id": "74cda3a4-237d-408e-bb2d-81b52c5299f0",
+          "account": "d95a0142-c7d8-444d-8068-b09e3d88064b",
+          "amount": 250000,
+          "date": "2026-12-17"
+        }
+      },
+      {
+        "type": "transaction",
+        "body": {
+          "id": "ed3b760c-b9f1-44ac-b461-360bb0595330",
+          "account": "7afc7b1d-4cb0-4ac5-a352-4c5410357b29",
+          "amount": 1234,
+          "date": "2026-12-17"
+        }
+      }
+    ],
+    "start": "2026-12",
+    "end": "2027-05",
+    "chart": [
+      ["2026-12", 501234],
+      ["2027-01", 752234],
+      ["2027-02", 1004234],
+      ["2027-03", 1004234],
+      ["2027-04", 1004234],
+      ["2027-05", 1004234]
+    ]
+  }
+}
