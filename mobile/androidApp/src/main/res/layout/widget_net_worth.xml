@@ -64,7 +64,6 @@
       android:id="@+id/widget_net_worth_missing_rates"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:text="@string/widget_net_worth_label"
       android:textColor="@color/widget_muted"
       android:textSize="12sp"
       android:visibility="gone" />

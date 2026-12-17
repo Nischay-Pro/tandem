@@ -115,7 +115,7 @@ private suspend fun JsonObjectBuilder.putAccounts(
     }
 }
 
-/** "$90.00 less than last month", or just "Spent this month" when there's nothing to compare with. */
+/** "$90.00 less than this time last month", or just "Spent this month" when there's nothing to compare with. */
 internal suspend fun WidgetSnapshotText.compared(
     spentMinor: Long?,
     lastMonthMinor: Long?,

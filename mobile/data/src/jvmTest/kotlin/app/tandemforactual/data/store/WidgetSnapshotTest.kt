@@ -15,10 +15,10 @@ internal val englishWidgetText =
         budget = "Budget",
         savedThisMonth = "Saved this month",
         spentThisMonth = "Spent this month",
-        moreThanLastMonth = { "$it more than last month" },
-        lessThanLastMonth = { "$it less than last month" },
+        moreThanLastMonth = { "$it more than this time last month" },
+        lessThanLastMonth = { "$it less than this time last month" },
         over = { "$it over" },
-        missingRates = { "Leaves out $it (no rate)" },
+        missingRates = { "Leaves out $it until you add a rate" },
     )
 
 class WidgetSnapshotTest {
@@ -28,8 +28,8 @@ class WidgetSnapshotTest {
     fun spendingIsComparedWithLastMonth() =
         runBlocking {
             val text = englishWidgetText
-            assertEquals("90 more than last month", text.compared(610, 520) { "$it" })
-            assertEquals("120 less than last month", text.compared(400, 520) { "$it" })
+            assertEquals("90 more than this time last month", text.compared(610, 520) { "$it" })
+            assertEquals("120 less than this time last month", text.compared(400, 520) { "$it" })
             assertEquals("Spent this month", text.compared(400, 400) { "$it" })
             assertEquals("Spent this month", text.compared(400, null) { "$it" })
             assertEquals("Spent this month", text.compared(null, 520) { "$it" })
@@ -140,8 +140,8 @@ class WidgetSnapshotTest {
                     json,
                 )
                 assertTrue(
-                    """"spending":{"spent":"E1500","compared":"E500 more than last month","top":[{"name":"Food","amount":"E1500"}]}""" in
-                        json,
+                    """"spending":{"spent":"E1500","compared":"E500 more than this time last month",""" +
+                        """"top":[{"name":"Food","amount":"E1500"}]}""" in json,
                     json,
                 )
                 assertTrue(""""accounts":[{"id":"card","name":"Card","balance":"E-3200","negative":true}]""" in json, json)
@@ -162,7 +162,7 @@ class WidgetSnapshotTest {
         ) { repository ->
             val unrated = ACTUAL_PLAN.copy(accountCurrencies = mapOf("card" to "GBP"))
             val json = widgetSnapshotJson(repository, open, "2026-11-26", unrated, englishWidgetText, format)
-            assertTrue(""""debts":"E0","missingRates":"Leaves out GBP (no rate)"}""" in json, json)
+            assertTrue(""""debts":"E0","missingRates":"Leaves out GBP until you add a rate"}""" in json, json)
         }
 
     private fun record(

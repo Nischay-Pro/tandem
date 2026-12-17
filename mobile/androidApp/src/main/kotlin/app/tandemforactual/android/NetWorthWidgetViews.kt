@@ -96,7 +96,7 @@ internal fun netWorthDetail(
     return context.getString(R.string.widget_net_worth_detail, amount(summary.assetsMinor), amount(summary.debtsMinor))
 }
 
-/** "Leaves out CAD (no rate)" when a currency has no exchange rate, as Home notes it, or null when every account counts. */
+/** "Leaves out CAD until you add a rate" when a currency has no exchange rate, as Home notes it, or null when every account counts. */
 internal fun missingRatesNotice(
     context: Context,
     summary: NetWorthWidgetSummary,

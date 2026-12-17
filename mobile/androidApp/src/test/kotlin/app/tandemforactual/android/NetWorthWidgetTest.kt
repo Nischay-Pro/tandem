@@ -30,12 +30,12 @@ class NetWorthWidgetTest {
     fun aMissingRateIsNotedAsHomeNotesIt() {
         assertNull(missingRatesNotice(context, summary))
         val leftOut = summary.copy(missingRates = listOf("CAD", "GBP"))
-        assertEquals("Leaves out CAD, GBP (no rate)", missingRatesNotice(context, leftOut))
+        assertEquals("Leaves out CAD, GBP until you add a rate", missingRatesNotice(context, leftOut))
 
         val roomy = netWorthViews(context, leftOut, SizeF(250f, 180f)).apply(context, FrameLayout(context))
         val notice = roomy.findViewById<TextView>(R.id.widget_net_worth_missing_rates)
         assertEquals(View.VISIBLE, notice.visibility)
-        assertEquals("Leaves out CAD, GBP (no rate)", notice.text.toString())
+        assertEquals("Leaves out CAD, GBP until you add a rate", notice.text.toString())
         val plain = netWorthViews(context, summary, SizeF(250f, 180f)).apply(context, FrameLayout(context))
         assertEquals(View.GONE, plain.findViewById<View>(R.id.widget_net_worth_missing_rates).visibility)
     }
@@ -46,6 +46,6 @@ class NetWorthWidgetTest {
         val tiny = netWorthViews(context, leftOut, SizeF(110f, 60f)).apply(context, FrameLayout(context))
         assertEquals(View.GONE, tiny.findViewById<View>(R.id.widget_net_worth_missing_rates).visibility)
         val spoken = tiny.findViewById<View>(R.id.widget_net_worth).contentDescription.toString()
-        assertTrue(spoken, spoken.endsWith("Leaves out CAD (no rate)"))
+        assertTrue(spoken, spoken.endsWith("Leaves out CAD until you add a rate"))
     }
 }

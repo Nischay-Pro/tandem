@@ -15,9 +15,9 @@ class MonthlySpendingWidgetTest {
     @Test
     fun spendingIsComparedWithLastMonth() {
         val more = spendingComparison(context, 61_000, 52_000, null)
-        assertTrue(more, more.endsWith(" more than last month") && "90" in more)
+        assertTrue(more, more.endsWith(" more than this time last month") && "90" in more)
         val less = spendingComparison(context, 40_000, 52_000, null)
-        assertTrue(less, less.endsWith(" less than last month") && "120" in less)
+        assertTrue(less, less.endsWith(" less than this time last month") && "120" in less)
         assertEquals("Spent this month", spendingComparison(context, 40_000, 40_000, null))
         assertEquals("Spent this month", spendingComparison(context, 40_000, null, null))
         assertEquals("Spent this month", spendingComparison(context, null, 52_000, null))

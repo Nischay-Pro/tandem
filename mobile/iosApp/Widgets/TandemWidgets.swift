@@ -233,33 +233,11 @@ private struct NetWorthView: View {
         default:
             VStack(alignment: .leading, spacing: 6) {
                 WidgetHeader(title: "Net worth", showsAdd: false)
-                Spacer(minLength: 0)
                 if status == .ready, let worth {
-                    Text(WidgetAmounts.shown(worth.total))
-                        .font(.title2.weight(.bold))
-                        .foregroundStyle(worth.negative ? tandemWidgetNegativeColor(colorScheme) : Color.primary)
-                        .minimumScaleFactor(0.6)
-                        .lineLimit(1)
-                        .privacySensitive()
-                    if let missingRates = worth.missingRates {
-                        Text(missingRates)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    if family == .systemMedium {
-                        HStack(spacing: 16) {
-                            NetWorthPart(label: "Assets", amount: worth.assets)
-                            NetWorthPart(label: "Debts", amount: worth.debts)
-                        }
-                    } else {
-                        Text("Assets \(WidgetAmounts.shown(worth.assets)) · Debts \(WidgetAmounts.shown(worth.debts))")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .privacySensitive()
-                    }
+                    NetWorthAmounts(worth: worth, medium: family == .systemMedium)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
                 } else {
+                    Spacer(minLength: 0)
                     WidgetStatusMessage(status: status == .ready ? .outdated : status)
                 }
             }
@@ -268,7 +246,7 @@ private struct NetWorthView: View {
     }
 }
 
-private struct NetWorthPart: View {
+struct NetWorthPart: View {
     let label: String
     let amount: String
 

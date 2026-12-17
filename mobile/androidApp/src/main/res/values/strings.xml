@@ -78,7 +78,7 @@
   <string name="widget_net_worth_description">See what your open accounts hold, less what they owe.</string>
   <string name="widget_net_worth_detail">Assets %1$s · Debts %2$s</string>
   <string name="widget_net_worth_label">Net worth</string>
-  <string name="widget_net_worth_missing_rates">Leaves out %1$s (no rate)</string>
+  <string name="widget_net_worth_missing_rates">Leaves out %1$s until you add a rate</string>
   <string name="widget_net_worth_title">Net worth · %1$s</string>
   <string name="widget_no_bills">Nothing due in the next two weeks.</string>
   <string name="widget_placeholder" translatable="false">—</string>
@@ -112,8 +112,8 @@
   <string name="widget_setup_save">Save</string>
   <string name="widget_spending_description">See this month’s spending against last month and where it went.</string>
   <string name="widget_spending_label">Monthly spending</string>
-  <string name="widget_spent_less">%1$s less than last month</string>
-  <string name="widget_spent_more">%1$s more than last month</string>
+  <string name="widget_spent_less">%1$s less than this time last month</string>
+  <string name="widget_spent_more">%1$s more than this time last month</string>
   <string name="widget_spent_this_month">Spent this month</string>
   <plurals name="widget_spoken_more">
     <item quantity="one">and %1$d more</item>

@@ -43,15 +43,17 @@ final class WidgetSnapshotStoreTests: XCTestCase {
     func testNetWorthBillsAndSpendingReadBackAndAreOptional() throws {
         let full = """
         {"version":1,"month":"2026-11","state":"ready","categories":[],
-        "netWorth":{"total":"-$7.00","negative":true,"assets":"$0.00","debts":"$7.00","missingRates":"Leaves out CAD (no rate)"},
+        "netWorth":{"total":"-$7.00","negative":true,"assets":"$0.00","debts":"$7.00",
+        "missingRates":"Leaves out CAD until you add a rate"},
         "bills":[{"id":"rent@2026-11-28","name":"Rent","date":"2026-11-28","amount":"$300.00"},
         {"id":"gym@2026-11-30","name":"Gym","date":"2026-11-30"}],
-        "spending":{"spent":"$15.00","compared":"$5.00 more than last month","top":[{"name":"Food","amount":"$15.00"}]}}
+        "spending":{"spent":"$15.00","compared":"$5.00 more than this time last month",
+        "top":[{"name":"Food","amount":"$15.00"}]}}
         """
         XCTAssertTrue(WidgetSnapshotStore.save(full, to: fileURL))
         let snapshot = try XCTUnwrap(WidgetSnapshotStore.load(from: fileURL))
         XCTAssertEqual(snapshot.netWorth?.negative, true)
-        XCTAssertEqual(snapshot.netWorth?.missingRates, "Leaves out CAD (no rate)")
+        XCTAssertEqual(snapshot.netWorth?.missingRates, "Leaves out CAD until you add a rate")
         XCTAssertEqual(snapshot.bills?.map(\.name), ["Rent", "Gym"])
         XCTAssertNil(snapshot.bills?.last?.amount)
         XCTAssertEqual(snapshot.spending?.top.first?.name, "Food")
