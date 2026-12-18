@@ -3,7 +3,7 @@
 Download the unsigned `.ipa`
 and its `.ipa.sha256` checksum file from the
 [latest nightly release](https://github.com/Nischay-Pro/tandem/releases/tag/nightly).
-If a nightly has no `.ipa`, its iOS build didn't finish; use the previous one
+If a nightly has no `.ipa`, its iOS build didn't finish — use the previous one
 from the [releases list](https://github.com/Nischay-Pro/tandem/releases).
 Verify the checksum before installing (using `shasum -a 256 -c` on macOS or
 `sha256sum -c` on Linux/WSL), or with

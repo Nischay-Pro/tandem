@@ -3,11 +3,18 @@
 For contributors checking API and mobile changes before review. Run the API
 quality gate in its Compose environment and use CI for platform-specific checks.
 
+:::info[On this page]
+
+- [API quality gate](#api-quality-gate) → Docker Compose integration suite
+- [Mobile checks](#mobile-checks) → JVM, Android, and iOS checks
+
+:::
+
 ## API quality gate
 
 1. **Run the integration-test profile** from the repository root:
 
-   ```sh
+   ```sh title="Run API tests in Docker"
    docker compose -f docker-compose.dev.yml --profile test run --build --rm integration-tests
    ```
 
@@ -27,7 +34,7 @@ disposable database so the store's integration tests can run.
 
 1. **Run the JVM and Android-host checks** from `mobile/`:
 
-   ```sh
+   ```sh title="Run mobile tests and lint checks"
    ./gradlew \
      :api-client:jvmTest :api-client:ktlintCheck \
      :data:jvmTest :data:ktlintCheck \
@@ -46,7 +53,7 @@ disposable database so the store's integration tests can run.
    Android, iOS, API-client, and documentation jobs in GitHub Actions.
 
    **Check:** all required jobs pass. The `ios` CI job runs conditionally on
-   macOS when `scripts/ci-ios-needed.sh` reports iOS-relevant changes; iOS
+   macOS when `scripts/ci-ios-needed.sh` reports iOS-relevant changes — iOS
    simulator and Xcode host tests are not verified by a Linux build. If a job
    fails, use its log and rerun the matching command from the workflow before
    changing code.
@@ -80,19 +87,19 @@ limit, turning a rule off, adding a baseline or excluding a file.
   `scripts/strip-gradlew-shellcheck-disables.sh`. For Dependabot's wrapper
   updates, the `Maintenance: Strip gradlew ShellCheck comments` workflow runs it
   and commits the result to the Dependabot branch. Dependabot then stops
-  rebasing that pull request; comment `@dependabot recreate` to rebuild it, and
+  rebasing that pull request. Comment `@dependabot recreate` to rebuild it, and
   the workflow runs again. CI runs on `dependabot/` branches, including ones a
   workflow starts, only read the Gradle cache and never get its encryption key:
   the key lives only in GitHub environments, with no repository-level copy,
   and the `gradle-cache` one serves only `main`.
 - **SwiftLint:** the Swift sources, when a Swift file or `.swiftlint.yml`
-  changes. `.swiftlint.yml` adds opt-in rules and treats warnings as errors; the
+  changes. `.swiftlint.yml` adds opt-in rules and treats warnings as errors — the
   default limits stay. The only exceptions are the two `@Guide` descriptions
   the on-device model reads, which are single string literals passed to a
   macro, so they keep a `swiftlint:disable:next line_length` line. It runs in
   the SwiftLint Docker image:
 
-  ```sh
+  ```sh title="Run SwiftLint in Docker"
   docker run --rm -v "$PWD:/work:ro" -w /work ghcr.io/realm/swiftlint:0.65.1 lint --quiet
   ```
 
@@ -102,7 +109,7 @@ limit, turning a rule off, adding a baseline or excluding a file.
   version. A pre-release Tandem really needs goes in the script's `ALLOWED`
   list with the reason.
 - **Licences:** `scripts/check-licenses.py` fails when a production npm
-  package's licence isn't compatible with Tandem's AGPL-3.0; the accepted
+  package's licence isn't compatible with Tandem's AGPL-3.0. The accepted
   licences are listed in the script. The documentation website's packages
   aren't checked, since the site isn't shipped software.
 - **Unused strings:** `scripts/check-unused-strings.py` fails when a string in
@@ -112,7 +119,7 @@ limit, turning a rule off, adding a baseline or excluding a file.
 The `API breaking changes` workflow runs on every pull request and must pass
 before merging. When the pull request changes `docs/api/openapi-v1.json`, it
 compares it with the spec on `main` using oasdiff and fails on a breaking
-change, such as a removed path or a new required field; otherwise it passes at
+change, such as a removed path or a new required field. Otherwise it passes at
 once. If the break
 is intended, add the `api-breaking-reviewed` label: the workflow runs again
 when labels change and reads them at run time, so the check passes straight
@@ -165,7 +172,7 @@ the target also checks the round trip.
   script from the repository root with a total time in seconds and, if you
   like, the targets to fuzz. Crashing inputs land in `fuzz-crashes/`.
 
-  ```sh
+  ```sh title="Fuzz watch protocol bundle parser"
   (cd mobile && ./gradlew :watch-protocol:fuzzBundle)
   scripts/fuzz-parsers.sh 120 link_frame link_envelope
   ```
@@ -188,7 +195,7 @@ request update each other. Uninstall another pull request's test app first.
 
 1. **Install the repository hooks once:**
 
-   ```sh
+   ```sh title="Install git hooks"
    ./scripts/install-git-hooks.sh
    ```
 
@@ -197,12 +204,12 @@ request update each other. Uninstall another pull request's test app first.
    runs broader repository and mobile checks.
 
    **Check:** a local commit runs the hook without an installation error. If
-   a hook is missing, rerun the installer. Hooks do not replace CI; use CI to
+   a hook is missing, rerun the installer. Hooks do not replace CI — use CI to
    check Xcode and simulator behavior.
 
 2. **On a machine that can't run Gradle,** turn on light mode:
 
-   ```sh
+   ```sh title="Enable lighter git hooks"
    git config tandem.lightHooks true
    ```
 
@@ -223,7 +230,7 @@ reach GitHub:
   a push builds. Install it from the
   [gitleaks releases](https://github.com/gitleaks/gitleaks/releases) or your
   package manager (`brew install gitleaks`). Without it, the hook prints a
-  notice and skips the scan; CI still runs it.
+  notice and skips the scan — CI still runs it.
 - **`scripts/check-personal-details.py`** rejects private hostnames under the
   project domain, email addresses and international phone numbers. It prints
   the file, line and kind of match, never the value. Use `example.com`,
@@ -232,7 +239,7 @@ reach GitHub:
 To allow a false positive, fix the text if you can. Otherwise add a narrow
 entry with a short reason: an `[[allowlists]]` entry in `.gitleaks.toml`, or
 an `EMAIL_ALLOWLIST` entry in `scripts/check-personal-details.py`. Never
-allowlist a real secret; rotate it instead.
+allowlist a real secret — rotate it instead.
 
 ## Demo budget
 
@@ -241,15 +248,15 @@ allowlist a real secret; rotate it instead.
 (envelope) and "Demo household (tracking)". Each has 13 months of history
 ending today, built from a fixed seed by `scripts/demo-budget/generate.mjs`.
 `docker compose -f docker-compose.dev.yml up` starts the same server alongside
-the API. The data persists in a Compose volume; `pnpm dev:down --volumes`
+the API. The data persists in a Compose volume — `pnpm dev:down --volumes`
 clears it.
 
 `scripts/demo-budget/manifest.json` lists what the budgets contain. After
-changing the generator, run `pnpm demo:manifest` and commit the new manifest;
+changing the generator, run `pnpm demo:manifest` and commit the new manifest.
 CI checks it with `node --test scripts/demo-budget/generate.test.mjs`. Set
 `DEMO_TODAY=YYYY-MM-DD` to load the exact data the manifest describes.
 
-Optional: `pnpm test:mutation` runs incremental API mutation tests;
+Optional: `pnpm test:mutation` runs incremental API mutation tests.
 `pnpm test:mutation:full` forces the full configured set. GitHub Actions also
 runs the full suite weekly and on manual dispatch. See
 [Build Tandem from source](build-from-source.md) to build the apps and API.

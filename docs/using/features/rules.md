@@ -98,7 +98,7 @@ A rule can set each field only once. Two actions that set the same field show **
 
 ## Preview
 
-While you edit, Tandem shows which transactions the finished conditions match, newest first, from this budget. It looks at your most recent 5,000 transactions, lists the first five, and shows **Matches no transactions yet** or **Matches 50 or more transactions** at the ends of the range. Tap **Show all** to list all of them, up to 50. When the rule sets a category, payee or account, each match shows what it has now and what the rule would set, such as **Groceries → Eating out**, or **Already Eating out**. The preview only checks conditions; it doesn't change anything.
+While you edit, Tandem shows which transactions the finished conditions match, newest first, from this budget. It looks at your most recent 5,000 transactions, lists the first five, and shows **Matches no transactions yet** or **Matches 50 or more transactions** at the ends of the range. Tap **Show all** to list all of them, up to 50. When the rule sets a category, payee or account, each match shows what it has now and what the rule would set, such as **Groceries → Eating out**, or **Already Eating out**. The preview only checks conditions. It doesn't change anything.
 
 ## Apply a rule to existing transactions
 
@@ -106,7 +106,7 @@ After you save a rule that matches existing transactions, Tandem asks **Apply th
 
 ## Rules that belong to a schedule
 
-Actual gives each schedule its own rule, which links matching transactions to the schedule. Opening that rule shows **This rule belongs to the Rent schedule. Change it by editing the schedule.** Tap **Edit schedule** to open it. These rules have no **Delete rule** button; delete the schedule instead.
+Actual gives each schedule its own rule, which links matching transactions to the schedule. Opening that rule shows **This rule belongs to the Rent schedule. Change it by editing the schedule.** Tap **Edit schedule** to open it. These rules have no **Delete rule** button — delete the schedule instead.
 
 ## Rules Tandem can't edit
 

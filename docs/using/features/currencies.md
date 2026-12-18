@@ -105,7 +105,7 @@ The fee settings are kept in Tandem's planning details, not in Actual.
 
 Actual has no field for this, so Tandem adds it to the end of the transaction's notes, for example:
 
-```text
+```text title="FX tag in transaction notes"
 Dinner in Paris [FX EUR 42.50 @ 1.0853 USD]
 Dinner in Paris [FX EUR 42.50 @ 1.0853 USD + 1.38 Foreign transaction fee · 3%]
 ```

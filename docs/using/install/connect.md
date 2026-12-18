@@ -16,7 +16,7 @@ The welcome screen offers:
 
 If you were signed out, for example because the server ended your session, the welcome screen says why.
 
-Once setup is done, Tandem opens to your budget every time, even after the app was closed mid-task or the device restarted. It reads its settings first; if they can't be read yet, it keeps trying, shows **Couldn’t load app settings. Try again.** with **Try again**, and waits instead of starting setup again. The logo on the welcome screen breathes a few times as it opens and then rests, and stays still with reduced motion.
+Once setup is done, Tandem opens to your budget every time, even after the app was closed mid-task or the device restarted. It reads its settings first. If they can't be read yet, it keeps trying, shows **Couldn’t load app settings. Try again.** with **Try again**, and waits instead of starting setup again. The logo on the welcome screen breathes a few times as it opens and then rests, and stays still with reduced motion.
 
 ## Enter your server address
 
@@ -119,8 +119,8 @@ Tandem reports that the first sync is complete. If sign-in fails, open the same 
 
 While the first sync runs, you can turn on optional extras. All start off. They apply to the whole app, so they're offered only during setup. Opening another budget later downloads it the same way, without the extras, the step count or setup's later steps, and goes straight to the budget.
 
-- **Connections to other services**: **Show bank logos** (from each linked bank's website), **Fetch exchange rates** (daily rates from Frankfurter; only currency codes and dates are sent) and **Look up investment prices** (delayed prices from Yahoo Finance; only tickers are sent).
-- **Automation**: **Add transactions** logs new transactions from other apps, and **Read balances** shares left to spend and balances with them. This isn't offered here for encrypted budgets; set it up later in Settings. See [Automations](../automations/index.md).
+- **Connections to other services**: **Show bank logos** (from each linked bank's website), **Fetch exchange rates** (daily rates from Frankfurter — only currency codes and dates are sent) and **Look up investment prices** (delayed prices from Yahoo Finance — only tickers are sent).
+- **Automation**: **Add transactions** logs new transactions from other apps, and **Read balances** shares left to spend and balances with them. This isn't offered here for encrypted budgets — set it up later in Settings. See [Automations](../automations/index.md).
 
 ## Permissions
 
@@ -128,7 +128,7 @@ Next, **Don't miss a thing** lists the permissions you might otherwise miss, eac
 
 - **Notifications** (iOS and Android 13 or later). Allowing them turns no alert on. Once allowed, three alerts appear, all off until you choose: **Upcoming schedules**, **Overspending** and **New transactions to categorize**.
 - **Local network**, only when your server address is on your home network (Android 17 or later).
-- **Background sync**: on Android, set battery use to **Unrestricted** in App info; on iOS, turn on **Background App Refresh**.
+- **Background sync**: on Android, set battery use to **Unrestricted** in App info. On iOS, turn on **Background App Refresh**.
 
 The camera and biometric unlock are asked for only when you first use them. Change any of these later under **Settings → Permissions**.
 
@@ -186,7 +186,7 @@ On **Switch budget**, tap **New budget**. It isn't offered in [read-only mode](.
 1. Enter a **Budget name**.
 2. Tap **Create**.
 
-Tandem creates an empty budget on your Actual server with Actual's usual starter categories, then opens it. Add accounts and rename categories once it's open. If the server can't take it, Tandem says so; check your connection and try again.
+Tandem creates an empty budget on your Actual server with Actual's usual starter categories, then opens it. Add accounts and rename categories once it's open. If the server can't take it, Tandem says so — check your connection and try again.
 
 ## Local server address
 

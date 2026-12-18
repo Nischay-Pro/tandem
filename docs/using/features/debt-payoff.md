@@ -29,9 +29,9 @@ Tap a debt under **Your debts** or **Payoff order** to set its details. Leave an
 - For a credit card, also **Statement closes on day**, **Credit limit** and **Debt category**.
 - **Keep private** keeps these details on this device, so others on this budget won't see them.
 
-Tap **Save**. Debt details are a Tandem planning record; nothing is written to Actual. They sync end-to-end encrypted when you use the [Tandem Extension](../tandem-extension.md).
+Tap **Save**. Debt details are a Tandem planning record — nothing is written to Actual. They sync end-to-end encrypted when you use the [Tandem Extension](../tandem-extension.md).
 
-For a credit card you carry a balance on, **Your debts** also shows what paying only the minimum would cost: how many months and how much interest. If the minimum doesn't cover the interest, Tandem says so; paying more than the minimum is the only way down.
+For a credit card you carry a balance on, **Your debts** also shows what paying only the minimum would cost: how many months and how much interest. If the minimum doesn't cover the interest, Tandem says so — paying more than the minimum is the only way down.
 
 ## Choose a strategy and an extra amount
 
@@ -57,7 +57,7 @@ Estimates use only the APR and minimums you entered, compounded monthly. Promoti
 
 ## Your plan
 
-At the top, **Debt-free by** shows the month your last debt is paid off, with how many months that takes and the total interest. If some debts have no APR or minimum yet, a line under it says how many the plan doesn't count. **Already debt-free** means nothing is left to pay. **Not with these payments** means the payments don't cover the interest; add more each month.
+At the top, **Debt-free by** shows the month your last debt is paid off, with how many months that takes and the total interest. If some debts have no APR or minimum yet, a line under it says how many the plan doesn't count. **Already debt-free** means nothing is left to pay. **Not with these payments** means the payments don't cover the interest — add more each month.
 
 The chart shows the **Total owed each month until debt-free**. Drag across it to see what you'd owe after a given month.
 

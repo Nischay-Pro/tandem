@@ -50,13 +50,13 @@ New goals and debts start private. To share one, turn off **Keep private** where
 
 ### Set up people and accounts
 
-1. Under **People**, give each person a **Name**. The first time, Tandem fills in names from Actual's user directory when it has them. You need at least 2 people and can have up to 6; tap **Add person** or **Remove**.
+1. Under **People**, give each person a **Name**. The first time, Tandem fills in names from Actual's user directory when it has them. You need at least 2 people and can have up to 6. Tap **Add person** or **Remove**.
 2. Optionally set each person's **Share of shared costs (%)**. Leave every share blank to split evenly, or give shares that add up to 100% (for example 60 and 40). Anything else shows **Shares must add up to 100%, or all be left blank.**
 3. Under **Whose accounts**, pick a person or **Joint** for each open, on-budget account. Accounts start as joint. Removing a person makes their accounts joint again.
 4. Under **Shared costs**, tick the categories whose spending is split between everyone, whoever paid. Income categories aren't listed.
 5. Tap **Save**.
 
-This setup is kept in Tandem's encrypted planning data. Nothing is written to Actual. To remove it, tap **Stop splitting** and confirm. People, account owners and shared categories are removed from Tandem; your budget in Actual doesn't change.
+This setup is kept in Tandem's encrypted planning data. Nothing is written to Actual. To remove it, tap **Stop splitting** and confirm. People, account owners and shared categories are removed from Tandem — your budget in Actual doesn't change.
 
 ### Read the month
 

@@ -25,7 +25,7 @@ Filter the list:
 - **Payees and rules**: payees, rules, schedules and their next dates.
 - **Other devices**: changes not made on this device, including planning changes.
 
-Tap a change, or **Show details**, to see each field it touched and the new value, such as **Amount**, **Category**, **Budgeted** or **Hidden**. Internal fields, such as ids and sort order, stay hidden. Up to six records show; the rest are counted as **and N more**.
+Tap a change, or **Show details**, to see each field it touched and the new value, such as **Amount**, **Category**, **Budgeted** or **Hidden**. Internal fields, such as ids and sort order, stay hidden. Up to six records show, and the rest are counted as **and N more**.
 
 The list shows the latest 60 changes. Only edits made after this device first opened the budget appear here. With none yet, it shows **No changes yet**.
 
@@ -34,7 +34,7 @@ The list shows the latest 60 changes. Only edits made after this device first op
 1. Tap a change to open it, then tap **Undo this change**.
 2. Confirm with **Undo**.
 
-The change is reverted in Actual for everyone who uses the budget. Fields that were changed again since stay as they are. Undoing a planning change saves the earlier values as a new change that syncs to your other devices; the history keeps both. A change to a private record is reverted on this device only, and the confirmation says so. Undo the undo to redo it. Tandem then says what happened in a notice, and a change that was undone shows **Undone** under its title:
+The change is reverted in Actual for everyone who uses the budget. Fields that were changed again since stay as they are. Undoing a planning change saves the earlier values as a new change that syncs to your other devices, and the history keeps both. A change to a private record is reverted on this device only, and the confirmation says so. Undo the undo to redo it. Tandem then says what happened in a notice, and a change that was undone shows **Undone** under its title:
 
 - **Change undone.**
 - **Undone, except fields that were changed again later.**

@@ -4,6 +4,15 @@
 
 Tandem supports both budgeting styles available in Actual Budget and calculates every month's numbers locally on this device, the same way Actual does.
 
+:::info[On this page]
+
+- [The Budget screen](#the-budget-screen) → month picker, alerts, and layout
+- [Envelope budgeting](#envelope-budgeting) vs. [Tracking budgeting](#tracking-budgeting)
+- [Copy last month](#copy-last-month) · [Plan templates](#plan-templates) · [Budget view options](#budget-view-options)
+- [Months side by side](#months-side-by-side) on wide screens
+
+:::
+
 ## The Budget screen
 
 Budget shows one month at a time. Tap the month in the header to open **Choose month**: step through years with the arrows and tap a month. Pull down to sync.

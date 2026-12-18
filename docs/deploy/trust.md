@@ -7,7 +7,7 @@ details:
   decrypt them or tell which record or field one changes.
 - Each budget's planning key is shared only in wrapped form: for end-to-end
   encrypted budgets, it is wrapped with the budget's Actual encryption key
-  (which never leaves members' devices); for unencrypted budgets, it is wrapped
+  (which never leaves members' devices). For unencrypted budgets, it is wrapped
   with a separate planning recovery key that you enter on each device.
 - Every request must carry an Actual session token. The service asks your Actual
   server which budgets that session can open, so a budget id alone grants nothing.

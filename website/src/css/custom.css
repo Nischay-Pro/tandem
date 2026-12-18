@@ -623,7 +623,7 @@ button.tactile:focus-visible {
   border: 1px solid var(--border);
   background: var(--surface-2);
   color: var(--text-strong);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .markdown table {
@@ -647,13 +647,18 @@ button.tactile:focus-visible {
   color: var(--text-strong);
   font-weight: 650;
   text-align: left;
+  white-space: nowrap;
 }
 
 .markdown table th,
 .markdown table td {
   border: 0;
   border-bottom: 1px solid var(--border);
-  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+
+.markdown table td:first-child > code {
+  white-space: nowrap;
 }
 
 .markdown table tr:last-child td {
@@ -668,6 +673,35 @@ button.tactile:focus-visible {
   border-radius: 12px;
   max-width: 100%;
   height: auto !important;
+}
+
+.markdown .doc-page-figure {
+  display: block;
+  margin: 1.5rem auto;
+  text-align: center;
+}
+
+.markdown img.doc-page-screenshot {
+  display: block;
+  margin: 0 auto;
+  max-height: 520px;
+  width: auto;
+  border-radius: 18px;
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+}
+
+.markdown .doc-page-caption {
+  display: block;
+  max-width: 34rem;
+  margin: 0.65rem auto 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+[data-theme="dark"] .markdown img.doc-page-screenshot {
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
 }
 
 /* Code blocks */

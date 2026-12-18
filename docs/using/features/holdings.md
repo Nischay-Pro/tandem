@@ -17,7 +17,7 @@ Tandem offers **Track holdings** on an account whose **Type** is **Investment** 
    - **Price currency**: a three-letter code such as USD. Leave it blank when the price is in the account's currency.
 3. Tap **Save**.
 
-Add more with **Add holding**. Tap a holding to edit it, or **Remove** it. Removing asks **Remove holding?**; "Tandem forgets this holding. Transactions in Actual stay as they are."
+Add more with **Add holding**. Tap a holding to edit it, or **Remove** it. Removing asks **Remove holding?**: "Tandem forgets this holding. Transactions in Actual stay as they are."
 
 ## The Holdings card
 

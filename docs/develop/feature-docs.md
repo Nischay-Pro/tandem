@@ -10,13 +10,13 @@ and CI fails when a new one lands without an entry.
 each surface with an id `kind:NAME`:
 
 - screens (`route:`), Settings search entries (`settings-entry:`), switches
-  and choices in Settings (`setting:`) and connected services (`connection:`);
+  and choices in Settings (`setting:`) and connected services (`connection:`)
 - App Intents and App Shortcuts, AppFunctions, Tasker plugins, App Actions,
-  launcher shortcuts and the iOS Home Screen quick action;
+  launcher shortcuts and the iOS Home Screen quick action
 - widgets, controls, the Quick Settings tile, Wear OS tiles, complications and
-  watch screens;
+  watch screens
 - notification types and channels, deep links, share targets, keyboard
-  shortcuts and header menu actions;
+  shortcuts and header menu actions
 - the lists people choose from: Home sections, reports, report insight cards,
   Budget checkup checks, goal templates, rule actions, layouts and themes.
 
@@ -29,7 +29,7 @@ When you add one of these, document it in a short section of the page that
 covers it, using the exact words the app shows. Then add its id to
 `docs/features.yml`:
 
-```yaml
+```yaml title="Map a surface in docs/features.yml"
 surfaces:
   route:TAGS:
     docs: using/features/tags.md#the-tags-screen
@@ -57,7 +57,7 @@ allowlist: when you rename or remove a surface, update its entry.
 Every page under `docs/using/` shows the screens it explains, in light and
 dark. Declare them under `pages:` in `docs/features.yml`:
 
-```yaml
+```yaml title="Declare page screenshots in docs/features.yml"
 pages:
   using/sync-center.md:
     screens: sync-center
@@ -80,7 +80,7 @@ pages:
   `page-account-detail-car-loan-end`.
 - **`images`** lists composed images from
   `scripts/screenshots/site-images.json`, such as the feature strips. Use
-  `{mode}` for the light and dark pair; only watch faces have one look.
+  `{mode}` for the light and dark pair (only watch faces have one look).
 - **`exempt`** takes a reason, for the few pages with no screen in the app,
   such as install steps, the privacy policy or automations that run in another
   app.
@@ -88,7 +88,7 @@ pages:
 Show each image on its page with the light file and alt text that says what
 the screen shows. The docs site swaps in the dark file in dark mode:
 
-```markdown
+```markdown title="Embed a page screenshot"
 ![Sync Center listing changes waiting to sync and the last sync time](../images/screenshots/pages/page-sync-center-light.webp)
 ```
 
@@ -102,10 +102,10 @@ page that doesn't show its image with alt text.
 `docs/features.yml`, so a new screen needs no change to the capture scripts.
 Run the **CI: app screenshots** workflow with **features** to capture every
 screen on an emulator against the seeded demo budget. Its
-`android-feature-screenshots-*` artifacts hold the raw captures; turn them into
+`android-feature-screenshots-*` artifacts hold the raw captures — turn them into
 the docs images with:
 
-```sh
+```sh title="Process captured screenshots"
 node scripts/screenshots/site-assets.mjs <downloaded captures folder>
 ```
 

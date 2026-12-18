@@ -15,7 +15,7 @@ The nightly APK is built from the latest source every night. It installs as its 
    :::
 
 2. **Verify the downloaded APK** in the directory where you saved both files.
-   On Linux or WSL, run `sha256sum`; on macOS, run `shasum`.
+   On Linux or WSL, run `sha256sum`. On macOS, run `shasum`.
 
    <Tabs groupId="os">
    <TabItem value="linux" label="Linux or WSL">

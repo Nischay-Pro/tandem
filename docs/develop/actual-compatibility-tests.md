@@ -11,7 +11,7 @@ pinned Actual server release:
 
 CI runs it in the API client job. Run it locally with Docker and the Android SDK:
 
-```sh
+```sh title="Run compatibility tests"
 ./scripts/test-actual-compatibility.sh
 ```
 

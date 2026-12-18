@@ -66,7 +66,7 @@ A budget with no accounts shows **No accounts yet** with **Sync now** (to load a
 
 1. Tap **Add account** in the header menu or at the bottom of the list.
 2. Enter a **Name**, for example "Checking". The field is ready to type in when the sheet opens. Names can be up to 100 characters.
-3. Enter the **Current balance**, or leave it blank to start at zero. The plus/minus button flips the sign, for a card or loan that owes money. As in Actual, a balance other than zero is added as a cleared **Starting Balance** transaction dated today. On budget, it goes to the **Starting Balances** income category, or the first income category when there is none; off budget, it has no category.
+3. Enter the **Current balance**, or leave it blank to start at zero. The plus/minus button flips the sign, for a card or loan that owes money. As in Actual, a balance other than zero is added as a cleared **Starting Balance** transaction dated today. On budget, it goes to the **Starting Balances** income category (or the first income category when there is none). Off budget, it has no category.
 4. Check the **Type**. Tandem suggests one from the name and says **Suggested from the name**. For example, "mortgage" or "heloc" suggests **Mortgage**, "visa" or "card" suggests **Credit card**, "ISA" or "emergency" suggests **Savings**, "401k", "IRA", "RRSP" or "pension" suggests **Retirement**, "crypto" or "bitcoin" suggests **Crypto**, and "brokerage" or "TFSA" suggests **Investment**. If nothing in the name hints at a type, it says **Choose what this account is**.
 5. Optionally pick an **Account group**, or leave it as **No group**. **Type** and **Account group** open a list of choices.
 6. Turn on the **Off budget** switch if the account should be **Excluded from the budget**, such as an investment or a loan.
@@ -93,7 +93,7 @@ Four buttons sit under the balance:
 - **Import**: import a statement file. See [Statement imports](../bank-sync/statement-imports.md).
 - **Balance**: set the balance by hand. See [below](#update-the-balance).
 
-They are off in read-only mode. **Reconcile** is also off when every transaction is already reconciled. A closed account has none of them, since Actual takes no new transactions in a closed account; reopen it first.
+They are off in read-only mode. **Reconcile** is also off when every transaction is already reconciled. A closed account has none of them, since Actual takes no new transactions in a closed account — reopen it first.
 
 ### Register
 
@@ -144,9 +144,9 @@ The tag lives in Actual's data, so what's waiting is the same on every device an
 Open an account and tap the pencil at the top, or **Account options** at the bottom. From here you can:
 
 - **Rename account**: tap the pencil next to the name, enter the new **Name** and tap **Save**. The name field is ready to type in, with the keyboard up. When the type comes from the name, such as an account renamed to Roth IRA, the new type shows and counts in totals at once, before the rename syncs.
-- **Icon**: pick a symbol for the account, or **Automatic** to use the icon for its type. **Choose a photo** uses a square photo instead; the photo stays on this device. **Remove photo** goes back to the icon.
+- **Icon**: pick a symbol for the account, or **Automatic** to use the icon for its type. **Choose a photo** uses a square photo instead, which stays on this device. **Remove photo** goes back to the icon.
 - **Type**: **Bank account**, **Savings**, **Credit card**, **Cash**, **Investment**, **Retirement**, **Crypto**, **Loan**, **Mortgage** or **Other**. Until you pick one, Tandem shows its guess with **Suggested from the name**: an account linked to a pension plan, such as a 401(k) or RRSP, is **Retirement**, and one holding only coins is **Crypto**. Coins don't change an account that holds stocks or funds, or one whose name or bank type says investment, brokerage or retirement. The type decides what [What counts in totals](settings.md#what-counts-in-totals) leaves out of net worth. The type is kept in Tandem's planning details, not in Actual.
-- **Card network**: for a credit card, **Visa**, **Mastercard**, **American Express**, **Discover**, **JCB**, **Diners Club** or **None**. You pick it; Tandem never reads card numbers.
+- **Card network**: for a credit card, **Visa**, **Mastercard**, **American Express**, **Discover**, **JCB**, **Diners Club** or **None**. You pick it — Tandem never reads card numbers.
 - **Balance** and **Budget status** are shown for reference: **On budget** (counts toward the budget) or **Off budget** (excluded from the budget).
 - **Currency**: what the account holds. Tap it to open [Currencies](currencies.md).
 - **Card terms** or **Loan terms**: shown for a credit card, loan or mortgage. See [Credit cards](credit-cards.md#card-terms) and [Loans and deposits](loans-and-deposits.md#loan-terms).
@@ -154,13 +154,13 @@ Open an account and tap the pencil at the top, or **Account options** at the bot
 - **Where is this used?**: how many transactions and rules use the account. Tap a count to open them.
 - **Close account**, or **Reopen account** for a closed one.
 
-With **Settings → Connected services → Show bank logos** on, linked accounts show their bank's logo unless you picked an icon or photo. Logos are saved on the device and checked for a new version once a week in the background; turning the setting off deletes them and brings back the built-in icons.
+With **Settings → Connected services → Show bank logos** on, linked accounts show their bank's logo unless you picked an icon or photo. Logos are saved on the device and checked for a new version once a week in the background. Turning the setting off deletes them and brings back the built-in icons.
 
 ### Close an account
 
 1. Open **Account options** and tap **Close account**.
 2. Tandem shows what still uses the account.
-3. If the account still has a balance, choose an account under **Transfer balance to**. Tandem moves the balance there before closing. You can also pick a **Budget category (optional)** for the transfer; it defaults to **Uncategorized**.
+3. If the account still has a balance, choose an account under **Transfer balance to**. Tandem moves the balance there before closing. You can also pick a **Budget category (optional)** for the transfer — it defaults to **Uncategorized**.
 4. Tap **Close account**.
 
 The dialog says what will happen. An account with no transactions is deleted, as in Actual: **This account has no transactions, so it will be deleted.** Otherwise Actual closes it and keeps its transactions, and unlinks its bank connection when it has one. If the account has future-dated transactions, Tandem says so and counts them in the balance to move.

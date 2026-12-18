@@ -23,7 +23,7 @@ Your paydays are a Tandem planning record. They stay on this device and sync end
 
 A payday on a day a shorter month doesn't have, such as the 31st, falls on that month's last day.
 
-To change your paydays, tap **Edit** on the **Paydays** card. To stop planning, tap **Remove** and confirm **Remove your paydays?**. The planner forgets your paydays; your budget stays as it is.
+To change your paydays, tap **Edit** on the **Paydays** card. To stop planning, tap **Remove** and confirm **Remove your paydays?**. The planner forgets your paydays, and your budget stays as it is.
 
 In read-only mode you can look at the plan but can't set up, edit or remove paydays, or assign.
 
@@ -70,6 +70,6 @@ This card lists the bills due before your next payday that the money in their ca
 
 This card shows each of the next paychecks: **Paycheck on** its date, the total to **set aside** when it lands, and the categories it covers (or **Nothing due**).
 
-"Set aside" means budgeting that amount into those categories when the paycheck arrives, so the bills in that pay period are covered before they're due. Tandem doesn't assign these for you; when the paycheck lands, it becomes the next **Before your next payday**.
+"Set aside" means budgeting that amount into those categories when the paycheck arrives, so the bills in that pay period are covered before they're due. Tandem doesn't assign these for you. When the paycheck lands, it becomes the next **Before your next payday**.
 
 If you entered your take-home pay, each paycheck also shows what's **left over** after setting the bills aside.

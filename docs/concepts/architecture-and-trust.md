@@ -31,7 +31,7 @@ flowchart LR
 - End-to-end encrypted budgets stay encrypted in transit and on Actual's server.
   The app derives the key from the budget password exactly as Actual does and
   never sends the password or the key anywhere. By default the password isn't
-  stored on the device; the app asks for it when it needs it. If you allow
+  stored on the device — the app asks for it when it needs it. If you allow
   background sync for an encrypted budget, its password is kept in the device's
   protected storage so scheduled syncs can open it.
 - Edits made offline are saved on the device first and sent when Actual is
@@ -44,9 +44,9 @@ Some features hold details Actual has no place for, such as a debt's APR or a
 savings goal. These planning records:
 
 - live on the device, each sealed with AES-256-GCM under a random key for that
-  budget, kept in the Android Keystore or iOS Keychain;
+  budget, kept in the Android Keystore or iOS Keychain
 - sync as sealed per-field changes, each bound to its budget, field and
-  timestamp, so a change can't be moved or replayed under another identity;
+  timestamp, so a change can't be moved or replayed under another identity
 - never change Actual's ledger.
 
 ## Optional extension sync
@@ -85,4 +85,4 @@ unwrap the new one, so they ask for the new recovery key instead of mixing data.
 | ---------------------- | ----------------------------------------------------------------- |
 | Your Actual server     | Budget data (encrypted, if the budget uses end-to-end encryption) |
 | The phone or tablet    | Everything for budgets it has opened                              |
-| Extension sync service | Budget ids, record ids and types, sizes, timing; never contents   |
+| Extension sync service | Budget ids, record ids and types, sizes, timing — never contents  |

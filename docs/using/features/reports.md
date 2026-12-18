@@ -8,6 +8,14 @@ Tandem works out every report on this device from your synced budget, so reports
 
 This page covers the built-in reports, Money flow, custom reports and the dashboards from Actual. [Age of Money](age-of-money.md) has its own page. Monthly review, Spending trends, Spending forecast, Cash flow, Bill calendar and Subscriptions are on [Insights](insights.md). Budget checkup has its own page: [Budget checkup](checkup.md).
 
+:::info[On this page]
+
+- [Open Reports](#open-reports) · [Choose a period](#choose-a-period)
+- [Built-in reports](#what-the-built-in-reports-count) → [Net worth](#net-worth) · [Income and spending](#income-and-spending) · [Spending by category](#spending-by-category) · [Spending over time](#spending-over-time) · [Budgeted and spent](#budgeted-and-spent)
+- [Money flow](#money-flow) · [Custom reports](#custom-reports) · [Dashboards](#dashboards)
+
+:::
+
 ## Open Reports
 
 - In **Advanced** mode, tap the **Reports** tab.
@@ -108,7 +116,7 @@ Tap a point on the chart to see that month's net worth, assets and debts at the 
 
 On a wide screen, a full report shows the chart and its list side by side.
 
-When a period has nothing to show, the report says **No data for this period**. Tap **Add transaction** to record one. If a report can't load, it says **Couldn’t load this report**; tap **Try again**.
+When a period has nothing to show, the report says **No data for this period**. Tap **Add transaction** to record one. If a report can't load, it says **Couldn’t load this report** — tap **Try again**.
 
 ## Money flow
 
@@ -211,7 +219,7 @@ Saved reports are kept with this budget's planning data. They show on your other
 
 ## Dashboards
 
-**Dashboards** shows the dashboards you set up in Actual's reports, card by card. You arrange dashboards and add most cards in Actual. In Tandem you can add and edit [formula cards](#formula-cards); other cards show but don't change.
+**Dashboards** shows the dashboards you set up in Actual's reports, card by card. You arrange dashboards and add most cards in Actual. In Tandem you can add and edit [formula cards](#formula-cards) — other cards show but don't change.
 
 Open it from the **Dashboards** link on the Reports screen. If you have more than one dashboard, pick one from the pills at the top. The pills wrap onto more rows, so every dashboard's name shows in full. A dashboard with no cards says **No cards on this dashboard**.
 

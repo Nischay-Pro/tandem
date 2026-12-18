@@ -17,7 +17,7 @@ Goals are a Tandem planning record. They sync end-to-end encrypted when you use 
 5. **Keep private** keeps the goal on this device, so others on this budget won't see it. Turn it off to share it.
 6. Tap **Save**.
 
-To delete a goal, open it and tap **Delete**, then **Delete goal**. Its target and date are removed; your transactions and categories stay. A shared goal is removed for everyone on the budget. Tap **Undo** on the notice to bring the goal back as it was, with its name, target, date, category and sharing.
+To delete a goal, open it and tap **Delete**, then **Delete goal**. Its target and date are removed, while your transactions and categories stay. A shared goal is removed for everyone on the budget. Tap **Undo** on the notice to bring the goal back as it was, with its name, target, date, category and sharing.
 
 ## How much a goal has saved
 

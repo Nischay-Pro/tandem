@@ -44,7 +44,7 @@ A default category is an Actual rule: when the payee is this payee, set the cate
 2. Tap **Category** and pick one from the searchable category list, or **No default** to remove it.
 3. Tap **Save**.
 
-Choosing **No default** takes the category action out of that rule, and deletes the rule if it has no other actions. If the payee already has more than one rule of this kind, the row shows **Multiple rules** and you can't save here; edit those rules in Actual or in [Rules](rules.md).
+Choosing **No default** takes the category action out of that rule, and deletes the rule if it has no other actions. If the payee already has more than one rule of this kind, the row shows **Multiple rules** and you can't save here. Edit those rules in Actual or in [Rules](rules.md).
 
 Hidden categories aren't offered.
 
@@ -79,7 +79,7 @@ In each group:
 - **Keep** is the payee the others merge into. It starts as the most used one.
 - **Add a payee** adds another payee to the group.
 - **Name** is the name the kept payee gets. It starts as the cleaned name, with all-capitals names turned into title case.
-- **Merge into** merges the group. Tandem asks first; the others merge into the kept payee, and their transactions move with them across the budget.
+- **Merge into** merges the group. Tandem asks first, then merges the others into the kept payee and moves their transactions with them across the budget.
 - **Not the same** hides the group on this device until its payees change. **Show hidden again** brings hidden groups back.
 
 **Merge all … that differ only by bank detail** merges, in one go, every group whose names match once that detail is set aside. It shows when there are at least two such groups.

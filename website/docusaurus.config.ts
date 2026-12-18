@@ -121,6 +121,7 @@ const config: Config = {
           sidebarPath: "./sidebars.ts",
           editUrl: ({ docPath }) =>
             `https://github.com/Nischay-Pro/tandem/edit/main/docs/${docPath}`,
+          showLastUpdateTime: true,
           exclude: ["api/**"],
         },
         blog: false,
@@ -148,8 +149,13 @@ const config: Config = {
       disableSwitch: false,
       respectPrefersColorScheme: true,
     },
+    tableOfContents: {
+      minHeadingLevel: 2,
+      maxHeadingLevel: 4,
+    },
     navbar: {
       title: "Tandem",
+      hideOnScroll: true,
       logo: {
         alt: "Tandem for Actual Budget",
         src: "img/tandem-mark.svg",

@@ -87,7 +87,7 @@ These choices change Home, the account list's net worth, the Spending, Income, B
 ## Privacy and security
 
 - **Privacy and security**: app lock, encryption and hidden amounts. See [App lock](../security/app-lock.md) and [Privacy mode](../security/privacy-mode.md).
-- **Planning recovery key**: shows when extension sync is on and the budget isn't encrypted in Actual. It reads **Add another device to your synced planning** once you've saved the key. Until then it reads **Not saved yet. Keep it somewhere safe in case you lose this device**, marked **Needs attention**; while this device waits for another device's key it reads **Needs your recovery key**, also marked. Tap it to open the **Planning recovery key** page, where you see or enter the key, save it, and start over without it. See [Planning recovery key](../security/app-lock.md#planning-recovery-key).
+- **Planning recovery key**: shows when extension sync is on and the budget isn't encrypted in Actual. It reads **Add another device to your synced planning** once you've saved the key. Until then it reads **Not saved yet. Keep it somewhere safe in case you lose this device**, marked **Needs attention**. While this device waits for another device's key, it reads **Needs your recovery key**, also marked. Tap it to open the **Planning recovery key** page, where you see or enter the key, save it, and start over without it. See [Planning recovery key](../security/app-lock.md#planning-recovery-key).
 
 ## Your data
 

@@ -395,6 +395,11 @@ const sidebars: SidebarsConfig = {
         { type: "doc", id: "develop/pull-requests", label: "Pull requests" },
         { type: "doc", id: "develop/feature-docs", label: "Feature docs" },
         { type: "doc", id: "develop/toolchain", label: "Toolchain" },
+        {
+          type: "doc",
+          id: "develop/dependency-verification",
+          label: "Dependency verification",
+        },
         { type: "doc", id: "develop/api-reference", label: "API reference" },
         { type: "doc", id: "develop/versioning", label: "Versioning" },
         { type: "doc", id: "develop/sealed-inbox", label: "Sealed inbox" },

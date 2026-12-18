@@ -1,7 +1,7 @@
 # Build Tandem from source
 
 For contributors building the API or mobile app. The API uses Docker for its
-local PostgreSQL service. Android builds need the Android SDK; iOS app builds
+local PostgreSQL service. Android builds need the Android SDK. iOS app builds
 need macOS and Xcode.
 
 ## What you need
@@ -15,7 +15,7 @@ need macOS and Xcode.
 
 1. **Clone the repository:**
 
-   ```sh
+   ```sh title="Clone repository"
    git clone https://github.com/Nischay-Pro/tandem.git
    cd tandem
    ```
@@ -25,7 +25,7 @@ need macOS and Xcode.
 
 2. **Install the pinned JavaScript dependencies:**
 
-   ```sh
+   ```sh title="Install API dependencies"
    pnpm install --frozen-lockfile
    ```
 
@@ -36,13 +36,13 @@ need macOS and Xcode.
 
 1. **Build and start the local API and PostgreSQL service:**
 
-   ```sh
+   ```sh title="Start development API"
    docker compose -f docker-compose.dev.yml up --build api
    ```
 
    **Check:** in another terminal, request the API contract:
 
-   ```sh
+   ```sh title="Check API capabilities"
    curl --fail http://localhost:19753/extension/v1/capabilities
    ```
 
@@ -55,19 +55,19 @@ need macOS and Xcode.
 
 1. **Build the debug APK** from the `mobile/` directory:
 
-   ```sh
+   ```sh title="Assemble Android and Wear OS debug APKs"
    ./gradlew :androidApp:assembleDebug :wearApp:assembleDebug
    ```
 
    **Check:** Gradle reports success and creates
    `androidApp/build/outputs/apk/debug/androidApp-debug.apk` (and
    `wearApp/build/outputs/apk/debug/wearApp-debug.apk` for Wear OS). If the
-   Android SDK is not found, set `ANDROID_HOME` to its installation path; see
+   Android SDK is not found, set `ANDROID_HOME` to its installation path. See
    the [toolchain reference](toolchain.md).
 
 2. **Install it on a connected Android device** if you need to inspect the UI:
 
-   ```sh
+   ```sh title="List connected devices"
    adb devices -l
    adb install -r androidApp/build/outputs/apk/debug/androidApp-debug.apk
    ```
@@ -85,7 +85,7 @@ APK apart from the signature. Use the versions in the
 1. **Build the unsigned release APKs** from a full clone (not shallow), with
    the release version and its version code:
 
-   ```sh
+   ```sh title="Check out release tag"
    git checkout <version>
    pnpm install --frozen-lockfile
    cd mobile
@@ -97,7 +97,7 @@ APK apart from the signature. Use the versions in the
 2. **Compare them with the published APKs** using
    [apksigcopier](https://github.com/obfusk/apksigcopier):
 
-   ```sh
+   ```sh title="Compare APK builds"
    apksigcopier compare Tandem-<version>.apk \
      --unsigned androidApp/build/outputs/apk/release/androidApp-release-unsigned.apk
    apksigcopier compare Tandem-<version>-wear.apk \
@@ -113,19 +113,19 @@ APK apart from the signature. Use the versions in the
    `merchant_icon_pack` job in `.github/workflows/ci.yml` does, and copy it to
    the Mac:
 
-   ```sh
+   ```sh title="Generate icon pack"
    node scripts/generate-thesvg-icon-pack.mjs \
      --output mobile/composeApp/build/generated/thesvg-icon-pack/composeResources
    ```
 
    **Check:** `files/merchant-icon-catalog.json` exists in that folder on the
    Mac. macOS CI jobs must download it there and set
-   `TANDEM_PREGENERATED_ICON_PACK=true`; `scripts/check-github-workflows.sh`
+   `TANDEM_PREGENERATED_ICON_PACK=true`. `scripts/check-github-workflows.sh`
    fails any that don't.
 
 2. **Build the simulator app** on a Mac with Xcode selected:
 
-   ```sh
+   ```sh title="Build iOS app with Xcode"
    xcodebuild \
      -project iosApp/TandemForActual.xcodeproj \
      -scheme TandemForActual \
