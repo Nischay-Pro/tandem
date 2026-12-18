@@ -135,7 +135,7 @@ If your Actual budget uses **Tracking** mode, each category gets a monthly plan 
 
 The month summary shows:
 
-- **Income**: what income categories received, against what they expected. As in Actual, both count the income group even when it's hidden, and leave out hidden income categories.
+- **Income**: what income categories received, against what they expected. As in Actual, both count the income group even when it's hidden, and leave out hidden income categories. Expected income already counts changes waiting to sync: deleted income categories and groups drop out, and categories moved into or out of the income group join or leave it with their plans.
 - **Spending**: what spending categories spent, against what they budgeted. The bar turns red once spending is over the plan.
 - **Saved**: income received minus spending. It reads **Overspent** if spending was more than income. Under it, Tandem compares it with your plan, which is expected income minus what you budgeted: **on plan**, **ahead** or **behind**, and by how much.
 - **Over budget**: how many spending categories have gone below zero, and by how much in total.

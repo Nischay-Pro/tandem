@@ -5,6 +5,8 @@ import app.tandemforactual.ui.core.CATEGORIES_FIELD
 import app.tandemforactual.ui.core.CATEGORY_GROUPS_FIELD
 import app.tandemforactual.ui.core.ID_FIELD
 import app.tandemforactual.ui.core.TRACKING_BUDGET_TYPE
+import app.tandemforactual.ui.core.session.BudgetReorderKind
+import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 
@@ -45,26 +47,103 @@ internal fun trackingMonthFigures(
     )
 }
 
+/** Queued edits that change which categories the income group counts once they sync, and what each is budgeted. */
+internal data class PendingIncomeEdits(
+    val budgets: Map<String, Long>,
+    val visibility: Map<String, Boolean>,
+    val deletedCategoryIds: Set<String>,
+    val deletedGroupIds: Set<String>,
+    val groupIds: Map<String, String>,
+    val pendingCategories: List<PendingCategorySummary>,
+)
+
+/** The queued deletes whose transfer category takes the deleted categories' budgets. */
+internal val budgetDeleteKinds = setOf(BudgetReorderKind.DELETE_CATEGORY, BudgetReorderKind.DELETE_CATEGORY_GROUP)
+
 /**
- * The sheet's `total-budget-income`: what the income group's shown categories are budgeted, with pending changes to
- * them, whether the group itself is hidden or not.
+ * The sheet's `total-budget-income` once [edits] sync: the first income group left, hidden or not, counting its shown
+ * categories, with deleted categories gone and categories moved in or out of the group, as Actual's sheet follows them.
  */
 internal fun budgetIncomeMinor(
     month: JsonObject,
-    budgets: Map<String, Long>,
-    visibility: Map<String, Boolean>,
+    edits: PendingIncomeEdits,
 ): Long? {
-    val groups = (month[CATEGORY_GROUPS_FIELD] as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
-    val group = groups.firstOrNull { it.isIncomeGroup() == true }
+    val groups = month.objects(CATEGORY_GROUPS_FIELD)
+    val group = groups.firstOrNull { it.isIncomeGroup() == true && it.stringValue(ID_FIELD) !in edits.deletedGroupIds }
     val budgeted = group?.longValue(BUDGETED_FIELD) ?: return null
-    val categories = (group[CATEGORIES_FIELD] as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
-    return budgeted +
-        categories.sumOf { category ->
-            val pending =
-                category.stringValue(ID_FIELD)?.let { id -> budgets[id]?.takeUnless { category.isHiddenCategory(visibility[id]) } }
-            pending?.minus(category.assignedMinor()) ?: 0L
+    val incomeId = group.stringValue(ID_FIELD) ?: return null
+    val synced = groups.flatMap { g -> g.objects(CATEGORIES_FIELD).map { g.stringValue(ID_FIELD) to it } }
+    val syncedChange =
+        synced.sumOf { (groupId, category) ->
+            val id = category.stringValue(ID_FIELD) ?: return@sumOf 0L
+            val before = if (groupId == incomeId && !category.isHiddenCategory(null)) category.assignedMinor() else 0L
+            val counts = edits.countsAsIncome(id, groupId, incomeId, category.isHiddenCategory(edits.visibility[id]))
+            (if (counts) edits.budgets[id] ?: category.assignedMinor() else 0L) - before
         }
+    val syncedIds = synced.mapNotNull { (_, category) -> category.stringValue(ID_FIELD) }.toSet()
+    val created =
+        edits.pendingCategories
+            .filter { it.category.id !in syncedIds }
+            .filter { edits.countsAsIncome(it.category.id, it.groupId, incomeId, edits.visibility[it.category.id] == true) }
+            .sumOf { edits.budgets[it.category.id] ?: it.category.assignedMinor }
+    return budgeted + syncedChange + created
 }
+
+/** Each category's group once queued moves sync, and the income groups, which decide where a delete moves budgets. */
+internal class CategoryHomes(
+    val groupOf: MutableMap<String, String>,
+    val incomeGroupIds: Set<String>,
+)
+
+internal fun categoryHomes(
+    month: JsonObject,
+    pendingCategories: List<PendingCategorySummary>,
+    groupIds: Map<String, String>,
+): CategoryHomes {
+    val groups = month.objects(CATEGORY_GROUPS_FIELD)
+    val synced =
+        groups.flatMap { group ->
+            group.objects(CATEGORIES_FIELD).mapNotNull { category ->
+                category.stringValue(ID_FIELD)?.let { it to group.stringValue(ID_FIELD).orEmpty() }
+            }
+        }
+    val homes = (pendingCategories.map { it.category.id to it.groupId } + synced).toMap()
+    return CategoryHomes(
+        groupOf = homes.mapValuesTo(mutableMapOf()) { (id, groupId) -> groupIds[id] ?: groupId },
+        incomeGroupIds = groups.filter { it.isIncomeGroup() == true }.mapNotNull { it.stringValue(ID_FIELD) }.toSet(),
+    )
+}
+
+/**
+ * Replays a queued delete on [this], the budgets that transfers moved. Like Actual, a deleted expense category's budget
+ * is added to its transfer category's and an income category's goes nowhere, while a deleted group moves every
+ * category's budget, income or not.
+ */
+internal fun MutableMap<String, Long>.transferDeletedBudget(
+    delete: QueuedBudgetReorder,
+    assignments: Map<String, Long>,
+    homes: CategoryHomes,
+) {
+    val sources =
+        if (delete.kind == BudgetReorderKind.DELETE_CATEGORY_GROUP) {
+            homes.groupOf.filterValues { it == delete.itemId }.keys
+        } else {
+            setOf(delete.itemId).filterNot { homes.groupOf[it] in homes.incomeGroupIds }
+        }
+    val moved = sources.sumOf { this[it] ?: assignments[it] ?: 0L }
+    if (delete.kind == BudgetReorderKind.DELETE_CATEGORY) homes.groupOf -= delete.itemId
+    val transferId = delete.targetId ?: return
+    this[transferId] = (this[transferId] ?: assignments[transferId] ?: 0L) + moved
+}
+
+private fun PendingIncomeEdits.countsAsIncome(
+    categoryId: String,
+    groupId: String?,
+    incomeId: String,
+    hidden: Boolean,
+): Boolean = !hidden && categoryId !in deletedCategoryIds && (groupIds[categoryId] ?: groupId) == incomeId
+
+private fun JsonObject.objects(field: String): List<JsonObject> = (this[field] as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
 
 /** Whether the open budget is a tracking budget, where categories get a plan instead of money. */
 internal val AppState.isTrackingBudget: Boolean

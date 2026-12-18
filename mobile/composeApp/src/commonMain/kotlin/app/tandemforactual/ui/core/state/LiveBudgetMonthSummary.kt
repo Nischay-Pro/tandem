@@ -111,6 +111,7 @@ private class LiveBudgetMonthBuilder(
     val effectiveBudgetOverrides = categoryBudgetOverrides.toMutableMap()
     val effectiveCarryoverOverrides = categoryCarryoverOverrides.toMutableMap()
     val pendingCategoryIds = (categoryBudgetOverrides.keys + categoryCarryoverOverrides.keys).toMutableSet()
+    val transferredBudgets = mutableMapOf<String, Long>()
     var heldForNextMonthOverride: Long? = null
     var heldForNextMonthPending = false
     var assignedDelta = 0L
@@ -118,7 +119,8 @@ private class LiveBudgetMonthBuilder(
 
     fun build(): LiveBudgetMonthSummary {
         val monthId = month.stringValue(MONTH_FIELD) ?: monthRecord.recordId
-        val matchingPlanMutations = pendingBudgetMutations.filter { it.isForBudgetMonth(monthId) }
+        val matchingPlanMutations =
+            pendingBudgetMutations.filter { it.isForBudgetMonth(monthId) || it.kind in budgetDeleteKinds }
         val originalAssignments = originalAssignments()
         if (matchingPlanMutations.isNotEmpty()) replayPlanMutations(matchingPlanMutations, originalAssignments)
         val groups = monthGroups()
@@ -146,7 +148,21 @@ private class LiveBudgetMonthBuilder(
             totalIncomeMinor = month.longValue("totalIncome"),
             lastMonthOverspentMinor = month.longValue("lastMonthOverspent"),
             totalBalanceMinor = month.longValue(TOTAL_BALANCE_FIELD)?.plus(assignedDelta),
-            totalBudgetIncomeMinor = budgetIncomeMinor(month, effectiveBudgetOverrides, categoryVisibilityOverrides),
+            totalBudgetIncomeMinor =
+                budgetIncomeMinor(
+                    month,
+                    PendingIncomeEdits(
+                        budgets = effectiveBudgetOverrides + transferredBudgets,
+                        visibility = categoryVisibilityOverrides,
+                        deletedCategoryIds = deletedCategoryIds,
+                        deletedGroupIds =
+                            pendingBudgetMutations
+                                .filter { it.kind == BudgetReorderKind.DELETE_CATEGORY_GROUP }
+                                .mapTo(mutableSetOf()) { it.itemId },
+                        groupIds = categoryGroupIdOverrides,
+                        pendingCategories = pendingCategories,
+                    ),
+                ),
         )
     }
 
@@ -170,7 +186,12 @@ private class LiveBudgetMonthBuilder(
         val replayedAssignments = originalAssignments.toMutableMap()
         replayBaseAssignedTotal = originalAssignments.values.sum()
         var replayedHold = month.longValue("forNextMonth")
+        val homes = categoryHomes(month, pendingCategories, categoryGroupIdOverrides)
         matchingPlanMutations.forEach { move ->
+            if (move.kind in budgetDeleteKinds) {
+                transferredBudgets.transferDeletedBudget(move, replayedAssignments, homes)
+                return@forEach
+            }
             val payload = move.payloadJson?.let(::parseQueuedBudgetPayload) ?: return@forEach
             when (move.kind) {
                 BudgetReorderKind.HOLD_BUDGET_NEXT_MONTH -> {
@@ -203,6 +224,7 @@ private class LiveBudgetMonthBuilder(
                 payload.longValue(AMOUNT_MINOR_FIELD)?.let { amount ->
                     replayedAssignments[move.itemId] = amount
                     effectiveBudgetOverrides[move.itemId] = amount
+                    transferredBudgets -= move.itemId
                     pendingCategoryIds += move.itemId
                 }
             }
@@ -211,6 +233,7 @@ private class LiveBudgetMonthBuilder(
                 payload.assignmentEntries().forEach { (categoryId, amountMinor) ->
                     replayedAssignments[categoryId] = amountMinor
                     effectiveBudgetOverrides[categoryId] = amountMinor
+                    transferredBudgets -= categoryId
                     pendingCategoryIds += categoryId
                 }
             }
@@ -248,6 +271,7 @@ private class LiveBudgetMonthBuilder(
             .forEach { (categoryId, restored, change) ->
                 replayedAssignments[categoryId] = restored ?: ((replayedAssignments[categoryId] ?: 0L) + change)
                 effectiveBudgetOverrides[categoryId] = replayedAssignments.getValue(categoryId)
+                transferredBudgets[categoryId]?.let { transferredBudgets[categoryId] = restored ?: (it + change) }
                 pendingCategoryIds += categoryId
             }
     }
