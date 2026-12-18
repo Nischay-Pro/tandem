@@ -83,7 +83,7 @@ If the provider can't be reached, the card shows the reason and a **Check again*
 These link in your browser, as Actual's web app does. Tap **Link a bank** on the provider's card. A full-screen sheet walks you through it:
 
 1. **Country**: pick the country your bank is in.
-2. **Find your bank**: search by name. Tandem shows up to 60 banks at a time; type more of the name to narrow a long list. If the provider lists no banks, tap **Choose another country**.
+2. **Find your bank**: search by name. Tandem shows up to 60 banks at a time — type more of the name to narrow a long list. If the provider lists no banks, tap **Choose another country**.
 3. **Sign in at the bank**: Tandem opens the bank's page in your browser. Finish signing in there and choose which accounts to share, then come back to Tandem. Tandem picks up the accounts on its own. If you closed the page, tap **Open the bank page again**.
 4. **Choose an account**: tap **Link** next to the account you want.
 5. [Choose the budget account](#choose-the-budget-account).
@@ -99,7 +99,7 @@ The **Link** dialog, titled with the bank account's name, lists your open budget
 
 ### How Best match works
 
-Tandem sorts the list so the budget account whose name best fits the bank account comes first. If the fit is close enough, it's marked **Best match**. Tandem never links on its own; you always pick.
+Tandem sorts the list so the budget account whose name best fits the bank account comes first. If the fit is close enough, it's marked **Best match**. Tandem never links on its own — you always pick.
 
 The match compares the bank account's name and institution with each budget account's name:
 
@@ -176,7 +176,7 @@ Both go away once the account's notice is resolved or closed.
 ### Where the setting is saved
 
 - **Statement imports**: Actual's own per-account **Flip amount** setting for CSV and QIF files, shared with Actual's web app. See [Statement imports](statement-imports.md#spending-shown-as-positive).
-- **Bank sync**: Actual has no setting for this, so Tandem keeps it with its own encrypted planning details for the account. With the [extension service](../sync-center.md#extension-sync) running, it syncs to your other Tandem devices; without it, it stays on this device. Tandem's bank sync, in the app and in background sync, reverses each amount as it arrives, including the account's first sync.
+- **Bank sync**: Actual has no setting for this, so Tandem keeps it with its own encrypted planning details for the account. With the [extension service](../sync-center.md#extension-sync) running, it syncs to your other Tandem devices. Without it, it stays on this device. Tandem's bank sync, in the app and in background sync, reverses each amount as it arrives, including the account's first sync.
 
 > **Note:** Only Tandem reads the bank sync setting. A bank sync started in Actual's web app, by hand or on its own schedule, does **not** reverse amounts: they arrive with the bank's signs, wrong again. Sync that account from Tandem, or reverse those imports when Tandem warns about them.
 

@@ -13,7 +13,7 @@ Add, edit, split and delete transactions. Every change is saved on this device f
 - [Open a transaction](#transaction-details) to see it in full, edit it, add it again or turn it into a schedule.
 - Tandem asks before you [edit or delete a reconciled transaction](#reconciled-transactions), so a balance you already reconciled stays intact.
 
-None of this is possible while [read-only mode](../security/app-lock.md#lock-editing-read-only-mode) is on; the form shows **Read-only mode** instead. It shows the same when your Actual server's version is no longer supported. Update Actual to edit again.
+None of this is possible while [read-only mode](../security/app-lock.md#lock-editing-read-only-mode) is on — the form shows **Read-only mode** instead. It shows the same when your Actual server's version is no longer supported. Update Actual to edit again.
 
 ## Add a transaction
 
@@ -43,7 +43,7 @@ When the transaction has no category yet, picking a payee fills one in: the paye
 
 ### Category
 
-**Choose category** lists this month's categories by group. The five used most recently are under **Recent**, and any outside a group are under **Other**. Spending shows expense categories with their balances; income shows income categories. Hidden categories aren't listed. Pick **Uncategorized** to leave it empty.
+**Choose category** lists this month's categories by group. The five used most recently are under **Recent**, and any outside a group are under **Other**. Spending shows expense categories with their balances. Income shows income categories. Hidden categories aren't listed. Pick **Uncategorized** to leave it empty.
 
 If what you type matches nothing, **Create category** appears. Pick the **Category group**, then tap **Create** with the name. Names can be up to 100 characters.
 
@@ -51,7 +51,7 @@ A spending or income transaction in an on-budget account needs a category before
 
 ### Account and date
 
-**Choose account** lists your open accounts, with a search field when you have more than six. **Choose date** opens a calendar; **Today** and **Yesterday** under it pick those days in one tap. The arrows beside the date, **Previous day** and **Next day**, move it one day without opening the calendar. Other date fields in Tandem, such as schedule dates and claim deadlines, have the same arrows once a date is set; in a narrow field they sit under it.
+**Choose account** lists your open accounts, with a search field when you have more than six. **Choose date** opens a calendar, and **Today** and **Yesterday** under it pick those days in one tap. The arrows beside the date, **Previous day** and **Next day**, move it one day without opening the calendar. Other date fields in Tandem, such as schedule dates and claim deadlines, have the same arrows once a date is set. In a narrow field they sit under it.
 
 ## Enter the amount
 
@@ -65,7 +65,7 @@ The amount keypad opens when you add a transaction. Tap the amount to open it ag
 - Tapping away from the keypad works out a waiting sum. Saving with a sum waiting works it out and saves in the same tap when the result passes the form's usual checks. If it doesn't, such as a split that no longer adds up, nothing is saved and the form shows why. If a sum can't be worked out, such as dividing by zero, the keypad stays open with the reason and nothing is saved.
 - With a hardware keyboard, type digits, `.` or `,`, `+`, `-`, `*`, `/` and `=`.
 
-Amounts are always positive; the type decides whether money goes out or comes in. If you go over the largest amount Tandem accepts, it tells you what that is.
+Amounts are always positive — the type decides whether money goes out or comes in. If you go over the largest amount Tandem accepts, it tells you what that is.
 
 To type an amount in another currency, such as €42.50 on a dollar card, tap the currency next to the type. See [Enter an amount in another currency](currencies.md#enter-an-amount-in-another-currency).
 

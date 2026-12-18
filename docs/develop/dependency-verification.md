@@ -2,7 +2,7 @@
 
 The mobile build checks every dependency and plugin Gradle downloads against
 `mobile/gradle/verification-metadata.xml`. Signed artifacts are checked against
-the public keys in `mobile/gradle/verification-keyring.keys`; unsigned ones
+the public keys in `mobile/gradle/verification-keyring.keys` — unsigned ones
 against their SHA-256 checksum. A build that downloads an artifact the file
 does not list, or one whose checksum or signature does not match, fails.
 
@@ -34,7 +34,7 @@ verification metadata` commit to your branch, or leaves it as it is when
 
 3. **Pull the commit** before you push again:
 
-   ```sh
+   ```sh title="Update branch before regenerating metadata"
    git pull --rebase
    ```
 
@@ -44,7 +44,7 @@ push starts a new regeneration and cancels the one in progress, so wait for it
 to finish. Removing the label changes nothing: the workflow adds it back until
 the status is there, and drops it once a push leaves nothing to regenerate. Add
 the label by hand to regenerate anyway. Pull requests
-from forks can't run the workflow; a maintainer regenerates the metadata for
+from forks can't run the workflow — a maintainer regenerates the metadata for
 them.
 
 The commit and the status come from the **In Tandem We Trust** GitHub App
@@ -67,7 +67,7 @@ or `github.ref` with one, if any of those literals outside those jobs names the
 `tandem-bot` environment, if `secrets: inherit` calls anything but a local
 workflow, or if those keys or `inherit` are spelled in another case
 (`scripts/check-bot-key-usage.py`, run with a hash-pinned PyYAML). That stops
-such code from merging; it can't stop someone with write access from running a
+such code from merging. It can't stop someone with write access from running a
 workflow on a push. Because an App's push starts workflows like a person's, the
 metadata commit gets its normal pull request checks, CodeQL included, without
 anyone approving them. A new commit gets its status before it reaches the
@@ -100,7 +100,7 @@ branch, so a hand edit can't loosen verification either:
 Required CI and the regeneration run these checks with the base branch's
 copies of `scripts/gradle-verification-metadata.py` and
 `scripts/gradle-dependency-proof.py`, so a pull request can't change the rules
-that judge it; a change to them takes effect once it is merged.
+that judge it — a change to them takes effect once it is merged.
 
 A deliberate change to the configuration needs its own pull request, approved by
 the owner. `scripts/gradle-verification-metadata.py` holds these checks and
@@ -111,7 +111,7 @@ the owner. `scripts/gradle-verification-metadata.py` holds these checks and
 Dependabot Gradle pull requests regenerate the metadata the same way. Their
 runs get only Dependabot secrets, so the App's key and client ID are also kept
 as the `TANDEM_BOT_KEY` and `TANDEM_BOT_CLIENT_ID` Dependabot repository
-secrets; without them the commit job fails and names the missing secret. Those
+secrets. Without them the commit job fails and names the missing secret. Those
 runs don't add or remove the label, because their token is read-only. Once the
 workflow has pushed to a pull request, Dependabot no longer rebases it by
 itself. When the pull request falls behind or the metadata conflicts with

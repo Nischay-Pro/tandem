@@ -65,7 +65,7 @@ _On unfolded foldables and Android tablets, lists and details sit side by side w
 
 _On iPad, each account shows its balance, quick actions, and recent activity beside the account list._
 
-To give the list or the details more room, drag the line between them. A pointer shows a resize arrow over it on Android. With a keyboard, move focus to the line and press the left and right arrow keys; screen readers can adjust it like a slider. The list never gets narrower than a usable column, and the details always keep enough room. Tandem remembers the width on this device. On an unfolded foldable, the panes still meet at the hinge.
+To give the list or the details more room, drag the line between them. A pointer shows a resize arrow over it on Android. With a keyboard, move focus to the line and press the left and right arrow keys. Screen readers can adjust it like a slider. The list never gets narrower than a usable column, and the details always keep enough room. Tandem remembers the width on this device. On an unfolded foldable, the panes still meet at the hinge.
 
 ## Several screens side by side
 

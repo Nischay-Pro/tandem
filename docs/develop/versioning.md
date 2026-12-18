@@ -18,7 +18,7 @@ The optional extension sync service and the app also ship separately.
 
 Rules for changes:
 
-- **Add, don't change.** Add a field, value or route; never change what an
+- **Add, don't change.** Add a field, value or route — never change what an
   existing one means.
 - **Name new behaviour** in the `features` list and have the app check for it.
 - **Wait, don't fail.** Planning records that need a missing feature wait on the
@@ -30,7 +30,7 @@ Release versions and `apiVersion` are independent. Keep
 ## Version strings
 
 Tandem follows Home Assistant's calendar versioning. `scripts/version.sh` is
-the one place that computes a version; every workflow, build script and the
+the one place that computes a version. Every workflow, build script and the
 Gradle and Xcode fallbacks call it.
 
 | Build   | Version                  | Used for                                                        |
@@ -41,7 +41,7 @@ Gradle and Xcode fallbacks call it.
 
 `N` counts the releases in a month from `0`. Nightly and local builds carry
 the version of the next release, so they sort after the previous release and
-before their own; the app compares the gateway's version in that order.
+before their own. The app compares the gateway's version in that order.
 
 - **iOS:** `CFBundleShortVersionString` holds only `YYYY.M.N`, which is all
   Apple allows. The full version is in the `TandemVersion` Info.plist key,
@@ -73,8 +73,8 @@ if it isn't released yet, builds every platform before it publishes anything:
    iOS app (`ios-testflight.yml`), and the extension sync image, tested and
    pushed only as `tandem-api:release-<commit>`.
 2. **Publish**, once every build succeeded: the GitHub prerelease with
-   `SHA256SUMS`, build provenance and an SBOM attestation; the Google Play
-   beta tracks and store listing; TestFlight; the F-Droid repository; and the
+   `SHA256SUMS`, build provenance and an SBOM attestation, the Google Play
+   beta tracks and store listing, TestFlight, the F-Droid repository, and the
    `tandem-api:YYYY.M.N` and `beta` tags.
 
 Each Sunday release is a beta on both stores: the Google Play testing track
@@ -110,13 +110,13 @@ an existing release to Google Play again.
   (`https://tandem.nischay.pro/docs/using/privacy`).
 - **Store listing:** the text and images live in
   `fastlane/metadata/android/en-US/`. A release uploads them to Google Play
-  when they changed since the previous release; a failed listing upload
+  when they changed since the previous release. A failed listing upload
   doesn't stop the release. On the 2nd of each month the screenshot workflow
   frames fresh captures with `scripts/screenshots/store-assets.mjs`, rebuilds
   the website screenshots with `scripts/screenshots/site-assets.mjs` (mapped in
   `site-images.json`), and opens a pull request when the images changed. Play's
   API has no foldable screenshots, so upload those in Play Console.
-- **App Store listing:** the text lives in `fastlane/metadata/ios/`; see
+- **App Store listing:** the text lives in `fastlane/metadata/ios/` — see
   [App Store listing](#app-store-listing).
 - **F-Droid:** the documentation site serves an F-Droid repository at
   `/fdroid/repo`, built by `scripts/build-fdroid-repo.sh` from the phone APKs
@@ -124,7 +124,7 @@ an existing release to Google Play again.
   redirects, so the APKs can't stay on GitHub releases. The newest full release
   is the suggested version, so betas reach only clients with unstable updates
   on. Each release and promotion rebuilds the site. The index key lives in the
-  `fdroid` environment; a new key makes every user add the repository again.
+  `fdroid` environment. A new key makes every user add the repository again.
 
 ### Release secrets
 
@@ -135,11 +135,11 @@ no job can read a key it doesn't use. Every environment can be used only from
 | Environment        | Secrets                                                                                                                                                      | Jobs                                                                        |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
 | `android-release`  | `ANDROID_RELEASE_KEYSTORE_BASE64`, `ANDROID_RELEASE_KEYSTORE_PASSWORD`, `ANDROID_RELEASE_KEY_ALIAS`, `ANDROID_RELEASE_KEY_PASSWORD`, `GRADLE_ENCRYPTION_KEY` | Android build in `release.yml`                                              |
-| `google-play`      | `PLAY_SERVICE_ACCOUNT_JSON`; variable `PLAY_WEAR_TRACK`                                                                                                      | Play uploads and listing in `release.yml`; Play production in `promote.yml` |
+| `google-play`      | `PLAY_SERVICE_ACCOUNT_JSON`, variable `PLAY_WEAR_TRACK`                                                                                                      | Play uploads and listing in `release.yml`, Play production in `promote.yml` |
 | `app-store`        | `ASC_KEY_P8_BASE64`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `APPLE_TEAM_ID`, `GRADLE_ENCRYPTION_KEY`                                                                 | iOS build (`ios-testflight.yml`), TestFlight jobs, App Store submission     |
 | `ios-device-build` | The four App Store secrets, `IOS_DEVICE_BUILD_RECIPIENT`, `IOS_DEVICE_UDID`, `GRADLE_ENCRYPTION_KEY`                                                         | `ios-device-build.yml`                                                      |
 | `fdroid`           | `FDROID_REPO_KEYSTORE_BASE64`, `FDROID_REPO_KEYSTORE_PASSWORD`                                                                                               | F-Droid repository in `docs-site.yml`                                       |
-| `release`          | The App Store secrets, `APP_REVIEW_*`; variables `APP_REVIEW_FIRST_NAME`, `APP_REVIEW_LAST_NAME`                                                             | `app-store-listing.yml`                                                     |
+| `release`          | The App Store secrets, `APP_REVIEW_*`, variables `APP_REVIEW_FIRST_NAME`, `APP_REVIEW_LAST_NAME`                                                             | `app-store-listing.yml`                                                     |
 | `nightly`          | Nightly signing and upload keys                                                                                                                              | `nightly.yml`                                                               |
 | `gradle-cache`     | `GRADLE_ENCRYPTION_KEY`                                                                                                                                      | Other Gradle jobs, on `main` only                                           |
 
@@ -160,11 +160,11 @@ defaults to `alpha` when it is unset.
 
 A daily workflow promotes the newest prerelease that is at least seven days old
 and newer than the current stable release. A newer prerelease from a manual
-run (a hotfix) blocks older ones until it has had its own week; newer Sunday
+run (a hotfix) blocks older ones until it has had its own week. Newer Sunday
 prereleases don't. Promotion marks the GitHub release as a full release and
 latest, points the extension sync image's `stable` and `latest` tags at the
 release's image without rebuilding it. Two repository variables also move
-it to the stores; both are off until set to `true`:
+it to the stores — both are off until set to `true`:
 
 - **`PLAY_PRODUCTION`:** moves the phone and Wear OS releases from their
   testing tracks to `production` and `wear:production`, keeping the bundles and
@@ -181,8 +181,8 @@ A switch that is off leaves a notice on the run and the store keeps the beta.
 - **Hold one release:** add `[hold]` to its GitHub release title.
 - **Hold all promotion:** set the `RELEASE_HOLD` repository variable to `true`.
 - **Promote or roll back by hand:** run the workflow with a `version`. It skips
-  the age and hotfix checks; tick `force` to promote a held release. Promoting
-  an older version moves `stable`, `latest` and the GitHub latest marker back;
+  the age and hotfix checks — tick `force` to promote a held release. Promoting
+  an older version moves `stable`, `latest` and the GitHub latest marker back.
   automatic promotion resumes with the first release newer than the one rolled
   back from.
 
@@ -194,7 +194,7 @@ The App Store page for iPhone, iPad and Apple Watch is kept in
 - `en-US/`: name, subtitle, description, keywords, promotional text and the
   support, marketing and privacy URLs.
 - `primary_category.txt` and `secondary_category.txt`: App Store category ids.
-- `copyright.txt`: the holder; the upload puts the current year in front.
+- `copyright.txt`: the holder — the upload puts the current year in front.
 - `review_information/notes.txt`: notes for App Review. The demo server's
   address and password come from the `APP_REVIEW_USERNAME` and
   `APP_REVIEW_PASSWORD` secrets, never the repo.
@@ -216,7 +216,7 @@ To update the listing:
    number (such as `1.0`) or creates one, and sets the text, What's New from
    the release's `feat` and `fix` commits, the categories, the copyright, a
    manual release and the review details. Running it again changes only what
-   differs; screenshot sets whose files match are left alone.
+   differs — screenshot sets whose files match are left alone.
 
 The run needs the App Store Connect key used for TestFlight and, in the
 `release` environment, the secrets `APP_REVIEW_USERNAME` (the demo server URL)
@@ -242,6 +242,6 @@ The API can't set these, so set them once in App Store Connect:
   investment prices appear when the user turns those lookups on.
 - **Pricing and Availability:** price **Free** in every country. Remove
   **China mainland**, which needs a security assessment and an AIGC filing.
-- **Agreements:** the Free Apps agreement is active by default; accept any
+- **Agreements:** the Free Apps agreement is active by default — accept any
   updated agreement under **Business**. Declare the EU trader status under
   **Business** so the app can be offered in the EU.

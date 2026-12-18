@@ -1,6 +1,6 @@
 # Apple Shortcuts
 
-Tandem exposes its App Intents to the Shortcuts app, Siri, Spotlight, and the Action Button. Background intents run without opening Tandem; foreground intents open Tandem directly to the target screen.
+Tandem exposes its App Intents to the Shortcuts app, Siri, Spotlight, and the Action Button. Background intents run without opening Tandem. Foreground intents open Tandem directly to the target screen.
 
 ## App Intents Reference
 
@@ -18,9 +18,9 @@ Tandem exposes its App Intents to the Shortcuts app, Siri, Spotlight, and the Ac
 
 > **Ask Tandem**: Apple’s on-device model only works out what you’re asking (which category or account, which period, how many months to average). The answer is read from the budget on this device, so your numbers and your budget’s names never reach the model, and the same read rules apply as for Left to spend.
 >
-> Try _“How much did I spend on travel this year?”_, _“Dining this month compared with my 6-month average”_, _“Which categories went over budget in the last 3 months?”_ or _“What were my biggest spending categories last month?”_. “The last 3 months” includes this month; an average covers the months before the one you ask about. Months this device hasn’t synced yet are left out, and Tandem says so when none are there.
+> Try _“How much did I spend on travel this year?”_, _“Dining this month compared with my 6-month average”_, _“Which categories went over budget in the last 3 months?”_ or _“What were my biggest spending categories last month?”_. “The last 3 months” includes this month, and an average covers the months before the one you ask about. Months this device hasn’t synced yet are left out, and Tandem says so when none are there.
 
-> **Choosing a budget**: **Log transaction**, **Transfer money**, **Mark transaction cleared**, **Left to spend** and **Account balance** take an optional **Budget**. Leave it empty for the budget open in Tandem, or pick any budget Tandem last listed on this device. Type account and category names for a budget that isn't open; Tandem matches them when the action runs, and changes to it sync the next time you open that budget.
+> **Choosing a budget**: **Log transaction**, **Transfer money**, **Mark transaction cleared**, **Left to spend** and **Account balance** take an optional **Budget**. Leave it empty for the budget open in Tandem, or pick any budget Tandem last listed on this device. Type account and category names for a budget that isn't open — Tandem matches them when the action runs, and changes to it sync the next time you open that budget.
 
 > **Tip on encrypted budgets in Shortcuts**: When an encrypted budget is locked and has not enabled locked reads, entity pickers show no account or category names so nothing leaks. You can still type an account or category name manually — Tandem seals it and matches it when you next unlock the budget.
 
@@ -80,7 +80,7 @@ Automatically record every Apple Pay purchase the moment you tap your device.
 
 ## Tap to pay (Wallet automation)
 
-Log every Apple Pay purchase with a personal Shortcuts automation, without opening Tandem. It works in every country and needs no special entitlement. **Tap to pay** is in **Settings → Automation** on iPhone and iPad; tap **How to set it up** there for the same steps.
+Log every Apple Pay purchase with a personal Shortcuts automation, without opening Tandem. It works in every country and needs no special entitlement. **Tap to pay** is in **Settings → Automation** on iPhone and iPad — tap **How to set it up** there for the same steps.
 
 1. In Tandem, turn on **Add transactions** in **Settings → Automation**.
 2. Under **Tap to pay**, tap **Link a card**. Enter the **Card name, as Wallet shows it**, choose the **Account** its payments go to, and tap **Save**.
@@ -91,7 +91,7 @@ Log every Apple Pay purchase with a personal Shortcuts automation, without openi
 
 ### Linked cards
 
-Each linked card shows with its account. Card links belong to the budget open in Tandem, and payments go to that budget. Tandem matches the card name without regard to case or extra spaces. If the linked account has since closed, the row reads **Account no longer open**; tap the card to pick another account. To stop logging a card, tap it, then **Unlink**; Tandem asks **Unlink this card?** first. **Link a card** is unavailable until the budget has an open account.
+Each linked card shows with its account. Card links belong to the budget open in Tandem, and payments go to that budget. Tandem matches the card name without regard to case or extra spaces. If the linked account has since closed, the row reads **Account no longer open** — tap the card to pick another account. To stop logging a card, tap it, then **Unlink**. Tandem asks **Unlink this card?** first. **Link a card** is unavailable until the budget has an open account.
 
 ### What gets logged
 

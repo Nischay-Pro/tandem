@@ -1,7 +1,7 @@
 # Pull requests
 
 For contributors opening a pull request. CI checks the title and description
-described here; the [template](https://github.com/Nischay-Pro/tandem/blob/main/.github/pull_request_template.md) fills in
+described here. The [template](https://github.com/Nischay-Pro/tandem/blob/main/.github/pull_request_template.md) fills in
 the structure for you.
 
 ## Scope
@@ -22,7 +22,7 @@ the structure for you.
 
 Use a [Conventional Commit](https://www.conventionalcommits.org/) title:
 `type: summary`, for example `feat: add budget privacy mode` or
-`fix(sync): keep pending changes after sign-in`. Don't add a `(#N)` suffix;
+`fix(sync): keep pending changes after sign-in`. Don't add a `(#N)` suffix —
 GitHub adds the number to the squash commit. Commits on the branch follow the
 same `type: summary` form.
 
@@ -42,7 +42,7 @@ The template also has `## Type of change`, `## Screenshots` and
 turned up bugs you fixed. Use a table only for a real mapping, such as error to
 action.
 
-```md
+```md title="Pull request template"
 ## Summary
 
 Sync Center now offers the step that fixes a failed sync instead of a retry
@@ -63,8 +63,8 @@ that fails the same way.
 
 Say what you ran and what it showed, not just that tests pass:
 
-- the device or emulator scenario and the result you saw;
-- the test classes you added or changed;
+- the device or emulator scenario and the result you saw
+- the test classes you added or changed
 - the checks you ran, such as ktlint, host tests and the debug build.
 
 See [Test Tandem](testing.md) for the commands.
@@ -90,7 +90,7 @@ The `Conventional PR title` job runs `scripts/check-pr-title.py` and
 description is edited. The description check fails when:
 
 - `## Summary` or `## Testing` is missing, empty or still holds the template
-  hints;
+  hints
 - it contains attribution, such as a "Generated with" footer, a
   `Co-Authored-By` trailer or an assistant's name.
 
@@ -104,7 +104,7 @@ it sees that change.
 
 The `Maintenance: Pull request labels` workflow labels pull requests from this
 repository without running their code. Fork and Dependabot pull requests get a
-read-only token, so the workflow skips them; label those by hand:
+read-only token, so the workflow skips them — label those by hand:
 
 - **Areas,** from the changed files (`.github/labeler.yml`): `android`, `ios`,
   `wear`, `watch`, `widgets`, `mobile-core`, `api`, `docs`, `ci`,
@@ -123,6 +123,6 @@ the list changes or on demand.
 Run the description check on a saved description with `python3 scripts/check-pr-body.py body.md`,
 or on an existing PR:
 
-```sh
+```sh title="Check PR description locally"
 gh pr view 60 --json body -q .body | python3 scripts/check-pr-body.py -
 ```

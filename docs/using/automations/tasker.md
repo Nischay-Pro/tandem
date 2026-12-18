@@ -4,7 +4,7 @@
 
 Tandem includes a native Tasker plugin with **2 Actions**, **3 Events**, and **1 State**. In Tasker, choose **Plugin → Tandem** and pick the action, event, or state you need.
 
-Saving a Tandem action, event, or state gives the automation app its own key; only Tasker, MacroDroid, Automate, and Locale get one. **Settings → Automation → Apps with access** lists the apps holding a key, and removing one stops everything that app saved until you save it again. While app lock is on, Tandem's setup screens ask you to unlock first.
+Saving a Tandem action, event, or state gives the automation app its own key — only Tasker, MacroDroid, Automate, and Locale get one. **Settings → Automation → Apps with access** lists the apps holding a key, and removing one stops everything that app saved until you save it again. While app lock is on, Tandem's setup screens ask you to unlock first.
 
 > **Tip on unset Tasker variables**: If you pass an unset Tasker variable (such as `%payee` when a regex didn't match), Tandem treats it as blank instead of writing the literal text `"%payee"`. Errors return in Tasker's `%err` (numeric error code `1`–`16`, or `99` for an unexpected error) and `%errmsg` (human-readable message) without crashing your task.
 
@@ -18,7 +18,7 @@ Requires **Add transactions** enabled in **Settings → Automation**.
 | ------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `amount`      | Yes       | Must start with `-` for money out or `+` for money in, formatted for your budget (e.g. `-12.40` or `+250.00`). If `transfer_to` is set and the sign is omitted, Tandem treats it as money leaving `account`. |
 | `account`     | Yes       | Existing open account name (case-insensitive) or account ID.                                                                                                                                                 |
-| `payee`       | No        | Existing payee name/ID or new payee name (boilerplate is cleaned; raw text kept in `imported_payee`). Ignored when `transfer_to` is set.                                                                     |
+| `payee`       | No        | Existing payee name/ID or new payee name (boilerplate is cleaned, raw text kept in `imported_payee`). Ignored when `transfer_to` is set.                                                                     |
 | `category`    | No        | Existing category name/ID. Unknown categories leave the transaction uncategorized. Ignored for off-budget accounts and transfers.                                                                            |
 | `date`        | No        | `YYYY-MM-DD` (e.g. `2026-11-27`). Defaults to today.                                                                                                                                                         |
 | `notes`       | No        | Free-form transaction notes.                                                                                                                                                                                 |
@@ -44,7 +44,7 @@ Requires **Read balances** enabled in **Settings → Automation** (and **App loc
 | ------------------------- | ------------------------------------------------------------------------------------------------- |
 | `%tandem_left_to_spend`   | Remaining amount in the chosen category (or whole month). Negative when overspent.                |
 | `%tandem_budgeted`        | Amount budgeted for the category (or whole month).                                                |
-| `%tandem_spent`           | Amount spent (positive number; refunds reduce it).                                                |
+| `%tandem_spent`           | Amount spent (positive number, refunds reduce it).                                                |
 | `%tandem_account_balance` | Balance of the chosen `account`, including unsynced local edits (blank if `account` was omitted). |
 | `%tandem_to_budget`       | Ready to assign amount for the month.                                                             |
 
@@ -54,10 +54,10 @@ Budget events are evaluated **after background sync**. To protect your financial
 
 | Type      | Plugin Name            | Optional Filter                      | Output Variables                                                                          | Privacy Behavior                                                                                                                                      |
 | --------- | ---------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Event** | `Category overspent`   | `category` (name or ID; blank = any) | `%tandem_category`, `%tandem_overspent_by`                                                | Fires once per newly overspent category after sync. Blocked if **App lock** or **Hide budget amounts** is on.                                         |
+| **Event** | `Category overspent`   | `category` (name or ID, blank = any) | `%tandem_category`, `%tandem_overspent_by`                                                | Fires once per newly overspent category after sync. Blocked if **App lock** or **Hide budget amounts** is on.                                         |
 | **Event** | `Schedule due today`   | _(none)_                             | `%tandem_schedule_name`, `%tandem_amount`, `%tandem_due_date`                             | Fires once per schedule due today after sync. Blocked if **App lock** or **Hide budget amounts** is on.                                               |
 | **Event** | `Sync failed`          | _(none)_                             | `%tandem_error`                                                                           | Fires once per run of failures until a sync succeeds again. **Fires even when App lock or Hide budget amounts is on** (needs only **Read balances**). |
-| **State** | `Category over budget` | `category` (name or ID; blank = any) | `%tandem_category` (comma-separated if multiple), `%tandem_overspent_by` (combined total) | Active whenever the category (or any category) is overspent this month. Inactive while reads are closed.                                              |
+| **State** | `Category over budget` | `category` (name or ID, blank = any) | `%tandem_category` (comma-separated if multiple), `%tandem_overspent_by` (combined total) | Active whenever the category (or any category) is overspent this month. Inactive while reads are closed.                                              |
 
 ## Android Tasker Recipes
 

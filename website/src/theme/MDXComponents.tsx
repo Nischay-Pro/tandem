@@ -35,6 +35,7 @@ function ThemedMdxImg(props: ImgHTMLAttributes<HTMLImageElement>): ReactNode {
   const rawSrc = rest.src ?? "";
 
   let resolvedSrc = rawSrc;
+  let isPageScreenshot = false;
   const match = rawSrc.match(
     /\/([a-z0-9-]+)-light(?:-[a-f0-9]+)?\.webp(?:\?.*)?$/i,
   );
@@ -43,6 +44,7 @@ function ThemedMdxImg(props: ImgHTMLAttributes<HTMLImageElement>): ReactNode {
     const mode = colorMode === "dark" ? "dark" : "light";
     if (stem.startsWith("page-")) {
       resolvedSrc = `${baseUrl}pages/${stem}-${mode}.webp`;
+      isPageScreenshot = true;
     } else if (FEATURE_SCREENSHOTS.has(stem)) {
       resolvedSrc = `${baseUrl}features/${stem}-${mode}.webp`;
     } else if (ROOT_SCREENSHOTS.has(stem)) {
@@ -50,9 +52,14 @@ function ThemedMdxImg(props: ImgHTMLAttributes<HTMLImageElement>): ReactNode {
     }
   }
 
-  return (
+  const img = (
     <img
       {...rest}
+      className={
+        isPageScreenshot
+          ? [rest.className, "doc-page-screenshot"].filter(Boolean).join(" ")
+          : rest.className
+      }
       src={resolvedSrc}
       style={{
         ...rest.style,
@@ -61,6 +68,17 @@ function ThemedMdxImg(props: ImgHTMLAttributes<HTMLImageElement>): ReactNode {
       }}
     />
   );
+
+  if (isPageScreenshot && rest.alt) {
+    return (
+      <span className="doc-page-figure">
+        {img}
+        <span className="doc-page-caption">{rest.alt}</span>
+      </span>
+    );
+  }
+
+  return img;
 }
 
 export default {

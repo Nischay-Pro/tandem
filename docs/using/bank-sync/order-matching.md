@@ -19,7 +19,7 @@ Nothing changes in your budget until you confirm. When every order in a file is 
 
 1. Download the order history from the store (see [below](#get-your-order-history)).
 2. Tap **Import order history** and choose the CSV file.
-3. Amazon files are read straight away. For other stores, a **Read this file** sheet opens: type the store's name as it appears on your bank statement, choose which column holds the **Order date**, **Item**, **Item price** or **Order total**, and any other columns the file has. Turn on **Dates put the day first** for dates such as `31/12/2026`. The sheet shows how many orders it found; tap **Import orders**.
+3. Amazon files are read straight away. For other stores, a **Read this file** sheet opens: type the store's name as it appears on your bank statement, choose which column holds the **Order date**, **Item**, **Item price** or **Order total**, and any other columns the file has. Turn on **Dates put the day first** for dates such as `31/12/2026`. The sheet shows how many orders it found — tap **Import orders**.
 
 Tandem remembers the columns for each store, so the next file from the same store reads the same way. Importing the same file again updates the orders already there instead of adding them twice. Orders older than two years are left out.
 
@@ -70,4 +70,4 @@ Imported orders, the columns for each store, orders you set aside and the catego
 
 ### Other stores
 
-Any CSV file with a header row works if it has an order date and either an item price or an order total. An order number column groups items into orders; without one, rows with the same date and total are one order. A **Charge or ship date** column matches each shipment to its own charge, and a **Payment method** column with the card's last four digits helps pick the right transaction.
+Any CSV file with a header row works if it has an order date and either an item price or an order total. An order number column groups items into orders. Without one, rows with the same date and total are one order. A **Charge or ship date** column matches each shipment to its own charge, and a **Payment method** column with the card's last four digits helps pick the right transaction.

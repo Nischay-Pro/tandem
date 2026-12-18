@@ -1,13 +1,13 @@
 # Sealed automation inbox
 
 For developers changing how automation adds to an encrypted budget while it's
-locked. Adding never needs the budget password; reading what was added does.
+locked. Adding never needs the budget password — reading what was added does.
 
 ## Keys
 
 - On unlock, Tandem makes a key pair for the budget: P-384, plus ML-KEM-768
   where the device has it. The private keys are kept only in the budget's
-  encrypted vault; the public key is kept on the device in the clear
+  encrypted vault, while the public key is kept on the device in the clear
   (`internal:inbox-public-key-v2:<budget>`).
 - The public key is the uncompressed P-384 point (97 bytes), followed by the
   ML-KEM-768 public key (1184 bytes) when the pair is hybrid.
@@ -32,7 +32,7 @@ ML-KEM and its own private key encoding.
 - **iOS 16 to 18:** no ML-KEM. Pairs are P-384 only and entries are version 2.
 
 `seal` writes version 3 when the public key has an ML-KEM half and the device
-has ML-KEM, and version 2 otherwise. `open` reads both; version 1 is rejected.
+has ML-KEM, and version 2 otherwise. `open` reads both, and version 1 is rejected.
 
 ## Entry format (version 3, hybrid)
 
@@ -46,7 +46,7 @@ has ML-KEM, and version 2 otherwise. `open` reads both; version 1 is rejected.
 | 12    | AES-GCM nonce, random                    |
 | rest  | AES-256-GCM ciphertext and 16-byte tag   |
 
-1. A fresh ephemeral P-384 key pair per entry; ECDH with the budget's P-384
+1. A fresh ephemeral P-384 key pair per entry — ECDH with the budget's P-384
    key. A fresh ML-KEM-768 encapsulation to the budget's ML-KEM key.
 2. HKDF-SHA256, 32 bytes:
    - secret = P-384 shared secret ‖ ML-KEM shared secret
@@ -69,7 +69,7 @@ entry key stays secret while either P-384 or ML-KEM holds.
 | 12    | AES-GCM nonce, random                    |
 | rest  | AES-256-GCM ciphertext and 16-byte tag   |
 
-1. A fresh ephemeral key pair per entry; ECDH with the budget's P-384 key.
+1. A fresh ephemeral key pair per entry — ECDH with the budget's P-384 key.
 2. HKDF-SHA256: salt = ephemeral public key ‖ budget P-384 public key, info =
    `tandem-inbox/v2|<budget id>|<key id hex>`, 32 bytes.
 3. AES-256-GCM with the additional data = the 142-byte header ‖ budget id.
@@ -79,7 +79,7 @@ header byte, or opening the entry for another budget, fails the tag check.
 
 The plaintext is JSON with the caller's fields as given, the source app and
 the time. Only the amount's sign, the account, date and cleared flag are
-checked before sealing; the rest is checked when the entry is added.
+checked before sealing — the rest is checked when the entry is added.
 
 ## Inbox file
 

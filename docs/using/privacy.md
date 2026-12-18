@@ -63,7 +63,7 @@ under **Settings → Server and device**.
 - **Camera:** Used only when you take a receipt photo or scan another device's
   [recovery key QR code](security/app-lock.md#planning-recovery-key). Tandem
   asks for camera permission (Android `CAMERA`, iOS `NSCameraUsageDescription`)
-  the first time you do either. Receipt photos open in the system camera; QR
+  the first time you do either. Receipt photos open in the system camera, and QR
   codes are read on the device, and no camera frames are recorded or kept.
 - **Nearby devices:** Android only, requested when you link a Wear OS watch
   in **Settings → Watch** (Android `BLUETOOTH_CONNECT`). Tandem uses it only to

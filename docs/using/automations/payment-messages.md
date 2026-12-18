@@ -42,7 +42,7 @@ How it works:
 
 - Each notification is read on this device, without the internet, the same way a shared message is: your own formats first, then the built-in ones, then the general reading. A notification needs an amount and either a known format or payment wording, such as "debited", "paid" or "card", so offers with a price are skipped.
 - Tandem keeps only the payment it found, never the notification's text. It posts no notification of its own, so nothing about a payment shows outside the app, even with app lock or **Hide budget amounts** on.
-- The account is the one whose name contains the card or account digits; otherwise the account new transactions start in. The bank's reference is used as the repeat check.
+- The account is the one whose name contains the card or account digits, otherwise the account new transactions start in. The bank's reference is used as the repeat check.
 - Banks and payment apps often post several notifications for one payment. Tandem adds each payment once: a repeat of the same reference within 3 days, or the same amount and direction within 15 minutes, is skipped. Two equal payments within 15 minutes without a reference are added once, so add the second yourself.
 - Each payment gets `#unreviewed` in its notes and waits under [To approve](../features/accounts.md#to-approve) whatever **Review before adding** is set to. Approve it, open it to edit first, or reject it to delete it.
 - Nothing is added while **Lock editing** is on or the sample budget is open.
@@ -64,10 +64,10 @@ Marking words:
 
 - Tap a word next to a mark to extend it, or a marked word to clear the mark.
 - Tapping a word elsewhere moves the label's mark there.
-- **Amount** is required; until it's marked, Tandem says **Tap Amount, then the amount in the message.**
-- **In or out** marks the word that says the direction. Words containing "credit", "receiv", "deposit", "refund" or "incoming" mean money in; anything else, or no mark, means money out.
+- **Amount** is required. Until it's marked, Tandem says **Tap Amount, then the amount in the message.**
+- **In or out** marks the word that says the direction. Words containing "credit", "receiv", "deposit", "refund" or "incoming" mean money in. Anything else, or no mark, means money out.
 
-Tandem writes the pattern for you. Numbers you didn't mark, such as a balance, match any number, and spaces match any run of spaces, so the next message from the same bank still reads. **Payee**, **Date** and any mark of several words stretch to fit the next message; other marks match one word of the same kind.
+Tandem writes the pattern for you. Numbers you didn't mark, such as a balance, match any number, and spaces match any run of spaces, so the next message from the same bank still reads. **Payee**, **Date** and any mark of several words stretch to fit the next message. Other marks match one word of the same kind.
 
 The marked amount reads digits with commas and up to two decimals after a dot, such as `1,250.00`. For amounts written like `1.250,00`, write the pattern yourself.
 
@@ -75,11 +75,11 @@ Formats belong to the open budget. They're saved as Tandem planning records, so 
 
 ## Edit or delete a format
 
-Tap a format in the list to open it again. It opens with its marks, or in the pattern field if you wrote the pattern yourself. To delete it, tap **Delete**, then **Delete format**; Tandem stops reading bank messages with it. **Add a format**, **Save** and **Delete** are unavailable while read-only is on.
+Tap a format in the list to open it again. It opens with its marks, or in the pattern field if you wrote the pattern yourself. To delete it, tap **Delete**, then **Delete format** — Tandem stops reading bank messages with it. **Add a format**, **Save** and **Delete** are unavailable while read-only is on.
 
 ## Writing the pattern yourself
 
-Turn on **Write the pattern yourself** to edit the regular expression in **Pattern**. Turning it on starts from the pattern your marks made; turning it off goes back to marking words. Formats you wrote by hand open this way.
+Turn on **Write the pattern yourself** to edit the regular expression in **Pattern**. Turning it on starts from the pattern your marks made. Turning it off goes back to marking words. Formats you wrote by hand open this way.
 
 Name what each part reads with these named groups:
 
@@ -92,24 +92,24 @@ Name what each part reads with these named groups:
 
 Patterns ignore case. Before **Save** is enabled, the pattern must:
 
-- not be empty (**Enter a pattern.**) and stay under 500 characters;
-- name the amount (**Name the amount with `(?<amount>…)`.**);
-- avoid a repeat inside a repeat, such as `(a+)+`, which can make matching very slow;
-- be a valid regular expression;
+- not be empty (**Enter a pattern.**) and stay under 500 characters
+- name the amount (**Name the amount with `(?<amount>…)`.**)
+- avoid a repeat inside a repeat, such as `(a+)+`, which can make matching very slow
+- be a valid regular expression
 - read your sample message (**The pattern doesn't read the sample message.**).
 
 ## Working example
 
 **Sample bank alert:**
 
-```text
+```text title="Sample payment alert"
 Alert: $42.85 debited from Checking-4821 at Trader Joe's on 2026-11-27. Ref: TXN994182
 ```
 
 **Pattern:**
 
-```regex
+```regex title="Matching regex pattern"
 \$(?<amount>[0-9,]+\.\d{2})\s+(?<type>debited|credited)\s+(?:from|to)\s+(?<account>[A-Za-z0-9-]+)\s+at\s+(?<payee>.+?)\s+on\s+(?<date>\d{4}-\d{2}-\d{2})\.\s+Ref:\s+(?<ref>\S+)
 ```
 
-Turn on **Write the pattern yourself**, paste the sample into the message field and the pattern into **Pattern**, and check the live **Reads:** line before tapping **Save**. Marking the same parts on the sample gives an equivalent pattern without writing one. Here the **Account** group reads `Checking-4821`, so only an account whose name contains that text exactly would be matched; mark or capture just `4821` to match on the digits.
+Turn on **Write the pattern yourself**, paste the sample into the message field and the pattern into **Pattern**, and check the live **Reads:** line before tapping **Save**. Marking the same parts on the sample gives an equivalent pattern without writing one. Here the **Account** group reads `Checking-4821`, so only an account whose name contains that text exactly would be matched. Mark or capture just `4821` to match on the digits.

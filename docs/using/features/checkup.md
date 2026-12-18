@@ -16,7 +16,7 @@ Budget checkup reads the budget from your Actual server, so it needs a connectio
 
 The top shows the budget's name and how many things there are to look at, or **All clear**.
 
-Each check with findings has its own card, with the count in its title and a short reason under it. Tap a card, or **Show**, to list what it found. Long lists show 25 at a time; tap **Show 25 more** for the next ones.
+Each check with findings has its own card, with the count in its title and a short reason under it. Tap a card, or **Show**, to list what it found. Long lists show 25 at a time — tap **Show 25 more** for the next ones.
 
 Tap a transaction to open it and fix it. Possible duplicates and unused payees open a short list of actions instead (see below).
 
@@ -60,7 +60,7 @@ Payees no transaction or rule uses. Transfer payees aren't listed.
 
 Tap a payee to choose:
 
-- **Delete payee**: removes it from your payee list. Tandem asks you to confirm; tap **Keep payee** to cancel.
+- **Delete payee**: removes it from your payee list. Tandem asks you to confirm — tap **Keep payee** to cancel.
 - **Ignore**: stops listing that payee here.
 
 ## Rules to check

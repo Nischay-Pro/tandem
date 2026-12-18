@@ -33,7 +33,7 @@ The switch descriptions change to say why the open budget can't be reached:
 Tap **What apps can add and see** for a summary:
 
 - **Add transactions**: amount, payee, category, account, date, notes and cleared state. Actual's rules run on each one, a notification offers **Undo**, Change history names the app, and nothing can be changed or deleted.
-- **Read balances**: left to spend, budgeted, spent and ready to assign, for the budget or one category; each account's balance; and, after background sync, a category over budget, a schedule due today or a failed sync. No transactions, payees or notes, and nothing while app lock or **Hide budget amounts** is on.
+- **Read balances**: left to spend, budgeted, spent and ready to assign (for the budget or one category), each account's balance, and (after background sync) a category over budget, a schedule due today or a failed sync. No transactions, payees or notes, and nothing while app lock or **Hide budget amounts** is on.
 - **Encrypted budgets**: transactions added while the budget is locked wait, sealed, until you next unlock it. Reads work only while **Schedule background sync** keeps the password on this device (Android) or with **Read while locked** on (iOS).
 
 ### Set up in Tasker or Shortcuts
@@ -62,7 +62,7 @@ To revoke one, tap the app, then **Remove access**. Everything that app saved fr
   - **Unknown account**: fails with an error (it must match an existing open account).
   - **Unknown category**: succeeds and leaves the transaction uncategorized.
   - **Unknown payee**: succeeds and creates the payee when it syncs.
-  - **Transfers**: leave payee and category empty; Actual automatically creates the matching transaction in the destination account.
+  - **Transfers**: leave payee and category empty — Actual automatically creates the matching transaction in the destination account.
 - **Change history**: every automated write records the source app (`Shortcuts`, `Tasker` or `Assistant`) in Tandem's Change history.
 - **Automatic background sync**: after every automated write that isn't sealed, Tandem schedules a background sync so the transaction reaches Actual without opening the app.
 

@@ -42,11 +42,11 @@ The **Automatic tagging** card on a bill sets up Actual rules that add both tags
 1. Fill in **Payment text** for everyone. Until then the card says who is missing it.
 2. Tap **Create tagging rules**.
 
-Each rule matches money in whose payee, as your bank sent it, contains that person's payment text, and adds the bill's and the person's tags to its notes. When every rule is made, the card says **Rules are set up for everyone**. If some fail, Tandem tells you how many were made; check Rules and try again.
+Each rule matches money in whose payee, as your bank sent it, contains that person's payment text, and adds the bill's and the person's tags to its notes. When every rule is made, the card says **Rules are set up for everyone**. If some fail, Tandem tells you how many were made — check Rules and try again.
 
 Rules only tag new payments. To count an earlier one, tag it from the bill (see below) or add the tags to its notes.
 
-If you change someone's payment text, the card asks for a new rule for them. Tandem doesn't remove the old rule from Actual; delete it under [Rules](schedules-and-rules.md#budget-rules) if you no longer want it.
+If you change someone's payment text, the card asks for a new rule for them. Tandem doesn't remove the old rule from Actual — delete it under [Rules](schedules-and-rules.md#budget-rules) if you no longer want it.
 
 ## Read a bill
 

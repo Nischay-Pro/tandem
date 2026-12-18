@@ -17,7 +17,7 @@ the test commands and platform coverage, see [Test Tandem](testing.md).
 
 The module targets Android (compileSdk 37, minSdk 26) and iOS (device ARM64 and
 Apple Silicon simulator). iOS framework compilation and Xcode integration run on
-macOS; a Linux build cannot validate Apple toolchains.
+macOS — a Linux build cannot validate Apple toolchains.
 
 ## Pinned toolchain
 
@@ -32,7 +32,7 @@ macOS; a Linux build cannot validate Apple toolchains.
 - Kover: 0.9.11
 - JVM runtime: Java 25
 - Android compile SDK: 37, minSdk: 26
-- Xcode 27 with the iOS 27 SDK (GitHub `xcode-27` runner; App Store uploads need it from April 2027)
+- Xcode 27 with the iOS 27 SDK (GitHub `xcode-27` runner — App Store uploads need it from April 2027)
 
 These are the versions used by the build and CI. The documentation check compares
 them with the package manifests, Dockerfiles, Compose files, version catalog,
@@ -43,16 +43,16 @@ toolchain change.
 
 The fast GitHub Actions syntax and expression check is pinned to actionlint
 1.7.12, followed by the zizmor 1.33.1 security audit (configured in
-`.github/zizmor.yml`; set `GH_TOKEN` to include its online checks). Run both
+`.github/zizmor.yml` — set `GH_TOKEN` to include its online checks). Run both
 from the repository root with:
 
-```sh
+```sh title="Check GitHub workflows"
 ./scripts/check-github-workflows.sh
 ```
 
 From `mobile/`:
 
-```sh
+```sh title="Verify data module"
 ./gradlew :data:jvmTest :data:koverVerify :data:ktlintCheck \
   :api-client:compileAndroidMain :api-client:compileCommonMainKotlinMetadata \
   :api-client:jvmTest :api-client:koverVerify :api-client:ktlintCheck
@@ -61,7 +61,7 @@ From `mobile/`:
 This verifies Android, JVM behavior, coverage, and lint across `:data` and
 `:api-client`. The app targets and Android host can be compiled with:
 
-```sh
+```sh title="Verify Android compose module"
 ./gradlew :composeApp:compileAndroidMain :composeApp:ktlintCheck :androidApp:assembleDebug
 ```
 
@@ -70,7 +70,7 @@ Warnings fail the build: Kotlin, Gradle build scripts, Swift, Android lint, and 
 CI also compiles both iOS ARM64 targets on macOS with Xcode installed. To run
 those tasks locally, use:
 
-```sh
+```sh title="Verify iOS API client targets"
 ./gradlew :api-client:compileKotlinIosArm64 :api-client:compileKotlinIosSimulatorArm64
 ```
 

@@ -10,7 +10,7 @@ When you enter your Actual server address, Tandem shows **Checking sign-in optio
 
 - **Actual password**: the password you type when Actual asks you to sign in on the web. It's used only to sign in and isn't saved on this device. It isn't the login for a page in front of your server, such as Cloudflare Access or Authelia, and it isn't a budget's encryption password.
 - **OpenID**: if your Actual server signs people in with OpenID Connect, Tandem shows **Continue with OpenID**, opens your browser at the same sign-in page you use for Actual on the web, and returns to Tandem when you're done.
-- **API key**: when your server supports API keys, a switch above the field lets you choose **API key** instead of the password or OpenID. Make a key in Actual under **Settings → Security** and paste it. Tandem opens only the budgets the key was made for, and you can revoke it in Actual at any time. A key can't unlock an encrypted budget; Tandem asks for that budget's encryption password later. Some actions, such as using the server's shared bank connections, need a key made with that permission or a password or OpenID sign-in.
+- **API key**: when your server supports API keys, a switch above the field lets you choose **API key** instead of the password or OpenID. Make a key in Actual under **Settings → Security** and paste it. Tandem opens only the budgets the key was made for, and you can revoke it in Actual at any time. A key can't unlock an encrypted budget — Tandem asks for that budget's encryption password later. Some actions, such as using the server's shared bank connections, need a key made with that permission or a password or OpenID sign-in.
 
 If the server uses another sign-in method, Tandem says **Tandem can't use this sign-in method. Change Actual to password or OpenID.** If the server has no password yet, open it in a browser to set one first.
 
@@ -23,17 +23,17 @@ If your Actual server sits behind an access proxy that requires its own headers,
 
 Example for Cloudflare Access:
 
-```text
+```text title="Custom proxy headers"
 CF-Access-Client-Id: your-client-id.access
 CF-Access-Client-Secret: your-client-secret
 ```
 
 Tandem sends these headers with every request to your Actual server, background sync included. Blank lines are skipped. Tandem refuses the text, and says which line is wrong, when:
 
-- a line isn't written as `Name: value`, or the name has characters a header name can't have;
-- a header has no value;
-- the same header appears twice (names are compared without regard to case);
-- a value has control characters or characters outside plain ASCII;
+- a line isn't written as `Name: value`, or the name has characters a header name can't have
+- a header has no value
+- the same header appears twice (names are compared without regard to case)
+- a value has control characters or characters outside plain ASCII
 - the header is one Tandem manages itself: `Host`, `Content-Length`, `Transfer-Encoding` or `X-Actual-Token`.
 
 ## Local / LAN server address fallback
@@ -75,9 +75,9 @@ Android 13 and earlier use standard TLS.
 
 Tandem also uses standard TLS when:
 
-- the system's network stack isn't ready yet, just after the app starts;
-- the address starts with `http://`, or points at your home network, such as a private IP address, a `.local` or `.home.arpa` name, or a name without a dot;
-- you trusted a self-signed or private certificate for that server;
+- the system's network stack isn't ready yet, just after the app starts
+- the address starts with `http://`, or points at your home network, such as a private IP address, a `.local` or `.home.arpa` name, or a name without a dot
+- you trusted a self-signed or private certificate for that server
 - the system's network stack couldn't complete the TLS handshake with the server. If none of the request could have reached the server, Tandem sends it again with standard TLS and uses standard TLS for that server until the app restarts. Otherwise the request fails, so nothing is sent twice.
 
 **Settings → Server and device → Connection security** shows **Post-quantum TLS** when the system's network stack offers post-quantum key exchange for the server in use, otherwise **Standard**. The key exchange itself still needs a server that supports it.

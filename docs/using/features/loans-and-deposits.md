@@ -66,7 +66,7 @@ The **Deposit** card shows the rate, such as "7.25% a year, compounded quarterly
 
 - **At maturity** with the date, or **In a year** without one: the projected balance, with the interest earned and the total added each month.
 - The projected balance every three months (every year for terms over two years), up to eight rows.
-- **Edit deposit** to change or **Remove** the terms. Removing asks **Remove deposit terms?** first; the account itself isn't touched.
+- **Edit deposit** to change or **Remove** the terms. Removing asks **Remove deposit terms?** first — the account itself isn't touched.
 
 How it's worked out:
 

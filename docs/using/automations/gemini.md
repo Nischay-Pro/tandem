@@ -14,7 +14,7 @@ On **Android 16 and later**, Tandem registers `TandemAppFunctionService` so assi
 | `transferMoney`        | **Add transactions** | `amount` (decimal with `.`, e.g. `250.00`), `fromAccount` (required), `toAccount` (required), `date` (`YYYY-MM-DD`, optional), `notes` (optional), `externalId` (optional)                                                                                                                             | `transactionId`, `summary`, `repeated`                                                     |
 | `leftToSpend`          | **Read balances**    | `category` (required), `month` (`YYYY-MM`, optional → current month)                                                                                                                                                                                                                                   | `amount` (negative when overspent), `budgeted`, `spent`, `overspent` (Boolean), `sentence` |
 | `accountBalance`       | **Read balances**    | `account` (required)                                                                                                                                                                                                                                                                                   | `balance` (negative when owed), `sentence`                                                 |
-| `spendingSummary`      | **Read balances**    | `category` (optional → whole budget), `period` (optional → this month; see below)                                                                                                                                                                                                                      | `spent`, `budgeted`, `months` (months of the period on this device), `text`, `sentence`    |
+| `spendingSummary`      | **Read balances**    | `category` (optional → whole budget), `period` (optional → this month, see below)                                                                                                                                                                                                                      | `spent`, `budgeted`, `months` (months of the period on this device), `text`, `sentence`    |
 | `compareWithAverage`   | **Read balances**    | `category` (optional → whole budget), `month` (`this`, `last` or `YYYY-MM`, optional → this month), `months` (1–24, optional → 3)                                                                                                                                                                      | `spent`, `average`, `difference` (negative when less), `months`, `text`, `sentence`        |
 | `topCategories`        | **Read balances**    | `period` (optional → this month), `limit` (1–10, optional → 3)                                                                                                                                                                                                                                         | `categories` (`name`, `spent`), `text`, `sentence`                                         |
 | `overBudgetCategories` | **Read balances**    | `period` (optional → this month)                                                                                                                                                                                                                                                                       | `categories` (`name`, `months` over budget), `text`, `sentence` (names only, no amounts)   |
@@ -29,7 +29,7 @@ On **Android 16 and later**, Tandem registers `TandemAppFunctionService` so assi
 - _"How does my dining this month compare with my 3-month average in Tandem?"_
 - _"Which categories went over budget in the last 3 months in Tandem?"_
 
-`period` takes `this`, `last`, a month (`YYYY-MM`), `last-N` for the last N months including this one (2–24, such as `last-3`), `year` (this year so far), `last-year`, or a year (`YYYY`). Periods are read from the months synced to this device only; nothing is fetched and no amounts leave Tandem except in the answer to the assistant that asked.
+`period` takes `this`, `last`, a month (`YYYY-MM`), `last-N` for the last N months including this one (2–24, such as `last-3`), `year` (this year so far), `last-year`, or a year (`YYYY`). Periods are read from the months synced to this device only. Nothing is fetched and no amounts leave Tandem except in the answer to the assistant that asked.
 
 ## Google Assistant App Actions (`actions.intent.OPEN_APP_FEATURE`)
 
@@ -54,14 +54,14 @@ Any launcher, NFC tag, widget, or automation tool on Android or iOS can open Tan
 | `app.tandemforactual://open/accounts`            | `account`                        | Accounts screen                                                          |
 | `app.tandemforactual://open/review-transactions` | _(none)_                         | Review Transactions screen                                               |
 | `app.tandemforactual://open/bill`                | _(none)_                         | Schedules with the bill `id` (a schedule ID) open, ready to post or skip |
-| `app.tandemforactual://open/move-money`          | _(none)_                         | Move money sheet; `from`, `to` (category IDs) and `amount` prefill it    |
+| `app.tandemforactual://open/move-money`          | _(none)_                         | Move money sheet — `from`, `to` (category IDs) and `amount` prefill it   |
 | `app.tandemforactual://open/subscriptions`       | _(none)_                         | Subscriptions screen (subscription price-rise alerts open it)            |
 | `app.tandemforactual://open/read-only`           | _(none)_                         | **Privacy and security**, where **Lock editing** turns read-only off     |
 | `app.tandemforactual://open/receipt-photos`      | _(none)_                         | **Receipt photos** settings (receipt photo clean-up alerts open it)      |
 
 **Prefilling `add-transaction` via query parameters:**
 
-```text
+```text title="Example deep link"
 app.tandemforactual://open/add-transaction?amount=12.50&payee=Corner%20Cafe&account=<accountId>
 ```
 

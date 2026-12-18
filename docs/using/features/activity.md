@@ -11,7 +11,7 @@ The **Activity** tab lists every transaction in your budget. Search it, filter i
 - A transaction in an off-budget account shows no category, as in Actual.
 - A row shows its sync status, such as **Waiting** or **Unconfirmed**, until Actual has it. See [Sync status names](../sync-status.md). A receipt icon means it has a receipt photo.
 - When changes are waiting, a card at the top says how many. Tap it to see them. If any need review, it says so and opens [Sync Center](../sync-center.md).
-- Pull down to sync. More transactions load as you scroll; if loading fails, tap **Retry**.
+- Pull down to sync. More transactions load as you scroll. If loading fails, tap **Retry**.
 - Tap a transaction to open its [details](transactions.md#transaction-details).
 - Swipe a transaction to delete it. You can undo until the budget syncs. A reconciled one asks **Delete a reconciled transaction?** first.
 - With a mouse, right-click a row for **Open**, **Select** and **Delete**.
@@ -32,7 +32,7 @@ Plain text finds transactions whose payee, account, category, notes or date cont
 
 Type a date to find transactions on it, for example:
 
-- `2026-03-15`, `3/15/2026`, `15.03.2026` or `March 15, 2026` for one day. With dots, the day comes first; with slashes, the month comes first when that's a real date.
+- `2026-03-15`, `3/15/2026`, `15.03.2026` or `March 15, 2026` for one day. With dots, the day comes first. With slashes, the month comes first when that's a real date.
 - `March 2026` or `3/2026` for a month.
 - `March` for March in any year, or `March 15` or `3/15` for that day in any year.
 - A range: `Jan 2026 to Mar 2026`, `2026-01-01..2026-01-31`, `between March 1 and March 15, 2026`. A range without years, such as `Nov to Feb`, crosses the new year.
@@ -55,7 +55,7 @@ While you type, **Suggestions** offers more exact searches. Tap one to add it as
 
 ## Filters
 
-Filters show as chips under the search field. Tap a chip to remove it. A transaction must match every filter and the text. Only one date filter applies at a time; picking another date replaces it.
+Filters show as chips under the search field. Tap a chip to remove it. A transaction must match every filter and the text. Only one date filter applies at a time — picking another date replaces it.
 
 Before you type, **Quick filters** offers the three most recent months, **Cleared** and **Uncleared**, **Reconciled** and **Unreconciled**, **Approved** and **Unapproved**, **Matched** and **Unmatched**, **Has receipt** and **No receipt**, **Transfer**, and your tags. Only filters your transactions can use are shown, up to eight. Tap one to turn it on. It moves to the active filters above the list, where its cross turns it off.
 
@@ -70,7 +70,7 @@ The header shows **Results** and how many match, or **All transactions** with no
 3. Enter a **Name** (up to 80 characters). It starts as your text or your filters.
 4. Tap **Save**.
 
-Saved searches appear as cards at the top of **Search transactions**, with their text, unless the name already says it, and how many filters they have. Tap one to run it again. Tap its cross to delete it; you can undo. Saving with an existing name replaces that search.
+Saved searches appear as cards at the top of **Search transactions**, with their text, unless the name already says it, and how many filters they have. Tap one to run it again. Tap its cross to delete it (you can undo). Saving with an existing name replaces that search.
 
 Saved searches belong to the budget and are kept with your encrypted planning details, so they reach your other devices through [extension sync](../tandem-extension.md). They aren't sent to Actual.
 
@@ -105,6 +105,6 @@ Tap the pencil. The menu shows the **Selected total**, then:
 - **Merge**: for exactly two transactions with the same amount, neither split. The bank-synced one is kept, then a file-imported one, otherwise the first. It takes the other's payee, category and notes where it has none, and is cleared or reconciled if either was. The other is deleted. Sync both first if either has a change waiting.
 - **Delete**.
 
-If any selected transaction is reconciled, **Change reconciled transactions?** asks first; tap **Continue**. Marking cleared or uncleared doesn't ask.
+If any selected transaction is reconciled, **Change reconciled transactions?** asks first — tap **Continue**. Marking cleared or uncleared doesn't ask.
 
 After a change, a notice says what happened, and how many were left unchanged if any, with undo. If some changes already synced, undo them from [Change history](change-history.md).

@@ -1,6 +1,6 @@
 # Back up and restore
 
-Your Actual server holds the budgets; back it up as Actual recommends. Extension
+Your Actual server holds the budgets — back it up as Actual recommends. Extension
 sync holds only sealed planning records, but back it up too so devices can
 recover them.
 
@@ -9,7 +9,7 @@ recover them.
 Run `deploy/tandem-data.py` from a checkout of this repository (`tandem-setup.sh`
 does not download the backup script):
 
-```sh
+```sh title="Back up extension sync data"
 deploy/tandem-data.py backup /secure/tandem-backups/tandem-$(date +%Y%m%d)
 ```
 
@@ -37,7 +37,7 @@ unchanged.
 
 ## Restore
 
-```sh
+```sh title="Restore extension sync data"
 deploy/tandem-data.py restore /secure/tandem-backups/tandem-20261121
 ```
 

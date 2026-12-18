@@ -27,7 +27,7 @@ Tap a schedule, then:
 - **Edit schedule**: opens the form below.
 - **Delete**: asks **Delete schedule?** Tap **Delete** to confirm, or **Keep schedule**. This also deletes the rule Actual keeps for the schedule. The notice then offers **Undo**, which brings back the schedule and its rule as they were, still linked to the transactions it posted. If the schedule changed or another schedule took its name since, Undo changes nothing and **Pending changes** says why.
 
-The notice after a post, skip or delete starts its countdown once the change has been sent and the list shows it, so there's time to check it and tap **Undo**. These work offline. Tandem queues them and sends them when it next syncs; the schedule shows a notice while one is waiting. If the schedule moved on elsewhere before your post or skip arrived, Tandem doesn't apply it and tells you, so a bill is never posted twice. **Post now** and **Skip next date** are off while an earlier change for the same schedule is still waiting.
+The notice after a post, skip or delete starts its countdown once the change has been sent and the list shows it, so there's time to check it and tap **Undo**. These work offline. Tandem queues them and sends them when it next syncs — the schedule shows a notice while one is waiting. If the schedule moved on elsewhere before your post or skip arrived, Tandem doesn't apply it and tells you, so a bill is never posted twice. **Post now** and **Skip next date** are off while an earlier change for the same schedule is still waiting.
 
 ## Add or edit a schedule
 
@@ -38,7 +38,7 @@ The notice after a post, skip or delete starts its countdown once the change has
 
 The form has:
 
-- **Name**: optional for a new schedule; when empty Actual uses the payee. Required when editing. Up to 100 characters, and each schedule needs a different name.
+- **Name**: optional for a new schedule (when empty, Actual uses the payee). Required when editing. Up to 100 characters, and each schedule needs a different name.
 - **Money out** or **Money in**: the direction. Type the amount without a sign, in the large amount field.
 - **Amount** and **Amount rule**: see [Amount matching](#amount-matching).
 - **Payee**: required. Transfer payees show as **Transfer:** and the account, at the end of the list.
@@ -72,7 +72,7 @@ A transaction is matched to a schedule when it has the same payee and account, a
 - **One time**: a single **Date**.
 - **Daily**, **Weekly**, **Monthly** or **Yearly**, with **Every (days)**, **Every (weeks)**, **Every (months)** or **Every (years)** from 1 to 999, and a **Starts** date.
 
-For **Monthly**, tap **Repeat on specific days** to choose the days instead of the start date's day. Each day gets its own card with two rows, like the rest of the form: **Which** (**Last**, or **1st** to **31st**) and **Day** (**Day** for a day of the month, or a weekday). Tap a row to choose from the full list. For example **Last** and **Day** is the last day of the month; **2nd** and **Friday** is the second Friday. Use **Add another day** for more, and the **Remove day** button on a card to drop it.
+For **Monthly**, tap **Repeat on specific days** to choose the days instead of the start date's day. Each day gets its own card with two rows, like the rest of the form: **Which** (**Last**, or **1st** to **31st**) and **Day** (**Day** for a day of the month, or a weekday). Tap a row to choose from the full list. For example, **Last** and **Day** is the last day of the month, and **2nd** and **Friday** is the second Friday. Use **Add another day** for more, and the **Remove day** button on a card to drop it.
 
 For repeating schedules:
 
