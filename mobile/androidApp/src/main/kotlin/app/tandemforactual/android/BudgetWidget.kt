@@ -63,7 +63,7 @@ class NetWorthWidget : BudgetAmountWidget()
 /** The balances of the accounts someone picked, in the order picked. */
 class AccountBalancesWidget : BudgetAmountWidget()
 
-/** Scheduled payments due in the next two weeks, soonest first. */
+/** Scheduled payments due in the next month, soonest first. */
 class UpcomingBillsWidget : BudgetAmountWidget()
 
 /** This month's spending against last month's, and the categories that took the most. */

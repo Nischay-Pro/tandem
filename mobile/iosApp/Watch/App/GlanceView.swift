@@ -261,7 +261,7 @@ struct BillsView: View {
         List {
             let bills = model.summary?.bills ?? []
             if bills.isEmpty {
-                Text(model.summary?.statusMessage ?? "No bills due in the next 60 days.")
+                Text(model.summary?.statusMessage ?? "No bills due in the next month.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .listRowBackground(Color.clear)

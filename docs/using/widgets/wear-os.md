@@ -26,7 +26,7 @@ The watch says **Linked** when it's done, and your budget appears a moment later
 
 ## Glance view and Quick Add
 
-- **Glance view**: Shows your headline **Left to spend** figure (either per day for the rest of the month or the month’s total), your next upcoming bill, and your pinned categories.
+- **Glance view**: Shows your headline **Left to spend** figure (either per day for the rest of the month or the month’s total), your next upcoming bill, and your pinned categories. Swipe to the side for the next three bills due in the next month.
 - **Category details**: Tap a pinned category to see what's **Budgeted**, **Spent**, and **Left** (or **Over**) this month, and its **Recent** transactions.
 - **Quick Add (keypad and voice)**: Tap **Add** on the watch to log a new transaction in three quick steps:
   1. Enter the **amount** using the watch keypad or **voice input** (microphone button).

@@ -1,21 +1,19 @@
 package app.tandemforactual.ui.core.automation
 
-import app.tandemforactual.data.actual.ActualDates
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.planning.CountingPlan
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.QuestionPeriod
 import app.tandemforactual.data.store.ReadingOnly
-import app.tandemforactual.data.store.dueBills
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.questionPeriod
 import app.tandemforactual.data.store.readBudgetDisplaySettings
+import app.tandemforactual.data.store.upcomingBills
 import app.tandemforactual.ui.core.BALANCE_FIELD
 import app.tandemforactual.ui.core.BUDGETED_FIELD
 import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
 import app.tandemforactual.ui.core.CATEGORIES_FIELD
 import app.tandemforactual.ui.core.CATEGORY_GROUPS_FIELD
-import app.tandemforactual.ui.core.DAYS_PER_WEEK
 import app.tandemforactual.ui.core.DAY_START
 import app.tandemforactual.ui.core.MONTH_LENGTH
 import app.tandemforactual.ui.core.MONTH_START
@@ -31,10 +29,11 @@ import app.tandemforactual.ui.core.state.longValue
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.generated.resources.Res
-import app.tandemforactual.ui.generated.resources.automation_answer_bill
-import app.tandemforactual.ui.generated.resources.automation_answer_bill_amount
+import app.tandemforactual.ui.generated.resources.automation_answer_bill_amount_on
+import app.tandemforactual.ui.generated.resources.automation_answer_bill_on
+import app.tandemforactual.ui.generated.resources.automation_answer_bills_list
 import app.tandemforactual.ui.generated.resources.automation_answer_bills_more
-import app.tandemforactual.ui.generated.resources.automation_answer_bills_more_amount
+import app.tandemforactual.ui.generated.resources.automation_answer_bills_one
 import app.tandemforactual.ui.generated.resources.automation_answer_budgeted
 import app.tandemforactual.ui.generated.resources.automation_answer_budgeted_category
 import app.tandemforactual.ui.generated.resources.automation_answer_many_over
@@ -217,18 +216,24 @@ private suspend fun billsAnswer(
     todayIso: String,
 ): String {
     val repository = LocalBudgetRepository(database, writeLock = ReadingOnly) { 0L }
-    val due = dueBills(repository, budgetId, todayIso, ActualDates.addDays(todayIso, BILL_DAYS))
+    val due = upcomingBills(repository, budgetId, todayIso)
     val settings = repository.readBudgetDisplaySettings(budgetId)
     if (due.isEmpty()) return getString(Res.string.automation_answer_no_bills)
-    val first = due.first()
-    val day = dayLabel(first.date)
-    val amount = first.amountMinor?.let { formatCurrency(kotlin.math.abs(it), settings) }
-    val more = due.size - 1
+    val named =
+        due.take(ANSWER_BILLS).map { bill ->
+            val day = dayLabel(bill.date)
+            val amount = bill.amountMinor?.let { formatCurrency(kotlin.math.abs(it), settings) }
+            if (amount == null) {
+                getString(Res.string.automation_answer_bill_on, bill.name, day)
+            } else {
+                getString(Res.string.automation_answer_bill_amount_on, bill.name, amount, day)
+            }
+        }
+    val more = due.size - named.size
     return when {
-        more > 0 && amount != null -> getPluralString(Res.plurals.automation_answer_bills_more_amount, more, first.name, amount, day, more)
-        more > 0 -> getPluralString(Res.plurals.automation_answer_bills_more, more, first.name, day, more)
-        amount != null -> getString(Res.string.automation_answer_bill_amount, first.name, amount, day)
-        else -> getString(Res.string.automation_answer_bill, first.name, day)
+        more > 0 -> getPluralString(Res.plurals.automation_answer_bills_more, more, named.joinToString(", "), more)
+        named.size == 1 -> getString(Res.string.automation_answer_bills_one, named.single())
+        else -> getString(Res.string.automation_answer_bills_list, named.dropLast(1).joinToString(", "), named.last())
     }
 }
 
@@ -238,4 +243,4 @@ private fun dayLabel(date: String): String =
     )
 
 private val RANGED_ASKS = setOf(SPENT_FIELD, BUDGETED_FIELD, "overspent")
-private const val BILL_DAYS = DAYS_PER_WEEK
+private const val ANSWER_BILLS = 3

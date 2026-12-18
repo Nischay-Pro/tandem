@@ -517,7 +517,7 @@ class AutomationTest {
             assertTrue(ask(AutomationQuestion("balance", account = "Checking")).startsWith("Checking owes "))
             assertTrue(ask(AutomationQuestion("ready")).endsWith("75.25 is ready to assign this month."))
             assertEquals("Groceries is over budget this month.", ask(AutomationQuestion("overspent")))
-            assertEquals("Nothing is due in the next week.", ask(AutomationQuestion("bills")))
+            assertEquals("Nothing is due in the next month.", ask(AutomationQuestion("bills")))
             assertTrue(ask(AutomationQuestion("weather")).startsWith("Tandem can answer what’s left"))
             assertEquals(
                 "This device has no budget for September 2026 yet. Open Tandem to sync it.",

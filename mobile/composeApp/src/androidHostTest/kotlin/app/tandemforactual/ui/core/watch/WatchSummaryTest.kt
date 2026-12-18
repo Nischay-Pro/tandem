@@ -8,6 +8,7 @@ import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.WatchSettings
 import app.tandemforactual.data.store.applyFullSnapshot
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.data.store.upcomingBills
 import app.tandemforactual.ui.BUDGET
 import app.tandemforactual.ui.NOW
 import app.tandemforactual.ui.TODAY
@@ -64,6 +65,27 @@ class WatchSummaryTest {
             assertEquals(listOf("Internet"), summary.bills.map { it.name })
             assertEquals(-6000L, summary.bills.single().amountMinor)
             assertTrue(WatchCodec.encode(summary).size <= WatchCodec.MAX_SUMMARY_BYTES)
+        }
+
+    @Test
+    fun wearUsesTheSharedBillWindow() =
+        runBlocking {
+            val database = memoryDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { NOW }
+                val edges =
+                    listOf(
+                        record("schedule", "edge", """{"id":"edge","name":"Edge","next_date":"2026-12-25","amount":-100}"""),
+                        record("schedule", "after", """{"id":"after","name":"After","next_date":"2026-12-26","amount":-100}"""),
+                    )
+                repository.applyFullSnapshot(BUDGET, "generation-1", "cursor-1", null, records() + edges)
+                val summary = assertNotNull(summary(database, open))
+                val expected = upcomingBills(repository, BUDGET, TODAY).map { it.name to it.date }
+                assertEquals(expected, summary.bills.map { it.name to it.date })
+                assertEquals(listOf("Internet", "Edge"), summary.bills.map { it.name })
+            } finally {
+                database.close()
+            }
         }
 
     @Test

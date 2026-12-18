@@ -10,7 +10,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
 
-private const val BILL_DAYS_AHEAD = 60
 private const val RECENT_DAYS = 30
 private const val BILL_COUNT = 3
 private const val TRANSACTION_COUNT = 3
@@ -88,7 +87,7 @@ suspend fun watchSummary(
                 watchCategory(category, money, lines.map { it.toWatch(payeeNames, text.noPayee, money) })
             },
         bills =
-            dueBills(repository, budgetId, todayIso, ActualDates.addDays(todayIso, BILL_DAYS_AHEAD)).take(BILL_COUNT).map { bill ->
+            upcomingBills(repository, budgetId, todayIso).take(BILL_COUNT).map { bill ->
                 WatchBill(bill.name, bill.date, bill.amountMinor?.let { money(kotlin.math.abs(it)) })
             },
         quickAdd =
