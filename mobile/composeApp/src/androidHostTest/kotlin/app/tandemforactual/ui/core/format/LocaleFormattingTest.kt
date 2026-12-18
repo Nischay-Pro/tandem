@@ -40,6 +40,14 @@ class LocaleFormattingTest {
     }
 
     @Test
+    fun exactPercentagesKeepTwoDecimalsAsActualsDonutDoes() {
+        withPhoneLocale(Locale.US) {
+            assertEquals("12.50%", platformFormatExactPercentage(0.125))
+            assertEquals("0.00%", platformFormatExactPercentage(-0.2))
+        }
+    }
+
+    @Test
     fun transactionDatesUseThePhoneLocaleMediumDateFormat() {
         withPhoneLocale(Locale.US) {
             val expected = "May 14, 2026"

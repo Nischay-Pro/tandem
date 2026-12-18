@@ -41,7 +41,6 @@ class ReportIntervalsTest {
 
     @Test
     fun keysDatesByCalendarBucket() {
-        assertEquals("", ReportIntervals.keyOf(ReportInterval.NONE, "2026-05-14"))
         assertEquals("2026-05", ReportIntervals.keyOf(ReportInterval.MONTHLY, "2026-05-14"))
         assertEquals("2026-01", ReportIntervals.keyOf(ReportInterval.QUARTERLY, "2026-03-31"))
         assertEquals("2026-04", ReportIntervals.keyOf(ReportInterval.QUARTERLY, "2026-05-14"))
@@ -51,7 +50,6 @@ class ReportIntervalsTest {
 
     @Test
     fun coversPartialFirstAndLastBuckets() {
-        assertEquals(emptyList(), ReportIntervals.between(ReportInterval.NONE, "2026-01-01", "2026-12-31"))
         assertEquals(
             listOf("2025-11", "2025-12", "2026-01"),
             ReportIntervals.between(ReportInterval.MONTHLY, "2025-11-20", "2026-01-03"),
@@ -82,11 +80,6 @@ class ReportIntervalsTest {
             result.rows,
         )
         assertEquals(listOf(-150L, -30, 0, -20), result.intervalTotals)
-
-        val none = run(report.copy(interval = ReportInterval.NONE), transactions)
-        assertEquals(emptyList(), none.intervals)
-        assertEquals(emptyList(), none.intervalTotals)
-        assertEquals(ReportRow("food", -170, 3), none.rows.first())
     }
 
     @Test

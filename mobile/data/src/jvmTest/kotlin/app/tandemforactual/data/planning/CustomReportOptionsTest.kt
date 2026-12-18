@@ -50,12 +50,12 @@ class CustomReportOptionsTest {
         assertEquals(daily.copy(balanceType = ReportBalance.NET), daily.withBalance(ReportBalance.NET))
         assertEquals(budgeted, CustomReport.fromJson("r", daily.copy(balanceType = ReportBalance.BUDGETED).toJson()))
         assertEquals(
-            listOf(ReportGrouping.CATEGORY, ReportGrouping.GROUP, ReportGrouping.INTERVAL),
+            listOf(ReportGrouping.CATEGORY, ReportGrouping.GROUP, ReportGrouping.CATEGORY_GROUP, ReportGrouping.INTERVAL),
             ReportGrouping.entries.filter { ReportBalance.BUDGETED.offers(it) },
         )
         assertEquals(ReportGrouping.entries, ReportGrouping.entries.filter { ReportBalance.NET.offers(it) })
         assertEquals(
-            listOf(ReportInterval.NONE, ReportInterval.MONTHLY, ReportInterval.QUARTERLY, ReportInterval.YEARLY),
+            listOf(ReportInterval.MONTHLY, ReportInterval.QUARTERLY, ReportInterval.YEARLY),
             ReportInterval.entries.filter { ReportBalance.BUDGETED.offers(it) },
         )
         assertEquals(ReportInterval.entries, ReportInterval.entries.filter { ReportBalance.PAYMENT.offers(it) })
@@ -145,10 +145,10 @@ class CustomReportOptionsTest {
     @Test
     fun namesSortOnlyRowsThatAreNotIntervals() {
         val rows = listOf(ReportRow("b", 1, 1), ReportRow("B", 2, 1), ReportRow("a", 3, 1))
-        val result = CustomReportResult("x", "y", rows, emptyList(), 6, 3, emptyList(), emptyList(), emptyMap())
+        val result = CustomReportResult("x", "y", rows, 6, 3, emptyList(), emptyList(), emptyMap())
         val byName = CustomReport("r", "R", sortBy = ReportSort.NAME)
-        assertEquals(listOf("a", "b", "B"), result.sortedForReport(byName) { it.key.orEmpty() }.rows.map { it.key })
-        assertEquals(result, result.sortedForReport(byName.copy(grouping = ReportGrouping.INTERVAL)) { it.key.orEmpty() })
-        assertEquals(result, result.sortedForReport(byName.copy(sortBy = ReportSort.BUDGET)) { it.key.orEmpty() })
+        assertEquals(listOf("a", "b", "B"), result.sortedForReport(byName) { _, row -> row.key.orEmpty() }.rows.map { it.key })
+        assertEquals(result, result.sortedForReport(byName.copy(grouping = ReportGrouping.INTERVAL)) { _, row -> row.key.orEmpty() })
+        assertEquals(result, result.sortedForReport(byName.copy(sortBy = ReportSort.BUDGET)) { _, row -> row.key.orEmpty() })
     }
 }

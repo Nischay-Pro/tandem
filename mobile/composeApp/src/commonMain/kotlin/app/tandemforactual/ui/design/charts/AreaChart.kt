@@ -67,7 +67,9 @@ import org.jetbrains.compose.resources.stringResource
  * A single-series line with a soft fill resting on zero, drawn left to right when it appears. Touching or dragging
  * sideways reports the nearest point through [onScrub], and lifting reports null, so the caller can show that point's value.
  * With [valueLabel] the highest and lowest values get labelled guides and the low point a dot that stays selected when tapped;
- * [edgeLabels] names the first and last points under the chart.
+ * with [pointLabel] every point but a zero one is labelled, above the line or below it when negative;
+ * [edgeLabels] names the first and last points under the chart. Labels are measured again whenever their text changes,
+ * so hiding amounts updates them at once.
  */
 @Composable
 internal fun AreaChart(
@@ -79,6 +81,7 @@ internal fun AreaChart(
     accessibilityInitialSelection: Int = values.lastIndex,
     accessibilityPointDescription: (Int) -> String,
     valueLabel: ((Long) -> String)? = null,
+    pointLabel: ((Long) -> String)? = null,
     edgeLabels: Pair<String, String>? = null,
     onScrub: (Int?) -> Unit = {},
 ) {
@@ -89,8 +92,17 @@ internal fun AreaChart(
     val scrub = rememberUpdatedState(onScrub)
     val measurer = rememberTextMeasurer()
     val labelStyle = areaChartValueLabelStyle(palette.muted)
-    val guides = valueLabel?.let { label -> remember(values, label, labelStyle) { areaChartGuides(values, label, measurer, labelStyle) } }
+    val guideTexts = valueLabel?.let { label -> values.map(label) }
+    val guides =
+        valueLabel?.let { label ->
+            remember(values, guideTexts, labelStyle) { areaChartGuides(values, label, measurer, labelStyle) }
+        }
     val layout = remember { AreaChartLayout() }
+    layout.points =
+        pointLabel
+            ?.let { label -> values.map { v -> if (v == 0L) null else label(v) } }
+            ?.let { texts -> remember(texts, labelStyle) { texts.map { text -> text?.let { measurer.measure(it, labelStyle) } } } }
+            .orEmpty()
     val density = LocalDensity.current.density
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
         Canvas(
@@ -187,6 +199,7 @@ private class AreaChartLayout {
     var width = 0f
     var lowCenter = Offset.Unspecified
     var touch = Offset.Unspecified
+    var points: List<TextLayoutResult?> = emptyList()
 
     fun touchesLowPoint(density: Float): Boolean =
         lowCenter.isSpecified && touch.isSpecified && (touch - lowCenter).getDistance() <= LOW_POINT_HIT_RADIUS.value * density
@@ -228,7 +241,8 @@ private fun DrawScope.drawAreaChart(
     palette: TandemPalette,
 ) {
     val range = areaChartRange(values)
-    val labelSpace = guides?.let { it.low.size.height + LABEL_GAP.toPx() } ?: 0f
+    val pointSpace = layout.points.maxOfOrNull { it?.size?.height ?: 0 }?.let { it + LABEL_GAP.toPx() } ?: 0f
+    val labelSpace = guides?.let { it.low.size.height + LABEL_GAP.toPx() } ?: pointSpace
     val top = 8.dp.toPx() + labelSpace
     val bottom = size.height - 4.dp.toPx() - labelSpace
     val zeroY = areaChartY(0L, range, top, bottom)
@@ -246,6 +260,7 @@ private fun DrawScope.drawAreaChart(
     clipRect(right = size.width * revealFraction) {
         drawAreaChartZones(line, fill, AreaChartBounds(top, bottom, zeroY, hasNegatives), stroke, palette)
     }
+    drawAreaChartPointLabels(layout.points, values, ::point, revealFraction)
     guides?.let { guide ->
         val low = point(guide.lowIndex)
         if (low.x <= size.width * revealFraction) drawAreaChartDot(low, values[guide.lowIndex], 3.dp.toPx(), palette)
@@ -340,5 +355,22 @@ private fun DrawScope.drawAreaChartGuides(
         val highSize = label.size
         val highX = areaChartLabelX(high.x, highSize.width.toFloat(), size.width)
         drawText(label, topLeft = Offset(highX, high.y - gap - label.size.height), alpha = alpha)
+    }
+}
+
+/** Each point's label centred over it, or under it when the value is negative, fading in with the line. */
+private fun DrawScope.drawAreaChartPointLabels(
+    labels: List<TextLayoutResult?>,
+    values: List<Long>,
+    point: (Int) -> Offset,
+    alpha: Float,
+) {
+    val gap = LABEL_GAP.toPx()
+    labels.forEachIndexed { i, label ->
+        if (label == null) return@forEachIndexed
+        val at = point(i)
+        val x = areaChartLabelX(at.x, label.size.width.toFloat(), size.width)
+        val y = if (values[i] < 0L) at.y + gap else at.y - gap - label.size.height
+        drawText(label, topLeft = Offset(x, y), alpha = alpha)
     }
 }

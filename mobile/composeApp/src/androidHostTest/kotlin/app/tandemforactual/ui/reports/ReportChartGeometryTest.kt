@@ -1,5 +1,9 @@
 package app.tandemforactual.ui.reports
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import app.tandemforactual.data.planning.ReportBalance
+import app.tandemforactual.ui.core.state.ReportSettingsState
 import app.tandemforactual.ui.design.charts.areaChartIndexAt
 import app.tandemforactual.ui.design.charts.areaChartRange
 import app.tandemforactual.ui.design.charts.areaChartX
@@ -9,13 +13,23 @@ import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.design.theme.tandemPaletteFor
 import app.tandemforactual.ui.feature.reports.CategorySpendingPoint
 import app.tandemforactual.ui.feature.reports.CustomReportShareColumn
+import app.tandemforactual.ui.feature.reports.DonutRing
+import app.tandemforactual.ui.feature.reports.ReportSeries
+import app.tandemforactual.ui.feature.reports.ReportView
 import app.tandemforactual.ui.feature.reports.categoryChartPoints
 import app.tandemforactual.ui.feature.reports.categorySliceColor
 import app.tandemforactual.ui.feature.reports.customReportShareColumn
+import app.tandemforactual.ui.feature.reports.donutHit
+import app.tandemforactual.ui.feature.reports.donutShade
+import app.tandemforactual.ui.feature.reports.lighter
 import app.tandemforactual.ui.feature.reports.netWorthPointOffsets
+import app.tandemforactual.ui.feature.reports.plotted
 import app.tandemforactual.ui.feature.reports.reportAxisLabelTop
 import app.tandemforactual.ui.feature.reports.reportSlotCenterX
+import app.tandemforactual.ui.feature.reports.reportView
 import app.tandemforactual.ui.feature.reports.reportZeroY
+import app.tandemforactual.ui.feature.reports.setReportView
+import app.tandemforactual.ui.feature.reports.stackedBarIndexAt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -116,5 +130,42 @@ class ReportChartGeometryTest {
         )
         assertEquals(CustomReportShareColumn(listOf("—", "100%"), "—"), customReportShareColumn(listOf(0L, 100L)))
         assertNull(customReportShareColumn(listOf(-100L)))
+    }
+
+    @Test
+    fun customReportGraphsFindTheBarOrSliceUnderTheFinger() {
+        assertEquals(0, stackedBarIndexAt(10f, 0f, 4))
+        assertEquals(0, stackedBarIndexAt(10f, 100f, 0))
+        assertEquals(1, stackedBarIndexAt(30f, 100f, 4))
+        assertEquals(3, stackedBarIndexAt(140f, 100f, 4))
+        val slices = listOf(ReportSeries("A", Color.Red, -300, 300, emptyList()), ReportSeries("B", Color.Blue, -100, 100, emptyList()))
+        val ring = DonutRing(slices, 0.5f, 1f)
+        assertEquals(400L, ring.total)
+        assertEquals(listOf(-90f to 270f, 180f to 90f), ring.sweeps())
+        assertEquals(0 to 0, donutHit(listOf(ring), Offset(160f, 40f), 200f))
+        assertEquals(0 to 1, donutHit(listOf(ring), Offset(40f, 40f), 200f))
+        assertNull(donutHit(listOf(ring), Offset(100f, 100f), 200f))
+        assertNull(donutHit(listOf(ring), Offset(0f, 0f), 200f))
+        assertEquals(300L, ReportBalance.PAYMENT.plotted(-300L))
+        assertEquals(-300L, ReportBalance.NET.plotted(-300L))
+    }
+
+    @Test
+    fun customReportViewsStayWithTheirBudgetAndDonutShadesLightenTowardsWhite() {
+        val settings = ReportSettingsState()
+        settings.setReportView("a", ReportView.LEGEND, true)
+        settings.setReportView("a", ReportView.LABELS, true)
+        settings.setReportView("b", ReportView.LEGEND, true)
+        settings.setReportView("a", ReportView.LEGEND, false)
+        assertEquals("a:LABELS b:LEGEND", settings.reportsViews)
+        assertEquals(false, settings.reportView("a", ReportView.LEGEND))
+        assertEquals(true, settings.reportView("b", ReportView.LEGEND))
+        assertEquals(0.15f, donutShade(0, 4), 1e-6f)
+        assertEquals(0.4f, donutShade(2, 4), 1e-6f)
+        assertEquals(0.15f, donutShade(0, 0), 1e-6f)
+        val shaded = Color(0f, 0.5f, 1f).lighter(0.5f)
+        assertEquals(0.5f, shaded.red, 0.01f)
+        assertEquals(0.75f, shaded.green, 0.01f)
+        assertEquals(1f, shaded.blue, 0.01f)
     }
 }

@@ -81,8 +81,10 @@ internal class ReportRowRules(
             (options.showOffBudget || !row.offBudget) &&
             (options.showUncategorized || row.category != null || row.offBudget)
 
+    private val byGroup = report.grouping == ReportGrouping.GROUP || report.grouping == ReportGrouping.CATEGORY_GROUP
+
     private fun categorySlot(category: CountedCategory): ReportSlot? =
-        if (report.grouping == ReportGrouping.GROUP) category.groupId?.let(::ReportSlot) else ReportSlot(category.id)
+        if (byGroup) category.groupId?.let(::ReportSlot) else ReportSlot(category.id)
 
     private fun slotOf(
         row: ReportedRow,
@@ -99,7 +101,7 @@ internal class ReportRowRules(
                 }
             }
 
-            ReportGrouping.GROUP -> {
+            ReportGrouping.GROUP, ReportGrouping.CATEGORY_GROUP -> {
                 when (budgeted) {
                     null -> ReportSlot(null, ReportSpecialRow.UNCATEGORIZED_AND_OFF_BUDGET)
                     else -> budgeted.groupId?.let(::ReportSlot)
@@ -132,7 +134,7 @@ internal class ReportRowRules(
                     specials().map { ReportSlot(null, it) }
             }
 
-            ReportGrouping.GROUP -> {
+            ReportGrouping.GROUP, ReportGrouping.CATEGORY_GROUP -> {
                 groups()
             }
 

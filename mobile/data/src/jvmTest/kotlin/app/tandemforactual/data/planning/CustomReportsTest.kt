@@ -74,7 +74,6 @@ class CustomReportsTest {
         assertEquals(listOf(0, 1, 2, 3, 4, 5, 6, 7, 14), offered.getValue(ReportInterval.DAILY))
         assertEquals((0..7) + (10..14), offered.getValue(ReportInterval.WEEKLY))
         assertEquals((2..14).toList(), offered.getValue(ReportInterval.MONTHLY))
-        assertEquals((2..14).toList(), offered.getValue(ReportInterval.NONE))
         assertEquals(listOf(4, 5) + (8..14), offered.getValue(ReportInterval.QUARTERLY))
         assertEquals((10..14).toList(), offered.getValue(ReportInterval.YEARLY))
         val thisMonth = CustomReport("r", "R", ReportRange.THIS_MONTH)
@@ -85,7 +84,7 @@ class CustomReportsTest {
         assertEquals(ReportRange.LAST_3_MONTHS, thisMonth.copy(range = ReportRange.LAST_6_MONTHS).withInterval(ReportInterval.WEEKLY).range)
         assertEquals(ReportInterval.MONTHLY, thisMonth.withInterval(ReportInterval.MONTHLY).interval)
         assertEquals(ReportRange.LAST_YEAR, thisMonth.copy(range = ReportRange.LAST_YEAR).withInterval(ReportInterval.YEARLY).range)
-        assertEquals(ReportRange.LAST_6_MONTHS, ReportInterval.NONE.defaultRange)
+        assertEquals(ReportRange.LAST_6_MONTHS, ReportInterval.MONTHLY.defaultRange)
         assertEquals(ReportRange.THIS_MONTH, ReportInterval.DAILY.defaultRange)
         assertEquals(
             listOf(false, true),
@@ -111,7 +110,7 @@ class CustomReportsTest {
         )
         assertEquals(-333_500, result.totalMinor)
         assertEquals(13, result.count)
-        assertEquals(listOf(0L, 0, 0, -800, -200_000, -72_000, -60_700), result.months.map { it.second })
+        assertEquals(listOf(0L, 0, 0, -800, -200_000, -72_000, -60_700), result.intervalTotals)
     }
 
     @Test

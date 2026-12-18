@@ -142,20 +142,25 @@ Open it from the **Custom reports** link on the Reports screen, or from the App 
 
 ### Build a report
 
-The custom reports builder has these controls. They match the options of Actual's custom reports, and a new report starts with Actual's defaults: **Payment**, **Category** and **Last 6 months**.
+The custom reports builder has these controls. They match the options of Actual's custom reports, and a new report starts with Actual's defaults: **Total** mode, a **Bar** graph, **Payment**, **Category**, **Last 6 months** and **Monthly**.
+
+- **Mode**: **Total** shows each group's total for the whole period, and **Time** shows how each group changes from one period to the next. Switching mode swaps **Bar** and **Stacked bar**, and moves a graph the new mode doesn't offer to **Table**, as Actual does.
+- **Graph**: in **Total** mode **Table**, **Bar**, **Area** or **Donut**, and in **Time** mode **Table**, **Stacked bar** or **Line**. Each graph offers the options Actual offers with it. **Area** shows the report's total in each period and is grouped by **Interval** only. **Donut** doesn't offer **Net**. **Table** in **Time** mode doesn't offer **Net payment**, **Net deposit** or grouping by **Interval**. Picking a graph resets **Sort by** to that graph's default, and moves a grouping or balance type it doesn't offer to one it does.
 
 - **Show**: Actual's balance types. **Payment** is money out and **Deposit** is money in, each counted in full, so a refund adds to **Deposit** instead of lowering **Payment**. **Net** is deposits minus payments. **Net payment** and **Net deposit** keep only the side of **Net** that each group ends up on. **Budgeted** shows what you budgeted to each expense category. As in Actual, picking **Budgeted** moves the report to **Category** if it was grouped by payee, account or tag, and to **Monthly** if it was split by day or week. As in Actual, its account and payee filters are kept but ignored, since budgeted amounts have no account or payee, and they count again when you pick another balance type.
-- **Group by**: **Category**, **Group** (category group), **Payee**, **Account**, **Tag** or **Interval**. **Budgeted** offers only **Category**, **Group** and **Interval**. By **Tag**, each row is one set of tags from transaction notes, such as "#trip + #food", and money with none of them goes to **Untagged**. By **Interval**, each row is one month, or one period of the chosen interval, in date order.
+- **Group by**: **Category**, **Group** (category group), **Category + group**, **Payee**, **Account**, **Tag** or **Interval**. **Category + group** is offered only with the **Donut** graph, as in Actual. **Budgeted** offers only **Category**, **Group**, **Category + group** and **Interval**. By **Tag**, each row is one set of tags from transaction notes, such as "#trip + #food", and money with none of them goes to **Untagged**. By **Interval**, each row is one month, or one period of the chosen interval, in date order.
 - **Period**: **This week**, **Last week**, **This month**, **Last month**, **Current quarter**, **Previous quarter**, **Last 30 days**, **Last 3 months**, **Last 6 months**, **Last 12 months**, **Year to date**, **Last year**, **Prior year to date**, **All time** or **Custom**. As in Actual, "Last 3 months" means the 3 whole months before this one, plus this month while **Include this month** is on. Weeks, months and quarters run to their last day, so a transaction dated later this month already counts. Weeks start on the first day of the week set in Actual. **Prior year to date** runs from the start of last year to the same date last year, and **All time** from your first transaction to your last. A **Custom** period takes in every whole week, month, quarter or year it touches, by the interval, and exact days with **Daily**, as Actual's custom dates do.
 - **Include this month**: shown for every period and on by default, as in Actual. For week and day periods it reads **Include this period**. You can change it only for **Last week**, **Last 3 months**, **Last 6 months** and **Last 12 months**. For other periods it’s greyed out and shows the report’s saved setting. **Last month** still counts that setting: on adds this month to last month, off counts last month alone. For the other periods it has no effect. To change it for **Last month**, pick **Last 3 months**, change the switch, then pick **Last month** again.
 - **Custom** adds **From** and **To** date fields. Until both are filled in, the report says "Enter both dates like 2026-01-31."
-- **Interval**: **None**, **Daily**, **Weekly**, **Monthly**, **Quarterly** or **Yearly**. With an interval, the report splits each group's total into one column per period. Each interval offers the periods Actual pairs it with, and picking one moves a period it doesn't offer to Actual's default for it. **Quarterly** needs Actual 26.12 or later, so it isn't offered on Actual 26.11. A saved quarterly report opened on Actual 26.11 shows no figures, as Actual 26.11 can't run it, and asks you to pick another interval.
-- **Sort by**: **Descending** (the default, largest first), **Ascending**, **Name** or **Budget**, which keeps the budget's own order of categories and groups.
+- **Interval**: **Daily**, **Weekly**, **Monthly**, **Quarterly** or **Yearly**. In **Time** mode, and grouped by **Interval**, the report splits each group's total into one period for each interval. Each interval offers the periods Actual pairs it with, and picking one moves a period it doesn't offer to Actual's default for it. **Quarterly** needs Actual 26.12 or later, so it isn't offered on Actual 26.11. A saved quarterly report opened on Actual 26.11 shows no figures, as Actual 26.11 can't run it, and asks you to pick another interval.
+- **Sort by**: **Descending** (the default, largest first), **Ascending**, **Name** or **Budget**, which keeps the budget's own order of categories and groups. As in Actual, it's hidden for the **Area**, **Stacked bar** and **Line** graphs, and grouped by **Interval** for every graph but **Table**. **Table** in **Total** mode starts on **Budget**.
 - **Accounts**, **Categories** and **Payees**: tap one to pick which ones the report includes. With none picked, the row says **All accounts**, **All categories** or **All payees**, and everything is included. **Budgeted** shows only **Categories**, and keeps your account and payee picks for later. Grouped by tag, **Tags** picks which tags make up the rows.
 - **Match**: shown once two kinds of filter are set, counting the account and payee filters **Budgeted** keeps while it hides them. **All filters** counts money that matches every filter, **Any filter** money that matches at least one.
 - **Show empty rows** (off by default) lists groups with nothing in the period too.
 - **Show off-budget accounts** (off by default), **Show hidden categories** (on by default) and **Show uncategorized** (on by default) work as in Actual.
 - **Trim empty intervals at the start and end** (off by default) leaves out the periods at either end with nothing in them.
+- **Show legend** and **Show labels** (both off by default) are kept on this device for each budget and apply to all its custom reports, as in Actual. Picking a graph without a legend or labels turns them off, as Actual does. **Show legend** lists each group's colour under the graph, and **Show labels** writes the figures on it. They're greyed out where a graph has no legend or labels: **Table** has neither, **Area** has no legend and **Line** no labels.
+- **Show trend lines** (off by default) is saved with the report and works with the **Line** graph. It draws a dashed straight line through each group's figures, fitted the way Actual fits it.
 
 Custom reports follow the **Month starts on** setting, so "this month" runs from your chosen start day. A **Custom** period, a week or day period, and a **Daily** or **Weekly** interval always use calendar dates. See [Settings reference](settings.md#reports-and-insights).
 
@@ -179,18 +184,16 @@ Custom reports count the way Actual's custom reports do, not the way the budget 
 
 The top shows what the report counts and its dates, the total, and how many transactions and groups it covers, for example "42 transactions across 8 categories".
 
-Without an interval:
+Under it is the graph you picked. As in Actual, the **Bar**, **Donut**, **Stacked bar** and **Line** graphs draw payments upward, and **Area** draws them below zero.
 
-- Grouped by **Interval**, a line chart shows the total for each row when there are 2 rows or more, and **Table** lists them in date order.
-- When the period covers 3 months or more, a line chart shows the total for each month. Above it, **Highest** names the month with the largest total. Touch the chart to read any month.
-- **Chart** shows bars for the 8 largest groups. The rest are counted in **Table**.
-- **Table** lists up to 50 groups with their **Count**, **Share** and **Total**, and a **Total** row at the bottom. **Share** is each group's part of the total. It isn't shown for **Net**.
-
-With an interval:
-
-- When there are 2 periods or more, a line chart shows the total for each period.
-- **Trend** shows a row of small bars for each of the 8 largest groups, one bar per period. Touch a bar to read that period for every group.
-- **Table** has one column per period, with totals for each group and each period. It scrolls sideways.
+- **Table** in **Total** mode lists every group with its **Count**, **Share** and **Total**, and a **Total** row at the bottom. **Share** is each group's part of the total. It isn't shown for **Net**. By **Category**, each category group is a bold row with its categories under it, as in Actual.
+- **Table** in **Time** mode has one column per period, with totals for each group and each period. It scrolls sideways.
+- As in Actual, a long table scrolls its rows in its own area, between the header and the **Total** row.
+- **Bar** shows a bar for each group from one zero line. Tap a bar to see its amount. With **Show labels**, each bar shows its figure in whole units.
+- **Area** shows the report's total in each period. Touch it to read any period. With **Show labels**, each period other than zero shows its figure in whole units.
+- **Donut** shows each group's share of the total. As in Actual, the middle shows the first slice's name, amount and share to two decimals. Tap another slice to see its own, and tap the picked slice again to open its transactions for the report's dates in Activity. Hiding amounts hides the shares too. By **Category + group**, the inner ring shows the groups and the outer ring their categories, each in a lighter shade of its group's colour. With **Show labels**, each slice over 5% shows its share, except on a donut 300 points across or smaller, as in Actual.
+- **Stacked bar** shows a bar for each period with each group stacked in its colour. Touch it to read every group's figure for one period, with their total. With **Show labels**, each block tall enough shows its figure in whole units.
+- **Line** shows a line for each group across the periods. Touch it to read every group's figure for one period, with their total.
 
 If nothing matches, the report says **Nothing matches**. Try a longer period or fewer filters.
 

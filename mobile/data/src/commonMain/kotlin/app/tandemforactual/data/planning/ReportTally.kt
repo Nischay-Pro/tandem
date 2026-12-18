@@ -18,33 +18,36 @@ internal class ReportTally(
     private val bySlot = entries.groupBy { it.slot }
     private val items = items.distinct()
     private val counted = this.items.flatMap { bySlot[it].orEmpty() }
-    private val split = report.interval.counted
-    private val keys = if (this.items.isEmpty()) emptyList() else ReportIntervals.between(split, from, to, weekStart)
+    private val split = report.interval
+
+    /** The interval keys the report covers, oldest first, before any trimming. */
+    val keys = if (this.items.isEmpty()) emptyList() else ReportIntervals.between(split, from, to, weekStart)
 
     fun result(unconverted: Map<String, Long>): CustomReportResult {
-        val all = items.mapNotNull { row(it, bySlot[it].orEmpty()) }
+        val all = shownRows()
         val totals = perInterval(counted)
-        val shown = trimmed(all, totals)
-        val none = report.interval == ReportInterval.NONE
+        val shown = trimmed(all.map { it.intervals } + listOf(totals))
         val rows =
             if (report.grouping == ReportGrouping.INTERVAL) {
                 val byKey = counted.groupBy { key(it) }
                 shown.map { i -> ReportRow(keys[i], totals[i], byKey[keys[i]].orEmpty().count { balance.counts(it.deposit) }) }
             } else {
-                sorted(all).map { row -> row.copy(intervals = if (none) emptyList() else shown.map(row.intervals::get)) }
+                sorted(all) { it.totalMinor }.map { row -> row.copy(intervals = shown.map(row.intervals::get)) }
             }
         return CustomReportResult(
             from,
             to,
             rows,
-            if (none || keys.isEmpty()) shown.map { keys[it] to totals[it] } else months(),
             if (balance.linear) figure(counted) else totals.sum(),
             rows.sumOf { it.count },
-            if (none) emptyList() else shown.map(keys::get),
-            if (none) emptyList() else shown.map(totals::get),
+            shown.map(keys::get),
+            shown.map(totals::get),
             unconverted,
         )
     }
+
+    /** Every row that shows, in the budget's order, with its figure in each of [keys]. */
+    fun shownRows(): List<ReportRow> = items.mapNotNull { row(it, bySlot[it].orEmpty()) }
 
     private fun row(
         slot: ReportSlot,
@@ -59,36 +62,26 @@ internal class ReportTally(
         return ReportRow(slot.key, total, count, perInterval(list), slot.special, slot.tags)
     }
 
-    /** The interval indexes left once Actual trims the intervals at either end where no row and no total has a figure. */
-    private fun trimmed(
-        rows: List<ReportRow>,
-        totals: List<Long>,
-    ): List<Int> {
+    /** The interval indexes left once Actual trims the intervals at either end where none of [series] has a figure. */
+    fun trimmed(series: List<List<Long>>): List<Int> {
         if (!report.options.trimIntervals) return keys.indices.toList()
-        val series = rows.map { it.intervals } + listOf(totals)
         val first = series.mapNotNull { s -> s.indexOfFirst { it != 0L }.takeIf { it >= 0 } }.minOrNull() ?: return emptyList()
         val last = series.maxOf { s -> s.indexOfLast { it != 0L } }
         return (first..last).toList()
     }
 
     /** Actual's `sortData`: payments run the other way, as their figures are negative; by budget keeps Actual's order. */
-    private fun sorted(rows: List<ReportRow>): List<ReportRow> {
+    fun <T> sorted(
+        rows: List<T>,
+        figure: (T) -> Long,
+    ): List<T> {
         val descending =
             when (report.sortBy) {
                 ReportSort.DESCENDING -> !balance.paymentSide
                 ReportSort.ASCENDING -> balance.paymentSide
                 else -> return rows
             }
-        return if (descending) rows.sortedByDescending { it.totalMinor } else rows.sortedBy { it.totalMinor }
-    }
-
-    private fun months(): List<Pair<String, Long>> {
-        val byMonth = counted.groupBy { IsoText.month(it.date) }
-        return generateSequence(IsoText.month(from)) { SpendingInsights.shiftMonth(it, 1) }
-            .takeWhile { it <= IsoText.month(to) }
-            .take(MAX_MONTHS)
-            .map { it to figure(byMonth[it].orEmpty()) }
-            .toList()
+        return if (descending) rows.sortedByDescending(figure) else rows.sortedBy(figure)
     }
 
     private fun key(entry: ReportEntry) = ReportIntervals.keyOf(split, entry.date, weekStart)
@@ -100,10 +93,6 @@ internal class ReportTally(
 
     private fun figure(list: List<ReportEntry>): Long =
         balance.figure(list.filter { it.deposit }.sumOf { it.amountMinor }, list.filterNot { it.deposit }.sumOf { it.amountMinor })
-
-    private companion object {
-        const val MAX_MONTHS = 240
-    }
 }
 
 /** Payment and net payment are negative figures, listed from the largest payment, as Actual sorts them. */

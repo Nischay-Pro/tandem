@@ -33,9 +33,9 @@ enum class ReportRange {
         when (this) {
             CUSTOM -> true
             THIS_WEEK, LAST_WEEK -> interval.byDay
-            THIS_MONTH, LAST_MONTH, LAST_30_DAYS, LAST_3_MONTHS -> interval.byDay || interval.counted == ReportInterval.MONTHLY
+            THIS_MONTH, LAST_MONTH, LAST_30_DAYS, LAST_3_MONTHS -> interval.byDay || interval == ReportInterval.MONTHLY
             CURRENT_QUARTER, PREVIOUS_QUARTER -> interval != ReportInterval.YEARLY
-            LAST_6_MONTHS, LAST_12_MONTHS -> interval.counted == ReportInterval.MONTHLY || interval == ReportInterval.QUARTERLY
+            LAST_6_MONTHS, LAST_12_MONTHS -> interval == ReportInterval.MONTHLY || interval == ReportInterval.QUARTERLY
             YEAR_TO_DATE, LAST_YEAR, PRIOR_YEAR_TO_DATE, ALL_TIME -> interval != ReportInterval.DAILY
         }
 }

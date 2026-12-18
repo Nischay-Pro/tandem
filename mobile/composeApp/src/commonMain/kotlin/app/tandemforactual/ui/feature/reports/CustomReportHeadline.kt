@@ -77,7 +77,7 @@ internal fun groupNoun(
     count: Int = 2,
 ): String =
     when (grouping) {
-        ReportGrouping.CATEGORY -> pluralStringResource(Res.plurals.reports_noun_category, count)
+        ReportGrouping.CATEGORY, ReportGrouping.CATEGORY_GROUP -> pluralStringResource(Res.plurals.reports_noun_category, count)
         ReportGrouping.GROUP -> pluralStringResource(Res.plurals.reports_noun_group, count)
         ReportGrouping.PAYEE -> pluralStringResource(Res.plurals.reports_noun_payee, count)
         ReportGrouping.ACCOUNT -> pluralStringResource(Res.plurals.reports_noun_account, count)
