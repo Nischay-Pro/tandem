@@ -1,0 +1,68 @@
+direction: right
+
+devices: Your devices (trusted) {
+  style: {
+    stroke-width: 2
+    stroke-dash: 4
+    border-radius: 14
+  }
+
+  watch: "Wear OS / Apple Watch\n(summaries & quick-add)" {
+    style: {
+      border-radius: 10
+    }
+  }
+
+  phone: "Phone / Tablet\n(local budget & keys)" {
+    style: {
+      stroke-width: 2
+      border-radius: 10
+    }
+  }
+
+  watch <-> phone: "E2EE local link"
+}
+
+server: Your server (self-hosted) {
+  style: {
+    stroke-width: 2
+    stroke-dash: 4
+    border-radius: 14
+  }
+
+  actual: "Actual Budget server" {
+    style: {
+      stroke-width: 2
+      border-radius: 10
+    }
+  }
+
+  ext: "Optional Extension Sync" {
+    style: {
+      stroke-dash: 4
+      border-radius: 10
+    }
+  }
+
+  db: "PostgreSQL" {
+    shape: cylinder
+    style: {
+      border-radius: 10
+    }
+  }
+
+  ext -> actual: "Verify session"
+  ext <-> db: "Ciphertext only"
+}
+
+devices.phone <-> server.actual: "Direct sync\n(/sync/sync)" {
+  style: {
+    stroke-width: 2
+  }
+}
+
+devices.phone <-> server.ext: "Sealed planning\n(/extension/v1/)" {
+  style: {
+    stroke-dash: 5
+  }
+}

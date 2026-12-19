@@ -2,7 +2,7 @@
 
 The mobile build checks every dependency and plugin Gradle downloads against
 `mobile/gradle/verification-metadata.xml`. Signed artifacts are checked against
-the public keys in `mobile/gradle/verification-keyring.keys` — unsigned ones
+the public keys in `mobile/gradle/verification-keyring.keys`, and unsigned ones
 against their SHA-256 checksum. A build that downloads an artifact the file
 does not list, or one whose checksum or signature does not match, fails.
 
@@ -44,7 +44,7 @@ push starts a new regeneration and cancels the one in progress, so wait for it
 to finish. Removing the label changes nothing: the workflow adds it back until
 the status is there, and drops it once a push leaves nothing to regenerate. Add
 the label by hand to regenerate anyway. Pull requests
-from forks can't run the workflow — a maintainer regenerates the metadata for
+from forks can't run the workflow. A maintainer regenerates the metadata for
 them.
 
 The commit and the status come from the **In Tandem We Trust** GitHub App
@@ -100,7 +100,7 @@ branch, so a hand edit can't loosen verification either:
 Required CI and the regeneration run these checks with the base branch's
 copies of `scripts/gradle-verification-metadata.py` and
 `scripts/gradle-dependency-proof.py`, so a pull request can't change the rules
-that judge it — a change to them takes effect once it is merged.
+that judge it. A change to them takes effect once it is merged.
 
 A deliberate change to the configuration needs its own pull request, approved by
 the owner. `scripts/gradle-verification-metadata.py` holds these checks and

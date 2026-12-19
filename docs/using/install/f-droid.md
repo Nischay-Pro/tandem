@@ -5,17 +5,31 @@ same signed files as the
 [GitHub releases](https://github.com/Nischay-Pro/tandem/releases), and F-Droid
 keeps the app up to date.
 
-1. **Add the repository.** On the phone, open this link and choose your F-Droid
-   client (F-Droid or Droid-ify):
+1. **Add the repository.** On your phone, tap
+   **[Add Tandem to F-Droid](https://tandem.nischay.pro/fdroid/repo?fingerprint=F5D43D808442C5EF07456A750766E005C39A065FAC19BE135BB772CB6A132AA0)**
+   and choose your client (F-Droid or Droid-ify).
 
-   [https://tandem.nischay.pro/fdroid/repo?fingerprint=F5D43D808442C5EF07456A750766E005C39A065FAC19BE135BB772CB6A132AA0](https://tandem.nischay.pro/fdroid/repo?fingerprint=F5D43D808442C5EF07456A750766E005C39A065FAC19BE135BB772CB6A132AA0)
+   To add it manually, paste this repository address:
 
-   To add it by hand, use the address `https://tandem.nischay.pro/fdroid/repo`
-   and check that the client shows this fingerprint:
+   ```text title="Repository address"
+   https://tandem.nischay.pro/fdroid/repo
+   ```
+
+   Then verify that your client shows this fingerprint:
 
    ```text title="Repository fingerprint"
+   F5D4 3D80 8442 C5EF 0745 6A75 0766 E005
+   C39A 065F AC19 BE13 5BB7 72CB 6A13 2AA0
+   ```
+
+   <details>
+   <summary>Copy fingerprint without spaces</summary>
+
+   ```text title="Repository fingerprint (unspaced)"
    F5D43D808442C5EF07456A750766E005C39A065FAC19BE135BB772CB6A132AA0
    ```
+
+   </details>
 
 2. **Install Tandem for Actual Budget** from the repository.
 

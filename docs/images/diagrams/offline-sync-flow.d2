@@ -1,0 +1,97 @@
+direction: down
+
+save: "Save edit in Tandem" {
+  style: {
+    stroke-width: 2
+    border-radius: 10
+  }
+}
+
+outbox: "Local-first outbox\n(Pending changes)" {
+  style: {
+    stroke-width: 2
+    border-radius: 10
+  }
+}
+
+ready: "Can Tandem\nreach Actual?" {
+  shape: diamond
+}
+
+send: "Direct sync to Actual" {
+  style: {
+    stroke-width: 2
+    border-radius: 10
+  }
+}
+
+saved: "Saved" {
+  style: {
+    stroke-width: 2
+    border-radius: 10
+  }
+}
+
+review: "Needs review" {
+  style: {
+    border-radius: 10
+  }
+}
+
+resolved: "Resolved & synced" {
+  style: {
+    stroke-width: 2
+    border-radius: 10
+  }
+}
+
+rejected: "Rejected" {
+  style: {
+    stroke-dash: 4
+    border-radius: 10
+  }
+}
+
+unknown: "Status unknown" {
+  style: {
+    stroke-dash: 4
+    border-radius: 10
+  }
+}
+
+check: "Check status before\ntrying again" {
+  style: {
+    border-radius: 10
+  }
+}
+
+save -> outbox
+outbox -> ready
+ready -> outbox: "Offline" {
+  style: {
+    stroke-dash: 4
+  }
+}
+ready -> send: "Online" {
+  style: {
+    stroke-width: 2
+  }
+}
+send -> saved: "Confirmed" {
+  style: {
+    stroke-width: 2
+  }
+}
+send -> review: "Edits conflict"
+review -> resolved: "Choose version & sync"
+send -> rejected: "Edit refused" {
+  style: {
+    stroke-dash: 4
+  }
+}
+send -> unknown: "Outcome unconfirmed" {
+  style: {
+    stroke-dash: 4
+  }
+}
+unknown -> check

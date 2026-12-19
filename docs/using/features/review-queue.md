@@ -26,7 +26,7 @@ The suggestion is the category from the payee's default-category rule, or else t
 
 - Tap **Use** and the suggested category, or swipe the card right, to give it that category.
 - With no suggestion, tap **Categorize** or swipe right to pick one.
-- Tap the suggestion, **Other** or **Category needed** to pick another category. **Choose category** lists this month's categories — type in **Search** to narrow them.
+- Tap the suggestion, **Other** or **Category needed** to pick another category. **Choose category** lists this month's categories. Type in **Search** to narrow them.
 - Tap **Skip for now**, or swipe left, to move on without a category.
 - Tap **Open transaction** to see its details or edit it fully.
 

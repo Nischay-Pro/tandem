@@ -8,7 +8,7 @@ A reimbursement is linked to one purchase in your budget. It is kept in this bud
 
 ## Track a purchase
 
-1. Open a purchase in Activity. Only spending shows the option — deposits and transfers don't.
+1. Open a purchase in Activity. Only spending shows the option. Deposits and transfers don't.
 2. Tap **Expect a reimbursement**.
 3. Enter **Who pays you back** (for example "Sam" or "work"). This is optional.
 4. Check **Amount owed**. It starts at the full purchase amount. Change it if you're only owed part.
@@ -50,7 +50,7 @@ Tap a row under **Pending** when the money arrives. It moves to **Received**, da
 
 To mark one as still owed again, tap it under **Received**.
 
-Tandem doesn't look for the incoming payment or link it — marking a reimbursement paid back is up to you.
+Tandem doesn't look for the incoming payment or link it. Marking a reimbursement paid back is up to you.
 
 ## Read-only mode
 

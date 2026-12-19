@@ -18,7 +18,7 @@ The optional extension sync service and the app also ship separately.
 
 Rules for changes:
 
-- **Add, don't change.** Add a field, value or route — never change what an
+- **Add, don't change.** Add a field, value or route, and never change what an
   existing one means.
 - **Name new behaviour** in the `features` list and have the app check for it.
 - **Wait, don't fail.** Planning records that need a missing feature wait on the
@@ -116,7 +116,7 @@ an existing release to Google Play again.
   the website screenshots with `scripts/screenshots/site-assets.mjs` (mapped in
   `site-images.json`), and opens a pull request when the images changed. Play's
   API has no foldable screenshots, so upload those in Play Console.
-- **App Store listing:** the text lives in `fastlane/metadata/ios/` — see
+- **App Store listing:** the text lives in `fastlane/metadata/ios/`. See
   [App Store listing](#app-store-listing).
 - **F-Droid:** the documentation site serves an F-Droid repository at
   `/fdroid/repo`, built by `scripts/build-fdroid-repo.sh` from the phone APKs
@@ -164,7 +164,7 @@ run (a hotfix) blocks older ones until it has had its own week. Newer Sunday
 prereleases don't. Promotion marks the GitHub release as a full release and
 latest, points the extension sync image's `stable` and `latest` tags at the
 release's image without rebuilding it. Two repository variables also move
-it to the stores — both are off until set to `true`:
+it to the stores (both are off until set to `true`):
 
 - **`PLAY_PRODUCTION`:** moves the phone and Wear OS releases from their
   testing tracks to `production` and `wear:production`, keeping the bundles and
@@ -181,7 +181,7 @@ A switch that is off leaves a notice on the run and the store keeps the beta.
 - **Hold one release:** add `[hold]` to its GitHub release title.
 - **Hold all promotion:** set the `RELEASE_HOLD` repository variable to `true`.
 - **Promote or roll back by hand:** run the workflow with a `version`. It skips
-  the age and hotfix checks — tick `force` to promote a held release. Promoting
+  the age and hotfix checks. Tick `force` to promote a held release. Promoting
   an older version moves `stable`, `latest` and the GitHub latest marker back.
   automatic promotion resumes with the first release newer than the one rolled
   back from.
@@ -194,7 +194,7 @@ The App Store page for iPhone, iPad and Apple Watch is kept in
 - `en-US/`: name, subtitle, description, keywords, promotional text and the
   support, marketing and privacy URLs.
 - `primary_category.txt` and `secondary_category.txt`: App Store category ids.
-- `copyright.txt`: the holder — the upload puts the current year in front.
+- `copyright.txt`: the holder (the upload puts the current year in front).
 - `review_information/notes.txt`: notes for App Review. The demo server's
   address and password come from the `APP_REVIEW_USERNAME` and
   `APP_REVIEW_PASSWORD` secrets, never the repo.
@@ -216,7 +216,7 @@ To update the listing:
    number (such as `1.0`) or creates one, and sets the text, What's New from
    the release's `feat` and `fix` commits, the categories, the copyright, a
    manual release and the review details. Running it again changes only what
-   differs — screenshot sets whose files match are left alone.
+   differs. Screenshot sets whose files match are left alone.
 
 The run needs the App Store Connect key used for TestFlight and, in the
 `release` environment, the secrets `APP_REVIEW_USERNAME` (the demo server URL)
@@ -242,6 +242,6 @@ The API can't set these, so set them once in App Store Connect:
   investment prices appear when the user turns those lookups on.
 - **Pricing and Availability:** price **Free** in every country. Remove
   **China mainland**, which needs a security assessment and an AIGC filing.
-- **Agreements:** the Free Apps agreement is active by default — accept any
+- **Agreements:** the Free Apps agreement is active by default. Accept any
   updated agreement under **Business**. Declare the EU trader status under
   **Business** so the app can be offered in the EU.

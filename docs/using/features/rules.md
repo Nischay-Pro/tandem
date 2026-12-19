@@ -106,7 +106,7 @@ After you save a rule that matches existing transactions, Tandem asks **Apply th
 
 ## Rules that belong to a schedule
 
-Actual gives each schedule its own rule, which links matching transactions to the schedule. Opening that rule shows **This rule belongs to the Rent schedule. Change it by editing the schedule.** Tap **Edit schedule** to open it. These rules have no **Delete rule** button — delete the schedule instead.
+Actual gives each schedule its own rule, which links matching transactions to the schedule. Opening that rule shows **This rule belongs to the Rent schedule. Change it by editing the schedule.** Tap **Edit schedule** to open it. These rules have no **Delete rule** button. Delete the schedule instead.
 
 ## Rules Tandem can't edit
 

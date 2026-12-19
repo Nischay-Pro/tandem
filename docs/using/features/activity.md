@@ -55,7 +55,7 @@ While you type, **Suggestions** offers more exact searches. Tap one to add it as
 
 ## Filters
 
-Filters show as chips under the search field. Tap a chip to remove it. A transaction must match every filter and the text. Only one date filter applies at a time — picking another date replaces it.
+Filters show as chips under the search field. Tap a chip to remove it. A transaction must match every filter and the text. Only one date filter applies at a time. Picking another date replaces it.
 
 Before you type, **Quick filters** offers the three most recent months, **Cleared** and **Uncleared**, **Reconciled** and **Unreconciled**, **Approved** and **Unapproved**, **Matched** and **Unmatched**, **Has receipt** and **No receipt**, **Transfer**, and your tags. Only filters your transactions can use are shown, up to eight. Tap one to turn it on. It moves to the active filters above the list, where its cross turns it off.
 
@@ -105,6 +105,6 @@ Tap the pencil. The menu shows the **Selected total**, then:
 - **Merge**: for exactly two transactions with the same amount, neither split. The bank-synced one is kept, then a file-imported one, otherwise the first. It takes the other's payee, category and notes where it has none, and is cleared or reconciled if either was. The other is deleted. Sync both first if either has a change waiting.
 - **Delete**.
 
-If any selected transaction is reconciled, **Change reconciled transactions?** asks first — tap **Continue**. Marking cleared or uncleared doesn't ask.
+If any selected transaction is reconciled, **Change reconciled transactions?** asks first. Tap **Continue**. Marking cleared or uncleared doesn't ask.
 
 After a change, a notice says what happened, and how many were left unchanged if any, with undo. If some changes already synced, undo them from [Change history](change-history.md).

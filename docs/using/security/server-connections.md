@@ -10,7 +10,7 @@ When you enter your Actual server address, Tandem shows **Checking sign-in optio
 
 - **Actual password**: the password you type when Actual asks you to sign in on the web. It's used only to sign in and isn't saved on this device. It isn't the login for a page in front of your server, such as Cloudflare Access or Authelia, and it isn't a budget's encryption password.
 - **OpenID**: if your Actual server signs people in with OpenID Connect, Tandem shows **Continue with OpenID**, opens your browser at the same sign-in page you use for Actual on the web, and returns to Tandem when you're done.
-- **API key**: when your server supports API keys, a switch above the field lets you choose **API key** instead of the password or OpenID. Make a key in Actual under **Settings → Security** and paste it. Tandem opens only the budgets the key was made for, and you can revoke it in Actual at any time. A key can't unlock an encrypted budget — Tandem asks for that budget's encryption password later. Some actions, such as using the server's shared bank connections, need a key made with that permission or a password or OpenID sign-in.
+- **API key**: when your server supports API keys, a switch above the field lets you choose **API key** instead of the password or OpenID. Make a key in Actual under **Settings → Security** and paste it. Tandem opens only the budgets the key was made for, and you can revoke it in Actual at any time. A key can't unlock an encrypted budget; Tandem asks for that budget's encryption password later. Some actions, such as using the server's shared bank connections, need a key made with that permission or a password or OpenID sign-in.
 
 If the server uses another sign-in method, Tandem says **Tandem can't use this sign-in method. Change Actual to password or OpenID.** If the server has no password yet, open it in a browser to set one first.
 
@@ -84,14 +84,4 @@ Tandem also uses standard TLS when:
 
 ## How Tandem routes requests to your Actual server
 
-```mermaid
-flowchart TD
-    A["Tandem on this device"] --> L{"Local address set\nand confirmed?"}
-    L -- "Yes" --> C["Your local address"]
-    L -- "No" --> B["Your Server URL"]
-    C --> F["Attach custom headers\n(if any)"]
-    B --> F
-    F --> G{"TLS certificate check"}
-    G -- "Trusted by the device\nor trusted for this host" --> H["Your Actual server"]
-    G -- "Untrusted or changed" --> I["Refuse and show the\nSHA-256 fingerprint at sign-in"]
-```
+![How Tandem routes requests to your Actual server](../../images/diagrams/server-connections-light.svg)

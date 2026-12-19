@@ -102,12 +102,12 @@ This row shows where the optional extension service stands for this budget's pla
 - **Tandem Extension Sync can't open this budget**.
 - **Planning storage on your server is full**: new changes stay on this device. Tap the row to open **Receipt photos** and choose a lower storage limit, or ask whoever runs the server to raise it.
 - **Needs your recovery key**: another device already shares planning details for this budget. **Scan QR code** under the row opens the scanner for the QR code that device shows under **Show as QR**, and **Enter recovery key** opens the key field. Both are on the [Planning recovery key](security/app-lock.md#planning-recovery-key) page in Settings, which the row also opens. They aren't offered while read-only is on. An encrypted budget shows them too while its planning key is still wrapped under a recovery key, as before Actual encrypted it, until a device that already syncs planning details re-wraps it under the budget's own key. See [How encryption keys work](tandem-extension.md#how-encryption-keys-work). If no device you have holds the key, **Start over without the recovery key** below it deletes the planning details synced so far and syncs this device's again under a new key. See [If you lose every device](tandem-extension.md#if-you-lose-every-device).
-- **Needs the current budget password**: the shared planning key is wrapped under a budget encryption key this device doesn't have open: the budget isn't unlocked on this device yet, or someone changed the budget's password in Actual. Tap the row to download the budget again and unlock it with the current password — no recovery key is offered, since none would help. The row can't be tapped while read-only is on, while a sync is running, or while you're signed out. While this device already has the budget open with the current password, it shows **Planning details use an older budget password** instead.
+- **Needs the current budget password**: the shared planning key is wrapped under a budget encryption key this device doesn't have open: the budget isn't unlocked on this device yet, or someone changed the budget's password in Actual. Tap the row to download the budget again and unlock it with the current password. No recovery key is offered, since none would help. The row can't be tapped while read-only is on, while a sync is running, or while you're signed out. While this device already has the budget open with the current password, it shows **Planning details use an older budget password** instead.
 - **Planning details use an older budget password**: the shared planning key is still wrapped under an older budget password, while this device has the budget open with the current one. A device that already syncs planning details moves it under the current password the next time it opens the budget, and this device then syncs on its own. If no such device is left, **Start over without the recovery key** below the row deletes the planning details synced so far and syncs this device's again under a new key, after you confirm. See [If you lose every device](tandem-extension.md#if-you-lose-every-device) and [How encryption keys work](tandem-extension.md#how-encryption-keys-work).
 
 ## Sent from this device
 
-This list shows transactions you added, edited or deleted on this device in the last 90 days, with the amount and when. The first eight show — tap **Show all** for the rest.
+This list shows transactions you added, edited or deleted on this device in the last 90 days, with the amount and when. The first eight show. Tap **Show all** for the rest.
 
 Each one has a status: **Sent**, **Waiting**, **Sending**, **Unconfirmed**, **Needs review**, **Rejected**, **Replaced by a later edit**, **Discarded** or **Undone**. See [Sync status](sync-status.md).
 
@@ -119,7 +119,7 @@ Notices at the top say when part of your server should be updated:
 - **Actual server … is older than Tandem supports**: Tandem supports the three latest Actual releases. On an older server the budget is read-only until you update Actual, then editing unlocks by itself.
 - **Support for Actual … ends soon**: your server runs the oldest supported release. The next Tandem update that adds a newer Actual release drops it.
 
-Tandem only tells you — it never updates your server.
+Tandem only tells you; it never updates your server.
 
 ## Start over
 

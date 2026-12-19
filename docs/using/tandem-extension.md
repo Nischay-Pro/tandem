@@ -4,7 +4,7 @@
 
 ![Sync preferences with Planning details sync and the Tandem Extension Sync option](../images/screenshots/pages/page-sync-preferences-light.webp)
 
-Tandem talks directly to your **Actual Budget** server — the exact same way Actual's own web and desktop apps do. You do **not** need any extra server to use Tandem for day-to-day budgeting.
+Tandem talks directly to your **Actual Budget** server, the exact same way Actual's own web and desktop apps do. You do **not** need any extra server to use Tandem for day-to-day budgeting.
 
 :::info[Optional service]
 
@@ -49,30 +49,7 @@ The **Tandem Extension Sync Service** is an **optional** self-hosted service you
 
 Tandem keeps your **Actual budget sync** and **Tandem Extension planning sync** completely separate. Budget data never passes through the extension service, and the extension service never sees plaintext planning data.
 
-```mermaid
-flowchart LR
-    subgraph Devices["Your Devices (Phones & Tablets)"]
-        D1["Tandem Device A<br/>Local SQLite + Keystore/Keychain"]
-        D2["Tandem Device B<br/>Local SQLite + Keystore/Keychain"]
-    end
-
-    subgraph Server["Your Self-Hosted Server (HTTPS Reverse Proxy)"]
-        RP["Reverse Proxy<br/>(Caddy / Nginx / Traefik)"]
-        Actual["Actual Budget Server<br/>(/sync/*, /account/*)"]
-        Ext["Tandem Extension Sync Service<br/>(/extension/v1/*)"]
-        PG[("PostgreSQL<br/>(Ciphertext Only)")]
-    end
-
-    D1 <-->|"Direct Budget Sync<br/>(Accounts, Transactions, Budgets)"| RP
-    D2 <-->|"Direct Budget Sync<br/>(Accounts, Transactions, Budgets)"| RP
-    D1 <-->|"E2EE Planning Records<br/>(AES-256-GCM Ciphertext)"| RP
-    D2 <-->|"E2EE Planning Records<br/>(AES-256-GCM Ciphertext)"| RP
-
-    RP -->|"Default routes"| Actual
-    RP -->|"/extension/v1/*"| Ext
-    Ext -->|"Validate x-actual-token<br/>& budget access"| Actual
-    Ext <--> PG
-```
+![Tandem Extension Sync architecture and end-to-end encryption](../images/diagrams/tandem-extension-light.svg)
 
 ### How Encryption Keys Work
 
@@ -82,21 +59,21 @@ How that planning key is shared with your other devices depends on whether your 
 
 1. **For end-to-end encrypted Actual budgets**:
    - Tandem wraps the budget's planning key using the **budget's own Actual encryption key** (which is derived from your Actual budget password and never leaves your devices).
-   - When you open the same encrypted budget on another device and unlock it with your Actual budget password, Tandem automatically unwraps the planning key and begins syncing planning records — no extra key to copy.
+   - When you open the same encrypted budget on another device and unlock it with your Actual budget password, Tandem automatically unwraps the planning key and begins syncing planning records, with no extra key to copy.
    - Changing the budget's password in Actual doesn't replace the planning key. A lost device that kept it can still read planning details synced afterwards, for as long as it can still reach them through the extension service or the shared folder. Tandem never replaces the planning key on its own, and **Replace the key** is only offered for budgets that use a recovery key, so to shut a lost device out, also take away its access to your server or shared folder.
    - After a password change, a device that already syncs planning details moves the planning key under the new key on its next sync once it's unlocked with the new password. Until then, a device still unlocked with an older password shows **Needs the current budget password** in the [Sync Center](sync-center.md#extension-sync) instead of asking for a recovery key, and a device unlocked with the new password shows **Planning details use an older budget password**.
-   - **Turning encryption on or off in Actual** doesn't strand planning details. The next time a device that already syncs them opens the budget, it re-wraps the same planning key the new way and uploads only that: under the budget's Actual key once Actual encrypts it, or under a recovery key once it doesn't. Which way to go comes from your Actual server, asked right then, never from the device's own copy of the budget, so a device that hasn't caught up yet can't move the key back — without an answer from the server, nothing moves. The shared key also records, in the clear, whether it's wrapped under a budget key or a recovery key, so a device that can't open it asks for the right one. Every device that syncs planning details arrives at that same recovery key, so two devices doing this at once agree, and Tandem asks you to save it like any new recovery key. It waits while read-only is on, and uploads nothing unless the key it holds matches the one on the server.
+   - **Turning encryption on or off in Actual** doesn't strand planning details. The next time a device that already syncs them opens the budget, it re-wraps the same planning key the new way and uploads only that: under the budget's Actual key once Actual encrypts it, or under a recovery key once it doesn't. Which way to go comes from your Actual server, asked right then, never from the device's own copy of the budget, so a device that hasn't caught up yet can't move the key back. Without an answer from the server, nothing moves. The shared key also records, in the clear, whether it's wrapped under a budget key or a recovery key, so a device that can't open it asks for the right one. Every device that syncs planning details arrives at that same recovery key, so two devices doing this at once agree, and Tandem asks you to save it like any new recovery key. It waits while read-only is on, and uploads nothing unless the key it holds matches the one on the server.
    - Until a device has done that, a new device on an encrypted budget whose planning key is still wrapped under a recovery key shows **Needs your recovery key** and offers **Scan QR code** and **Enter recovery key**, as an unencrypted budget does. Once the key works, that device re-wraps the planning key under the budget's Actual key itself.
 
 2. **For unencrypted Actual budgets**:
    - Because there is no Actual encryption key to wrap with, Tandem generates a dedicated **planning recovery key** so the extension server still stores **only ciphertext**.
-   - Once planning details first sync for the budget, Tandem shows the recovery key with **Copy key** and **Share key** so you can keep it in a password manager. It waits for that sync, so a device still waiting for another device's key isn't asked to save one of its own. It asks once for each recovery key — a new key, such as after you start over, is asked about again. **Copy key** marks the copy as sensitive, so the system hides its preview and keyboards leave it out of their clipboard history. On iPhone and iPad, it stays on this device and clears after two minutes. **Settings** marks **Planning recovery key** **Needs attention**, and its page keeps a **Save your recovery key** reminder, until you tap **I’ve saved it**.
+   - Once planning details first sync for the budget, Tandem shows the recovery key with **Copy key** and **Share key** so you can keep it in a password manager. It waits for that sync, so a device still waiting for another device's key isn't asked to save one of its own. It asks once for each recovery key. A new key, such as after you start over, is asked about again. **Copy key** marks the copy as sensitive, so the system hides its preview and keyboards leave it out of their clipboard history. On iPhone and iPad, it stays on this device and clears after two minutes. **Settings** marks **Planning recovery key** **Needs attention**, and its page keeps a **Save your recovery key** reminder, until you tap **I’ve saved it**.
    - To connect a second device, open **Settings** > [Planning recovery key](security/app-lock.md#planning-recovery-key) on the first device and tap **Show as QR**, then tap **Scan QR code** on the new device and point it at the code. The code holds the recovery key and a short tag for the budget, so the new device turns down a code for another budget. You can also view the key as text on the first device and enter it on the new one with **Enter recovery key**.
    - If you lose a device, you can replace the key from **Settings** > [Planning recovery key](security/app-lock.md#planning-recovery-key) on a device you still have, as long as it still syncs with the current key: Tandem generates a new planning key and recovery key, re-encrypts every planning record, and uploads them again. The lost device cannot decrypt any future updates, and your remaining devices simply enter the new recovery key.
 
 #### If you lose every device
 
-- **Encrypted budget**: open the budget on a new device and unlock it with the budget's Actual password. Tandem unwraps the planning key with it, so nothing else is needed. If the planning key is still wrapped under a recovery key, as before Actual encrypted the budget, a new device shows **Needs your recovery key** until a device that already syncs planning details moves the key under the budget's Actual key, or you scan or enter the recovery key. If the password changed in Actual since, unlock it with the current one. The planning key only moves under the current password when a device that already syncs planning details opens the budget with it — until then, the new device shows **Planning details use an older budget password**. If no device that syncs planning details is left, tap **Start over without the recovery key** in the [Sync Center](sync-center.md#extension-sync) and confirm: it works as described for unencrypted budgets below, except that the new planning key moves under the budget's current Actual key on the next sync, so there is no recovery key to save.
+- **Encrypted budget**: open the budget on a new device and unlock it with the budget's Actual password. Tandem unwraps the planning key with it, so nothing else is needed. If the planning key is still wrapped under a recovery key, as before Actual encrypted the budget, a new device shows **Needs your recovery key** until a device that already syncs planning details moves the key under the budget's Actual key, or you scan or enter the recovery key. If the password changed in Actual since, unlock it with the current one. The planning key only moves under the current password when a device that already syncs planning details opens the budget with it. Until then, the new device shows **Planning details use an older budget password**. If no device that syncs planning details is left, tap **Start over without the recovery key** in the [Sync Center](sync-center.md#extension-sync) and confirm: it works as described for unencrypted budgets below, except that the new planning key moves under the budget's current Actual key on the next sync, so there is no recovery key to save.
 - **Unencrypted budget**: enter the recovery key you saved. Tandem checks it against the synced planning details before keeping it: **That key doesn’t open this budget’s planning details. Nothing changed.** means it's not the right key, and **Couldn’t check this key. Connect to your server or shared folder, then try again.** means Tandem couldn't reach them to check. Either way the key you had stays. Without it, nothing can open the planning details synced so far, and the new device shows **Needs your recovery key**. Tap **Start over without the recovery key** in **Settings** > [Planning recovery key](security/app-lock.md#planning-recovery-key) or the [Sync Center](sync-center.md#extension-sync) and confirm. Tandem then:
   - makes a new planning key and recovery key and replaces the shared key with them
   - deletes every planning change synced so far, from the extension service or the shared folder
@@ -122,7 +99,7 @@ How that planning key is shared with your other devices depends on whether your 
 
 ### Authentication (No Extra Accounts)
 
-The Tandem Extension Sync Service has **no separate user accounts or passwords**. Every request from Tandem carries your existing Actual session token (`x-actual-token`). Before accepting a read or write, the extension service asks your Actual server whether that session is allowed to open that budget — so a budget ID alone grants nothing.
+The Tandem Extension Sync Service has **no separate user accounts or passwords**. Every request from Tandem carries your existing Actual session token (`x-actual-token`). Before accepting a read or write, the extension service asks your Actual server whether that session is allowed to open that budget, so a budget ID alone grants nothing.
 
 Planning records sync each time the budget syncs, including [background sync](bank-sync/bank-connections.md#planning-details-sync) while Tandem is closed.
 
@@ -143,13 +120,13 @@ The fastest way to run the Tandem Extension Sync Service is with Docker Compose 
    curl -fsSL https://raw.githubusercontent.com/Nischay-Pro/tandem/main/deploy/tandem-setup.sh | bash
    docker compose up -d
    ```
-2. **Route `/extension/v1/` on your Actual hostname** to the extension service in your HTTPS reverse proxy (Caddy, Nginx, or Traefik — or use the optional Nginx helper).
+2. **Route `/extension/v1/` on your Actual hostname** to the extension service in your HTTPS reverse proxy (Caddy, Nginx, or Traefik, or use the optional Nginx helper).
 3. **Verify readiness**: on the server, `curl http://127.0.0.1:19753/extension/v1/health/ready` should return `{"status":"ok"}`. The reverse proxy keeps the health checks private.
-4. **Connect in Tandem**: Once `/extension/v1/` is reachable on your Actual server address, Tandem detects the extension service automatically using your existing Actual sign-in — no separate server URL is needed.
+4. **Connect in Tandem**: Once `/extension/v1/` is reachable on your Actual server address, Tandem detects the extension service automatically using your existing Actual sign-in, with no separate server URL needed.
 
 ### When Tandem finds the service
 
-Tandem checks your Actual server for the extension service with the version check it already makes after you sign in and each time the app comes to the foreground. It asks only your own server. Tandem forgets a service it found only when the server answers that it isn't there — a timeout or a busy server keeps what Tandem last knew.
+Tandem checks your Actual server for the extension service with the version check it already makes after you sign in and each time the app comes to the foreground. It asks only your own server. Tandem forgets a service it found only when the server answers that it isn't there; a timeout or a busy server keeps what Tandem last knew.
 
 - **During setup**, **You're all set.** shows **Tandem Extension Sync found on your server**. **Turn on** syncs planning details through it, and **Skip** keeps them on this device. If another device already shares this budget's planning details, Tandem then asks for that device's recovery key, with **Scan QR code** and **Enter recovery key**. See [Finish setup](install/connect.md#finish-setup).
 - **Later**, planning details sync through the service on their own unless you chose another way, so most devices are never asked. Whenever this device needs another device's recovery key, a notice appears at the top of the main screens: **Tandem Extension Sync found on your server. Another device already syncs planning details through it. Scan the QR code it shows for its recovery key, or enter the key, to sync them here too.** **Scan QR code** and **Enter recovery key** open the [Planning recovery key](security/app-lock.md#planning-recovery-key) page with the scanner or the key field. The close button hides the notice for this budget until Tandem restarts.
@@ -162,7 +139,7 @@ Tandem offers the service once per server, however you typed its address: any an
 
 If you don't run the extension service, planning details can sync through a folder your devices share instead. Choose it under **Settings → Sync preferences → Planning details sync** on each device:
 
-- **WebDAV folder**: a folder on Nextcloud, a NAS or another WebDAV server. If WebDAV isn't set up yet, choosing it opens the setup right there — no backup schedule is needed. Automatic backups use the same folder and password as [WebDAV folder](bank-sync/backups.md#webdav-automatic-backup-upload), so changing it in one place changes both.
+- **WebDAV folder**: a folder on Nextcloud, a NAS or another WebDAV server. If WebDAV isn't set up yet, choosing it opens the setup right there; no backup schedule is needed. Automatic backups use the same folder and password as [WebDAV folder](bank-sync/backups.md#webdav-automatic-backup-upload), so changing it in one place changes both.
 - **iCloud Drive or Files folder** (iPhone and iPad): a folder you pick in Files, iCloud Drive included.
 - **Folder on this device** (Android): a folder you pick, such as one a cloud storage app keeps in step with your other devices.
 
@@ -181,13 +158,13 @@ Every batch and snapshot is encrypted again as a whole with the planning key, bo
 
 **When it stops working.** Sync preferences and the [Sync Center](sync-center.md#extension-sync) say what went wrong and how to fix it: set up WebDAV again when the server rejects the password, or pick the folder again when Tandem lost permission to it or it was moved or deleted. While the server can't be reached, planning details wait and sync on a later try.
 
-**Adding a device.** Keys work the same as with the extension service: an encrypted budget's devices unwrap the planning key with the budget's own key once you unlock it, and an unencrypted budget needs the recovery key from **Settings** > [Planning recovery key](security/app-lock.md#planning-recovery-key) on the first device: scan it with **Scan QR code** from **Show as QR**, or enter it. If you replace the key, each device moves to new files and deletes its old ones. Replacing the key works only from a device that still syncs with the current key. If you lose every device, the same rules as [above](#if-you-lose-every-device) apply: unlock an encrypted budget with its Actual password, or enter the saved recovery key, or **Start over without the recovery key**, which deletes every device's planning files in the folder and uploads this device's planning details again under a new key. If Tandem closes before it finishes deleting, the next sync deletes the files left under the old key. A folder can't refuse a write the way the extension service does, so if two devices start over in the same folder at the same moment, both may think they won. The one whose key didn't stay in the folder then shows **Needs your recovery key** — enter the other device's recovery key there.
+**Adding a device.** Keys work the same as with the extension service: an encrypted budget's devices unwrap the planning key with the budget's own key once you unlock it, and an unencrypted budget needs the recovery key from **Settings** > [Planning recovery key](security/app-lock.md#planning-recovery-key) on the first device: scan it with **Scan QR code** from **Show as QR**, or enter it. If you replace the key, each device moves to new files and deletes its old ones. Replacing the key works only from a device that still syncs with the current key. If you lose every device, the same rules as [above](#if-you-lose-every-device) apply: unlock an encrypted budget with its Actual password, or enter the saved recovery key, or **Start over without the recovery key**, which deletes every device's planning files in the folder and uploads this device's planning details again under a new key. If Tandem closes before it finishes deleting, the next sync deletes the files left under the old key. A folder can't refuse a write the way the extension service does, so if two devices start over in the same folder at the same moment, both may think they won. The one whose key didn't stay in the folder then shows **Needs your recovery key**. Enter the other device's recovery key there.
 
 ### Deployment and Technical References
 
-- [Install extension sync](../deploy/install.md) — step-by-step Docker Compose setup
-- [Configuration reference](../deploy/configuration.md) — environment variables and ports
-- [Reverse proxy](../deploy/reverse-proxy.md) — routing `/extension/v1/` alongside Actual
-- [Back up and restore](../deploy/backup-restore.md) — PostgreSQL backup and recovery
-- [Trust and security](../deploy/trust.md) — zero-knowledge storage and session validation
-- [Extension sync API](../develop/api-reference.md) — HTTP endpoints, message sync, and error codes
+- [Install extension sync](../deploy/install.md): step-by-step Docker Compose setup
+- [Configuration reference](../deploy/configuration.md): environment variables and ports
+- [Reverse proxy](../deploy/reverse-proxy.md): routing `/extension/v1/` alongside Actual
+- [Back up and restore](../deploy/backup-restore.md): PostgreSQL backup and recovery
+- [Trust and security](../deploy/trust.md): zero-knowledge storage and session validation
+- [Extension sync API](../develop/api-reference.md): HTTP endpoints, message sync, and error codes

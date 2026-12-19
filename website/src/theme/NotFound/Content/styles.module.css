@@ -1,0 +1,104 @@
+.page {
+  min-height: calc(100vh - var(--ifm-navbar-height) - 220px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 1.25rem;
+}
+
+.card {
+  max-width: 34rem;
+  width: 100%;
+  padding: 2.75rem 2rem;
+  text-align: center;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  box-shadow: 0 var(--ledge-s) 0 var(--surface-1-ledge);
+}
+
+.codeRow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  margin-bottom: 1.25rem;
+}
+
+.tandemFour {
+  width: 82px;
+  height: 82px;
+  flex-shrink: 0;
+}
+
+.digits {
+  margin-left: -0.75rem;
+  color: var(--text-strong);
+  font-family: var(--ifm-heading-font-family);
+  font-size: 4.2rem;
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+}
+
+.title {
+  margin: 0 0 0.65rem;
+  color: var(--text-strong);
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+
+.body {
+  margin: 0 auto 1.75rem;
+  max-width: 26rem;
+  color: var(--text-muted);
+  font-size: 0.96rem;
+  line-height: 1.55;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.65rem;
+}
+
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.55rem 1.1rem;
+  border-radius: var(--radius-s);
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+
+.primary {
+  background: var(--accent-face);
+  color: var(--accent-on);
+  border: 1px solid var(--accent-face);
+}
+
+.primary:hover {
+  background: var(--accent-hover);
+  color: var(--accent-on);
+  text-decoration: none;
+}
+
+.secondary {
+  background: var(--surface-2);
+  color: var(--text-strong);
+  border: 1px solid var(--border);
+}
+
+.secondary:hover {
+  background: var(--surface-2-hover);
+  color: var(--text-strong);
+  text-decoration: none;
+}

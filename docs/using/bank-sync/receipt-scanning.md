@@ -2,7 +2,7 @@
 
 ![Add transaction form with the scan button next to Split transaction](../../images/screenshots/pages/page-add-light.webp)
 
-Scan a paper receipt to fill in a new transaction. Tandem reads the photo on this device — nothing is sent over the network to read it.
+Scan a paper receipt to fill in a new transaction. Tandem reads the photo on this device. Nothing is sent over the network to read it.
 
 ## Scan a receipt
 
@@ -33,7 +33,7 @@ When Tandem finds two or more priced items on the receipt, **Split by item** app
 
 1. Tap **Split by item**.
 2. Every item starts in the form's category. Tap an item to **Choose a category** for it.
-3. Tap the cross next to a line that isn't really an item to leave it out. It shows **Left out** — tap again to include it.
+3. Tap the cross next to a line that isn't really an item to leave it out. It shows **Left out**. Tap again to include it.
 4. Tap **Split into** the number of categories.
 
 Under the items, **Items** adds up the items you kept, **Tax and discounts** is the difference to the **Total**, and **Total** is the form's amount (or the sum of the items if the amount is empty). The total is shared across the items in proportion to their prices, so tax and discounts land on each item by price. Items in the same category become one part, and rounding never leaves the parts short of the total.
@@ -53,7 +53,7 @@ On a saved transaction's details, the **Receipt** card shows the photo:
 - Tap **Remove photo**, then **Remove photo** again to confirm. It's removed from the transaction on every device and left out of future backups.
 - With no photo yet, tap **Add receipt photo** to add one to any transaction.
 
-A split keeps one photo for the whole split. While amounts are hidden, the photo is hidden too — tap it to show it. With **Keep receipt photos** off, you can still view and remove existing photos, but not add or replace them. Photos can't be added, replaced or removed in [read-only mode](../security/app-lock.md#lock-editing-read-only-mode).
+A split keeps one photo for the whole split. While amounts are hidden, the photo is hidden too. Tap it to show it. With **Keep receipt photos** off, you can still view and remove existing photos, but not add or replace them. Photos can't be added, replaced or removed in [read-only mode](../security/app-lock.md#lock-editing-read-only-mode).
 
 Photos are encrypted with your planning details. They travel only through the optional extension sync server and, unless you turn it off, Tandem backups, and are never sent to Actual. Deleting the transaction or the budget deletes its photos.
 

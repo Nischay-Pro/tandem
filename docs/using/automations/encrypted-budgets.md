@@ -22,30 +22,7 @@ When an automation adds a transaction or transfer while the encrypted budget is 
 3. The caller receives _"Saved. It will be added when you next open Tandem."_ and Tandem posts a **generic notification with Undo** that shows no amount, payee, or account.
 4. The next time you open and unlock the budget in Tandem, Tandem decrypts the sealed entries in order, skips any that were withdrawn via Undo, runs payee matching and the 30-day `externalId` check, adds them to the outbox, and syncs them to Actual (where Actual's rules run).
 
-```mermaid
-sequenceDiagram
-    participant Caller as Shortcuts / Tasker / Gemini
-    participant Inbox as Local Sealed Inbox (No-Backup)
-    participant User as User (Notification / App)
-    participant Vault as Encrypted Budget Vault
-    participant Actual as Actual Budget Server
-
-    Caller->>Inbox: Log transaction while budget is locked
-    Note over Inbox: Ephemeral P-384 key + ML-KEM-768<br/>HKDF-SHA256 + AES-256-GCM<br/>using budget's public keys
-    Inbox-->>Caller: "Saved. It will be added when you next open Tandem."
-    Inbox->>User: Generic notification ("Transaction saved") + Undo
-
-    alt User taps Undo before unlock
-        User->>Inbox: Append withdrawal marker (x entry_id)
-        Note over Inbox: Entry skipped on unlock
-    else User opens & unlocks budget in Tandem
-        User->>Vault: Unlock with budget password
-        Vault->>Inbox: Read & decrypt sealed entries with vault private keys
-        Vault->>Vault: Payee matching, 30-day externalId check & outbox enqueue
-        Vault->>Actual: Sync transactions (Actual rules run on server)
-        Vault->>Inbox: Empty processed inbox file
-    end
-```
+![Sealed automation inbox sequence for locked encrypted budgets](../../images/diagrams/encrypted-budgets-inbox-light.svg)
 
 For cryptographic details and the exact binary format, see [Sealed automation inbox](../../develop/sealed-inbox.md).
 

@@ -70,7 +70,7 @@ Every backup made from then on, by **Back up now** or automatically, is encrypte
 - Backups of an end-to-end encrypted budget are always encrypted. The switch says _Always on for an end-to-end encrypted budget_, and Tandem asks you to **Set a passphrase** before the first backup.
 - On a device without secure storage, the switch says _Not available on this device_.
 
-Encrypted backups use AES-256-GCM, with the key derived from your passphrase by PBKDF2-HMAC-SHA512. Actual's web app can't import an encrypted backup directly — restore it in Tandem.
+Encrypted backups use AES-256-GCM, with the key derived from your passphrase by PBKDF2-HMAC-SHA512. Actual's web app can't import an encrypted backup directly. Restore it in Tandem.
 
 ## WebDAV automatic backup upload
 

@@ -38,7 +38,7 @@ A send that would take a budget past either limit is refused with
 `413 quota_exceeded`, and the app shows that the budget's planning storage is
 full. The app reads the byte limit from `/extension/v1/capabilities` and warns
 in Settings → Receipt photos when the chosen photo storage limit won't fit.
-Lowering a limit never removes stored records — a budget over it can still
+Lowering a limit never removes stored records, so a budget over it can still
 shrink.
 
 Only live records count toward either limit. Deleting a record always works,

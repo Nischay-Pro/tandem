@@ -13,19 +13,7 @@ confirm it. The change stays in **Pending changes** while Tandem waits for
 confirmation. If the connection drops after you send an edit, it may already
 have reached Actual. Check its status before trying again.
 
-```mermaid
-flowchart TD
-  save[Save edit in Tandem] --> outbox["Local-first outbox<br/>Pending changes"]
-  outbox --> ready{"Can Tandem reach Actual?"}
-  ready -->|Offline| outbox
-  ready -->|Online| send[Direct sync to Actual]
-  send -->|Confirmed| synced[Saved]
-  send -->|Edits conflict| review[Needs review]
-  review -->|Choose version & sync| resolved[Resolved & synced]
-  send -->|Edit refused| rejected[Rejected]
-  send -->|Outcome unconfirmed| unknown[Status unknown]
-  unknown --> check[Check status before trying again]
-```
+![Offline sync outbox and conflict states](../images/diagrams/offline-sync-flow-light.svg)
 
 Tandem tries again when you sync, return to the app, or the connection returns.
 The device may defer background work, so use **Sync now** when you need it to
@@ -82,7 +70,7 @@ Open conflicts from **Needs review** or **Resolve conflicts** in [Sync Center](s
 
 Only that one transaction is replaced.
 
-Tandem checks Actual's latest version before you choose. While it can't, the card is labeled **Last synced Actual** and Tandem says **Showing the last synced Actual version. Tandem checks it again before applying your choice.** If no Actual version is saved on this device yet, connect and tap **Check again**. If Actual changes the transaction again while you review, Tandem says **Actual changed again** — tap **Review latest version** before choosing.
+Tandem checks Actual's latest version before you choose. While it can't, the card is labeled **Last synced Actual** and Tandem says **Showing the last synced Actual version. Tandem checks it again before applying your choice.** If no Actual version is saved on this device yet, connect and tap **Check again**. If Actual changes the transaction again while you review, Tandem says **Actual changed again**. Tap **Review latest version** before choosing.
 
 Choices aren't offered while [read-only](security/app-lock.md#lock-editing-read-only-mode) is on.
 
@@ -134,7 +122,7 @@ The buttons depend on what happened:
 - **Discard change**: removes it from this device. For a change with an unknown status, Tandem warns that Actual may already have saved it.
 - **Correct category name**: for a rejected category rename. Enter a new **Category name** and tap **Save correction**, or **Cancel correction**.
 
-For an encrypted budget, unlock it first — until then Tandem can't refresh or try again. **WHAT TO DO NEXT** appears when an assignment or reorder needs you to act in Budget or Actual.
+For an encrypted budget, unlock it first. Until then Tandem can't refresh or try again. **WHAT TO DO NEXT** appears when an assignment or reorder needs you to act in Budget or Actual.
 
 None of these are offered while [read-only](security/app-lock.md#lock-editing-read-only-mode) is on.
 

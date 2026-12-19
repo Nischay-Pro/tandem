@@ -1,0 +1,135 @@
+direction: down
+
+call: "Automation call\n(Shortcuts / Siri / Tasker / Gemini)" {
+  style: {
+    stroke-width: 2
+    border-radius: 10
+  }
+}
+
+optin: "Opt-in enabled in\nSettings -> Automation?" {
+  shape: diamond
+}
+
+err_off: "Fail: WRITES_OFF (1)\nor READS_OFF (2)" {
+  style: {
+    stroke-dash: 4
+    border-radius: 10
+  }
+}
+
+kind: "Write or Read?" {
+  shape: diamond
+}
+
+reads: "Read path" {
+  style: {
+    stroke-dash: 4
+    border-radius: 14
+  }
+
+  r_lock: "App lock or\nHide amounts on?" {
+    shape: diamond
+  }
+  r_err_lock: "Fail: APP_LOCKED (15)\nor AMOUNTS_HIDDEN (16)" {
+    style: {
+      stroke-dash: 4
+      border-radius: 10
+    }
+  }
+  r_enc: "Encrypted budget\nreadable while locked?" {
+    shape: diamond
+  }
+  r_err_enc: "Fail: BUDGET_LOCKED (4)" {
+    style: {
+      stroke-dash: 4
+      border-radius: 10
+    }
+  }
+  r_ok: "Read local budget copy\n& return numbers" {
+    style: {
+      stroke-width: 2
+      border-radius: 10
+    }
+  }
+
+  r_lock -> r_err_lock: "Yes"
+  r_lock -> r_enc: "No"
+  r_enc -> r_err_enc: "No"
+  r_enc -> r_ok: "Yes / Unencrypted" {
+    style: {
+      stroke-width: 2
+    }
+  }
+}
+
+writes: "Write path" {
+  style: {
+    stroke-dash: 4
+    border-radius: 14
+  }
+
+  w_ro: "Lock editing\n(read-only) on?" {
+    shape: diamond
+  }
+  w_err_ro: "Fail: READ_ONLY (5)" {
+    style: {
+      stroke-dash: 4
+      border-radius: 10
+    }
+  }
+  w_enc: "Encrypted budget\nlocked?" {
+    shape: diamond
+  }
+  s1: "Seal with public keys into\nlocal sealed inbox" {
+    style: {
+      border-radius: 10
+    }
+  }
+  s2: "Generic notification + Undo\n(no amount, payee, or account)" {
+    style: {
+      border-radius: 10
+    }
+  }
+  s3: "Decrypt, run rules & sync\non next unlock" {
+    style: {
+      stroke-width: 2
+      border-radius: 10
+    }
+  }
+  d1: "Same externalId\nwithin 30 days?" {
+    shape: diamond
+  }
+  d2: "Return original transactionId\n(repeated = true)" {
+    style: {
+      border-radius: 10
+    }
+  }
+  d3: "Match account, payee & category\nand queue in local outbox" {
+    style: {
+      border-radius: 10
+    }
+  }
+  d4: "Post Undo notification &\nschedule background sync" {
+    style: {
+      stroke-width: 2
+      border-radius: 10
+    }
+  }
+
+  w_ro -> w_err_ro: "Yes"
+  w_ro -> w_enc: "No"
+  w_enc -> s1: "Yes"
+  s1 -> s2
+  s2 -> s3
+  w_enc -> d1: "No / Unencrypted"
+  d1 -> d2: "Yes"
+  d1 -> d3: "No"
+  d3 -> d4
+}
+
+call -> optin
+optin -> err_off: "No"
+optin -> kind: "Yes"
+kind -> reads.r_lock: "Read"
+kind -> writes.w_ro: "Write"

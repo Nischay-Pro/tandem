@@ -83,7 +83,7 @@ If the provider can't be reached, the card shows the reason and a **Check again*
 These link in your browser, as Actual's web app does. Tap **Link a bank** on the provider's card. A full-screen sheet walks you through it:
 
 1. **Country**: pick the country your bank is in.
-2. **Find your bank**: search by name. Tandem shows up to 60 banks at a time — type more of the name to narrow a long list. If the provider lists no banks, tap **Choose another country**.
+2. **Find your bank**: search by name. Tandem shows up to 60 banks at a time. Type more of the name to narrow a long list. If the provider lists no banks, tap **Choose another country**.
 3. **Sign in at the bank**: Tandem opens the bank's page in your browser. Finish signing in there and choose which accounts to share, then come back to Tandem. Tandem picks up the accounts on its own. If you closed the page, tap **Open the bank page again**.
 4. **Choose an account**: tap **Link** next to the account you want.
 5. [Choose the budget account](#choose-the-budget-account).
@@ -99,7 +99,7 @@ The **Link** dialog, titled with the bank account's name, lists your open budget
 
 ### How Best match works
 
-Tandem sorts the list so the budget account whose name best fits the bank account comes first. If the fit is close enough, it's marked **Best match**. Tandem never links on its own — you always pick.
+Tandem sorts the list so the budget account whose name best fits the bank account comes first. If the fit is close enough, it's marked **Best match**. Tandem never links on its own. You always pick.
 
 The match compares the bank account's name and institution with each budget account's name:
 

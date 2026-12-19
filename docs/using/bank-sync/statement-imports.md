@@ -55,7 +55,7 @@ If some rows can't be read, Tandem says "Couldn't read 3 rows. They will be skip
 
 ## Preview and duplicate matching
 
-Before any transaction is saved to your budget, Tandem compares every row with the account's transactions in Actual ("Comparing with this account…"). You need to be signed in for this — otherwise it says "Connect to Tandem to check for duplicates and import this statement." with **Try again**.
+Before any transaction is saved to your budget, Tandem compares every row with the account's transactions in Actual ("Comparing with this account…"). You need to be signed in for this. Otherwise it says "Connect to Tandem to check for duplicates and import this statement." with **Try again**.
 
 ### How rows are matched
 
@@ -91,4 +91,4 @@ What Apply does:
 - A new row is added after running your budget's rules on it, as Actual's import does.
 - Duplicates and rows left for later write nothing.
 
-The import is queued as one change and sent to Actual on the next sync. Statement imports don't go under [To approve](../features/accounts.md#to-approve) — only bank sync and automations add transactions there.
+The import is queued as one change and sent to Actual on the next sync. Statement imports don't go under [To approve](../features/accounts.md#to-approve). Only bank sync and automations add transactions there.

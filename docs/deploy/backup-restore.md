@@ -1,6 +1,6 @@
 # Back up and restore
 
-Your Actual server holds the budgets — back it up as Actual recommends. Extension
+Your Actual server holds the budgets. Back it up as Actual recommends. Extension
 sync holds only sealed planning records, but back it up too so devices can
 recover them.
 

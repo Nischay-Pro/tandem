@@ -4,7 +4,7 @@
 
 Tandem includes a native Tasker plugin with **2 Actions**, **3 Events**, and **1 State**. In Tasker, choose **Plugin → Tandem** and pick the action, event, or state you need.
 
-Saving a Tandem action, event, or state gives the automation app its own key — only Tasker, MacroDroid, Automate, and Locale get one. **Settings → Automation → Apps with access** lists the apps holding a key, and removing one stops everything that app saved until you save it again. While app lock is on, Tandem's setup screens ask you to unlock first.
+Saving a Tandem action, event, or state gives the automation app its own key. Only Tasker, MacroDroid, Automate, and Locale get one. **Settings → Automation → Apps with access** lists the apps holding a key, and removing one stops everything that app saved until you save it again. While app lock is on, Tandem's setup screens ask you to unlock first.
 
 > **Tip on unset Tasker variables**: If you pass an unset Tasker variable (such as `%payee` when a regex didn't match), Tandem treats it as blank instead of writing the literal text `"%payee"`. Errors return in Tasker's `%err` (numeric error code `1`–`16`, or `99` for an unexpected error) and `%errmsg` (human-readable message) without crashing your task.
 
@@ -32,7 +32,7 @@ Requires **Add transactions** enabled in **Settings → Automation**.
 
 ### Action: `Read budget`
 
-Requires **Read balances** enabled in **Settings → Automation** (and **App lock** / **Hide budget amounts** off). Reads this device's local budget copy only — no network request is made.
+Requires **Read balances** enabled in **Settings → Automation** (and **App lock** / **Hide budget amounts** off). Reads this device's local budget copy only, with no network request made.
 
 | Input field | Required? | Format and Notes                                                                                       |
 | ----------- | --------- | ------------------------------------------------------------------------------------------------------ |
@@ -50,7 +50,7 @@ Requires **Read balances** enabled in **Settings → Automation** (and **App loc
 
 ## Tasker Events and State
 
-Budget events are evaluated **after background sync**. To protect your financial data from other apps listening to Android broadcasts, Tandem's wake-up broadcast carries **only an opaque event ID** — never category names, schedule names, or amounts. Tasker's plugin runner then reads the details directly from Tandem's database only if **Read balances** is enabled (events are retained for 1 hour, up to 50 recent events).
+Budget events are evaluated **after background sync**. To protect your financial data from other apps listening to Android broadcasts, Tandem's wake-up broadcast carries **only an opaque event ID**, never category names, schedule names, or amounts. Tasker's plugin runner then reads the details directly from Tandem's database only if **Read balances** is enabled (events are retained for 1 hour, up to 50 recent events).
 
 | Type      | Plugin Name            | Optional Filter                      | Output Variables                                                                          | Privacy Behavior                                                                                                                                      |
 | --------- | ---------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -68,16 +68,16 @@ Budget events are evaluated **after background sync**. To protect your financial
    - **Apps**: Select your bank or wallet app (e.g. Google Wallet, Chase, Monzo).
    - **Text Filter**: e.g. `spent` or `paid` (match your bank's alert phrasing).
 3. In the linked **Task**:
-   - **Action 1 — Variable Search Replace**:
+   - **Action 1: Variable Search Replace**:
      - Variable: `%antext`
      - Search: `(?i)(?:spent|paid)\s+\$?([0-9]+(?:\.[0-9]{1,2})?)\s+at\s+([^.]+)`
      - Store Matches In: `%match` (or use **Simple Match/Regex** with named groups `(?<amt>...)` and `(?<merchant>...)`).
-   - **Action 2 — Plugin → Tandem → Add transaction**:
+   - **Action 2: Plugin → Tandem → Add transaction**:
      - **Amount**: `-%amt`
      - **Account**: `Everyday Checking`
      - **Payee**: `%merchant`
      - **Notes**: `%antext`
-     - **External ID**: `%ankey` (AutoNotification's unique notification key — prevents duplicate entries if the notification updates).
+     - **External ID**: `%ankey` (AutoNotification's unique notification key, which prevents duplicate entries if the notification updates).
 4. Optional: Enable **Continue Task After Error** on Action 2 and add an **If `%err` Is Set** → **Notify** `"Tandem couldn't log transaction: %errmsg"` so you know if an account name or amount failed.
 
 ### Recipe 2: Overspent category alert (notification, webhook, or smart light)
@@ -93,10 +93,10 @@ Budget events are evaluated **after background sync**. To protect your financial
 
 1. Create a **Profile** → **Time** → `08:00` (repeat daily).
 2. In the linked **Task**:
-   - **Action 1 — Plugin → Tandem → Read budget**:
+   - **Action 1: Plugin → Tandem → Read budget**:
      - **Category**: `Groceries`
      - **Account**: `Checking`
      - Leave **Month** blank for the current month.
-   - **Action 2 — Alert → Notify** (or **Say**):
+   - **Action 2: Alert → Notify** (or **Say**):
      - Title: `Morning Budget Briefing`
      - Text: `Groceries left: %tandem_left_to_spend · Checking: %tandem_account_balance · Ready to assign: %tandem_to_budget`

@@ -17,6 +17,7 @@ Choose a page by what you need to do.
 | [Sync Center](using/sync-center.md)                               | Checking sync, fixing sync problems, and starting over.                               |
 | [Sync status names](using/sync-status.md)                         | Interpreting Pending Changes and transaction statuses.                                |
 | [Privacy policy](using/privacy.md)                                | Checking what the app does with your data and permissions.                            |
+| [FAQ](faq.md)                                                     | Answers to common questions about sync, privacy, banking, and automations.            |
 
 ### Install
 

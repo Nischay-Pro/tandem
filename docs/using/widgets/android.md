@@ -20,5 +20,5 @@ Names and titles wrap onto more lines rather than being cut short. When a long n
 
 ## Android Quick Settings Tile and app shortcuts
 
-- **Quick Settings Tile**: Pull down the Android notification shade, tap **Edit**, and add the **Add transaction** tile from Tandem to open a new transaction from anywhere — even over other apps.
+- **Quick Settings Tile**: Pull down the Android notification shade, tap **Edit**, and add the **Add transaction** tile from Tandem to open a new transaction from anywhere, even over other apps.
 - **Launcher app shortcuts**: Press and hold the Tandem app icon to jump straight to **Add transaction**, **Scan a receipt**, **Budget checkup**, or **Accounts**.

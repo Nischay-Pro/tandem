@@ -75,7 +75,7 @@ Formats belong to the open budget. They're saved as Tandem planning records, so 
 
 ## Edit or delete a format
 
-Tap a format in the list to open it again. It opens with its marks, or in the pattern field if you wrote the pattern yourself. To delete it, tap **Delete**, then **Delete format** — Tandem stops reading bank messages with it. **Add a format**, **Save** and **Delete** are unavailable while read-only is on.
+Tap a format in the list to open it again. It opens with its marks, or in the pattern field if you wrote the pattern yourself. To delete it, tap **Delete**, then **Delete format**. Tandem stops reading bank messages with it. **Add a format**, **Save** and **Delete** are unavailable while read-only is on.
 
 ## Writing the pattern yourself
 

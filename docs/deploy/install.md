@@ -4,14 +4,7 @@ Tandem needs only your Actual server. Install this service only if you want
 planning records, such as savings goals and debt details, to sync between
 devices. See [architecture and trust](../concepts/architecture-and-trust.md).
 
-```mermaid
-flowchart LR
-  app["Tandem app<br/>(Phone / Tablet)"] -->|HTTPS| proxy["Reverse proxy<br/>(e.g. Nginx / Caddy)"]
-  proxy -->|"/ (budget sync)"| actual["Actual Budget server"]
-  proxy -->|"/extension/v1/ (sealed planning)"| ext["Tandem Extension Sync"]
-  ext -->|"Verify session"| actual
-  ext -->|"Ciphertext only"| db[("PostgreSQL")]
-```
+![Tandem Extension Sync deployment topology](../images/diagrams/deploy-install-light.svg)
 
 ## Requirements
 
