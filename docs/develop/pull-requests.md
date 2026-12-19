@@ -22,7 +22,7 @@ the structure for you.
 
 Use a [Conventional Commit](https://www.conventionalcommits.org/) title:
 `type: summary`, for example `feat: add budget privacy mode` or
-`fix(sync): keep pending changes after sign-in`. Don't add a `(#N)` suffix —
+`fix(sync): keep pending changes after sign-in`. Don't add a `(#N)` suffix, because
 GitHub adds the number to the squash commit. Commits on the branch follow the
 same `type: summary` form.
 
@@ -104,7 +104,7 @@ it sees that change.
 
 The `Maintenance: Pull request labels` workflow labels pull requests from this
 repository without running their code. Fork and Dependabot pull requests get a
-read-only token, so the workflow skips them — label those by hand:
+read-only token, so the workflow skips them. Label those by hand:
 
 - **Areas,** from the changed files (`.github/labeler.yml`): `android`, `ios`,
   `wear`, `watch`, `widgets`, `mobile-core`, `api`, `docs`, `ci`,

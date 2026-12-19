@@ -3,7 +3,7 @@ import useBaseUrl from "@docusaurus/useBaseUrl";
 import MDXComponents from "@theme-original/MDXComponents";
 import TabItem from "@theme/TabItem";
 import Tabs from "@theme/Tabs";
-import type { ImgHTMLAttributes, ReactNode } from "react";
+import type { ImgHTMLAttributes, ReactNode, TableHTMLAttributes } from "react";
 
 const FEATURE_SCREENSHOTS = new Set([
   "automations-banking-security",
@@ -29,6 +29,7 @@ const ROOT_SCREENSHOTS = new Set([
 function ThemedMdxImg(props: ImgHTMLAttributes<HTMLImageElement>): ReactNode {
   const { colorMode } = useColorMode();
   const baseUrl = useBaseUrl("screenshots/");
+  const diagramsBaseUrl = useBaseUrl("diagrams/");
   const { width, height, ...rest } = props;
   void width;
   void height;
@@ -36,10 +37,16 @@ function ThemedMdxImg(props: ImgHTMLAttributes<HTMLImageElement>): ReactNode {
 
   let resolvedSrc = rawSrc;
   let isPageScreenshot = false;
+  const svgDiagramMatch = rawSrc.match(
+    /\/([a-z0-9-]+)-light(?:-[a-f0-9]+)?\.svg(?:\?.*)?$/i,
+  );
   const match = rawSrc.match(
     /\/([a-z0-9-]+)-light(?:-[a-f0-9]+)?\.webp(?:\?.*)?$/i,
   );
-  if (match) {
+  if (svgDiagramMatch) {
+    const mode = colorMode === "dark" ? "dark" : "light";
+    resolvedSrc = `${diagramsBaseUrl}${svgDiagramMatch[1]}-${mode}.svg`;
+  } else if (match) {
     const stem = match[1];
     const mode = colorMode === "dark" ? "dark" : "light";
     if (stem.startsWith("page-")) {
@@ -81,9 +88,20 @@ function ThemedMdxImg(props: ImgHTMLAttributes<HTMLImageElement>): ReactNode {
   return img;
 }
 
+function ScrollableTable(
+  props: TableHTMLAttributes<HTMLTableElement>,
+): ReactNode {
+  return (
+    <div className="table-scroll">
+      <table {...props} />
+    </div>
+  );
+}
+
 export default {
   ...MDXComponents,
   img: ThemedMdxImg,
+  table: ScrollableTable,
   Tabs,
   TabItem,
 };

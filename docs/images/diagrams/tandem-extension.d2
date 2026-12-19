@@ -1,0 +1,83 @@
+direction: right
+
+devices: "Your devices (trusted)" {
+  style: {
+    stroke-width: 2
+    stroke-dash: 4
+    border-radius: 14
+  }
+
+  d1: "Tandem Device A\n(SQLite + Keystore/Keychain)" {
+    style: {
+      stroke-width: 2
+      border-radius: 10
+    }
+  }
+
+  d2: "Tandem Device B\n(SQLite + Keystore/Keychain)" {
+    style: {
+      stroke-width: 2
+      border-radius: 10
+    }
+  }
+}
+
+server: "Your self-hosted server (HTTPS)" {
+  style: {
+    stroke-width: 2
+    stroke-dash: 4
+    border-radius: 14
+  }
+
+  proxy: "Reverse proxy\n(Caddy / Nginx / Traefik)" {
+    style: {
+      stroke-width: 2
+      border-radius: 10
+    }
+  }
+
+  actual: "Actual Budget server\n(/sync/*, /account/*)" {
+    style: {
+      stroke-width: 2
+      border-radius: 10
+    }
+  }
+
+  ext: "Extension Sync service\n(/extension/v1/*)" {
+    style: {
+      stroke-dash: 4
+      border-radius: 10
+    }
+  }
+
+  pg: "PostgreSQL\n(ciphertext only)" {
+    shape: cylinder
+    style: {
+      border-radius: 10
+    }
+  }
+
+  proxy -> actual: "Default routes" {
+    style: {
+      stroke-width: 2
+    }
+  }
+  proxy -> ext: "/extension/v1/*" {
+    style: {
+      stroke-dash: 4
+    }
+  }
+  ext -> actual: "Verify session token\n& budget access"
+  ext <-> pg: "Ciphertext only"
+}
+
+devices.d1 <-> server.proxy: "Budget + E2EE planning" {
+  style: {
+    stroke-width: 2
+  }
+}
+devices.d2 <-> server.proxy: "Budget + E2EE planning" {
+  style: {
+    stroke-width: 2
+  }
+}

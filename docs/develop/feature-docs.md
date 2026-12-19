@@ -102,7 +102,7 @@ page that doesn't show its image with alt text.
 `docs/features.yml`, so a new screen needs no change to the capture scripts.
 Run the **CI: app screenshots** workflow with **features** to capture every
 screen on an emulator against the seeded demo budget. Its
-`android-feature-screenshots-*` artifacts hold the raw captures — turn them into
+`android-feature-screenshots-*` artifacts hold the raw captures. Turn them into
 the docs images with:
 
 ```sh title="Process captured screenshots"
@@ -118,5 +118,20 @@ launcher. On Android, the **widgets** batch opens the debug build's
 docs list. On iOS, the **Render the iOS widgets** job builds the widget
 extension's SwiftUI views into a throwaway package with
 `scripts/screenshots/capture-ios-widgets.sh` and renders them on a simulator.
+
+## Diagrams
+
+Architecture and flow diagrams use [D2](https://d2lang.com/). Source files live in
+`docs/images/diagrams/*.d2`, and compiled light and dark SVGs are committed
+beside them so the docs site swaps themes without external fetches.
+
+After editing any `.d2` file, regenerate both variants:
+
+```sh title="Regenerate D2 light and dark SVGs"
+./scripts/build-diagrams.sh
+```
+
+The `Docs: site and F-Droid repository` workflow verifies in CI that the
+committed SVGs match the `.d2` sources.
 Their captures are in the `android-feature-screenshots-widgets` and
 `ios-widget-screenshots` artifacts.

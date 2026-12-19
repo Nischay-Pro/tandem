@@ -1,0 +1,27 @@
+shape: sequence-diagram
+
+caller: "Shortcuts / Tasker / Gemini"
+inbox: "Local Sealed Inbox\n(no-backup)"
+user: "User\n(notification / app)"
+vault: "Encrypted Budget\nVault"
+actual: "Actual Budget\nServer"
+
+caller -> inbox: "Log transaction while locked"
+inbox -> inbox: "Seal: P-384 + ML-KEM-768\nHKDF-SHA256 + AES-256-GCM"
+inbox -> caller: "\"Saved. Added on next open.\""
+inbox -> user: "Generic notification + Undo"
+
+undo_branch: "If user taps Undo before unlock" {
+  shape: edge-group
+  user -> inbox: "Append withdrawal marker"
+  inbox -> inbox: "Entry skipped on unlock"
+}
+
+unlock_branch: "When user opens and unlocks budget" {
+  shape: edge-group
+  user -> vault: "Unlock with budget password"
+  vault -> inbox: "Read & decrypt sealed entries"
+  vault -> vault: "Payee match, 30-day dedup & enqueue"
+  vault -> actual: "Sync transactions (rules run)"
+  vault -> inbox: "Empty processed inbox file"
+}

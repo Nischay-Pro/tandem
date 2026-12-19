@@ -116,7 +116,7 @@ Tap a point on the chart to see that month's net worth, assets and debts at the 
 
 On a wide screen, a full report shows the chart and its list side by side.
 
-When a period has nothing to show, the report says **No data for this period**. Tap **Add transaction** to record one. If a report can't load, it says **Couldn’t load this report** — tap **Try again**.
+When a period has nothing to show, the report says **No data for this period**. Tap **Add transaction** to record one. If a report can't load, it says **Couldn’t load this report**. Tap **Try again**.
 
 ## Money flow
 
@@ -219,7 +219,7 @@ Saved reports are kept with this budget's planning data. They show on your other
 
 ## Dashboards
 
-**Dashboards** shows the dashboards you set up in Actual's reports, card by card. You arrange dashboards and add most cards in Actual. In Tandem you can add and edit [formula cards](#formula-cards) — other cards show but don't change.
+**Dashboards** shows the dashboards you set up in Actual's reports, card by card. You arrange dashboards and add most cards in Actual. In Tandem you can add and edit [formula cards](#formula-cards). Other cards show but don't change.
 
 Open it from the **Dashboards** link on the Reports screen. If you have more than one dashboard, pick one from the pills at the top. The pills wrap onto more rows, so every dashboard's name shows in full. A dashboard with no cards says **No cards on this dashboard**.
 

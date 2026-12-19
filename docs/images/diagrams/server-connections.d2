@@ -1,0 +1,65 @@
+direction: down
+
+start: "Tandem on this device" {
+  style: {
+    stroke-width: 2
+    border-radius: 10
+  }
+}
+
+local_check: "Local address set\nand confirmed?" {
+  shape: diamond
+}
+
+local_addr: "Your local address" {
+  style: {
+    border-radius: 10
+  }
+}
+
+server_url: "Your Server URL" {
+  style: {
+    border-radius: 10
+  }
+}
+
+headers: "Attach custom headers\n(if any)" {
+  style: {
+    border-radius: 10
+  }
+}
+
+tls: "TLS certificate check" {
+  shape: diamond
+}
+
+actual: "Your Actual server" {
+  style: {
+    stroke-width: 2
+    border-radius: 10
+  }
+}
+
+refuse: "Refuse and show\nSHA-256 fingerprint" {
+  style: {
+    stroke-dash: 4
+    border-radius: 10
+  }
+}
+
+start -> local_check
+local_check -> local_addr: "Yes"
+local_check -> server_url: "No"
+local_addr -> headers
+server_url -> headers
+headers -> tls
+tls -> actual: "Trusted for host" {
+  style: {
+    stroke-width: 2
+  }
+}
+tls -> refuse: "Untrusted or changed" {
+  style: {
+    stroke-dash: 4
+  }
+}

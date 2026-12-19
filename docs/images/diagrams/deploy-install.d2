@@ -1,0 +1,63 @@
+direction: right
+
+app: "Tandem app\n(Phone / Tablet)" {
+  style: {
+    stroke-width: 2
+    border-radius: 10
+  }
+}
+
+proxy: "Reverse proxy\n(Nginx / Caddy)" {
+  style: {
+    stroke-width: 2
+    border-radius: 10
+  }
+}
+
+server: "Self-hosted services" {
+  style: {
+    stroke-width: 2
+    stroke-dash: 4
+    border-radius: 14
+  }
+
+  actual: "Actual Budget server" {
+    style: {
+      stroke-width: 2
+      border-radius: 10
+    }
+  }
+
+  ext: "Tandem Extension Sync" {
+    style: {
+      stroke-dash: 4
+      border-radius: 10
+    }
+  }
+
+  db: "PostgreSQL" {
+    shape: cylinder
+    style: {
+      border-radius: 10
+    }
+  }
+
+  ext -> actual: "Verify session"
+  ext <-> db: "Ciphertext only"
+}
+
+app -> proxy: "HTTPS" {
+  style: {
+    stroke-width: 2
+  }
+}
+proxy -> server.actual: "/ (budget sync)" {
+  style: {
+    stroke-width: 2
+  }
+}
+proxy -> server.ext: "/extension/v1/\n(sealed planning)" {
+  style: {
+    stroke-dash: 4
+  }
+}

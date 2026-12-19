@@ -381,6 +381,7 @@ const sidebars: SidebarsConfig = {
         { type: "doc", id: "concepts/glossary", label: "Glossary" },
       ],
     },
+    { type: "doc", id: "faq", label: "FAQ" },
     {
       type: "category",
       label: "Contribute",

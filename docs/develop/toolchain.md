@@ -17,7 +17,7 @@ the test commands and platform coverage, see [Test Tandem](testing.md).
 
 The module targets Android (compileSdk 37, minSdk 26) and iOS (device ARM64 and
 Apple Silicon simulator). iOS framework compilation and Xcode integration run on
-macOS — a Linux build cannot validate Apple toolchains.
+macOS, because a Linux build cannot validate Apple toolchains.
 
 ## Pinned toolchain
 
@@ -32,7 +32,7 @@ macOS — a Linux build cannot validate Apple toolchains.
 - Kover: 0.9.11
 - JVM runtime: Java 25
 - Android compile SDK: 37, minSdk: 26
-- Xcode 27 with the iOS 27 SDK (GitHub `xcode-27` runner — App Store uploads need it from April 2027)
+- Xcode 27 with the iOS 27 SDK (GitHub `xcode-27` runner, which App Store uploads need from April 2027)
 
 These are the versions used by the build and CI. The documentation check compares
 them with the package manifests, Dockerfiles, Compose files, version catalog,
@@ -43,7 +43,7 @@ toolchain change.
 
 The fast GitHub Actions syntax and expression check is pinned to actionlint
 1.7.12, followed by the zizmor 1.33.1 security audit (configured in
-`.github/zizmor.yml` — set `GH_TOKEN` to include its online checks). Run both
+`.github/zizmor.yml`, and set `GH_TOKEN` to include its online checks). Run both
 from the repository root with:
 
 ```sh title="Check GitHub workflows"

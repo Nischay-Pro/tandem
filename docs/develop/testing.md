@@ -53,7 +53,7 @@ disposable database so the store's integration tests can run.
    Android, iOS, API-client, and documentation jobs in GitHub Actions.
 
    **Check:** all required jobs pass. The `ios` CI job runs conditionally on
-   macOS when `scripts/ci-ios-needed.sh` reports iOS-relevant changes — iOS
+   macOS when `scripts/ci-ios-needed.sh` reports iOS-relevant changes, since iOS
    simulator and Xcode host tests are not verified by a Linux build. If a job
    fails, use its log and rerun the matching command from the workflow before
    changing code.
@@ -93,7 +93,7 @@ limit, turning a rule off, adding a baseline or excluding a file.
   the key lives only in GitHub environments, with no repository-level copy,
   and the `gradle-cache` one serves only `main`.
 - **SwiftLint:** the Swift sources, when a Swift file or `.swiftlint.yml`
-  changes. `.swiftlint.yml` adds opt-in rules and treats warnings as errors — the
+  changes. `.swiftlint.yml` adds opt-in rules and treats warnings as errors, and the
   default limits stay. The only exceptions are the two `@Guide` descriptions
   the on-device model reads, which are single string literals passed to a
   macro, so they keep a `swiftlint:disable:next line_length` line. It runs in
@@ -204,7 +204,7 @@ request update each other. Uninstall another pull request's test app first.
    runs broader repository and mobile checks.
 
    **Check:** a local commit runs the hook without an installation error. If
-   a hook is missing, rerun the installer. Hooks do not replace CI — use CI to
+   a hook is missing, rerun the installer. Hooks do not replace CI. Use CI to
    check Xcode and simulator behavior.
 
 2. **On a machine that can't run Gradle,** turn on light mode:
@@ -230,7 +230,7 @@ reach GitHub:
   a push builds. Install it from the
   [gitleaks releases](https://github.com/gitleaks/gitleaks/releases) or your
   package manager (`brew install gitleaks`). Without it, the hook prints a
-  notice and skips the scan — CI still runs it.
+  notice and skips the scan, though CI still runs it.
 - **`scripts/check-personal-details.py`** rejects private hostnames under the
   project domain, email addresses and international phone numbers. It prints
   the file, line and kind of match, never the value. Use `example.com`,
@@ -239,7 +239,7 @@ reach GitHub:
 To allow a false positive, fix the text if you can. Otherwise add a narrow
 entry with a short reason: an `[[allowlists]]` entry in `.gitleaks.toml`, or
 an `EMAIL_ALLOWLIST` entry in `scripts/check-personal-details.py`. Never
-allowlist a real secret — rotate it instead.
+allowlist a real secret. Rotate it instead.
 
 ## Demo budget
 
@@ -248,7 +248,7 @@ allowlist a real secret — rotate it instead.
 (envelope) and "Demo household (tracking)". Each has 13 months of history
 ending today, built from a fixed seed by `scripts/demo-budget/generate.mjs`.
 `docker compose -f docker-compose.dev.yml up` starts the same server alongside
-the API. The data persists in a Compose volume — `pnpm dev:down --volumes`
+the API. The data persists in a Compose volume. `pnpm dev:down --volumes`
 clears it.
 
 `scripts/demo-budget/manifest.json` lists what the budgets contain. After

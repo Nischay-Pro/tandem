@@ -13,7 +13,7 @@ Add, edit, split and delete transactions. Every change is saved on this device f
 - [Open a transaction](#transaction-details) to see it in full, edit it, add it again or turn it into a schedule.
 - Tandem asks before you [edit or delete a reconciled transaction](#reconciled-transactions), so a balance you already reconciled stays intact.
 
-None of this is possible while [read-only mode](../security/app-lock.md#lock-editing-read-only-mode) is on — the form shows **Read-only mode** instead. It shows the same when your Actual server's version is no longer supported. Update Actual to edit again.
+None of this is possible while [read-only mode](../security/app-lock.md#lock-editing-read-only-mode) is on. The form shows **Read-only mode** instead. It shows the same when your Actual server's version is no longer supported. Update Actual to edit again.
 
 ## Add a transaction
 
@@ -65,7 +65,7 @@ The amount keypad opens when you add a transaction. Tap the amount to open it ag
 - Tapping away from the keypad works out a waiting sum. Saving with a sum waiting works it out and saves in the same tap when the result passes the form's usual checks. If it doesn't, such as a split that no longer adds up, nothing is saved and the form shows why. If a sum can't be worked out, such as dividing by zero, the keypad stays open with the reason and nothing is saved.
 - With a hardware keyboard, type digits, `.` or `,`, `+`, `-`, `*`, `/` and `=`.
 
-Amounts are always positive — the type decides whether money goes out or comes in. If you go over the largest amount Tandem accepts, it tells you what that is.
+Amounts are always positive. The type decides whether money goes out or comes in. If you go over the largest amount Tandem accepts, it tells you what that is.
 
 To type an amount in another currency, such as €42.50 on a dollar card, tap the currency next to the type. See [Enter an amount in another currency](currencies.md#enter-an-amount-in-another-currency).
 

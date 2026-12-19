@@ -5,19 +5,7 @@ apps that receive budget summaries and quick-add choices from the connected
 phone. Tandem talks to your Actual server directly, the same way Actual's own
 apps do. Nothing else has to run for budgeting to work.
 
-```mermaid
-flowchart LR
-  subgraph deviceBoundary["Your devices (trusted)"]
-    watch["Wear OS / Apple Watch<br/>(summaries & quick-add)"]
-    phone["Phone / Tablet<br/>(local budget & keys)"]
-    watch <--> phone
-  end
-
-  phone <-->|"Direct sync<br/>(/sync/sync)"| actual["Actual Budget server"]
-  phone <-->|"Optional sealed planning<br/>(/extension/v1/)"| ext["Optional Tandem Extension Sync"]
-  ext -->|"Verify session"| actual
-  ext <-->|"Ciphertext planning<br/>records only"| db[("PostgreSQL")]
-```
+![Tandem architecture and trust boundaries](../images/diagrams/architecture-and-trust-light.svg)
 
 ## Budget data
 
@@ -31,7 +19,7 @@ flowchart LR
 - End-to-end encrypted budgets stay encrypted in transit and on Actual's server.
   The app derives the key from the budget password exactly as Actual does and
   never sends the password or the key anywhere. By default the password isn't
-  stored on the device — the app asks for it when it needs it. If you allow
+  stored on the device. The app asks for it when it needs it. If you allow
   background sync for an encrypted budget, its password is kept in the device's
   protected storage so scheduled syncs can open it.
 - Edits made offline are saved on the device first and sent when Actual is
@@ -85,4 +73,4 @@ unwrap the new one, so they ask for the new recovery key instead of mixing data.
 | ---------------------- | ----------------------------------------------------------------- |
 | Your Actual server     | Budget data (encrypted, if the budget uses end-to-end encryption) |
 | The phone or tablet    | Everything for budgets it has opened                              |
-| Extension sync service | Budget ids, record ids and types, sizes, timing — never contents  |
+| Extension sync service | Budget ids, record ids and types, sizes, timing (never contents)  |

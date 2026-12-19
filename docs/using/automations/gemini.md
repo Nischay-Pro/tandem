@@ -6,7 +6,7 @@ On Android, assistants reach Tandem through AppFunctions, App Actions, deep link
 
 ## Android 16+ AppFunctions (`TandemAppFunctionService`)
 
-On **Android 16 and later**, Tandem registers `TandemAppFunctionService` so assistants like **Gemini** can log transactions, transfer money, check balances, and answer spending questions over several months directly — governed by the exact same **Settings → Automation** switches, lock checks, and Undo notifications as Tasker.
+On **Android 16 and later**, Tandem registers `TandemAppFunctionService` so assistants like **Gemini** can log transactions, transfer money, check balances, and answer spending questions over several months directly, governed by the exact same **Settings → Automation** switches, lock checks, and Undo notifications as Tasker.
 
 | Function               | Required Opt-in      | Parameters                                                                                                                                                                                                                                                                                             | Return Fields                                                                              |
 | ---------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
@@ -54,7 +54,7 @@ Any launcher, NFC tag, widget, or automation tool on Android or iOS can open Tan
 | `app.tandemforactual://open/accounts`            | `account`                        | Accounts screen                                                          |
 | `app.tandemforactual://open/review-transactions` | _(none)_                         | Review Transactions screen                                               |
 | `app.tandemforactual://open/bill`                | _(none)_                         | Schedules with the bill `id` (a schedule ID) open, ready to post or skip |
-| `app.tandemforactual://open/move-money`          | _(none)_                         | Move money sheet — `from`, `to` (category IDs) and `amount` prefill it   |
+| `app.tandemforactual://open/move-money`          | _(none)_                         | Move money sheet (`from`, `to` (category IDs) and `amount` prefill it)   |
 | `app.tandemforactual://open/subscriptions`       | _(none)_                         | Subscriptions screen (subscription price-rise alerts open it)            |
 | `app.tandemforactual://open/read-only`           | _(none)_                         | **Privacy and security**, where **Lock editing** turns read-only off     |
 | `app.tandemforactual://open/receipt-photos`      | _(none)_                         | **Receipt photos** settings (receipt photo clean-up alerts open it)      |

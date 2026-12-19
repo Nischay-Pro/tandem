@@ -5,7 +5,7 @@ selection and primary actions, navy-neutral surfaces, and green, red, and gold
 for positive, negative, and warning states. The light theme follows Actual's
 published light values. Dark mode maps the same roles onto navy surfaces and
 uses a lighter purple for contrast. Pure Black remains available as the OLED
-option. A saved accent choice is preserved — new installs start with Actual
+option. A saved accent choice is preserved, and new installs start with Actual
 Purple.
 
 The main header uses a cloud icon to summarize sync state: green means sync is
@@ -19,13 +19,13 @@ card.
 The active logo sources are `mobile/branding/tandem-mark.svg` and its light
 background variant, `mobile/branding/tandem-mark-light.svg`. Shared Compose
 screens choose the purple tile on dark surfaces and the purple mark on white
-for light surfaces — both are clipped to the same squircle. Android uses the
+for light surfaces, and both are clipped to the same squircle. Android uses the
 purple field as its adaptive-icon background with the white mark inset as the
 foreground. iOS uses the purple-field mark as its app icon and applies its
 native squircle mask. The Android system splash and in-app loading mark use the
 purple squircle tile on the navy splash background.
 
-Android uses an adaptive icon and a navy system splash — the first system splash
+Android uses an adaptive icon and a navy system splash: the first system splash
 shows an inset squircle tile without the mask cutting through the tile or mark.
 The app's own loading screen follows after it. The iOS host project at
 `mobile/iosApp/TandemForActual.xcodeproj` contains the app icon, launch
@@ -94,7 +94,7 @@ edit. They follow the Apple Human Interface Guidelines for writing.
   has exactly two decimal places.
 - Use curly apostrophes in text. The apostrophe check in CI enforces this.
 - Write “and”, not “&”, in labels, such as “Budget and sync”. Screen readers read it better.
-  The vocabulary check in CI enforces this — sample names the user types, such as “Travel & Leisure”, are exempt.
+  The vocabulary check in CI enforces this. Sample names the user types, such as “Travel & Leisure”, are exempt.
 - Keep an alert switch for a phone notification separate from the in-app
   banner. A banner for a change that needs review, a rejected edit, or an edit
   with an unknown status always shows, whatever the notification switches say.
@@ -125,7 +125,7 @@ screens move over as they're touched.
 - A translation is a sibling folder with the same keys, such as `values-fr/strings.xml`. Compose picks it
   from the device language, and any key it lacks falls back to English.
 - A translation may only hold keys English still has. Run `python3 scripts/check-translation-coverage.py --fix`
-  to drop orphaned keys — CI fails while any remain. The language picker marks a language Partial with the
+  to drop orphaned keys. CI fails while any remain. The language picker marks a language Partial with the
   share of strings it translates, which the build works out from the `strings.xml` files.
 - Translations come from Crowdin as pull requests from `l10n_main`. CI fails a pull request that drops a
   translation or turns it back into the English text while the English is unchanged. When that is intended,

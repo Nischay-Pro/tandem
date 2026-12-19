@@ -56,7 +56,7 @@ New goals and debts start private. To share one, turn off **Keep private** where
 4. Under **Shared costs**, tick the categories whose spending is split between everyone, whoever paid. Income categories aren't listed.
 5. Tap **Save**.
 
-This setup is kept in Tandem's encrypted planning data. Nothing is written to Actual. To remove it, tap **Stop splitting** and confirm. People, account owners and shared categories are removed from Tandem — your budget in Actual doesn't change.
+This setup is kept in Tandem's encrypted planning data. Nothing is written to Actual. To remove it, tap **Stop splitting** and confirm. People, account owners and shared categories are removed from Tandem. Your budget in Actual doesn't change.
 
 ### Read the month
 

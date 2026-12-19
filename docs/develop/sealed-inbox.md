@@ -1,7 +1,7 @@
 # Sealed automation inbox
 
 For developers changing how automation adds to an encrypted budget while it's
-locked. Adding never needs the budget password — reading what was added does.
+locked. Adding never needs the budget password, while reading what was added does.
 
 ## Keys
 
@@ -46,7 +46,7 @@ has ML-KEM, and version 2 otherwise. `open` reads both, and version 1 is rejecte
 | 12    | AES-GCM nonce, random                    |
 | rest  | AES-256-GCM ciphertext and 16-byte tag   |
 
-1. A fresh ephemeral P-384 key pair per entry — ECDH with the budget's P-384
+1. A fresh ephemeral P-384 key pair per entry: ECDH with the budget's P-384
    key. A fresh ML-KEM-768 encapsulation to the budget's ML-KEM key.
 2. HKDF-SHA256, 32 bytes:
    - secret = P-384 shared secret ‖ ML-KEM shared secret
@@ -69,7 +69,7 @@ entry key stays secret while either P-384 or ML-KEM holds.
 | 12    | AES-GCM nonce, random                    |
 | rest  | AES-256-GCM ciphertext and 16-byte tag   |
 
-1. A fresh ephemeral key pair per entry — ECDH with the budget's P-384 key.
+1. A fresh ephemeral key pair per entry: ECDH with the budget's P-384 key.
 2. HKDF-SHA256: salt = ephemeral public key ‖ budget P-384 public key, info =
    `tandem-inbox/v2|<budget id>|<key id hex>`, 32 bytes.
 3. AES-256-GCM with the additional data = the 142-byte header ‖ budget id.
@@ -79,7 +79,7 @@ header byte, or opening the entry for another budget, fails the tag check.
 
 The plaintext is JSON with the caller's fields as given, the source app and
 the time. Only the amount's sign, the account, date and cleared flag are
-checked before sealing — the rest is checked when the entry is added.
+checked before sealing. The rest is checked when the entry is added.
 
 ## Inbox file
 

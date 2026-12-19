@@ -27,7 +27,7 @@ With no saved tags, the screen says **No tags yet**.
 ## Create or edit a tag
 
 1. Tap **Add tag**, or the pencil next to a tag.
-2. Enter a **Name**. Don't type the `#` — spaces and `#` aren't allowed. Tandem says **A tag with this name already exists.** if it's taken.
+2. Enter a **Name**. Don't type the `#`. Spaces and `#` aren't allowed. Tandem says **A tag with this name already exists.** if it's taken.
 3. Add a **Description** if you like.
 4. Pick a **Color**. **Theme color** uses your accent color, and the other swatches are Actual's tag colors. The swatches spread across the sheet, lined up with the fields above them.
 5. When editing, turn on **Hide tag** to fade it in lists and suggestions, as in Actual.

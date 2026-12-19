@@ -4,7 +4,7 @@
 
 **Retirement and savings** tracks your retirement and tax-advantaged accounts country by country. It shows how much room is left in each plan this year, whether you're collecting your full 401(k) employer match, how much of that match is yours yet, whether your savings are likely to last, and how your savings rate and savings compare with common rules of thumb. Open it from **Retirement and savings** in the App Menu.
 
-:::warning[Beta — not financial advice]
+:::warning[Beta: not financial advice]
 
 Retirement and savings is in beta. The App Menu entry and the page title carry a **Beta** badge, and the top of the page and of **Public pensions** say: **Retirement is in beta. Estimates may be wrong, so check them yourself. This isn't financial advice.** Check limits, room and estimates against your plan provider or tax authority before you act on them.
 
@@ -31,7 +31,7 @@ The first time, the page shows **Track your retirement accounts**. Tap **Set up*
    - **SUGGESTED** shows up to three countries: where you live now and have lived (from [Where you've lived](residence.md)), then the country of your budget's currency. Living or having lived in Czechia, Denmark, Hungary, Poland, Romania or Sweden suggests **European Union**, and so does a budget in Czech koruna, Danish krone, Hungarian forint, Polish złoty, Romanian leu or Swedish krona. Countries you've already picked aren't suggested.
    - **Find a country** searches by country name, code or plan name, so "RRSP" finds Canada. Czechia, Denmark, Hungary, Poland, Romania and Sweden lead to **European Union**, whose plans they use: type the start of a name, such as "pol", or the exact code, such as "PL".
    - **Browse 2 more countries** shows the rest. **Hide other countries** folds them away.
-   - Tandem has plans for the United States, Canada, India, the United Kingdom, Australia, Germany and the Netherlands, and a general preset for other European Union countries. Pick the country yourself — Tandem never uses your location.
+   - Tandem has plans for the United States, Canada, India, the United Kingdom, Australia, Germany and the Netherlands, and a general preset for other European Union countries. Pick the country yourself. Tandem never uses your location.
 2. **Your United States accounts** (one step per country). Tick each plan you have. Less common plans sit behind **Advanced**. Under each ticked plan, pick the Actual accounts it's **Tracked in Actual as**. Pick every account that holds the plan, such as two TFSAs at different banks or a 401(k) and an old one you rolled over. Tap an account again to unlink it, or tap **Not in Actual** to unlink them all. Tandem preselects an account whose name looks right, such as one with "RRSP" or "401" in it. Open accounts are listed, off-budget ones first.
    - If the plan isn't in Actual, choose **Not in Actual**. Tandem suggests **Connect it** through [bank sync](../bank-sync/bank-connections.md) so it can read your contributions.
 3. **A little about you.** Enter the **Year you were born** (optional). It sets catch-up limits as you get older and is needed for the retirement simulation. If you chose an HSA, pick your **Health coverage**: **Just me** or **Family**. Then pick your **Marital status**: **Single**, **Married or in a civil partnership** (assessed jointly where your country has joint assessment) or **Married or in a civil partnership, assessed separately**. If you save in the United States, it asks for your **Tax filing status** instead: **Single or head of household**, **Married filing jointly** or **Married filing separately**. See [Marital status](#marital-status).
@@ -269,7 +269,7 @@ A **Group RRSP** uses your RRSP room, and **VPF** uses EPF's limit. When you hav
 
 ### 401(k) room
 
-A 401(k) has two limits. Your own deferrals can't pass your limit (with catch-up) — employer money doesn't count toward it. Everything that goes in, from you and your employer, also has an overall yearly cap: the lower of $70,000 for 2025, $72,000 for 2026 or $75,000 for 2027, and your pay, with catch-up on top. Catch-up stays available even when employer money alone reaches that cap. Your own deferrals, catch-up included, also can't be more than your pay, so at 55 on a $20,000 salary you can defer $20,000 at most, not $32,500. Room left is the smallest of these.
+A 401(k) has two limits. Your own deferrals can't pass your limit (with catch-up). Employer money doesn't count toward it. Everything that goes in, from you and your employer, also has an overall yearly cap: the lower of $70,000 for 2025, $72,000 for 2026 or $75,000 for 2027, and your pay, with catch-up on top. Catch-up stays available even when employer money alone reaches that cap. Your own deferrals, catch-up included, also can't be more than your pay, so at 55 on a $20,000 salary you can defer $20,000 at most, not $32,500. Room left is the smallest of these.
 
 For your pay, Tandem uses the salary you entered under [Employer match](#employer-match-and-vesting). Without one, it uses the yearly salary from [Savings rate](#savings-rate): as entered when it's in US dollars, such as when all your plans are American, or converted to dollars at your latest [exchange rate](currencies.md). Once employer money is in the account, or when your salary is below your limit, the card shows the overall cap and which salary it used, for example **Everything paid in for 2026, yours and your employer's, is capped at $72,000, the lower of the yearly limit and the salary you entered for your employer match.** Without either salary it uses the dollar limit alone and says so.
 
@@ -404,7 +404,7 @@ With either super plan, **Plan limits** also asks for your **Total super balance
 
 ### Deduction claim
 
-With either super plan, **Plan limits** also asks for **Personal contributions you'll claim as a tax deduction (notice of intent)**, with one field for last financial year and one for this one, such as FY 2025–26 and FY 2026–27. You usually give your fund a notice of intent after the year ends, so last year's field stays open until the next year starts. Enter the total of the notices for that year's contributions — it can be part of what you paid in. Leave a field blank for no claim.
+With either super plan, **Plan limits** also asks for **Personal contributions you'll claim as a tax deduction (notice of intent)**, with one field for last financial year and one for this one, such as FY 2025–26 and FY 2026–27. You usually give your fund a notice of intent after the year ends, so last year's field stays open until the next year starts. Enter the total of the notices for that year's contributions. It can be part of what you paid in. Leave a field blank for no claim.
 
 Tandem counts the claim toward the concessional cap and takes it off the non-concessional cap, up to your personal contributions that year across every account linked to a super plan. Each year keeps its own figure: entering one year never changes another. The cards then say how much of your personal contributions count as concessional.
 

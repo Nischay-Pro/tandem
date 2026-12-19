@@ -33,7 +33,6 @@ const config: Config = {
   },
 
   markdown: {
-    mermaid: true,
     hooks: {
       onBrokenMarkdownLinks: "throw",
     },
@@ -64,6 +63,8 @@ const config: Config = {
             from: "/docs/using/security-and-connectivity",
             to: "/docs/using/security",
           },
+          { from: "/docs/faq", to: "/docs/FAQ" },
+          { from: "/docs/roadmap", to: "/roadmap" },
         ],
       },
     ],
@@ -98,7 +99,6 @@ const config: Config = {
   ],
 
   themes: [
-    "@docusaurus/theme-mermaid",
     [
       "@easyops-cn/docusaurus-search-local",
       {
@@ -162,10 +162,9 @@ const config: Config = {
       },
       items: [
         {
-          to: "/docs/",
-          activeBasePath: "docs",
+          to: "/docs/using/install",
+          label: "Install",
           position: "left",
-          label: "Docs",
         },
         {
           to: "/docs/using/features",
@@ -173,18 +172,19 @@ const config: Config = {
           position: "left",
         },
         {
-          to: "/docs/using/automations",
-          label: "Automations",
+          to: "/docs/",
+          activeBasePath: "docs",
+          position: "left",
+          label: "Docs",
+        },
+        {
+          to: "/docs/FAQ",
+          label: "FAQ",
           position: "left",
         },
         {
-          to: "/docs/using/tandem-extension",
-          label: "Extension Sync",
-          position: "left",
-        },
-        {
-          to: "/docs/deploy/install",
-          label: "Deploy",
+          to: "/roadmap",
+          label: "Roadmap",
           position: "left",
         },
         {
@@ -270,22 +270,6 @@ const config: Config = {
           ],
         },
       ],
-    },
-    mermaid: {
-      theme: {
-        light: "neutral",
-        dark: "dark",
-      },
-      options: {
-        themeVariables: {
-          primaryColor: "#7047e8",
-          primaryTextColor: "#ffffff",
-          primaryBorderColor: "#5b35cc",
-          lineColor: "#8d899d",
-          secondaryColor: "#faf9ff",
-          tertiaryColor: "#f6f4fc",
-        },
-      },
     },
     prism: {
       theme: prismThemes.github,

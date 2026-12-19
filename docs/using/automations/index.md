@@ -10,6 +10,15 @@ Everything runs on this device against your local copy of the open budget and sy
 
 Before any automation app or assistant can touch your budget, turn on the access you want in **Settings → Automation**. The page opens by naming who can use it on this device: Shortcuts and Siri on iOS, Tasker and any other automation app on Android, and assistants too from Android 16. Both switches start **off**.
 
+### At a glance: what automations can and cannot do
+
+| Automations can                                                                                                                  | Automations cannot                                                                                               |
+| -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Add new transactions and transfers, or mark a transaction cleared (when **Add transactions** is on)                              | Edit or delete existing transactions, or run while **Lock editing** (read-only mode) is on                       |
+| Read category left to spend, budgeted, spent, ready to assign, account balances and budget events (when **Read balances** is on) | Read transactions, payees or notes, or read anything while **Biometric unlock** or **Hide budget amounts** is on |
+| Queue writes in a sealed local inbox while an encrypted budget is locked (decrypted on next unlock)                              | Decrypt a locked encrypted budget or leak amounts/payees in locked-screen notifications                          |
+| Pass an `externalId` for 30-day duplicate prevention, with Change history attribution and a one-tap **Undo** notification        | Touch the sample budget, or bypass revocable per-app keys on Android (Tasker, MacroDroid, Automate, Locale)      |
+
 ### Add transactions
 
 **Add transactions** (**Log new transactions from other apps**) lets apps add transactions and transfers and mark transactions cleared. Nothing can be edited or deleted. It's refused while **Lock editing** (read-only mode in **Settings → Privacy and security**) is on, or when no budget is open.
@@ -62,36 +71,13 @@ To revoke one, tap the app, then **Remove access**. Everything that app saved fr
   - **Unknown account**: fails with an error (it must match an existing open account).
   - **Unknown category**: succeeds and leaves the transaction uncategorized.
   - **Unknown payee**: succeeds and creates the payee when it syncs.
-  - **Transfers**: leave payee and category empty — Actual automatically creates the matching transaction in the destination account.
+  - **Transfers**: leave payee and category empty; Actual automatically creates the matching transaction in the destination account.
 - **Change history**: every automated write records the source app (`Shortcuts`, `Tasker` or `Assistant`) in Tandem's Change history.
 - **Automatic background sync**: after every automated write that isn't sealed, Tandem schedules a background sync so the transaction reaches Actual without opening the app.
 
 ### Automation Decision Pipeline
 
-```mermaid
-flowchart TD
-    A["Automation Call<br/>(Shortcuts / Siri / Tasker / Gemini)"] --> B{"Opt-in enabled in<br/>Settings → Automation?"}
-    B -- "No" --> E1["Fail: WRITES_OFF (1)<br/>or READS_OFF (2)"]
-    B -- "Yes" --> C{"Write or Read?"}
-
-    C -- "Read" --> R1{"App lock or<br/>Hide budget amounts on?"}
-    R1 -- "Yes" --> E2["Fail: APP_LOCKED (15)<br/>or AMOUNTS_HIDDEN (16)"]
-    R1 -- "No" --> R2{"Encrypted budget<br/>readable while locked?"}
-    R2 -- "No" --> E3["Fail: BUDGET_LOCKED (4)"]
-    R2 -- "Yes / Unencrypted" --> R3["Read local budget copy<br/>& return numbers"]
-
-    C -- "Write" --> W1{"Lock editing<br/>(read-only mode) on?"}
-    W1 -- "Yes" --> E4["Fail: READ_ONLY (5)"]
-    W1 -- "No" --> W2{"Encrypted budget<br/>locked?"}
-    W2 -- "Yes" --> S1["Seal with the budget's public key<br/>into the local sealed inbox"]
-    S1 --> S2["Generic notification with Undo<br/>(no amount, payee, or account)"]
-    S2 --> S3["Decrypt, run rules & sync<br/>on next budget unlock"]
-
-    W2 -- "No / Unencrypted" --> D1{"Same externalId<br/>within 30 days?"}
-    D1 -- "Yes" --> D2["Return original transactionId<br/>(repeated = true)"]
-    D1 -- "No" --> D3["Match account, payee & category<br/>and save to the local outbox"]
-    D3 --> D4["Post Undo notification<br/>& schedule background sync"]
-```
+![Automation decision pipeline](../../images/diagrams/automation-pipeline-light.svg)
 
 ## Set up
 

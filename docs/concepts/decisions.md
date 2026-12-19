@@ -19,7 +19,7 @@ ledger.
 
 ### One app, many capabilities
 
-One Tandem app holds every goal and country feature — people turn on what they
+One Tandem app holds every goal and country feature, and people turn on what they
 need. A person with accounts in several countries uses one app. The cost is a
 larger test matrix, kept in check by feature modules that load only when used.
 
@@ -56,3 +56,36 @@ decide stay visible instead of being guessed.
 Simple and advanced modes and the goals chosen at setup decide what Home shows
 and which screens are suggested. They never change how money is counted, so
 switching modes changes nothing in the budget.
+
+### No sidecar API bridge required
+
+Shortcuts, Tasker, Gemini AppFunctions, widgets and payment-alert parsers all
+run on the device against the local budget copy and sync directly with Actual.
+You don't need to host a separate `actual-http-api` or webhook container just
+to log a card tap or check a category balance. The trade-off is that every
+automation runs within the phone's own opt-in permission switches and OS
+background limits.
+
+### Locked encrypted budgets accept only sealed automation writes
+
+When an encrypted budget is locked, automations cannot read or decrypt the
+ledger. New writes are encrypted on the device to the budget's public keys
+(hybrid **P-384 + ML-KEM-768** on Android and iOS 26+, **P-384** on iOS 16–18)
+and wait in a backup-excluded local inbox until the next unlock. Notifications
+stay generic so locked-screen previews never leak amounts or payees.
+
+### Direct encrypted Bluetooth link for Wear OS
+
+The Wear OS app pairs directly with your Android phone over an end-to-end
+encrypted Bluetooth link with a post-quantum key exchange, rather than routing
+through Google Play Services. That keeps F-Droid builds working and avoids
+location-scanning permissions. The trade-off is that the watch expects the
+paired phone within Bluetooth range for fresh updates.
+
+### Pin certificates and verify LAN fallback before sending credentials
+
+Self-signed and private CA certificates are pinned by SHA-256 fingerprint to
+that specific host instead of disabling TLS validation. A configured **Local
+address** (LAN fallback) is checked in two steps: an unauthenticated fingerprint
+match first, then an authenticated check, so credentials are never sent to an
+unrelated device on another network.
