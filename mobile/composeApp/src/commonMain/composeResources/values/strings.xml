@@ -553,6 +553,17 @@
     <string name="appearance_budget_layout">Budget layout</string>
     <string name="appearance_color_theme">Color theme</string>
     <string name="appearance_color_theme_description">%1$s color theme</string>
+    <string name="appearance_color_vision">Color vision</string>
+    <string name="appearance_color_vision_blue_yellow">Blue-yellow</string>
+    <string name="appearance_color_vision_blue_yellow_detail">Uses cyan and rose tones for tritanopia.</string>
+    <string name="appearance_color_vision_complete">Complete (monochrome)</string>
+    <string name="appearance_color_vision_complete_detail">Separates statuses by brightness for achromatopsia.</string>
+    <string name="appearance_color_vision_default">Default</string>
+    <string name="appearance_color_vision_default_detail">Standard Tandem status and chart colors.</string>
+    <string name="appearance_color_vision_description">%1$s color vision</string>
+    <string name="appearance_color_vision_detail">Adjust status and chart colors for color blindness.</string>
+    <string name="appearance_color_vision_red_green">Red-green</string>
+    <string name="appearance_color_vision_red_green_detail">Uses blue and orange tones for deuteranopia and protanopia.</string>
     <string name="appearance_layout_comfortable">Comfortable</string>
     <string name="appearance_layout_compact">Compact</string>
     <string name="appearance_more_accents">More accent colors</string>

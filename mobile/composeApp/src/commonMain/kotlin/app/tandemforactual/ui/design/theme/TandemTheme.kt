@@ -19,6 +19,13 @@ internal enum class ThemeMode {
     PURE_BLACK,
 }
 
+internal enum class ColorVisionMode {
+    DEFAULT,
+    RED_GREEN,
+    BLUE_YELLOW,
+    COMPLETE,
+}
+
 internal val TANDEM_BADGE_OUTLINE_WIDTH = 1.dp
 
 private val actualPurpleAccentLight = Color(0xFF7047E8)
@@ -224,6 +231,77 @@ private val lightStatusColors =
         decline = Color(0xFFCF222E),
     )
 
+private val redGreenDarkStatusColors =
+    TandemStatusColors(
+        positive = Color(0xFF56B4E9),
+        syncing = Color(0xFFCC99FF),
+        warning = Color(0xFFF0E442),
+        negative = Color(0xFFFF8C42),
+        approve = Color(0xFF4DBEEE),
+        decline = Color(0xFFFF8038),
+    )
+
+private val redGreenLightStatusColors =
+    TandemStatusColors(
+        positive = Color(0xFF00669E),
+        syncing = Color(0xFF6E44B8),
+        warning = Color(0xFF7A5800),
+        negative = Color(0xFFB33A00),
+        approve = Color(0xFF005F9E),
+        decline = Color(0xFFB83200),
+    )
+
+private val blueYellowDarkStatusColors =
+    TandemStatusColors(
+        positive = Color(0xFF3ED5C4),
+        syncing = Color(0xFFB4A0FF),
+        warning = Color(0xFFFFD0A0),
+        negative = Color(0xFFFF6B7A),
+        approve = Color(0xFF33C9B8),
+        decline = Color(0xFFFF7A88),
+    )
+
+private val blueYellowLightStatusColors =
+    TandemStatusColors(
+        positive = Color(0xFF006F6F),
+        syncing = Color(0xFF4F4A6A),
+        warning = Color(0xFF8A4B38),
+        negative = Color(0xFFC41E3A),
+        approve = Color(0xFF006666),
+        decline = Color(0xFFB81D38),
+    )
+
+private val completeDarkStatusColors =
+    TandemStatusColors(
+        positive = Color(0xFFEBEEF2),
+        syncing = Color(0xFFB8C0CC),
+        warning = Color(0xFFFFFFFF),
+        negative = Color(0xFF9FA7B3),
+        approve = Color(0xFFF1F5F9),
+        decline = Color(0xFFA2ACB9),
+    )
+
+private val completeLightStatusColors =
+    TandemStatusColors(
+        positive = Color(0xFF0F172A),
+        syncing = Color(0xFF3E4856),
+        warning = Color(0xFF262F3D),
+        negative = Color(0xFF59606C),
+        approve = Color(0xFF0F172A),
+        decline = Color(0xFF556275),
+    )
+
+private fun statusColorsFor(
+    colorVision: ColorVisionMode,
+    dark: Boolean,
+): TandemStatusColors =
+    when (colorVision) {
+        ColorVisionMode.DEFAULT -> if (dark) darkStatusColors else lightStatusColors
+        ColorVisionMode.RED_GREEN -> if (dark) redGreenDarkStatusColors else redGreenLightStatusColors
+        ColorVisionMode.BLUE_YELLOW -> if (dark) blueYellowDarkStatusColors else blueYellowLightStatusColors
+        ColorVisionMode.COMPLETE -> if (dark) completeDarkStatusColors else completeLightStatusColors
+    }
+
 private val darkCategoryColors =
     listOf(
         Color(0xFFA491FE),
@@ -248,6 +326,89 @@ private val lightCategoryColors =
         Color(0xFF3F8F8F),
     )
 
+private val redGreenDarkCategoryColors =
+    listOf(
+        Color(0xFF56B4E9),
+        Color(0xFFE69F00),
+        Color(0xFFCC79A7),
+        Color(0xFFF0E442),
+        Color(0xFF7AA2F7),
+        Color(0xFFD55E00),
+        Color(0xFFA991F7),
+        Color(0xFF67D4CF),
+    )
+
+private val redGreenLightCategoryColors =
+    listOf(
+        Color(0xFF0072B2),
+        Color(0xFFB86E00),
+        Color(0xFFA63A7C),
+        Color(0xFF7A6A00),
+        Color(0xFF3B5FC0),
+        Color(0xFFC04500),
+        Color(0xFF6B4BB5),
+        Color(0xFF007A78),
+    )
+
+private val blueYellowDarkCategoryColors =
+    listOf(
+        Color(0xFF3ED5C4),
+        Color(0xFFFF6B7A),
+        Color(0xFFC4C4C4),
+        Color(0xFFE68A6E),
+        Color(0xFF5CC4A8),
+        Color(0xFFFF8FB1),
+        Color(0xFF9EC4D4),
+        Color(0xFFB86B82),
+    )
+
+private val blueYellowLightCategoryColors =
+    listOf(
+        Color(0xFF007373),
+        Color(0xFFC42E4C),
+        Color(0xFF595959),
+        Color(0xFFB54A2A),
+        Color(0xFF2A8570),
+        Color(0xFFAD2C6A),
+        Color(0xFF4A6F82),
+        Color(0xFF8F3D56),
+    )
+
+private val completeDarkCategoryColors =
+    listOf(
+        Color(0xFFF9FAFB),
+        Color(0xFF8B93A0),
+        Color(0xFFE5E7EB),
+        Color(0xFF7D8591),
+        Color(0xFFCBD5E1),
+        Color(0xFF98A0AD),
+        Color(0xFFBEC6D2),
+        Color(0xFF848C98),
+    )
+
+private val completeLightCategoryColors =
+    listOf(
+        Color(0xFF0F172A),
+        Color(0xFF808792),
+        Color(0xFF262E3A),
+        Color(0xFF828994),
+        Color(0xFF414A58),
+        Color(0xFF747B86),
+        Color(0xFF58616E),
+        Color(0xFF2F3744),
+    )
+
+private fun categoryColorsFor(
+    colorVision: ColorVisionMode,
+    dark: Boolean,
+): List<Color> =
+    when (colorVision) {
+        ColorVisionMode.DEFAULT -> if (dark) darkCategoryColors else lightCategoryColors
+        ColorVisionMode.RED_GREEN -> if (dark) redGreenDarkCategoryColors else redGreenLightCategoryColors
+        ColorVisionMode.BLUE_YELLOW -> if (dark) blueYellowDarkCategoryColors else blueYellowLightCategoryColors
+        ColorVisionMode.COMPLETE -> if (dark) completeDarkCategoryColors else completeLightCategoryColors
+    }
+
 internal val LocalReduceMotion = staticCompositionLocalOf { false }
 
 private const val WCAG_LUMINANCE_FLARE = 0.05f
@@ -269,12 +430,13 @@ internal fun tandemPaletteFor(
     mode: ThemeMode,
     systemIsDark: Boolean,
     accent: AccentChoice,
+    colorVision: ColorVisionMode = ColorVisionMode.DEFAULT,
 ): TandemPalette {
     val dark = isDarkTheme(mode, systemIsDark)
     val black = mode == ThemeMode.PURE_BLACK
     val surfaces = tandemSurfaceColors(accent, dark).let { if (black) it.onPureBlack() else it }
     val selectedAccent = accent.colorFor(dark)
-    val status = if (dark) darkStatusColors else lightStatusColors
+    val status = statusColorsFor(colorVision, dark)
     return TandemPalette(
         background = surfaces.background,
         surface = surfaces.surface,
@@ -296,7 +458,7 @@ internal fun tandemPaletteFor(
         decline = status.decline,
         declineContent = readableContentOn(status.decline),
         scrim = Color.Black,
-        categories = if (dark) darkCategoryColors else lightCategoryColors,
+        categories = categoryColorsFor(colorVision, dark),
     )
 }
 
