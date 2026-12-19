@@ -17,6 +17,7 @@ import app.tandemforactual.ui.core.ACTUAL_UNSUPPORTED_KEY
 import app.tandemforactual.ui.core.BACKGROUND_SYNC_ENABLED_KEY
 import app.tandemforactual.ui.core.BIOMETRIC_LOCK_ENABLED_KEY
 import app.tandemforactual.ui.core.BUDGET_CATEGORY_STYLE_KEY
+import app.tandemforactual.ui.core.COLOR_VISION_KEY
 import app.tandemforactual.ui.core.COMFORTABLE_HOME_LAYOUT
 import app.tandemforactual.ui.core.CONFLICT_REVIEW_ALERTS_KEY
 import app.tandemforactual.ui.core.EMPTY_JSON_OBJECT
@@ -56,6 +57,7 @@ import app.tandemforactual.ui.core.security.AppLockDelay
 import app.tandemforactual.ui.core.session.SyncNetwork
 import app.tandemforactual.ui.core.session.planning.ExchangeRateFetching
 import app.tandemforactual.ui.design.theme.AccentChoice
+import app.tandemforactual.ui.design.theme.ColorVisionMode
 import app.tandemforactual.ui.design.theme.ThemeMode
 
 internal fun AppState.restorePendingBudgetSelectionOrigin(): Boolean {
@@ -137,6 +139,7 @@ internal class AppState :
     SyncSettings by SyncSettingsState() {
     var theme by mutableStateOf(ThemeMode.SYSTEM)
     var accent by mutableStateOf(AccentChoice.ACTUAL_PURPLE)
+    var colorVision by mutableStateOf(ColorVisionMode.DEFAULT)
     var selectedBudget by mutableStateOf("")
     var selectedBudgetId by mutableStateOf("")
     var selectedJurisdictionPeriodId by mutableStateOf("")
@@ -447,6 +450,7 @@ internal class AppState :
         mapOf(
             THEME_KEY to theme.name,
             ACCENT_KEY to accent.name,
+            COLOR_VISION_KEY to colorVision.name,
             "backgroundStyle" to backgroundStyle,
             "workspace" to workspace.encode(),
             "listPaneFraction" to listPaneFraction?.toString().orEmpty(),
@@ -514,6 +518,7 @@ internal class AppState :
     fun restorePersistentSettings(saved: Map<String, String>) {
         theme = ThemeMode.entries.firstOrNull { it.name == saved[THEME_KEY] } ?: theme
         accent = AccentChoice.entries.firstOrNull { it.name == saved[ACCENT_KEY] } ?: accent
+        colorVision = ColorVisionMode.entries.firstOrNull { it.name == saved[COLOR_VISION_KEY] } ?: colorVision
         backgroundStyle = saved.restoredString("backgroundStyle", backgroundStyle)
         workspace = saved["workspace"]?.let(Workspace::decode) ?: workspace
         listPaneFraction = saved["listPaneFraction"]?.toFloatOrNull()?.takeIf { it > 0f && it < 1f } ?: listPaneFraction
@@ -589,6 +594,7 @@ internal class AppState :
                     mapOf(
                         THEME_KEY to state.theme.name,
                         ACCENT_KEY to state.accent.name,
+                        COLOR_VISION_KEY to state.colorVision.name,
                         SELECTED_BUDGET_KEY to state.selectedBudget,
                         SELECTED_BUDGET_ID_KEY to state.selectedBudgetId,
                         SELECTED_BUDGET_ENCRYPTED_KEY to state.selectedBudgetEncrypted,
@@ -668,6 +674,7 @@ internal class AppState :
                     AppState().apply {
                         theme = ThemeMode.entries.firstOrNull { it.name == saved[THEME_KEY] } ?: theme
                         accent = AccentChoice.entries.firstOrNull { it.name == saved[ACCENT_KEY] } ?: accent
+                        colorVision = ColorVisionMode.entries.firstOrNull { it.name == saved[COLOR_VISION_KEY] } ?: colorVision
                         selectedBudget = saved[SELECTED_BUDGET_KEY] as? String ?: selectedBudget
                         selectedBudgetId = saved[SELECTED_BUDGET_ID_KEY] as? String ?: selectedBudgetId
                         selectedBudgetEncrypted = saved[SELECTED_BUDGET_ENCRYPTED_KEY] as? Boolean ?: selectedBudgetEncrypted

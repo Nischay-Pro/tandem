@@ -68,7 +68,8 @@ internal fun AppShell(env: ShellEnvironment) {
         TandemTheme(
             state.theme,
             state.accent,
-            reduceMotion,
+            colorVision = state.colorVision,
+            reduceMotion = reduceMotion,
             animateThemeChanges = state.settingsStorageReady || appPreferencesStore == null,
             language = AppLanguageController(state.appLanguage) { state.appLanguage = it },
             interfaceMode = state.interfaceMode,

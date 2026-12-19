@@ -8,6 +8,7 @@ import app.tandemforactual.ui.design.feedback.badgeTint
 import app.tandemforactual.ui.design.templates.appBackgroundBrush
 import app.tandemforactual.ui.design.templates.tandemSwitchThumbColor
 import app.tandemforactual.ui.design.theme.AccentChoice
+import app.tandemforactual.ui.design.theme.ColorVisionMode
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.design.theme.tandemPaletteFor
 import app.tandemforactual.ui.design.theme.wcagContrastRatio
@@ -258,6 +259,78 @@ class TandemThemeContrastTest {
                         wcagContrastRatio(color, badgeTint(color).compositeOver(surface)) >= 4.5f,
                         "$state badge text is below 4.5:1 in $name on $surface",
                     )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun colorVisionModesMeetContrastAndTargetSeparation() {
+        val themes = ThemeMode.entries.flatMap { mode -> listOf(mode to false, mode to true) }
+        val targetChecks =
+            mapOf(
+                ColorVisionMode.RED_GREEN to (listOf(ColourVision.DEUTERANOPIA, ColourVision.PROTANOPIA) to 30.0),
+                ColorVisionMode.BLUE_YELLOW to (listOf(ColourVision.TRITANOPIA) to 30.0),
+                ColorVisionMode.COMPLETE to (listOf(ColourVision.ACHROMATOPSIA) to 20.0),
+            )
+        targetChecks.forEach { (colorVision, rule) ->
+            val (visions, minApproveDecline) = rule
+            themes.forEach { (mode, systemIsDark) ->
+                AccentChoice.entries.forEach { accent ->
+                    val palette = tandemPaletteFor(mode, systemIsDark, accent, colorVision)
+                    val label = "$mode/${if (systemIsDark) "dark" else "light"}/$accent/$colorVision"
+                    val surfaces = listOf(palette.background, palette.surface, palette.raised)
+                    listOf(
+                        "positive" to palette.positive,
+                        "syncing" to palette.syncing,
+                        "warning" to palette.warning,
+                        "negative" to palette.negative,
+                        "approve" to palette.approve,
+                        "decline" to palette.decline,
+                    ).forEach { (name, tone) ->
+                        surfaces.forEach { surface ->
+                            assertTrue(
+                                wcagContrastRatio(tone, surface) >= 4.5f,
+                                "$name contrast below 4.5:1 in $label on $surface",
+                            )
+                            val chip = tone.copy(alpha = TANDEM_STATUS_CHIP_TINT_ALPHA).compositeOver(surface)
+                            assertTrue(
+                                wcagContrastRatio(tone, chip) >= 4.5f,
+                                "$name chip contrast below 4.5:1 in $label on $surface",
+                            )
+                        }
+                    }
+                    assertTrue(
+                        wcagContrastRatio(palette.negativeContent, palette.negative) >= 4.5f,
+                        "negative content contrast below 4.5:1 in $label",
+                    )
+                    listOf(palette.approve, palette.decline).forEach { badge ->
+                        surfaces.forEach { surface ->
+                            assertTrue(
+                                wcagContrastRatio(badge, badgeTint(badge).compositeOver(surface)) >= 4.5f,
+                                "badge text contrast below 4.5:1 in $label on $surface",
+                            )
+                        }
+                    }
+                    visions.forEach { vision ->
+                        assertTrue(
+                            deltaE(palette.positive, palette.negative, vision) >= minApproveDecline,
+                            "positive/negative too close with $vision in $label",
+                        )
+                        assertTrue(
+                            deltaE(palette.approve, palette.decline, vision) >= minApproveDecline,
+                            "approve/decline too close with $vision in $label",
+                        )
+                    }
+                    assertEquals(8, palette.categories.size)
+                    palette.categories.forEachIndexed { index, color ->
+                        surfaces.forEach { surface ->
+                            assertTrue(
+                                wcagContrastRatio(color, surface) >= 3f,
+                                "category $index contrast below 3:1 in $label",
+                            )
+                        }
+                    }
                 }
             }
         }
