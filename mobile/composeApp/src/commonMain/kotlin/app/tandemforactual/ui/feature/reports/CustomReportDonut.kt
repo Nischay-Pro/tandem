@@ -31,8 +31,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -143,7 +141,11 @@ internal fun ReportDonutGraph(
     val reveal = remember(rings) { Animatable(0f) }
     val reduceMotion = tandemReduceMotion
     LaunchedEffect(rings) { reveal.animateTo(1f, tandemMotionSpec(reduceMotion, TandemMotion.CHART_REVEAL_MILLIS)) }
-    val pick = remember(rings) { DonutPick(rings.lastIndex to 0) }
+    val selectableSlices = remember(rings) { donutSelectableSlices(rings) }
+    val pick =
+        remember(rings) {
+            DonutPick(selectableSlices.firstOrNull { it.first == rings.lastIndex } ?: selectableSlices.firstOrNull() ?: (0 to 0))
+        }
     val scope = rememberCoroutineScope()
     val onTap by rememberUpdatedState<(Pair<Int, Int>) -> Unit> { hit ->
         if (hit == pick.picked) {
@@ -157,7 +159,7 @@ internal fun ReportDonutGraph(
     val measurer = rememberTextMeasurer()
     val labelStyle = areaChartValueLabelStyle(palette.background).copy(fontWeight = FontWeight.SemiBold)
     val shares = labels && !state.privacyModeEnabled
-    val description = rings.last().slices.joinToString { "${it.name} ${state.maskedCurrency(it.figure)}" }
+    val accessibility = donutChartAccessibility(state, rings, selectableSlices, pick.picked) { onTap(it) }
     SectionCard(stringResource(Res.string.reports_chart), stringResource(Res.string.reports_graph_donut_hint)) {
         SectionCardBody {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -166,7 +168,8 @@ internal fun ReportDonutGraph(
                         .widthIn(max = DONUT_MAX)
                         .fillMaxWidth()
                         .aspectRatio(1f)
-                        .semantics { contentDescription = description }
+                        .reportAccessibilitySemantics(accessibility)
+                        .reportAccessibilityKeyboard(accessibility)
                         .pointerInput(rings) { detectTapGestures { at -> donutHit(rings, at, size.width.toFloat())?.let(onTap) } },
                 ) {
                     rings.forEachIndexed { r, ring -> drawRing(ring, r, pick::emphasis, reveal.value) }
@@ -220,8 +223,8 @@ private fun DonutCentre(
     picked: Pair<Int, Int>,
 ) {
     val palette = tandemPalette
-    val ring = rings[picked.first]
-    val slice = ring.slices.getOrNull(picked.second) ?: return
+    val ring = rings.getOrNull(picked.first) ?: return
+    val slice = ring.slices.getOrNull(picked.second)?.takeIf { it.plotted > 0 } ?: return
     Column(
         Modifier.widthIn(max = CENTRE_MAX).padding(TandemSpacing.small),
         horizontalAlignment = Alignment.CenterHorizontally,

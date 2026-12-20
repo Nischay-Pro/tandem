@@ -34,8 +34,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -49,6 +47,7 @@ import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.design.charts.ChartLine
 import app.tandemforactual.ui.design.charts.LinesChart
 import app.tandemforactual.ui.design.charts.LinesChartStyle
+import app.tandemforactual.ui.design.charts.areaChartAccessibility
 import app.tandemforactual.ui.design.charts.areaChartValueLabelStyle
 import app.tandemforactual.ui.design.charts.chartScrubbing
 import app.tandemforactual.ui.design.charts.drawScrubLine
@@ -93,19 +92,22 @@ internal fun ReportStackedBarGraph(
     val labelStyle = areaChartValueLabelStyle(palette.background)
     val update = rememberUpdatedState<(Int?) -> Unit> { scrub = it }
     val width = remember { FloatArray(1) }
-    val description =
-        intervals.indices.joinToString { i ->
-            "${intervals[i]} " +
-                series.joinToString { "${it.name} ${state.maskedCurrency(it.values[i])}" }
-        }
+    val description = stringResource(Res.string.reports_chart)
     SectionCard(stringResource(Res.string.reports_chart), stringResource(Res.string.reports_graph_time_hint)) {
         SectionCardBody {
             Canvas(
                 Modifier
                     .fillMaxWidth()
                     .height(TIME_GRAPH_HEIGHT)
-                    .semantics { contentDescription = description }
-                    .chartScrubbing(
+                    .areaChartAccessibility(
+                        List(intervals.size) { 0L },
+                        description,
+                        scrub ?: intervals.lastIndex,
+                        { i -> "${intervals[i]}, " + series.joinToString { "${it.name} ${state.maskedCurrency(it.values[i])}" } },
+                        null,
+                        "",
+                        update,
+                    ).chartScrubbing(
                         intervals.size,
                         onScrub = { at -> update.value(stackedBarIndexAt(at.x, width[0], intervals.size)) },
                         onEnd = { update.value(null) },

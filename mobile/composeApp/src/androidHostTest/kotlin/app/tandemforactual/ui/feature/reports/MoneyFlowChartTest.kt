@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -16,6 +17,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.flow.FlowFilter
@@ -172,6 +174,20 @@ class MoneyFlowChartTest {
         composeTestRule.onNodeWithText("View transactions").performClick()
 
         assertEquals(listOf(listOf(FlowFilter(FlowFilterField.CATEGORY, listOf("rent"), "Rent"))), opened)
+    }
+
+    @Test
+    fun keyboardCanSelectANodeAndABand() {
+        show()
+        listOf("Rent:", "Bills to Rent:").forEach { description ->
+            val target = composeTestRule.onNode(describedAs(description))
+            target.performSemanticsAction(SemanticsActions.RequestFocus) { assertTrue(it()) }
+            target.performKeyInput {
+                keyDown(Key.Enter)
+                keyUp(Key.Enter)
+            }
+            assertEquals(true, target.fetchSemanticsNode().config.getOrNull(SemanticsProperties.Selected))
+        }
     }
 
     @Test

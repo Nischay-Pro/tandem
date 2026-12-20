@@ -5,6 +5,8 @@ package app.tandemforactual.ui.feature.reports
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
@@ -16,17 +18,26 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -87,7 +98,6 @@ internal fun MoneyFlowChart(
         val size = with(density) { DpSize(geometry.layout.width.toDp(), geometry.layout.height.toDp()) }
         Box(Modifier.fillMaxWidth().clipToBounds().horizontalScroll(rememberScrollState())) {
             Box(Modifier.size(size)) {
-                MoneyFlowSemantics(flow, geometry.layout, words, selection, onSelect)
                 Canvas(
                     Modifier.size(size).pointerInput(geometry, selection) {
                         detectTapGestures { offset ->
@@ -98,6 +108,7 @@ internal fun MoneyFlowChart(
                 ) {
                     drawMoneyFlow(geometry, related, FlowFrame(emphasis, reveal.value), path)
                 }
+                MoneyFlowSemantics(flow, geometry.layout, words, selection, onSelect)
             }
         }
     }
@@ -224,12 +235,15 @@ private fun MoneyFlowSemantics(
     }
 }
 
+@Composable
 private fun Modifier.flowSemantics(
     description: String,
     isSelected: Boolean,
     onToggle: () -> Unit,
-): Modifier =
-    semantics {
+): Modifier {
+    var focused by remember { mutableStateOf(false) }
+    val outline = tandemPalette.outline
+    return semantics {
         contentDescription = description
         role = Role.Button
         selected = isSelected
@@ -237,7 +251,17 @@ private fun Modifier.flowSemantics(
             onToggle()
             true
         }
-    }
+    }.onFocusChanged { focused = it.isFocused }
+        .onKeyEvent { event ->
+            if (event.type == KeyEventType.KeyUp && event.key in listOf(Key.Enter, Key.NumPadEnter, Key.Spacebar)) {
+                onToggle()
+                true
+            } else {
+                false
+            }
+        }.border(2.dp, if (focused) outline else Color.Transparent)
+        .focusable()
+}
 
 private val MIN_RIBBON = 1.dp
 private val BAR_CORNER = 2.dp
