@@ -6,12 +6,16 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
@@ -32,6 +36,7 @@ class TrailingIconButtonsTest {
 
     private fun show(
         inRow: Boolean,
+        onPrevious: () -> Unit = {},
         onNext: () -> Unit = {},
     ) {
         composeTestRule.setContent {
@@ -40,7 +45,7 @@ class TrailingIconButtonsTest {
                     Row {
                         Spacer(Modifier.weight(1f))
                         TrailingIconButtons(Modifier.testTag("buttons"), inRow) {
-                            TrailingIconButton(Lucide.ChevronLeft, "Previous day") {}
+                            TrailingIconButton(Lucide.ChevronLeft, "Previous day", onClick = onPrevious)
                             TrailingIconButton(Lucide.ChevronRight, "Next day", onClick = onNext)
                         }
                     }
@@ -63,6 +68,29 @@ class TrailingIconButtonsTest {
 
         composeTestRule.onNodeWithContentDescription("Next day").performClick()
         assertEquals(1, clicks)
+    }
+
+    @Test
+    fun adjacentTargetsHaveSeparateFullSizedHitAreas() {
+        val taps = mutableListOf<String>()
+        show(inRow = false, onPrevious = { taps += "previous" }, onNext = { taps += "next" })
+        val previous = composeTestRule.onNodeWithContentDescription("Previous day")
+        val next = composeTestRule.onNodeWithContentDescription("Next day")
+        val previousBounds = previous.getUnclippedBoundsInRoot()
+        val nextBounds = next.getUnclippedBoundsInRoot()
+        assertEquals(48.dp, previousBounds.right - previousBounds.left)
+        assertEquals(48.dp, previousBounds.bottom - previousBounds.top)
+        assertEquals(48.dp, nextBounds.right - nextBounds.left)
+        assertEquals(48.dp, nextBounds.bottom - nextBounds.top)
+        assertEquals(previousBounds.right, nextBounds.left)
+        val density = composeTestRule.density
+        val previousEdge = with(density) { Offset((previousBounds.right - 1.dp).toPx(), (previousBounds.top + 2.dp).toPx()) }
+        val nextEdge = with(density) { Offset((nextBounds.left + 1.dp).toPx(), (nextBounds.top + 2.dp).toPx()) }
+        composeTestRule.onRoot().performTouchInput {
+            click(previousEdge)
+            click(nextEdge)
+        }
+        assertEquals(listOf("previous", "next"), taps)
     }
 
     @Test
