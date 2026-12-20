@@ -73,6 +73,7 @@ internal fun TransactionAmountHeader(
         onShowKeypad = { amountEntry.showKeypad(entry?.amountMinor ?: amountMinorUnits) },
         selected = amountEntry.amountSelected,
         expression = amountEntry.pendingExpression(entry?.digits ?: state.amountFractionDigits, format),
+        errorMessage = transactionFieldError,
     )
     budgetAmountPreview?.takeIf { entry == null }?.let { BodyText(stringResource(Res.string.transactions_budget_format, it)) }
     val transactionActionError = mobileSession.transactionWriteMessage?.resolve()

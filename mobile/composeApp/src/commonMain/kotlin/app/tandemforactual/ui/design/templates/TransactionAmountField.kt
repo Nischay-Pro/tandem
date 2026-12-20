@@ -19,6 +19,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
@@ -52,6 +53,7 @@ internal fun TransactionAmountField(
     amountColorOverride: Color? = null,
     selected: Boolean = false,
     expression: String? = null,
+    errorMessage: String? = null,
 ) {
     val palette = tandemPalette
     val entered = amountMinorUnits != 0L
@@ -68,7 +70,12 @@ internal fun TransactionAmountField(
     val caretShown = rememberCaretShown(blinking = showCursor && !selected && !tandemReduceMotion, restartKey = display)
     val description = stringResource(Res.string.templates_amount_description, display)
     val highlight = amountColor.copy(alpha = SELECTED_AMOUNT_ALPHA).takeIf { selected && showCursor }
-    AmountFieldShell(fill = fill, outline = outline, onClick = onShowKeypad) {
+    AmountFieldShell(
+        fill = fill,
+        outline = outline,
+        modifier = Modifier.semantics { if (errorMessage != null) error(errorMessage) },
+        onClick = onShowKeypad,
+    ) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             expression?.let { AmountExpression(it) }
             Text(
