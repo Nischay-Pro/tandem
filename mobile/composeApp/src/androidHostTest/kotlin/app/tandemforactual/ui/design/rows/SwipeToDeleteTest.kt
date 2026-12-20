@@ -9,6 +9,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -78,14 +80,52 @@ class SwipeToDeleteTest {
         assertEquals(0.dp, rowLeft())
     }
 
+    @Test
+    fun deleteActionUsesTheSameConfirmationCallbackAndIsUnavailableWhileHeld() {
+        var held by mutableStateOf(false)
+        var deleted = 0
+        setRow(held = { held }) {
+            deleted++
+            held = true
+        }
+        val row = composeTestRule.onNodeWithTag(ROW)
+        val action =
+            row
+                .fetchSemanticsNode()
+                .config
+                .getOrNull(SemanticsActions.CustomActions)
+                .orEmpty()
+                .single()
+        composeTestRule.runOnIdle { assertTrue(action.action()) }
+        assertEquals(1, deleted)
+        assertTrue(
+            row
+                .fetchSemanticsNode()
+                .config
+                .getOrNull(SemanticsActions.CustomActions)
+                .orEmpty()
+                .isEmpty(),
+        )
+        composeTestRule.runOnIdle { held = false }
+        assertEquals(0.dp, rowLeft())
+        val restored =
+            row
+                .fetchSemanticsNode()
+                .config
+                .getOrNull(SemanticsActions.CustomActions)
+                .orEmpty()
+                .single()
+        assertEquals(action.label, restored.label)
+    }
+
     private fun setRow(
         held: () -> Boolean,
         onDelete: () -> Unit,
     ) {
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                SwipeToDeleteBox(onDelete, Modifier.width(300.dp), held = held()) {
-                    Box(Modifier.fillMaxWidth().height(56.dp).testTag(ROW))
+                SwipeToDeleteBox(onDelete, Modifier.width(300.dp), held = held()) { actions ->
+                    Box(actions.fillMaxWidth().height(56.dp).testTag(ROW))
                 }
             }
         }
