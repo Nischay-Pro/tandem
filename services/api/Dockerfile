@@ -1,4 +1,4 @@
-FROM node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS build
+FROM node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS build
 
 WORKDIR /workspace
 COPY scripts/install-corepack.sh /tmp/install-corepack.sh
@@ -13,7 +13,7 @@ RUN pnpm --filter @tandem-for-actual/api build \
     && pnpm --filter @tandem-for-actual/api deploy --prod /production/api \
     && rm -f /production/api/node_modules/.modules.yaml /production/api/node_modules/.pnpm-workspace-state-v1.json
 
-FROM node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS runtime
+FROM node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS runtime
 
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
