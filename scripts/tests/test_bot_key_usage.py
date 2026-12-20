@@ -19,6 +19,7 @@ SPEC.loader.exec_module(GUARD)
 
 REGEN = ".github/workflows/gradle-verification.yml"
 REFRESH = ".github/workflows/baseline-profile.yml"
+NODE_SYNC = ".github/workflows/dependabot-node-sync.yml"
 
 ALLOWED = """name: regen
 on: pull_request
@@ -68,6 +69,10 @@ class BotKeyUsageTest(unittest.TestCase):
     def test_the_baseline_refresh_job_may_use_the_key(self):
         refresh = ALLOWED.replace("  commit:\n", "  refresh:\n")
         self.assertEqual(check({REFRESH: refresh}), [])
+
+    def test_the_dependabot_node_sync_job_may_use_the_key(self):
+        sync = ALLOWED.replace("  commit:\n", "  sync:\n")
+        self.assertEqual(check({NODE_SYNC: sync}), [])
 
     def test_only_the_named_job_of_each_allowed_file_may_use_the_key(self):
         self.assertIn("jobs > commit > environment", locations(check({REFRESH: ALLOWED})))
