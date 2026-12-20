@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.feature.settings
 
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -12,6 +13,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
@@ -69,9 +71,14 @@ class AppearanceAccessibilityTest {
         composeTestRule.onNodeWithContentDescription("Compact").assert(radioButton).assertIsNotSelected()
         composeTestRule.onNodeWithContentDescription("Modern color theme", substring = true).assert(radioButton).assertIsSelected()
         composeTestRule.onNodeWithContentDescription("Clarity color theme", substring = true).assert(radioButton).assertIsNotSelected()
-        composeTestRule.onNodeWithContentDescription("Compact").performClick().assertIsSelected()
+        composeTestRule.onNodeWithContentDescription("Compact").performSemanticsAction(SemanticsActions.OnClick).assertIsSelected()
         composeTestRule.onNodeWithContentDescription("Comfortable").assertIsNotSelected()
-        composeTestRule.onNodeWithContentDescription("Clarity color theme", substring = true).performClick().assertIsSelected()
+        composeTestRule
+            .onNodeWithContentDescription(
+                "Clarity color theme",
+                substring = true,
+            ).performSemanticsAction(SemanticsActions.OnClick)
+            .assertIsSelected()
         composeTestRule.onNodeWithContentDescription("Modern color theme", substring = true).assertIsNotSelected()
     }
 }

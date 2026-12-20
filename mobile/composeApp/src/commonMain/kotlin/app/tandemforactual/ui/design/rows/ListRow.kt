@@ -4,7 +4,6 @@ package app.tandemforactual.ui.design.rows
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -238,10 +237,6 @@ private fun ListRowLeadingTile(
         options.badge?.let { RowBadgeMark(it) }
     }
 }
-
-@Composable
-private fun Modifier.tileOutline(shape: androidx.compose.ui.graphics.Shape): Modifier =
-    if (tandemPalette.highContrast) border(1.dp, tandemPalette.outline, shape) else this
 
 private class LeadingGlyph(
     val photo: ImageBitmap?,
