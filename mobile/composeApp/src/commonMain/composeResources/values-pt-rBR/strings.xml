@@ -29,6 +29,7 @@
     <string name="activity_search_clear">Limpar busca</string>
     <string name="activity_search_placeholder">Favorecido, conta, categoria ou valor</string>
     <string name="activity_search_remove_filter">Remover %1$s</string>
+    <string name="appearance_high_contrast">Alto contraste</string>
     <string name="automation_encrypted">Orçamentos criptografados</string>
     <string name="automation_exposed">O que os apps podem adicionar e ver</string>
     <string name="automation_reads">Consultar saldos</string>

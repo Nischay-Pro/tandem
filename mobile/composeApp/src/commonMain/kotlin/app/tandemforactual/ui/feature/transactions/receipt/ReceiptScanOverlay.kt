@@ -43,7 +43,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -63,7 +62,6 @@ import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.setup_cancel
 import app.tandemforactual.ui.generated.resources.transactions_receipt_finding
-import app.tandemforactual.ui.generated.resources.transactions_receipt_reading
 import app.tandemforactual.ui.generated.resources.transactions_receipt_reading_progress
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.ReceiptText
@@ -87,7 +85,6 @@ internal fun ReceiptScanOverlay(
         exit = fadeOut(tandemMotionSpec(reduceMotion, TandemMotion.ROUTE_MILLIS)),
     ) {
         val palette = tandemPalette
-        val reading = stringResource(Res.string.transactions_receipt_reading)
         val readingProgress = stringResource(Res.string.transactions_receipt_reading_progress)
         val finding = stringResource(Res.string.transactions_receipt_finding)
         Box(
@@ -95,11 +92,7 @@ internal fun ReceiptScanOverlay(
                 .fillMaxSize()
                 .backProgress(back)
                 .background(palette.background.copy(alpha = 0.94f))
-                .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }
-                .semantics {
-                    liveRegion = LiveRegionMode.Polite
-                    contentDescription = reading
-                },
+                .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } },
             contentAlignment = Alignment.Center,
         ) {
             Column(
@@ -108,7 +101,13 @@ internal fun ReceiptScanOverlay(
                 verticalArrangement = Arrangement.spacedBy(TandemSpacing.large),
             ) {
                 ReceiptScanPreview(shown, reduceMotion)
-                Text(readingProgress, color = palette.text, fontSize = TandemTypography.cardTitle, fontWeight = FontWeight.SemiBold)
+                Text(
+                    readingProgress,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    color = palette.text,
+                    fontSize = TandemTypography.cardTitle,
+                    fontWeight = FontWeight.SemiBold,
+                )
                 Text(finding, color = palette.muted, fontSize = TandemTypography.compactBody)
                 TandemActionButton(stringResource(Res.string.setup_cancel), TandemActionButtonTone.NEUTRAL, onClick = onCancel)
             }

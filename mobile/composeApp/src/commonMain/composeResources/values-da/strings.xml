@@ -28,6 +28,7 @@
     <string name="activity_search_clear">Ryd søgning</string>
     <string name="activity_search_placeholder">Modtager, konto, kategori eller beløb</string>
     <string name="activity_search_remove_filter">Fjern %1$s</string>
+    <string name="appearance_high_contrast">Høj kontrast</string>
     <string name="automation_encrypted">Krypterede budgetter</string>
     <string name="automation_exposed">Hvad apps kan tilføje og se</string>
     <string name="automation_reads">Læs saldi</string>

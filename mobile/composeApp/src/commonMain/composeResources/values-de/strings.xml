@@ -29,6 +29,7 @@
     <string name="activity_search_clear">Suche zurücksetzen</string>
     <string name="activity_search_placeholder">Empfänger, Konto, Kategorie oder Betrag</string>
     <string name="activity_search_remove_filter">%1$s entfernen</string>
+    <string name="appearance_high_contrast">Hoher Kontrast</string>
     <string name="automation_encrypted">Verschlüsselte Budgets</string>
     <string name="automation_exposed">Was andere Apps hinzufügen und sehen dürfen</string>
     <string name="automation_reads">Kontostände lesen</string>

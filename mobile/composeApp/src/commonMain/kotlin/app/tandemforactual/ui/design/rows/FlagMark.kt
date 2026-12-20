@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.design.rows
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -12,12 +13,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.FLAG_TEST_TAG
 import app.tandemforactual.ui.core.format.flagEmoji
 import app.tandemforactual.ui.design.theme.TandemLayout
@@ -47,10 +50,12 @@ internal fun FlagTile(
     fallback: ImageVector,
 ) {
     val palette = tandemPalette
+    val shape = RoundedCornerShape(TandemShapes.medium)
     Box(
         Modifier
             .size(TandemLayout.listRowLeadingSize)
-            .clip(RoundedCornerShape(TandemShapes.medium))
+            .clip(shape)
+            .tileOutline(shape)
             .background(palette.raised),
         contentAlignment = Alignment.Center,
     ) {
@@ -61,3 +66,7 @@ internal fun FlagTile(
         }
     }
 }
+
+@Composable
+internal fun Modifier.tileOutline(shape: Shape): Modifier =
+    if (tandemPalette.highContrast) border(1.dp, tandemPalette.outline, shape) else this

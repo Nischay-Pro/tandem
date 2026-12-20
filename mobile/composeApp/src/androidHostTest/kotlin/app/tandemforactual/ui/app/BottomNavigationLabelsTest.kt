@@ -2,20 +2,32 @@ package app.tandemforactual.ui.app
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.format.AppLanguageController
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.InterfaceMode
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -31,10 +43,24 @@ class BottomNavigationLabelsTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    private fun show(width: Dp) {
+    private fun show(
+        width: Dp,
+        fontScale: Float = 1f,
+        language: String = "en",
+    ) {
+        val selected = mutableStateOf(AppRoute.ACTIVITY)
         composeTestRule.setContent {
-            TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true, interfaceMode = InterfaceMode.ADVANCED) {
-                Box(Modifier.width(width)) { BottomNavigation(selected = AppRoute.ACTIVITY, selectTab = {}) }
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+                TandemTheme(
+                    ThemeMode.LIGHT,
+                    AccentChoice.ACTUAL_PURPLE,
+                    reduceMotion = true,
+                    interfaceMode = InterfaceMode.ADVANCED,
+                    language = AppLanguageController(language) {},
+                ) {
+                    Box(Modifier.width(width)) { BottomNavigation(selected.value, selectTab = { selected.value = it }) }
+                }
             }
         }
         composeTestRule.waitForIdle()
@@ -43,29 +69,54 @@ class BottomNavigationLabelsTest {
     @Test
     fun labelsReadAtTwelveSpOrLarger() {
         show(411.dp)
+        assertLabelsReadable(listOf("Home", "Accounts", "Activity", "Budget", "Reports"), 1f)
+    }
 
-        listOf("Home", "Accounts", "Activity", "Budget", "Reports").forEach { label ->
+    @Test
+    fun aVeryNarrowBarReflowsIntoRowsWithFullLabels() {
+        show(240.dp)
+        assertLabelsReadable(listOf("Home", "Accounts", "Activity", "Budget", "Reports"), 1f)
+    }
+
+    @Test
+    fun translatedLabelsFitANarrowPhoneAtNormalTextSize() = verifySpanishLabels(1f)
+
+    @Test
+    fun translatedLabelsFitANarrowPhoneAt150Percent() = verifySpanishLabels(1.5f)
+
+    @Test
+    fun translatedLabelsFitANarrowPhoneAt200Percent() = verifySpanishLabels(2f)
+
+    private fun verifySpanishLabels(fontScale: Float) {
+        show(320.dp, fontScale, "es")
+        assertLabelsReadable(listOf("Inicio", "Cuentas", "Actividad", "Presupuesto", "Informes"), fontScale)
+    }
+
+    private fun assertLabelsReadable(
+        labels: List<String>,
+        fontScale: Float,
+    ) {
+        labels.forEach { label ->
             val node = composeTestRule.onAllNodesWithText(label, useUnmergedTree = true).fetchSemanticsNodes().single()
             val layouts = mutableListOf<TextLayoutResult>()
             node.config
                 .getOrNull(SemanticsActions.GetTextLayoutResult)
                 ?.action
                 ?.invoke(layouts)
-            val fontSize =
-                layouts
-                    .single()
-                    .layoutInput.style.fontSize
-            assertTrue(fontSize.value >= 12f, "$label is $fontSize")
-        }
-    }
-
-    @Test
-    fun aBarTooNarrowForItsLabelsShowsGlyphsThatStillNameTheirTab() {
-        show(240.dp)
-
-        listOf("Home", "Accounts", "Activity", "Budget", "Reports").forEach { label ->
-            assertTrue(composeTestRule.onAllNodesWithText(label, useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
-            composeTestRule.onNodeWithContentDescription(label).assertExists()
+            val layout = layouts.single()
+            assertTrue(layout.layoutInput.style.fontSize.value >= 12f, "$label is ${layout.layoutInput.style.fontSize}")
+            assertEquals(fontScale, layout.layoutInput.density.fontScale)
+            // BasicText reports visual overflow when a wrapped paragraph exceeds the
+            // single-line intrinsic width. Wrapping is intentional in narrow tabs;
+            // assert the actual failure mode (ellipsis) instead of rejecting wraps.
+            assertFalse((0 until layout.lineCount).any(layout::isLineEllipsized), "$label at $fontScale is ellipsized")
+            composeTestRule
+                .onNodeWithContentDescription(label)
+                .assertIsDisplayed()
+                .assertHeightIsAtLeast(48.dp)
+                .assertWidthIsAtLeast(48.dp)
+                .performClick()
+                .assertIsSelected()
         }
     }
 }

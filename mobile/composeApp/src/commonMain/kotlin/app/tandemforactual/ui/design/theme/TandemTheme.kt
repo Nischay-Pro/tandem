@@ -197,6 +197,7 @@ internal data class TandemPalette(
     /** The dimmed backdrop behind sheets and dialogs, drawn at its own alpha. */
     val scrim: Color,
     val categories: List<Color>,
+    val highContrast: Boolean = false,
 )
 
 internal val LocalTandemPalette =
@@ -425,11 +426,23 @@ internal fun tandemPaletteFor(
     systemIsDark: Boolean,
     accent: AccentChoice,
     colorVision: ColorVisionMode = ColorVisionMode.DEFAULT,
+    highContrast: Boolean = false,
 ): TandemPalette {
     val dark = isDarkTheme(mode, systemIsDark)
     val black = mode == ThemeMode.PURE_BLACK
-    val surfaces = tandemSurfaceColors(accent, dark).let { if (black) it.onPureBlack() else it }
-    val selectedAccent = accent.colorFor(dark)
+    val baseSurfaces = tandemSurfaceColors(accent, dark).let { if (black) it.onPureBlack() else it }
+    val surfaces = if (highContrast) baseSurfaces.withHighContrast(dark) else baseSurfaces
+    val contrastForeground = if (dark) Color.White else Color.Black
+    val baseAccent = accent.colorFor(dark)
+    val selectedAccent = if (highContrast) contrastForeground.copy(alpha = 0.55f).compositeOver(baseAccent) else baseAccent
+    val accentSurfaceAlpha =
+        if (highContrast && dark) {
+            0.08f
+        } else if (dark) {
+            0.16f
+        } else {
+            0.10f
+        }
     val statusPair = statusColorsByVision.getValue(colorVision)
     val status = if (dark) statusPair.second else statusPair.first
     val categoryPair = categoryColorsByVision.getValue(colorVision)
@@ -443,8 +456,8 @@ internal fun tandemPaletteFor(
         text = surfaces.text,
         muted = surfaces.muted,
         accent = selectedAccent,
-        accentContent = readableContentOn(selectedAccent),
-        accentSurface = selectedAccent.copy(alpha = if (dark) 0.16f else 0.10f).compositeOver(surfaces.surface),
+        accentContent = if (highContrast) (if (dark) Color.Black else Color.White) else readableContentOn(selectedAccent),
+        accentSurface = selectedAccent.copy(alpha = accentSurfaceAlpha).compositeOver(surfaces.surface),
         positive = status.positive,
         syncing = status.syncing,
         warning = status.warning,
@@ -456,6 +469,7 @@ internal fun tandemPaletteFor(
         declineContent = readableContentOn(status.decline),
         scrim = Color.Black,
         categories = categories,
+        highContrast = highContrast,
     )
 }
 
@@ -465,6 +479,15 @@ private fun readableContentOn(background: Color): Color {
     return if (wcagContrastRatio(darkContent, background) >= wcagContrastRatio(lightContent, background)) darkContent else lightContent
 }
 
+private val highContrastPage = Color(0xFFE1E3EB)
+private val highContrastTile = Color(0xFFD6DAE5)
+private val highContrastCardDark = Color(0xFF191B22)
+private val highContrastTileDark = Color(0xFF343743)
+private val highContrastMutedDark = Color(0xFFE0E0E0)
+private val highContrastMutedLight = Color(0xFF303030)
+private val highContrastBoundaryDark = Color(0xFFB5B5B5)
+private val highContrastBoundaryLight = Color(0xFF494949)
+
 private data class TandemSurfaceColors(
     val background: Color,
     val surface: Color,
@@ -473,7 +496,19 @@ private data class TandemSurfaceColors(
     val outline: Color,
     val text: Color,
     val muted: Color,
-)
+) {
+    /** Keep page, card and icon fills visually distinct even without a saturated accent. */
+    fun withHighContrast(dark: Boolean): TandemSurfaceColors =
+        copy(
+            background = if (dark) Color.Black else highContrastPage,
+            surface = if (dark) highContrastCardDark else Color.White,
+            raised = if (dark) highContrastTileDark else highContrastTile,
+            text = if (dark) Color.White else Color.Black,
+            muted = if (dark) highContrastMutedDark else highContrastMutedLight,
+            border = if (dark) highContrastBoundaryDark else highContrastBoundaryLight,
+            outline = if (dark) highContrastBoundaryDark else highContrastBoundaryLight,
+        )
+}
 
 private val pureBlackSurface = Color(0xFF101116)
 private val pureBlackRaised = Color(0xFF1B1D25)

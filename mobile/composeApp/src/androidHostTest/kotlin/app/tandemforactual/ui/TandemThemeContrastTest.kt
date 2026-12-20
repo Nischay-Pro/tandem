@@ -9,6 +9,7 @@ import app.tandemforactual.ui.design.templates.appBackgroundBrush
 import app.tandemforactual.ui.design.templates.tandemSwitchThumbColor
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.ColorVisionMode
+import app.tandemforactual.ui.design.theme.TandemPalette
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.design.theme.tandemPaletteFor
 import app.tandemforactual.ui.design.theme.wcagContrastRatio
@@ -324,6 +325,49 @@ class TandemThemeContrastTest {
                 assertTrue(wcagContrastRatio(color, surface) >= 3f, "category $index contrast below 3:1 in $label")
             }
         }
+    }
+
+    @Test
+    fun highContrastStrengthensTextAndBoundariesInEveryAppearanceCombination() {
+        val themes = ThemeMode.entries.flatMap { mode -> listOf(mode to false, mode to true) }
+        themes.forEach { (mode, systemIsDark) ->
+            AccentChoice.entries.forEach { accent ->
+                ColorVisionMode.entries.forEach { vision ->
+                    val standard = tandemPaletteFor(mode, systemIsDark, accent, vision)
+                    assertEquals(standard, tandemPaletteFor(mode, systemIsDark, accent, vision, highContrast = false))
+                    val high = tandemPaletteFor(mode, systemIsDark, accent, vision, highContrast = true)
+                    val label = "$mode/$systemIsDark/$accent/$vision"
+                    assertHighContrastPalette(standard, high, label)
+                    if (mode == ThemeMode.PURE_BLACK) assertEquals(Color.Black, high.background)
+                }
+            }
+        }
+    }
+
+    private fun assertHighContrastPalette(
+        standard: TandemPalette,
+        high: TandemPalette,
+        label: String,
+    ) {
+        val surfaces = listOf(high.background, high.surface, high.raised, high.accentSurface)
+        surfaces.forEach { surface ->
+            listOf(high.text, high.muted, high.accent).forEach { text ->
+                assertTrue(wcagContrastRatio(text, surface) >= 7f, "$label: $text on $surface below 7:1")
+            }
+            listOf(high.border, high.outline).forEach { boundary ->
+                assertTrue(wcagContrastRatio(boundary, surface) >= 3f, "$label: boundary on $surface below 3:1")
+            }
+            assertTrue(wcagContrastRatio(high.outline, surface) >= wcagContrastRatio(standard.outline, surface))
+        }
+        assertTrue(wcagContrastRatio(high.accentContent, high.accent) >= 7f, "$label: accent button below 7:1")
+        // Keep the chosen color-vision palette.
+        assertEquals(standard.categories, high.categories)
+        assertEquals(standard.positive, high.positive)
+        assertEquals(standard.negative, high.negative)
+        assertEquals(standard.warning, high.warning)
+        assertEquals(standard.syncing, high.syncing)
+        assertTrue(wcagContrastRatio(high.surface, high.background) >= 1.2f, "$label: page and card blend together")
+        assertTrue(wcagContrastRatio(high.surface, high.raised) >= 1.35f, "$label: icon tile blends into card")
     }
 
     @Test

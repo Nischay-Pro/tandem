@@ -29,6 +29,7 @@
     <string name="activity_search_clear">Cancella ricerca</string>
     <string name="activity_search_placeholder">Beneficiario, conto, categoria o importo</string>
     <string name="activity_search_remove_filter">Rimuovi %1$s</string>
+    <string name="appearance_high_contrast">Contrasto elevato</string>
     <string name="automation_encrypted">Budget crittografati</string>
     <string name="automation_exposed">Cosa possono aggiungere e vedere le app</string>
     <string name="automation_reads">Leggi saldi</string>

@@ -69,6 +69,7 @@ internal fun AppShell(env: ShellEnvironment) {
             state.theme,
             state.accent,
             colorVision = state.colorVision,
+            highContrast = state.highContrast,
             reduceMotion = reduceMotion,
             animateThemeChanges = state.settingsStorageReady || appPreferencesStore == null,
             language = AppLanguageController(state.appLanguage) { state.appLanguage = it },
