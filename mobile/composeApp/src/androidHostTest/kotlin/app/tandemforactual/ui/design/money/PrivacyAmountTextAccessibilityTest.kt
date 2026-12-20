@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import app.tandemforactual.ui.core.format.AppLocaleEnvironment
 import app.tandemforactual.ui.design.theme.AccentChoice
@@ -35,6 +36,8 @@ class PrivacyAmountTextAccessibilityTest {
             }
 
             val hidden = composeTestRule.onNodeWithContentDescription("Betrag ausgeblendet")
+            composeTestRule.onNodeWithText("123", useUnmergedTree = true).assertDoesNotExist()
+            composeTestRule.onNodeWithContentDescription("123", useUnmergedTree = true).assertDoesNotExist()
             val hiddenSemantics = hidden.fetchSemanticsNode().config
             assertEquals(
                 "Ausgeblendet. Tippen, um den Betrag kurz anzuzeigen.",
@@ -48,6 +51,20 @@ class PrivacyAmountTextAccessibilityTest {
             val visibleSemantics = visible.fetchSemanticsNode().config
             assertEquals("Vorübergehend sichtbar.", visibleSemantics.getOrNull(SemanticsProperties.StateDescription))
             assertEquals("Betrag ausblenden", visibleSemantics.getOrNull(SemanticsActions.OnClick)?.label)
+
+            visible.performClick()
+            composeTestRule.onNodeWithContentDescription("Betrag ausgeblendet").assertExists()
+            composeTestRule.onNodeWithText("123", useUnmergedTree = true).assertDoesNotExist()
+            composeTestRule.onNodeWithContentDescription("123", useUnmergedTree = true).assertDoesNotExist()
+            assertEquals(
+                "Betrag anzeigen",
+                composeTestRule
+                    .onNodeWithContentDescription("Betrag ausgeblendet")
+                    .fetchSemanticsNode()
+                    .config
+                    .getOrNull(SemanticsActions.OnClick)
+                    ?.label,
+            )
         } finally {
             Locale.setDefault(deviceLocale)
         }
