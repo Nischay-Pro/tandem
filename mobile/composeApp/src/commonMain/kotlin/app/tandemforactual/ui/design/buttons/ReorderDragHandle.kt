@@ -34,9 +34,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.feedback.HapticEvent
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
+import app.tandemforactual.ui.design.inputs.pointerHighlight
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.reorder_description
 import app.tandemforactual.ui.generated.resources.reorder_item
@@ -97,6 +99,7 @@ internal fun ReorderDragHandle(
             .size(MIN_TOUCH_TARGET)
             .clip(RoundedCornerShape(TandemShapes.medium))
             .then(reorderSemantics)
+            .pointerHighlight(tandemPalette.text, RoundedCornerShape(TandemShapes.medium), tandemReduceMotion, enabled)
             .reorderKeyboardActions(enabled, canMoveUp, canMoveDown, { latestMoveUp() }, { latestMoveDown() })
             .draggable(
                 orientation = Orientation.Vertical,
@@ -166,18 +169,17 @@ private fun Modifier.reorderKeyboardActions(
     onMoveUp: () -> Unit,
     onMoveDown: () -> Unit,
 ): Modifier =
-    focusable(enabled = enabled && (canMoveUp || canMoveDown))
-        .onKeyEvent { event ->
-            if (!enabled || event.type != KeyEventType.KeyDown) {
-                false
-            } else {
-                when (event.key) {
-                    Key.DirectionUp -> canMoveUp.also { if (it) onMoveUp() }
-                    Key.DirectionDown -> canMoveDown.also { if (it) onMoveDown() }
-                    else -> false
-                }
+    onKeyEvent { event ->
+        if (!enabled || event.type != KeyEventType.KeyDown) {
+            false
+        } else {
+            when (event.key) {
+                Key.DirectionUp -> canMoveUp.also { if (it) onMoveUp() }
+                Key.DirectionDown -> canMoveDown.also { if (it) onMoveDown() }
+                else -> false
             }
         }
+    }.focusable(enabled = enabled && (canMoveUp || canMoveDown))
 
 private fun reorderAccessibilityActions(
     moveUpLabel: String,
