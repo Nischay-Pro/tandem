@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.core.ACCENT_KEY
+import app.tandemforactual.ui.core.HIGH_CONTRAST_KEY
 import app.tandemforactual.ui.core.REDUCE_MOTION_OVERRIDE_KEY
 import app.tandemforactual.ui.core.THEME_KEY
 import app.tandemforactual.ui.design.buttons.PrimaryButton
@@ -81,6 +82,7 @@ fun AutomationSetupScreen(
         AccentChoice.entries.firstOrNull { it.name == preferences[ACCENT_KEY] } ?: AccentChoice.ACTUAL_PURPLE,
         reduceMotion = preferences[REDUCE_MOTION_OVERRIDE_KEY]?.toBooleanStrictOrNull() == true,
         animateThemeChanges = false,
+        highContrast = preferences[HIGH_CONTRAST_KEY]?.toBooleanStrictOrNull() == true,
     ) {
         TandemSystemBars(isDarkTheme(mode, isSystemInDarkTheme()))
         AutomationSetupPage(content, onClose, onSave)

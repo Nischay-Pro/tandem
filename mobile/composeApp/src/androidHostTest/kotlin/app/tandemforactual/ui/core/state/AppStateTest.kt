@@ -1,11 +1,13 @@
 package app.tandemforactual.ui.core.state
 
 import app.tandemforactual.api.client.BudgetCatalogItem
+import app.tandemforactual.ui.core.HIGH_CONTRAST_KEY
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.session.NetworkKind
 import app.tandemforactual.ui.core.session.SyncNetwork
 import app.tandemforactual.ui.design.theme.AccentChoice
+import app.tandemforactual.ui.design.theme.ColorVisionMode
 import app.tandemforactual.ui.design.theme.ThemeMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -307,6 +309,24 @@ class AppStateTest {
             listOf(250L, 500L, 1_000L, 2_000L, 4_000L, 5_000L, 5_000L),
             (1..7).map(::settingsReadRetryDelayMillis),
         )
+    }
+
+    @Test
+    fun highContrastDefaultsOffAndPersistsAcrossRecreation() {
+        assertFalse(AppState().highContrast)
+        assertFalse(AppState().apply { restorePersistentSettings(mapOf(HIGH_CONTRAST_KEY to "invalid")) }.highContrast)
+        val original =
+            AppState().apply {
+                theme = ThemeMode.PURE_BLACK
+                colorVision = ColorVisionMode.RED_GREEN
+                highContrast = true
+            }
+        val restored = AppState().apply { restorePersistentSettings(original.persistentSettings()) }
+        assertTrue(restored.highContrast)
+        assertEquals(ThemeMode.PURE_BLACK, restored.theme)
+        assertEquals(ColorVisionMode.RED_GREEN, restored.colorVision)
+        restored.highContrast = false
+        assertFalse(AppState().apply { restorePersistentSettings(restored.persistentSettings()) }.highContrast)
     }
 
     @Test

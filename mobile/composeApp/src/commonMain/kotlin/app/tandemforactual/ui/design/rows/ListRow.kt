@@ -213,13 +213,15 @@ private fun ListRowLeadingTile(
     val tint = (shown as? RowLeading.Icon)?.tint?.takeUnless { options.muted }
     val tileSize = if (options.dense) TandemLayout.compactListRowLeadingSize else TandemLayout.listRowLeadingSize
     val ring = options.leadingRing
+    val tileShape = if (ring == null) RoundedCornerShape(TandemShapes.medium) else CircleShape
     val tile =
         @Composable {
             Box(
                 modifier =
                     Modifier
                         .size(if (ring == null) tileSize else tileSize - (ring.style.stroke + TandemSpacing.xxSmall) * 2)
-                        .clip(if (ring == null) RoundedCornerShape(TandemShapes.medium) else CircleShape)
+                        .clip(tileShape)
+                        .tileOutline(tileShape)
                         .background(
                             tint?.copy(alpha = TINT_WASH)?.compositeOver(palette.raised)
                                 ?: logoTileColor(resolvedPainter, if (options.muted) palette.surface else palette.raised, options.muted),

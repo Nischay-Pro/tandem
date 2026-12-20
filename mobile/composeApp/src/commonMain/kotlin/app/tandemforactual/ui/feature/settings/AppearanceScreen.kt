@@ -75,6 +75,7 @@ import app.tandemforactual.ui.generated.resources.appearance_color_vision_descri
 import app.tandemforactual.ui.generated.resources.appearance_color_vision_detail
 import app.tandemforactual.ui.generated.resources.appearance_color_vision_red_green
 import app.tandemforactual.ui.generated.resources.appearance_color_vision_red_green_detail
+import app.tandemforactual.ui.generated.resources.appearance_high_contrast
 import app.tandemforactual.ui.generated.resources.appearance_layout_comfortable
 import app.tandemforactual.ui.generated.resources.appearance_layout_compact
 import app.tandemforactual.ui.generated.resources.appearance_more_accents
@@ -103,16 +104,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun AppearanceScreen(state: AppState) {
     val systemIsDark = isSystemInDarkTheme()
     PageColumn {
-        SectionCard(stringResource(Res.string.appearance_theme)) {
-            ThemeMode.entries.forEachIndexed { index, mode ->
-                if (index > 0) DividerLine()
-                ChoiceRow(
-                    stringResource(mode.labelRes),
-                    selected = state.theme == mode,
-                    onClick = { state.theme = mode },
-                )
-            }
-        }
+        AppearanceThemeSection(state)
         SectionCard(stringResource(Res.string.appearance_color_theme)) {
             appearancePalettePresets.forEachIndexed { index, preset ->
                 if (index > 0) DividerLine()
@@ -122,6 +114,7 @@ internal fun AppearanceScreen(state: AppState) {
                     accent = preset.accent,
                     theme = state.theme,
                     systemIsDark = systemIsDark,
+                    highContrast = state.highContrast,
                     selected = state.accent == preset.accent,
                 ) { state.accent = preset.accent }
             }
@@ -137,6 +130,7 @@ internal fun AppearanceScreen(state: AppState) {
                     accent = accent,
                     theme = state.theme,
                     systemIsDark = systemIsDark,
+                    highContrast = state.highContrast,
                     selected = state.accent == accent,
                 ) { state.accent = accent }
             }
@@ -153,6 +147,25 @@ internal fun AppearanceScreen(state: AppState) {
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun AppearanceThemeSection(state: AppState) {
+    SectionCard(stringResource(Res.string.appearance_theme)) {
+        ThemeMode.entries.forEachIndexed { index, mode ->
+            if (index > 0) DividerLine()
+            ChoiceRow(
+                stringResource(mode.labelRes),
+                selected = state.theme == mode,
+                onClick = { state.theme = mode },
+            )
+        }
+        DividerLine()
+        ToggleRow(
+            stringResource(Res.string.appearance_high_contrast),
+            checked = state.highContrast,
+        ) { state.highContrast = it }
     }
 }
 
@@ -175,6 +188,7 @@ private fun ColorVisionSection(
                 theme = state.theme,
                 accent = state.accent,
                 systemIsDark = systemIsDark,
+                highContrast = state.highContrast,
                 selected = state.colorVision == mode,
                 onClick = { state.colorVision = mode },
             )
@@ -190,11 +204,12 @@ private fun ColorVisionChoiceRow(
     theme: ThemeMode,
     accent: AccentChoice,
     systemIsDark: Boolean,
+    highContrast: Boolean,
     selected: Boolean,
     onClick: () -> Unit,
 ) {
     val palette = tandemPalette
-    val previewPalette = tandemPaletteFor(theme, systemIsDark, accent, mode)
+    val previewPalette = tandemPaletteFor(theme, systemIsDark, accent, mode, highContrast)
     val accessibilityLabel = stringResource(Res.string.appearance_color_vision_description, title)
     Row(
         Modifier
@@ -351,11 +366,12 @@ private fun AccentChoiceRow(
     accent: AccentChoice,
     theme: ThemeMode,
     systemIsDark: Boolean,
+    highContrast: Boolean,
     selected: Boolean,
     onClick: () -> Unit,
 ) {
     val palette = tandemPalette
-    val previewPalette = tandemPaletteFor(theme, systemIsDark, accent)
+    val previewPalette = tandemPaletteFor(theme, systemIsDark, accent, highContrast = highContrast)
     val accentDescription = stringResource(Res.string.appearance_color_theme_description, title)
     Row(
         Modifier
