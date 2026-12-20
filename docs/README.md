@@ -125,17 +125,19 @@ Choose a page by what you need to do.
 
 ## Build and contribute
 
-| Page                                                                | For                                                                   |
-| ------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| [Build from source](develop/build-from-source.md)                   | Developers building the API, Android, Wear OS, or iOS apps.           |
-| [Test Tandem](develop/testing.md)                                   | Contributors running API and mobile checks before review.             |
-| [Pull requests](develop/pull-requests.md)                           | Contributors opening a pull request.                                  |
-| [Feature docs](develop/feature-docs.md)                             | Contributors adding a screen, setting, widget or other app feature.   |
-| [Actual compatibility tests](develop/actual-compatibility-tests.md) | Contributors checking direct sync against the pinned Actual release.  |
-| [Toolchain](develop/toolchain.md)                                   | Developers setting up Gradle, Kotlin, and the handwritten API client. |
-| [Dependency verification](develop/dependency-verification.md)       | Developers adding or updating a Gradle dependency.                    |
-| [UI wording](develop/ui-writing.md)                                 | Developers changing mobile interface text.                            |
-| [Extension sync API](develop/api-reference.md)                      | Developers integrating with the optional extension sync service.      |
-| [App and server versioning](develop/versioning.md)                  | Contributors changing the API or features the app depends on.         |
-| [Sealed automation inbox](develop/sealed-inbox.md)                  | Developers changing automation writes to locked encrypted budgets.    |
-| [OpenAPI document](api/openapi-v1.json)                             | Tools generating or checking API clients. Keep this path stable.      |
+| Page                                                                      | For                                                                   |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| [Build from source](develop/build-from-source.md)                         | Developers building the API, Android, Wear OS, or iOS apps.           |
+| [Test Tandem](develop/testing.md)                                         | Contributors running API and mobile checks before review.             |
+| [Assistive technology testing](develop/assistive-technology-testing.md)   | Contributors testing mobile screen reader journeys.                   |
+| [Mobile accessibility evidence](develop/accessibility-evidence-matrix.md) | Contributors reviewing WCAG criteria and platform verification gaps.  |
+| [Pull requests](develop/pull-requests.md)                                 | Contributors opening a pull request.                                  |
+| [Feature docs](develop/feature-docs.md)                                   | Contributors adding a screen, setting, widget or other app feature.   |
+| [Actual compatibility tests](develop/actual-compatibility-tests.md)       | Contributors checking direct sync against the pinned Actual release.  |
+| [Toolchain](develop/toolchain.md)                                         | Developers setting up Gradle, Kotlin, and the handwritten API client. |
+| [Dependency verification](develop/dependency-verification.md)             | Developers adding or updating a Gradle dependency.                    |
+| [UI wording](develop/ui-writing.md)                                       | Developers changing mobile interface text.                            |
+| [Extension sync API](develop/api-reference.md)                            | Developers integrating with the optional extension sync service.      |
+| [App and server versioning](develop/versioning.md)                        | Contributors changing the API or features the app depends on.         |
+| [Sealed automation inbox](develop/sealed-inbox.md)                        | Developers changing automation writes to locked encrypted budgets.    |
+| [OpenAPI document](api/openapi-v1.json)                                   | Tools generating or checking API clients. Keep this path stable.      |
