@@ -25,6 +25,7 @@
     <string name="activity_search_clear">Effacer la recherche</string>
     <string name="activity_search_placeholder">Bénéficiaire, compte, catégorie ou montant</string>
     <string name="activity_search_remove_filter">Retirer %1$s</string>
+    <string name="appearance_high_contrast">Contraste élevé</string>
     <string name="automation_encrypted">Budgets chiffrés</string>
     <string name="automation_exposed">Accès autorisés aux autres applications</string>
     <string name="automation_reads">Consulter les soldes</string>

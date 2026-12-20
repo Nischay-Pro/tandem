@@ -29,6 +29,7 @@
     <string name="activity_search_clear">Wyczyść wyszukiwanie</string>
     <string name="activity_search_placeholder">Odbiorca, konto, kategoria lub kwota</string>
     <string name="activity_search_remove_filter">Usuń filtr: %1$s</string>
+    <string name="appearance_high_contrast">Wysoki kontrast</string>
     <string name="automation_encrypted">Szyfrowane budżety</string>
     <string name="automation_exposed">Co aplikacje mogą dodawać i odczytywać</string>
     <string name="automation_reads">Odczytuj salda</string>

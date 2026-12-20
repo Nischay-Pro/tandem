@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.core.ACCENT_KEY
+import app.tandemforactual.ui.core.HIGH_CONTRAST_KEY
 import app.tandemforactual.ui.core.REDUCE_MOTION_MODE_KEY
 import app.tandemforactual.ui.core.REDUCE_MOTION_ON
 import app.tandemforactual.ui.core.THEME_KEY
@@ -72,6 +73,7 @@ fun WidgetSetupScreen(
         AccentChoice.entries.firstOrNull { it.name == preferences[ACCENT_KEY] } ?: AccentChoice.ACTUAL_PURPLE,
         reduceMotion = preferences[REDUCE_MOTION_MODE_KEY] == REDUCE_MOTION_ON,
         animateThemeChanges = false,
+        highContrast = preferences[HIGH_CONTRAST_KEY]?.toBooleanStrictOrNull() == true,
     ) {
         TandemSystemBars(isDarkTheme(mode, isSystemInDarkTheme()))
         WidgetSetupPage(content, onClose, onConfirm)
