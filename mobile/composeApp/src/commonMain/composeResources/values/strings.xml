@@ -6723,7 +6723,6 @@
     <string name="transactions_receipt_photo_replace">Replace photo</string>
     <string name="transactions_receipt_photo_saving">Saving photo…</string>
     <string name="transactions_receipt_photo_view">View receipt photo</string>
-    <string name="transactions_receipt_reading">Reading receipt</string>
     <string name="transactions_receipt_reading_progress">Reading receipt…</string>
     <string name="transactions_receipt_unreadable">Couldn’t read this receipt.</string>
     <string name="transactions_remove">Remove</string>
