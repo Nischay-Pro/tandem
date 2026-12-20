@@ -8,8 +8,11 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
@@ -28,6 +31,8 @@ internal class ReportChartAccessibility(
     val selectedDescription: String?,
     val pointCount: Int,
     val position: Int,
+    val activationLabel: String? = null,
+    val activate: (() -> Unit)? = null,
     val select: (Int) -> Unit,
 ) {
     val lastPosition = pointCount - 1
@@ -52,6 +57,7 @@ internal fun reportChartAccessibility(
         selectedDescription = reportSelectedAccessibilityDescription(kind, position, categories, monthly, data),
         pointCount = pointCount,
         position = position,
+        activate = reportAccessibilitySelection(kind, position, categories, monthly, data.netWorth)?.let { chosen -> { onSelect(chosen) } },
     ) { next ->
         reportAccessibilitySelection(kind, next, categories, monthly, data.netWorth)?.let(onSelect)
     }
@@ -61,6 +67,21 @@ internal fun Modifier.reportAccessibilitySemantics(accessibility: ReportChartAcc
     semantics {
         contentDescription = accessibility.description
         accessibility.selectedDescription?.let { stateDescription = it }
+        accessibility.activate?.let { activate ->
+            onClick(label = accessibility.activationLabel) {
+                activate()
+                true
+            }
+            accessibility.activationLabel?.let { label ->
+                customActions =
+                    listOf(
+                        CustomAccessibilityAction(label) {
+                            activate()
+                            true
+                        },
+                    )
+            }
+        }
         if (accessibility.pointCount > 1) {
             progressBarRangeInfo =
                 ProgressBarRangeInfo(
@@ -77,14 +98,27 @@ internal fun Modifier.reportAccessibilitySemantics(accessibility: ReportChartAcc
 
 internal fun Modifier.reportAccessibilityKeyboard(accessibility: ReportChartAccessibility): Modifier =
     onKeyEvent { event ->
-        if (event.type != KeyEventType.KeyDown || accessibility.pointCount < 2) {
+        if (event.type != KeyEventType.KeyDown || accessibility.pointCount == 0) {
             false
         } else {
             val next =
                 when (event.key) {
-                    Key.DirectionLeft, Key.DirectionDown -> accessibility.position - 1
-                    Key.DirectionRight, Key.DirectionUp -> accessibility.position + 1
-                    else -> return@onKeyEvent false
+                    Key.Enter, Key.NumPadEnter, Key.Spacebar -> {
+                        accessibility.activate?.invoke() ?: return@onKeyEvent false
+                        return@onKeyEvent true
+                    }
+
+                    Key.DirectionLeft, Key.DirectionDown -> {
+                        accessibility.position - 1
+                    }
+
+                    Key.DirectionRight, Key.DirectionUp -> {
+                        accessibility.position + 1
+                    }
+
+                    else -> {
+                        return@onKeyEvent false
+                    }
                 }
             accessibility.select(next.coerceIn(0, accessibility.lastPosition))
             true

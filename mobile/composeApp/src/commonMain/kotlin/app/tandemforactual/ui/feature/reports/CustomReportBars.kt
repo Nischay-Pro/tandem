@@ -26,6 +26,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.CustomReport
@@ -76,7 +77,10 @@ internal fun ReportBarGraph(
                         labels && item.plotted != 0L -> state.graphLabel(item.plotted)
                         else -> null
                     }
-                ReportBarRow(item, amount, low to high, { reveal.value }) { picked = index.takeUnless { it == picked } }
+                ReportBarRow(item, amount, state.maskedCurrency(item.figure), low to high, { reveal.value }) {
+                    picked =
+                        index.takeUnless { it == picked }
+                }
             }
         }
     }
@@ -86,6 +90,7 @@ internal fun ReportBarGraph(
 private fun ReportBarRow(
     item: ReportSeries,
     amount: String?,
+    accessibleAmount: String,
     range: Pair<Long, Long>,
     reveal: () -> Float,
     onTap: () -> Unit,
@@ -93,7 +98,9 @@ private fun ReportBarRow(
     val palette = tandemPalette
     val emphasis by animateFloatAsState(if (amount == null) 0f else 1f, tandemMotionSpec(tandemReduceMotion, TandemMotion.REVEAL_MILLIS))
     Column(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onTap).semantics(mergeDescendants = true) {},
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onTap).semantics(mergeDescendants = true) {
+            stateDescription = accessibleAmount
+        },
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
