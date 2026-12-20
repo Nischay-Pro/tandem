@@ -86,7 +86,14 @@ internal fun BottomNavigation(
         val singleRow = tabWidth >= MIN_TOUCH_TARGET && labelsFit(items.map { it.second }, labelStyle, tabWidth)
         // Reflow the destinations so long translations and scaled labels stay visible.
         val maxColumns = ((availableWidth + gap) / (MIN_TOUCH_TARGET + gap)).toInt().coerceAtLeast(1)
-        val columns = if (singleRow) items.size else ((items.size + 1) / 2).coerceAtMost(maxColumns)
+        val columns =
+            if (singleRow) {
+                items.size
+            } else if (LocalDensity.current.fontScale >= LARGE_LABEL_FONT_SCALE) {
+                2.coerceAtMost(maxColumns)
+            } else {
+                maxColumns.coerceAtMost(3)
+            }
         Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(gap)) {
             items.chunked(columns).forEach { row ->
                 BottomNavigationRow(row, selected, selectTab, visible, tabShape, availableWidth, gap)
@@ -94,6 +101,8 @@ internal fun BottomNavigation(
         }
     }
 }
+
+private const val LARGE_LABEL_FONT_SCALE = 1.5f
 
 @Composable
 private fun BottomNavigationRow(
@@ -154,7 +163,7 @@ private fun labelsFit(
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     return remember(labels, style, tabWidth, density) {
-        val room = with(density) { (tabWidth - TandemSpacing.extraSmall * 2).roundToPx() }
+        val room = with(density) { tabWidth.roundToPx() }
         labels.all { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width <= room }
     }
 }
@@ -204,7 +213,7 @@ private fun RowScope.BottomNavigationTab(
                         this.selected = active
                     }
                 }.then(if (visible) Modifier else Modifier.clearAndSetSemantics {})
-                .padding(horizontal = TandemSpacing.extraSmall, vertical = TandemSpacing.small),
+                .padding(vertical = TandemSpacing.small),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall, Alignment.CenterVertically),
     ) {
