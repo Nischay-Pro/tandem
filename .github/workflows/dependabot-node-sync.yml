@@ -1,0 +1,120 @@
+name: "Maintenance: Dependabot Node sync"
+
+# Syncs the pinned Node.js version and image digest from services/api/Dockerfile to .node-version, mise.toml,
+# docs/develop/toolchain.md, and the shell scripts that pin the Node image when Dependabot bumps Node.
+# Runs the base branch's script without credentials on disk, and mints the App token only to push the sync commit.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependabot-node-sync-${{ github.event.pull_request.number }}-${{ github.actor == 'dependabot[bot]' && 'sync' || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    name: Sync pinned Node.js version
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login == 'dependabot[bot]' && github.actor == 'dependabot[bot]' # zizmor: ignore[bot-conditions] the PR author check already gates the job
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Check whether services/api/Dockerfile changed
+        id: changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
+          files="$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files?per_page=100" --jq '.[].filename')"
+          if grep -Fxq 'services/api/Dockerfile' <<<"$files"; then
+            sha="$(gh api "repos/$REPO/branches/$BRANCH" --jq .commit.sha)"
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+            echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          else
+            echo "services/api/Dockerfile did not change; nothing to sync."
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out the base branch's scripts
+        if: steps.changed.outputs.needed == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          sparse-checkout: scripts
+          persist-credentials: false
+
+      - name: Check out the Dependabot branch
+        if: steps.changed.outputs.needed == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          path: branch
+          persist-credentials: false
+
+      - name: Sync pinned Node.js files
+        id: sync
+        if: steps.changed.outputs.needed == 'true'
+        working-directory: branch
+        env:
+          BASE_SCRIPT: ${{ github.workspace }}/base/scripts/sync-node-version.py
+        run: |
+          set -euo pipefail
+          python3 -I "$BASE_SCRIPT" --root .
+          if [[ -z "$(git status --porcelain -- .node-version mise.toml docs/develop/toolchain.md scripts/test-actual-compatibility.sh scripts/test-dockerignore-secrets.sh)" ]]; then
+            echo "Already in sync."
+            echo "dirty=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "dirty=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check the App's key is available
+        if: steps.sync.outputs.dirty == 'true'
+        env:
+          HAS_KEY: ${{ secrets.TANDEM_BOT_KEY != '' }}
+          HAS_CLIENT_ID: ${{ (vars.TANDEM_BOT_CLIENT_ID || secrets.TANDEM_BOT_CLIENT_ID) != '' }}
+        run: |
+          if [[ "$HAS_KEY" == true && "$HAS_CLIENT_ID" == true ]]; then
+            exit 0
+          fi
+          echo "::error::Dependabot runs read the bot App from Dependabot secrets. Add the TANDEM_BOT_KEY and TANDEM_BOT_CLIENT_ID Dependabot repository secrets."
+          exit 1
+
+      - name: Mint the bot token
+        id: bot
+        if: steps.sync.outputs.dirty == 'true'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.TANDEM_BOT_CLIENT_ID || secrets.TANDEM_BOT_CLIENT_ID }}
+          private-key: ${{ secrets.TANDEM_BOT_KEY }}
+          permission-contents: write
+
+      - name: Commit and push the synced Node.js files
+        if: steps.sync.outputs.dirty == 'true'
+        working-directory: branch
+        env:
+          GH_TOKEN: ${{ steps.bot.outputs.token }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+          EXPECTED_SHA: ${{ steps.changed.outputs.sha }}
+          SERVER_URL: ${{ github.server_url }}
+        run: |
+          set -euo pipefail
+          if [[ "$(git rev-parse HEAD)" != "$EXPECTED_SHA" ]]; then
+            echo "::warning::$BRANCH moved while syncing Node.js files, so nothing was committed."
+            exit 0
+          fi
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          git config user.name "in-tandem-we-trust[bot]"
+          git config user.email "368575387+in-tandem-we-trust[bot]@users.noreply.github.com"
+          git add .node-version mise.toml docs/develop/toolchain.md scripts/test-actual-compatibility.sh scripts/test-dockerignore-secrets.sh
+          git commit --no-verify -m "build: sync pinned Node.js version with Dockerfile"
+          git -c core.hooksPath=/dev/null -c "http.$SERVER_URL/.extraheader=AUTHORIZATION: basic $auth" push origin "HEAD:refs/heads/$BRANCH"
