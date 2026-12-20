@@ -12,12 +12,10 @@ import app.tandemforactual.data.planning.MonthStart
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.NotificationPolicy
 import app.tandemforactual.data.store.WatchSettings
-import app.tandemforactual.ui.core.ACCENT_KEY
 import app.tandemforactual.ui.core.ACTUAL_UNSUPPORTED_KEY
 import app.tandemforactual.ui.core.BACKGROUND_SYNC_ENABLED_KEY
 import app.tandemforactual.ui.core.BIOMETRIC_LOCK_ENABLED_KEY
 import app.tandemforactual.ui.core.BUDGET_CATEGORY_STYLE_KEY
-import app.tandemforactual.ui.core.COLOR_VISION_KEY
 import app.tandemforactual.ui.core.COMFORTABLE_HOME_LAYOUT
 import app.tandemforactual.ui.core.CONFLICT_REVIEW_ALERTS_KEY
 import app.tandemforactual.ui.core.EMPTY_JSON_OBJECT
@@ -41,7 +39,6 @@ import app.tandemforactual.ui.core.SPENDING
 import app.tandemforactual.ui.core.SYNC_NETWORK_KEY
 import app.tandemforactual.ui.core.SYNC_ON_OPEN_KEY
 import app.tandemforactual.ui.core.SYNC_REMINDERS_KEY
-import app.tandemforactual.ui.core.THEME_KEY
 import app.tandemforactual.ui.core.automation.AutomationAccess
 import app.tandemforactual.ui.core.automation.AutomationBudgets
 import app.tandemforactual.ui.core.automation.NotificationCapture
@@ -56,9 +53,6 @@ import app.tandemforactual.ui.core.search.ActivitySortOrder
 import app.tandemforactual.ui.core.security.AppLockDelay
 import app.tandemforactual.ui.core.session.SyncNetwork
 import app.tandemforactual.ui.core.session.planning.ExchangeRateFetching
-import app.tandemforactual.ui.design.theme.AccentChoice
-import app.tandemforactual.ui.design.theme.ColorVisionMode
-import app.tandemforactual.ui.design.theme.ThemeMode
 
 internal fun AppState.restorePendingBudgetSelectionOrigin(): Boolean {
     val origin = pendingBudgetSelectionOrigin ?: return false
@@ -134,12 +128,10 @@ private fun AppState.restoreDeviceHistory(saved: Map<String, String>) {
 }
 
 internal class AppState :
+    AppearanceSettings by AppearanceSettingsState(),
     NotificationSettings by NotificationSettingsState(),
     ReportSettings by ReportSettingsState(),
     SyncSettings by SyncSettingsState() {
-    var theme by mutableStateOf(ThemeMode.SYSTEM)
-    var accent by mutableStateOf(AccentChoice.ACTUAL_PURPLE)
-    var colorVision by mutableStateOf(ColorVisionMode.DEFAULT)
     var selectedBudget by mutableStateOf("")
     var selectedBudgetId by mutableStateOf("")
     var selectedJurisdictionPeriodId by mutableStateOf("")
@@ -447,49 +439,47 @@ internal class AppState :
     }
 
     fun persistentSettings(): Map<String, String> =
-        mapOf(
-            THEME_KEY to theme.name,
-            ACCENT_KEY to accent.name,
-            COLOR_VISION_KEY to colorVision.name,
-            "backgroundStyle" to backgroundStyle,
-            "workspace" to workspace.encode(),
-            "listPaneFraction" to listPaneFraction?.toString().orEmpty(),
-            "homeLayout" to homeLayout,
-            BUDGET_CATEGORY_STYLE_KEY to budgetCategoryStyle.name,
-            MONTH_START_DAY_KEY to monthStartDay.toString(),
-            MONTH_START_PREVIOUS_WORKING_DAY_KEY to monthStartPreviousWorkingDay.toString(),
-            "budgetHideSpentCategories" to budgetHideSpentCategories.toString(),
-            "budgetStatusColors" to budgetStatusColors.toString(),
-            "budgetGroupTotals" to budgetGroupTotals.toString(),
-            PRIVACY_MODE_ENABLED_KEY to privacyModeEnabled.toString(),
-            "bankIconsEnabled" to bankIconsEnabled.toString(),
-            "investmentPricesEnabled" to investmentPricesEnabled.toString(),
-            "cryptoPricesEnabled" to cryptoPricesEnabled.toString(),
-            "hideAmountsGesture" to hideAmountsGesture.toString(),
-            "hideAmountsShake" to hideAmountsShake.toString(),
-            TrustedCertificates.PREFERENCE_KEY to trustedCertificates,
-            "privacyMaskNames" to privacyMaskNames.toString(),
-            "startPage" to startPageName,
-            "defaultTransactionAccountId" to defaultTransactionAccountId,
-            "balanceAfterSaveEnabled" to balanceAfterSaveEnabled.toString(),
-            "keepCategoryOverRules" to keepCategoryOverRules.toString(),
-            AutomationAccess.WRITES to automationWritesEnabled.toString(),
-            AutomationAccess.READS to automationReadsEnabled.toString(),
-            AutomationAccess.REVIEW to automationReviewFirst.toString(),
-            WalletCards.PREFERENCE to walletCardAccounts,
-            NotificationCapture.ENABLED to notificationCaptureEnabled.toString(),
-            NotificationCapture.APPS to notificationCaptureApps,
-            AutomationBudgets.PREFERENCE to automationBudgets,
-            "collapsedBudgetSections" to collapsedBudgetSections,
-            PINNED_CATEGORY_IDS_KEY to pinnedCategoryIds,
-            "menuPins" to menuPins,
-            "categoryIconOverrides" to categoryIconOverrides,
-            READ_ONLY_MODE_KEY to lockEditing.toString(),
-            ACTUAL_UNSUPPORTED_KEY to actualUnsupported.toString(),
-            "hasDismissedBudgetHint" to hasDismissedBudgetHint.toString(),
-            BIOMETRIC_LOCK_ENABLED_KEY to biometricLockEnabled.toString(),
-            "appLockDelay" to appLockDelay.name,
-        ) + budgetSessionSettings() + accountPhotos.mapKeys { ACCOUNT_PHOTO_PREFIX + it.key } + syncPreferences() +
+        appearancePreferences() +
+            mapOf(
+                "backgroundStyle" to backgroundStyle,
+                "workspace" to workspace.encode(),
+                "listPaneFraction" to listPaneFraction?.toString().orEmpty(),
+                "homeLayout" to homeLayout,
+                BUDGET_CATEGORY_STYLE_KEY to budgetCategoryStyle.name,
+                MONTH_START_DAY_KEY to monthStartDay.toString(),
+                MONTH_START_PREVIOUS_WORKING_DAY_KEY to monthStartPreviousWorkingDay.toString(),
+                "budgetHideSpentCategories" to budgetHideSpentCategories.toString(),
+                "budgetStatusColors" to budgetStatusColors.toString(),
+                "budgetGroupTotals" to budgetGroupTotals.toString(),
+                PRIVACY_MODE_ENABLED_KEY to privacyModeEnabled.toString(),
+                "bankIconsEnabled" to bankIconsEnabled.toString(),
+                "investmentPricesEnabled" to investmentPricesEnabled.toString(),
+                "cryptoPricesEnabled" to cryptoPricesEnabled.toString(),
+                "hideAmountsGesture" to hideAmountsGesture.toString(),
+                "hideAmountsShake" to hideAmountsShake.toString(),
+                TrustedCertificates.PREFERENCE_KEY to trustedCertificates,
+                "privacyMaskNames" to privacyMaskNames.toString(),
+                "startPage" to startPageName,
+                "defaultTransactionAccountId" to defaultTransactionAccountId,
+                "balanceAfterSaveEnabled" to balanceAfterSaveEnabled.toString(),
+                "keepCategoryOverRules" to keepCategoryOverRules.toString(),
+                AutomationAccess.WRITES to automationWritesEnabled.toString(),
+                AutomationAccess.READS to automationReadsEnabled.toString(),
+                AutomationAccess.REVIEW to automationReviewFirst.toString(),
+                WalletCards.PREFERENCE to walletCardAccounts,
+                NotificationCapture.ENABLED to notificationCaptureEnabled.toString(),
+                NotificationCapture.APPS to notificationCaptureApps,
+                AutomationBudgets.PREFERENCE to automationBudgets,
+                "collapsedBudgetSections" to collapsedBudgetSections,
+                PINNED_CATEGORY_IDS_KEY to pinnedCategoryIds,
+                "menuPins" to menuPins,
+                "categoryIconOverrides" to categoryIconOverrides,
+                READ_ONLY_MODE_KEY to lockEditing.toString(),
+                ACTUAL_UNSUPPORTED_KEY to actualUnsupported.toString(),
+                "hasDismissedBudgetHint" to hasDismissedBudgetHint.toString(),
+                BIOMETRIC_LOCK_ENABLED_KEY to biometricLockEnabled.toString(),
+                "appLockDelay" to appLockDelay.name,
+            ) + budgetSessionSettings() + accountPhotos.mapKeys { ACCOUNT_PHOTO_PREFIX + it.key } + syncPreferences() +
             exchangeRateFetching.toPreferences() + watchSettings.toPreferences() +
             mapOf(
                 "permissionsReviewed" to permissionsReviewed.toString(),
@@ -516,9 +506,7 @@ internal class AppState :
     }
 
     fun restorePersistentSettings(saved: Map<String, String>) {
-        theme = ThemeMode.entries.firstOrNull { it.name == saved[THEME_KEY] } ?: theme
-        accent = AccentChoice.entries.firstOrNull { it.name == saved[ACCENT_KEY] } ?: accent
-        colorVision = ColorVisionMode.entries.firstOrNull { it.name == saved[COLOR_VISION_KEY] } ?: colorVision
+        restoreAppearanceSettings(saved)
         backgroundStyle = saved.restoredString("backgroundStyle", backgroundStyle)
         workspace = saved["workspace"]?.let(Workspace::decode) ?: workspace
         listPaneFraction = saved["listPaneFraction"]?.toFloatOrNull()?.takeIf { it > 0f && it < 1f } ?: listPaneFraction
@@ -591,90 +579,86 @@ internal class AppState :
             mapSaver<AppState>(
                 save = { state ->
                     // Actual and budget passwords must stay out of saved instance state.
-                    mapOf(
-                        THEME_KEY to state.theme.name,
-                        ACCENT_KEY to state.accent.name,
-                        COLOR_VISION_KEY to state.colorVision.name,
-                        SELECTED_BUDGET_KEY to state.selectedBudget,
-                        SELECTED_BUDGET_ID_KEY to state.selectedBudgetId,
-                        SELECTED_BUDGET_ENCRYPTED_KEY to state.selectedBudgetEncrypted,
-                        "cachedBudgetCatalogJson" to state.cachedBudgetCatalogJson,
-                        "selectedMonth" to state.selectedMonth,
-                        "selectedMonthId" to state.selectedMonthId,
-                        "reportsMonthId" to state.reportsMonthId,
-                        "selectedReportKindName" to state.selectedReportKindName,
-                        "reportsBudgetId" to state.reportsBudgetId,
-                        "reportsPeriodMode" to state.reportsPeriodMode,
-                        "reportsRangeMonths" to state.reportsRangeMonths,
-                        "reportsRangePreset" to state.reportsRangePreset,
-                        "reportsNetWorthRange" to state.reportsNetWorthRange,
-                        "statementCsvMappingsJson" to state.statementCsvMappingsJson,
-                        "selectedAccountId" to state.selectedAccountId,
-                        "selectedCategoryGroupId" to state.selectedCategoryGroupId,
-                        "selectedCategoryId" to state.selectedCategoryId,
-                        "pendingScheduleToOpenId" to state.pendingScheduleToOpenId,
-                        "selectedTransactionRecordId" to state.selectedTransactionRecordId,
-                        "selectedTransactionAccountId" to state.selectedTransactionAccountId,
-                        "selectedTransactionPayeeId" to state.selectedTransactionPayeeId,
-                        "selectedTransactionCategoryId" to state.selectedTransactionCategoryId,
-                        "selectedTransactionDate" to state.selectedTransactionDate,
-                        "selectedTransactionAccountName" to state.selectedTransactionAccountName,
-                        "selectedTransactionPayeeName" to state.selectedTransactionPayeeName,
-                        "selectedTransactionCategoryName" to state.selectedTransactionCategoryName,
-                        "selectedTransactionNotes" to state.selectedTransactionNotes,
-                        "selectedTransactionIsTransfer" to state.selectedTransactionIsTransfer,
-                        "selectedConflictOperationId" to state.selectedConflictOperationId,
-                        SERVER_URL_KEY to state.serverUrl,
-                        "transactionAmount" to state.transactionAmount,
-                        "transactionAccount" to state.transactionAccount,
-                        "newTransactionAccountId" to state.newTransactionAccountId,
-                        "newTransactionInitialAccountId" to state.newTransactionInitialAccountId,
-                        "newTransactionInitialAccountName" to state.newTransactionInitialAccountName,
-                        "transactionPayee" to state.transactionPayee,
-                        "newTransactionPayeeId" to state.newTransactionPayeeId,
-                        "transactionCategory" to state.transactionCategory,
-                        "newTransactionCategoryId" to state.newTransactionCategoryId,
-                        "transactionDate" to state.transactionDate,
-                        "newTransactionInitialDate" to state.newTransactionInitialDate,
-                        "transactionType" to state.transactionType,
-                        "transactionNotes" to state.transactionNotes,
-                        "transactionSplit" to state.transactionSplit?.encode(),
-                        "selectedTransactionSplit" to state.selectedTransactionSplit?.encode(),
-                        "selectedTransactionAmountMinor" to state.selectedTransactionAmountMinor,
-                        "selectedTransactionIsLive" to state.selectedTransactionIsLive,
-                        "conflictChoice" to state.conflictChoice,
-                        "backgroundStyle" to state.backgroundStyle,
-                        "workspace" to state.workspace.encode(),
-                        "homeLayout" to state.homeLayout,
-                        BUDGET_CATEGORY_STYLE_KEY to state.budgetCategoryStyle.name,
-                        PRIVACY_MODE_ENABLED_KEY to state.privacyModeEnabled,
-                        "collapsedBudgetSections" to state.collapsedBudgetSections,
-                        PINNED_CATEGORY_IDS_KEY to state.pinnedCategoryIds,
-                        "categoryIconOverrides" to state.categoryIconOverrides,
-                        READ_ONLY_MODE_KEY to state.lockEditing,
-                        ACTUAL_UNSUPPORTED_KEY to state.actualUnsupported,
-                        "hasDismissedBudgetHint" to state.hasDismissedBudgetHint,
-                        BIOMETRIC_LOCK_ENABLED_KEY to state.biometricLockEnabled,
-                        REDUCE_MOTION_OVERRIDE_KEY to state.reduceMotionOverride,
-                        SYNC_ON_OPEN_KEY to state.syncOnOpen,
-                        "appLanguage" to state.appLanguage,
-                        BACKGROUND_SYNC_ENABLED_KEY to state.backgroundSyncEnabled,
-                        ENCRYPTED_WIDGET_AMOUNTS_KEY to state.encryptedWidgetAmounts,
-                        SYNC_NETWORK_KEY to state.syncNetwork.name,
-                        HAS_COMPLETED_SYNC_ONBOARDING_KEY to state.hasCompletedSyncOnboarding,
-                        SYNC_REMINDERS_KEY to state.syncReminders,
-                        CONFLICT_REVIEW_ALERTS_KEY to state.conflictReviewAlerts,
-                        REJECTED_EDIT_ALERTS_KEY to state.rejectedEditAlerts,
-                        "scrollPositions" to state.scrollPositions.entries.joinToString("|") { "${it.key}:${it.value}" },
-                        "lazyScrollPositions" to
-                            state.lazyScrollPositions.entries.joinToString("|") { "${it.key}:${it.value.first},${it.value.second}" },
-                    )
+                    state.appearancePreferences() +
+                        mapOf(
+                            SELECTED_BUDGET_KEY to state.selectedBudget,
+                            SELECTED_BUDGET_ID_KEY to state.selectedBudgetId,
+                            SELECTED_BUDGET_ENCRYPTED_KEY to state.selectedBudgetEncrypted,
+                            "cachedBudgetCatalogJson" to state.cachedBudgetCatalogJson,
+                            "selectedMonth" to state.selectedMonth,
+                            "selectedMonthId" to state.selectedMonthId,
+                            "reportsMonthId" to state.reportsMonthId,
+                            "selectedReportKindName" to state.selectedReportKindName,
+                            "reportsBudgetId" to state.reportsBudgetId,
+                            "reportsPeriodMode" to state.reportsPeriodMode,
+                            "reportsRangeMonths" to state.reportsRangeMonths,
+                            "reportsRangePreset" to state.reportsRangePreset,
+                            "reportsNetWorthRange" to state.reportsNetWorthRange,
+                            "statementCsvMappingsJson" to state.statementCsvMappingsJson,
+                            "selectedAccountId" to state.selectedAccountId,
+                            "selectedCategoryGroupId" to state.selectedCategoryGroupId,
+                            "selectedCategoryId" to state.selectedCategoryId,
+                            "pendingScheduleToOpenId" to state.pendingScheduleToOpenId,
+                            "selectedTransactionRecordId" to state.selectedTransactionRecordId,
+                            "selectedTransactionAccountId" to state.selectedTransactionAccountId,
+                            "selectedTransactionPayeeId" to state.selectedTransactionPayeeId,
+                            "selectedTransactionCategoryId" to state.selectedTransactionCategoryId,
+                            "selectedTransactionDate" to state.selectedTransactionDate,
+                            "selectedTransactionAccountName" to state.selectedTransactionAccountName,
+                            "selectedTransactionPayeeName" to state.selectedTransactionPayeeName,
+                            "selectedTransactionCategoryName" to state.selectedTransactionCategoryName,
+                            "selectedTransactionNotes" to state.selectedTransactionNotes,
+                            "selectedTransactionIsTransfer" to state.selectedTransactionIsTransfer,
+                            "selectedConflictOperationId" to state.selectedConflictOperationId,
+                            SERVER_URL_KEY to state.serverUrl,
+                            "transactionAmount" to state.transactionAmount,
+                            "transactionAccount" to state.transactionAccount,
+                            "newTransactionAccountId" to state.newTransactionAccountId,
+                            "newTransactionInitialAccountId" to state.newTransactionInitialAccountId,
+                            "newTransactionInitialAccountName" to state.newTransactionInitialAccountName,
+                            "transactionPayee" to state.transactionPayee,
+                            "newTransactionPayeeId" to state.newTransactionPayeeId,
+                            "transactionCategory" to state.transactionCategory,
+                            "newTransactionCategoryId" to state.newTransactionCategoryId,
+                            "transactionDate" to state.transactionDate,
+                            "newTransactionInitialDate" to state.newTransactionInitialDate,
+                            "transactionType" to state.transactionType,
+                            "transactionNotes" to state.transactionNotes,
+                            "transactionSplit" to state.transactionSplit?.encode(),
+                            "selectedTransactionSplit" to state.selectedTransactionSplit?.encode(),
+                            "selectedTransactionAmountMinor" to state.selectedTransactionAmountMinor,
+                            "selectedTransactionIsLive" to state.selectedTransactionIsLive,
+                            "conflictChoice" to state.conflictChoice,
+                            "backgroundStyle" to state.backgroundStyle,
+                            "workspace" to state.workspace.encode(),
+                            "homeLayout" to state.homeLayout,
+                            BUDGET_CATEGORY_STYLE_KEY to state.budgetCategoryStyle.name,
+                            PRIVACY_MODE_ENABLED_KEY to state.privacyModeEnabled,
+                            "collapsedBudgetSections" to state.collapsedBudgetSections,
+                            PINNED_CATEGORY_IDS_KEY to state.pinnedCategoryIds,
+                            "categoryIconOverrides" to state.categoryIconOverrides,
+                            READ_ONLY_MODE_KEY to state.lockEditing,
+                            ACTUAL_UNSUPPORTED_KEY to state.actualUnsupported,
+                            "hasDismissedBudgetHint" to state.hasDismissedBudgetHint,
+                            BIOMETRIC_LOCK_ENABLED_KEY to state.biometricLockEnabled,
+                            REDUCE_MOTION_OVERRIDE_KEY to state.reduceMotionOverride,
+                            SYNC_ON_OPEN_KEY to state.syncOnOpen,
+                            "appLanguage" to state.appLanguage,
+                            BACKGROUND_SYNC_ENABLED_KEY to state.backgroundSyncEnabled,
+                            ENCRYPTED_WIDGET_AMOUNTS_KEY to state.encryptedWidgetAmounts,
+                            SYNC_NETWORK_KEY to state.syncNetwork.name,
+                            HAS_COMPLETED_SYNC_ONBOARDING_KEY to state.hasCompletedSyncOnboarding,
+                            SYNC_REMINDERS_KEY to state.syncReminders,
+                            CONFLICT_REVIEW_ALERTS_KEY to state.conflictReviewAlerts,
+                            REJECTED_EDIT_ALERTS_KEY to state.rejectedEditAlerts,
+                            "scrollPositions" to state.scrollPositions.entries.joinToString("|") { "${it.key}:${it.value}" },
+                            "lazyScrollPositions" to
+                                state.lazyScrollPositions.entries.joinToString("|") { "${it.key}:${it.value.first},${it.value.second}" },
+                        )
                 },
                 restore = { saved ->
                     AppState().apply {
-                        theme = ThemeMode.entries.firstOrNull { it.name == saved[THEME_KEY] } ?: theme
-                        accent = AccentChoice.entries.firstOrNull { it.name == saved[ACCENT_KEY] } ?: accent
-                        colorVision = ColorVisionMode.entries.firstOrNull { it.name == saved[COLOR_VISION_KEY] } ?: colorVision
+                        restoreAppearanceSettings(saved.mapValues { (_, v) -> v as? String ?: "" })
                         selectedBudget = saved[SELECTED_BUDGET_KEY] as? String ?: selectedBudget
                         selectedBudgetId = saved[SELECTED_BUDGET_ID_KEY] as? String ?: selectedBudgetId
                         selectedBudgetEncrypted = saved[SELECTED_BUDGET_ENCRYPTED_KEY] as? Boolean ?: selectedBudgetEncrypted
