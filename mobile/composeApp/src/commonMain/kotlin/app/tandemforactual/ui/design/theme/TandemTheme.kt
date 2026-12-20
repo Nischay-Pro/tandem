@@ -291,17 +291,6 @@ private val completeLightStatusColors =
         decline = Color(0xFF556275),
     )
 
-private fun statusColorsFor(
-    colorVision: ColorVisionMode,
-    dark: Boolean,
-): TandemStatusColors =
-    when (colorVision) {
-        ColorVisionMode.DEFAULT -> if (dark) darkStatusColors else lightStatusColors
-        ColorVisionMode.RED_GREEN -> if (dark) redGreenDarkStatusColors else redGreenLightStatusColors
-        ColorVisionMode.BLUE_YELLOW -> if (dark) blueYellowDarkStatusColors else blueYellowLightStatusColors
-        ColorVisionMode.COMPLETE -> if (dark) completeDarkStatusColors else completeLightStatusColors
-    }
-
 private val darkCategoryColors =
     listOf(
         Color(0xFFA491FE),
@@ -398,17 +387,6 @@ private val completeLightCategoryColors =
         Color(0xFF2F3744),
     )
 
-private fun categoryColorsFor(
-    colorVision: ColorVisionMode,
-    dark: Boolean,
-): List<Color> =
-    when (colorVision) {
-        ColorVisionMode.DEFAULT -> if (dark) darkCategoryColors else lightCategoryColors
-        ColorVisionMode.RED_GREEN -> if (dark) redGreenDarkCategoryColors else redGreenLightCategoryColors
-        ColorVisionMode.BLUE_YELLOW -> if (dark) blueYellowDarkCategoryColors else blueYellowLightCategoryColors
-        ColorVisionMode.COMPLETE -> if (dark) completeDarkCategoryColors else completeLightCategoryColors
-    }
-
 internal val LocalReduceMotion = staticCompositionLocalOf { false }
 
 private const val WCAG_LUMINANCE_FLARE = 0.05f
@@ -436,7 +414,20 @@ internal fun tandemPaletteFor(
     val black = mode == ThemeMode.PURE_BLACK
     val surfaces = tandemSurfaceColors(accent, dark).let { if (black) it.onPureBlack() else it }
     val selectedAccent = accent.colorFor(dark)
-    val status = statusColorsFor(colorVision, dark)
+    val status =
+        when (colorVision) {
+            ColorVisionMode.DEFAULT -> if (dark) darkStatusColors else lightStatusColors
+            ColorVisionMode.RED_GREEN -> if (dark) redGreenDarkStatusColors else redGreenLightStatusColors
+            ColorVisionMode.BLUE_YELLOW -> if (dark) blueYellowDarkStatusColors else blueYellowLightStatusColors
+            ColorVisionMode.COMPLETE -> if (dark) completeDarkStatusColors else completeLightStatusColors
+        }
+    val categories =
+        when (colorVision) {
+            ColorVisionMode.DEFAULT -> if (dark) darkCategoryColors else lightCategoryColors
+            ColorVisionMode.RED_GREEN -> if (dark) redGreenDarkCategoryColors else redGreenLightCategoryColors
+            ColorVisionMode.BLUE_YELLOW -> if (dark) blueYellowDarkCategoryColors else blueYellowLightCategoryColors
+            ColorVisionMode.COMPLETE -> if (dark) completeDarkCategoryColors else completeLightCategoryColors
+        }
     return TandemPalette(
         background = surfaces.background,
         surface = surfaces.surface,
@@ -458,7 +449,7 @@ internal fun tandemPaletteFor(
         decline = status.decline,
         declineContent = readableContentOn(status.decline),
         scrim = Color.Black,
-        categories = categoryColorsFor(colorVision, dark),
+        categories = categories,
     )
 }
 
