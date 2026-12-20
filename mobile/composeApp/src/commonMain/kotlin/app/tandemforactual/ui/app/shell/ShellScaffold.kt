@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -74,7 +75,14 @@ internal fun ShellScaffold(
     val shortcutsEnabled = layout.tabShellRoute != null && state.selectedBudgetId.isNotBlank() && !ctx.contentLocked
     val rootFocus = remember { FocusRequester() }
     val focusShell = shortcutsEnabled && !ctx.transactionSheetActive
-    LaunchedEffect(focusShell) { if (focusShell) runCatching { rootFocus.requestFocus() } }
+    var shellHasFocus by remember { mutableStateOf(false) }
+    LaunchedEffect(focusShell) {
+        if (focusShell && !shellHasFocus) {
+            runCatching { if (!rootFocus.restoreFocusedChild()) rootFocus.requestFocus() }
+        } else if (!focusShell && shellHasFocus) {
+            runCatching { rootFocus.saveFocusedChild() }
+        }
+    }
     val tabs = navigationTabs(state.interfaceMode)
     val tabRoutes = tabs.map { it.first }
     val shortcuts = remember(tabs) { shortcutTable(tabs.map { it.second }) }
@@ -88,6 +96,7 @@ internal fun ShellScaffold(
             Modifier
                 .fillMaxSize()
                 .then(if (ctx.contentLocked) Modifier else Modifier.shellKeyboard(ctx, shortcutsEnabled, shortcuts, tabRoutes, typing))
+                .onFocusChanged { shellHasFocus = it.hasFocus }
                 .focusRequester(rootFocus)
                 .focusable()
                 .background(appBackgroundBrush(state.backgroundStyle, tandemPalette, state.theme == ThemeMode.PURE_BLACK)),

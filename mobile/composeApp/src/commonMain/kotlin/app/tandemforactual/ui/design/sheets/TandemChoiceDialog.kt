@@ -4,9 +4,7 @@ package app.tandemforactual.ui.design.sheets
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -44,7 +42,7 @@ internal fun TandemChoiceDialog(
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .clickable(remember { MutableInteractionSource() }, null, onClick = onDismissRequest),
+                        .pointerInput(onDismissRequest) { detectTapGestures { onDismissRequest() } },
                 )
                 TabletopAwareBox(
                     Modifier

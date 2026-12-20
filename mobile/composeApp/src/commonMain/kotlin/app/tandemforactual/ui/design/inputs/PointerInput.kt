@@ -4,12 +4,15 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusEventModifierNode
+import androidx.compose.ui.focus.FocusState
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -61,8 +64,17 @@ private class HoverHighlightNode(
     var reduceMotion: Boolean,
 ) : Modifier.Node(),
     PointerInputModifierNode,
+    FocusEventModifierNode,
     DrawModifierNode {
     private var progress = Animatable(0f)
+    private var focused = false
+
+    override fun onFocusEvent(focusState: FocusState) {
+        if (focused != focusState.isFocused) {
+            focused = focusState.isFocused
+            invalidateDraw()
+        }
+    }
 
     override fun onPointerEvent(
         pointerEvent: PointerEvent,
@@ -80,6 +92,7 @@ private class HoverHighlightNode(
 
     override fun onDetach() {
         progress = Animatable(0f)
+        focused = false
     }
 
     private fun fadeTo(target: Float) {
@@ -92,8 +105,10 @@ private class HoverHighlightNode(
 
     override fun ContentDrawScope.draw() {
         val amount = progress.value
-        if (amount > 0f) drawOutline(shape.createOutline(size, layoutDirection, this), color, alpha = HOVER_ALPHA * amount)
+        val outline = shape.createOutline(size, layoutDirection, this)
+        if (amount > 0f) drawOutline(outline, color, alpha = HOVER_ALPHA * amount)
         drawContent()
+        if (focused) drawOutline(outline, color, style = Stroke(width = 3.dp.toPx()))
     }
 }
 
