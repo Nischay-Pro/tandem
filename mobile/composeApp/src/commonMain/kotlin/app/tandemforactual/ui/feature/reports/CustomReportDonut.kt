@@ -159,7 +159,7 @@ internal fun ReportDonutGraph(
     val measurer = rememberTextMeasurer()
     val labelStyle = areaChartValueLabelStyle(palette.background).copy(fontWeight = FontWeight.SemiBold)
     val shares = labels && !state.privacyModeEnabled
-    val accessibility = donutChartAccessibility(state, rings, selectableSlices, pick.picked, onTap)
+    val accessibility = donutChartAccessibility(state, rings, selectableSlices, pick.picked) { onTap(it) }
     SectionCard(stringResource(Res.string.reports_chart), stringResource(Res.string.reports_graph_donut_hint)) {
         SectionCardBody {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
