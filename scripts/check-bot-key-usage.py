@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keeps the bot App's key confined to the checksum regeneration's commit job and the baseline profile refresh job.
+"""Keeps the bot App's key confined to its allowed maintenance jobs.
 
 Every workflow and action file is parsed as YAML; one that doesn't parse, repeats a key or uses a tag outside the YAML
 core schema fails. The raw text of any other file under .github/ is scanned too. These fail:
@@ -31,6 +31,7 @@ import yaml
 ALLOWED_JOBS = {
     ".github/workflows/gradle-verification.yml": ("jobs", "commit"),
     ".github/workflows/baseline-profile.yml": ("jobs", "refresh"),
+    ".github/workflows/dependabot-node-sync.yml": ("jobs", "sync"),
 }
 MENTION = re.compile(r"TANDEM_BOT_|tandem-bot", re.IGNORECASE)
 SECRETS_BY_NAME = re.compile(r"\b(?:secrets|vars)\b(?!\s*\.\s*[A-Za-z_][A-Za-z0-9_-]*)", re.IGNORECASE)
