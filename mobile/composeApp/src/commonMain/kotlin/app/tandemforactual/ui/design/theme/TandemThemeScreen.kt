@@ -36,6 +36,7 @@ private class ThemePolarity(
 internal fun TandemTheme(
     mode: ThemeMode,
     accent: AccentChoice,
+    colorVision: ColorVisionMode = ColorVisionMode.DEFAULT,
     reduceMotion: Boolean = false,
     animateThemeChanges: Boolean = true,
     language: AppLanguageController? = null,
@@ -44,7 +45,7 @@ internal fun TandemTheme(
 ) {
     val systemIsDark = isSystemInDarkTheme()
     val dark = isDarkTheme(mode, systemIsDark)
-    val palette = tandemPaletteFor(mode, systemIsDark, accent)
+    val palette = tandemPaletteFor(mode, systemIsDark, accent, colorVision)
     val previousDarkMode = remember { ThemePolarity(dark) }
     // Keep text and surfaces from crossing through low-contrast colors when the mode polarity flips.
     val canAnimatePalette = animateThemeChanges && previousDarkMode.isDark == dark

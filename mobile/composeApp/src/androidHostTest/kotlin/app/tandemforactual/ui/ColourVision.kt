@@ -24,10 +24,22 @@ internal enum class ColourVision(
             listOf(-0.003882, -0.048116, 1.051998),
         ),
     ),
+    TRITANOPIA(
+        listOf(
+            listOf(1.255528, -0.076749, -0.178779),
+            listOf(-0.078411, 0.930809, 0.147602),
+            listOf(0.004733, 0.691367, 0.303900),
+        ),
+    ),
+    ACHROMATOPSIA(null),
     ;
 
     fun simulate(color: Color): List<Double> {
         val linear = listOf(color.red, color.green, color.blue).map { toLinear(it.toDouble()) }
+        if (this == ACHROMATOPSIA) {
+            val luminance = (0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]).coerceIn(0.0, 1.0)
+            return listOf(luminance, luminance, luminance)
+        }
         val m = matrix ?: return linear
         return m.map { row -> (row[0] * linear[0] + row[1] * linear[1] + row[2] * linear[2]).coerceIn(0.0, 1.0) }
     }

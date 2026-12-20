@@ -40,6 +40,7 @@ import app.tandemforactual.ui.design.templates.ChoiceRow
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.AccentChoice
+import app.tandemforactual.ui.design.theme.ColorVisionMode
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -63,6 +64,17 @@ import app.tandemforactual.ui.generated.resources.appearance_background_solid_su
 import app.tandemforactual.ui.generated.resources.appearance_budget_layout
 import app.tandemforactual.ui.generated.resources.appearance_color_theme
 import app.tandemforactual.ui.generated.resources.appearance_color_theme_description
+import app.tandemforactual.ui.generated.resources.appearance_color_vision
+import app.tandemforactual.ui.generated.resources.appearance_color_vision_blue_yellow
+import app.tandemforactual.ui.generated.resources.appearance_color_vision_blue_yellow_detail
+import app.tandemforactual.ui.generated.resources.appearance_color_vision_complete
+import app.tandemforactual.ui.generated.resources.appearance_color_vision_complete_detail
+import app.tandemforactual.ui.generated.resources.appearance_color_vision_default
+import app.tandemforactual.ui.generated.resources.appearance_color_vision_default_detail
+import app.tandemforactual.ui.generated.resources.appearance_color_vision_description
+import app.tandemforactual.ui.generated.resources.appearance_color_vision_detail
+import app.tandemforactual.ui.generated.resources.appearance_color_vision_red_green
+import app.tandemforactual.ui.generated.resources.appearance_color_vision_red_green_detail
 import app.tandemforactual.ui.generated.resources.appearance_layout_comfortable
 import app.tandemforactual.ui.generated.resources.appearance_layout_compact
 import app.tandemforactual.ui.generated.resources.appearance_more_accents
@@ -129,6 +141,7 @@ internal fun AppearanceScreen(state: AppState) {
                 ) { state.accent = accent }
             }
         }
+        ColorVisionSection(state, systemIsDark)
         BackgroundAndMotionSection(state)
         SectionCard(stringResource(Res.string.appearance_budget_layout)) {
             homeLayouts.forEachIndexed { index, (layout, label) ->
@@ -142,6 +155,105 @@ internal fun AppearanceScreen(state: AppState) {
         }
     }
 }
+
+/** Lets the user choose a status and chart palette tuned for their color vision. */
+@Composable
+private fun ColorVisionSection(
+    state: AppState,
+    systemIsDark: Boolean,
+) {
+    SectionCard(
+        stringResource(Res.string.appearance_color_vision),
+        stringResource(Res.string.appearance_color_vision_detail),
+    ) {
+        ColorVisionMode.entries.forEachIndexed { index, mode ->
+            if (index > 0) DividerLine()
+            ColorVisionChoiceRow(
+                title = stringResource(mode.labelRes),
+                description = stringResource(mode.detailRes),
+                mode = mode,
+                theme = state.theme,
+                accent = state.accent,
+                systemIsDark = systemIsDark,
+                selected = state.colorVision == mode,
+                onClick = { state.colorVision = mode },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ColorVisionChoiceRow(
+    title: String,
+    description: String,
+    mode: ColorVisionMode,
+    theme: ThemeMode,
+    accent: AccentChoice,
+    systemIsDark: Boolean,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val palette = tandemPalette
+    val previewPalette = tandemPaletteFor(theme, systemIsDark, accent, mode)
+    val accessibilityLabel = stringResource(Res.string.appearance_color_vision_description, title)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 76.dp)
+            .background(if (selected) previewPalette.accentSurface else Color.Transparent)
+            .semantics(mergeDescendants = true) {
+                contentDescription = "$accessibilityLabel, $description"
+            }.selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = TandemLayout.listRowHorizontalInset, vertical = TandemLayout.listRowVerticalInset),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(TandemLayout.listRowGap),
+    ) {
+        Row(
+            Modifier
+                .clip(RoundedCornerShape(TandemShapes.small))
+                .background(previewPalette.surface)
+                .border(1.dp, previewPalette.border, RoundedCornerShape(TandemShapes.small))
+                .padding(TandemSpacing.extraSmall),
+            horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
+        ) {
+            Box(Modifier.size(14.dp).clip(RoundedCornerShape(TandemShapes.small)).background(previewPalette.positive))
+            Box(Modifier.size(14.dp).clip(RoundedCornerShape(TandemShapes.small)).background(previewPalette.warning))
+            Box(Modifier.size(14.dp).clip(RoundedCornerShape(TandemShapes.small)).background(previewPalette.negative))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
+            Text(
+                title,
+                color = palette.text,
+                fontSize = TandemTypography.body,
+                fontWeight = FontWeight.Medium,
+            )
+            Text(
+                description,
+                color = palette.muted,
+                fontSize = TandemTypography.caption,
+            )
+        }
+        TandemRadio(selected)
+    }
+}
+
+internal val ColorVisionMode.labelRes: StringResource
+    get() =
+        when (this) {
+            ColorVisionMode.DEFAULT -> Res.string.appearance_color_vision_default
+            ColorVisionMode.RED_GREEN -> Res.string.appearance_color_vision_red_green
+            ColorVisionMode.BLUE_YELLOW -> Res.string.appearance_color_vision_blue_yellow
+            ColorVisionMode.COMPLETE -> Res.string.appearance_color_vision_complete
+        }
+
+internal val ColorVisionMode.detailRes: StringResource
+    get() =
+        when (this) {
+            ColorVisionMode.DEFAULT -> Res.string.appearance_color_vision_default_detail
+            ColorVisionMode.RED_GREEN -> Res.string.appearance_color_vision_red_green_detail
+            ColorVisionMode.BLUE_YELLOW -> Res.string.appearance_color_vision_blue_yellow_detail
+            ColorVisionMode.COMPLETE -> Res.string.appearance_color_vision_complete_detail
+        }
 
 /** Background style, the reduce-motion switch and a way back to the device's motion setting. */
 @Composable
