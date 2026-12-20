@@ -1,6 +1,6 @@
 package app.tandemforactual.ui.design.buttons
 
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -31,7 +31,7 @@ class IconButtonAccessibilityTest {
         var clicks = 0
         composeTestRule.setContent {
             TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                Row {
+                Column {
                     TandemIconButton(Lucide.X, "Close", onClick = { clicks++ })
                     TandemIconButton(Lucide.X, "Unavailable", enabled = false, onClick = { clicks++ })
                 }
