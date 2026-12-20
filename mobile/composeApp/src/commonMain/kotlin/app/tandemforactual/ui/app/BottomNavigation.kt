@@ -18,19 +18,15 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.LocalTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,10 +40,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.feedback.HapticEvent
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.feedback.reservesNoticeSpace
@@ -71,7 +68,6 @@ internal fun BottomNavigation(
         navigationTabs()
     val gap = TandemSpacing.xxSmall
     val tabShape = RoundedCornerShape(TandemShapes.capsule - TandemSpacing.extraSmall)
-    val selectedIndex = items.indexOfFirst { it.first == selected }
     BoxWithConstraints(
         modifier =
             Modifier
@@ -84,21 +80,46 @@ internal fun BottomNavigation(
                 .border(1.dp, palette.border, RoundedCornerShape(TandemShapes.capsule))
                 .padding(TandemSpacing.extraSmall),
     ) {
-        val tabWidth = (maxWidth - gap * (items.size - 1)) / items.size
-        val smallestLabel = smallestLabelSize()
-        val smallestStyle = LocalTextStyle.current.merge(TextStyle(fontSize = smallestLabel, fontWeight = FontWeight.SemiBold))
-        val showLabels = labelsFit(items.map { it.second }, smallestStyle, tabWidth)
-        val indicatorOffset by
-            animateDpAsState(
-                targetValue = (tabWidth + gap) * selectedIndex.coerceAtLeast(0),
-                animationSpec =
-                    if (tandemReduceMotion) {
-                        tandemMotionSpec(true, TandemMotion.CONTROL_MILLIS)
-                    } else {
-                        spring(dampingRatio = 0.82f, stiffness = 520f)
-                    },
-                label = "tab-indicator-offset",
-            )
+        val availableWidth = maxWidth
+        val tabWidth = (availableWidth - gap * (items.size - 1)) / items.size
+        val labelStyle = LocalTextStyle.current.merge(TextStyle(fontSize = TandemTypography.label, fontWeight = FontWeight.SemiBold))
+        val singleRow = tabWidth >= MIN_TOUCH_TARGET && labelsFit(items.map { it.second }, labelStyle, tabWidth)
+        // Reflow the destinations so long translations and scaled labels stay visible.
+        val maxColumns = ((availableWidth + gap) / (MIN_TOUCH_TARGET + gap)).toInt().coerceAtLeast(1)
+        val columns = if (singleRow) items.size else ((items.size + 1) / 2).coerceAtMost(maxColumns)
+        Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(gap)) {
+            items.chunked(columns).forEach { row ->
+                BottomNavigationRow(row, selected, selectTab, visible, tabShape, availableWidth, gap)
+            }
+        }
+    }
+}
+
+@Composable
+private fun BottomNavigationRow(
+    items: List<Pair<AppRoute, String>>,
+    selected: AppRoute?,
+    selectTab: (AppRoute) -> Unit,
+    visible: Boolean,
+    tabShape: RoundedCornerShape,
+    width: Dp,
+    gap: Dp,
+) {
+    val palette = tandemPalette
+    val tabWidth = (width - gap * (items.size - 1)) / items.size
+    val selectedIndex = items.indexOfFirst { it.first == selected }
+    val indicatorOffset by
+        animateDpAsState(
+            targetValue = (tabWidth + gap) * selectedIndex.coerceAtLeast(0),
+            animationSpec =
+                if (tandemReduceMotion) {
+                    tandemMotionSpec(true, TandemMotion.CONTROL_MILLIS)
+                } else {
+                    spring(dampingRatio = 0.82f, stiffness = 520f)
+                },
+            label = "tab-indicator-offset",
+        )
+    Box(Modifier.fillMaxWidth()) {
         Box(Modifier.matchParentSize()) {
             if (selectedIndex >= 0) {
                 Box(
@@ -112,25 +133,18 @@ internal fun BottomNavigation(
             }
         }
         Row(
-            modifier = Modifier.fillMaxWidth().selectableGroup(),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(gap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             items.forEach { (route, label) ->
-                BottomNavigationTab(route, label, showLabels, route == selected, visible, tabShape, selectTab)
+                BottomNavigationTab(route, label, route == selected, visible, tabShape, selectTab)
             }
         }
     }
 }
 
-/** Large text may shrink a label back to its normal size, never below it, before the bar falls back to glyphs. */
-@Composable
-private fun smallestLabelSize(): TextUnit {
-    val fontScale = LocalDensity.current.fontScale
-    return if (fontScale > 1f) TandemTypography.label / fontScale else TandemTypography.label
-}
-
-/** Whether every label fits its tab on one line; when one doesn't, the bar shows glyphs alone and keeps labels for TalkBack. */
+/** Whether every label fits its tab on one line at the current font scale. */
 @Composable
 private fun labelsFit(
     labels: List<String>,
@@ -150,7 +164,6 @@ private fun labelsFit(
 private fun RowScope.BottomNavigationTab(
     route: AppRoute,
     label: String,
-    showLabel: Boolean,
     active: Boolean,
     visible: Boolean,
     tabShape: RoundedCornerShape,
@@ -191,29 +204,23 @@ private fun RowScope.BottomNavigationTab(
                         this.selected = active
                     }
                 }.then(if (visible) Modifier else Modifier.clearAndSetSemantics {})
-                .padding(vertical = TandemSpacing.small),
+                .padding(horizontal = TandemSpacing.extraSmall, vertical = TandemSpacing.small),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall, Alignment.CenterVertically),
     ) {
         NavigationGlyph(route, tabColor, iconScale)
-        if (showLabel) {
-            BasicText(
-                label,
-                style =
-                    LocalTextStyle.current.merge(
-                        TextStyle(fontSize = TandemTypography.label, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal),
+        BasicText(
+            label,
+            modifier = Modifier.fillMaxWidth(),
+            style =
+                LocalTextStyle.current.merge(
+                    TextStyle(
+                        fontSize = TandemTypography.label,
+                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                        textAlign = TextAlign.Center,
                     ),
-                color = { tabColor },
-                maxLines = 1,
-                autoSize =
-                    TextAutoSize.StepBased(
-                        minFontSize = smallestLabelSize(),
-                        maxFontSize = TandemTypography.label,
-                        stepSize = TandemTypography.label * LABEL_STEP_SCALE,
-                    ),
-            )
-        }
+                ),
+            color = { tabColor },
+        )
     }
 }
-
-private const val LABEL_STEP_SCALE = 0.05f
