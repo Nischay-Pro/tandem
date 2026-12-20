@@ -15,6 +15,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -41,17 +42,22 @@ internal fun TandemTheme(
     animateThemeChanges: Boolean = true,
     language: AppLanguageController? = null,
     interfaceMode: InterfaceMode = InterfaceMode.MINIMAL,
+    highContrast: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val systemIsDark = isSystemInDarkTheme()
     val dark = isDarkTheme(mode, systemIsDark)
-    val palette = tandemPaletteFor(mode, systemIsDark, accent, colorVision)
+    val palette = tandemPaletteFor(mode, systemIsDark, accent, colorVision, highContrast)
     val previousDarkMode = remember { ThemePolarity(dark) }
     // Keep text and surfaces from crossing through low-contrast colors when the mode polarity flips.
     val canAnimatePalette = animateThemeChanges && previousDarkMode.isDark == dark
     SideEffect { previousDarkMode.isDark = dark }
 
-    val animatedPalette = animatedTandemPalette(palette, instant = reduceMotion || !canAnimatePalette)
+    // Enter and leave high contrast immediately and keep its palette exact during changes.
+    val animatedPalette =
+        key(highContrast) {
+            if (highContrast) palette else animatedTandemPalette(palette, instant = reduceMotion || !canAnimatePalette)
+        }
 
     CompositionLocalProvider(
         LocalInterfaceMode provides interfaceMode,

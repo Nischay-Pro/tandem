@@ -387,6 +387,8 @@ surfaces:
     docs: using/features/what-if.md
   rule-action:*:
     docs: using/features/rules.md#actions
+  setting:appearance_high_contrast:
+    docs: using/features/appearance.md#themes-and-accent-palettes
   setting:appearance_reduce_motion:
     docs: using/features/appearance.md#themes-and-accent-palettes
   setting:automation_reads:

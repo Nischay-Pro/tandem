@@ -156,7 +156,13 @@ private fun ExclamationMark(color: Color) {
 
 @Composable
 internal fun DividerLine() {
-    Box(Modifier.fillMaxWidth().height(1.dp).background(tandemPalette.border.copy(alpha = 0.8f)))
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(
+                1.dp,
+            ).background(if (tandemPalette.highContrast) tandemPalette.border else tandemPalette.border.copy(alpha = 0.8f)),
+    )
 }
 
 /** The inset hairline under each row of a flat lazy list, such as Activity. */
@@ -167,7 +173,7 @@ internal fun ListRowDivider() {
             .fillMaxWidth()
             .padding(horizontal = TandemSpacing.large)
             .height(1.dp)
-            .background(tandemPalette.border.copy(alpha = 0.35f)),
+            .background(if (tandemPalette.highContrast) tandemPalette.border else tandemPalette.border.copy(alpha = 0.35f)),
     )
 }
 

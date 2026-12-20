@@ -29,6 +29,7 @@
     <string name="activity_search_clear">Rensa sökning</string>
     <string name="activity_search_placeholder">Mottagare, konto, kategori eller belopp</string>
     <string name="activity_search_remove_filter">Ta bort %1$s</string>
+    <string name="appearance_high_contrast">Hög kontrast</string>
     <string name="automation_encrypted">Krypterade budgetar</string>
     <string name="automation_exposed">Vad appar kan lägga till och se</string>
     <string name="automation_reads">Läs saldon</string>

@@ -39,6 +39,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -137,16 +138,18 @@ internal fun ReviewCard(
                         val next = if (canAccept) offset.value + delta else (offset.value + delta).coerceAtMost(0f)
                         scope.launch { offset.snapTo(next) }
                     }
-                }.semantics {
+                }.semantics(mergeDescendants = true) {
                     customActions =
                         listOfNotNull(
                             CustomAccessibilityAction(skipLabel) { skip().let { true } },
-                            CustomAccessibilityAction(acceptLabel) { accept().let { true } }.takeIf { acceptEnabled },
+                            CustomAccessibilityAction(
+                                acceptLabel,
+                            ) { if (canAccept) accept().let { true } else false }.takeIf { acceptEnabled },
                         )
                 },
         ) {
             ReviewCardFace(item, amount, footer)
-            SwipeHint(progress, acceptLabel, Modifier.matchParentSize())
+            SwipeHint(progress, acceptLabel, Modifier.matchParentSize().clearAndSetSemantics {})
         }
     }
 }

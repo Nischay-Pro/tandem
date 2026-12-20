@@ -90,7 +90,7 @@ internal fun TransactionRow(
     val hasReceipt = transaction.recordId?.let { it in LocalReceiptPhotoKeys.current } == true
     Column(modifier) {
         if (showDateHeader) ListSectionHeader(transaction.dateLabel)
-        val row: @Composable () -> Unit = {
+        val row: @Composable (Modifier) -> Unit = { rowModifier ->
             TransactionRowContent(
                 transaction,
                 amountText,
@@ -103,10 +103,11 @@ internal fun TransactionRow(
                 highlighted,
                 onLongClick,
                 onClick,
+                rowModifier,
             )
         }
         RowContextMenu(transactionRowMenuActions(selectionMode, onClick, onLongClick, onSwipeDelete, selectionMenuActions)) {
-            if (onSwipeDelete != null) SwipeToDeleteBox(onSwipeDelete, held = swipeDeleteHeld) { row() } else row()
+            if (onSwipeDelete != null) SwipeToDeleteBox(onSwipeDelete, held = swipeDeleteHeld, content = row) else row(Modifier)
         }
         if (showDivider) ListRowDivider()
     }
@@ -151,6 +152,7 @@ private fun TransactionRowContent(
     highlighted: Boolean,
     onLongClick: (() -> Unit)?,
     onClick: () -> Unit,
+    modifier: Modifier,
 ) {
     val palette = tandemPalette
     val subtitle = transactionRowSubtitle(transaction, showAccount, extras.showDate)
@@ -172,6 +174,7 @@ private fun TransactionRowContent(
                 ListRowOptions(
                     trailingColor = amountColor(transaction.amountMinorUnits > 0),
                 ),
+            modifier = modifier,
             onClick = onClick,
             onLongClick = onLongClick,
             trailingContent =

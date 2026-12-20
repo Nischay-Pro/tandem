@@ -27,6 +27,7 @@
     <string name="activity_search_clear">Zoekopdracht wissen</string>
     <string name="activity_search_placeholder">Tegenpartij, rekening, categorie of bedrag</string>
     <string name="activity_search_remove_filter">%1$s verwijderen</string>
+    <string name="appearance_high_contrast">Hoog contrast</string>
     <string name="automation_encrypted">Versleutelde budgetten</string>
     <string name="automation_exposed">Wat apps kunnen toevoegen en zien</string>
     <string name="automation_reads">Saldo’s uitlezen</string>

@@ -564,6 +564,7 @@
     <string name="appearance_color_vision_detail">Adjust status and chart colors for color blindness.</string>
     <string name="appearance_color_vision_red_green">Red-green</string>
     <string name="appearance_color_vision_red_green_detail">Uses blue and orange tones for deuteranopia and protanopia.</string>
+    <string name="appearance_high_contrast">High contrast</string>
     <string name="appearance_layout_comfortable">Comfortable</string>
     <string name="appearance_layout_compact">Compact</string>
     <string name="appearance_more_accents">More accent colors</string>
@@ -6723,7 +6724,6 @@
     <string name="transactions_receipt_photo_replace">Replace photo</string>
     <string name="transactions_receipt_photo_saving">Saving photo…</string>
     <string name="transactions_receipt_photo_view">View receipt photo</string>
-    <string name="transactions_receipt_reading">Reading receipt</string>
     <string name="transactions_receipt_reading_progress">Reading receipt…</string>
     <string name="transactions_receipt_unreadable">Couldn’t read this receipt.</string>
     <string name="transactions_remove">Remove</string>

@@ -28,6 +28,7 @@
     <string name="activity_search_clear">Tøm søk</string>
     <string name="activity_search_placeholder">Mottaker, konto, kategori eller beløp</string>
     <string name="activity_search_remove_filter">Fjern %1$s</string>
+    <string name="appearance_high_contrast">Høy kontrast</string>
     <string name="automation_encrypted">Krypterte budsjetter</string>
     <string name="automation_exposed">Dette kan apper legge til og se</string>
     <string name="automation_reads">Les saldoer</string>

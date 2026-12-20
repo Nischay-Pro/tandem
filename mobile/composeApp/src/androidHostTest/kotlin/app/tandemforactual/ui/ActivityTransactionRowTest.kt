@@ -6,7 +6,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -20,6 +23,7 @@ import app.tandemforactual.ui.core.ui.TransactionRow
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -110,6 +114,31 @@ class ActivityTransactionRowTest {
             composeTestRule.onAllNodesWithText(amount, substring = true, useUnmergedTree = true).assertCountEquals(0)
             composeTestRule.onAllNodesWithContentDescription(amount, substring = true, useUnmergedTree = true).assertCountEquals(0)
         }
+    }
+
+    @Test
+    fun deleteActionBelongsToTheTransactionRowAndOnlyExistsWhenEditable() {
+        var deleted = 0
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                Column {
+                    TransactionRow(transaction(-100L), privacyModeEnabled = false, onSwipeDelete = { deleted++ }, onClick = {})
+                    TransactionRow(transaction(-200L).copy(payee = "Read only"), privacyModeEnabled = false, onClick = {})
+                }
+            }
+        }
+        val editable = composeTestRule.onNodeWithText("Costco Gas").assertHasClickAction()
+        val delete =
+            editable
+                .fetchSemanticsNode()
+                .config
+                .getOrNull(SemanticsActions.CustomActions)
+                .orEmpty()
+                .single()
+        composeTestRule.runOnIdle { assertTrue(delete.action()) }
+        assertEquals(1, deleted)
+        val readOnly = composeTestRule.onNodeWithText("Read only").fetchSemanticsNode().config
+        assertTrue(readOnly.getOrNull(SemanticsActions.CustomActions).orEmpty().isEmpty())
     }
 
     private fun transaction(amountMinorUnits: Long) =

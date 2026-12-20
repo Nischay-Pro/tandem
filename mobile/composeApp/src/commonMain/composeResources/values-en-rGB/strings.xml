@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="appearance_high_contrast">High contrast</string>
     <string name="decide_connect_detail">Start with a simple Home. Personalise any time in Settings.</string>
     <string name="decide_personalize">Personalise Tandem</string>
     <string name="goal_analysis">Analyse my finances</string>

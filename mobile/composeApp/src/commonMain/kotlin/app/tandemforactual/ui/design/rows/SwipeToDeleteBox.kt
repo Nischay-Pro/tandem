@@ -64,7 +64,7 @@ internal fun SwipeToDeleteBox(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
     held: Boolean = false,
-    content: @Composable () -> Unit,
+    content: @Composable (Modifier) -> Unit,
 ) {
     val palette = tandemPalette
     val haptics = rememberTandemHaptics()
@@ -78,11 +78,13 @@ internal fun SwipeToDeleteBox(
     val shown = { if (settling) settle.value else dragOffset }
     val revealed by remember { derivedStateOf { shown() < 0f } }
     val deleteLabel = stringResource(Res.string.swipe_delete)
-    val deleteActions = remember(deleteLabel) { listOf(CustomAccessibilityAction(deleteLabel) { currentOnDelete().let { true } }) }
+    val deleteAction =
+        CustomAccessibilityAction(deleteLabel) {
+            if (currentHeld || settling) false else currentOnDelete().let { true }
+        }
+    val deleteActions = if (held || settling) emptyList() else listOf(deleteAction)
     Box(
-        modifier
-            .onSizeChanged { width = it.width }
-            .semantics { customActions = deleteActions },
+        modifier.onSizeChanged { width = it.width },
     ) {
         if (revealed) SwipeDeleteBackground(deleteLabel, Modifier.matchParentSize())
         Box(
@@ -119,7 +121,7 @@ internal fun SwipeToDeleteBox(
                         }
                     },
                 ),
-        ) { content() }
+        ) { content(Modifier.semantics { customActions = deleteActions }) }
     }
 }
 
