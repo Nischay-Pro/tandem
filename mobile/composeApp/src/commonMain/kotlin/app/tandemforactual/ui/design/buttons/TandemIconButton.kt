@@ -11,6 +11,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
@@ -79,6 +80,7 @@ internal fun TandemIconButton(
     val chrome = iconButtonChrome(palette, modalClose, IconButtonChrome(containerColor, hoveredContainerColor, borderColor))
     val interactionSource = remember { MutableInteractionSource() }
     val hovered by interactionSource.collectIsHoveredAsState()
+    val focused by interactionSource.collectIsFocusedAsState()
     val pressed by interactionSource.collectIsPressedAsState()
     val backgroundTarget = chrome.backgroundFor(highlighted = hovered || pressed)
     val animatedContainerColor by
@@ -113,6 +115,7 @@ internal fun TandemIconButton(
                 .hoverable(interactionSource)
                 .pointerHighlight(palette.text, shape, tandemReduceMotion, enabled && chrome.hoveredContainer == null)
                 .then(chrome.border?.let { Modifier.border(1.dp, it, shape) } ?: Modifier)
+                .then(if (focused) Modifier.border(2.dp, palette.outline, shape) else Modifier)
                 .indication(interactionSource, LocalIndication.current),
             contentAlignment = Alignment.Center,
         ) {
