@@ -2,12 +2,12 @@ package app.tandemforactual.ui.core.state
 
 import app.tandemforactual.data.actual.DEFAULT_UPCOMING_LENGTH
 import app.tandemforactual.data.actual.scheduleMatchStartDate
+import app.tandemforactual.data.actual.schedulePreviewDates
 import app.tandemforactual.data.actual.upcomingDays
-import app.tandemforactual.data.actual.upcomingScheduleDates
+import app.tandemforactual.data.actual.upcomingThrough
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.ui.core.DATE_FIELD
 import app.tandemforactual.ui.core.SCHEDULE_FIELD
-import app.tandemforactual.ui.core.format.CalendarDate
 import app.tandemforactual.ui.core.format.parseIsoDate
 
 internal enum class OccurrenceStatus { MISSED, DUE, UPCOMING }
@@ -20,10 +20,10 @@ internal data class ScheduledOccurrence(
 )
 
 /**
- * The account's unpaid scheduled transactions: a missed or due next date, then every date within the upcoming length, the
- * schedule's own or else the budget's [upcomingLength], as Actual's `getUpcomingDays` counts it. A schedule
- * already paid by a linked transaction on or after its next date (two days early for an approximate date) is left out,
- * as Actual hides paid schedules.
+ * The account's scheduled transactions as Actual's `computeSchedulePreviewTransactions` lists them: each date from the
+ * schedule's next date through the end of its upcoming length (the schedule's own or else the budget's [upcomingLength]),
+ * missed dates included. A schedule further off than that is left out. One already paid by a linked transaction on or
+ * after its next date (two days early for an approximate date) drops only that date and keeps the later ones.
  */
 internal fun scheduledOccurrences(
     schedules: List<LiveScheduleSummary>,
@@ -32,30 +32,27 @@ internal fun scheduledOccurrences(
     today: String,
     upcomingLength: String = DEFAULT_UPCOMING_LENGTH,
 ): List<ScheduledOccurrence> {
-    val todayNumber = dayNumber(today) ?: return emptyList()
+    if (parseIsoDate(today) == null) return emptyList()
     val paidFrom = linkedTransactionDates(transactionRecords)
     return schedules
-        .filter { it.accountId == accountId }
+        .filter { it.accountId == accountId && parseIsoDate(it.nextDate) != null }
         .flatMap { schedule ->
-            val next = dayNumber(schedule.nextDate) ?: return@flatMap emptyList()
-            if (schedule.isPaidBy(paidFrom[schedule.id].orEmpty())) return@flatMap emptyList()
-            val days = upcomingDays(schedule.customUpcomingLength ?: upcomingLength, today)
-            val later =
-                upcomingScheduleDates(schedule.dateValueJson, maxOf(schedule.nextDate, today), days + 1)
-                    .mapNotNull { date -> dayNumber(date)?.takeIf { it in (next + 1)..(todayNumber + days) }?.let { date to it } }
-            val first =
-                when {
-                    next < todayNumber -> OccurrenceStatus.MISSED
-                    next == todayNumber -> OccurrenceStatus.DUE
-                    next <= todayNumber + days -> OccurrenceStatus.UPCOMING
-                    else -> null
-                }
-            listOfNotNull(first?.let { ScheduledOccurrence(schedule, schedule.nextDate, it) }) +
-                later.map { (date, number) ->
-                    val status = if (number == todayNumber) OccurrenceStatus.DUE else OccurrenceStatus.UPCOMING
-                    ScheduledOccurrence(schedule, date, status)
-                }
+            val through = upcomingThrough(today, upcomingDays(schedule.customUpcomingLength ?: upcomingLength, today))
+            val paid = schedule.isPaidBy(paidFrom[schedule.id].orEmpty())
+            if (!paid && schedule.nextDate > through) return@flatMap emptyList()
+            schedulePreviewDates(schedule.dateValueJson, schedule.nextDate, through)
+                .drop(if (paid) 1 else 0)
+                .map { date -> ScheduledOccurrence(schedule, date, occurrenceStatus(date, today)) }
         }.sortedWith(compareBy({ it.date }, { it.schedule.name.lowercase() }))
+}
+
+private fun occurrenceStatus(
+    date: String,
+    today: String,
+) = when {
+    date < today -> OccurrenceStatus.MISSED
+    date == today -> OccurrenceStatus.DUE
+    else -> OccurrenceStatus.UPCOMING
 }
 
 /** Whether a linked transaction already pays the schedule's next date, with Actual's window for early payments. */
@@ -70,9 +67,6 @@ internal fun linkedScheduleDates(
     records: List<BudgetRecordEntity>,
     scheduleId: String,
 ): List<String> = linkedTransactionDates(records)[scheduleId].orEmpty()
-
-private fun dayNumber(iso: String): Long? =
-    parseIsoDate(iso)?.let { (year, month, day) -> calendarDayNumber(CalendarDate(year, month, day)) }
 
 private fun linkedTransactionDates(records: List<BudgetRecordEntity>): Map<String, List<String>> =
     records

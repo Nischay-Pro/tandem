@@ -17,15 +17,15 @@ Each schedule shows its name, its next date and account, and its amount. Income 
 
 When there are none you see **No upcoming schedules**. On a wide screen the schedule opens beside the list.
 
-Account pages and Activity show a **Scheduled** card with the next few, or how many are **Missed**. Tap **See all** to open Schedules. The card shows missed and due dates, then each date within the upcoming length.
+Account pages and Activity show a **Scheduled** card with the next few, or how many are **Missed**. Tap **See all** to open Schedules. The card lists each date from the schedule's next date through the end of the upcoming length, as Actual does. A schedule that repeats and was missed shows every missed date, not just the first. A schedule already paid for its next date drops that date but keeps its later ones. A schedule shows at most 400 dates, so a very long length on a daily schedule stays quick.
 
 ## Upcoming length
 
-**Upcoming length** is how many days before its date a scheduled transaction shows in an account's **Scheduled** card. It's Actual's **Change upcoming length** setting, saved in the budget, so changing it in Tandem or Actual changes it for both. The row shows the current length. Tap it, then choose:
+**Upcoming length** is how many days before its date a scheduled transaction shows in an account's **Scheduled** card. It's Actual's **Change upcoming length** setting, saved in the budget, so changing it in Tandem or Actual changes it for both. The row shows the current length. Tap it, choose a length, then tap **Save**, or **Cancel** to keep the old one. **Save** is off until you choose a different length.
 
 - **1 day**, **1 week** (the default), **2 weeks** or **1 month**. **1 month** is the number of days in this month.
 - **End of the current month**: through the last day of this month. On the last day, nothing after today shows.
-- **Custom length**: a **Length** and **Days**, **Weeks**, **Months** or **Years**, then **Save**. As in Actual, months and years count from the first of this month, plus one day. So **1** month on December 21 shows 32 days ahead, through January 22.
+- **Custom length**: a **Length** and **Days**, **Weeks**, **Months** or **Years**. As in Actual, months and years count from the first of this month, plus one day. So **1** month on December 21 shows 32 days ahead, through January 22.
 
 A schedule with its own upcoming length, set in Actual, uses that one. This only changes what shows, not your budget data. It's off in [read-only](../security/app-lock.md#lock-editing-read-only-mode) mode.
 

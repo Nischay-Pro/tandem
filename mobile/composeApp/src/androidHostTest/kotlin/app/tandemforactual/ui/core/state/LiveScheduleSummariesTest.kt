@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.state
 
+import app.tandemforactual.data.actual.MAX_UPCOMING_DATES
 import app.tandemforactual.data.database.OutboxOperationEntity
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -206,6 +207,37 @@ class LiveScheduleSummariesTest {
             listOf("rent" to "2026-11-18", "gym" to "2026-11-21", "rent" to "2026-12-18", "far" to "2026-12-20"),
             shown(ownLength, "1-month"),
         )
+    }
+
+    @Test
+    fun theRegisterListsMissedDatesKeepsAPaidSchedulesLaterDatesAndStaysBounded() {
+        fun schedule(
+            id: String,
+            next: String,
+            date: String,
+        ) = LiveScheduleSummary(id, id, next, date, "checking", null, null, -1_000, null, "is", true)
+        val gym = schedule("gym", "2026-11-07", """{"frequency":"weekly","start":"2026-10-31"}""")
+        val club = schedule("club", "2026-11-24", """{"frequency":"weekly","start":"2026-11-03"}""")
+        val coffee = schedule("coffee", "2026-11-21", """{"frequency":"daily","start":"2026-11-01"}""")
+        val paidClub = listOf(record(type = "transaction", id = "t1", json = """{"id":"t1","schedule":"club","date":"2026-11-23"}"""))
+
+        assertEquals(
+            listOf(
+                "2026-11-07" to OccurrenceStatus.MISSED,
+                "2026-11-14" to OccurrenceStatus.MISSED,
+                "2026-11-21" to OccurrenceStatus.DUE,
+                "2026-11-28" to OccurrenceStatus.UPCOMING,
+            ),
+            scheduledOccurrences(listOf(gym), emptyList(), "checking", "2026-11-21").map { it.date to it.status },
+        )
+        assertEquals(emptyList(), scheduledOccurrences(listOf(club), paidClub, "checking", "2026-11-21"))
+        assertEquals(
+            listOf("2026-12-01"),
+            scheduledOccurrences(listOf(club), paidClub, "checking", "2026-11-21", "2-week").map { it.date },
+        )
+        val endless = scheduledOccurrences(listOf(coffee), emptyList(), "checking", "2026-11-21", "99999999-day")
+        assertEquals(MAX_UPCOMING_DATES, endless.size)
+        assertEquals("2026-11-21" to "2027-12-25", endless.first().date to endless.last().date)
     }
 
     @Test

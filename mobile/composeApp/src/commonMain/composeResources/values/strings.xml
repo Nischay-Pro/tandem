@@ -4576,6 +4576,7 @@
     <string name="schedules_transfer_payee">Transfer: %1$s</string>
     <string name="schedules_unnamed">Scheduled transaction</string>
     <string name="schedules_upcoming_length">Upcoming length</string>
+    <string name="schedules_upcoming_length_cancel">Cancel</string>
     <string name="schedules_upcoming_length_change">Change upcoming length</string>
     <string name="schedules_upcoming_length_current_month">End of the current month</string>
     <string name="schedules_upcoming_length_custom">Custom length</string>
@@ -4593,7 +4594,6 @@
     <string name="schedules_upcoming_length_one_month">1 month</string>
     <string name="schedules_upcoming_length_one_week">1 week</string>
     <string name="schedules_upcoming_length_save">Save</string>
-    <string name="schedules_upcoming_length_save_length">Save · %1$s</string>
     <string name="schedules_upcoming_length_two_weeks">2 weeks</string>
     <string name="schedules_upcoming_length_unit_days">Days</string>
     <string name="schedules_upcoming_length_unit_months">Months</string>

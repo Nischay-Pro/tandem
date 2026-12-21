@@ -1,6 +1,8 @@
 package app.tandemforactual.data.actual
 
 import app.tandemforactual.data.calendar.CivilCalendar
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 
 /** Actual's synced preference for how far ahead scheduled transactions show as upcoming. */
 const val UPCOMING_LENGTH_PREF = "upcomingScheduledTransactionLength"
@@ -13,6 +15,43 @@ val UPCOMING_LENGTH_PRESETS = listOf("1", DEFAULT_UPCOMING_LENGTH, "14", "oneMon
 
 /** The units Actual's custom upcoming length offers, in its menu order. */
 val UPCOMING_LENGTH_UNITS = listOf("day", "week", "month", "year")
+
+/** The most dates one schedule lists as upcoming, so a huge length on a daily schedule can't fill memory. */
+const val MAX_UPCOMING_DATES = 400
+
+/** The last date that still sorts as text: later window ends stop here. */
+private const val LAST_TEXT_DATE = "9999-12-31"
+
+/** The last day [days] after [today] that counts as upcoming, no later than the year 9999. */
+fun upcomingThrough(
+    today: String,
+    days: Int,
+): String {
+    val end = Day.parse(today).plus(days.toLong())
+    return if (end > Day.parse(LAST_TEXT_DATE)) LAST_TEXT_DATE else end.toString()
+}
+
+/**
+ * The dates Actual's `computeSchedulePreviewTransactions` lists for a schedule: its [nextDate], then for a repeating rule
+ * each occurrence from [nextDate] through [through], missed ones included. At most [MAX_UPCOMING_DATES], so the work
+ * follows how often the schedule repeats, not how long the window is.
+ */
+fun schedulePreviewDates(
+    dateJson: String,
+    nextDate: String,
+    through: String,
+): List<String> {
+    val value = Json.parseToJsonElement(dateJson)
+    val repeats =
+        if (value is JsonObject && value["frequency"] != null) {
+            ActualRecurrence
+                .occurrencesBetween(RecurConfig.parse(value), Day.parse(nextDate), Day.parse(through).plus(1), MAX_UPCOMING_DATES)
+                .map(Day::toString)
+        } else {
+            emptyList()
+        }
+    return (listOf(nextDate) + repeats).distinct().take(MAX_UPCOMING_DATES)
+}
 
 /** Saves the budget's upcoming length to Actual's synced preferences, as its Change upcoming length dialog does. */
 fun ActualBudgetEdits.setUpcomingLength(length: String) = writer.update("preferences", UPCOMING_LENGTH_PREF, mapOf("value" to length))

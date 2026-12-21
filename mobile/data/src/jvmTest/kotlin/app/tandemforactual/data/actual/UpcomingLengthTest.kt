@@ -67,6 +67,26 @@ class UpcomingLengthTest {
     }
 
     @Test
+    fun theWindowEndsAfterTheUpcomingDaysButNotPastTheYear9999() {
+        assertEquals("2027-01-22", upcomingThrough("2026-12-21", 32))
+        assertEquals("2028-02-29", upcomingThrough("2028-02-28", 1))
+        assertEquals("9999-12-31", upcomingThrough("2026-12-21", Int.MAX_VALUE))
+    }
+
+    @Test
+    fun previewDatesRunFromTheNextDateThroughTheWindowEnd() {
+        val weekly = """{"frequency":"weekly","start":"2026-10-31"}"""
+        assertEquals(
+            listOf("2026-11-07", "2026-11-14", "2026-11-21", "2026-11-28"),
+            schedulePreviewDates(weekly, "2026-11-07", "2026-11-28"),
+        )
+        assertEquals(listOf("2026-12-20"), schedulePreviewDates("\"2026-12-20\"", "2026-12-20", "2026-12-31"))
+        val daily = schedulePreviewDates("""{"frequency":"daily","start":"2026-11-01"}""", "2026-11-21", "9999-12-31")
+        assertEquals(MAX_UPCOMING_DATES, daily.size)
+        assertEquals("2027-12-25", daily.last())
+    }
+
+    @Test
     fun theLengthIsSavedToActualsSyncedPreferences() {
         val f = editsFixture()
         val reader = ActualBudgetReader(f.db)
