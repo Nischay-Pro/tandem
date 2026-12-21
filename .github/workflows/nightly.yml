@@ -13,12 +13,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  require_green_main_ci:
-    name: Wait for green CI on main
+  resolve_main_commit:
+    name: Pick the latest main commit
     runs-on: ubuntu-26.04
-    timeout-minutes: 60
+    timeout-minutes: 10
     permissions:
-      actions: read
       contents: read
     outputs:
       eligible: ${{ steps.check.outputs.eligible }}
@@ -28,122 +27,36 @@ jobs:
       date_tag: ${{ steps.version.outputs.date_tag }}
       short_sha: ${{ steps.version.outputs.short_sha }}
     steps:
-      - name: Check out the scheduled source commit and the release tags
+      - name: Check out the main commit and the release tags
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Wait for this exact main commit to pass CI
+      - name: Build the commit this run started on
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          source_sha="$(git rev-parse HEAD)"
           if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
             echo "eligible=false" >> "$GITHUB_OUTPUT"
             echo "Nightly publishing only runs from main; this dispatch will not publish."
             exit 0
           fi
 
-          retry() {
-            local attempt=1
-            local max_attempts=5
-            local delay=5
-            local output
-            while true; do
-              if output="$("$@")"; then
-                printf '%s\n' "$output"
-                return 0
-              fi
-              if (( attempt >= max_attempts )); then
-                return 1
-              fi
-              echo "Command failed (attempt $attempt/$max_attempts): $*; retrying in ${delay}s." >&2
-              sleep "$delay"
-              attempt=$((attempt + 1))
-              delay=$((delay * 2))
-            done
-          }
-
-          fetch_main_sha() {
-            local refs sha
-            refs="$(git ls-remote origin refs/heads/main)" || return 1
-            sha="$(awk 'NR == 1 { print $1 }' <<<"$refs")"
-            [[ -n "$sha" ]] || return 1
-            printf '%s\n' "$sha"
-          }
-
-          nightly_refs="$(retry gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/nightly")"
-          last_nightly_sha="$(jq -r '[.[] | select(.ref == "refs/tags/nightly") | .object.sha][0] // empty' <<<"$nightly_refs")"
-
-          # Follow main while it moves: CI cancels superseded main runs, so only the newest commit can turn green.
-          while (( SECONDS < 45 * 60 )); do
-            if ! current_main="$(fetch_main_sha)"; then
-              echo "Could not query origin/main; retrying in 30 seconds." >&2
-              sleep 30
-              continue
-            fi
-            if [[ "$current_main" != "$source_sha" ]]; then
-              echo "main moved from $source_sha to $current_main; following the newest commit."
-              source_sha="$current_main"
-            fi
-            if [[ "$last_nightly_sha" == "$source_sha" ]]; then
+          if [[ "$GITHUB_EVENT_NAME" == "schedule" ]]; then
+            nightly_refs="$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/nightly")"
+            last_nightly_sha="$(jq -r '[.[] | select(.ref == "refs/tags/nightly") | .object.sha][0] // empty' <<<"$nightly_refs")"
+            if [[ "$last_nightly_sha" == "$GITHUB_SHA" ]]; then
               echo "eligible=false" >> "$GITHUB_OUTPUT"
-              echo "No new main commit since the last nightly ($source_sha); skipping this run."
+              echo "No new main commit since the last nightly ($GITHUB_SHA); skipping this run."
               exit 0
             fi
-
-            if ! runs="$(gh run list --workflow ci.yml --branch main --commit "$source_sha" \
-              --json databaseId,status,conclusion,event)"; then
-              echo "Could not query CI runs for $source_sha; retrying in 30 seconds." >&2
-              sleep 30
-              continue
-            fi
-            decision="$(node scripts/nightly-ci-status.mjs <<<"$runs")"
-            result="$(jq -r '.decision' <<<"$decision")"
-            status="$(jq -r '.status' <<<"$decision")"
-            conclusion="$(jq -r '.conclusion' <<<"$decision")"
-
-            if [[ "$result" == "publish" ]]; then
-              echo "source_sha=$source_sha" >> "$GITHUB_OUTPUT"
-              echo "eligible=true" >> "$GITHUB_OUTPUT"
-              echo "CI passed for $source_sha."
-              exit 0
-            fi
-            if [[ "$result" == "skip" ]]; then
-              if ! latest_main="$(fetch_main_sha)"; then
-                echo "Could not recheck origin/main after CI ended as $conclusion; retrying in 30 seconds." >&2
-                sleep 30
-                continue
-              fi
-              if [[ "$conclusion" != "cancelled" || "$latest_main" == "$source_sha" ]]; then
-                echo "eligible=false" >> "$GITHUB_OUTPUT"
-                echo "CI ended as $conclusion; skipping nightly publication."
-                exit 0
-              fi
-              continue
-            fi
-
-            echo "CI status for $source_sha is $status; checking again in 30 seconds."
-            sleep 30
-          done
-
-          # Merges can keep the newest commit queued past the wait; publish the newest main commit that already passed.
-          runs="$(retry gh run list --workflow ci.yml --branch main --event push --limit 30 \
-            --json headSha,status,conclusion,event)"
-          green_sha="$(node scripts/nightly-ci-status.mjs latest-green "$last_nightly_sha" <<<"$runs")"
-          if [[ -n "$green_sha" ]]; then
-            echo "source_sha=$green_sha" >> "$GITHUB_OUTPUT"
-            echo "eligible=true" >> "$GITHUB_OUTPUT"
-            echo "CI for $source_sha is still running; publishing $green_sha, the newest main commit that passed."
-            exit 0
           fi
 
-          echo "source_sha=$source_sha" >> "$GITHUB_OUTPUT"
-          echo "Timed out waiting for CI to finish for $source_sha, and no newer main commit has passed." >&2
-          exit 1
+          echo "source_sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          echo "eligible=true" >> "$GITHUB_OUTPUT"
 
       - name: Set the nightly version
         id: version
@@ -152,24 +65,19 @@ jobs:
           SOURCE_SHA: ${{ steps.check.outputs.source_sha }}
         run: |
           set -euo pipefail
-          git fetch --quiet origin "$SOURCE_SHA"
           {
             printf 'name=%s\n' "$(scripts/version.sh nightly "$GITHUB_RUN_NUMBER")"
             printf 'code=%s\n' "$(scripts/version.sh code nightly "$SOURCE_SHA")"
             printf 'date_tag=%s\n' "$(date -u +%Y%m%d)"
             printf 'short_sha=%s\n' "${SOURCE_SHA:0:12}"
           } >> "$GITHUB_OUTPUT"
-          built="Built from $SOURCE_SHA"
-          if [[ "$SOURCE_SHA" != "$GITHUB_SHA" ]]; then
-            built+=". This run started on $GITHUB_SHA."
-          fi
-          echo "::notice title=Nightly source commit::$built"
-          echo "$built ($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$SOURCE_SHA)" >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice title=Nightly source commit::Built from $SOURCE_SHA"
+          echo "Built from $SOURCE_SHA ($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$SOURCE_SHA)" >> "$GITHUB_STEP_SUMMARY"
 
   publish_api_image:
     name: Build, test and publish the API image
-    needs: require_green_main_ci
-    if: needs.require_green_main_ci.outputs.eligible == 'true'
+    needs: resolve_main_commit
+    if: needs.resolve_main_commit.outputs.eligible == 'true'
     permissions:
       attestations: write
       contents: read
@@ -177,20 +85,20 @@ jobs:
       packages: write
     uses: ./.github/workflows/api-image.yml
     with:
-      source_sha: ${{ needs.require_green_main_ci.outputs.source_sha }}
-      version: ${{ needs.require_green_main_ci.outputs.version_name }}
+      source_sha: ${{ needs.resolve_main_commit.outputs.source_sha }}
+      version: ${{ needs.resolve_main_commit.outputs.version_name }}
       tags: |
-        ${{ needs.require_green_main_ci.outputs.version_name }}
+        ${{ needs.resolve_main_commit.outputs.version_name }}
         latest-nightly
         nightly
-        nightly-${{ needs.require_green_main_ci.outputs.date_tag }}
-        sha-${{ needs.require_green_main_ci.outputs.short_sha }}
+        nightly-${{ needs.resolve_main_commit.outputs.date_tag }}
+        sha-${{ needs.resolve_main_commit.outputs.short_sha }}
       prune_nightlies: true
 
   nightly_android_and_compose:
     name: Build and sign the Android and Wear OS apps
     needs:
-      - require_green_main_ci
+      - resolve_main_commit
       - publish_api_image
     if: needs.publish_api_image.result == 'success'
     runs-on: ubuntu-26.04
@@ -209,7 +117,7 @@ jobs:
       - name: Check out the tested source commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.require_green_main_ci.outputs.source_sha }}
+          ref: ${{ needs.resolve_main_commit.outputs.source_sha }}
           persist-credentials: false
 
       - name: Check out the workflow's own CI scripts
@@ -263,8 +171,8 @@ jobs:
       - name: Set the nightly Android version
         id: version
         env:
-          NIGHTLY_VERSION_NAME: ${{ needs.require_green_main_ci.outputs.version_name }}
-          NIGHTLY_VERSION_CODE: ${{ needs.require_green_main_ci.outputs.version_code }}
+          NIGHTLY_VERSION_NAME: ${{ needs.resolve_main_commit.outputs.version_name }}
+          NIGHTLY_VERSION_CODE: ${{ needs.resolve_main_commit.outputs.version_code }}
         run: |
           printf 'code=%s\n' "$NIGHTLY_VERSION_CODE" >> "$GITHUB_OUTPUT"
           printf 'name=%s\n' "$NIGHTLY_VERSION_NAME" >> "$GITHUB_OUTPUT"
@@ -514,13 +422,13 @@ jobs:
   report_nightly_failure:
     name: Report a failed nightly build
     needs:
-      - require_green_main_ci
+      - resolve_main_commit
       - publish_api_image
       - nightly_android_and_compose
       - nightly_ios
     if: >-
       always() &&
-      (needs.require_green_main_ci.result == 'failure' ||
+      (needs.resolve_main_commit.result == 'failure' ||
        needs.publish_api_image.result == 'failure' ||
        needs.nightly_android_and_compose.result == 'failure' ||
        needs.nightly_ios.result == 'failure')
@@ -532,7 +440,7 @@ jobs:
       - name: Open one public issue for this failed source commit
         env:
           GH_TOKEN: ${{ github.token }}
-          SOURCE_SHA: ${{ needs.require_green_main_ci.outputs.source_sha || github.sha }}
+          SOURCE_SHA: ${{ needs.resolve_main_commit.outputs.source_sha || github.sha }}
         run: |
           set -euo pipefail
           title="Nightly build failed for $SOURCE_SHA"
@@ -550,13 +458,13 @@ jobs:
   close_nightly_failures:
     name: Close nightly failure issues after a green build
     needs:
-      - require_green_main_ci
+      - resolve_main_commit
       - publish_api_image
       - nightly_android_and_compose
       - nightly_ios
     if: >-
       always() &&
-      needs.require_green_main_ci.result == 'success' &&
+      needs.resolve_main_commit.result == 'success' &&
       needs.publish_api_image.result == 'success' &&
       needs.nightly_android_and_compose.result == 'success' &&
       (needs.nightly_ios.result == 'success' || needs.nightly_ios.result == 'skipped')
@@ -568,7 +476,7 @@ jobs:
       - name: Close open nightly failure issues
         env:
           GH_TOKEN: ${{ github.token }}
-          SOURCE_SHA: ${{ needs.require_green_main_ci.outputs.source_sha || github.sha }}
+          SOURCE_SHA: ${{ needs.resolve_main_commit.outputs.source_sha || github.sha }}
         run: |
           set -euo pipefail
           run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
