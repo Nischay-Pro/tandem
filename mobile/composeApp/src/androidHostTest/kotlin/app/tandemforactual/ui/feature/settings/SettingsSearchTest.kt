@@ -5,15 +5,22 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.backup_automatic_section
 import app.tandemforactual.ui.generated.resources.backup_encrypt
+import app.tandemforactual.ui.generated.resources.backup_encryption_section
 import app.tandemforactual.ui.generated.resources.backup_now
 import app.tandemforactual.ui.generated.resources.backup_restore_from_file
+import app.tandemforactual.ui.generated.resources.backup_restore_section
+import app.tandemforactual.ui.generated.resources.export_section
+import app.tandemforactual.ui.generated.resources.recovery_key_title
 import app.tandemforactual.ui.generated.resources.server_checked_at
 import app.tandemforactual.ui.generated.resources.server_checked_just_now
 import app.tandemforactual.ui.generated.resources.server_checking
 import app.tandemforactual.ui.generated.resources.settings_budget_preferences
 import app.tandemforactual.ui.generated.resources.settings_export_backup
+import app.tandemforactual.ui.generated.resources.settings_month_starts_on
 import app.tandemforactual.ui.generated.resources.settings_receipts_backups
 import app.tandemforactual.ui.generated.resources.settings_receipts_title
+import app.tandemforactual.ui.generated.resources.settings_reports_and_insights
+import app.tandemforactual.ui.generated.resources.settings_reset_personalization
 import app.tandemforactual.ui.generated.resources.settings_section_budget_sync
 import app.tandemforactual.ui.generated.resources.settings_section_privacy
 import app.tandemforactual.ui.generated.resources.settings_what_counts
@@ -24,12 +31,20 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SettingsSearchTest {
+    private fun scope(
+        watch: Boolean = false,
+        budget: Boolean = true,
+        recoveryKey: Boolean = false,
+        receipts: Boolean = true,
+        reset: Boolean = false,
+    ) = SettingsSearchScope(watch, budget, recoveryKey, receipts, reset)
+
     private fun entry(
         title: String,
         section: String,
         keywords: String = "",
     ): ResolvedSettingsEntry {
-        val index = settingsIndex(includeWatch = false)
+        val index = settingsIndex(scope())
         return ResolvedSettingsEntry(index.first(), title, section, keywords)
     }
 
@@ -51,14 +66,21 @@ class SettingsSearchTest {
     }
 
     @Test
-    fun titlesThatStartWithTheQueryComeFirst() {
+    fun titlesThatStartWithTheQueryComeFirstThenTitlesThatHoldIt() {
         val results = matchSettings(listOf(entries[2], entries[3]), "s")
         assertEquals(listOf("Sync preferences", "Export and backup"), results.map { it.title })
+        val month =
+            listOf(
+                entry("Spending trends", "Reports", "month start"),
+                entry("Start on a weekday", "Reports and insights", "month"),
+                entry("Month starts on", "Reports and insights"),
+            )
+        assertEquals(listOf("Start on a weekday", "Month starts on", "Spending trends"), matchSettings(month, "start").map { it.title })
     }
 
     @Test
     fun theIndexCoversEverySettingsPageAndHidesWhatTheBudgetCantUse() {
-        val all = settingsIndex(includeWatch = true)
+        val all = settingsIndex(scope(watch = true))
         val routes = all.mapNotNull { it.route }.toSet()
         assertTrue(
             routes.containsAll(
@@ -71,33 +93,38 @@ class SettingsSearchTest {
                     AppRoute.AUTOMATION,
                     AppRoute.WATCH,
                     AppRoute.ABOUT,
+                    AppRoute.RECEIPT_PHOTOS,
                 ),
             ),
         )
-        assertFalse(AppRoute.WATCH in settingsIndex(includeWatch = false).mapNotNull { it.route })
+        assertFalse(AppRoute.WATCH in settingsIndex(scope()).mapNotNull { it.route })
         assertFalse(AppRoute.PLANNING_RECOVERY_KEY in routes)
-        val recoveryKey =
-            settingsIndex(includeWatch = false, includeRecoveryKey = true).single { it.route == AppRoute.PLANNING_RECOVERY_KEY }
-        assertEquals(Res.string.settings_section_privacy, recoveryKey.section)
-        val sample = settingsIndex(includeWatch = false, includeBudget = false)
+        val recoveryKey = settingsIndex(scope(recoveryKey = true)).filter { it.route == AppRoute.PLANNING_RECOVERY_KEY }
+        assertEquals(listOf(Res.string.settings_section_privacy, Res.string.recovery_key_title), recoveryKey.map { it.section })
+        val sample = settingsIndex(scope(budget = false, receipts = false))
         assertTrue(sample.none { it.section == Res.string.settings_section_budget_sync })
+        assertTrue(sample.none { it.route in setOf(AppRoute.SERVER_DEVICE, AppRoute.BUDGET_PREFERENCES, AppRoute.RECEIPT_PHOTOS) })
         assertTrue(sample.isNotEmpty())
-        assertTrue(AppRoute.RECEIPT_PHOTOS in routes)
-        assertFalse(AppRoute.RECEIPT_PHOTOS in sample.mapNotNull { it.route })
-        val noBudget = settingsIndex(includeWatch = false, includeReceipts = false).mapNotNull { it.route }
-        assertFalse(AppRoute.RECEIPT_PHOTOS in noBudget)
-        assertTrue(AppRoute.BUDGET_PREFERENCES in noBudget)
+        val noReceipts = settingsIndex(scope(receipts = false)).mapNotNull { it.route }
+        assertFalse(AppRoute.RECEIPT_PHOTOS in noReceipts)
+        assertTrue(AppRoute.BUDGET_PREFERENCES in noReceipts)
+        val reset = Res.string.settings_reset_personalization
+        assertTrue(settingsIndex(scope()).none { it.title == reset })
+        assertEquals(1, settingsIndex(scope(reset = true)).count { it.title == reset })
     }
 
     @Test
     fun settingsInsideAPageAreFoundByTheirOwnNameUnderThatPage() {
-        val index = settingsIndex(includeWatch = false)
+        val index = settingsIndex(scope())
         assertEquals(
             listOf(
                 Res.string.backup_now,
-                Res.string.backup_automatic_section,
-                Res.string.backup_encrypt,
+                Res.string.backup_restore_section,
                 Res.string.backup_restore_from_file,
+                Res.string.export_section,
+                Res.string.backup_automatic_section,
+                Res.string.backup_encryption_section,
+                Res.string.backup_encrypt,
             ),
             index.filter { it.route == AppRoute.EXPORT && it.section == Res.string.settings_export_backup }.map { it.title },
         )
@@ -107,6 +134,9 @@ class SettingsSearchTest {
         val receipts = index.single { it.title == Res.string.settings_receipts_backups }
         assertEquals(Res.string.settings_receipts_title, receipts.section)
         assertEquals(AppRoute.RECEIPT_PHOTOS, receipts.route)
+        val monthStart = index.single { it.title == Res.string.settings_month_starts_on }
+        assertEquals(Res.string.settings_reports_and_insights, monthStart.section)
+        assertNull(monthStart.route)
     }
 
     @Test

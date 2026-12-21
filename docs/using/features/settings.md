@@ -8,7 +8,7 @@ On a tablet, an iPad or an unfolded foldable, the page you open shows beside the
 
 ## Search settings
 
-Type in **Search settings** at the top to find a setting by name, by its section, or by a related word, such as `backup`, `biometric`, `payday` or `wi-fi`. Every word you type must match. Titles that start with your first word come first. Tap a result to open its page. A setting that lives on the Settings page itself, such as **Balance after saving**, clears the search so you can see it. When nothing matches, Tandem says **No settings match**.
+Type in **Search settings** at the top to find a setting by name, by the words under it, by its section, or by a related word, such as `month`, `backup`, `biometric`, `payday` or `wi-fi`. Search covers every row on the Settings page and the sections and switches on the pages it opens, such as **High contrast** in **Appearance**. Every word you type must match. Titles that start with your first word come first, then titles that hold it. Tap a result to open its page. A setting that lives on the Settings page itself, such as **Month starts on**, clears the search so you can see it. When nothing matches, Tandem says **No settings match**.
 
 ## Sample data
 
@@ -32,8 +32,6 @@ The **Budget and sync** section and **Receipt photos** don't show for the sample
 - **Reset personalization**: shows once you've personalized this budget. See [Home](home.md#reset-personalization).
 
 ## Start and new transactions
-
-Search finds this section as **Start page and new transactions**.
 
 - **Open on**: the tab Tandem opens on: **Home**, **Budget**, **Accounts**, **Activity** or **Reports**. Accounts and Reports are tabs only in Advanced mode. If the tab you chose isn't shown, Tandem opens on Home.
 - **New transactions go to**: the account a new transaction starts in. **The last account used** is the default, or pick an open account. If that account is closed or removed, Tandem goes back to the last account used. Adding a transaction from an account's page always starts in that account.

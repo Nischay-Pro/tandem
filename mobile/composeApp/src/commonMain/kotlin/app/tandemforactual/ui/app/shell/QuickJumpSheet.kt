@@ -76,6 +76,7 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import app.tandemforactual.ui.feature.settings.SettingsSearchScope
 import app.tandemforactual.ui.feature.settings.settingsIndex
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.quick_jump_kind_account
@@ -127,7 +128,9 @@ private fun quickJumpItems(
         tabs +
             (AppRoute.SETTINGS to stringResource(AppRoute.SETTINGS.title)) +
             shortcuts.filter { it.action == ShortcutAction.OPEN }.mapNotNull { row -> row.route?.let { it to row.label.resolve() } } +
-            settingsIndex(includeWatch = false).mapNotNull { entry -> entry.route?.let { it to stringResource(entry.title) } }
+            settingsIndex(QUICK_JUMP_SETTINGS)
+                .distinctBy { it.route }
+                .mapNotNull { entry -> entry.route?.let { it to stringResource(entry.title) } }
     val screens =
         screenRoutes.distinctBy { it.first }.map { (route, title) ->
             QuickJumpItem(title, QuickJumpKind.SCREEN, QuickJumpTarget.Screen(route))
@@ -314,6 +317,9 @@ private fun QuickJumpField(
         }
     }
 }
+
+private val QUICK_JUMP_SETTINGS =
+    SettingsSearchScope(watch = false, budget = true, recoveryKey = false, receipts = true, resetPersonalization = false)
 
 private val QUICK_JUMP_KEYS = setOf(Key.DirectionDown, Key.DirectionUp, Key.Enter, Key.NumPadEnter, Key.Escape)
 

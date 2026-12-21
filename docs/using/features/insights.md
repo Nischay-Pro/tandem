@@ -77,7 +77,7 @@ For each category:
 - If you usually spend nothing in the category by this day, the forecast is your usual full month, or what you've spent if that's more.
 - A forecast is never lower than what you've already spent.
 
-Each row in **By category** shows the projected amount, a bar of what you've spent with a marker at the budget, and a line such as "$80.00 spent · $200.00 available · from 6 months of history".
+Each row in **By category** shows the projected amount, a bar of what you've spent with a marker at the budget, and a line such as "$80.00 spent of $200.00 · from 6 months of history". The second amount is what the category had to spend this month, not what's left, so it can differ from what the Budget screen shows as available. A category with nothing to spend reads "$80.00 spent · Nothing budgeted".
 
 ### Heads up
 

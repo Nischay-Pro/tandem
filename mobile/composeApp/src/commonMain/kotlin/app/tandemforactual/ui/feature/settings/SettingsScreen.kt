@@ -122,11 +122,14 @@ internal fun SettingsScreen(
             DashboardCard("settings-search-results", fullWidth = true) {
                 SettingsSearchResults(
                     query,
-                    watchPageShown(),
-                    includeBudget = !sample,
-                    includeRecoveryKey = usesPlanningRecoveryKey(state, mobileSession),
-                    includeReceipts = receiptPhotosAvailable(state.selectedBudgetId),
-                    navigation = navigation,
+                    SettingsSearchScope(
+                        watch = watchPageShown(),
+                        budget = !sample,
+                        recoveryKey = usesPlanningRecoveryKey(state, mobileSession),
+                        receipts = receiptPhotosAvailable(state.selectedBudgetId),
+                        resetPersonalization = state.experience != null,
+                    ),
+                    navigation,
                 ) { query = "" }
             }.takeIf { searching },
         ) + if (searching) emptyList() else settingsCards(state, navigation, mobileSession, sample),
