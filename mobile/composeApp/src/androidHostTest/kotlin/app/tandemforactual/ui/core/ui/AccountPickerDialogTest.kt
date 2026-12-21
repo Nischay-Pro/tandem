@@ -50,6 +50,7 @@ class AccountPickerDialogTest {
         assertEquals(listOf("rewards"), found[0].second.map { it.id })
         assertEquals(listOf("loan"), found[1].second.map { it.id })
         assertEquals(emptyList(), accountPickerSections(accounts, "checking", "nothing like it"))
+        assertEquals(listOf("cash"), accountPickerSections(accounts, "checking", "WÁLLET").single().second.map { it.id })
     }
 
     @Test

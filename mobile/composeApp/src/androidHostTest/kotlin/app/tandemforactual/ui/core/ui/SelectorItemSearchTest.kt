@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.ui
 
+import app.tandemforactual.data.actual.ActualPickerSearch
 import app.tandemforactual.ui.core.state.SelectorGroup
 import app.tandemforactual.ui.core.state.SelectorItem
 import kotlin.test.Test
@@ -29,8 +30,47 @@ class SelectorItemSearchTest {
 
     @Test
     fun aSearchableGroupsTitleMatchesEveryChoiceInIt() {
-        assertEquals(listOf(rent, power), filterSelectorItems(listOf(rent, power, food), "bill", listOf(bills)))
-        assertEquals(emptyList(), filterSelectorItems(listOf(rent, power, food), "recent", listOf(SelectorGroup("Recent", listOf(food)))))
+        val categories = ActualPickerSearch.CATEGORIES
+        assertEquals(listOf(rent, power), filterSelectorItems(listOf(rent, power, food), "bill", listOf(bills), categories))
+        assertEquals(emptyList(), filterSelectorItems(listOf(rent, power, food), "bill", listOf(bills)))
+        assertEquals(
+            emptyList(),
+            filterSelectorItems(listOf(rent, power, food), "recent", listOf(SelectorGroup("Recent", listOf(food))), categories),
+        )
+    }
+
+    @Test
+    fun searchMatchesLettersInOrderWithAccentsIgnoredAndListsTheBestFirst() {
+        val cafe = SelectorItem("cafe", "Café Nero")
+        val groceries = SelectorItem("groceries", "Groceries")
+        val gas = SelectorItem("gas", "Gas")
+
+        assertEquals(listOf(cafe), filterSelectorItems(listOf(groceries, cafe), "cfe"))
+        assertEquals(listOf(gas, groceries), filterSelectorItems(listOf(groceries, gas), "gs"))
+    }
+
+    @Test
+    fun whileSearchingGroupsFollowTheMatchOrderAndRepeatTheirHeading() {
+        val gas = SelectorItem("gas", "Gas tolls")
+        val pets = SelectorItem("pets", "Pet food")
+        val car = SelectorGroup("Car", listOf(gas))
+        val home = SelectorGroup("Home", listOf(food, pets))
+        val recent = SelectorGroup("Recent", listOf(pets, food), pinned = true)
+        val sections = selectorSections(listOf(pets, gas, food), listOf(recent, car, home), "f", ActualPickerSearch.CATEGORIES)
+
+        assertEquals(listOf(pets, food), sections.matches)
+        assertEquals(listOf(recent to listOf(pets, food)), sections.pinned)
+        assertEquals(listOf(home to listOf(pets, food)), sections.grouped)
+
+        val runs = selectorSections(listOf(food, gas, pets), listOf(home, car), "o", ActualPickerSearch.NAMES)
+        assertEquals(listOf(home to listOf(food), car to listOf(gas), home to listOf(pets)), runs.grouped)
+        assertEquals(
+            runs.rows.size,
+            runs.rows
+                .map(SelectorRow::key)
+                .toSet()
+                .size,
+        )
     }
 
     @Test

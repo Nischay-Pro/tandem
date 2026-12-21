@@ -12,12 +12,11 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.data.actual.ActualPickerSearch
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -58,12 +57,15 @@ class ChoiceSheetTest {
     }
 
     @Test
-    fun tagListsSearchWithActualsSmartCaseAndOtherListsIgnoreCase() {
-        assertTrue(choiceMatches("#Food", " ", smartCase = true))
-        assertTrue(choiceMatches("#Food", "food", smartCase = true))
-        assertTrue(choiceMatches("#Food", "Fo", smartCase = true))
-        assertFalse(choiceMatches("#food", "Fo", smartCase = true))
-        assertTrue(choiceMatches("Food", "FOOD", smartCase = false))
-        assertFalse(choiceMatches("Rent", "food", smartCase = false))
+    fun eachListSearchesAsItsActualPickerDoes() {
+        val tags = listOf("1" to "#food", "2" to "#Food", "3" to "#seafood")
+        val names = listOf("r" to "Rent", "c" to "Café", "f" to "Food")
+
+        assertEquals(tags, choiceMatches(tags, " ", ActualPickerSearch.TAGS))
+        assertEquals(listOf("2" to "#Food"), choiceMatches(tags, "Fo", ActualPickerSearch.TAGS))
+        assertEquals(tags, choiceMatches(tags, "fd", ActualPickerSearch.TAGS))
+        assertEquals(listOf("c" to "Café"), choiceMatches(names, "CAFE", ActualPickerSearch.NAMES))
+        assertEquals(emptyList(), choiceMatches(names, "fd", ActualPickerSearch.NAMES))
+        assertEquals(listOf("f" to "Food"), choiceMatches(names, "fd", ActualPickerSearch.PAYEES))
     }
 }

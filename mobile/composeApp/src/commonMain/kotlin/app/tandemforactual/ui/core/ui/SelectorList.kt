@@ -13,6 +13,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import app.tandemforactual.data.actual.ActualPickerSearch
+import app.tandemforactual.data.actual.matches
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.SelectorGroup
 import app.tandemforactual.ui.core.state.SelectorItem
@@ -103,42 +105,63 @@ internal fun AppState.categoryBalances(): SelectorBalances =
         statusColors = budgetStatusColors,
     )
 
-/** Filters picker choices by name, or by a searchable group's title, ignoring accidental outer spaces. */
+/**
+ * Picker choices matching [query] as Actual's [search] picker matches them, best first, ignoring accidental outer spaces.
+ * A searchable group's title counts as the category group name.
+ */
 internal fun filterSelectorItems(
     values: List<SelectorItem>,
     query: String,
     groups: List<SelectorGroup> = emptyList(),
+    search: ActualPickerSearch = ActualPickerSearch.PAYEES,
 ): List<SelectorItem> {
-    val needle = query.trim()
-    if (needle.isEmpty()) return values
-    val inMatchingGroups =
-        groups
-            .filter { it.searchByTitle && it.title.contains(needle, ignoreCase = true) }
-            .flatMapTo(mutableSetOf()) { group -> group.items.map(SelectorItem::id) }
-    return values.filter { it.label.contains(needle, ignoreCase = true) || it.id in inMatchingGroups }
+    val titles = groups.filter(SelectorGroup::searchByTitle).flatMap { group -> group.items.map { it.id to group.title } }.toMap()
+    return search.matches(values, query.trim(), SelectorItem::label) { titles[it.id] }
 }
 
+/** The matches laid out under their groups; while searching, each list keeps the match order and a group heading repeats when the run breaks, as in Actual. */
 internal fun selectorSections(
     values: List<SelectorItem>,
     groups: List<SelectorGroup>,
     query: String,
+    search: ActualPickerSearch = ActualPickerSearch.PAYEES,
 ): SelectorSections {
-    val matches = filterSelectorItems(values, query, groups)
+    val matches = filterSelectorItems(values, query, groups, search)
     val matchIds = matches.mapTo(mutableSetOf(), SelectorItem::id)
-    val withItems =
-        groups.mapNotNull { group ->
-            group.items
-                .filter { it.id in matchIds }
-                .takeIf { it.isNotEmpty() }
-                ?.let { group to it }
-        }
-    val groupedIds = withItems.flatMapTo(mutableSetOf()) { (_, items) -> items.map(SelectorItem::id) }
+    val pinned = groups.filter(SelectorGroup::pinned)
+    val others = groups.filterNot(SelectorGroup::pinned)
+    val groupedIds = groups.flatMapTo(mutableSetOf()) { group -> group.items.map(SelectorItem::id) }
+    val searching = query.isNotBlank()
     return SelectorSections(
         matches = matches,
-        pinned = withItems.filter { it.first.pinned },
+        pinned = pinned.mapNotNull { group -> groupMatches(group, matches, matchIds, searching) },
         loose = matches.filterNot { it.id in groupedIds },
-        grouped = withItems.filterNot { it.first.pinned },
+        grouped = if (searching) matchRuns(matches, others) else others.mapNotNull { groupMatches(it, matches, matchIds, false) },
     )
+}
+
+private fun groupMatches(
+    group: SelectorGroup,
+    matches: List<SelectorItem>,
+    matchIds: Set<String>,
+    searching: Boolean,
+): Pair<SelectorGroup, List<SelectorItem>>? {
+    val ids = group.items.mapTo(mutableSetOf(), SelectorItem::id)
+    val items = if (searching) matches.filter { it.id in ids } else group.items.filter { it.id in matchIds }
+    return items.takeIf { it.isNotEmpty() }?.let { group to it }
+}
+
+private fun matchRuns(
+    matches: List<SelectorItem>,
+    groups: List<SelectorGroup>,
+): List<Pair<SelectorGroup, List<SelectorItem>>> {
+    val groupOf = groups.reversed().flatMap { group -> group.items.map { it.id to group } }.toMap()
+    val runs = mutableListOf<Pair<SelectorGroup, MutableList<SelectorItem>>>()
+    matches.forEach { item ->
+        val group = groupOf[item.id] ?: return@forEach
+        if (runs.lastOrNull()?.first === group) runs.last().second += item else runs += group to mutableListOf(item)
+    }
+    return runs
 }
 
 /** Done in a picker's search picks the only match, or adds what was typed when nothing matches. */

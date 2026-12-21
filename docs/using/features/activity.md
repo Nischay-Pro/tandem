@@ -41,14 +41,14 @@ Start with `date:` to match dates only, not text.
 
 ### Tags
 
-Type `tag:` and a name, such as `tag:vacation`, to find transactions with exactly that [tag](tags.md) in their notes, with the same capitals, as Actual's tag filter does. Typing `#` and a name finds notes that contain that text, and **Suggestions** lists your tags that start with it.
+Type `tag:` and a name, such as `tag:vacation`, to find transactions with exactly that [tag](tags.md) in their notes, with the same capitals, as Actual's tag filter does. Typing `#` and a name finds notes that contain that text, and **Suggestions** lists your tags whose letters appear in that order, best match first.
 
 ### Suggestions
 
 While you type, **Suggestions** offers more exact searches. Tap one to add it as a filter:
 
 - **Anything contains**, **Payee contains** and **Notes contain** your text.
-- **Account is**, **Category is**, **Category group is**, **Payee is** and **Tag** for names that contain your text. **Category group is** finds transactions in any category of that group, including the parts of split transactions. **Category is Uncategorized** finds only transactions that still need a category. Transfers between your budget accounts and starting balances aren't included.
+- **Account is**, **Category is**, **Category group is**, **Payee is** and **Tag** for names that match your text, as in Actual's pickers: categories, payees and tags match your letters in order, best match first, and accounts and groups hold your text. Accents don't count. See [Search in pickers](transactions.md#search-in-pickers). **Category group is** finds transactions in any category of that group, including the parts of split transactions. **Category is Uncategorized** finds only transactions that still need a category. Transfers between your budget accounts and starting balances aren't included.
 - **Date is** for matching dates and months.
 - For an amount: **Spending is**, **Spending at least**, **Spending at most**, **Income is**, **Income at least** and **Income at most**.
 - For a status word: `cleared`, `uncleared`, `reconciled`, `unreconciled`, `approved`, `unapproved`, `matched`, `unmatched`, `transfer`, `receipt` or `no receipt`.

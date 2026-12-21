@@ -12,6 +12,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import app.tandemforactual.data.actual.ActualPickerSearch
+import app.tandemforactual.data.actual.matches
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.ui.core.DELETE_ACTION
 import app.tandemforactual.ui.core.format.resolve
@@ -55,7 +57,7 @@ internal fun ManagePayeesScreen(
     val inRules = remember(ruleRecords) { payeesInRules(ruleRecords) }
     val categoryOptions = rememberPayeeCategoryOptions(categoryRecords)
     val selectedPayee = payees.firstOrNull { it.first == payee.selectedPayeeId }
-    val visiblePayees = remember(payees, searchQuery) { payees.filter { it.second.contains(searchQuery.trim(), ignoreCase = true) } }
+    val visiblePayees = remember(payees, searchQuery) { ActualPickerSearch.NAMES.matches(payees, searchQuery.trim(), { it.second }) }
     val selectedDefaultCategories = payee.selectedPayeeId?.let(defaultCategories::get).orEmpty()
     val selectedDefaultCategoryId = selectedDefaultCategories.singleOrNull()
     val selectedDefaultCategoryLabel = defaultCategoryLabel(selectedDefaultCategories, categoryOptions)

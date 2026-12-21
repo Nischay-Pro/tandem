@@ -16,7 +16,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.data.actual.ActualPickerSearch
 import app.tandemforactual.data.actual.extractTagsFromText
+import app.tandemforactual.data.actual.matches
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.store.BulkTransactionEdit
 import app.tandemforactual.data.store.noteTagName
@@ -37,7 +39,6 @@ import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
-import app.tandemforactual.ui.design.sheets.choiceMatches
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -168,7 +169,14 @@ internal fun activityBulkPickedEdit(
         ActivityBulkPicker.REMOVE_TAG -> option.id?.let { BulkTransactionEdit.RemoveTag(it) }
     }
 
-private val ActivityBulkPicker.picksTags get() = this == ActivityBulkPicker.ADD_TAG || this == ActivityBulkPicker.REMOVE_TAG
+private val ActivityBulkPicker.search
+    get() =
+        when (this) {
+            ActivityBulkPicker.CATEGORY -> ActualPickerSearch.CATEGORIES
+            ActivityBulkPicker.PAYEE -> ActualPickerSearch.PAYEES
+            ActivityBulkPicker.ACCOUNT, ActivityBulkPicker.SCHEDULE -> ActualPickerSearch.NAMES
+            ActivityBulkPicker.ADD_TAG, ActivityBulkPicker.REMOVE_TAG -> ActualPickerSearch.TAGS
+        }
 
 private fun ActivityBulkPicker.title() =
     when (this) {
@@ -204,7 +212,7 @@ internal fun ActivityBulkPickerSheet(
     var query by remember(picker) { mutableStateOf("") }
     val typedTag = noteTagName(query).takeIf { current == ActivityBulkPicker.ADD_TAG }
     val newTag = typedTag?.takeIf { tag -> options.none { it.id == tag } }
-    val matches = options.filter { choiceMatches(it.title, query.trim().removePrefix("#"), smartCase = current.picksTags) }
+    val matches = current.search.matches(options, query.trim(), ActivityBulkOption::title)
     TandemChoiceDialog(visible = picker != null, onDismissRequest = onDismiss) {
         SheetCard(
             scrollBody = false,

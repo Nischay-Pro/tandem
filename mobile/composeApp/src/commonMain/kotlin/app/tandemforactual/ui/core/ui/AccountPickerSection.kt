@@ -1,5 +1,7 @@
 package app.tandemforactual.ui.core.ui
 
+import app.tandemforactual.data.actual.ActualPickerSearch
+import app.tandemforactual.data.actual.matches
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.bank_off_budget
@@ -17,18 +19,17 @@ internal enum class AccountPickerSection(
 }
 
 /**
- * The accounts the picker lists under each heading, each in its saved order, matching [query]: open accounts, plus a
- * closed one only when it's [selectedId].
+ * The accounts the picker lists under each heading, each in its saved order, holding [query] with accents ignored as in
+ * Actual's account picker: open accounts, plus a closed one only when it's [selectedId].
  */
 internal fun accountPickerSections(
     accounts: List<LiveAccountSummary>,
     selectedId: String,
     query: String,
 ): List<Pair<AccountPickerSection, List<LiveAccountSummary>>> {
-    val needle = query.trim()
     val grouped =
-        accounts
-            .filter { (!it.closed || it.id == selectedId) && it.name.contains(needle, ignoreCase = true) }
+        ActualPickerSearch.NAMES
+            .matches(accounts.filter { !it.closed || it.id == selectedId }, query.trim(), LiveAccountSummary::name)
             .groupBy {
                 when {
                     it.closed -> AccountPickerSection.CLOSED

@@ -23,7 +23,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import app.tandemforactual.data.actual.tagQueryIgnoresCase
+import app.tandemforactual.data.actual.ActualPickerSearch
+import app.tandemforactual.data.actual.matches
 import app.tandemforactual.ui.core.PICKER_SEARCH_THRESHOLD
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -47,24 +48,21 @@ import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** Whether [label] fits the search [query]: ignoring case, or with [smartCase] only while the query has no capitals, as Actual's tag pickers do. */
+/** The [options] whose label fits the search [query], in the order Actual's [search] picker lists them. */
 internal fun choiceMatches(
-    label: String,
+    options: List<Pair<String, String>>,
     query: String,
-    smartCase: Boolean,
-): Boolean {
-    val text = query.trim()
-    return text.isEmpty() || label.contains(text, ignoreCase = !smartCase || tagQueryIgnoresCase(text))
-}
+    search: ActualPickerSearch,
+): List<Pair<String, String>> = search.matches(options, query.trim(), { it.second })
 
-/** Picks any number of items from a list; choosing none means all of them. Tag lists search with [smartCase]. */
+/** Picks any number of items from a list; choosing none means all of them. Search matches as Actual's [search] picker does. */
 @Composable
 internal fun ChoiceSheet(
     title: String,
     options: List<Pair<String, String>>,
     initial: Set<String>,
     onDismiss: () -> Unit,
-    smartCase: Boolean = false,
+    search: ActualPickerSearch = ActualPickerSearch.NAMES,
     onDone: (Set<String>) -> Unit,
 ) {
     val palette = tandemPalette
@@ -89,7 +87,7 @@ internal fun ChoiceSheet(
                 )
             }
             Column(Modifier.weight(1f, fill = false).heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
-                options.filter { choiceMatches(it.second, query, smartCase) }.forEach { (id, label) ->
+                choiceMatches(options, query, search).forEach { (id, label) ->
                     val selected = id in chosen
                     Row(
                         Modifier

@@ -41,6 +41,13 @@ To leave without saving, tap **Cancel** or go back. If you've typed something, T
 
 When the transaction has no category yet, picking a payee fills one in: the payee's [default category](payees.md#default-category), or else the category last used with that payee.
 
+### Search in pickers
+
+Pickers search the way Actual's do, and accents never count, so `cafe` finds **Café**:
+
+- **Payee** and **Category** searches match the letters you type in order, with gaps allowed, so `amzn` finds **Amazon**. Capitals don't count. The best matches come first: names where your letters start a word or run together. For payees, shorter names come first on a tie. A category also matches its group's name followed by its own, listed after the categories whose own name matches. While you search, categories are listed best first, so a group's heading can show more than once. At most 100 matches show.
+- **Account** searches list the accounts whose name holds your text, in their usual order.
+
 ### Category
 
 **Choose category** lists this month's categories by group. The five used most recently are under **Recent**, and any outside a group are under **Other**. Spending shows expense categories with their balances. Income shows income categories. Hidden categories aren't listed. Pick **Uncategorized** to leave it empty.

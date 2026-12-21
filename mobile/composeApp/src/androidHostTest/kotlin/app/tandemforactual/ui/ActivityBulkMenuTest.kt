@@ -123,6 +123,33 @@ class ActivityBulkMenuTest {
         composeTestRule.onNodeWithText("Fuel").assertDoesNotExist()
     }
 
+    private fun searchPicker(
+        picker: ActivityBulkPicker,
+        options: List<ActivityBulkOption>,
+        query: String,
+    ) {
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                ActivityBulkPickerSheet(picker, options, onDismiss = {}) { _, _ -> }
+            }
+        }
+        composeTestRule.onNode(hasSetTextAction()).performTextInput(query)
+    }
+
+    @Test
+    fun payeesMatchTheLettersInOrderWithAccentsIgnored() {
+        searchPicker(ActivityBulkPicker.PAYEE, listOf(ActivityBulkOption("t", "Tea"), ActivityBulkOption("c", "Café Nero")), "cfe nro")
+        composeTestRule.onNodeWithText("Café Nero").assertExists()
+        composeTestRule.onNodeWithText("Tea").assertDoesNotExist()
+    }
+
+    @Test
+    fun accountsHoldTheTypedTextWithAccentsIgnored() {
+        searchPicker(ActivityBulkPicker.ACCOUNT, listOf(ActivityBulkOption("e", "Épargne"), ActivityBulkOption("s", "Savings")), "EPAR")
+        composeTestRule.onNodeWithText("Épargne").assertExists()
+        composeTestRule.onNodeWithText("Savings").assertDoesNotExist()
+    }
+
     @Test
     fun aCapitalInATagSearchMatchesOnlyThatCase() {
         val options = listOf(ActivityBulkOption("Home", "#Home"), ActivityBulkOption("home", "#home"))

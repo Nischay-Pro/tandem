@@ -21,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import app.tandemforactual.data.actual.normalisedText
 import app.tandemforactual.data.store.BudgetTag
 import app.tandemforactual.data.store.observeSearchableTransactions
 import app.tandemforactual.data.store.tagUsage
@@ -92,7 +93,11 @@ internal fun TagsScreen(
     }
     var query by rememberSaveable(budgetId) { mutableStateOf("") }
     val editor = rememberTagEditorState(budgetId)
-    val visible = remember(tags, query) { tags.filter { it.name.contains(query.trim().removePrefix("#"), ignoreCase = true) } }
+    val visible =
+        remember(tags, query) {
+            val needle = normalisedText(query.trim().removePrefix("#"))
+            tags.filter { normalisedText(it.name).contains(needle) || normalisedText(it.description.orEmpty()).contains(needle) }
+        }
     val unsaved = remember(tags, usage) { usage.keys.filter { name -> tags.none { it.name == name } }.sorted() }
     val canEdit = !state.readOnlyMode
     val scope = rememberCoroutineScope()

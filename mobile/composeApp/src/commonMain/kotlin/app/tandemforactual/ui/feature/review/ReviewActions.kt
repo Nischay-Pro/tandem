@@ -13,6 +13,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.data.actual.ActualPickerSearch
+import app.tandemforactual.data.actual.matches
 import app.tandemforactual.ui.core.INCOME
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -76,7 +78,7 @@ internal fun ReviewCategoryPicker(
     onPick: (String) -> Unit,
 ) {
     var query by remember(visible) { mutableStateOf("") }
-    val shown = categories.filter { it.second.contains(query.trim(), ignoreCase = true) }
+    val shown = ActualPickerSearch.CATEGORIES.matches(categories, query.trim(), { it.second })
     TandemChoiceDialog(visible = visible, onDismissRequest = onDismiss) {
         SheetCard(
             scrollBody = false,
