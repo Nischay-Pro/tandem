@@ -156,6 +156,134 @@ class PendingCategoryTransfersTest {
     }
 
     @Test
+    fun aBudgetQueuedForAnEarlierMonthRollsOverIntoTheTransferCategory() {
+        val edits = listOf(set("coffee", 3_000, "2026-11"), delete("utilities", "coffee"))
+        val summary = summary(envelopeDecember, edits, history = listOf(envelopeNovember))!!
+
+        assertEquals(Row(22_000, -22_495, 31_082, true), summary.row("coffee"))
+        assertEquals(5_000L, summary.toBudgetMinor)
+    }
+
+    @Test
+    fun aBudgetSetOnTheTransferCategoryAfterTheDeleteReplacesTheMovedBudgetThatMonth() {
+        val edits = listOf(delete("utilities", "coffee"), set("coffee", 4_000, "2026-11"))
+        val summary = summary(envelopeDecember, edits, history = listOf(envelopeNovember))!!
+
+        assertEquals(Row(22_000, -22_495, 27_082, true), summary.row("coffee"))
+        assertEquals(5_000L, summary.toBudgetMinor)
+    }
+
+    @Test
+    fun aRolloverQueuedForAnEarlierMonthKeepsItsOverspendingOutOfToBudget() {
+        val rollover = mutation(BudgetReorderKind.SET_CATEGORY_CARRYOVER, "coffee", """{"month":"2026-10","enabled":true}""")
+        val summary = summary(envelopeDecember, listOf(rollover, delete("utilities", "coffee")), history = listOf(envelopeNovember))!!
+
+        assertEquals(Row(22_000, -22_495, 29_082, true), summary.row("coffee"))
+        assertEquals(5_000L, summary.toBudgetMinor)
+        assertEquals(-2_000L, summary.lastMonthOverspentMinor)
+    }
+
+    @Test
+    fun aMoneyMoveQueuedForAnEarlierMonthMovesWithTheDeletedCategory() {
+        val move =
+            mutation(
+                BudgetReorderKind.MOVE_BUDGET_MONEY,
+                "internet:utilities",
+                """{"month":"2026-11","fromCategoryId":"internet","toCategoryId":"utilities","amountMinor":500}""",
+            )
+        val fromToBudget =
+            mutation(
+                BudgetReorderKind.MOVE_BUDGET_MONEY,
+                "to-budget:coffee",
+                """{"month":"2026-11","fromCategoryId":"to-budget","toCategoryId":"coffee","amountMinor":9000}""",
+            )
+        val held = mutation(BudgetReorderKind.HOLD_BUDGET_NEXT_MONTH, "hold", """{"month":"2026-11","amountMinor":1000}""")
+        val edits = listOf(held, move, fromToBudget, delete("utilities", "coffee"))
+        val summary = summary(envelopeDecember, edits, history = listOf(envelopeNovemberWithInternet))!!
+
+        assertEquals(Row(22_000, -22_495, 36_582, true), summary.row("coffee"))
+    }
+
+    @Test
+    fun aTrackingBudgetCountsAHiddenCategoryDeletedIntoAShownOne() {
+        val summary = summary(trackingHiddenUtilities, listOf(delete("utilities", "coffee")))!!
+
+        assertEquals(Row(22_000, -22_495, -495, true), summary.row("coffee"))
+        assertEquals(22_000L, summary.totalBudgetedMinor)
+        assertEquals(-22_495L, summary.totalSpentMinor)
+        assertEquals(-495L, summary.totalBalanceMinor)
+    }
+
+    @Test
+    fun aTrackingBudgetDropsAShownCategoryDeletedIntoAHiddenOne() {
+        val month =
+            month(
+                "2026-12",
+                """{"month":"2026-12","toBudget":null,"totalBudgeted":18000,"totalSpent":-19413,"totalBalance":-1413,""" +
+                    """"categoryGroups":[{"id":"bills","is_income":false,"categories":[""" +
+                    """{"id":"utilities","budgeted":18000,"spent":-19413,"balance":-1413,"carryover":false}]},""" +
+                    """{"id":"food","is_income":false,"categories":[""" +
+                    """{"id":"coffee","budgeted":4000,"spent":-3082,"balance":918,"carryover":false,"hidden":true}]}]}""",
+            )
+        val summary = summary(month, listOf(delete("utilities", "coffee")))!!
+
+        assertNull(summary.rowOrNull("coffee"))
+        assertEquals(0L, summary.totalBudgetedMinor)
+        assertEquals(0L, summary.totalSpentMinor)
+        assertEquals(0L, summary.totalBalanceMinor)
+    }
+
+    @Test
+    fun aTrackingBudgetsTotalsFollowQueuedVisibilityChanges() {
+        val shown = liveBudgetMonthSummary(trackingHiddenUtilities, emptyList(), emptyList(), mapOf("utilities" to false))!!
+        val hidden =
+            liveBudgetMonthSummary(
+                trackingHiddenUtilities,
+                emptyList(),
+                emptyList(),
+                categoryGroupVisibilityOverrides =
+                    mapOf("food" to true),
+            )!!
+
+        assertEquals(22_000L, shown.totalBudgetedMinor)
+        assertEquals(-22_495L, shown.totalSpentMinor)
+        assertEquals(-495L, shown.totalBalanceMinor)
+        assertEquals(0L, hidden.totalBudgetedMinor)
+        assertEquals(0L, hidden.totalSpentMinor)
+        assertEquals(0L, hidden.totalBalanceMinor)
+    }
+
+    @Test
+    fun anEnvelopeBudgetMovedIntoAHiddenCategoryStillComesOutOfToBudget() {
+        val month = month("2026-12", envelopeDecemberJson.replace(""""balance":918,""", """"balance":918,"hidden":true,"""))
+        val summary = summary(month, listOf(set("utilities", 20_000), delete("utilities", "coffee")))!!
+
+        assertNull(summary.rowOrNull("coffee"))
+        assertEquals(3_000L, summary.toBudgetMinor)
+        assertEquals(37_082L, summary.totalBalanceMinor)
+    }
+
+    @Test
+    fun aCategoryMovedToAnotherGroupKeepsItsFigures() {
+        val summary =
+            liveBudgetMonthSummary(
+                envelopeDecember,
+                listOf(record(type = "category", id = "coffee", name = "Coffee")),
+                emptyList(),
+                categoryGroupIdOverrides = mapOf("coffee" to "bills"),
+            )!!
+
+        assertEquals(
+            listOf("utilities", "internet", "coffee"),
+            summary.groups
+                .first { it.id == "bills" }
+                .categories
+                .map { it.id },
+        )
+        assertEquals(Row(4_000, -3_082, 918, false), summary.row("coffee"))
+    }
+
+    @Test
     fun pendingActivityInTheDeletedCategoryCountsInTheTransferCategory() {
         val summary = summary(envelopeDecember, listOf(delete("utilities", "coffee")))!!.withPendingActivity(mapOf("utilities" to -500L))
 
@@ -273,7 +401,8 @@ class PendingCategoryTransfersTest {
     private fun set(
         category: String,
         amount: Long,
-    ) = mutation(BudgetReorderKind.SET_CATEGORY_AMOUNT, category, """{"month":"2026-12","amountMinor":$amount}""")
+        month: String = "2026-12",
+    ) = mutation(BudgetReorderKind.SET_CATEGORY_AMOUNT, category, """{"month":"$month","amountMinor":$amount}""")
 
     private fun delete(
         category: String,
@@ -315,6 +444,15 @@ class PendingCategoryTransfersTest {
 
     private val envelopeNovember = month("2026-11", envelopeNovemberJson)
 
+    private val envelopeNovemberWithInternet =
+        month(
+            "2026-11",
+            envelopeNovemberJson.replace(
+                """"carryover":false}]},""",
+                """"carryover":false},{"id":"internet","budgeted":2000,"spent":0,"balance":2000,"carryover":false}]},""",
+            ),
+        )
+
     private val envelopeDecemberJson =
         """{"month":"2026-12","toBudget":5000,"incomeAvailable":50000,"lastMonthOverspent":-2000,"totalBalance":35082,""" +
             """"totalSpent":-23495,"categoryGroups":[""" +
@@ -333,6 +471,15 @@ class PendingCategoryTransfersTest {
             """{"id":"utilities","budgeted":0,"spent":0,"balance":30164,"carryover":false}]},""" +
             """{"id":"food","is_income":false,"categories":[""" +
             """{"id":"coffee","budgeted":1000,"spent":0,"balance":1918,"carryover":false}]}]}"""
+
+    private val trackingHiddenUtilitiesJson =
+        """{"month":"2026-12","toBudget":null,"totalBudgeted":4000,"totalSpent":-3082,"totalBalance":918,"categoryGroups":[""" +
+            """{"id":"bills","is_income":false,"categories":[""" +
+            """{"id":"utilities","budgeted":18000,"spent":-19413,"balance":-1413,"carryover":false,"hidden":true}]},""" +
+            """{"id":"food","is_income":false,"categories":[""" +
+            """{"id":"coffee","budgeted":4000,"spent":-3082,"balance":918,"carryover":false}]}]}"""
+
+    private val trackingHiddenUtilities = month("2026-12", trackingHiddenUtilitiesJson)
 
     private val trackingNovember =
         month(
