@@ -99,6 +99,59 @@ class ActivityBulkMenuTest {
     }
 
     @Test
+    fun removingATagListsTagsThatDifferOnlyInCapitals() {
+        val options = listOf(ActivityBulkOption("Home", "#Home"), ActivityBulkOption("home", "#home"))
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                ActivityBulkPickerSheet(ActivityBulkPicker.REMOVE_TAG, options, onDismiss = {}) { _, _ -> }
+            }
+        }
+        composeTestRule.onNodeWithText("#Home").assertExists()
+        composeTestRule.onNodeWithText("#home").assertExists()
+    }
+
+    @Test
+    fun otherPickersSearchIgnoringCase() {
+        val options = listOf(ActivityBulkOption("food", "Food"), ActivityBulkOption("fuel", "Fuel"))
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                ActivityBulkPickerSheet(ActivityBulkPicker.CATEGORY, options, onDismiss = {}) { _, _ -> }
+            }
+        }
+        composeTestRule.onNode(hasSetTextAction()).performTextInput("fO")
+        composeTestRule.onNodeWithText("Food").assertExists()
+        composeTestRule.onNodeWithText("Fuel").assertDoesNotExist()
+    }
+
+    @Test
+    fun aCapitalInATagSearchMatchesOnlyThatCase() {
+        val options = listOf(ActivityBulkOption("Home", "#Home"), ActivityBulkOption("home", "#home"))
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                ActivityBulkPickerSheet(ActivityBulkPicker.ADD_TAG, options, onDismiss = {}) { _, _ -> }
+            }
+        }
+        composeTestRule.onNode(hasSetTextAction()).performTextInput("Ho")
+        composeTestRule.onNodeWithText("#Home").assertExists()
+        composeTestRule.onNodeWithText("#home").assertDoesNotExist()
+    }
+
+    @Test
+    fun aTagThatDiffersOnlyInCapitalsIsANewTagAsInActual() {
+        var picked: ActivityBulkOption? = null
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                ActivityBulkPickerSheet(ActivityBulkPicker.ADD_TAG, listOf(ActivityBulkOption("home", "#home")), onDismiss = {}) { _, b ->
+                    picked = b
+                }
+            }
+        }
+        composeTestRule.onNode(hasSetTextAction()).performTextInput("Home")
+        composeTestRule.onNodeWithText("Add #Home").performClick()
+        assertEquals(ActivityBulkOption("Home", "#Home"), picked)
+    }
+
+    @Test
     fun pickersListUsableValuesAndTurnThemIntoEdits() {
         fun record(
             id: String,
@@ -154,7 +207,7 @@ class ActivityBulkMenuTest {
             activityBulkOptions(ActivityBulkPicker.ACCOUNT, sources, items, none).map { it.subtitle },
         )
         assertEquals(listOf("No schedule", "Rent"), titles(ActivityBulkPicker.SCHEDULE))
-        assertEquals(listOf("#bills", "#Home", "#work"), titles(ActivityBulkPicker.ADD_TAG))
+        assertEquals(listOf("#bills", "#Home", "#home", "#work"), titles(ActivityBulkPicker.ADD_TAG))
         assertEquals(listOf("#work"), titles(ActivityBulkPicker.REMOVE_TAG))
 
         val option = ActivityBulkOption("x", "X")

@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.feature.activity
 
 import androidx.compose.ui.unit.em
+import app.tandemforactual.data.actual.extractTagsFromText
 import app.tandemforactual.data.database.SearchableBudgetTransaction
 import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.format.MissingNames
@@ -16,7 +17,6 @@ import app.tandemforactual.ui.core.search.isActivitySearchMonthId
 import app.tandemforactual.ui.core.search.matchesActivitySearch
 import app.tandemforactual.ui.core.search.parseActivitySearchAmount
 import app.tandemforactual.ui.core.search.parseActivitySearchDatePrefixes
-import app.tandemforactual.ui.core.search.parseActivitySearchTags
 import app.tandemforactual.ui.core.search.prepareActivitySearch
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.ui.activityAmountAccessibilityDescription
@@ -190,8 +190,8 @@ class ActivitySearchTest {
         val categoryFilter = ActivitySearchFilter(ActivitySearchField.CATEGORY, "category-groceries", "Category: Groceries".asUiText())
         val dateFilter = ActivitySearchFilter(ActivitySearchField.DATE_RANGE, "2026-05-01..2026-05-31", "Date: May 2026".asUiText())
 
-        assertEquals(listOf("home", "DIY"), parseActivitySearchTags(tagged.notes))
-        assertEquals(emptyList(), parseActivitySearchTags(escaped.notes))
+        assertEquals(listOf("home", "DIY"), extractTagsFromText(tagged.notes))
+        assertEquals(emptyList(), extractTagsFromText(escaped.notes))
         assertTrue(matchesActivitySearch(tagged, "tag:home", emptyList()))
         assertFalse(matchesActivitySearch(tagged, "tag:travel", emptyList()))
         assertTrue(matchesActivitySearch(tagged, "", listOf(tagFilter)))

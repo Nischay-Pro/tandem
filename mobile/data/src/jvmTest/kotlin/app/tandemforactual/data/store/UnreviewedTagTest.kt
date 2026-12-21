@@ -13,6 +13,8 @@ class UnreviewedTagTest {
         assertTrue(isUnreviewed("Coffee #unreviewed"))
         assertFalse(isUnreviewed("##unreviewed"))
         assertFalse(isUnreviewed("#unreviewedx"))
+        assertTrue(isUnreviewed("#unreviewed\uFEFFlunch"))
+        assertFalse(isUnreviewed("#unreviewed\u0085"))
         assertFalse(isUnreviewed("#Unreviewed"))
         assertFalse(isUnreviewed("Coffee"))
         assertFalse(isUnreviewed(null))

@@ -1,5 +1,6 @@
 package app.tandemforactual.data.orders
 
+import app.tandemforactual.data.actual.JS_SPACE
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -146,4 +147,4 @@ fun orderCharges(
 }
 
 /** An order id as it can sit in notes: no spaces, and no `#` that Actual would read as a tag. */
-fun orderTagId(orderId: String): String = orderId.trim().replace(Regex("""[\s#]+"""), "-")
+fun orderTagId(orderId: String): String = orderId.trim().replace(Regex("[#$JS_SPACE]+"), "-")

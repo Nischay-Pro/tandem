@@ -1,5 +1,6 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.actual.extractTagsFromText
 import app.tandemforactual.data.database.BudgetRecordEntity
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -34,7 +35,7 @@ fun List<BudgetTag>.tagsMatching(query: String): List<BudgetTag> {
 /** How many transactions in [notes] use each tag, as Actual reads tags. */
 fun tagUsage(notes: List<String?>): Map<String, Int> =
     notes
-        .flatMap { noteTags(it).distinct() }
+        .flatMap { extractTagsFromText(it.orEmpty()) }
         .groupingBy { it }
         .eachCount()
 

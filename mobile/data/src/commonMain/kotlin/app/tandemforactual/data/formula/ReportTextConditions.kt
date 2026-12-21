@@ -1,5 +1,7 @@
 package app.tandemforactual.data.formula
 
+import app.tandemforactual.data.actual.extractTagsForFilter
+import app.tandemforactual.data.actual.tagFilterPattern
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -108,14 +110,7 @@ internal object ReportTextConditions {
         text: String,
         raw: (ReportTransaction) -> String?,
     ): ReportMatch {
-        val patterns =
-            Regex("#*([^#\\s]+)")
-                .findAll(text)
-                .map { "#" + it.groupValues[1] }
-                .distinct()
-                .map { tag ->
-                    "(^|[^#])" + Regex.escape(tag) + "([\\s#]|$)"
-                }.toList()
+        val patterns = extractTagsForFilter(text).map(::tagFilterPattern)
         return when {
             patterns.isEmpty() -> { _ -> false }
             op == "hasTags" -> { t -> patterns.all { ReportConditions.regexp(it, raw(t)) } }

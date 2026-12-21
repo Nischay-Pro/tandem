@@ -241,7 +241,13 @@ private fun ReportFilterChoiceSheet(
     onDraftChange: (CustomReport) -> Unit,
 ) {
     val options = names.options(kind)
-    ChoiceSheet(stringResource(kind.title), options, kind.selected(draft).toSet(), onDismiss) { chosen ->
+    ChoiceSheet(
+        stringResource(kind.title),
+        options,
+        kind.selected(draft).toSet(),
+        onDismiss,
+        smartCase = kind == ReportFilterKind.TAGS,
+    ) { chosen ->
         onDraftChange(kind.apply(draft, options.map { it.first }.filter { it in chosen }))
         onDismiss()
     }

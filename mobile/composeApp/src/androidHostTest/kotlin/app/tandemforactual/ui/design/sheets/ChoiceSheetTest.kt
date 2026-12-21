@@ -16,6 +16,8 @@ import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -53,5 +55,15 @@ class ChoiceSheetTest {
         composeTestRule.onNodeWithText("Done").performClick()
 
         assertEquals(setOf("savings"), done)
+    }
+
+    @Test
+    fun tagListsSearchWithActualsSmartCaseAndOtherListsIgnoreCase() {
+        assertTrue(choiceMatches("#Food", " ", smartCase = true))
+        assertTrue(choiceMatches("#Food", "food", smartCase = true))
+        assertTrue(choiceMatches("#Food", "Fo", smartCase = true))
+        assertFalse(choiceMatches("#food", "Fo", smartCase = true))
+        assertTrue(choiceMatches("Food", "FOOD", smartCase = false))
+        assertFalse(choiceMatches("Rent", "food", smartCase = false))
     }
 }

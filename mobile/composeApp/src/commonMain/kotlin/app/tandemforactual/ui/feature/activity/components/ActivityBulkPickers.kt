@@ -16,10 +16,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.data.actual.extractTagsFromText
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.store.BulkTransactionEdit
 import app.tandemforactual.data.store.noteTagName
-import app.tandemforactual.data.store.noteTags
 import app.tandemforactual.ui.core.CLOSED_FIELD
 import app.tandemforactual.ui.core.DELETED_FIELD
 import app.tandemforactual.ui.core.HIDDEN_FIELD
@@ -37,6 +37,7 @@ import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
+import app.tandemforactual.ui.design.sheets.choiceMatches
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -143,15 +144,15 @@ internal fun activityBulkOptions(
         }
 
         ActivityBulkPicker.ADD_TAG -> {
-            (items.flatMap { noteTags(it.notes) } + sources.knownTags).tagOptions()
+            (items.flatMap { extractTagsFromText(it.notes) } + sources.knownTags).tagOptions()
         }
 
         ActivityBulkPicker.REMOVE_TAG -> {
-            items.flatMap { noteTags(it.notes) }.tagOptions()
+            items.flatMap { extractTagsFromText(it.notes) }.tagOptions()
         }
     }
 
-private fun List<String>.tagOptions() = distinctBy { it.lowercase() }.sortedBy { it.lowercase() }.map { ActivityBulkOption(it, "#$it") }
+private fun List<String>.tagOptions() = distinct().sortedWith(String.CASE_INSENSITIVE_ORDER).map { ActivityBulkOption(it, "#$it") }
 
 /** The edit a picked value makes. */
 internal fun activityBulkPickedEdit(
@@ -166,6 +167,8 @@ internal fun activityBulkPickedEdit(
         ActivityBulkPicker.ADD_TAG -> option.id?.let { BulkTransactionEdit.AddTag(it) }
         ActivityBulkPicker.REMOVE_TAG -> option.id?.let { BulkTransactionEdit.RemoveTag(it) }
     }
+
+private val ActivityBulkPicker.picksTags get() = this == ActivityBulkPicker.ADD_TAG || this == ActivityBulkPicker.REMOVE_TAG
 
 private fun ActivityBulkPicker.title() =
     when (this) {
@@ -200,8 +203,8 @@ internal fun ActivityBulkPickerSheet(
     val current = picker ?: last[0] ?: return
     var query by remember(picker) { mutableStateOf("") }
     val typedTag = noteTagName(query).takeIf { current == ActivityBulkPicker.ADD_TAG }
-    val newTag = typedTag?.takeIf { tag -> options.none { it.id.equals(tag, ignoreCase = true) } }
-    val matches = options.filter { it.title.contains(query.trim().removePrefix("#"), ignoreCase = true) }
+    val newTag = typedTag?.takeIf { tag -> options.none { it.id == tag } }
+    val matches = options.filter { choiceMatches(it.title, query.trim().removePrefix("#"), smartCase = current.picksTags) }
     TandemChoiceDialog(visible = picker != null, onDismissRequest = onDismiss) {
         SheetCard(
             scrollBody = false,
