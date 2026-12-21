@@ -115,7 +115,7 @@ internal fun DrawScope.drawReport(
     }
     when (kind) {
         ReportKind.SPENDING_BY_CATEGORY -> drawCategoryRing(chartCategories, selection, frame, palette, reveal)
-        ReportKind.SPENDING_OVER_TIME -> drawSpendingBars(monthly, selection, axisValues, frame, palette, reveal)
+        ReportKind.SPENDING_OVER_TIME -> drawSpendingBars(monthly, data.currentPeriod, selection, axisValues, frame, palette, reveal)
         ReportKind.INCOME_AND_SPENDING -> drawIncomeAndSpendingBars(monthly, selection, axisValues, frame, palette, reveal, cache?.scratch)
         ReportKind.BUDGETED_AND_SPENT -> Unit
         ReportKind.NET_WORTH -> drawNetWorthLine(netWorth(), selection, frame, palette, reveal)
@@ -200,6 +200,7 @@ internal fun DrawScope.drawHatchedRoundRect(
 
 private fun DrawScope.drawSpendingBars(
     monthly: List<MonthlyMoneyPoint>,
+    currentPeriod: String,
     selection: ReportChartSelection?,
     axisValues: List<Long>?,
     frame: ReportChartFrame,
@@ -229,7 +230,7 @@ private fun DrawScope.drawSpendingBars(
             CornerRadius(TandemShapes.small.toPx()),
         )
     }
-    val average = monthlySpendingAverage(monthly)?.averageMinor?.coerceAtLeast(0L)?.toDouble() ?: return
+    val average = monthlySpendingAverage(monthly, currentPeriod)?.averageMinor?.coerceAtLeast(0L)?.toDouble() ?: return
     val averageY = frame.chartBottom - frame.chartHeight * (average / maxValue).toFloat()
     val reference = palette.chartReference
     drawReferenceLine(reference.copy(alpha = reference.alpha * reveal), averageY, frame.inset, size.width - frame.inset)

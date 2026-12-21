@@ -10,6 +10,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.counting.CountedFlows
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.format.monthIdOf
+import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppCounting
@@ -39,6 +41,7 @@ internal data class ReportDataBundle(
     val displaySettings: BudgetDisplaySettings?,
     val hideAmounts: Boolean = false,
     val counted: CountedFlows? = null,
+    val currentPeriod: String = monthIdOf(platformTodayIsoDate()),
 )
 
 /** The reports' data as it loads, with a way to query again after a failure. */
@@ -128,6 +131,7 @@ private fun keyedLoadState(
             budgetedSpent?.result,
             netWorth?.result,
             counted?.result?.getOrNull()?.flows,
+            state.monthStart.monthOf(platformTodayIsoDate()),
         ),
         state.budgetDisplaySettings,
         state.privacyModeEnabled,
@@ -154,6 +158,7 @@ internal class ReportResults(
     val budgetedSpent: Result<List<BudgetedSpentPoint>>?,
     val netWorth: Result<List<NetWorthPoint>>?,
     val counted: CountedFlows? = null,
+    val currentPeriod: String = monthIdOf(platformTodayIsoDate()),
 )
 
 /** Loading until every report has its first value, failed if any report's query failed. */
@@ -178,7 +183,17 @@ private fun readyReports(
     val incomeAndSpending = results.incomeAndSpending?.getOrNull() ?: return null
     val budgetedSpent = results.budgetedSpent?.getOrNull() ?: return null
     val netWorth = results.netWorth?.getOrNull() ?: return null
-    return ReportDataBundle(categories, monthly, incomeAndSpending, budgetedSpent, netWorth, displaySettings, hideAmounts, results.counted)
+    return ReportDataBundle(
+        categories,
+        monthly,
+        incomeAndSpending,
+        budgetedSpent,
+        netWorth,
+        displaySettings,
+        hideAmounts,
+        results.counted,
+        results.currentPeriod,
+    )
 }
 
 /** What the spending and income reports show, all counted by the counting module, and the window's own totals. */

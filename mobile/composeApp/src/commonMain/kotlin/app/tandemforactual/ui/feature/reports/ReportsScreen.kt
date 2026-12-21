@@ -110,7 +110,8 @@ internal fun ReportsScreen(
     val periodMode = ReportPeriodMode.entries.firstOrNull { it.name == state.reportsPeriodMode } ?: ReportPeriodMode.MONTH
     val rangePreset = ReportRangePreset.entries.firstOrNull { it.name == state.reportsRangePreset } ?: ReportRangePreset.LAST_6_MONTHS
     val today = platformTodayIsoDate()
-    val window = createReportWindow(state.reportsMonthId, periodMode, rangePreset, today, mobileSession.budgetMonthIds)
+    val currentPeriod = state.monthStart.monthOf(today)
+    val window = createReportWindow(state.reportsMonthId, periodMode, rangePreset, today, mobileSession.budgetMonthIds, currentPeriod)
     if (state.selectedBudgetId.isBlank()) {
         PageColumn {
             EmptyStateCard(
@@ -133,7 +134,6 @@ internal fun ReportsScreen(
     }
     val netWorthWindow = rememberNetWorthWindow(state, mobileSession.budgetMonthIds, today) ?: window
     val load = rememberReportData(state, mobileSession, window, netWorthWindow, reportsDataCache)
-    val currentPeriod = state.monthStart.monthOf(today)
     val cards =
         listOf(
             DashboardCard("reports-period", fullWidth = true) {
@@ -233,6 +233,7 @@ internal fun ReportsPeriodItem(
         mode = periodMode,
         rangePreset = rangePreset,
         availableMonthIds = availableMonthIds,
+        currentPeriod = state.monthStart.monthOf(platformTodayIsoDate()),
         onMonthChange = { state.reportsMonthId = it },
         onPeriodChange = { mode, preset ->
             state.reportsPeriodMode = mode.name
@@ -361,5 +362,6 @@ internal fun rememberNetWorthWindow(
     today: String,
 ): ReportWindow? {
     val range = reportNetWorthRange(state)
-    return remember(range, monthIds, today) { netWorthReportWindow(range, today, monthIds) }
+    val currentPeriod = state.monthStart.monthOf(today)
+    return remember(range, monthIds, today, currentPeriod) { netWorthReportWindow(range, today, monthIds, currentPeriod) }
 }

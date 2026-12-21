@@ -31,6 +31,7 @@ class ReportPeriodSelectorTest {
                     mode = ReportPeriodMode.RANGE,
                     rangePreset = ReportRangePreset.LAST_YEAR,
                     availableMonthIds = emptyList(),
+                    currentPeriod = "2024-03",
                     onMonthChange = {},
                     onPeriodChange = { mode, preset -> period = mode to preset },
                 )

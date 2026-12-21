@@ -10,7 +10,7 @@ import app.tandemforactual.data.planning.SpendingInsights
  */
 sealed interface QuestionPeriod {
     val months: List<String>
-    val budgetMonths: List<String> get() = months
+    val budgetMonths: List<String>
 
     /** One period; the current one keeps Actual's current month, [budgetMonth], for its budgeted figures. */
     data class Month(
@@ -22,8 +22,10 @@ sealed interface QuestionPeriod {
         override val budgetMonths = listOf(budgetMonth)
     }
 
+    /** The last few periods; the running one pairs with Actual's current month, as this month does. */
     data class Recent(
         override val months: List<String>,
+        override val budgetMonths: List<String>,
     ) : QuestionPeriod
 
     /** A year's periods; in January before the start day this year is the period still running from December. */
@@ -63,7 +65,7 @@ fun questionPeriod(
     return when {
         words == "last" -> QuestionPeriod.Month(SpendingInsights.shiftMonth(period, -1), current = false)
         MONTH.matches(words) && words < current -> QuestionPeriod.Month(words, current = false)
-        recent != null && recent in 2..MAX_RECENT_MONTHS -> QuestionPeriod.Recent(monthsBefore(period, recent - 1) + period)
+        recent != null && recent in 2..MAX_RECENT_MONTHS -> recentPeriod(period, current, recent)
         words == "year" || words == "this-year" -> yearPeriod(year, current, period)
         words == "last-year" -> yearPeriod(year - 1, current, period)
         YEAR.matches(words) && words.toInt() <= year -> yearPeriod(words.toInt(), current, period)
@@ -98,6 +100,15 @@ fun monthsBefore(
     month: String,
     count: Int,
 ): List<String> = (count downTo 1).map { SpendingInsights.shiftMonth(month, -it) }
+
+private fun recentPeriod(
+    period: String,
+    current: String,
+    count: Int,
+): QuestionPeriod.Recent {
+    val before = monthsBefore(period, count - 1)
+    return QuestionPeriod.Recent(before + period, before + current)
+}
 
 private fun yearPeriod(
     year: Int,

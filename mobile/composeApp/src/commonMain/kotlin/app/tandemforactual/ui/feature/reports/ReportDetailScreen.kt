@@ -62,7 +62,8 @@ internal fun ReportDetailScreen(
             ?: ReportPeriodMode.MONTH
     val rangePreset = ReportRangePreset.entries.firstOrNull { it.name == state.reportsRangePreset } ?: ReportRangePreset.LAST_6_MONTHS
     val today = platformTodayIsoDate()
-    val window = createReportWindow(state.reportsMonthId, periodMode, rangePreset, today, mobileSession.budgetMonthIds)
+    val thisPeriod = state.monthStart.monthOf(today)
+    val window = createReportWindow(state.reportsMonthId, periodMode, rangePreset, today, mobileSession.budgetMonthIds, thisPeriod)
     if (state.selectedBudgetId.isBlank()) {
         NoBudgetChosen(onEmptyAction)
         return
@@ -77,7 +78,6 @@ internal fun ReportDetailScreen(
     val selectedWindow = if (kind == ReportKind.NET_WORTH) netWorthWindow else window
     val load = rememberReportData(state, mobileSession, window, netWorthWindow, reportsDataCache)
     val drillDown = ReportDrillDownTarget(selectedWindow, onOpenCategoryActivity)
-    val thisPeriod = state.monthStart.monthOf(today)
     PageDashboardLazyColumn(verticalSpacing = TandemSpacing.medium) { columns ->
         item(key = "report-detail-period") {
             if (kind == ReportKind.NET_WORTH) {

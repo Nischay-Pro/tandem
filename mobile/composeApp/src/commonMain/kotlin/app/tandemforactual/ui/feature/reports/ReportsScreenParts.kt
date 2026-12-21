@@ -81,7 +81,7 @@ internal fun reportSummary(
         }
 
         ReportKind.SPENDING_OVER_TIME -> {
-            spendingOverTimeSummary(monthlySpendingAverage(monthly), format, ::formatInteger)
+            spendingOverTimeSummary(monthlySpendingAverage(monthly, data.currentPeriod), format, ::formatInteger)
         }
 
         ReportKind.INCOME_AND_SPENDING -> {

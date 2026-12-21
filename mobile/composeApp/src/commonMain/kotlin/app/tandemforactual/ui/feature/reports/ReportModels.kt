@@ -1,8 +1,6 @@
 package app.tandemforactual.ui.feature.reports
 import app.tandemforactual.ui.core.OTHER_CATEGORY_CHART_ID
 import app.tandemforactual.ui.core.format.formatReportPercentage
-import app.tandemforactual.ui.core.format.monthIdOf
-import app.tandemforactual.ui.core.format.platformTodayIsoDate
 
 internal data class CategorySpendingPoint(
     val categoryId: String,
@@ -58,7 +56,7 @@ internal data class MonthlySpendingAverage(
 
 internal fun monthlySpendingAverage(
     points: List<MonthlyMoneyPoint>,
-    currentMonthId: String = monthIdOf(platformTodayIsoDate()),
+    currentMonthId: String,
 ): MonthlySpendingAverage? {
     val withData = points.dropWhile { it.incomeMinor == 0L && it.spendingMinor == 0L }
     val complete = withData.filter { it.monthId < currentMonthId }

@@ -43,6 +43,7 @@ internal fun ReportPeriodSelector(
     mode: ReportPeriodMode,
     rangePreset: ReportRangePreset,
     availableMonthIds: List<String>,
+    currentPeriod: String,
     onMonthChange: (String) -> Unit,
     onPeriodChange: (ReportPeriodMode, ReportRangePreset) -> Unit,
 ) {
@@ -58,7 +59,7 @@ internal fun ReportPeriodSelector(
                 contentPadding = PaddingValues(horizontal = TandemSpacing.large),
             )
             Column(Modifier.padding(horizontal = TandemSpacing.large)) {
-                ReportPeriodStepper(monthId, mode, rangePreset, availableMonthIds, onMonthChange)
+                ReportPeriodStepper(monthId, mode, rangePreset, availableMonthIds, currentPeriod, onMonthChange)
             }
         }
     }
@@ -70,9 +71,10 @@ private fun ReportPeriodStepper(
     mode: ReportPeriodMode,
     rangePreset: ReportRangePreset,
     availableMonthIds: List<String>,
+    currentPeriod: String,
     onMonthChange: (String) -> Unit,
 ) {
-    val window = createReportWindow(monthId, mode, rangePreset, platformTodayIsoDate(), availableMonthIds)
+    val window = createReportWindow(monthId, mode, rangePreset, platformTodayIsoDate(), availableMonthIds, currentPeriod)
     val step = { by: Int -> shiftReportMonthId(monthId, by)?.let(onMonthChange) }
     when {
         mode == ReportPeriodMode.MONTH -> {

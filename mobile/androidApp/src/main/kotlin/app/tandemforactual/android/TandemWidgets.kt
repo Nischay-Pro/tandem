@@ -119,7 +119,7 @@ internal object TandemWidgets {
         billsIds.forEach { manager.updateAppWidget(it, upcomingBillsWidgetViews(context, manager, it, data?.bills)) }
         spendingIds.forEach { manager.updateAppWidget(it, monthlySpendingWidgetViews(context, manager, it, data?.spending)) }
         accountsIds.forEach { manager.updateAppWidget(it, accountBalancesWidgetViews(context, manager, it, data?.accounts?.get(it))) }
-        scheduleMonthChange(context, monthStartOf(AppPreferencesStore(TandemProcess.database(context)).read()))
+        scheduleMonthChange(context, data?.monthStart ?: monthStartOf(emptyMap()))
     }
 
     private class WidgetData(
@@ -129,6 +129,7 @@ internal object TandemWidgets {
         val bills: UpcomingBillsWidgetSummary?,
         val spending: MonthlySpendingWidgetSummary?,
         val accounts: Map<Int, AccountBalancesWidgetSummary?>,
+        val monthStart: MonthStart,
     )
 
     private class WidgetsWanted(
@@ -155,7 +156,7 @@ internal object TandemWidgets {
             val bills = if (wanted.bills) upcomingBillsWidgetSummary(repository, preferences, today) else null
             val spending = plan?.takeIf { wanted.spending }?.let { monthlySpendingWidgetSummary(repository, preferences, today, it) }
             val accounts = accountChoices.mapValues { (_, ids) -> accountBalancesWidgetSummary(repository, preferences, today, ids) }
-            WidgetData(budget, categories, netWorth, bills, spending, accounts)
+            WidgetData(budget, categories, netWorth, bills, spending, accounts, monthStartOf(preferences))
         }
     }
 
