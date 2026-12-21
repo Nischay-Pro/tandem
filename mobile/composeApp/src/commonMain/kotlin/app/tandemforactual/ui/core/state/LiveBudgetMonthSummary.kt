@@ -132,7 +132,7 @@ private class LiveBudgetMonthBuilder(
     val transferred =
         transfers.takeIf { it.isNotEmpty() }?.let {
             val months = monthsThrough(monthHistory, monthId, month)
-            val edits = monthEdits(months.dropLast(1), pendingBudgetMutations, pendingCategories, categoryGroupIdOverrides)
+            val edits = monthEdits(months.dropLast(1), pendingBudgetMutations, pendingCategories, categoryGroupIdOverrides, it.keys)
             transferredMonth(months.map { (_, body) -> body }, it, envelope, edits)
         } ?: noTransfers
 
@@ -212,7 +212,11 @@ private class LiveBudgetMonthBuilder(
             val payload = parseQueuePayload(move.payloadJson) ?: return@forEach
             when (move.kind) {
                 BudgetReorderKind.HOLD_BUDGET_NEXT_MONTH -> {
-                    replayedHold = (replayedHold ?: 0L) + (payload.longValue(AMOUNT_MINOR_FIELD) ?: 0L)
+                    val forNextMonth = month.longValue(FOR_NEXT_MONTH_FIELD) ?: 0L
+                    val toBudget =
+                        (month.longValue(TO_BUDGET_FIELD) ?: 0L) - (replayedAssignments.values.sum() - replayBaseAssignedTotal) +
+                            forNextMonth - (replayedHold ?: forNextMonth)
+                    replayedHold = heldAfterHold(toBudget, replayedHold ?: 0L, payload.longValue(AMOUNT_MINOR_FIELD) ?: 0L)
                     heldForNextMonthOverride = replayedHold
                     heldForNextMonthPending = true
                 }

@@ -170,6 +170,30 @@ class PendingCategoryTransfersTest {
         val summary = summary(envelopeDecember, edits, history = listOf(envelopeNovember))!!
 
         assertEquals(Row(22_000, -22_495, 27_082, true), summary.row("coffee"))
+        assertEquals(10_000L, summary.toBudgetMinor)
+        assertEquals(55_000L, summary.incomeAvailableMinor)
+        assertEquals(-2_000L, summary.lastMonthOverspentMinor)
+    }
+
+    @Test
+    fun aHoldQueuedForAnEarlierMonthIsCappedAtWhatToBudgetHas() {
+        val hold = mutation(BudgetReorderKind.HOLD_BUDGET_NEXT_MONTH, "hold", """{"month":"2026-11","amountMinor":9000}""")
+        val release =
+            mutation(
+                BudgetReorderKind.MOVE_BUDGET_MONEY,
+                "internet:to-budget",
+                """{"month":"2026-11","fromCategoryId":"internet","toCategoryId":"to-budget","amountMinor":2000}""",
+            )
+        val assign =
+            mutation(
+                BudgetReorderKind.MOVE_BUDGET_MONEY,
+                "to-budget:coffee",
+                """{"month":"2026-11","fromCategoryId":"to-budget","toCategoryId":"coffee","amountMinor":2000}""",
+            )
+        val edits = listOf(hold, release, assign, delete("utilities", "coffee"))
+        val summary = summary(envelopeDecember, edits, history = listOf(envelopeNovemberWithInternet))!!
+
+        assertEquals(Row(22_000, -22_495, 31_082, true), summary.row("coffee"))
         assertEquals(5_000L, summary.toBudgetMinor)
     }
 

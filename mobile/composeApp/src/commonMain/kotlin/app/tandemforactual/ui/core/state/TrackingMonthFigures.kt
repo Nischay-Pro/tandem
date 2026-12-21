@@ -153,8 +153,8 @@ internal fun JsonObject.objects(field: String): List<JsonObject> = (this[field] 
 internal val AppState.isTrackingBudget: Boolean
     get() = selectedBudgetId.isNotBlank() && budgetDisplaySettings?.budgetType == TRACKING_BUDGET_TYPE
 
-/** How much a tracking budget's budgeted, spent and balance totals change. */
-internal class TrackingTotals(
+/** How much a month's budgeted, spent and balance totals change once the queued edits sync. */
+internal class TotalsChange(
     val budgetedMinor: Long,
     val spentMinor: Long,
     val balanceMinor: Long,
@@ -169,7 +169,7 @@ internal fun trackingTotalsChange(
     month: JsonObject,
     groups: List<LiveCategoryGroupSummary>,
     groupRecords: List<BudgetRecordEntity>,
-): TrackingTotals {
+): TotalsChange {
     val incomeGroupIds = groupRecords.filter { it.recordBody()?.booleanValue(IS_INCOME_COLUMN) == true }.map { it.recordId }.toSet()
     val synced =
         month
@@ -179,7 +179,7 @@ internal fun trackingTotalsChange(
             }.flatMap { it.objects(CATEGORIES_FIELD) }
             .filterNot { it.isHiddenCategory(null) }
     val shown = groups.filterNot { it.isIncome }
-    return TrackingTotals(
+    return TotalsChange(
         shown.sumOf { it.assignedMinor } - synced.sumOf { it.assignedMinor() },
         shown.sumOf { it.activityMinor } - synced.sumOf { it.activityMinor() },
         shown.sumOf { it.balanceMinor } - synced.sumOf { it.longValue(BALANCE_FIELD) ?: (it.assignedMinor() + it.activityMinor()) },

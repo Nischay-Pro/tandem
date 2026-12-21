@@ -157,7 +157,7 @@ internal fun transferredMonth(
             overspent[index] += overspending(previous, flags[target] ?: before.getValue(target).carryover) - unmerged
         }
     }
-    val toBudget = if (envelope) overspent.sum() else 0L
+    val toBudget = if (envelope) overspent.sum() + monthEdits.sumOf { it.freedMinor } else 0L
     val lastMonth = if (envelope) overspent.last() else 0L
     return TransferredMonth(incoming, carried, lastMonth, toBudget - lastMonth, toBudget)
 }
