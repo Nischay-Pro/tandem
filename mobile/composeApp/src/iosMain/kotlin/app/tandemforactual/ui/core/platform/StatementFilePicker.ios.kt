@@ -14,15 +14,16 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_import_file_unreadable
 import app.tandemforactual.ui.generated.resources.accounts_import_too_large
-import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.get
-import kotlinx.cinterop.reinterpret
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.usePinned
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.StringResource
+import platform.Foundation.NSData
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSFileSize
 import platform.Foundation.NSNumber
@@ -32,6 +33,7 @@ import platform.UIKit.UIDocumentPickerViewController
 import platform.UniformTypeIdentifiers.UTTypeData
 import platform.UniformTypeIdentifiers.UTTypePlainText
 import platform.darwin.NSObject
+import platform.posix.memcpy
 
 @Composable
 @Suppress("ktlint:standard:function-naming")
@@ -80,12 +82,37 @@ private class StatementDocumentPickerDelegate(
     override fun documentPickerWasCancelled(controller: UIDocumentPickerViewController) = Unit
 }
 
-@OptIn(ExperimentalForeignApi::class)
 internal fun readStatementFile(
     path: String,
     filename: String,
     binary: Boolean,
-): PickedStatementFile {
+): PickedStatementFile = loadStatementFile(path, filename, binary).toPickedFile()
+
+/** A statement read from disk but not yet copied or decoded, so the slow part can run off the main thread. */
+internal class LoadedStatementFile(
+    private val filename: String,
+    private val binary: Boolean,
+    private val data: NSData?,
+    private val problem: StringResource?,
+) {
+    fun toPickedFile(): PickedStatementFile {
+        val bytes =
+            data?.takeIf { problem == null }?.copyStatementBytes()
+                ?: return PickedStatementFile(filename, null, uiText(problem ?: Res.string.accounts_import_file_unreadable))
+        return if (binary) {
+            PickedStatementFile(filename, null, bytes = bytes)
+        } else {
+            PickedStatementFile(filename, decodeStatementBytes(bytes))
+        }
+    }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+internal fun loadStatementFile(
+    path: String,
+    filename: String,
+    binary: Boolean,
+): LoadedStatementFile {
     val limit = if (binary) MAX_BINARY_FILE_BYTES else MAX_STATEMENT_IMPORT_BYTES
     return try {
         val attributes = NSFileManager.defaultManager.attributesOfItemAtPath(path, null)
@@ -93,22 +120,29 @@ internal fun readStatementFile(
         val sizeTooLarge = fileSize != null && fileSize > limit
         val data = if (sizeTooLarge) null else NSFileManager.defaultManager.contentsAtPath(path)
         when {
-            sizeTooLarge -> PickedStatementFile(filename, null, uiText(Res.string.accounts_import_too_large))
-            data == null -> PickedStatementFile(filename, null, uiText(Res.string.accounts_import_file_unreadable))
-            data.length.toLong() > limit -> PickedStatementFile(filename, null, uiText(Res.string.accounts_import_too_large))
-            binary -> PickedStatementFile(filename, null, bytes = data.copyBytes())
-            else -> PickedStatementFile(filename, decodeStatementBytes(data.copyBytes()))
+            sizeTooLarge || (data != null && data.length.toLong() > limit) -> {
+                LoadedStatementFile(filename, binary, null, Res.string.accounts_import_too_large)
+            }
+
+            data == null -> {
+                LoadedStatementFile(filename, binary, null, Res.string.accounts_import_file_unreadable)
+            }
+
+            else -> {
+                LoadedStatementFile(filename, binary, data, null)
+            }
         }
     } catch (error: CancellationException) {
         throw error
     } catch (_: Exception) {
-        PickedStatementFile(filename, null, uiText(Res.string.accounts_import_file_unreadable))
+        LoadedStatementFile(filename, binary, null, Res.string.accounts_import_file_unreadable)
     }
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun platform.Foundation.NSData.copyBytes(): ByteArray {
+private fun NSData.copyStatementBytes(): ByteArray {
     val count = length.toInt()
-    val source = bytes?.reinterpret<ByteVar>() ?: return ByteArray(0)
-    return ByteArray(count) { index -> source[index] }
+    val source = bytes
+    if (count == 0 || source == null) return ByteArray(0)
+    return ByteArray(count).apply { usePinned { pinned -> memcpy(pinned.addressOf(0), source, length) } }
 }
