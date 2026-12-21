@@ -29,7 +29,7 @@ On **Android 16 and later**, Tandem registers `TandemAppFunctionService` so assi
 - _"How does my dining this month compare with my 3-month average in Tandem?"_
 - _"Which categories went over budget in the last 3 months in Tandem?"_
 
-`period` takes `this`, `last`, a month (`YYYY-MM`), `last-N` for the last N months including this one (2–24, such as `last-3`), `year` (this year so far), `last-year`, or a year (`YYYY`). Periods are read from the months synced to this device only. Nothing is fetched and no amounts leave Tandem except in the answer to the assistant that asked.
+`period` takes `this`, `last`, a month (`YYYY-MM`), `last-N` for the last N months including this one (2–24, such as `last-3`), `year` (this year so far), `last-year`, or a year (`YYYY`). This month is the one you're in today under your **Month starts on** setting, and `last` and `last-N` count back from it (see [Reports and insights](../features/settings.md#reports-and-insights)). `year` counts spending from the year's first month up to the month you're in, as **Year to date** does in Reports, so in January before the start day it's just the month still running from December. Its budgeted amounts come from Actual's months from January up to the current one. Budgeted amounts for this month come from Actual's current month, and `last-N` takes them from the N Actual months ending with it. Periods are read from the months synced to this device only. Nothing is fetched and no amounts leave Tandem except in the answer to the assistant that asked.
 
 ## Google Assistant App Actions (`actions.intent.OPEN_APP_FEATURE`)
 

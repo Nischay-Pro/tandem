@@ -26,6 +26,45 @@ class MonthStartTest {
     }
 
     @Test
+    fun theCurrentBudgetMonthCountsThePeriodHoldingToday() {
+        val payday = MonthStart(25, previousWorkingDay = false)
+        assertEquals("2026-11", payday.spendingPeriodOf("2026-12", "2026-12-10"))
+        assertEquals("2026-12", payday.spendingPeriodOf("2026-12", "2026-12-25"))
+        assertEquals("2026-11", payday.spendingPeriodOf("2026-11", "2026-12-10"))
+        assertEquals("2026-10", payday.spendingPeriodOf("2026-10", "2026-12-25"))
+        assertEquals("2026-12", payday.spendingPeriodOf("2027-01", "2027-01-24"))
+        assertEquals("2027-01", payday.spendingPeriodOf("2027-01", "2027-01-25"))
+        assertEquals("2027-01", MonthStart(1, previousWorkingDay = false).spendingPeriodOf("2027-01", "2027-01-01"))
+        assertEquals("2028-01", MonthStart(1, previousWorkingDay = true).spendingPeriodOf("2027-12", "2027-12-31"))
+    }
+
+    @Test
+    fun theNextPeriodStartsAfterTheOneHoldingToday() {
+        val payday = MonthStart(25, previousWorkingDay = false)
+        assertEquals("2026-12-25", payday.nextStartAfter("2026-12-10"))
+        assertEquals("2027-01-25", payday.nextStartAfter("2026-12-25"))
+        assertEquals("2027-01-01", MonthStart(1, previousWorkingDay = false).nextStartAfter("2026-12-31"))
+    }
+
+    @Test
+    fun theLastStartDayFitsFebruaryInEveryYear() {
+        val last = monthStartOf(mapOf(MONTH_START_DAY_KEY to "31"))
+        assertEquals(MonthStart.MAX_DAY, last.day)
+        assertEquals("2026-02-28", last.startOf("2026-02"))
+        assertEquals("2026-01", last.monthOf("2026-02-27"))
+        assertEquals("2026-02", last.monthOf("2026-02-28"))
+        assertEquals("2026-01-31", last.periodDate("2026-02-27"))
+        assertEquals("2026-02", last.spendingPeriodOf("2026-03", "2026-03-27"))
+        assertEquals("2026-03", last.spendingPeriodOf("2026-03", "2026-03-28"))
+        assertEquals("2028-02", last.monthOf("2028-02-29"))
+        assertEquals("2028-02-02", last.periodDate("2028-02-29"))
+        assertEquals("2028-02-29", last.periodDate("2028-03-27"))
+        assertEquals("2026-02-28", last.periodDate("2026-03-27"))
+        assertEquals("2026-12", last.spendingPeriodOf("2027-01", "2027-01-27"))
+        assertEquals("2028-03-28", last.nextStartAfter("2028-02-29"))
+    }
+
+    @Test
     fun aStartOnTheWeekendMovesBackToFriday() {
         val payday = MonthStart(25, previousWorkingDay = true)
         assertEquals("2026-10-23", payday.startOf("2026-10"))

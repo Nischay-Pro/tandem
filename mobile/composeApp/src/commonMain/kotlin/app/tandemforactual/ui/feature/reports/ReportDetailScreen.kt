@@ -62,7 +62,8 @@ internal fun ReportDetailScreen(
             ?: ReportPeriodMode.MONTH
     val rangePreset = ReportRangePreset.entries.firstOrNull { it.name == state.reportsRangePreset } ?: ReportRangePreset.LAST_6_MONTHS
     val today = platformTodayIsoDate()
-    val window = createReportWindow(state.reportsMonthId, periodMode, rangePreset, today, mobileSession.budgetMonthIds)
+    val thisPeriod = state.monthStart.monthOf(today)
+    val window = createReportWindow(state.reportsMonthId, periodMode, rangePreset, today, mobileSession.budgetMonthIds, thisPeriod)
     if (state.selectedBudgetId.isBlank()) {
         NoBudgetChosen(onEmptyAction)
         return
@@ -96,7 +97,7 @@ internal fun ReportDetailScreen(
                     }
                 },
             ) { data ->
-                val chart = @Composable { ReportDetailChart(kind, data, drillDown) { ReportCountingNotes(state, kind, data) } }
+                val chart = @Composable { ReportDetailChart(kind, data, drillDown, thisPeriod) { ReportCountingNotes(state, kind, data) } }
                 val table = @Composable { ReportDataTable(kind, data, drillDown) }
                 if (columns > 1) {
                     ReportDetailColumns(chart, table)
@@ -153,6 +154,7 @@ private fun ReportDetailChart(
     kind: ReportKind,
     data: ReportDataBundle,
     drillDown: ReportDrillDownTarget,
+    currentPeriod: String,
     notes: @Composable () -> Unit,
 ) {
     var selectedNetWorthIndex by remember(data.netWorth) { mutableStateOf<Int?>(null) }
@@ -169,6 +171,7 @@ private fun ReportDetailChart(
                 220.dp,
                 compact = false,
                 drillDown = drillDown,
+                currentPeriod = currentPeriod,
                 onNetWorthSelectionChange = { selectedNetWorthIndex = it },
             )
             notes()

@@ -43,8 +43,6 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.OTHER_CATEGORY_CHART_ID
 import app.tandemforactual.ui.core.format.formatCompactReportCurrency
-import app.tandemforactual.ui.core.format.monthIdOf
-import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
@@ -147,11 +145,12 @@ internal fun ReportChart(
     height: Dp,
     compact: Boolean,
     drillDown: ReportDrillDownTarget,
+    currentPeriod: String,
     onNetWorthSelectionChange: (Int?) -> Unit = {},
 ) {
     when (kind) {
         ReportKind.SPENDING_OVER_TIME, ReportKind.INCOME_AND_SPENDING, ReportKind.NET_WORTH -> {
-            TimeSeriesReportChart(kind, data, height, drillDown, onNetWorthSelectionChange)
+            TimeSeriesReportChart(kind, data, height, currentPeriod, drillDown, onNetWorthSelectionChange)
         }
 
         ReportKind.BUDGETED_AND_SPENT -> {
@@ -235,6 +234,7 @@ internal fun TimeSeriesReportChart(
     kind: ReportKind,
     data: ReportDataBundle,
     height: Dp,
+    currentPeriod: String,
     drillDown: ReportDrillDownTarget? = null,
     onNetWorthSelectionChange: (Int?) -> Unit = {},
 ) {
@@ -277,7 +277,7 @@ internal fun TimeSeriesReportChart(
                     calloutViewportWidthPx = viewportWidthPx,
                     holdToScrub = chartWidth > viewportWidth,
                 )
-                ReportMonthAxis(monthIds, chartWidth, chartWidth / monthIds.size.coerceAtLeast(1))
+                ReportMonthAxis(monthIds, chartWidth, chartWidth / monthIds.size.coerceAtLeast(1), currentPeriod)
             }
         }
     }
@@ -328,11 +328,11 @@ internal fun ReportMonthAxis(
     monthIds: List<String>,
     width: Dp,
     slotWidth: Dp,
+    currentPeriod: String,
 ) {
-    val currentMonthId = monthIdOf(platformTodayIsoDate())
     Row(Modifier.width(width), verticalAlignment = Alignment.CenterVertically) {
         monthIds.forEachIndexed { index, monthId ->
-            val isCurrentMonth = monthId == currentMonthId
+            val isCurrentMonth = monthId == currentPeriod
             Text(
                 reportMonthAxisLabel(monthId, withYear = index == 0).resolve(),
                 modifier = Modifier.width(slotWidth),

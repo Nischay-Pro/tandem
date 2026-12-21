@@ -114,7 +114,8 @@ private val MONTH = Regex("^[0-9]{4}-(0[1-9]|1[0-2])$")
 
 /**
  * Reads this device's copy of the budget only; nothing is fetched. Spending is positive, refunds make it smaller, and it's
- * counted under [plan] as every screen counts it; what's left and budgeted are the budget sheet's.
+ * counted under [plan] as every screen counts it, over the period that goes with the month; what's left and budgeted
+ * are the budget sheet's.
  */
 suspend fun readAutomationBudget(
     database: TandemDatabase,
@@ -140,7 +141,7 @@ suspend fun readAutomationBudget(
             val account = automationAccount(repository.findRecords(budgetId, ACCOUNT_RECORD), text)
             repository.readAccountBalance(budgetId, account.recordId, todayIso)
         }
-    val flows = storedCounting(repository, budgetId, plan).flows(month, todayIso)
+    val flows = storedCounting(repository, budgetId, plan).flows(plan.monthStart.spendingPeriodOf(month, todayIso), todayIso)
     return AutomationBudgetNumbers(
         leftToSpendMinor = scope.longValue(leftKey),
         budgetedMinor = scope.longValue(budgetedKey),

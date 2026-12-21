@@ -45,6 +45,10 @@ Spending trends and custom reports use this month.
 - **Month starts on**: the day each month starts, from **The 1st (calendar month)** to the 28th. Use it for a budget that runs from payday to payday.
 - **Start on a weekday**: a month that would start on a Saturday or Sunday starts on the Friday before.
 
+A month is named after the month it starts in. With **The 25th**, "November" runs from 25 November to 24 December. Actual's budget months are always calendar months, so this setting only changes how Tandem counts spending. Budgeted amounts, what's left and **Ready to assign** stay Actual's.
+
+"This month" is always the month you're in today. On 10 December with **The 25th**, this month's spending runs from 25 November, and from 25 December it starts again. Insights, reports, the assistant, widgets and the watch all count it the same way. Insights name the month they count, so on 10 December the December budget's spending trends read "November".
+
 ## Budget and sync
 
 These rows show only for your own budgets, not the sample.

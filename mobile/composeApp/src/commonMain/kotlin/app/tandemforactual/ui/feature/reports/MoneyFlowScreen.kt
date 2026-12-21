@@ -99,7 +99,16 @@ internal fun MoneyFlowScreen(
 ) {
     val periodMode = ReportPeriodMode.entries.firstOrNull { it.name == state.reportsPeriodMode } ?: ReportPeriodMode.MONTH
     val rangePreset = ReportRangePreset.entries.firstOrNull { it.name == state.reportsRangePreset } ?: ReportRangePreset.LAST_6_MONTHS
-    val window = createReportWindow(state.reportsMonthId, periodMode, rangePreset, platformTodayIsoDate(), mobileSession.budgetMonthIds)
+    val today = platformTodayIsoDate()
+    val window =
+        createReportWindow(
+            state.reportsMonthId,
+            periodMode,
+            rangePreset,
+            today,
+            mobileSession.budgetMonthIds,
+            state.monthStart.monthOf(today),
+        )
     if (state.selectedBudgetId.isBlank() || window == null) {
         Column(Modifier.fillMaxSize().padding(TandemSpacing.screen)) {
             if (state.selectedBudgetId.isBlank()) {

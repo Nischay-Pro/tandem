@@ -1,6 +1,7 @@
 package app.tandemforactual.android
 
 import android.content.Intent
+import app.tandemforactual.data.planning.MonthStart
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import org.junit.Assert.assertEquals
@@ -10,19 +11,29 @@ import org.junit.Test
 
 class BudgetWidgetMonthTest {
     private val zone = ZoneId.of("America/New_York")
+    private val calendar = MonthStart(1, previousWorkingDay = false)
 
     @Test
     fun nextRefreshIsLocalMidnightOnTheFirstOfNextMonth() {
         val now = ZonedDateTime.of(2026, 11, 30, 23, 59, 0, 0, zone)
 
-        assertEquals(ZonedDateTime.of(2026, 12, 1, 0, 0, 0, 0, zone), TandemWidgets.nextMonthStart(now))
+        assertEquals(ZonedDateTime.of(2026, 12, 1, 0, 0, 0, 0, zone), TandemWidgets.nextMonthStart(now, calendar))
     }
 
     @Test
     fun theFirstOfTheMonthWaitsForTheFollowingMonth() {
         val now = ZonedDateTime.of(2026, 12, 1, 0, 0, 0, 0, zone)
 
-        assertEquals(ZonedDateTime.of(2027, 1, 1, 0, 0, 0, 0, zone), TandemWidgets.nextMonthStart(now))
+        assertEquals(ZonedDateTime.of(2027, 1, 1, 0, 0, 0, 0, zone), TandemWidgets.nextMonthStart(now, calendar))
+    }
+
+    @Test
+    fun aPaydayMonthRefreshesOnItsStartDayAndOnTheFirst() {
+        val payday = MonthStart(25, previousWorkingDay = false)
+        val before = ZonedDateTime.of(2026, 12, 10, 9, 0, 0, 0, zone)
+        assertEquals(ZonedDateTime.of(2026, 12, 25, 0, 0, 0, 0, zone), TandemWidgets.nextMonthStart(before, payday))
+        val after = ZonedDateTime.of(2026, 12, 25, 0, 0, 0, 0, zone)
+        assertEquals(ZonedDateTime.of(2027, 1, 1, 0, 0, 0, 0, zone), TandemWidgets.nextMonthStart(after, payday))
     }
 
     @Test

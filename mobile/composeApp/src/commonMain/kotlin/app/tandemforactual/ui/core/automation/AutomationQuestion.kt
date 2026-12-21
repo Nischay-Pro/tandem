@@ -6,6 +6,7 @@ import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.QuestionPeriod
 import app.tandemforactual.data.store.ReadingOnly
 import app.tandemforactual.data.store.findRecord
+import app.tandemforactual.data.store.lastQuestionMonth
 import app.tandemforactual.data.store.questionPeriod
 import app.tandemforactual.data.store.readBudgetDisplaySettings
 import app.tandemforactual.data.store.upcomingBills
@@ -22,7 +23,6 @@ import app.tandemforactual.ui.core.SPENT_FIELD
 import app.tandemforactual.ui.core.format.CalendarDate
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.formatShortDate
-import app.tandemforactual.ui.core.format.monthIdOf
 import app.tandemforactual.ui.core.format.reportMonthLabel
 import app.tandemforactual.ui.core.format.yearOf
 import app.tandemforactual.ui.core.state.longValue
@@ -75,10 +75,11 @@ suspend fun answerAutomationQuestion(
     todayIso: String,
     plan: CountingPlan,
 ): AutomationAnswer {
-    val period = questionPeriod(question.period, todayIso)
+    val period = questionPeriod(question.period, todayIso, plan.monthStart)
     val ranged = period !is QuestionPeriod.Month
-    val month = period.months.last()
-    val whenText = periodLabel(QuestionPeriod.Month(month, current = month == monthIdOf(todayIso)))
+    val single = lastQuestionMonth(period, todayIso, plan.monthStart)
+    val month = single.budgetMonth
+    val whenText = periodLabel(single)
     val category = automationInput(question.category)
     val read = AutomationReadInput(category = category, month = month)
     val ask = question.ask.trim().lowercase()

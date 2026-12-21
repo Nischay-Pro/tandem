@@ -172,7 +172,7 @@ internal fun ReportLegend(
             ReportKind.SPENDING_OVER_TIME -> {
                 listOfNotNull(
                     ReportLegendItem(stringResource(Res.string.reports_spending), palette.negative),
-                    monthlySpendingAverage(data.monthly)?.let { average ->
+                    monthlySpendingAverage(data.monthly, data.currentPeriod)?.let { average ->
                         ReportLegendItem(
                             stringResource(Res.string.reports_average, data.money(average.averageMinor)),
                             palette.chartReference,

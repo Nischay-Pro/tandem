@@ -9,6 +9,8 @@ import android.content.Context
 import android.content.Intent
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.planning.CountingPlan
+import app.tandemforactual.data.planning.MonthStart
+import app.tandemforactual.data.planning.monthStartOf
 import app.tandemforactual.data.store.AccountBalancesWidgetSummary
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.BudgetWidgetSummary
@@ -54,12 +56,15 @@ internal object TandemWidgets {
 
     fun refreshesOnAction(action: String?): Boolean = action in dateActions
 
-    fun nextMonthStart(now: ZonedDateTime): ZonedDateTime =
-        now
-            .toLocalDate()
-            .withDayOfMonth(1)
-            .plusMonths(1)
-            .atStartOfDay(now.zone)
+    /** The next local midnight a month begins: Actual's calendar month or the next month-start period, whichever comes first. */
+    fun nextMonthStart(
+        now: ZonedDateTime,
+        monthStart: MonthStart,
+    ): ZonedDateTime {
+        val today = now.toLocalDate()
+        val calendar = today.withDayOfMonth(1).plusMonths(1)
+        return minOf(calendar, LocalDate.parse(monthStart.nextStartAfter(today.toString()))).atStartOfDay(now.zone)
+    }
 
     /** Redraws every widget, after a sync or when the app leaves the screen. */
     fun refresh(context: Context) {
@@ -114,7 +119,7 @@ internal object TandemWidgets {
         billsIds.forEach { manager.updateAppWidget(it, upcomingBillsWidgetViews(context, manager, it, data?.bills)) }
         spendingIds.forEach { manager.updateAppWidget(it, monthlySpendingWidgetViews(context, manager, it, data?.spending)) }
         accountsIds.forEach { manager.updateAppWidget(it, accountBalancesWidgetViews(context, manager, it, data?.accounts?.get(it))) }
-        scheduleMonthChange(context)
+        scheduleMonthChange(context, data?.monthStart ?: monthStartOf(emptyMap()))
     }
 
     private class WidgetData(
@@ -124,6 +129,7 @@ internal object TandemWidgets {
         val bills: UpcomingBillsWidgetSummary?,
         val spending: MonthlySpendingWidgetSummary?,
         val accounts: Map<Int, AccountBalancesWidgetSummary?>,
+        val monthStart: MonthStart,
     )
 
     private class WidgetsWanted(
@@ -150,7 +156,7 @@ internal object TandemWidgets {
             val bills = if (wanted.bills) upcomingBillsWidgetSummary(repository, preferences, today) else null
             val spending = plan?.takeIf { wanted.spending }?.let { monthlySpendingWidgetSummary(repository, preferences, today, it) }
             val accounts = accountChoices.mapValues { (_, ids) -> accountBalancesWidgetSummary(repository, preferences, today, ids) }
-            WidgetData(budget, categories, netWorth, bills, spending, accounts)
+            WidgetData(budget, categories, netWorth, bills, spending, accounts, monthStartOf(preferences))
         }
     }
 
@@ -182,9 +188,12 @@ internal object TandemWidgets {
         return budgetId?.let { id -> keptPassword(id)?.let { id to it } }
     }
 
-    private fun scheduleMonthChange(context: Context) {
+    private fun scheduleMonthChange(
+        context: Context,
+        monthStart: MonthStart,
+    ) {
         val alarms = context.getSystemService(AlarmManager::class.java) ?: return
-        val at = nextMonthStart(ZonedDateTime.now()).toInstant().toEpochMilli()
+        val at = nextMonthStart(ZonedDateTime.now(), monthStart).toInstant().toEpochMilli()
         alarms.set(AlarmManager.RTC, at, monthChangeIntent(context))
     }
 }

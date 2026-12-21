@@ -42,6 +42,19 @@ data class MonthStart(
     }
 
     /**
+     * The period whose spending goes with Actual's budget month [budgetMonthId]. The current budget month counts the
+     * period holding [todayIso], which before the start day began in the month before; any other month counts the
+     * period named after it.
+     */
+    fun spendingPeriodOf(
+        budgetMonthId: String,
+        todayIso: String,
+    ): String = if (budgetMonthId == IsoText.month(todayIso)) monthOf(todayIso) else budgetMonthId
+
+    /** The first day of the period after the one holding [todayIso]. */
+    fun nextStartAfter(todayIso: String): String = startOf(SpendingInsights.shiftMonth(monthOf(todayIso), 1))
+
+    /**
      * [dateIso] moved into its period's month at the same distance from the period's start, so calendar-month sums and
      * day-of-month pacing read periods instead. Days past the month's length stay on its last day.
      */

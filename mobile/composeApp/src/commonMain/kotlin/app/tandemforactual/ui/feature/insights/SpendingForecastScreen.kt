@@ -18,6 +18,7 @@ import app.tandemforactual.data.planning.CategoryForecast
 import app.tandemforactual.data.planning.ForecastBasis
 import app.tandemforactual.data.planning.ForecastStatus
 import app.tandemforactual.data.planning.SpendingForecast
+import app.tandemforactual.ui.core.format.monthIdOf
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.reportMonthLabel
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -84,7 +85,8 @@ internal fun SpendingForecastScreen(
 ) {
     val today = platformTodayIsoDate()
     val thisMonth = state.monthStart.monthOf(today)
-    if (state.selectedMonthId != thisMonth) {
+    val budgetMonth = monthIdOf(today)
+    if (state.selectedMonthId != budgetMonth) {
         PageColumn(verticalSpacing = TandemSpacing.large) {
             EmptyStateCard(
                 stringResource(Res.string.insights_forecast_from_today),
@@ -95,8 +97,8 @@ internal fun SpendingForecastScreen(
                 TandemActionButtonTone.PRIMARY,
                 Modifier.fillMaxWidth(),
             ) {
-                state.selectedMonthId = thisMonth
-                state.selectedMonth = reportMonthLabel(thisMonth)
+                state.selectedMonthId = budgetMonth
+                state.selectedMonth = reportMonthLabel(budgetMonth)
             }
         }
         return

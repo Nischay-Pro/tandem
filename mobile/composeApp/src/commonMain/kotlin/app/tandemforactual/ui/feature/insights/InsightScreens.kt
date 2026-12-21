@@ -51,6 +51,8 @@ import app.tandemforactual.ui.core.state.rememberAppCounting
 import app.tandemforactual.ui.core.state.rememberBudgetTransactions
 import app.tandemforactual.ui.core.state.rememberBuiltCounting
 import app.tandemforactual.ui.core.state.rememberRecordNames
+import app.tandemforactual.ui.core.state.selectedSpendingPeriod
+import app.tandemforactual.ui.core.state.selectedSpendingPeriodLabel
 import app.tandemforactual.ui.core.ui.CountingNotes
 import app.tandemforactual.ui.core.ui.MissingRatesMessage
 import app.tandemforactual.ui.core.ui.ScheduleActionsSheet
@@ -288,11 +290,19 @@ internal fun MonthlyReviewScreen(
     val counting = rememberAppCounting(state, mobileSession)
     val biggest =
         remember(counting, records, names, state.selectedMonthId, todayIso, dateLabels) {
-            counting?.biggestPurchaseItems(counting.window(state.selectedMonthId, todayIso), records.orEmpty(), names, todayIso, dateLabels)
+            counting?.let {
+                it.biggestPurchaseItems(
+                    it.window(state.selectedSpendingPeriod(todayIso), todayIso),
+                    records.orEmpty(),
+                    names,
+                    todayIso,
+                    dateLabels,
+                )
+            }
         }
     val figures =
         remember(counting, month, state.selectedMonthId, todayIso) {
-            counting?.let { it.monthReviewFigures(it.window(state.selectedMonthId, todayIso), month) }
+            counting?.let { it.monthReviewFigures(it.window(state.selectedSpendingPeriod(todayIso), todayIso), month) }
         }
     LoadingContent(
         LoadState.of(figures?.takeIf { records != null && month != null && biggest != null }),
@@ -346,7 +356,7 @@ private fun MonthlyReviewContent(
             if (figures.countedRows == 0) {
                 EmptyStateCard(
                     stringResource(Res.string.insights_nothing_recorded),
-                    stringResource(Res.string.insights_nothing_recorded_detail, state.selectedMonth),
+                    stringResource(Res.string.insights_nothing_recorded_detail, state.selectedSpendingPeriodLabel(rememberTodayIsoDate())),
                 )
             }
         },
@@ -408,7 +418,7 @@ private fun MonthReviewHeadline(
     val palette = tandemPalette
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
         Text(
-            stringResource(Res.string.insights_month_in_review, state.selectedMonth),
+            stringResource(Res.string.insights_month_in_review, state.selectedSpendingPeriodLabel(rememberTodayIsoDate())),
             color = palette.muted,
             fontSize = TandemTypography.body,
         )
