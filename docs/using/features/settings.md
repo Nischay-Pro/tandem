@@ -8,7 +8,7 @@ On a tablet, an iPad or an unfolded foldable, the page you open shows beside the
 
 ## Search settings
 
-Type in **Search settings** at the top to find a setting by name, by the words under it, by its section, or by a related word, such as `month`, `backup`, `biometric`, `payday` or `wi-fi`. Search covers every row on the Settings page and the sections and switches on the pages it opens, such as **High contrast** in **Appearance**. Every word you type must match. Titles that start with your first word come first, then titles that hold it. Tap a result to open its page. A setting that lives on the Settings page itself, such as **Month starts on**, clears the search so you can see it. When nothing matches, Tandem says **No settings match**.
+Type in **Search settings** at the top to find a setting by name, by the words under it, by its section, or by a related word, such as `month`, `backup`, `biometric`, `payday` or `wi-fi`. Search covers every row on the Settings page and the sections, switches and rows on the pages it opens, such as **High contrast** in **Appearance** or **Open-source licenses** in **About**. A row only some devices show, such as **Count on the app icon**, is found only on those devices. Every word you type must match. Titles that start with your first word come first, then titles that hold it. Tap a result to open its page. A setting that lives on the Settings page itself, such as **Month starts on**, clears the search so you can see it. When nothing matches, Tandem says **No settings match**.
 
 ## Sample data
 

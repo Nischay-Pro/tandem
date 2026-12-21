@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import app.tandemforactual.ui.core.automation.automationViaShortcuts
+import app.tandemforactual.ui.core.platform.appIconBadgeSupported
+import app.tandemforactual.ui.core.platform.timeSensitiveAlertsSupported
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -54,6 +57,16 @@ internal class SettingsSearchScope(
     val recoveryKey: Boolean,
     val receipts: Boolean,
     val resetPersonalization: Boolean,
+    val platform: SettingsSearchPlatform = SettingsSearchPlatform(),
+)
+
+/** The sections only some devices add to the pages Settings opens. */
+internal class SettingsSearchPlatform(
+    val appIconBadge: Boolean = appIconBadgeSupported,
+    val focusAlerts: Boolean = timeSensitiveAlertsSupported,
+    val shortcuts: Boolean = automationViaShortcuts,
+    val automationApps: Boolean = false,
+    val notificationCapture: Boolean = false,
 )
 
 /** The entries whose title, section or keywords hold every word of [query]: titles that start with it, then titles that hold it. */

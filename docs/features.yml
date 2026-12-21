@@ -549,6 +549,8 @@ surfaces:
     docs: using/features/settings.md#your-data
   settings-entry:settings_reset_personalization:
     docs: using/features/home.md#reset-personalization
+  settings-entry:settings_sample_data:
+    docs: using/features/settings.md#sample-data
   settings-entry:settings_security:
     docs: using/features/settings.md#privacy-and-security
   settings-entry:settings_server_device:

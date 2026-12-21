@@ -11,6 +11,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.tandemforactual.data.store.isDemoBudgetId
+import app.tandemforactual.ui.core.automation.LocalAutomationApps
+import app.tandemforactual.ui.core.automation.LocalNotificationAccess
 import app.tandemforactual.ui.core.format.LocalAppLanguage
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -128,6 +130,11 @@ internal fun SettingsScreen(
                         recoveryKey = usesPlanningRecoveryKey(state, mobileSession),
                         receipts = receiptPhotosAvailable(state.selectedBudgetId),
                         resetPersonalization = state.experience != null,
+                        platform =
+                            SettingsSearchPlatform(
+                                automationApps = LocalAutomationApps.current != null,
+                                notificationCapture = LocalNotificationAccess.current != null,
+                            ),
                     ),
                     navigation,
                 ) { query = "" }

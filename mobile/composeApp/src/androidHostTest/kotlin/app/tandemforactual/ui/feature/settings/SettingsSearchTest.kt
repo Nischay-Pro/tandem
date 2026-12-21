@@ -3,13 +3,25 @@ package app.tandemforactual.ui.feature.settings
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.automation_apps_title
+import app.tandemforactual.ui.generated.resources.automation_setup_shortcuts_title
+import app.tandemforactual.ui.generated.resources.automation_setup_tasker_title
 import app.tandemforactual.ui.generated.resources.backup_automatic_section
 import app.tandemforactual.ui.generated.resources.backup_encrypt
 import app.tandemforactual.ui.generated.resources.backup_encryption_section
+import app.tandemforactual.ui.generated.resources.backup_network_title
 import app.tandemforactual.ui.generated.resources.backup_now
 import app.tandemforactual.ui.generated.resources.backup_restore_from_file
 import app.tandemforactual.ui.generated.resources.backup_restore_section
+import app.tandemforactual.ui.generated.resources.backup_save_to
+import app.tandemforactual.ui.generated.resources.backup_schedule_title
+import app.tandemforactual.ui.generated.resources.backup_webdav_upload
+import app.tandemforactual.ui.generated.resources.budget_read_locked_title
+import app.tandemforactual.ui.generated.resources.export_csv_row
 import app.tandemforactual.ui.generated.resources.export_section
+import app.tandemforactual.ui.generated.resources.notification_capture_title
+import app.tandemforactual.ui.generated.resources.notifications_app_icon_badge
+import app.tandemforactual.ui.generated.resources.notifications_break_through_focus
 import app.tandemforactual.ui.generated.resources.recovery_key_title
 import app.tandemforactual.ui.generated.resources.server_checked_at
 import app.tandemforactual.ui.generated.resources.server_checked_just_now
@@ -21,9 +33,11 @@ import app.tandemforactual.ui.generated.resources.settings_receipts_backups
 import app.tandemforactual.ui.generated.resources.settings_receipts_title
 import app.tandemforactual.ui.generated.resources.settings_reports_and_insights
 import app.tandemforactual.ui.generated.resources.settings_reset_personalization
+import app.tandemforactual.ui.generated.resources.settings_sample_data
 import app.tandemforactual.ui.generated.resources.settings_section_budget_sync
 import app.tandemforactual.ui.generated.resources.settings_section_privacy
 import app.tandemforactual.ui.generated.resources.settings_what_counts
+import app.tandemforactual.ui.generated.resources.tap_to_pay
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -100,7 +114,10 @@ class SettingsSearchTest {
         assertFalse(AppRoute.WATCH in settingsIndex(scope()).mapNotNull { it.route })
         assertFalse(AppRoute.PLANNING_RECOVERY_KEY in routes)
         val recoveryKey = settingsIndex(scope(recoveryKey = true)).filter { it.route == AppRoute.PLANNING_RECOVERY_KEY }
-        assertEquals(listOf(Res.string.settings_section_privacy, Res.string.recovery_key_title), recoveryKey.map { it.section })
+        assertEquals(
+            listOf(Res.string.settings_section_privacy, Res.string.recovery_key_title, Res.string.recovery_key_title),
+            recoveryKey.map { it.section },
+        )
         val sample = settingsIndex(scope(budget = false, receipts = false))
         assertTrue(sample.none { it.section == Res.string.settings_section_budget_sync })
         assertTrue(sample.none { it.route in setOf(AppRoute.SERVER_DEVICE, AppRoute.BUDGET_PREFERENCES, AppRoute.RECEIPT_PHOTOS) })
@@ -111,6 +128,30 @@ class SettingsSearchTest {
         val reset = Res.string.settings_reset_personalization
         assertTrue(settingsIndex(scope()).none { it.title == reset })
         assertEquals(1, settingsIndex(scope(reset = true)).count { it.title == reset })
+    }
+
+    @Test
+    fun rowsOnlySomeDevicesShowAreFoundOnlyOnThoseDevices() {
+        val titles = { platform: SettingsSearchPlatform ->
+            settingsIndex(SettingsSearchScope(false, true, false, true, false, platform)).map { it.title }
+        }
+        val none = titles(SettingsSearchPlatform(false, false, false, false, false))
+        val all = titles(SettingsSearchPlatform(true, true, true, true, true))
+        val platformOnly =
+            listOf(
+                Res.string.notifications_app_icon_badge,
+                Res.string.notifications_break_through_focus,
+                Res.string.tap_to_pay,
+                Res.string.budget_read_locked_title,
+                Res.string.automation_apps_title,
+                Res.string.notification_capture_title,
+            )
+        assertTrue(platformOnly.none { it in none })
+        assertTrue(platformOnly.all { it in all })
+        assertTrue(Res.string.automation_setup_tasker_title in none && Res.string.automation_setup_shortcuts_title in all)
+        assertFalse(Res.string.notifications_app_icon_badge in settingsIndex(scope()).map { it.title })
+        assertTrue(Res.string.settings_sample_data in settingsIndex(scope(budget = false)).map { it.title })
+        assertFalse(Res.string.settings_sample_data in settingsIndex(scope()).map { it.title })
     }
 
     @Test
@@ -125,6 +166,11 @@ class SettingsSearchTest {
                 Res.string.backup_automatic_section,
                 Res.string.backup_encryption_section,
                 Res.string.backup_encrypt,
+                Res.string.export_csv_row,
+                Res.string.backup_schedule_title,
+                Res.string.backup_save_to,
+                Res.string.backup_webdav_upload,
+                Res.string.backup_network_title,
             ),
             index.filter { it.route == AppRoute.EXPORT && it.section == Res.string.settings_export_backup }.map { it.title },
         )

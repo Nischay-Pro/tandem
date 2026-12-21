@@ -38,9 +38,7 @@ import app.tandemforactual.ui.generated.resources.home_layout_more_title
 import app.tandemforactual.ui.generated.resources.local_data_on_device
 import app.tandemforactual.ui.generated.resources.local_data_storage
 import app.tandemforactual.ui.generated.resources.notifications_allow
-import app.tandemforactual.ui.generated.resources.notifications_app_icon_badge
 import app.tandemforactual.ui.generated.resources.notifications_bank_sync
-import app.tandemforactual.ui.generated.resources.notifications_break_through_focus
 import app.tandemforactual.ui.generated.resources.notifications_card_payments
 import app.tandemforactual.ui.generated.resources.notifications_encrypted_details
 import app.tandemforactual.ui.generated.resources.notifications_large_transactions
@@ -126,7 +124,8 @@ internal fun settingsPageEntries(scope: SettingsSearchScope): List<SettingsEntry
         budgetPages().takeIf { scope.budget }.orEmpty() +
         privacyAndDataPages() +
         connectionAndSupportPages() +
-        optionalPages(scope)
+        optionalPages(scope) +
+        settingsRowEntries(scope)
 
 private fun generalPages(): List<SettingsEntry> =
     listOf(
@@ -158,11 +157,9 @@ private fun generalPages(): List<SettingsEntry> =
             Res.string.notifications_overspending,
             Res.string.notifications_price_rise,
             Res.string.setup_alerts_uncategorized,
-            Res.string.notifications_app_icon_badge,
             Res.string.notifications_large_transactions,
             Res.string.notifications_encrypted_details,
             Res.string.setup_alerts_bills,
-            Res.string.notifications_break_through_focus,
             Res.string.notifications_card_payments,
             Res.string.notifications_receipt_photos,
             Res.string.notifications_quiet_hours,
@@ -313,7 +310,8 @@ private fun optionalPages(scope: SettingsSearchScope): List<SettingsEntry> =
         ).takeIf { scope.recoveryKey },
     ).flatten()
 
-private fun page(
+/** Each of [rows] found under the page [title], opening [route]. */
+internal fun page(
     route: AppRoute,
     title: StringResource,
     icon: ImageVector,

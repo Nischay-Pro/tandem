@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.feature.settings
 
+import app.tandemforactual.ui.core.ui.externalConnections
 import com.lemonappdev.konsist.api.Konsist
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -8,19 +9,47 @@ import kotlin.test.assertTrue
 /** Every row on the Settings page, and every section and switch on the pages it opens, is in the search index. */
 class SettingsSearchCoverageTest {
     private val everything =
-        SettingsSearchScope(watch = true, budget = true, recoveryKey = true, receipts = true, resetPersonalization = true)
+        SettingsSearchScope(
+            watch = true,
+            budget = true,
+            recoveryKey = true,
+            receipts = true,
+            resetPersonalization = true,
+            platform = SettingsSearchPlatform(true, true, true, true, true),
+        )
+
+    private val indexed =
+        (settingsIndex(everything) + settingsIndex(SettingsSearchScope(false, false, false, false, false)))
+            .flatMap { listOf(it.title, it.section) + it.terms }
+            .map { it.key }
+            .toSet()
 
     @Test
     fun everyRowTitleSubtitleAndSectionIsInTheIndex() {
-        val indexed = settingsIndex(everything).flatMap { listOf(it.title, it.section) + it.terms }.map { it.key }.toSet()
         val files = Konsist.scopeFromProduction("composeApp").files.filter { "/src/commonMain/" in it.path }
+        val settingsFiles = files.filter { "/ui/feature/settings/" in it.path && SHEET_FILES.none { sheet -> it.path.endsWith(sheet) } }
         val shown =
             SETTINGS_PAGE_FILES.flatMap { path -> rowStrings(files.single { it.path.endsWith(path) }.text, SETTINGS_PAGE_ROW) } +
-                SUB_PAGE_FILES.flatMap { path -> rowStrings(files.single { it.path.endsWith(path) }.text, SUB_PAGE_ROW) }
+                (settingsFiles + SUB_PAGE_FILES.map { path -> files.single { it.path.endsWith(path) } })
+                    .flatMap { rowStrings(it.text, SUB_PAGE_ROW) }
         assertTrue(
-            "settings_month_starts_on" in shown && "settings_start_on_weekday_detail" in shown && "appearance_high_contrast" in shown,
+            listOf(
+                "settings_month_starts_on",
+                "settings_start_on_weekday_detail",
+                "appearance_high_contrast",
+                "settings_receipts_quality",
+                "server_sign_in_again",
+                "about_licenses",
+            ).all { it in shown },
         )
-        assertEquals(emptyList<String>(), shown.distinct().filterNot { it in indexed }, "Settings rows search can't find")
+        assertTrue(settingsFiles.size > SETTINGS_PAGE_FILES.size)
+        val missing = shown.distinct().filterNot { it in indexed || it in MESSAGE_ROWS }
+        assertEquals(emptyList<String>(), missing, "Settings rows search can't find")
+    }
+
+    @Test
+    fun everyConnectedServiceSwitchIsInTheIndex() {
+        assertTrue(externalConnections.all { it.title.key in indexed && it.subtitle.key in indexed })
     }
 
     private fun rowStrings(
@@ -34,21 +63,16 @@ class SettingsSearchCoverageTest {
             Regex(
                 """\b(?:SectionCard|SettingsPageRow|ListRow|ToggleRow|ChoiceRow)\(\s*(?:title\s*=\s*)?$STRING(?:,\s*(?:subtitle\s*=\s*)?$STRING)?""",
             )
-        val SUB_PAGE_ROW = Regex("""\b(?:SectionCard|ToggleRow)\(\s*(?:title\s*=\s*)?$STRING""")
+        val SUB_PAGE_ROW =
+            Regex(
+                """\b(?:SectionCard|ToggleRow|CheckBoxRow|ListRow)\(\s*(?:title\s*=\s*)?$STRING|\bChoiceRow\(\s*$STRING(?![^{]*\bselected\s*=)""",
+            )
         val SETTINGS_PAGE_FILES =
             listOf("SettingsScreen.kt", "GeneralSettingsRows.kt", "StartPreferencesSection.kt").map { "/ui/feature/settings/$it" }
+        val SHEET_FILES = listOf("/PaymentFormatSheet.kt")
+        val MESSAGE_ROWS = setOf("watch_pinned_empty", "backup_made_when_open", "about_crash_reports_none")
         val SUB_PAGE_FILES =
             listOf(
-                "settings/AppearanceScreen.kt",
-                "settings/NotificationsScreen.kt",
-                "settings/SecurityScreen.kt",
-                "settings/ServerDeviceScreen.kt",
-                "settings/CustomHeadersSection.kt",
-                "settings/ReceiptPhotosSection.kt",
-                "settings/WatchScreen.kt",
-                "settings/AutomationScreen.kt",
-                "settings/PaymentFormatsSection.kt",
-                "settings/PlanningRecoveryKeyScreen.kt",
                 "budget/BudgetPreferenceScreen.kt",
                 "budget/BudgetTypeSection.kt",
                 "budget/WhatCountsSections.kt",
@@ -58,6 +82,7 @@ class SettingsSearchCoverageTest {
                 "export/AutomaticBackupCard.kt",
                 "export/BackupEncryption.kt",
                 "about/LocalDataScreen.kt",
+                "about/DeleteFromServerCard.kt",
                 "about/AboutScreen.kt",
                 "about/ConnectedServices.kt",
                 "home/HomeLayoutScreen.kt",
