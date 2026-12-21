@@ -56,11 +56,10 @@ internal fun CategoryInsightsSection(
     mobileSession: TandemMobileSession,
     category: LiveCategorySummary,
     isTrackingBudget: Boolean,
-    isIncome: Boolean = false,
 ) {
     val today = rememberTodayIsoDate()
     val monthId = state.selectedMonthId
-    val pace = currentMonthPace(category, monthId, today, isIncome)
+    val pace = currentMonthPace(category, monthId, today)
     var lastMonthSpent by remember(state.selectedBudgetId, monthId, category.id) { mutableStateOf<Long?>(null) }
     LaunchedEffect(state.selectedBudgetId, monthId, category.id) {
         lastMonthSpent =
@@ -92,7 +91,7 @@ internal fun CategoryInsightsSection(
             )
         }
         if (lastMonth != null &&
-            canQuickAssign(isIncome, state.readOnlyMode, category.assignedMinor, lastMonth, monthId >= today.take(MONTH_LENGTH))
+            canQuickAssign(state.readOnlyMode, category.assignedMinor, lastMonth, monthId >= today.take(MONTH_LENGTH))
         ) {
             DividerLine()
             QuickAssignRow(state, mobileSession, category.id, lastMonth, isTrackingBudget)
@@ -104,10 +103,9 @@ private fun currentMonthPace(
     category: LiveCategorySummary,
     monthId: String,
     today: String,
-    isIncome: Boolean,
 ): CategoryPace? {
     val isCurrentMonth = monthId == today.take(MONTH_LENGTH)
-    return if (isIncome || !isCurrentMonth) {
+    return if (!isCurrentMonth) {
         null
     } else {
         categoryPace(

@@ -104,7 +104,7 @@ internal fun CategoryThisMonthSection(
             leading = RowLeading.Icon(Lucide.Receipt),
             onClick = { openCategoryActivity(state, navigation, category.id, category.name) },
         )
-        if (isLiveBudget) {
+        if (isLiveBudget && offersRollover(isIncome, isTrackingBudget)) {
             DividerLine()
             RolloverRow(state, mobileSession, category, scope, isTrackingBudget, isIncome)
         }
@@ -166,6 +166,18 @@ internal fun categoryPlanTitle(
         else -> Res.string.budget_word_assigned
     }
 
+/** As in Actual, a tracking budget's income categories have no balance to roll over; envelope income can be held. */
+internal fun offersRollover(
+    isIncome: Boolean,
+    isTrackingBudget: Boolean,
+): Boolean = !(isIncome && isTrackingBudget)
+
+/** As Actual's `acceptsTemplates`: income categories take templates only in a tracking budget. */
+internal fun acceptsTemplates(
+    isIncome: Boolean,
+    isTrackingBudget: Boolean,
+): Boolean = isTrackingBudget || !isIncome
+
 @Composable
 internal fun RolloverRow(
     state: AppState,
@@ -195,6 +207,7 @@ internal fun RolloverRow(
                 state.selectedMonthId,
                 enabled,
                 state.encryptedPassword.takeIf { it.isNotBlank() },
+                resetsHold = isIncome && !isTrackingBudget,
             )
         }
     }

@@ -577,3 +577,6 @@ internal const val SCHEME_SEPARATOR = "://"
 
 /** Money flow charts fold nodes smaller than this share of the flow into Other, so every bar is thick enough to label. */
 internal const val THIN_NODE_SHARE = 0.02
+
+/** How many of the month's top spending categories the Home budget card lists. */
+internal const val HOME_TOP_SPENDING_CATEGORIES = 4

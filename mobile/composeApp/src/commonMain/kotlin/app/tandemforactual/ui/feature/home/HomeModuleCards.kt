@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import app.tandemforactual.data.counting.CountedBalances
 import app.tandemforactual.data.counting.CountedMoney
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.HOME_TOP_SPENDING_CATEGORIES
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -14,6 +15,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.HomeModule
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
+import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.rememberBuiltCounting
 import app.tandemforactual.ui.core.ui.accountTypeIcon
 import app.tandemforactual.ui.core.ui.maskedName
@@ -48,16 +50,7 @@ internal fun CategoryProgressCard(
     settings: BudgetDisplaySettings?,
     money: @Composable (Long) -> Unit,
 ) {
-    val categories =
-        month
-            ?.groups
-            .orEmpty()
-            .flatMap { it.categories }
-            .filter { it.activityMinor < 0 }
-            .sortedBy { it.activityMinor }
-            .take(
-                4,
-            )
+    val categories = topSpendingCategories(month)
     SectionCard(
         stringResource(module.title()),
         stringResource(module.detail()),
@@ -78,6 +71,17 @@ internal fun CategoryProgressCard(
         }
     }
 }
+
+/** The four spending categories that spent the most; income categories never count as spending. */
+internal fun topSpendingCategories(month: LiveBudgetMonthSummary?): List<LiveCategorySummary> =
+    month
+        ?.groups
+        .orEmpty()
+        .filterNot { it.isIncome }
+        .flatMap { it.categories }
+        .filter { it.activityMinor < 0 }
+        .sortedBy { it.activityMinor }
+        .take(HOME_TOP_SPENDING_CATEGORIES)
 
 /** What is left in a category, or how far over it is; nothing while budget amounts are hidden. */
 internal fun categoryBalanceLine(
