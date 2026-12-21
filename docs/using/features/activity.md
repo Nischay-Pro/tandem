@@ -94,13 +94,13 @@ Selecting isn't possible while [read-only mode](../security/app-lock.md#lock-edi
 
 Tap the pencil. The menu shows the **Selected total**, then:
 
-- **Set category**: pick a category, or **No category**. Off-budget transactions and transfers between budget accounts keep theirs.
+- **Set category**: pick a category, or **No category**. Search matches as in the [category picker](transactions.md#search-in-pickers), group names included. Off-budget transactions and transfers between budget accounts keep theirs.
 - **Set payee**: pick a payee, or **No payee**.
 - **Move to account**: pick an open account. Off-budget accounts come last and say **Off budget**. Moved transactions are no longer reconciled. A split moves whole. Moving to an off-budget account clears the category.
 - **Mark cleared** when any is uncleared, otherwise **Mark uncleared**. Reconciled transactions stay cleared.
 - **Add tag**: pick a tag, or type a new one and tap **Add** with its name.
 - **Remove tag**: pick one of the tags in the selected notes. It's greyed out with **No tags in these notes** when there are none.
-- **Link to schedule**: pick a schedule, or **No schedule** to unlink them.
+- **Link to schedule**: pick a schedule, or **No schedule** to unlink them. As in Actual, search finds schedules whose name, payee, account or amount holds your text, such as `rent` or `1,200`.
 - **Duplicate**: copies each one with the same date and details. A copy is never reconciled. A split is copied whole, and a transfer once.
 - **Merge**: for exactly two transactions with the same amount, neither split. The bank-synced one is kept, then a file-imported one, otherwise the first. It takes the other's payee, category and notes where it has none, and is cleared or reconciled if either was. The other is deleted. Sync both first if either has a change waiting.
 - **Delete**.

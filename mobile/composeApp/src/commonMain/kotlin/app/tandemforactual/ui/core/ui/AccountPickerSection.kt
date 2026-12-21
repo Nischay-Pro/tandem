@@ -29,7 +29,7 @@ internal fun accountPickerSections(
 ): List<Pair<AccountPickerSection, List<LiveAccountSummary>>> {
     val grouped =
         ActualPickerSearch.NAMES
-            .matches(accounts.filter { !it.closed || it.id == selectedId }, query.trim(), LiveAccountSummary::name)
+            .matches(accounts.filter { !it.closed || it.id == selectedId }, query, LiveAccountSummary::name)
             .groupBy {
                 when {
                     it.closed -> AccountPickerSection.CLOSED

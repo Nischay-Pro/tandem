@@ -68,4 +68,21 @@ class ActualFzfTest {
         assertEquals(emptyList(), find("abc", listOf("ab")))
         assertEquals(emptyList(), find("abd", listOf("abc")))
     }
+
+    @Test
+    fun longTextIsScoredByTheFirstMatchAsFzfDoesPastItsSlab() {
+        val pad = "x".repeat(LONG)
+        val abc = listOf("Ab${pad}c", "$pad a-b_c", "${pad}aBc", "abc$pad", "é$pad", "q$pad")
+        assertEquals(listOf(abc[3], abc[1], abc[2], abc[0]), find("abc", abc, tiebreak = true))
+        val smart = listOf("$pad${pad}ab", "$pad${pad}aB", "$pad${pad}AB")
+        assertEquals(listOf(smart[1]), find("aB", smart, FzfCasing.SMART_CASE))
+        val single = listOf("É$pad$pad$pad", "$pad$pad${pad}e", "$pad$pad${pad}E")
+        assertEquals(listOf(single[0], single[2], single[1]), find("e", single, tiebreak = true))
+        val dash = listOf("${pad}a-b", "${pad}a--b", "a$pad-b")
+        assertEquals(dash, find("a-b", dash, tiebreak = true))
+    }
+
+    private companion object {
+        const val LONG = 40_000
+    }
 }

@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.ui
 
 import app.tandemforactual.data.actual.ActualPickerSearch
+import app.tandemforactual.data.actual.FZF_LIMIT
 import app.tandemforactual.ui.core.state.SelectorGroup
 import app.tandemforactual.ui.core.state.SelectorItem
 import kotlin.test.Test
@@ -15,17 +16,20 @@ class SelectorItemSearchTest {
     private val bills = SelectorGroup("Bills", listOf(rent, power), searchByTitle = true)
 
     @Test
-    fun trimsOuterWhitespaceAndMatchesWithoutCaseSensitivity() {
+    fun matchesWithoutCaseSensitivityAndKeepsSpacesAsActualDoes() {
         val choices = listOf(SelectorItem("rent", "Rent"), SelectorItem("checking", "Checking"))
 
-        assertEquals(listOf(choices[1]), filterSelectorItems(choices, "  cHeCkInG  "))
+        assertEquals(listOf(choices[1]), filterSelectorItems(choices, "cHeCkInG"))
+        assertEquals(emptyList(), filterSelectorItems(choices, " checking"))
     }
 
     @Test
-    fun whitespaceOnlyQueryShowsAllChoices() {
-        val choices = listOf(SelectorItem("rent", "Rent"), SelectorItem("checking", "Checking"))
+    fun anEmptyQueryListsPinnedPayeesFirstAndAHundredAtMost() {
+        val choices = List(FZF_LIMIT + 1) { SelectorItem("p$it", "Payee $it") }
+        val recent = SelectorGroup("Recent", listOf(choices.last()), pinned = true)
 
-        assertEquals(choices, filterSelectorItems(choices, "   "))
+        assertEquals(listOf(choices.last()) + choices.take(FZF_LIMIT - 1), filterSelectorItems(choices, "", listOf(recent)))
+        assertEquals(choices, filterSelectorItems(choices, "", listOf(recent), ActualPickerSearch.CATEGORIES))
     }
 
     @Test

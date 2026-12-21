@@ -4638,6 +4638,7 @@
     <string name="selector_choose_group">Choose group</string>
     <string name="selector_create_category">Create category</string>
     <string name="selector_create_named">Create “%1$s”</string>
+    <string name="selector_more_payees">More payees are available, search to find them</string>
     <string name="selector_no_destination_account">No destination account found</string>
     <string name="selector_no_matches">No matches</string>
     <string name="selector_recent">Recent</string>

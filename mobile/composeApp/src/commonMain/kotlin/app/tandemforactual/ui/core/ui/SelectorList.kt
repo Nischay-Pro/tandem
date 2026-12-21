@@ -106,8 +106,8 @@ internal fun AppState.categoryBalances(): SelectorBalances =
     )
 
 /**
- * Picker choices matching [query] as Actual's [search] picker matches them, best first, ignoring accidental outer spaces.
- * A searchable group's title counts as the category group name.
+ * Picker choices matching [query] as Actual's [search] picker matches them, best first. Pinned payees such as Recent
+ * lead the list, as Actual's suggested payees do, and a searchable group's title counts as the category group name.
  */
 internal fun filterSelectorItems(
     values: List<SelectorItem>,
@@ -116,7 +116,9 @@ internal fun filterSelectorItems(
     search: ActualPickerSearch = ActualPickerSearch.PAYEES,
 ): List<SelectorItem> {
     val titles = groups.filter(SelectorGroup::searchByTitle).flatMap { group -> group.items.map { it.id to group.title } }.toMap()
-    return search.matches(values, query.trim(), SelectorItem::label) { titles[it.id] }
+    val pinnedIds = groups.filter(SelectorGroup::pinned).flatMapTo(mutableSetOf()) { group -> group.items.map(SelectorItem::id) }
+    val ordered = if (search == ActualPickerSearch.PAYEES) values.sortedBy { it.id !in pinnedIds } else values
+    return search.matches(ordered, query, SelectorItem::label) { titles[it.id] }
 }
 
 /** The matches laid out under their groups; while searching, each list keeps the match order and a group heading repeats when the run breaks, as in Actual. */
@@ -131,7 +133,7 @@ internal fun selectorSections(
     val pinned = groups.filter(SelectorGroup::pinned)
     val others = groups.filterNot(SelectorGroup::pinned)
     val groupedIds = groups.flatMapTo(mutableSetOf()) { group -> group.items.map(SelectorItem::id) }
-    val searching = query.isNotBlank()
+    val searching = query.isNotEmpty()
     return SelectorSections(
         matches = matches,
         pinned = pinned.mapNotNull { group -> groupMatches(group, matches, matchIds, searching) },

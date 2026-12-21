@@ -46,7 +46,9 @@ When the transaction has no category yet, picking a payee fills one in: the paye
 Pickers search the way Actual's do, and accents never count, so `cafe` finds **Café**:
 
 - **Payee** and **Category** searches match the letters you type in order, with gaps allowed, so `amzn` finds **Amazon**. Capitals don't count. The best matches come first: names where your letters start a word or run together. For payees, shorter names come first on a tie. A category also matches its group's name followed by its own, listed after the categories whose own name matches. While you search, categories are listed best first, so a group's heading can show more than once. At most 100 matches show.
+- Before you type, the payee list shows its first 100 payees, **Recent** first, then **More payees are available, search to find them**. Category lists show every category.
 - **Account** searches list the accounts whose name holds your text, in their usual order.
+- Spaces count, as in Actual: `rent ` with a space after it only finds names with a space after `rent`.
 
 ### Category
 

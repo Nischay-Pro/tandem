@@ -57,7 +57,7 @@ internal fun ManagePayeesScreen(
     val inRules = remember(ruleRecords) { payeesInRules(ruleRecords) }
     val categoryOptions = rememberPayeeCategoryOptions(categoryRecords)
     val selectedPayee = payees.firstOrNull { it.first == payee.selectedPayeeId }
-    val visiblePayees = remember(payees, searchQuery) { ActualPickerSearch.NAMES.matches(payees, searchQuery.trim(), { it.second }) }
+    val visiblePayees = remember(payees, searchQuery) { ActualPickerSearch.NAMES.matches(payees, searchQuery, { it.second }) }
     val selectedDefaultCategories = payee.selectedPayeeId?.let(defaultCategories::get).orEmpty()
     val selectedDefaultCategoryId = selectedDefaultCategories.singleOrNull()
     val selectedDefaultCategoryLabel = defaultCategoryLabel(selectedDefaultCategories, categoryOptions)

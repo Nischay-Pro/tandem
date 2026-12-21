@@ -18,13 +18,18 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.actual.ActualPickerSearch
 import app.tandemforactual.data.actual.extractTagsFromText
+import app.tandemforactual.data.actual.hasMoreToSearch
 import app.tandemforactual.data.actual.matches
+import app.tandemforactual.data.actual.scheduleFilterMatches
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.store.BulkTransactionEdit
 import app.tandemforactual.data.store.noteTagName
+import app.tandemforactual.ui.core.CAT_GROUP_COLUMN
 import app.tandemforactual.ui.core.CLOSED_FIELD
 import app.tandemforactual.ui.core.DELETED_FIELD
 import app.tandemforactual.ui.core.HIDDEN_FIELD
+import app.tandemforactual.ui.core.ISAPPROX_OPERATOR
+import app.tandemforactual.ui.core.IS_BETWEEN_OPERATOR
 import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.booleanValue
@@ -33,6 +38,8 @@ import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -59,6 +66,7 @@ import app.tandemforactual.ui.generated.resources.activity_bulk_tag
 import app.tandemforactual.ui.generated.resources.activity_bulk_type_to_filter
 import app.tandemforactual.ui.generated.resources.bank_off_budget
 import app.tandemforactual.ui.generated.resources.choice_sheet_search
+import app.tandemforactual.ui.generated.resources.selector_more_payees
 import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.Eraser
 import com.composables.icons.lucide.Hash
@@ -67,13 +75,19 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Store
 import com.composables.icons.lucide.Tags
+import kotlin.math.abs
 import org.jetbrains.compose.resources.stringResource
 
-/** One value a bulk picker offers; a null id clears the field. */
+/**
+ * One value a bulk picker offers; a null id clears the field. Search also reads a category's [group] name, and for a
+ * schedule its [keywords]: the name, payee, account and amount, as Actual's schedule search does.
+ */
 internal data class ActivityBulkOption(
     val id: String?,
     val title: String,
     val subtitle: String? = null,
+    val group: String? = null,
+    val keywords: List<String?> = emptyList(),
 )
 
 /** The words for the options that clear a field, read where the pickers are shown. */
@@ -98,10 +112,12 @@ internal fun activityBulkNoneLabels() =
 /** The budget lists the pickers choose from. */
 internal class ActivityBulkSources(
     val categories: List<BudgetRecordEntity>,
+    val categoryGroups: List<BudgetRecordEntity>,
     val payees: List<BudgetRecordEntity>,
     val accounts: List<BudgetRecordEntity>,
     val schedules: List<LiveScheduleSummary>,
     val knownTags: List<String>,
+    val formatAmount: (Long) -> String,
 )
 
 /** The choices for [picker]: visible categories, payees other than transfers, open accounts, schedules or tags. */
@@ -113,12 +129,16 @@ internal fun activityBulkOptions(
 ): List<ActivityBulkOption> =
     when (picker) {
         ActivityBulkPicker.CATEGORY -> {
+            val groupNames = sources.categoryGroups.associate { it.recordId to it.recordName() }
             listOf(ActivityBulkOption(null, none.category)) +
                 sources.categories
                     .filterNot {
                         val body = it.recordBody()
                         body?.booleanValue(HIDDEN_FIELD) == true || body?.booleanValue(DELETED_FIELD) == true
-                    }.mapNotNull { record -> record.recordName()?.let { ActivityBulkOption(record.recordId, it) } }
+                    }.mapNotNull { record ->
+                        val group = record.recordBody()?.stringValue(CAT_GROUP_COLUMN)?.let(groupNames::get)
+                        record.recordName()?.let { ActivityBulkOption(record.recordId, it, group = group) }
+                    }
         }
 
         ActivityBulkPicker.PAYEE -> {
@@ -140,8 +160,13 @@ internal fun activityBulkOptions(
         }
 
         ActivityBulkPicker.SCHEDULE -> {
-            listOf(ActivityBulkOption(null, none.schedule, none.scheduleDetail)) +
-                sources.schedules.map { ActivityBulkOption(it.id, it.name, it.accountName) }
+            val payeeNames = sources.payees.associate { it.recordId to it.recordName() }
+            listOf(ActivityBulkOption(null, none.schedule, none.scheduleDetail, keywords = listOf(none.schedule))) +
+                sources.schedules.map {
+                    val keywords =
+                        listOf(it.name, it.payeeId?.let(payeeNames::get), it.accountName, it.linkSearchAmount(sources.formatAmount))
+                    ActivityBulkOption(it.id, it.name, it.accountName, keywords = keywords)
+                }
         }
 
         ActivityBulkPicker.ADD_TAG -> {
@@ -152,6 +177,18 @@ internal fun activityBulkOptions(
             items.flatMap { extractTagsFromText(it.notes) }.tagOptions()
         }
     }
+
+/** The amount as Actual's schedule search reads it: `±` for a range's middle, `~` when approximate, `+` for money in. */
+private fun LiveScheduleSummary.linkSearchAmount(format: (Long) -> String): String {
+    val amount = amountMinor ?: amountRangeMinor?.let { (low, high) -> (low + high + 1).floorDiv(2L) } ?: 0L
+    val mark =
+        when (amountOp) {
+            IS_BETWEEN_OPERATOR -> "±"
+            ISAPPROX_OPERATOR -> "~"
+            else -> ""
+        }
+    return mark + (if (amount > 0) "+" else "") + format(abs(amount))
+}
 
 private fun List<String>.tagOptions() = distinct().sortedWith(String.CASE_INSENSITIVE_ORDER).map { ActivityBulkOption(it, "#$it") }
 
@@ -177,6 +214,15 @@ private val ActivityBulkPicker.search
             ActivityBulkPicker.ACCOUNT, ActivityBulkPicker.SCHEDULE -> ActualPickerSearch.NAMES
             ActivityBulkPicker.ADD_TAG, ActivityBulkPicker.REMOVE_TAG -> ActualPickerSearch.TAGS
         }
+
+private fun ActivityBulkPicker.bulkMatches(
+    options: List<ActivityBulkOption>,
+    query: String,
+) = if (this == ActivityBulkPicker.SCHEDULE) {
+    scheduleFilterMatches(options, query, ActivityBulkOption::keywords)
+} else {
+    search.matches(options, query, ActivityBulkOption::title, ActivityBulkOption::group)
+}
 
 private fun ActivityBulkPicker.title() =
     when (this) {
@@ -212,7 +258,7 @@ internal fun ActivityBulkPickerSheet(
     var query by remember(picker) { mutableStateOf("") }
     val typedTag = noteTagName(query).takeIf { current == ActivityBulkPicker.ADD_TAG }
     val newTag = typedTag?.takeIf { tag -> options.none { it.id == tag } }
-    val matches = current.search.matches(options, query.trim(), ActivityBulkOption::title)
+    val matches = current.bulkMatches(options, query)
     TandemChoiceDialog(visible = picker != null, onDismissRequest = onDismiss) {
         SheetCard(
             scrollBody = false,
@@ -256,6 +302,9 @@ internal fun ActivityBulkPickerSheet(
                 }
                 if (matches.isEmpty() && newTag == null) {
                     ListRow(stringResource(Res.string.about_nothing_matches), leading = RowLeading.None)
+                }
+                if (current.search.hasMoreToSearch(matches.size)) {
+                    InlineMessage(stringResource(Res.string.selector_more_payees), InlineMessageKind.INFO)
                 }
             }
         }

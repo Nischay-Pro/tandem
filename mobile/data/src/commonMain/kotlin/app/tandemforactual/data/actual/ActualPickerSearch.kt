@@ -18,21 +18,33 @@ enum class ActualPickerSearch {
     NAMES,
 }
 
-/** The [items] matching [query], in the order this picker lists them; [group] gives a category's group name. A blank query keeps all. */
+/**
+ * The [items] matching [query], in the order this picker lists them; [group] gives a category's group name. As in Actual,
+ * the query isn't trimmed, and an empty one keeps the first [FZF_LIMIT] payees or tags but every category and name.
+ */
 fun <T> ActualPickerSearch.matches(
     items: List<T>,
     query: String,
     name: (T) -> String,
     group: (T) -> String? = { null },
 ): List<T> =
-    when {
-        query.isEmpty() -> items
-        this == ActualPickerSearch.PAYEES -> fzfFind(items, query, FzfCasing.CASE_INSENSITIVE, tiebreak = true, name)
-        this == ActualPickerSearch.CATEGORIES -> categoryMatches(items, query, name, group)
-        this == ActualPickerSearch.TAGS -> fzfFind(items, query.removePrefix("#"), FzfCasing.SMART_CASE, tiebreak = true, name)
-        this == ActualPickerSearch.NOTE_TAGS -> fzfFind(items, query.removePrefix("#"), FzfCasing.CASE_INSENSITIVE, tiebreak = true, name)
-        else -> normalisedText(query).let { needle -> items.filter { normalisedText(name(it)).contains(needle) } }
+    when (this) {
+        ActualPickerSearch.PAYEES -> fzfFind(items, query, FzfCasing.CASE_INSENSITIVE, tiebreak = true, name)
+        ActualPickerSearch.CATEGORIES -> if (query.isEmpty()) items else categoryMatches(items, query, name, group)
+        ActualPickerSearch.TAGS -> tagMatches(items, query, FzfCasing.SMART_CASE, name)
+        ActualPickerSearch.NOTE_TAGS -> tagMatches(items, query, FzfCasing.CASE_INSENSITIVE, name)
+        ActualPickerSearch.NAMES -> normalisedText(query).let { needle -> items.filter { normalisedText(name(it)).contains(needle) } }
     }
+
+/** Whether Actual's picker notes under [shown] matches that more payees turn up by searching. */
+fun ActualPickerSearch.hasMoreToSearch(shown: Int): Boolean = this == ActualPickerSearch.PAYEES && shown >= FZF_LIMIT
+
+private fun <T> tagMatches(
+    items: List<T>,
+    query: String,
+    casing: FzfCasing,
+    name: (T) -> String,
+): List<T> = fzfFind(items, query.removePrefix("#"), casing, tiebreak = true) { name(it).removePrefix("#") }
 
 private fun <T> categoryMatches(
     items: List<T>,
@@ -47,4 +59,20 @@ private fun <T> categoryMatches(
             group(item)?.let { "$it ${name(item)}" } ?: name(item)
         }
     return (byName + byGroup).take(FZF_LIMIT)
+}
+
+/**
+ * Actual's schedule search when linking transactions: the [items] with any of [texts], such as the name, payee, account
+ * and amount, holding the normalised [filter] or held in it. An empty filter keeps every one.
+ */
+fun <T> scheduleFilterMatches(
+    items: List<T>,
+    filter: String,
+    texts: (T) -> List<String?>,
+): List<T> {
+    if (filter.isEmpty()) return items
+    val needle = normalisedText(filter)
+    return items.filter { item ->
+        texts(item).any { text -> !text.isNullOrEmpty() && normalisedText(text).let { it.contains(needle) || needle.contains(it) } }
+    }
 }

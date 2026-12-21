@@ -78,7 +78,7 @@ internal fun ReviewCategoryPicker(
     onPick: (String) -> Unit,
 ) {
     var query by remember(visible) { mutableStateOf("") }
-    val shown = ActualPickerSearch.CATEGORIES.matches(categories, query.trim(), { it.second })
+    val shown = ActualPickerSearch.CATEGORIES.matches(categories, query, { it.second })
     TandemChoiceDialog(visible = visible, onDismissRequest = onDismiss) {
         SheetCard(
             scrollBody = false,

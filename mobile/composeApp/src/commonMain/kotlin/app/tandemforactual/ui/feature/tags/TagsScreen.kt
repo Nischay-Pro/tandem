@@ -95,7 +95,7 @@ internal fun TagsScreen(
     val editor = rememberTagEditorState(budgetId)
     val visible =
         remember(tags, query) {
-            val needle = normalisedText(query.trim().removePrefix("#"))
+            val needle = normalisedText(query.removePrefix("#"))
             tags.filter { normalisedText(it.name).contains(needle) || normalisedText(it.description.orEmpty()).contains(needle) }
         }
     val unsaved = remember(tags, usage) { usage.keys.filter { name -> tags.none { it.name == name } }.sorted() }

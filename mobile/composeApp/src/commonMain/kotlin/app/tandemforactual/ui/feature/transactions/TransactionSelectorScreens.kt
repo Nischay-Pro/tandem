@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.actual.ActualPickerSearch
+import app.tandemforactual.data.actual.hasMoreToSearch
 import app.tandemforactual.ui.core.INCOME
 import app.tandemforactual.ui.core.PICKER_SEARCH_THRESHOLD
 import app.tandemforactual.ui.core.SPENDING
@@ -31,6 +32,8 @@ import app.tandemforactual.ui.core.ui.selectorSearchDone
 import app.tandemforactual.ui.core.ui.selectorSections
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.EmptyState
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.templates.PageLazyColumn
 import app.tandemforactual.ui.design.templates.TransactionTypeChip
 import app.tandemforactual.ui.design.templates.transactionTypeColor
@@ -38,6 +41,7 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.selector_more_payees
 import app.tandemforactual.ui.generated.resources.transactions_find_item
 import app.tandemforactual.ui.generated.resources.transactions_no_matches
 import app.tandemforactual.ui.generated.resources.transactions_search_items
@@ -87,6 +91,9 @@ internal fun SelectorScreen(
             }
         } else {
             selectorChoices(sections, { item -> selected == if (live) item.id else item.label }, balances, onSelect)
+            if (search.hasMoreToSearch(sections.matches.size)) {
+                item(key = "selector-more") { InlineMessage(stringResource(Res.string.selector_more_payees), InlineMessageKind.INFO) }
+            }
         }
     }
 }

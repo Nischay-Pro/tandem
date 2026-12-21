@@ -6,7 +6,7 @@ Tags are words that start with `#` in a transaction's notes, such as `#vacation`
 
 ## Add tags to a transaction
 
-Type `#` in a transaction's **Notes**. While you type the tag, Tandem suggests up to 12 saved tags: names that start with what you typed first, then names that contain it. Tap one to finish the word.
+Type `#` in a transaction's **Notes**. While you type the tag, Tandem suggests up to 100 saved tags, best match first, as Actual does. Tap one to finish the word.
 
 A tag runs from the `#` to the next space or `#`, so it can't contain spaces. `##` isn't a tag, and shows as one `#`. As in Actual, capitals count: `#Food` and `#food` are two different tags everywhere in Tandem, including the Tags screen, search, filters and bulk edits. Tag suggestions match the letters you type in order, with gaps allowed, and ignore accents, so `#grcr` suggests `#groceries`. Shorter tags come first on a tie. Suggestions in **Notes** match either case. As in Actual, Activity's tag suggestions, the **Add tag** and **Remove tag** pickers and a custom report's **Tags** filter match either case while your search is all lowercase, and only the same capitals once it has one. **Find a tag** on the Tags screen lists tags whose name or description holds your text, ignoring accents.
 

@@ -46,4 +46,36 @@ class ActualPickerSearchTest {
         )
         assertEquals(emptyList(), ActualPickerSearch.NAMES.find("eprg", "Épargne"))
     }
+
+    @Test
+    fun anEmptyQueryKeepsAHundredPayeesOrTagsButEveryCategoryAndTheQueryIsNotTrimmed() {
+        val many = List(FZF_LIMIT + 1) { "x$it" }
+        assertEquals(many.take(FZF_LIMIT), ActualPickerSearch.PAYEES.matches(many, "", { it }))
+        assertEquals(many.take(FZF_LIMIT), ActualPickerSearch.TAGS.matches(many, "#", { it }))
+        assertEquals(many, ActualPickerSearch.CATEGORIES.matches(many, "", { it }))
+        assertEquals(many, ActualPickerSearch.NAMES.matches(many, "", { it }))
+        assertEquals(emptyList(), ActualPickerSearch.PAYEES.find(" fo", "Food"))
+        assertEquals(emptyList(), ActualPickerSearch.NAMES.find("food ", "Food"))
+        assertEquals(listOf("#ab", "#xab"), ActualPickerSearch.TAGS.find("#ab", "#xab", "#ab", "##b"))
+    }
+
+    @Test
+    fun onlyAFullPayeeListPointsToSearchingForMore() {
+        assertEquals(true, ActualPickerSearch.PAYEES.hasMoreToSearch(FZF_LIMIT))
+        assertEquals(false, ActualPickerSearch.PAYEES.hasMoreToSearch(FZF_LIMIT - 1))
+        assertEquals(false, ActualPickerSearch.CATEGORIES.hasMoreToSearch(FZF_LIMIT))
+    }
+
+    @Test
+    fun schedulesMatchAnyFieldHoldingTheFilterOrHeldInIt() {
+        val rent = listOf("Rent", null, "Checking", "-1,200.00")
+        val gym = listOf("Gym", "", "Visa", "+30.00")
+        val schedules = listOf(rent, gym)
+
+        assertEquals(schedules, scheduleFilterMatches(schedules, "") { it })
+        assertEquals(listOf(rent), scheduleFilterMatches(schedules, "CHÉCK") { it })
+        assertEquals(listOf(gym), scheduleFilterMatches(schedules, "my gym membership") { it })
+        assertEquals(listOf(gym), scheduleFilterMatches(schedules, "+30") { it })
+        assertEquals(emptyList(), scheduleFilterMatches(schedules, "zzz") { it })
+    }
 }

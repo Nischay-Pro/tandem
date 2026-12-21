@@ -6,17 +6,17 @@ import kotlin.math.min
 /** The most results Actual's fzf pickers show. */
 const val FZF_LIMIT = 100
 
-private const val SCORE_MATCH = 16
-private const val SCORE_GAP_START = -3
-private const val SCORE_GAP_EXTENSION = -1
-private const val BONUS_BOUNDARY = SCORE_MATCH / 2
+internal const val SCORE_MATCH = 16
+internal const val SCORE_GAP_START = -3
+internal const val SCORE_GAP_EXTENSION = -1
+internal const val BONUS_BOUNDARY = SCORE_MATCH / 2
 private const val BONUS_NON_WORD = SCORE_MATCH / 2
 private const val BONUS_CAMEL_123 = BONUS_BOUNDARY + SCORE_GAP_EXTENSION
-private const val BONUS_CONSECUTIVE = -(SCORE_GAP_START + SCORE_GAP_EXTENSION)
-private const val BONUS_FIRST_CHAR_MULTIPLIER = 2
-private const val MAX_ASCII = 127
-private const val ASCII_CASE_OFFSET = 32
-private const val NON_WORD = 0
+internal const val BONUS_CONSECUTIVE = -(SCORE_GAP_START + SCORE_GAP_EXTENSION)
+internal const val BONUS_FIRST_CHAR_MULTIPLIER = 2
+internal const val MAX_ASCII = 127
+internal const val ASCII_CASE_OFFSET = 32
+internal const val NON_WORD = 0
 private const val LOWER = 1
 private const val UPPER = 2
 private const val LETTER = 3
@@ -64,7 +64,7 @@ fun <T> fzfFind(
     return hits.sortedWith(order).take(FZF_LIMIT).map { it.item }
 }
 
-private fun charClass(char: Char): Int =
+internal fun charClass(char: Char): Int =
     when {
         char in 'a'..'z' -> LOWER
         char in 'A'..'Z' -> UPPER
@@ -77,7 +77,7 @@ private fun charClass(char: Char): Int =
         else -> NON_WORD
     }
 
-private fun bonusFor(
+internal fun bonusFor(
     previous: Int,
     current: Int,
 ): Int =
@@ -108,7 +108,7 @@ private fun trySkip(
     return if (upper >= 0) upper else lower
 }
 
-private fun asciiFuzzyIndex(
+internal fun asciiFuzzyIndex(
     input: CharArray,
     pattern: CharArray,
     caseSensitive: Boolean,
@@ -140,12 +140,13 @@ private class FirstRow(
     var maxPosition = 0
 }
 
-/** fzf's `fuzzyMatchV2` with accents ignored: the match's start and score, or null when [pattern] isn't in [input]. */
+/** fzf's `fuzzyMatchV2` with accents ignored, or `fuzzyMatchV1` past its slab: the match's start and score, or null on a miss. */
 private fun fuzzyMatch(
     caseSensitive: Boolean,
     input: CharArray,
     pattern: CharArray,
 ): Pair<Int, Int>? {
+    if (input.size * pattern.size > FZF_SLAB_SIZE) return fuzzyMatchV1(caseSensitive, input, pattern)
     val from = asciiFuzzyIndex(input, pattern, caseSensitive)
     if (from < 0) return null
     val row = firstRow(caseSensitive, input, pattern, from)

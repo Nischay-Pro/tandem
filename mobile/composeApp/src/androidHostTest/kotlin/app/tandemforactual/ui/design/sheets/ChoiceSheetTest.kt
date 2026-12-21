@@ -61,7 +61,8 @@ class ChoiceSheetTest {
         val tags = listOf("1" to "#food", "2" to "#Food", "3" to "#seafood")
         val names = listOf("r" to "Rent", "c" to "Café", "f" to "Food")
 
-        assertEquals(tags, choiceMatches(tags, " ", ActualPickerSearch.TAGS))
+        assertEquals(tags, choiceMatches(tags, "", ActualPickerSearch.TAGS))
+        assertEquals(emptyList(), choiceMatches(tags, " ", ActualPickerSearch.TAGS))
         assertEquals(listOf("2" to "#Food"), choiceMatches(tags, "Fo", ActualPickerSearch.TAGS))
         assertEquals(tags, choiceMatches(tags, "fd", ActualPickerSearch.TAGS))
         assertEquals(listOf("c" to "Café"), choiceMatches(names, "CAFE", ActualPickerSearch.NAMES))
