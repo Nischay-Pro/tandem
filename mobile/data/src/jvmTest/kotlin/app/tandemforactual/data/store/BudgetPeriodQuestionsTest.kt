@@ -29,7 +29,8 @@ class BudgetPeriodQuestionsTest {
         assertEquals(thisYear, questionPeriod("This year", TODAY, CALENDAR))
         assertEquals(thisYear, questionPeriod("2026", TODAY, CALENDAR))
         val lastYear = questionPeriod("last year", TODAY, CALENDAR) as QuestionPeriod.Year
-        assertEquals(QuestionPeriod.Year(2025, current = false, (1..12).map { "2025-${it.toString().padStart(2, '0')}" }), lastYear)
+        val months2025 = (1..12).map { "2025-${it.toString().padStart(2, '0')}" }
+        assertEquals(QuestionPeriod.Year(2025, current = false, months2025, months2025), lastYear)
         assertEquals(lastYear, questionPeriod("2025", TODAY, CALENDAR))
         assertEquals(QuestionPeriod.Month("2026-11", current = true), questionPeriod("2027", TODAY, CALENDAR))
         assertEquals(listOf("2026-08", "2026-09", "2026-10"), monthsBefore("2026-11", 3))
@@ -50,10 +51,12 @@ class BudgetPeriodQuestionsTest {
         val turn = questionPeriod("last 3", "2027-12-31", pulledBack)
         assertEquals(listOf("2027-11", "2027-12", "2028-01"), turn.months)
         assertEquals(listOf("2027-10", "2027-11", "2027-12"), turn.budgetMonths)
-        assertEquals(
-            QuestionPeriod.Year(2027, current = true, listOf("2028-01"), listOf("2027-12")),
-            questionPeriod("year", "2027-12-31", pulledBack),
-        )
+        val turnOfYear = questionPeriod("year", "2027-12-31", pulledBack)
+        assertEquals((1..12).map { "2027-${it.toString().padStart(2, '0')}" } + "2028-01", turnOfYear.months)
+        assertEquals((1..12).map { "2027-${it.toString().padStart(2, '0')}" }, turnOfYear.budgetMonths)
+        val december = questionPeriod("year", "2026-12-10", payday)
+        assertEquals((1..11).map { "2026-${it.toString().padStart(2, '0')}" }, december.months)
+        assertEquals((1..12).map { "2026-${it.toString().padStart(2, '0')}" }, december.budgetMonths)
         assertEquals(
             QuestionPeriod.Recent(listOf("2026-11", "2026-12"), listOf("2026-11", "2026-12")),
             questionPeriod("last 2", "2026-12-25", payday),
@@ -62,7 +65,10 @@ class BudgetPeriodQuestionsTest {
         assertEquals(QuestionPeriod.Month("2026-11", current = false), questionPeriod("last", "2027-01-24", payday))
         val january = questionPeriod("year", "2027-01-24", payday)
         assertEquals(QuestionPeriod.Year(2027, current = true, listOf("2026-12"), budgetMonths = listOf("2027-01")), january)
-        assertEquals(QuestionPeriod.Year(2027, current = true, listOf("2027-01")), questionPeriod("year", "2027-01-25", payday))
+        assertEquals(
+            QuestionPeriod.Year(2027, current = true, listOf("2027-01"), listOf("2027-01")),
+            questionPeriod("year", "2027-01-25", payday),
+        )
         val stillDecember = QuestionPeriod.Month("2026-12", current = true, budgetMonth = "2027-01")
         assertEquals(stillDecember, lastQuestionMonth(january, "2027-01-24", payday))
         val last = MonthStart(MonthStart.MAX_DAY, previousWorkingDay = false)
@@ -172,6 +178,38 @@ class BudgetPeriodQuestionsTest {
                 )
             assertEquals(listOf("2026-11"), read.map { it.month })
             assertEquals(25_000L to 50_000L, read.single().spentMinor to read.single().budgetedMinor)
+        }
+
+    @Test
+    fun longerListsCountTheirOldestExtraMonthsOnce() =
+        withStoredBudget(
+            listOf(
+                storedRecord("budget-month", "2026-11", NOVEMBER),
+                storedRecord("budget-month", "2026-12", NOVEMBER),
+                storedRecord("account", "checking", """{"id":"checking"}"""),
+                storedRecord("category", "dining", """{"id":"dining"}"""),
+                storedRecord("transaction", "early", """{"date":"2026-10-05","account":"checking","category":"dining","amount":-1000}"""),
+                storedRecord("transaction", "meal", """{"date":"2026-11-05","account":"checking","category":"dining","amount":-25000}"""),
+            ),
+        ) { repository ->
+            val counting = storedCounting(repository, "budget", ACTUAL_PLAN)
+            val budgetsLonger =
+                readPeriodMonths(repository, "budget", listOf("2026-11"), listOf("2026-11", "2026-12"), counting, "2026-12-10")
+            assertEquals(25_000L to 100_000L, periodTotal(budgetsLonger, null).let { it.spentMinor to it.budgetedMinor })
+            assertEquals(listOf(0L, 25_000L), budgetsLonger.map { it.spentMinor })
+            val periodsLonger =
+                readPeriodMonths(repository, "budget", listOf("2026-10", "2026-11"), listOf("2026-11"), counting, "2026-12-10")
+            assertEquals(listOf("2026-10", "2026-11"), periodsLonger.map { it.month })
+            assertEquals(26_000L to 50_000L, periodTotal(periodsLonger, null).let { it.spentMinor to it.budgetedMinor })
+            assertEquals(0L, periodsLonger.first().categories.sumOf { it.balanceMinor })
+            assertEquals(1_000L, periodTotal(periodsLonger.take(1), "dining").spentMinor)
+            assertTrue(
+                readPeriodMonths(repository, "budget", listOf("2026-09", "2026-10"), listOf("2026-08"), counting, "2026-12-10").isEmpty(),
+            )
+            assertEquals(
+                1,
+                readPeriodMonths(repository, "budget", listOf("2026-11"), listOf("2026-10", "2026-11"), counting, "2026-12-10").size,
+            )
         }
 
     private fun months() =

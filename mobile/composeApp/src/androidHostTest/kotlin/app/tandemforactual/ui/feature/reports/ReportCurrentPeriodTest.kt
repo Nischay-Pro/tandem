@@ -42,7 +42,8 @@ class ReportCurrentPeriodTest {
                 emptyList(),
                 "2028-01",
             )!!
-        assertEquals(listOf("2028-01"), ahead.monthIds)
+        assertEquals("2027-01" to "2028-01", ahead.startMonthId to ahead.endMonthId)
+        assertEquals(13, ahead.monthCount)
     }
 
     @Test

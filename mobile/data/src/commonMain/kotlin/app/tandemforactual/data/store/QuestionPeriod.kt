@@ -1,5 +1,6 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.actual.ActualMonths
 import app.tandemforactual.data.calendar.CivilCalendar
 import app.tandemforactual.data.planning.MonthStart
 import app.tandemforactual.data.planning.SpendingInsights
@@ -28,12 +29,15 @@ sealed interface QuestionPeriod {
         override val budgetMonths: List<String>,
     ) : QuestionPeriod
 
-    /** A year's periods; when the period holding today began in another year, this year is that period alone. */
+    /**
+     * A year: Actual's months from January, up to the current one this year, and the periods from the year's first up to
+     * the one holding today, or that period alone when it began the year before.
+     */
     data class Year(
         val year: Int,
         val current: Boolean,
         override val months: List<String>,
-        override val budgetMonths: List<String> = months,
+        override val budgetMonths: List<String>,
     ) : QuestionPeriod
 }
 
@@ -113,13 +117,10 @@ private fun yearPeriod(
     period: String,
 ): QuestionPeriod.Year {
     val thisYear = year == current.take(CivilCalendar.YEAR_TEXT_LENGTH).toInt()
-    val last = if (thisYear) current.substringAfter('-').toInt() else CivilCalendar.MONTHS_PER_YEAR
-    val months = (1..last).map { "$year-${it.toString().padStart(2, '0')}" }
-    return if (thisYear && !period.startsWith("$year-")) {
-        QuestionPeriod.Year(year, current = true, listOf(period), budgetMonths = listOf(current))
-    } else {
-        QuestionPeriod.Year(year, thisYear, months)
-    }
+    val first = "$year-01"
+    val budgets = ActualMonths.rangeInclusive(first, if (thisYear) current else "$year-12")
+    val months = if (thisYear) ActualMonths.rangeInclusive(minOf(first, period), period) else budgets
+    return QuestionPeriod.Year(year, thisYear, months, budgets)
 }
 
 private val MONTH = Regex("^[0-9]{4}-(0[1-9]|1[0-2])$")

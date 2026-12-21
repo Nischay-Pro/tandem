@@ -54,7 +54,7 @@ internal fun createReportWindow(
     }
 }
 
-/** This year's periods up to [currentPeriod]; in January before the start day, only the period still running from December. */
+/** This year's periods up to [currentPeriod], the period holding today; in January before the start day, only that period. */
 private fun createYearToDateWindow(
     todayIsoDate: String,
     currentPeriod: String,
@@ -62,7 +62,7 @@ private fun createYearToDateWindow(
     val today = todayIsoDate.takeIf { it.length >= 10 } ?: return null
     val year = parseReportMonth(monthIdOf(today))?.year ?: return null
     val yearStart = "${year.toString().padStart(4, '0')}-01"
-    val startMonthId = if (currentPeriod.startsWith(yearStart.take(4))) yearStart else currentPeriod
+    val startMonthId = minOf(yearStart, currentPeriod)
     return ReportWindow("$startMonthId-01", today, startMonthId, currentPeriod, reportMonthsBetween(startMonthId, currentPeriod))
 }
 
