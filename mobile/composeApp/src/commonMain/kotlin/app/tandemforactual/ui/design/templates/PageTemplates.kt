@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.LocalRouteLazyListState
 import app.tandemforactual.ui.core.state.LocalRouteScrollState
+import app.tandemforactual.ui.design.rows.ProvideRowJumpScroll
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemPalette
@@ -56,16 +57,18 @@ internal fun PageColumn(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scrollState = LocalRouteScrollState.current ?: rememberScrollState()
-    BoxWithConstraints(modifier.fillMaxSize().passesUnderBottomBar()) {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .verticalScroll(scrollState)
-                    .padding(pageContentPadding(readablePadding(maxWidth, horizontalPadding, TandemLayout.readableContentWidth))),
-            verticalArrangement = Arrangement.spacedBy(verticalSpacing),
-            content = content,
-        )
+    ProvideRowJumpScroll(scrollState) {
+        BoxWithConstraints(modifier.fillMaxSize().passesUnderBottomBar()) {
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(scrollState)
+                        .padding(pageContentPadding(readablePadding(maxWidth, horizontalPadding, TandemLayout.readableContentWidth))),
+                verticalArrangement = Arrangement.spacedBy(verticalSpacing),
+                content = content,
+            )
+        }
     }
 }
 
@@ -168,17 +171,19 @@ private fun PageLazyColumnContent(
     onRefresh: (() -> Unit)?,
     content: LazyListScope.() -> Unit,
 ) {
-    if (onRefresh == null) {
-        LazyColumn(
-            state = routeListState,
-            modifier = modifier.fillMaxSize(),
-            contentPadding = pageContentPadding(horizontalPadding),
-            verticalArrangement = Arrangement.spacedBy(verticalSpacing),
-            content = content,
-        )
-        return
+    ProvideRowJumpScroll(routeListState) {
+        if (onRefresh == null) {
+            LazyColumn(
+                state = routeListState,
+                modifier = modifier.fillMaxSize(),
+                contentPadding = pageContentPadding(horizontalPadding),
+                verticalArrangement = Arrangement.spacedBy(verticalSpacing),
+                content = content,
+            )
+        } else {
+            PullToRefreshLazyColumn(verticalSpacing, horizontalPadding, modifier, routeListState, isRefreshing, onRefresh, content)
+        }
     }
-    PullToRefreshLazyColumn(verticalSpacing, horizontalPadding, modifier, routeListState, isRefreshing, onRefresh, content)
 }
 
 internal fun LazyItemScope.tandemListItemModifier(reduceMotion: Boolean): Modifier =

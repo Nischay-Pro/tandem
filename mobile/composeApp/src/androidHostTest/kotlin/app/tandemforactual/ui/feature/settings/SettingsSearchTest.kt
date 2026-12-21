@@ -5,6 +5,7 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.design.rows.RowJump
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.appearance_use_device_setting
 import app.tandemforactual.ui.generated.resources.automation_apps_title
 import app.tandemforactual.ui.generated.resources.automation_setup_shortcuts_title
 import app.tandemforactual.ui.generated.resources.automation_setup_tasker_title
@@ -19,6 +20,7 @@ import app.tandemforactual.ui.generated.resources.backup_save_to
 import app.tandemforactual.ui.generated.resources.backup_schedule_title
 import app.tandemforactual.ui.generated.resources.backup_webdav_upload
 import app.tandemforactual.ui.generated.resources.budget_read_locked_title
+import app.tandemforactual.ui.generated.resources.budget_widget_amounts_title
 import app.tandemforactual.ui.generated.resources.export_csv_row
 import app.tandemforactual.ui.generated.resources.export_section
 import app.tandemforactual.ui.generated.resources.notification_capture_title
@@ -231,8 +233,39 @@ class SettingsSearchTest {
         assertEquals("Back up now", jump.pending?.title)
         assertEquals(false, jump.pending?.opens)
 
+        assertNull(jump.pending?.fallback)
+
+        val saveTo = index.first { it.title == Res.string.backup_save_to }
+        openSettingsResult(ResolvedSettingsEntry(saveTo, "Save to", "", "", "Schedule"), navigation, jump) { cleared += 1 }
+        assertEquals(AppRoute.EXPORT, opened.last())
+        assertEquals("Save to", jump.pending?.title)
+        assertEquals("Schedule", jump.pending?.fallback)
+
         openSettingsResult(ResolvedSettingsEntry(index.first(), "Appearance", "", ""), navigation, jump = null) { cleared += 1 }
         assertEquals(AppRoute.APPEARANCE, opened.last())
+    }
+
+    @Test
+    fun aRowShownOnlyWhileASwitchIsOnJumpsToThatSwitchOnTheSamePage() {
+        val index =
+            settingsIndex(SettingsSearchScope(false, true, false, true, false, SettingsSearchPlatform(true, true, true, true, true)))
+        val revealed = index.filter { revealingRow(it.title) != null }
+        assertEquals(
+            setOf(
+                Res.string.backup_save_to,
+                Res.string.backup_webdav_upload,
+                Res.string.backup_network_title,
+                Res.string.notifications_break_through_focus,
+                Res.string.appearance_use_device_setting,
+                Res.string.budget_widget_amounts_title,
+            ),
+            revealed.map { it.title }.toSet(),
+        )
+        revealed.forEach { row ->
+            val switch = revealingRow(row.title)
+            assertTrue(index.any { it.title == switch && it.route == row.route }, "${row.title.key} reveals from ${switch?.key}")
+        }
+        assertNull(revealingRow(Res.string.backup_now))
     }
 
     @Test

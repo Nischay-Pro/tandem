@@ -55,6 +55,7 @@ internal class ResolvedSettingsEntry(
     val title: String,
     val section: String,
     val keywords: String,
+    val revealedBy: String? = null,
 )
 
 /** Which settings the current budget and device show, so search only finds those. */
@@ -136,7 +137,9 @@ internal fun openSettingsResult(
 ) {
     val entry = result.entry
     val route = entry.route
-    if (entry.kind != SettingsResultKind.PAGE) jump?.jumpTo(result.title, opens = entry.kind == SettingsResultKind.SHEET)
+    if (entry.kind != SettingsResultKind.PAGE) {
+        jump?.jumpTo(result.title, opens = entry.kind == SettingsResultKind.SHEET, fallback = result.revealedBy)
+    }
     if (route == null) onClear() else navigation.open(route)
 }
 
@@ -155,6 +158,7 @@ internal fun SettingsSearchResults(
                 stringResource(entry.title),
                 stringResource(entry.section),
                 entry.terms.map { stringResource(it) }.joinToString(" "),
+                revealingRow(entry.title)?.let { stringResource(it) },
             )
         }
     val results = matchSettings(resolved, query)

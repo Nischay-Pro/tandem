@@ -94,6 +94,7 @@ private fun ToggleRowContent(
                 haptics.perform(HapticEvent.SELECTION)
                 onChange(it)
             },
+        onActivate = { onChange(!checked) }.takeIf { enabled },
     ) {
         TandemSwitchTrack(checked, enabled)
     }
@@ -117,6 +118,7 @@ internal fun CheckBoxRow(
                 haptics.perform(HapticEvent.SELECTION)
                 onChange(it)
             },
+        onActivate = { onChange(!checked) }.takeIf { enabled },
     ) {
         CheckBoxMark(checked, enabled)
     }

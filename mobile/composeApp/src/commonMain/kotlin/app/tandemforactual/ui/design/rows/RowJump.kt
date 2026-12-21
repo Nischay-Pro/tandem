@@ -6,9 +6,13 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.ScrollableState
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -25,6 +29,12 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onPlaced
@@ -37,10 +47,14 @@ import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import kotlin.time.TimeSource
 import kotlinx.coroutines.delay
 
-/** The row titled [title] that a search result is taking the user to; [opens] runs the row’s own action instead of showing it. */
+/**
+ * The row titled [title] that a search result is taking the user to; [opens] runs the row’s own action instead of
+ * showing it. When that row isn’t shown, such as while the switch that reveals it is off, the row titled [fallback] is.
+ */
 internal class RowJumpRequest(
     val title: String,
     val opens: Boolean,
+    val fallback: String?,
     val at: TimeSource.Monotonic.ValueTimeMark,
 )
 
@@ -55,9 +69,10 @@ internal class RowJump {
     fun jumpTo(
         title: String,
         opens: Boolean = false,
+        fallback: String? = null,
         at: TimeSource.Monotonic.ValueTimeMark = TimeSource.Monotonic.markNow(),
     ) {
-        pending = RowJumpRequest(title, opens, at)
+        pending = RowJumpRequest(title, opens, fallback, at)
     }
 
     /** True for the first row to claim [request] while it is fresh; a request no row showed in time is dropped. */
@@ -79,30 +94,60 @@ internal class RowJump {
 /** The shell’s [RowJump]; null where rows must not take a jump, such as the search results themselves. */
 internal val LocalRowJump = staticCompositionLocalOf<RowJump?> { null }
 
+/** A page’s own scrolling and where it shows, which a jump moves at once instead of animating while motion is reduced. */
+internal class RowJumpScroll(
+    val scroll: ScrollableState,
+) {
+    val viewport = RowPlacement()
+}
+
+internal val LocalRowJumpScroll = staticCompositionLocalOf<RowJumpScroll?> { null }
+
+/** Lets jumps to rows in [content] snap [scroll], the scrolling that fills [content], while motion is reduced. */
+@Composable
+internal fun ProvideRowJumpScroll(
+    scroll: ScrollableState,
+    content: @Composable () -> Unit,
+) {
+    val jumpScroll = remember(scroll) { RowJumpScroll(scroll) }
+    CompositionLocalProvider(LocalRowJumpScroll provides jumpScroll) {
+        Box(Modifier.onPlaced { jumpScroll.viewport.coordinates = it }) { content() }
+    }
+}
+
 /**
- * Lets a search result take the user to this row, titled [title]; [open] is what the row does when tapped. The row keeps
- * the focus it was given until the user moves it.
+ * Lets a search result take the user to this row, titled [title]; [activate] is what the row does when tapped, and what
+ * Enter or Space does while the jump’s focus is on it. The row keeps that focus until the user moves it.
  */
 @Composable
 internal fun Modifier.rowJumpTarget(
     title: String,
-    open: (() -> Unit)? = null,
+    activate: (() -> Unit)? = null,
 ): Modifier {
     val jump = LocalRowJump.current ?: return this
-    val request = jump.pending?.takeIf { it.title == title }
+    val request = jump.pending?.takeIf { it.title == title || it.fallback == title }
     var holdsFocus by remember { mutableStateOf(false) }
-    return if (request != null || holdsFocus) then(rowJumpGlow(jump, request, open) { holdsFocus = it }) else this
+    return if (request != null || holdsFocus) {
+        then(rowJumpGlow(RowJumpTarget(jump, request, title, activate)) { holdsFocus = it })
+    } else {
+        this
+    }
 }
 
-private class RowPlacement {
+private class RowJumpTarget(
+    val jump: RowJump,
+    val request: RowJumpRequest?,
+    val title: String,
+    val activate: (() -> Unit)?,
+)
+
+internal class RowPlacement {
     var coordinates: LayoutCoordinates? = null
 }
 
 @Composable
 private fun rowJumpGlow(
-    jump: RowJump,
-    request: RowJumpRequest?,
-    open: (() -> Unit)?,
+    target: RowJumpTarget,
     onFocus: (Boolean) -> Unit,
 ): Modifier {
     val relocation = remember { BringIntoViewRequester() }
@@ -111,20 +156,26 @@ private fun rowJumpGlow(
     val placement = remember { RowPlacement() }
     val margin = with(LocalDensity.current) { JUMP_MARGIN.toPx() }
     val reduceMotion = tandemReduceMotion
+    val snapScroll = LocalRowJumpScroll.current?.takeIf { reduceMotion }
     val color = tandemPalette.accentSurface
-    LaunchedEffect(request) {
-        if (request == null || !jump.claim(request)) return@LaunchedEffect
+    LaunchedEffect(target.request) {
+        val request = target.request ?: return@LaunchedEffect
+        val primary = request.title == target.title
+        if (primary && !target.jump.claim(request)) return@LaunchedEffect
+        val row = awaitSettled(placement)
+        if (!primary && (row == null || !target.jump.claim(request))) return@LaunchedEffect
         try {
-            val row = awaitSettled(placement) ?: return@LaunchedEffect
-            relocation.bringIntoView(Rect(0f, -margin, row.size.width.toFloat(), row.size.height + margin))
-            if (request.opens && open != null) {
+            if (row == null) return@LaunchedEffect
+            if (snapScroll != null) snapIntoView(snapScroll, row, margin) else relocation.bringIntoView(row.withMargin(margin))
+            val open = target.activate
+            if (primary && request.opens && open != null) {
                 open()
             } else {
                 focus.requestFocus(FocusDirection.Enter)
                 glowOnce(glow, reduceMotion)
             }
         } finally {
-            jump.finish(request)
+            target.jump.finish(request)
         }
     }
     return Modifier
@@ -132,8 +183,40 @@ private fun rowJumpGlow(
         .onPlaced { placement.coordinates = it }
         .drawBehind { drawRect(color, alpha = glow.value) }
         .onFocusChanged { onFocus(it.hasFocus) }
+        .onKeyEvent { event -> activatesRow(event, target.activate) }
         .focusRequester(focus)
         .focusable()
+}
+
+/** Runs [activate] for Enter, Space or a D-pad center press let go, as the row’s own click or switch would. */
+private fun activatesRow(
+    event: KeyEvent,
+    activate: (() -> Unit)?,
+): Boolean {
+    if (activate == null || event.type != KeyEventType.KeyUp || event.key !in ACTIVATE_KEYS) return false
+    activate()
+    return true
+}
+
+private fun LayoutCoordinates.withMargin(margin: Float): Rect = Rect(0f, -margin, size.width.toFloat(), size.height + margin)
+
+/** Scrolls the page at once just far enough that [row] sits [margin] inside the top and bottom of where the page shows. */
+private suspend fun snapIntoView(
+    jumpScroll: RowJumpScroll,
+    row: LayoutCoordinates,
+    margin: Float,
+) {
+    val viewport = jumpScroll.viewport.coordinates?.takeIf { it.isAttached } ?: return
+    val bounds = viewport.localBoundingBoxOf(row, clipBounds = false)
+    val height = viewport.size.height.toFloat()
+    val room = margin.coerceAtMost(((height - bounds.height) / 2).coerceAtLeast(0f))
+    val distance =
+        when {
+            bounds.top < room -> bounds.top - room
+            bounds.bottom > height - room -> bounds.bottom - (height - room)
+            else -> 0f
+        }
+    if (distance != 0f) jumpScroll.scroll.scrollBy(distance)
 }
 
 /** The row once it has stopped moving inside the window’s width, such as at the end of a page’s slide in; null if it never does in time. */
@@ -164,6 +247,7 @@ private suspend fun glowOnce(
 }
 
 private val JUMP_MARGIN = 96.dp
+private val ACTIVATE_KEYS = setOf(Key.Enter, Key.NumPadEnter, Key.Spacebar, Key.DirectionCenter)
 private const val JUMP_WINDOW_MILLIS = 3_000L
 private const val SETTLED_FRAMES = 2
 private const val GLOW_HOLD_MILLIS = 900L

@@ -65,6 +65,7 @@ internal fun ChoiceRow(
                     haptics.perform(HapticEvent.SELECTION)
                     onClick()
                 },
+        onActivate = onClick,
     ) {
         trailing?.invoke()
         TandemRadio(selected)
