@@ -98,6 +98,21 @@ class TrackingIncomePendingEditsTest {
     }
 
     @Test
+    fun aRestoreQueuedBehindTheDeleteTakesBackItsTransferAndExpectedIncome() {
+        val moved = mapOf("rent" to "income")
+        val delete = delete("food", transferTo = "rent")
+        val restore = mutation(BudgetReorderKind.RESTORE_CATEGORY, "food", null)
+
+        assertEquals(8_800L, expectedIncome(groupIds = moved, deleted = setOf("food"), mutations = listOf(delete)))
+        assertEquals(8_500L, expectedIncome(groupIds = moved, mutations = listOf(delete, restore)))
+        assertEquals(8_500L, expectedIncome(groupIds = moved, mutations = listOf(restore)))
+        val bonusRestore = mutation(BudgetReorderKind.RESTORE_CATEGORY, "bonus", null)
+        assertEquals(6_000L, expectedIncome(mutations = listOf(delete("bonus"), bonusRestore)))
+        val again = delete("food", transferTo = "rent")
+        assertEquals(8_800L, expectedIncome(groupIds = moved, deleted = setOf("food"), mutations = listOf(delete, restore, again)))
+    }
+
+    @Test
     fun anIncomeGroupWithoutAnIdHasNoBudgetedIncomeTotal() {
         val month =
             record(

@@ -32,6 +32,7 @@ import app.tandemforactual.ui.core.TO_CATEGORY_ID_FIELD
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.undoneMove
+import app.tandemforactual.ui.core.session.withoutUndoneDeletes
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -84,7 +85,7 @@ internal fun liveBudgetMonthSummary(
         pendingCategories,
         categoryBudgetOverrides,
         categoryCarryoverOverrides,
-        pendingBudgetMutations,
+        pendingBudgetMutations.withoutUndoneDeletes(),
     ).build()
 }
 

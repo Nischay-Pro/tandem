@@ -25,6 +25,7 @@ import app.tandemforactual.ui.core.PAYEE_FIELD
 import app.tandemforactual.ui.core.PAYEE_ID_FIELD
 import app.tandemforactual.ui.core.POSTS_TRANSACTION_FIELD
 import app.tandemforactual.ui.core.QUEUED_STATUS
+import app.tandemforactual.ui.core.RESTORE_ACTION
 import app.tandemforactual.ui.core.RULE_FIELD_KEY
 import app.tandemforactual.ui.core.SENDING_STATUS
 import app.tandemforactual.ui.core.START_FIELD
@@ -76,15 +77,20 @@ internal fun liveScheduleSummaries(
             val previous = projectedSchedules[action.recordId] ?: return@forEach
             projectedSchedules[action.recordId] = previous.withQueuedEdit(fields, accounts)
         }
-    val locallyDeletedScheduleIds =
-        pendingActions
-            .filter { it.action == DELETE_ACTION && it.status in setOf(QUEUED_STATUS, SENDING_STATUS, UNCERTAIN_STATUS) }
-            .mapTo(mutableSetOf(), OutboxOperationEntity::recordId)
+    val locallyDeletedScheduleIds = locallyDeletedScheduleIds(pendingActions)
     return projectedSchedules.values
         .filterNot { it.id in locallyDeletedScheduleIds }
         .map { it.copy(transferAccountId = it.payeeId?.let(transferAccounts::get), dateOp = it.ruleId?.let(dateOps::get) ?: it.dateOp) }
         .sortedBy(LiveScheduleSummary::nextDate)
 }
+
+/** Schedules with a delete still on its way to Actual. A restore queued by Undo takes one back, even while it’s being sent. */
+private fun locallyDeletedScheduleIds(pendingActions: List<OutboxOperationEntity>): Set<String> =
+    pendingActions
+        .filter { it.status in setOf(QUEUED_STATUS, SENDING_STATUS, UNCERTAIN_STATUS) }
+        .groupBy(OutboxOperationEntity::recordId)
+        .filterValues { actions -> actions.count { it.action == DELETE_ACTION } > actions.count { it.action == RESTORE_ACTION } }
+        .keys
 
 /** The comparison each rule's date condition uses, by rule id. */
 private fun ruleDateOps(ruleRecords: List<BudgetRecordEntity>): Map<String, String> =

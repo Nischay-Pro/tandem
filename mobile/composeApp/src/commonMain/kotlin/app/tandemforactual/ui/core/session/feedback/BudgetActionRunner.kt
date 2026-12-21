@@ -54,6 +54,19 @@ internal suspend fun <T> recordBudgetActionOutcome(block: suspend () -> T): Pair
     return result to recorder.outcome
 }
 
+/** Asked once a budget action has applied: true skips the refresh, because a change queued behind it will refresh instead. */
+private class RefreshDeferral(
+    val defer: () -> Boolean,
+) : AbstractCoroutineContextElement(Key) {
+    companion object Key : CoroutineContext.Key<RefreshDeferral>
+}
+
+/** Runs [block], skipping the refresh after its budget action whenever [defer] says so once the action has applied. */
+internal suspend fun <T> deferringRefreshWhen(
+    defer: () -> Boolean,
+    block: suspend () -> T,
+): T = withContext(RefreshDeferral(defer)) { block() }
+
 /**
  * Runs a budget change against Actual and reports how it went: the message for the screen that asked, a retry,
  * and whether the change landed but the refresh after it failed.
@@ -272,7 +285,8 @@ internal class BudgetActionRunner(
                 action()
                 actionApplied = true
             }
-            if (host.synchronize(budgetId, encryptionPassword, background = suppressBudgetActionFeedback) == null) {
+            val deferred = currentCoroutineContext()[RefreshDeferral]?.defer?.invoke() == true
+            if (!deferred && host.synchronize(budgetId, encryptionPassword, background = suppressBudgetActionFeedback) == null) {
                 record(NOT_SENT.copy(appliedButRefreshFailed = true, shouldRetry = false))
                 reportAppliedButNotRefreshed(
                     budgetId,

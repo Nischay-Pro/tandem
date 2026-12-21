@@ -106,6 +106,29 @@ class LiveScheduleSummariesTest {
     }
 
     @Test
+    fun aRestoreQueuedWhileTheDeleteIsBeingSentShowsTheScheduleAgainAtOnce() {
+        val schedules =
+            listOf(
+                record(
+                    type = "schedule",
+                    id = "utility",
+                    json = """{"id":"utility","name":"Power","amount":5000,"next_date":"2026-11-18"}""",
+                ),
+            )
+        val upcoming = { actions: List<OutboxOperationEntity> ->
+            liveScheduleSummaries(schedules, emptyList(), emptyList(), emptyList(), actions, UNNAMED_SCHEDULE).map { it.id }
+        }
+        val sending = scheduleAction(id = "delete", recordId = "utility", action = "delete", patchJson = "{}").copy(status = "sending")
+        val restore = scheduleAction(id = "restore", recordId = "utility", action = "restore", patchJson = "{}")
+        val again = scheduleAction(id = "again", recordId = "utility", action = "delete", patchJson = "{}")
+
+        assertEquals(emptyList(), upcoming(listOf(sending)))
+        assertEquals(listOf("utility"), upcoming(listOf(sending, restore)))
+        assertEquals(emptyList(), upcoming(listOf(sending, restore, again)))
+        assertEquals(listOf("utility"), upcoming(listOf(sending.copy(status = "rejected"))))
+    }
+
+    @Test
     fun theRegisterShowsMissedDueAndComingScheduledTransactions() {
         fun schedule(
             id: String,

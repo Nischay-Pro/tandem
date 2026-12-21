@@ -187,21 +187,11 @@ private fun BudgetReorderQueueState.clearFailedCategoryOverrides(
                         it.kind == BudgetReorderKind.MOVE_CATEGORY_TO_GROUP
                 }
             }
-    val deletedCategoryKeys =
-        failedMoves
-            .filter { it.kind == BudgetReorderKind.DELETE_CATEGORY }
-            .map { categoryVisibilityKey(it.budgetId, it.itemId) }
-            .filterNot { key ->
-                remainingMoves.any {
-                    categoryVisibilityKey(it.budgetId, it.itemId) == key &&
-                        it.kind == BudgetReorderKind.DELETE_CATEGORY
-                }
-            }
     return copy(
         categoryVisibilityOverrides = categoryVisibilityOverrides - visibilityKeys,
         categoryNameOverrides = categoryNameOverrides - categoryNameKeys,
         categoryGroupIdOverrides = categoryGroupIdOverrides - categoryMoveKeys,
-        deletedCategoryIds = deletedCategoryIds - deletedCategoryKeys,
+        deletedCategoryIds = deletedCategoryIdsWithout(failedMoves, remainingMoves),
     )
 }
 

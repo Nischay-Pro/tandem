@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.api.client.restoreStoredSession
+import app.tandemforactual.data.actual.CATEGORY_RESTORE_CHANGED
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetMutationOutboxItem
 import app.tandemforactual.data.store.LocalBudgetRepository
@@ -28,6 +29,7 @@ import app.tandemforactual.ui.core.state.categoryIconChoice
 import app.tandemforactual.ui.core.state.setCategoryIconChoice
 import app.tandemforactual.ui.feature.budget.components.deleteCategoryWithUndo
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_category_restore_changed
 import app.tandemforactual.ui.generated.resources.session_change_save_failed
 import app.tandemforactual.ui.generated.resources.session_mutation_failed_restore_category
 import app.tandemforactual.ui.generated.resources.sync_try_again
@@ -71,6 +73,66 @@ class DeleteUndoQueueTest {
         assertEquals(listOf(restore, other), queue.discardOperation(delete.operationId).moves)
         assertEquals(queue, queue.withoutUndoOf(other))
     }
+
+    @Test
+    fun aRestoreQueuedBehindItsDeleteCancelsItUntilEitherLeavesTheQueue() {
+        val delete = move(BudgetReorderKind.DELETE_CATEGORY).copy(targetId = "groceries")
+        val restore = move(BudgetReorderKind.RESTORE_CATEGORY)
+        val deleted = BudgetReorderQueueState().enqueue(delete)
+        val undone = deleted.enqueue(restore)
+
+        assertEquals(setOf("food"), deleted.deletedCategoryIdsFor("budget-1"))
+        assertEquals(emptySet(), undone.deletedCategoryIdsFor("budget-1"))
+        assertEquals(emptyList(), undone.moves.withoutUndoneDeletes())
+        assertEquals(emptySet(), undone.complete(delete, refreshFailed = false, message = null).deletedCategoryIdsFor("budget-1"))
+        assertEquals(setOf("food"), undone.withdraw(restore).deletedCategoryIdsFor("budget-1"))
+        assertEquals(emptySet(), undone.failHead(delete, null).deletedCategoryIdsFor("budget-1"))
+
+        val again = move(BudgetReorderKind.DELETE_CATEGORY)
+        val redeleted = undone.enqueue(again)
+        assertEquals(setOf("food"), redeleted.deletedCategoryIdsFor("budget-1"))
+        assertEquals(listOf(again), redeleted.moves.withoutUndoneDeletes())
+        assertEquals(setOf("food"), redeleted.complete(delete, refreshFailed = false, message = null).deletedCategoryIdsFor("budget-1"))
+
+        val unrelated =
+            listOf(
+                move(BudgetReorderKind.DELETE_CATEGORY).copy(budgetId = "budget-2"),
+                move(BudgetReorderKind.DELETE_CATEGORY).copy(itemId = "rent"),
+                move(BudgetReorderKind.RENAME_CATEGORY),
+                restore,
+            )
+        assertEquals(unrelated, unrelated.withoutUndoneDeletes())
+        val secondRestore = move(BudgetReorderKind.RESTORE_CATEGORY)
+        assertEquals(listOf(secondRestore), listOf(delete, restore, secondRestore).withoutUndoneDeletes())
+    }
+
+    @Test
+    fun aRestoreActualRefusesFailsAndLeavesTheCategoryAsTheBudgetHasIt(): Unit =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 200L }
+                val restore = move(BudgetReorderKind.RESTORE_CATEGORY)
+                val queue = BudgetReorderQueueState().enqueue(restore)
+                repository.replaceBudgetMutationQueue(listOf(budgetMutationItem(restore)), encodeBudgetReorderQueueMetadata(queue))
+                val client = TandemApiClient().apply { restoreStoredSession(SIGNED_IN) }
+                val session = TandemMobileSession(client, database, { 200L }).apply { isServerReachable = true }
+                assertTrue(session.budgetQueue.restoreBudgetReorderQueue())
+                assertTrue(repository.beginBudgetMutation(restore.operationId))
+                val refused = BudgetActionOutcome(false, false, HttpStatus.UNPROCESSABLE_CONTENT, CATEGORY_RESTORE_CHANGED)
+
+                session.budgetQueue.settleAfterSend(restore, false, false, refused, null, null, null, null)
+
+                val settled = session.budgetQueue.budgetReorderQueue
+                assertEquals(REJECTED_STATUS, repository.findWrite(restore.operationId)?.status)
+                assertEquals(emptyList(), settled.moves)
+                assertEquals(emptySet(), settled.deletedCategoryIdsFor("budget-1"))
+                assertEquals(uiText(Res.string.session_category_restore_changed), settled.statusFor("budget-1", "category-food").message)
+                session.stopWork()
+            } finally {
+                database.close()
+            }
+        }
 
     @Test
     fun discardingAnUncertainDeleteKeepsItsUndoQueued(): Unit =
