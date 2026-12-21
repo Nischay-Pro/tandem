@@ -15,7 +15,9 @@ import app.tandemforactual.ui.core.session.budget.WaitingDiscardBlock
 import app.tandemforactual.ui.core.session.budget.discardWaitingBudgetMutation
 import app.tandemforactual.ui.core.session.budget.discardedWith
 import app.tandemforactual.ui.core.session.budget.isSendingBudgetMutation
+import app.tandemforactual.ui.core.session.budget.persistCurrentBudgetReorderQueue
 import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
+import app.tandemforactual.ui.core.session.budget.undoBudgetCategoryDelete
 import app.tandemforactual.ui.core.session.budget.waitingDiscardBlock
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.feature.sync.discardOffReason
@@ -23,6 +25,7 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_discard_in_use
 import app.tandemforactual.ui.generated.resources.session_discard_maybe_in_actual
 import app.tandemforactual.ui.generated.resources.session_discard_started_syncing
+import app.tandemforactual.ui.generated.resources.session_discard_verify_failed
 import app.tandemforactual.ui.generated.resources.session_read_only_mode
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -167,19 +170,66 @@ class SyncCenterDiscardTest {
         }
 
     @Test
-    fun aChangeTandemTriedToSendStaysWhenDiscarded() =
-        runQueued(listOf(rename)) { session, repository ->
-            assertTrue(repository.beginBudgetMutation(rename.operationId))
-            repository.returnBudgetMutationToQueue(rename.operationId, "network")
-            val requeued = checkNotNull(repository.findWrite(rename.operationId))
-            assertEquals(QUEUED_STATUS, requeued.status)
-            assertEquals(Res.string.session_discard_maybe_in_actual, discardOffReason(requeued, AppState(), session))
+    fun aChangeTandemTriedToSendStaysAfterTheQueueIsSavedAndReloaded() =
+        runBlocking {
+            val delete = move(BudgetReorderKind.DELETE_CATEGORY).copy(targetId = "groceries")
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 200L }
+                val queue = BudgetReorderQueueState().enqueue(delete)
+                repository.replaceBudgetMutationQueue(listOf(budgetMutationItem(delete)), encodeBudgetReorderQueueMetadata(queue))
+                val first = TandemMobileSession(TandemApiClient(), database, { 200L })
+                assertTrue(first.budgetQueue.restoreBudgetReorderQueue())
+                assertTrue(repository.beginBudgetMutation(delete.operationId))
+                repository.returnBudgetMutationToQueue(delete.operationId, "network")
+                first.budgetQueue.persistCurrentBudgetReorderQueue()
+                first.stopWork()
 
-            session.conflicts.discardWrite("budget-1", rename.operationId)
+                val session = TandemMobileSession(TandemApiClient(), database, { 200L })
+                assertTrue(session.budgetQueue.restoreBudgetReorderQueue())
+                val requeued = checkNotNull(repository.findWrite(delete.operationId))
+                assertEquals(QUEUED_STATUS, requeued.status)
+                assertEquals(1, requeued.attemptCount)
+                assertEquals(Res.string.session_discard_maybe_in_actual, discardOffReason(requeued, AppState(), session))
 
-            assertEquals(listOf(rename.operationId), session.queuedIds())
-            assertEquals(QUEUED_STATUS, repository.findWrite(rename.operationId)?.status)
-            assertEquals(uiText(Res.string.session_discard_maybe_in_actual), session.transactionWriteMessage)
+                session.conflicts.discardWrite("budget-1", delete.operationId)
+
+                assertEquals(listOf(delete.operationId), session.queuedIds())
+                assertEquals(QUEUED_STATUS, repository.findWrite(delete.operationId)?.status)
+                assertEquals(uiText(Res.string.session_discard_maybe_in_actual), session.transactionWriteMessage)
+
+                session.budgetQueue.undoBudgetCategoryDelete("budget-1", delete.itemId, delete.operationId, null)
+
+                assertEquals(delete.operationId, session.queuedIds().first())
+                assertEquals(
+                    BudgetReorderKind.RESTORE_CATEGORY,
+                    session.budgetQueue.budgetReorderQueue.moves
+                        .last()
+                        .kind,
+                )
+                assertEquals(QUEUED_STATUS, repository.findWrite(delete.operationId)?.status)
+                session.stopWork()
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun aChangeIsKeptUntilTheQueueIsLoaded() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 200L }
+                val queue = BudgetReorderQueueState().enqueue(rename)
+                repository.replaceBudgetMutationQueue(listOf(budgetMutationItem(rename)), encodeBudgetReorderQueueMetadata(queue))
+                val session = TandemMobileSession(TandemApiClient(), database, { 200L })
+                val queued = checkNotNull(repository.findWrite(rename.operationId))
+                assertEquals(WaitingDiscardBlock.UNVERIFIED, session.budgetQueue.waitingDiscardBlock(queued, emptyList()))
+                assertEquals(Res.string.session_discard_verify_failed, discardOffReason(queued, AppState(), session))
+                session.stopWork()
+            } finally {
+                database.close()
+            }
         }
 
     @Test

@@ -17,6 +17,7 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_discard_in_use
 import app.tandemforactual.ui.generated.resources.session_discard_maybe_in_actual
 import app.tandemforactual.ui.generated.resources.session_discard_started_syncing
+import app.tandemforactual.ui.generated.resources.session_discard_verify_failed
 import kotlinx.coroutines.sync.withLock
 import org.jetbrains.compose.resources.StringResource
 
@@ -25,6 +26,9 @@ internal enum class WaitingDiscardBlock(
     val message: StringResource,
 ) {
     SENDING(Res.string.session_discard_started_syncing),
+
+    /** The queue isn't loaded, or doesn't hold the change, so nothing it depends on can be checked. */
+    UNVERIFIED(Res.string.session_discard_verify_failed),
 
     /** Tandem sent it before, or Actual applied it and Tandem only waits to refresh. */
     MAYBE_IN_ACTUAL(Res.string.session_discard_maybe_in_actual),
@@ -67,8 +71,9 @@ internal fun BudgetEditQueue.waitingDiscardBlock(
     val move = budgetReorderQueue.moves.firstOrNull { it.operationId == operation.operationId }
     return when {
         operation.status != QUEUED_STATUS || isSendingBudgetMutation(operation.operationId) -> WaitingDiscardBlock.SENDING
-        operation.attemptCount > 0 || move?.isRefresh() == true -> WaitingDiscardBlock.MAYBE_IN_ACTUAL
-        move != null && addsRecordUsedElsewhere(move, pendingWrites) -> WaitingDiscardBlock.IN_USE
+        !budgetQueueLoaded || move == null -> WaitingDiscardBlock.UNVERIFIED
+        operation.attemptCount > 0 || move.isRefresh() -> WaitingDiscardBlock.MAYBE_IN_ACTUAL
+        addsRecordUsedElsewhere(move, pendingWrites) -> WaitingDiscardBlock.IN_USE
         else -> null
     }
 }
