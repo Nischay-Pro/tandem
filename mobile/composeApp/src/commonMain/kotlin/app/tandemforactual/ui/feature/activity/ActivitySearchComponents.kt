@@ -86,6 +86,7 @@ internal fun ActivitySearchFilterChip(
     ) {
         Text(
             label,
+            Modifier.weight(1f, fill = false),
             color = palette.accent,
             fontSize = TandemTypography.caption,
         )
