@@ -33,7 +33,7 @@ Tap the card to open Budget.
 
 ### Spending at a glance
 
-The four categories with the most spending this month, largest first. Each shows the category's icon and what you've spent, marked **Spent**, and under the name **Left** with what's left in the category or **Over budget by** with how far it's over. With amounts hidden, the second line is left out. **Budget** opens the Budget tab.
+The four spending categories with the most spending this month, largest first. Income categories are left out. Each shows the category's icon and what you've spent, marked **Spent**, and under the name **Left** with what's left in the category or **Over budget by** with how far it's over. With amounts hidden, the second line is left out. **Budget** opens the Budget tab.
 
 ### Upcoming schedules
 
