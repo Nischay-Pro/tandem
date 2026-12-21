@@ -10,6 +10,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.TABULAR_NUMERALS
 import app.tandemforactual.ui.design.charts.areaChartValueLabelStyle
@@ -27,19 +28,21 @@ class ChartAxisFiguresTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    private fun featureSettingsByText(): Map<String, String?> =
+    private fun textLayouts(): List<TextLayoutResult> =
         composeTestRule
             .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
             .fetchSemanticsNodes()
-            .associate { node ->
+            .map { node ->
                 val layouts = mutableListOf<TextLayoutResult>()
                 node.config
                     .getOrNull(SemanticsActions.GetTextLayoutResult)
                     ?.action
                     ?.invoke(layouts)
-                val layout = layouts.single()
-                layout.layoutInput.text.text to layout.layoutInput.style.fontFeatureSettings
+                layouts.single()
             }
+
+    private fun featureSettingsByText(): Map<String, String?> =
+        textLayouts().associate { it.layoutInput.text.text to it.layoutInput.style.fontFeatureSettings }
 
     @Test
     fun amountAxisLabelsUseTabularFiguresAndMonthLabelsDoNot() {
@@ -47,7 +50,7 @@ class ChartAxisFiguresTest {
             TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
                 Column {
                     ReportYAxis(listOf("$2.5K", "$1.2K", "$0"), Modifier.height(120.dp))
-                    ReportMonthAxis(listOf("2026-10", "2026-11"), 200.dp, 100.dp)
+                    ReportMonthAxis(listOf("2026-10", "2026-11"), 200.dp, 100.dp, "2026-11")
                 }
             }
         }
@@ -57,6 +60,18 @@ class ChartAxisFiguresTest {
         val months = settings.filterKeys { it !in setOf("$2.5K", "$1.2K", "$0") }
         assertEquals(2, months.size)
         months.forEach { (label, features) -> assertEquals(null, features, label) }
+    }
+
+    @Test
+    fun onlyThePeriodHoldingTodayIsBold() {
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                ReportMonthAxis(listOf("2026-10", "2026-11", "2026-12"), 300.dp, 100.dp, "2026-11")
+            }
+        }
+
+        val weights = textLayouts().map { it.layoutInput.style.fontWeight }
+        assertEquals(listOf(FontWeight.Normal, FontWeight.Bold, FontWeight.Normal), weights)
     }
 
     @Test

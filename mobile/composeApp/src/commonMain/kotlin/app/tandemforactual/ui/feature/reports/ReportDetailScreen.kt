@@ -77,6 +77,7 @@ internal fun ReportDetailScreen(
     val selectedWindow = if (kind == ReportKind.NET_WORTH) netWorthWindow else window
     val load = rememberReportData(state, mobileSession, window, netWorthWindow, reportsDataCache)
     val drillDown = ReportDrillDownTarget(selectedWindow, onOpenCategoryActivity)
+    val thisPeriod = state.monthStart.monthOf(today)
     PageDashboardLazyColumn(verticalSpacing = TandemSpacing.medium) { columns ->
         item(key = "report-detail-period") {
             if (kind == ReportKind.NET_WORTH) {
@@ -96,7 +97,7 @@ internal fun ReportDetailScreen(
                     }
                 },
             ) { data ->
-                val chart = @Composable { ReportDetailChart(kind, data, drillDown) { ReportCountingNotes(state, kind, data) } }
+                val chart = @Composable { ReportDetailChart(kind, data, drillDown, thisPeriod) { ReportCountingNotes(state, kind, data) } }
                 val table = @Composable { ReportDataTable(kind, data, drillDown) }
                 if (columns > 1) {
                     ReportDetailColumns(chart, table)
@@ -153,6 +154,7 @@ private fun ReportDetailChart(
     kind: ReportKind,
     data: ReportDataBundle,
     drillDown: ReportDrillDownTarget,
+    currentPeriod: String,
     notes: @Composable () -> Unit,
 ) {
     var selectedNetWorthIndex by remember(data.netWorth) { mutableStateOf<Int?>(null) }
@@ -169,6 +171,7 @@ private fun ReportDetailChart(
                 220.dp,
                 compact = false,
                 drillDown = drillDown,
+                currentPeriod = currentPeriod,
                 onNetWorthSelectionChange = { selectedNetWorthIndex = it },
             )
             notes()

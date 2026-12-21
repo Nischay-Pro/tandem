@@ -107,9 +107,7 @@ internal fun ReportsScreen(
             state.reportsMonthId = state.monthStart.monthOf(platformTodayIsoDate())
         }
     }
-    val periodMode =
-        ReportPeriodMode.entries.firstOrNull { it.name == state.reportsPeriodMode }
-            ?: ReportPeriodMode.MONTH
+    val periodMode = ReportPeriodMode.entries.firstOrNull { it.name == state.reportsPeriodMode } ?: ReportPeriodMode.MONTH
     val rangePreset = ReportRangePreset.entries.firstOrNull { it.name == state.reportsRangePreset } ?: ReportRangePreset.LAST_6_MONTHS
     val today = platformTodayIsoDate()
     val window = createReportWindow(state.reportsMonthId, periodMode, rangePreset, today, mobileSession.budgetMonthIds)
@@ -135,6 +133,7 @@ internal fun ReportsScreen(
     }
     val netWorthWindow = rememberNetWorthWindow(state, mobileSession.budgetMonthIds, today) ?: window
     val load = rememberReportData(state, mobileSession, window, netWorthWindow, reportsDataCache)
+    val currentPeriod = state.monthStart.monthOf(today)
     val cards =
         listOf(
             DashboardCard("reports-period", fullWidth = true) {
@@ -148,6 +147,7 @@ internal fun ReportsScreen(
                         kind,
                         load,
                         ReportDrillDownTarget(if (kind == ReportKind.NET_WORTH) netWorthWindow else window, onOpenCategoryActivity),
+                        currentPeriod,
                         onSeeAll = { onOpenReport(kind) },
                         onEmptyAction = onAddTransaction,
                     )
@@ -166,6 +166,7 @@ private fun ReportCard(
     kind: ReportKind,
     load: ReportDataLoad,
     drillDown: ReportDrillDownTarget,
+    currentPeriod: String,
     onSeeAll: () -> Unit,
     onEmptyAction: () -> Unit,
 ) {
@@ -188,7 +189,7 @@ private fun ReportCard(
                 },
                 error = { ErrorState(stringResource(Res.string.report_load_failed), load.retry) },
             ) { data ->
-                ReportCardContent(kind, data, drillDown, onSeeAll)
+                ReportCardContent(kind, data, drillDown, currentPeriod, onSeeAll)
             }
         }
     }
@@ -199,6 +200,7 @@ private fun ReportCardContent(
     kind: ReportKind,
     data: ReportDataBundle,
     drillDown: ReportDrillDownTarget,
+    currentPeriod: String,
     onSeeAll: () -> Unit,
 ) {
     var selectedNetWorthIndex by remember(data.netWorth) { mutableStateOf<Int?>(null) }
@@ -211,6 +213,7 @@ private fun ReportCardContent(
             150.dp,
             compact = true,
             drillDown = drillDown,
+            currentPeriod = currentPeriod,
             onNetWorthSelectionChange = { selectedNetWorthIndex = it },
         )
         if (kind == ReportKind.SPENDING_BY_CATEGORY) ReportTopCategoryRows(data, drillDown, onSeeAll)

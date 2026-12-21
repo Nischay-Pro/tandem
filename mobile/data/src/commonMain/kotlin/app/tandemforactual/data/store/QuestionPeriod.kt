@@ -26,10 +26,12 @@ sealed interface QuestionPeriod {
         override val months: List<String>,
     ) : QuestionPeriod
 
+    /** A year's periods; in January before the start day this year is the period still running from December. */
     data class Year(
         val year: Int,
         val current: Boolean,
         override val months: List<String>,
+        override val budgetMonths: List<String> = months,
     ) : QuestionPeriod
 }
 
@@ -62,9 +64,9 @@ fun questionPeriod(
         words == "last" -> QuestionPeriod.Month(SpendingInsights.shiftMonth(period, -1), current = false)
         MONTH.matches(words) && words < current -> QuestionPeriod.Month(words, current = false)
         recent != null && recent in 2..MAX_RECENT_MONTHS -> QuestionPeriod.Recent(monthsBefore(period, recent - 1) + period)
-        words == "year" || words == "this-year" -> yearPeriod(year, current)
-        words == "last-year" -> yearPeriod(year - 1, current)
-        YEAR.matches(words) && words.toInt() <= year -> yearPeriod(words.toInt(), current)
+        words == "year" || words == "this-year" -> yearPeriod(year, current, period)
+        words == "last-year" -> yearPeriod(year - 1, current, period)
+        YEAR.matches(words) && words.toInt() <= year -> yearPeriod(words.toInt(), current, period)
         else -> currentQuestionMonth(todayIso, monthStart)
     }
 }
@@ -100,10 +102,16 @@ fun monthsBefore(
 private fun yearPeriod(
     year: Int,
     current: String,
+    period: String,
 ): QuestionPeriod.Year {
     val thisYear = year == current.take(CivilCalendar.YEAR_TEXT_LENGTH).toInt()
     val last = if (thisYear) current.substringAfter('-').toInt() else CivilCalendar.MONTHS_PER_YEAR
-    return QuestionPeriod.Year(year, thisYear, (1..last).map { "$year-${it.toString().padStart(2, '0')}" })
+    val months = (1..last).map { "$year-${it.toString().padStart(2, '0')}" }
+    return if (thisYear && period < months.first()) {
+        QuestionPeriod.Year(year, current = true, listOf(period), budgetMonths = listOf(current))
+    } else {
+        QuestionPeriod.Year(year, thisYear, months)
+    }
 }
 
 private val MONTH = Regex("^[0-9]{4}-(0[1-9]|1[0-2])$")
