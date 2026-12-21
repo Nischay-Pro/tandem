@@ -52,6 +52,7 @@ internal class ActualRecurringRecords(
                 "amount" to jsonFallback(it["_amount"]),
                 "amountOp" to jsonString(it["_amountOp"]),
                 "date" to jsonFallback(it["_date"]),
+                "custom_upcoming_length" to jsonString(it["custom_upcoming_length"]),
             )
         }
 

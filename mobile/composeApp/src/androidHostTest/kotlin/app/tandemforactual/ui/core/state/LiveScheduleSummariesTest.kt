@@ -18,7 +18,7 @@ class LiveScheduleSummariesTest {
                         """
                         {"id":"rent","name":"Rent","payee":"landlord","account":"checking",
                          "amount":150000,"next_date":"2026-11-15","completed":false,
-                         "date":{"frequency":"monthly","start":"2026-11-15"}}
+                         "date":{"frequency":"monthly","start":"2026-11-15"},"custom_upcoming_length":"2-week"}
                         """.trimIndent(),
                 ),
                 record(
@@ -58,6 +58,7 @@ class LiveScheduleSummariesTest {
         assertEquals(5_000L to 12_000L, upcoming.last().amountRangeMinor)
         assertTrue(upcoming.first().canSkip)
         assertFalse(upcoming.last().canSkip)
+        assertEquals(listOf("2-week", null), upcoming.map { it.customUpcomingLength })
     }
 
     @Test
@@ -165,6 +166,46 @@ class LiveScheduleSummariesTest {
         assertFalse(paid.copy(dateOp = "is").isPaidBy(listOf("2026-11-20")))
         assertTrue(paid.copy(dateOp = "is").isPaidBy(listOf("2026-11-22")))
         assertFalse(paid.copy(nextDate = "soon").isPaidBy(listOf("2026-11-22")))
+    }
+
+    @Test
+    fun theRegisterLooksAheadByTheUpcomingLengthOrTheSchedulesOwn() {
+        fun schedule(
+            id: String,
+            next: String,
+            date: String,
+        ) = LiveScheduleSummary(id, id, next, date, "checking", null, null, -1_000, null, "is", true)
+        val schedules =
+            listOf(
+                schedule("rent", "2026-11-18", """{"frequency":"monthly","start":"2026-08-18"}"""),
+                schedule("gym", "2026-11-21", """{"frequency":"weekly","start":"2026-11-07"}"""),
+                schedule("far", "2026-12-20", "\"2026-12-20\""),
+            )
+
+        fun shown(
+            list: List<LiveScheduleSummary>,
+            length: String,
+        ) = scheduledOccurrences(list, emptyList(), "checking", "2026-11-21", length).map { it.schedule.id to it.date }
+
+        assertEquals(listOf("rent" to "2026-11-18", "gym" to "2026-11-21"), shown(schedules, "1"))
+        assertEquals(
+            listOf(
+                "rent" to "2026-11-18",
+                "gym" to "2026-11-21",
+                "gym" to "2026-11-28",
+                "gym" to "2026-12-05",
+                "gym" to "2026-12-12",
+                "rent" to "2026-12-18",
+                "gym" to "2026-12-19",
+                "far" to "2026-12-20",
+            ),
+            shown(schedules, "1-month"),
+        )
+        val ownLength = schedules.map { if (it.id == "gym") it.copy(customUpcomingLength = "1") else it }
+        assertEquals(
+            listOf("rent" to "2026-11-18", "gym" to "2026-11-21", "rent" to "2026-12-18", "far" to "2026-12-20"),
+            shown(ownLength, "1-month"),
+        )
     }
 
     @Test

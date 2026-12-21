@@ -9,6 +9,7 @@ import app.tandemforactual.ui.core.format.amountLabel
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.format.transactionDateLabels
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.schedules.upcomingLength
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -58,12 +59,13 @@ internal fun rememberRegisterOccurrences(
     val pending = mobileSession.schedules.pendingScheduleActions
     val transactions = mobileSession.transactionRecords
     val unnamed = stringResource(Res.string.schedules_unnamed)
-    return remember(accountId, today, schedules, payees, accounts, rules, pending, transactions, unnamed) {
+    val length = mobileSession.upcomingLength
+    return remember(accountId, today, schedules, payees, accounts, rules, pending, transactions, unnamed, length) {
         if (accountId == null) {
             emptyList()
         } else {
             val summaries = liveScheduleSummaries(schedules, payees, accounts, rules, pending, unnamed)
-            scheduledOccurrences(summaries, transactions, accountId, today)
+            scheduledOccurrences(summaries, transactions, accountId, today, length)
         }
     }
 }

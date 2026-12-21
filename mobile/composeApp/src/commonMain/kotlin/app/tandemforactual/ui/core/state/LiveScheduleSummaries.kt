@@ -133,6 +133,7 @@ private fun baseScheduleSummary(
         canSkip = dateObject?.stringValue(FREQUENCY_FIELD) != null,
         ruleId = body.stringValue("rule"),
         postsTransaction = body.booleanValue("posts_transaction") == true,
+        customUpcomingLength = body.stringValue("custom_upcoming_length"),
     )
 }
 

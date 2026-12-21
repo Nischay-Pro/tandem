@@ -1,16 +1,14 @@
 package app.tandemforactual.ui.core.state
 
+import app.tandemforactual.data.actual.DEFAULT_UPCOMING_LENGTH
 import app.tandemforactual.data.actual.scheduleMatchStartDate
+import app.tandemforactual.data.actual.upcomingDays
 import app.tandemforactual.data.actual.upcomingScheduleDates
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.ui.core.DATE_FIELD
-import app.tandemforactual.ui.core.DAYS_PER_WEEK
 import app.tandemforactual.ui.core.SCHEDULE_FIELD
 import app.tandemforactual.ui.core.format.CalendarDate
 import app.tandemforactual.ui.core.format.parseIsoDate
-
-/** Actual's default "upcoming length": scheduled transactions due within a week show in the register. */
-internal const val UPCOMING_SCHEDULE_DAYS = DAYS_PER_WEEK
 
 internal enum class OccurrenceStatus { MISSED, DUE, UPCOMING }
 
@@ -22,7 +20,8 @@ internal data class ScheduledOccurrence(
 )
 
 /**
- * The account's unpaid scheduled transactions: a missed or due next date, then every date up to [days] ahead. A schedule
+ * The account's unpaid scheduled transactions: a missed or due next date, then every date within the upcoming length, the
+ * schedule's own or else the budget's [upcomingLength], as Actual's `getUpcomingDays` counts it. A schedule
  * already paid by a linked transaction on or after its next date (two days early for an approximate date) is left out,
  * as Actual hides paid schedules.
  */
@@ -31,7 +30,7 @@ internal fun scheduledOccurrences(
     transactionRecords: List<BudgetRecordEntity>,
     accountId: String,
     today: String,
-    days: Int = UPCOMING_SCHEDULE_DAYS,
+    upcomingLength: String = DEFAULT_UPCOMING_LENGTH,
 ): List<ScheduledOccurrence> {
     val todayNumber = dayNumber(today) ?: return emptyList()
     val paidFrom = linkedTransactionDates(transactionRecords)
@@ -40,6 +39,7 @@ internal fun scheduledOccurrences(
         .flatMap { schedule ->
             val next = dayNumber(schedule.nextDate) ?: return@flatMap emptyList()
             if (schedule.isPaidBy(paidFrom[schedule.id].orEmpty())) return@flatMap emptyList()
+            val days = upcomingDays(schedule.customUpcomingLength ?: upcomingLength, today)
             val later =
                 upcomingScheduleDates(schedule.dateValueJson, maxOf(schedule.nextDate, today), days + 1)
                     .mapNotNull { date -> dayNumber(date)?.takeIf { it in (next + 1)..(todayNumber + days) }?.let { date to it } }
