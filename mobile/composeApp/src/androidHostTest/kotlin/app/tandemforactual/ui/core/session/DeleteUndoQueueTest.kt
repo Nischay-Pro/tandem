@@ -197,6 +197,51 @@ class DeleteUndoQueueTest {
         }
 
     @Test
+    fun discardingAGroupChangeBehindTheHeadShowsWhatIsStillQueuedForTheGroup() {
+        val head = move(BudgetReorderKind.RENAME_CATEGORY).copy(itemId = "rent", scopeId = "category-rent", name = "Rent")
+        val bills = group(BudgetReorderKind.RENAME_CATEGORY_GROUP, "Bills")
+        val utilities = group(BudgetReorderKind.RENAME_CATEGORY_GROUP, "Utilities")
+        val hide = group(BudgetReorderKind.HIDE_CATEGORY_GROUP, null)
+        val queue = BudgetReorderQueueState().enqueue(head).enqueue(utilities).enqueue(hide)
+
+        val discarded = queue.discardOperation(utilities.operationId).discardOperation(hide.operationId)
+        assertEquals(listOf(head), discarded.moves)
+        assertEquals(emptyMap(), discarded.categoryGroupNameOverridesFor("budget-1"))
+        assertEquals(emptyMap(), discarded.categoryGroupVisibilityOverridesFor("budget-1"))
+
+        val renamedTwice = BudgetReorderQueueState().enqueue(head).enqueue(bills).enqueue(utilities)
+        val earlierName = renamedTwice.discardOperation(utilities.operationId)
+        assertEquals(mapOf("bills" to "Bills"), earlierName.categoryGroupNameOverridesFor("budget-1"))
+    }
+
+    @Test
+    fun discardingAGroupCreateOrCategoryDeleteBehindTheHeadDropsTheChangesThatNeedIt() {
+        val head = move(BudgetReorderKind.RENAME_CATEGORY).copy(itemId = "rent", scopeId = "category-rent", name = "Rent")
+        val create = group(BudgetReorderKind.CREATE_CATEGORY_GROUP, "Bills").copy(itemId = "local-bills")
+        val inGroup =
+            move(BudgetReorderKind.CREATE_CATEGORY)
+                .copy(itemId = "local-power", scopeId = "local-bills", name = "Power", parentGroupId = "local-bills")
+        val created = BudgetReorderQueueState().enqueue(head).enqueue(create).enqueue(inGroup)
+        assertEquals(listOf(head), created.discardOperation(create.operationId).moves)
+
+        val delete = move(BudgetReorderKind.DELETE_CATEGORY)
+        val restore = move(BudgetReorderKind.RESTORE_CATEGORY)
+        val again = move(BudgetReorderKind.DELETE_CATEGORY)
+        val deleted = BudgetReorderQueueState().enqueue(head).enqueue(delete).enqueue(restore)
+        val discarded = deleted.discardOperation(delete.operationId)
+        assertEquals(listOf(head), discarded.moves)
+        assertEquals(emptySet(), discarded.deletedCategoryIdsFor("budget-1"))
+        val redeleted = deleted.enqueue(again).discardOperation(delete.operationId)
+        assertEquals(listOf(head, again), redeleted.moves)
+        assertEquals(setOf("food"), redeleted.deletedCategoryIdsFor("budget-1"))
+    }
+
+    private fun group(
+        kind: BudgetReorderKind,
+        name: String?,
+    ) = QueuedBudgetReorder("budget-1", "groups", kind, "bills", null, emptyList(), null, name = name)
+
+    @Test
     fun discardingAnUncertainDeleteKeepsItsUndoQueued(): Unit =
         runBlocking {
             val database = newDatabase()

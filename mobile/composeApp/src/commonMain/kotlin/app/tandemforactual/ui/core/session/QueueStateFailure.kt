@@ -13,12 +13,17 @@ internal fun BudgetReorderQueueState.discardOperation(operationId: String): Budg
     )
 }
 
-/** Takes a change that was never sent out of the queue, wherever it is, as if it had never been made. */
+/**
+ * Takes a change that was never sent out of the queue, wherever it is, as if it had never been made: with the changes
+ * that need it, such as edits to a group it creates or the undo of a delete, and with each item showing what's still
+ * queued for it.
+ */
 internal fun BudgetReorderQueueState.withdraw(move: QueuedBudgetReorder): BudgetReorderQueueState {
     if (move !in moves) return this
-    val remainingMoves = moves - move
-    val withdrawn = failedStatuses(listOf(move), remainingMoves, null).mapValues { (_, status) -> status.copy(warning = false) }
-    return copy(moves = remainingMoves, statuses = statuses + withdrawn).clearFailedCategoryOverrides(listOf(move), remainingMoves)
+    val dropped = failedMovesFor(move) + undoOf(move)
+    val remainingMoves = moves - dropped.toSet()
+    val withdrawn = failedStatuses(dropped, remainingMoves, null).mapValues { (_, status) -> status.copy(warning = false) }
+    return copy(moves = remainingMoves, statuses = statuses + withdrawn).withOverridesReplayed(dropped, remainingMoves)
 }
 
 /**
