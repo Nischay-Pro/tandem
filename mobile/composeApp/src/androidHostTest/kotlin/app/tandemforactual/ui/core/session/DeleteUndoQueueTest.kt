@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.api.client.restoreStoredSession
+import app.tandemforactual.data.actual.CATEGORY_RESTORE_CHANGED
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetMutationOutboxItem
 import app.tandemforactual.data.store.LocalBudgetRepository
@@ -11,6 +12,7 @@ import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.data.store.markBudgetMutationRejected
 import app.tandemforactual.data.store.markBudgetMutationUncertain
 import app.tandemforactual.data.store.readBudgetMutationQueue
+import app.tandemforactual.data.store.readScheduleActionQueue
 import app.tandemforactual.data.store.replaceBudgetMutationQueue
 import app.tandemforactual.ui.core.INVALID_REQUEST_ERROR_CODE
 import app.tandemforactual.ui.core.OPERATION_REJECTED_ERROR_CODE
@@ -20,14 +22,18 @@ import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
 import app.tandemforactual.ui.core.session.budget.settleAfterSend
 import app.tandemforactual.ui.core.session.budget.updateBudgetReorderQueue
 import app.tandemforactual.ui.core.session.feedback.BudgetActionOutcome
+import app.tandemforactual.ui.core.session.schedules.undoScheduleDelete
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppRouteEntry
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategorySummary
+import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.categoryIconChoice
 import app.tandemforactual.ui.core.state.setCategoryIconChoice
+import app.tandemforactual.ui.core.ui.deleteScheduleWithUndo
 import app.tandemforactual.ui.feature.budget.components.deleteCategoryWithUndo
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_category_restore_changed
 import app.tandemforactual.ui.generated.resources.session_change_save_failed
 import app.tandemforactual.ui.generated.resources.session_mutation_failed_restore_category
 import app.tandemforactual.ui.generated.resources.sync_try_again
@@ -71,6 +77,169 @@ class DeleteUndoQueueTest {
         assertEquals(listOf(restore, other), queue.discardOperation(delete.operationId).moves)
         assertEquals(queue, queue.withoutUndoOf(other))
     }
+
+    @Test
+    fun aRestoreQueuedBehindItsDeleteCancelsItUntilEitherLeavesTheQueue() {
+        val delete = move(BudgetReorderKind.DELETE_CATEGORY).copy(targetId = "groceries")
+        val restore = move(BudgetReorderKind.RESTORE_CATEGORY)
+        val deleted = BudgetReorderQueueState().enqueue(delete)
+        val undone = deleted.enqueue(restore)
+
+        assertEquals(setOf("food"), deleted.deletedCategoryIdsFor("budget-1"))
+        assertEquals(emptySet(), undone.deletedCategoryIdsFor("budget-1"))
+        assertEquals(emptyList(), undone.moves.withoutUndoneDeletes())
+        assertEquals(emptySet(), undone.complete(delete, refreshFailed = false, message = null).deletedCategoryIdsFor("budget-1"))
+        assertEquals(setOf("food"), undone.withdraw(restore).deletedCategoryIdsFor("budget-1"))
+        assertEquals(emptySet(), undone.failHead(delete, null).deletedCategoryIdsFor("budget-1"))
+
+        val again = move(BudgetReorderKind.DELETE_CATEGORY)
+        val redeleted = undone.enqueue(again)
+        assertEquals(setOf("food"), redeleted.deletedCategoryIdsFor("budget-1"))
+        assertEquals(listOf(again), redeleted.moves.withoutUndoneDeletes())
+        assertEquals(setOf("food"), redeleted.complete(delete, refreshFailed = false, message = null).deletedCategoryIdsFor("budget-1"))
+
+        val unrelated =
+            listOf(
+                move(BudgetReorderKind.DELETE_CATEGORY).copy(budgetId = "budget-2"),
+                move(BudgetReorderKind.DELETE_CATEGORY).copy(itemId = "rent"),
+                move(BudgetReorderKind.RENAME_CATEGORY),
+                restore,
+            )
+        assertEquals(unrelated, unrelated.withoutUndoneDeletes())
+        val secondRestore = move(BudgetReorderKind.RESTORE_CATEGORY)
+        assertEquals(listOf(secondRestore), listOf(delete, restore, secondRestore).withoutUndoneDeletes())
+    }
+
+    @Test
+    fun aRestoreActualRefusesFailsAndLeavesTheCategoryAsTheBudgetHasIt(): Unit =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 200L }
+                val restore = move(BudgetReorderKind.RESTORE_CATEGORY)
+                val queue = BudgetReorderQueueState().enqueue(restore)
+                repository.replaceBudgetMutationQueue(listOf(budgetMutationItem(restore)), encodeBudgetReorderQueueMetadata(queue))
+                val client = TandemApiClient().apply { restoreStoredSession(SIGNED_IN) }
+                val session = TandemMobileSession(client, database, { 200L }).apply { isServerReachable = true }
+                assertTrue(session.budgetQueue.restoreBudgetReorderQueue())
+                assertTrue(repository.beginBudgetMutation(restore.operationId))
+                val refused = BudgetActionOutcome(false, false, HttpStatus.UNPROCESSABLE_CONTENT, CATEGORY_RESTORE_CHANGED)
+
+                session.budgetQueue.settleAfterSend(restore, false, false, refused, null, null, null, null)
+
+                val settled = session.budgetQueue.budgetReorderQueue
+                assertEquals(REJECTED_STATUS, repository.findWrite(restore.operationId)?.status)
+                assertEquals(emptyList(), settled.moves)
+                assertEquals(emptySet(), settled.deletedCategoryIdsFor("budget-1"))
+                assertEquals(uiText(Res.string.session_category_restore_changed), settled.statusFor("budget-1", "category-food").message)
+                session.stopWork()
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun discardingAQueuedScheduleDeleteOrRestoreUpdatesTheListAtOnce(): Unit =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 1_000L }
+                seedCachedBudget(repository, AppPreferencesStore(database), withPendingWrite = false)
+                val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
+                val rent = LiveScheduleSummary("rent", "Rent", "2026-12-01", "\"2026-12-01\"", null, null, null, -100_00, null, "is", true)
+
+                assertTrue(session.deleteScheduleWithUndo("budget-1", rent, null))
+                session.conflicts.discardWrite("budget-1", repository.readScheduleActionQueue().single().operationId)
+                assertEquals(emptyList(), session.schedules.pendingScheduleActions)
+
+                assertTrue(session.schedules.undoScheduleDelete("budget-1", "rent", null))
+                val restore = repository.readScheduleActionQueue().single()
+                assertEquals(listOf(restore.operationId), session.schedules.pendingScheduleActions.map { it.operationId })
+                session.conflicts.discardWrite("budget-1", restore.operationId)
+                assertEquals(emptyList(), session.schedules.pendingScheduleActions)
+                session.stopWork()
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun discardingTheRestoreQueuedBehindASendingDeleteShowsTheDeleteAgain(): Unit =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 1_000L }
+                seedCachedBudget(repository, AppPreferencesStore(database), withPendingWrite = false)
+                val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
+                val state = AppState().apply { selectedBudgetId = "budget-1" }
+
+                assertTrue(session.deleteCategoryWithUndo(state, food, null))
+                val delete =
+                    session.budgetQueue.budgetReorderQueue.moves
+                        .single()
+                assertTrue(repository.beginBudgetMutation(delete.operationId))
+                session.transactions.runUndo(checkNotNull(session.transactions.undoNotice))
+                val restore =
+                    session.budgetQueue.budgetReorderQueue.moves
+                        .last()
+                assertEquals(emptySet(), session.budgetQueue.budgetReorderQueue.deletedCategoryIdsFor("budget-1"))
+
+                session.conflicts.discardWrite("budget-1", restore.operationId)
+
+                val queue = session.budgetQueue.budgetReorderQueue
+                assertEquals(listOf(delete.operationId), queue.moves.map { it.operationId })
+                assertEquals(setOf("food"), queue.deletedCategoryIdsFor("budget-1"))
+                assertEquals(listOf(delete), queue.moves.withoutUndoneDeletes())
+                session.stopWork()
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun discardingAGroupChangeBehindTheHeadShowsWhatIsStillQueuedForTheGroup() {
+        val head = move(BudgetReorderKind.RENAME_CATEGORY).copy(itemId = "rent", scopeId = "category-rent", name = "Rent")
+        val bills = group(BudgetReorderKind.RENAME_CATEGORY_GROUP, "Bills")
+        val utilities = group(BudgetReorderKind.RENAME_CATEGORY_GROUP, "Utilities")
+        val hide = group(BudgetReorderKind.HIDE_CATEGORY_GROUP, null)
+        val queue = BudgetReorderQueueState().enqueue(head).enqueue(utilities).enqueue(hide)
+
+        val discarded = queue.discardOperation(utilities.operationId).discardOperation(hide.operationId)
+        assertEquals(listOf(head), discarded.moves)
+        assertEquals(emptyMap(), discarded.categoryGroupNameOverridesFor("budget-1"))
+        assertEquals(emptyMap(), discarded.categoryGroupVisibilityOverridesFor("budget-1"))
+
+        val renamedTwice = BudgetReorderQueueState().enqueue(head).enqueue(bills).enqueue(utilities)
+        val earlierName = renamedTwice.discardOperation(utilities.operationId)
+        assertEquals(mapOf("bills" to "Bills"), earlierName.categoryGroupNameOverridesFor("budget-1"))
+    }
+
+    @Test
+    fun discardingAGroupCreateOrCategoryDeleteBehindTheHeadDropsTheChangesThatNeedIt() {
+        val head = move(BudgetReorderKind.RENAME_CATEGORY).copy(itemId = "rent", scopeId = "category-rent", name = "Rent")
+        val create = group(BudgetReorderKind.CREATE_CATEGORY_GROUP, "Bills").copy(itemId = "local-bills")
+        val inGroup =
+            move(BudgetReorderKind.CREATE_CATEGORY)
+                .copy(itemId = "local-power", scopeId = "local-bills", name = "Power", parentGroupId = "local-bills")
+        val created = BudgetReorderQueueState().enqueue(head).enqueue(create).enqueue(inGroup)
+        assertEquals(listOf(head), created.discardOperation(create.operationId).moves)
+
+        val delete = move(BudgetReorderKind.DELETE_CATEGORY)
+        val restore = move(BudgetReorderKind.RESTORE_CATEGORY)
+        val again = move(BudgetReorderKind.DELETE_CATEGORY)
+        val deleted = BudgetReorderQueueState().enqueue(head).enqueue(delete).enqueue(restore)
+        val discarded = deleted.discardOperation(delete.operationId)
+        assertEquals(listOf(head), discarded.moves)
+        assertEquals(emptySet(), discarded.deletedCategoryIdsFor("budget-1"))
+        val redeleted = deleted.enqueue(again).discardOperation(delete.operationId)
+        assertEquals(listOf(head, again), redeleted.moves)
+        assertEquals(setOf("food"), redeleted.deletedCategoryIdsFor("budget-1"))
+    }
+
+    private fun group(
+        kind: BudgetReorderKind,
+        name: String?,
+    ) = QueuedBudgetReorder("budget-1", "groups", kind, "bills", null, emptyList(), null, name = name)
 
     @Test
     fun discardingAnUncertainDeleteKeepsItsUndoQueued(): Unit =

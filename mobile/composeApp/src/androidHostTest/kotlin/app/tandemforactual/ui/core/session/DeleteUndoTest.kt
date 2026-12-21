@@ -26,6 +26,7 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.budget.deletedCategoryIdsFor
 import app.tandemforactual.ui.core.session.budget.restoreBudgetCategory
 import app.tandemforactual.ui.core.session.budget.updateBudgetReorderQueue
+import app.tandemforactual.ui.core.session.feedback.deferringRefreshWhen
 import app.tandemforactual.ui.core.session.feedback.recordBudgetActionOutcome
 import app.tandemforactual.ui.core.session.schedules.scheduleRestoreRefusal
 import app.tandemforactual.ui.core.session.schedules.undoScheduleDelete
@@ -50,6 +51,7 @@ import app.tandemforactual.ui.generated.resources.read_only_change_not_saved
 import app.tandemforactual.ui.generated.resources.schedule_deleted_notice
 import app.tandemforactual.ui.generated.resources.schedule_posted_notice
 import app.tandemforactual.ui.generated.resources.schedule_skipped_notice
+import app.tandemforactual.ui.generated.resources.session_category_delete_failed
 import app.tandemforactual.ui.generated.resources.session_category_restore_changed
 import app.tandemforactual.ui.generated.resources.session_category_restore_name_taken
 import app.tandemforactual.ui.generated.resources.session_category_restore_unavailable
@@ -234,7 +236,37 @@ class DeleteUndoTest {
         }
 
     @Test
-    fun undoingACategoryDeleteAlreadySentKeepsItHiddenUntilTheRestoreLands(): Unit =
+    fun undoingACategoryDeleteWhileItIsSendingShowsItAgainAtOnce(): Unit =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 1_000L }
+                seedCachedBudget(repository, AppPreferencesStore(database), withPendingWrite = false)
+                val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
+                val state = AppState().apply { selectedBudgetId = "budget-1" }
+
+                assertTrue(session.deleteCategoryWithUndo(state, food, "groceries"))
+                val delete =
+                    session.budgetQueue.budgetReorderQueue.moves
+                        .single()
+                assertTrue(repository.beginBudgetMutation(delete.operationId))
+                session.transactions.runUndo(checkNotNull(session.transactions.undoNotice))
+
+                val queue = session.budgetQueue.budgetReorderQueue
+                assertEquals(listOf(BudgetReorderKind.DELETE_CATEGORY, BudgetReorderKind.RESTORE_CATEGORY), queue.moves.map { it.kind })
+                assertEquals(emptySet(), queue.deletedCategoryIdsFor("budget-1"))
+                assertEquals(emptyList(), queue.moves.withoutUndoneDeletes())
+                val sent = queue.complete(delete, refreshFailed = false, message = null)
+                assertEquals(emptySet(), sent.deletedCategoryIdsFor("budget-1"))
+                assertEquals(listOf(BudgetReorderKind.RESTORE_CATEGORY), sent.moves.withoutUndoneDeletes().map { it.kind })
+                session.stopWork()
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun undoingACategoryDeleteThatAlreadySyncedQueuesARestoreThatHidesNothing(): Unit =
         runBlocking {
             val database = newDatabase()
             try {
@@ -255,14 +287,33 @@ class DeleteUndoTest {
                 val queue = session.budgetQueue.budgetReorderQueue
                 val restore = queue.moves.single()
                 assertEquals(BudgetReorderKind.RESTORE_CATEGORY to "food", restore.kind to restore.itemId)
-                assertEquals(setOf("food"), queue.deletedCategoryIdsFor("budget-1"))
+                assertEquals(emptySet(), queue.deletedCategoryIdsFor("budget-1"))
                 val refused = uiText(Res.string.session_category_restore_changed)
-                assertEquals(setOf("food"), queue.failHead(restore, refused).deletedCategoryIdsFor("budget-1"))
+                assertEquals(emptySet(), queue.failHead(restore, refused).deletedCategoryIdsFor("budget-1"))
                 assertEquals(emptySet(), queue.complete(restore, refreshFailed = false, message = null).deletedCategoryIdsFor("budget-1"))
                 session.stopWork()
             } finally {
                 database.close()
             }
+        }
+
+    @Test
+    fun aDeleteWithItsUndoAlreadyQueuedSkipsTheRefreshBetweenThem(): Unit =
+        runBlocking {
+            val client = TandemApiClient()
+            val session = TandemMobileSession(client, null, { 0L })
+            session.authenticatedDevice =
+                client.restoreStoredSession(
+                    """{"serverUrl":"https://home.example.test","token":"t","deviceId":"d","principalId":"p","budgetIds":["budget-1"]}""",
+                )
+            val apply: suspend () -> Boolean = {
+                session.feedback.performBudgetAction("budget-1", null, uiText(Res.string.session_category_delete_failed)) {}
+            }
+
+            assertTrue(deferringRefreshWhen({ true }) { apply() })
+            assertFalse(session.feedback.budgetActionWasAppliedButRefreshFailed)
+            assertFalse(deferringRefreshWhen({ false }) { apply() })
+            assertTrue(session.feedback.budgetActionWasAppliedButRefreshFailed)
         }
 
     @Test

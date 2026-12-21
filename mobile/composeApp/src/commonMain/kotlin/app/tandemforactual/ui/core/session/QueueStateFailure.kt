@@ -4,7 +4,7 @@ import app.tandemforactual.ui.core.format.UiText
 
 internal fun BudgetReorderQueueState.discardOperation(operationId: String): BudgetReorderQueueState {
     val move = moves.firstOrNull { it.operationId == operationId } ?: return this
-    val discarded = failHead(move, null).copy(waitingForConnection = false)
+    val discarded = if (moves.first() == move) failHead(move, null).copy(waitingForConnection = false) else withdraw(move)
     return discarded.copy(
         statuses =
             discarded.statuses.mapValues { (_, status) ->
@@ -13,12 +13,17 @@ internal fun BudgetReorderQueueState.discardOperation(operationId: String): Budg
     )
 }
 
-/** Takes a change that was never sent out of the queue, wherever it is, as if it had never been made. */
+/**
+ * Takes a change that was never sent out of the queue, wherever it is, as if it had never been made: with the changes
+ * that need it, such as edits to a group it creates or the undo of a delete, and with each item showing what's still
+ * queued for it.
+ */
 internal fun BudgetReorderQueueState.withdraw(move: QueuedBudgetReorder): BudgetReorderQueueState {
     if (move !in moves) return this
-    val remainingMoves = moves - move
-    val withdrawn = failedStatuses(listOf(move), remainingMoves, null).mapValues { (_, status) -> status.copy(warning = false) }
-    return copy(moves = remainingMoves, statuses = statuses + withdrawn).clearFailedCategoryOverrides(listOf(move), remainingMoves)
+    val dropped = failedMovesFor(move) + undoOf(move)
+    val remainingMoves = moves - dropped.toSet()
+    val withdrawn = failedStatuses(dropped, remainingMoves, null).mapValues { (_, status) -> status.copy(warning = false) }
+    return copy(moves = remainingMoves, statuses = statuses + withdrawn).withOverridesReplayed(dropped, remainingMoves)
 }
 
 /**
@@ -187,21 +192,11 @@ private fun BudgetReorderQueueState.clearFailedCategoryOverrides(
                         it.kind == BudgetReorderKind.MOVE_CATEGORY_TO_GROUP
                 }
             }
-    val deletedCategoryKeys =
-        failedMoves
-            .filter { it.kind == BudgetReorderKind.DELETE_CATEGORY }
-            .map { categoryVisibilityKey(it.budgetId, it.itemId) }
-            .filterNot { key ->
-                remainingMoves.any {
-                    categoryVisibilityKey(it.budgetId, it.itemId) == key &&
-                        it.kind == BudgetReorderKind.DELETE_CATEGORY
-                }
-            }
     return copy(
         categoryVisibilityOverrides = categoryVisibilityOverrides - visibilityKeys,
         categoryNameOverrides = categoryNameOverrides - categoryNameKeys,
         categoryGroupIdOverrides = categoryGroupIdOverrides - categoryMoveKeys,
-        deletedCategoryIds = deletedCategoryIds - deletedCategoryKeys,
+        deletedCategoryIds = deletedCategoryIdsWithout(failedMoves, remainingMoves),
     )
 }
 

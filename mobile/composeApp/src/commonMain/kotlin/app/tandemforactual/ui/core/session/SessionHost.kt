@@ -15,6 +15,7 @@ import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
 import app.tandemforactual.ui.core.session.conflicts.ConflictController
 import app.tandemforactual.ui.core.session.feedback.BudgetActionRunner
 import app.tandemforactual.ui.core.session.planning.PlanningController
+import app.tandemforactual.ui.core.session.schedules.ScheduleActionController
 import kotlinx.coroutines.CoroutineScope
 
 /**
@@ -40,6 +41,7 @@ internal interface SessionHost :
     val scheduleActionEncryptionPasswords: MutableMap<String, String>
 
     val budgetQueue: BudgetEditQueue
+    val schedules: ScheduleActionController
     val planning: PlanningController
     val conflicts: ConflictController
     val syncCoordinator: BudgetSyncCoordinator?

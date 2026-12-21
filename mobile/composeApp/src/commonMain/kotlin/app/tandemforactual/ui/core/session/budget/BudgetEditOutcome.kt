@@ -354,8 +354,21 @@ private suspend fun BudgetEditQueue.advanceQueueAfterSend(
     } else if (actionOutcome.shouldRetry || !host.isServerReachable || !host.apiClient.isAuthenticated) {
         updateBudgetReorderQueue { it.waitForConnection(request, uiText(Res.string.session_queue_waiting_recovery)) }
     } else {
-        val failure = queuedMutationFailureMessage(request.kind, actionOutcome.errorCode)
-        updateBudgetReorderQueue { it.failHeadAfterSend(request, failure, storedRejected = true) }
-        clearBudgetReorderMessageAfterDelay(request.budgetId, request.scopeId, failure)
+        failRejected(request, actionOutcome)
     }
+}
+
+/** Actual refused the edit. A refused restore also refreshes, since a delete with Undo already tapped skips its refresh. */
+private suspend fun BudgetEditQueue.failRejected(
+    request: QueuedBudgetReorder,
+    actionOutcome: BudgetActionOutcome,
+) {
+    val failure = queuedMutationFailureMessage(request.kind, actionOutcome.errorCode)
+    updateBudgetReorderQueue { it.failHeadAfterSend(request, failure, storedRejected = true) }
+    if (request.kind == BudgetReorderKind.RESTORE_CATEGORY) {
+        host.withoutBudgetActionFeedback {
+            host.synchronize(request.budgetId, request.encryptionPassword, retryQueuedBudgetMutations = false, background = true)
+        }
+    }
+    clearBudgetReorderMessageAfterDelay(request.budgetId, request.scopeId, failure)
 }

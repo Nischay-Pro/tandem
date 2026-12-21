@@ -32,6 +32,7 @@ import app.tandemforactual.ui.core.NETWORK_ERROR_CODE
 import app.tandemforactual.ui.core.OPERATION_IN_PROGRESS_ERROR_CODE
 import app.tandemforactual.ui.core.OPERATION_RESULT_UNAVAILABLE_ERROR_CODE
 import app.tandemforactual.ui.core.OPERATION_UNCERTAIN_ERROR_CODE
+import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.QUEUE_RESTORE_RETRY_MILLIS
 import app.tandemforactual.ui.core.RESTORE_ACTION
 import app.tandemforactual.ui.core.SCHEDULE_CHANGED_ERROR_CODE
@@ -212,9 +213,16 @@ internal class ScheduleActionSender(
         // Once the server/direct budget commit succeeded, never let post-commit bookkeeping re-queue a committed action.
         expectedResult { ready.repository.completeScheduleAction(request.operationId) }
         expectedResult { controller.refreshScheduleActionQueue(request.budgetId) }
+        if (!restoreQueuedBehind(request, controller.pendingScheduleActions)) refresh(request, ready.encryptionPassword)
+    }
+
+    private suspend fun refresh(
+        request: OutboxOperationEntity,
+        encryptionPassword: String?,
+    ) {
         expectedResult {
             host.withoutBudgetActionFeedback {
-                host.synchronize(request.budgetId, ready.encryptionPassword, retryQueuedBudgetMutations = false)
+                host.synchronize(request.budgetId, encryptionPassword, retryQueuedBudgetMutations = false)
             }
         }
     }
@@ -250,6 +258,7 @@ internal class ScheduleActionSender(
 
                 else -> {
                     localRepository.markScheduleActionRejected(request.operationId, error.errorCode)
+                    if (request.action == RESTORE_ACTION) refresh(request, host.scheduleActionEncryptionPasswords[request.budgetId])
                     false
                 }
             }
@@ -257,3 +266,14 @@ internal class ScheduleActionSender(
         return pause
     }
 }
+
+/**
+ * Undo was tapped while [delete] was being sent: its restore is queued, so refreshing between the two would flash the
+ * delete. A refused restore refreshes instead.
+ */
+private fun restoreQueuedBehind(
+    delete: OutboxOperationEntity,
+    pending: List<OutboxOperationEntity>,
+): Boolean =
+    delete.action == DELETE_ACTION &&
+        pending.any { it.action == RESTORE_ACTION && it.status == QUEUED_STATUS && it.recordId == delete.recordId }

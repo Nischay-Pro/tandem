@@ -86,7 +86,7 @@ internal class TandemMobileSession(
         }
 
     /** Queued schedule actions and their status. */
-    val schedules = ScheduleActionController(this)
+    override val schedules = ScheduleActionController(this)
 
     /** Messages, retries and the in-progress flag for budget changes made from any screen. */
     override val feedback = BudgetActionRunner(this)

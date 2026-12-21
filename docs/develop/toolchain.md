@@ -21,7 +21,7 @@ macOS, because a Linux build cannot validate Apple toolchains.
 
 ## Pinned toolchain
 
-- Node.js 26.14.0
+- Node.js 26.15.0
 - pnpm 12.16.1
 - PostgreSQL 19.0
 - Kotlin Multiplatform Gradle plugin: 2.4.21

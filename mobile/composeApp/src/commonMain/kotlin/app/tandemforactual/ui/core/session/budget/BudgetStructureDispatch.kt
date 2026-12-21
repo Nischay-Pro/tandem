@@ -4,6 +4,7 @@ import app.tandemforactual.ui.core.DELETE_ACTION
 import app.tandemforactual.ui.core.RENAME_ACTION
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
+import app.tandemforactual.ui.core.session.feedback.deferringRefreshWhen
 
 internal suspend fun BudgetEditQueue.sendCategoryEdit(request: QueuedBudgetReorder): Boolean {
     val key = request.operationId
@@ -42,7 +43,9 @@ internal suspend fun BudgetEditQueue.sendCategoryEdit(request: QueuedBudgetReord
         }
 
         BudgetReorderKind.DELETE_CATEGORY -> {
-            edits.deleteBudgetCategory(request.budgetId, request.itemId, request.targetId, password, key)
+            deferringRefreshWhen({ restoreQueuedBehind(request) }) {
+                edits.deleteBudgetCategory(request.budgetId, request.itemId, request.targetId, password, key)
+            }
         }
 
         BudgetReorderKind.RESTORE_CATEGORY -> {
@@ -54,6 +57,12 @@ internal suspend fun BudgetEditQueue.sendCategoryEdit(request: QueuedBudgetReord
         }
     }
 }
+
+/** Undo was tapped while [delete] was being sent: its restore is queued, so refreshing between the two would flash the delete. */
+private fun BudgetEditQueue.restoreQueuedBehind(delete: QueuedBudgetReorder): Boolean =
+    budgetReorderQueue.moves.any {
+        it.kind == BudgetReorderKind.RESTORE_CATEGORY && it.budgetId == delete.budgetId && it.itemId == delete.itemId
+    }
 
 internal suspend fun BudgetEditQueue.sendCategoryGroupEdit(request: QueuedBudgetReorder): Boolean {
     suspend fun group(
