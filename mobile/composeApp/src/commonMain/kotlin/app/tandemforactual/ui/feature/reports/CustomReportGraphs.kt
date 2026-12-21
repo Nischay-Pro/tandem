@@ -23,6 +23,7 @@ import app.tandemforactual.data.planning.ReportGraph
 import app.tandemforactual.data.planning.ReportGrouping
 import app.tandemforactual.data.planning.ReportMode
 import app.tandemforactual.data.planning.ReportRow
+import app.tandemforactual.data.planning.ReportSpecialRow
 import app.tandemforactual.data.planning.labelsOffered
 import app.tandemforactual.data.planning.legendOffered
 import app.tandemforactual.ui.core.FULL_TURN_DEGREES
@@ -52,21 +53,22 @@ internal data class ReportSeries(
     val drill: ReportDrill? = null,
 )
 
-/** The record a graph's series stands for, so its transactions can be opened: a [key] read by [grouping]. */
+/**
+ * The row a graph's series stands for, so its transactions can be opened: a [key] read by [grouping], one of Actual's
+ * own rows as its [special] kind with no key, and by tag the [tags] of its set.
+ */
 internal data class ReportDrill(
     val grouping: ReportGrouping,
-    val key: String,
+    val key: String?,
+    val special: ReportSpecialRow? = null,
+    val tags: List<String> = emptyList(),
 )
 
-/** What a series of [grouping] opens, or null for an interval, a tag set or one of Actual's own rows. */
+/** What a series of [grouping] opens. */
 internal fun reportDrill(
     grouping: ReportGrouping,
     row: ReportRow,
-): ReportDrill? =
-    row.key
-        ?.takeIf {
-            row.special == null && grouping != ReportGrouping.INTERVAL && grouping != ReportGrouping.TAG
-        }?.let { ReportDrill(grouping, it) }
+): ReportDrill = ReportDrill(grouping, row.key, row.special, row.tags)
 
 /**
  * A line of a custom report's table: a row's name and figures, or a group's heading over its categories, as Actual's

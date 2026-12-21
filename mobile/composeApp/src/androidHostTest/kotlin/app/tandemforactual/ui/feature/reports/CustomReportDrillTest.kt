@@ -1,50 +1,31 @@
 package app.tandemforactual.ui.feature.reports
 
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.BroadcastFrameClock
 import app.tandemforactual.data.planning.ReportGrouping
 import app.tandemforactual.data.planning.ReportRow
 import app.tandemforactual.data.planning.ReportSpecialRow
-import app.tandemforactual.ui.core.format.uiText
-import app.tandemforactual.ui.core.search.ActivitySearchField
-import app.tandemforactual.ui.core.search.ActivitySearchFilter
-import app.tandemforactual.ui.core.state.formatLiveDate
-import app.tandemforactual.ui.generated.resources.Res
-import app.tandemforactual.ui.generated.resources.activity_search_category
-import app.tandemforactual.ui.generated.resources.activity_search_category_group
-import app.tandemforactual.ui.generated.resources.activity_search_date_between
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
 
 class CustomReportDrillTest {
     @Test
-    fun onlyRealRecordsOpenTheirTransactions() {
-        val row = ReportRow("c1", -500, 2)
-        assertEquals(ReportDrill(ReportGrouping.CATEGORY, "c1"), reportDrill(ReportGrouping.CATEGORY, row))
-        assertNull(reportDrill(ReportGrouping.INTERVAL, ReportRow("2026-11", -500, 2)))
-        assertNull(reportDrill(ReportGrouping.TAG, ReportRow("tag-group:t1", -500, 2)))
-        assertNull(reportDrill(ReportGrouping.CATEGORY, ReportRow(null, -500, 2, special = ReportSpecialRow.UNCATEGORIZED)))
-    }
-
-    @Test
-    fun aSliceOpensActivityOnItsRecordAndTheReportDates() {
-        val dates =
-            ActivitySearchFilter(
-                ActivitySearchField.DATE_RANGE,
-                "2026-06-01..2026-11-30",
-                uiText(Res.string.activity_search_date_between, formatLiveDate("2026-06-01"), formatLiveDate("2026-11-30")),
-            )
+    fun everyRowOpensItsTransactions() {
+        assertEquals(ReportDrill(ReportGrouping.CATEGORY, "c1"), reportDrill(ReportGrouping.CATEGORY, ReportRow("c1", -500, 2)))
+        assertEquals(ReportDrill(ReportGrouping.INTERVAL, "2026-11"), reportDrill(ReportGrouping.INTERVAL, ReportRow("2026-11", -500, 2)))
         assertEquals(
-            listOf(ActivitySearchFilter(ActivitySearchField.CATEGORY, "c1", uiText(Res.string.activity_search_category, "Food")), dates),
-            customReportActivityFilters(ReportDrill(ReportGrouping.CATEGORY, "c1"), "Food", "2026-06-01", "2026-11-30"),
+            ReportDrill(ReportGrouping.TAG, "tag-group:t1", tags = listOf("trip")),
+            reportDrill(ReportGrouping.TAG, ReportRow("tag-group:t1", -500, 2, tags = listOf("trip"))),
         )
         assertEquals(
-            ActivitySearchFilter(ActivitySearchField.CATEGORY_GROUP, "g1", uiText(Res.string.activity_search_category_group, "Bills")),
-            customReportActivityFilters(ReportDrill(ReportGrouping.CATEGORY_GROUP, "g1"), "Bills", "2026-06-01", "2026-11-30").first(),
+            ReportDrill(ReportGrouping.CATEGORY, null, ReportSpecialRow.TRANSFERS),
+            reportDrill(ReportGrouping.CATEGORY, ReportRow(null, -500, 2, special = ReportSpecialRow.TRANSFERS)),
         )
-        assertEquals(listOf(dates), customReportActivityFilters(ReportDrill(ReportGrouping.TAG, "t"), "Trip", "2026-06-01", "2026-11-30"))
     }
 
     @Test
@@ -57,5 +38,39 @@ class CustomReportDrillTest {
         assertEquals(0f, pick.emphasis(1 to 2))
         assertEquals(1f, pick.emphasis(1 to 0))
         assertEquals(0f, pick.emphasis(0 to 0))
+    }
+
+    @Test
+    fun quickTapsLetEverySliceShrinkFromWhereItWasWithoutJumping() {
+        val clock = BroadcastFrameClock()
+        val scope = CoroutineScope(Dispatchers.Unconfined + clock)
+        val spec = tween<Float>(STEP_MILLIS * 2, easing = LinearEasing)
+        val first = 1 to 0
+        val second = 1 to 1
+        val third = 1 to 2
+        val pick = DonutPick(first)
+
+        pick.move(second, scope, spec)
+        clock.sendFrame(0L)
+        clock.sendFrame(STEP_NANOS)
+        assertEquals(listOf(0.5f, 0.5f), listOf(first, second).map(pick::emphasis))
+
+        pick.move(third, scope, spec)
+        assertEquals(listOf(0.5f, 0.5f, 0f), listOf(first, second, third).map(pick::emphasis))
+        clock.sendFrame(STEP_NANOS)
+        clock.sendFrame(STEP_NANOS * 2)
+        assertEquals(listOf(0f, 0.25f, 0.5f), listOf(first, second, third).map(pick::emphasis))
+
+        pick.move(second, scope, spec)
+        assertEquals(listOf(0.25f, 0.5f), listOf(second, third).map(pick::emphasis))
+        clock.sendFrame(STEP_NANOS * 2)
+        clock.sendFrame(STEP_NANOS * 4)
+        assertEquals(listOf(0f, 1f, 0f), listOf(first, second, third).map(pick::emphasis))
+        assertEquals(second, pick.picked)
+    }
+
+    private companion object {
+        const val STEP_MILLIS = 100
+        const val STEP_NANOS = 100_000_000L
     }
 }

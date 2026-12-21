@@ -17,7 +17,7 @@ import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -149,9 +149,7 @@ internal fun ReportDonutGraph(
     val scope = rememberCoroutineScope()
     val onTap by rememberUpdatedState<(Pair<Int, Int>) -> Unit> { hit ->
         if (hit == pick.picked) {
-            rings[hit.first].slices[hit.second].let { slice ->
-                slice.drill?.let { openCustomReportActivity(state, navigation, it, slice.name, result.from, result.to) }
-            }
+            openCustomReportActivity(state, navigation, CustomReportDrillSource(report, result, names), rings[hit.first].slices[hit.second])
         } else {
             pick.move(hit, scope, tandemMotionSpec(reduceMotion, TandemMotion.REVEAL_MILLIS))
         }
@@ -182,37 +180,34 @@ internal fun ReportDonutGraph(
 }
 
 /**
- * The picked slice and the one picked before it. Each pick gets its own growth, set before the frame that shows it, so
- * the new slice grows from flat and the old one shrinks from wherever it had got to, however fast the taps come.
+ * The picked slice and every slice still shrinking from an earlier pick. Each keeps its own growth, so the new slice
+ * grows from where it is and the others shrink from wherever they had got to, however fast the taps come.
  */
 internal class DonutPick(
     start: Pair<Int, Int>,
 ) {
     var picked by mutableStateOf(start)
         private set
-    private var earlier by mutableStateOf<Pair<Int, Int>?>(null)
-    private var earlierLevel by mutableFloatStateOf(0f)
-    private var focus by mutableStateOf(Animatable(1f))
+    private val growth = mutableStateMapOf(start to Animatable(1f))
 
     /** How far [slice] is grown, from 0 for flat to 1 for fully picked. */
-    fun emphasis(slice: Pair<Int, Int>): Float =
-        when (slice) {
-            picked -> focus.value
-            earlier -> earlierLevel * (1f - focus.value)
-            else -> 0f
-        }
+    fun emphasis(slice: Pair<Int, Int>): Float = growth[slice]?.value ?: 0f
 
     fun move(
         to: Pair<Int, Int>,
         scope: CoroutineScope,
         spec: AnimationSpec<Float>,
     ) {
-        earlierLevel = focus.value
-        earlier = picked
         picked = to
-        val growth = Animatable(0f)
-        focus = growth
-        scope.launch { growth.animateTo(1f, spec) }
+        val shrinking = growth.filter { (slice, level) -> slice != to && level.targetValue != 0f }.toList()
+        val level = growth.getOrPut(to) { Animatable(0f) }
+        shrinking.forEach { (slice, other) ->
+            scope.launch {
+                other.animateTo(0f, spec)
+                growth.remove(slice)
+            }
+        }
+        scope.launch { level.animateTo(1f, spec) }
     }
 }
 

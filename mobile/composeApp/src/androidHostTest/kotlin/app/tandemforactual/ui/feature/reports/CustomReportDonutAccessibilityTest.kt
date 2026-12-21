@@ -20,6 +20,7 @@ import app.tandemforactual.data.planning.ReportGrouping
 import app.tandemforactual.data.planning.ReportGroups
 import app.tandemforactual.data.planning.ReportRow
 import app.tandemforactual.data.planning.ReportSpecialRow
+import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -77,7 +78,10 @@ class CustomReportDonutAccessibilityTest {
             ReportGroups(emptyList(), listOf(ReportGroupRow(ReportRow("bills", -100_000, 3), rows))),
         )
 
-    private fun show(result: CustomReportResult = this.result) {
+    private fun show(
+        result: CustomReportResult = this.result,
+        report: CustomReport = CustomReport("r", "Report", grouping = ReportGrouping.CATEGORY_GROUP),
+    ) {
         val navigation =
             AppNavigation(
                 open = { opened += it },
@@ -93,7 +97,7 @@ class CustomReportDonutAccessibilityTest {
                 ReportDonutGraph(
                     state,
                     navigation,
-                    CustomReport("r", "Report", grouping = ReportGrouping.CATEGORY_GROUP),
+                    report,
                     result,
                     names,
                     true,
@@ -128,7 +132,7 @@ class CustomReportDonutAccessibilityTest {
         assertEquals(listOf(AppRoute.ACTIVITY_SEARCH, AppRoute.ACTIVITY_SEARCH), opened)
         select(3f)
         assertEquals("Category, Transfers, ${state.maskedCurrency(10_000)}", selectedDescription())
-        chart().assertHasNoClickAction()
+        chart().assertHasClickAction()
         select(4f)
         assertEquals("Category, Transfers, ${state.maskedCurrency(10_000)}", selectedDescription())
     }
@@ -158,6 +162,18 @@ class CustomReportDonutAccessibilityTest {
         assertEquals("Category, Food, ${state.maskedCurrency(30_000)}", selectedDescription())
         chart.performTouchInput { click(Offset(centerX - width * 0.38f, centerY)) }
         assertEquals(listOf(AppRoute.ACTIVITY_SEARCH), opened)
+    }
+
+    @Test
+    fun anIntervalSliceOpensItsOwnDays() {
+        val intervals = listOf(ReportRow("2025-01", -60_000, 1), ReportRow("2025-02", -40_000, 1))
+        show(
+            result.copy(rows = intervals, groups = null, intervalDays = mapOf("2025-01" to ("2025-01-01" to "2025-01-15"))),
+            CustomReport("r", "Report", grouping = ReportGrouping.INTERVAL),
+        )
+        chart().assertHasClickAction().performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(listOf(AppRoute.ACTIVITY_SEARCH), opened)
+        assertEquals("2025-01-01..2025-01-15", state.activitySearchFilters.single { it.field == ActivitySearchField.DATE_RANGE }.value)
     }
 
     @Test

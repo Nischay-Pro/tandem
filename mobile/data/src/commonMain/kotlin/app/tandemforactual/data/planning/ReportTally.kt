@@ -43,8 +43,20 @@ internal class ReportTally(
             shown.map(keys::get),
             shown.map(totals::get),
             unconverted,
+            intervalDays = if (report.grouping == ReportGrouping.INTERVAL) intervalDays(shown) else emptyMap(),
         )
     }
+
+    /**
+     * The days each of the [shown] intervals opens on, as Actual's spreadsheet gives them: from the report's first day or
+     * the interval's own, to the day before the next interval or the report's last day.
+     */
+    private fun intervalDays(shown: List<Int>): Map<String, Pair<String, String>> =
+        shown.associate { i ->
+            val start = if (i == 0) from else ReportIntervals.firstDay(keys[i])
+            val end = keys.getOrNull(i + 1)?.let { ReportIntervals.addDays(ReportIntervals.firstDay(it), -1) } ?: to
+            keys[i] to (start to end)
+        }
 
     /** Every row that shows, in the budget's order, with its figure in each of [keys]. */
     fun shownRows(): List<ReportRow> = items.mapNotNull { row(it, bySlot[it].orEmpty()) }

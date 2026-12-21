@@ -259,6 +259,40 @@ data class CustomReportResult(
     val unconverted: Map<String, Long>,
     /** By category, and by category and group, the groups with their categories under them, as Actual's table and donut show them. */
     val groups: ReportGroups? = null,
+    val hidden: ReportHidden = ReportHidden(),
+    /** By interval, the first and last day each interval row opens on, by its key. */
+    val intervalDays: Map<String, Pair<String, String>> = emptyMap(),
+    /** By tag, the names of the report's tags, so a row's transactions are the ones using its tags and none of the others. */
+    val tagScope: List<String> = emptyList(),
+)
+
+/**
+ * What opening a report's transactions leaves out, as Actual's drill-down does when the report hides them: the
+ * categories hidden by their own flag, and the off-budget accounts.
+ */
+data class ReportHidden(
+    val categoryIds: List<String> = emptyList(),
+    val accountIds: List<String> = emptyList(),
+)
+
+private fun reportHidden(
+    options: ReportOptions,
+    book: CountingBook,
+) = ReportHidden(
+    if (options.showHiddenCategories) {
+        emptyList()
+    } else {
+        book.categories.values
+            .filter { it.ownHidden }
+            .map { it.id }
+    },
+    if (options.showOffBudget) {
+        emptyList()
+    } else {
+        book.accounts.values
+            .filter { it.offBudget }
+            .map { it.id }
+    },
 )
 
 /**
@@ -309,7 +343,11 @@ object CustomReports {
             } else {
                 null
             }
-        return tally(report).result(reported?.unconverted.orEmpty()).copy(groups = groups)
+        return tally(report).result(reported?.unconverted.orEmpty()).copy(
+            groups = groups,
+            hidden = reportHidden(report.options, book),
+            tagScope = if (report.grouping == ReportGrouping.TAG) ReportTagBuckets(extras.tags, report.tagIds).names else emptyList(),
+        )
     }
 
     /**

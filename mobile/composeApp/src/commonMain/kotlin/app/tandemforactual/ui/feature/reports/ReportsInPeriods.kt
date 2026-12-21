@@ -25,8 +25,8 @@ internal fun customReportDraft(
 
 /**
  * Runs [report] over [counting]'s rows by the server [release]'s custom report rules and [extras], with months starting
- * on the budget's chosen day, reporting the real first and last day it covers; a report between two fixed dates, or
- * counted in days or weeks, keeps its calendar days.
+ * on the budget's chosen day, reporting the real first and last day it covers and each interval opens on; a report
+ * between two fixed dates, or counted in days or weeks, keeps its calendar days.
  */
 internal fun runInPeriods(
     report: CustomReport,
@@ -41,12 +41,15 @@ internal fun runInPeriods(
             ?: return CustomReports.run(report, transactions, counting.book, counting.currency, today, release, extras)
     val periodToday = start.periodDate(today)
     val result = CustomReports.run(report, start.inPeriods(transactions), counting.book, counting.currency, periodToday, release, extras)
-    val to =
-        when (result.to) {
-            periodToday -> today
-            else -> ActualDates.addDays(start.startOf(SpendingInsights.shiftMonth(monthIdOf(result.to), 1)), -1)
-        }
-    return result.copy(from = start.startOf(monthIdOf(result.from)), to = to)
+
+    fun real(days: Pair<String, String>): Pair<String, String> =
+        start.startOf(monthIdOf(days.first)) to
+            (
+                today.takeIf { days.second == result.to && days.second == periodToday }
+                    ?: ActualDates.addDays(start.startOf(SpendingInsights.shiftMonth(monthIdOf(days.second), 1)), -1)
+            )
+    val (from, to) = real(result.from to result.to)
+    return result.copy(from = from, to = to, intervalDays = result.intervalDays.mapValues { real(it.value) })
 }
 
 /** Why [this] report can't run yet: a server on [release] without its interval, or [customValid] dates still missing. */

@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.search
 
+import app.tandemforactual.data.actual.extractTagsFromText
 import app.tandemforactual.data.counting.FlowKind
 import app.tandemforactual.ui.core.ACTIVITY_SEARCH_VALUE_SEPARATOR
 import app.tandemforactual.ui.core.MONTHS_PER_YEAR
@@ -17,6 +18,7 @@ internal enum class ActivitySearchField {
     PAYEE_CONTAINS,
     NOTES_CONTAIN,
     TAG,
+    TAG_SET,
     ACCOUNT,
     CATEGORY,
     CATEGORY_GROUP,
@@ -24,6 +26,8 @@ internal enum class ActivitySearchField {
     CATEGORY_GROUP_IN,
     PAYEE_IN,
     ACCOUNT_IN,
+    CATEGORY_NOT_IN,
+    ACCOUNT_NOT_IN,
     INCOME,
     SPENDING,
     DATE_MONTH,
@@ -76,6 +80,8 @@ private val SET_FIELDS =
         ActivitySearchField.CATEGORY_GROUP_IN,
         ActivitySearchField.PAYEE_IN,
         ActivitySearchField.ACCOUNT_IN,
+        ActivitySearchField.CATEGORY_NOT_IN,
+        ActivitySearchField.ACCOUNT_NOT_IN,
     )
 
 internal data class ActivitySearchFilter(
@@ -197,19 +203,5 @@ private fun parseExplicitActivitySearchTag(query: String): String? {
     return normalized.substringAfter(':').removePrefix("#").takeIf { it.isNotBlank() }
 }
 
-internal fun parseActivitySearchTags(notes: String): List<String> {
-    val tags = linkedSetOf<String>()
-    var index = 0
-    while (index < notes.length) {
-        if (notes[index] != '#' || (index > 0 && notes[index - 1] == '#')) {
-            index++
-            continue
-        }
-        val start = index + 1
-        var end = start
-        while (end < notes.length && notes[end] != '#' && !notes[end].isWhitespace()) end++
-        if (end > start) tags += notes.substring(start, end)
-        index = end.coerceAtLeast(index + 1)
-    }
-    return tags.toList()
-}
+/** The tags in [notes] as Actual reads them, with JavaScript's whitespace ending a tag. */
+internal fun parseActivitySearchTags(notes: String): List<String> = extractTagsFromText(notes)

@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.feature.reports
 
+import app.tandemforactual.data.actual.ActualDates
 import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.counting.AccountClass
 import app.tandemforactual.data.counting.CountedAccount
@@ -11,6 +12,7 @@ import app.tandemforactual.data.counting.CountingOptions
 import app.tandemforactual.data.database.SearchableBudgetTransaction
 import app.tandemforactual.data.planning.CustomReport
 import app.tandemforactual.data.planning.MonthStart
+import app.tandemforactual.data.planning.ReportGrouping
 import app.tandemforactual.data.planning.ReportInterval
 import app.tandemforactual.data.planning.ReportRange
 import app.tandemforactual.ui.core.state.AppCounting
@@ -71,6 +73,36 @@ class ReportsInPeriodsTest {
         assertEquals("2026-10-30" to "2026-11-28", dates(ReportRange.LAST_30_DAYS, payday))
         val weekly = CustomReport("r", "Weekly", ReportRange.THIS_MONTH, interval = ReportInterval.WEEKLY)
         assertEquals("2026-11-01" to "2026-11-30", run(weekly, emptyList(), payday).let { it.from to it.to })
+    }
+
+    @Test
+    fun intervalRowsOpenOnTheRealDaysOfTheirPeriods() {
+        val payday = MonthStart(25, previousWorkingDay = false)
+        val report = CustomReport("r", "Months", ReportRange.LAST_3_MONTHS, ReportGrouping.INTERVAL)
+        val result = run(report, listOf(spent("2026-10-01"), spent("2026-11-26")), payday)
+        val days = result.intervals.map(result.intervalDays::getValue)
+        assertEquals(true, days.size > 1)
+        assertEquals(result.from, days.first().first)
+        assertEquals(result.to, days.last().second)
+        assertEquals(setOf("25"), days.map { it.first.takeLast(2) }.toSet())
+        assertEquals(days.drop(1).map { it.first }, days.dropLast(1).map { ActualDates.addDays(it.second, 1) })
+    }
+
+    @Test
+    fun anIntervalEndingOnTodaysClampedPeriodDayStillEndsOnItsRealLastDay() {
+        val workingDay = MonthStart(1, previousWorkingDay = true)
+        val transactions = listOf(spent("2026-11-10"), spent("2027-01-05"))
+        val report = CustomReport("r", "All", ReportRange.ALL_TIME, ReportGrouping.INTERVAL)
+        val result = runInPeriods(report, transactions, counting(transactions, workingDay), "2026-11-29", ActualRelease.ACTUAL_26_12)
+        assertEquals("2026-10-30" to "2026-11-30", result.intervalDays["2026-11"])
+        val thisMonth = CustomReport("r", "This month", ReportRange.THIS_MONTH, ReportGrouping.INTERVAL)
+        val current = runInPeriods(thisMonth, transactions, counting(transactions, workingDay), "2026-11-29", ActualRelease.ACTUAL_26_12)
+        assertEquals(
+            current.to,
+            current.intervalDays.values
+                .last()
+                .second,
+        )
     }
 
     @Test

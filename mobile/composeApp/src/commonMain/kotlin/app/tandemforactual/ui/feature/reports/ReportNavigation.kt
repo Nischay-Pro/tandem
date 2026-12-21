@@ -3,8 +3,9 @@ package app.tandemforactual.ui.feature.reports
 import app.tandemforactual.data.flow.FlowFilter
 import app.tandemforactual.data.flow.FlowFilterField
 import app.tandemforactual.data.planning.MonthStart
-import app.tandemforactual.data.planning.ReportGrouping
+import app.tandemforactual.data.planning.ReportBalance
 import app.tandemforactual.ui.core.ACTIVITY_SEARCH_VALUE_SEPARATOR
+import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.reportMonthLabel
 import app.tandemforactual.ui.core.format.uiText
@@ -13,7 +14,6 @@ import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.activity_search_account_is
 import app.tandemforactual.ui.generated.resources.activity_search_all_dates
@@ -153,43 +153,22 @@ private fun recordFilter(
 }
 
 /**
- * Opens Activity on the transactions behind a custom report's [drill] between [from] and [to], as Actual's graphs open
- * a picked slice's transactions.
+ * Opens what a custom report's picked [slice] stands for, as Actual's graphs do: a Budgeted report opens the budget,
+ * any other report Activity on the slice's transactions by [customReportActivityFilters].
  */
 internal fun openCustomReportActivity(
     state: AppState,
     navigation: AppNavigation,
-    drill: ReportDrill,
-    name: String,
-    from: String,
-    to: String,
+    source: CustomReportDrillSource,
+    slice: ReportSeries,
 ) {
+    val drill = slice.drill ?: return
+    if (source.report.balanceType == ReportBalance.BUDGETED) {
+        navigation.selectTab(AppRoute.BUDGET)
+        return
+    }
     state.activitySearchQuery = ""
     state.activitySearchFocusRequest += 1
-    state.activitySearchFilters = customReportActivityFilters(drill, name, from, to)
+    state.activitySearchFilters = customReportActivityFilters(source, drill, slice.name, formatCurrency(0L, state.budgetDisplaySettings))
     navigation.open(AppRoute.ACTIVITY_SEARCH)
-}
-
-/** The Activity filters for a custom report's [drill] named [name], from [from] to [to]. */
-internal fun customReportActivityFilters(
-    drill: ReportDrill,
-    name: String,
-    from: String,
-    to: String,
-): List<ActivitySearchFilter> {
-    val field =
-        when (drill.grouping) {
-            ReportGrouping.CATEGORY -> FlowFilterField.CATEGORY
-            ReportGrouping.GROUP, ReportGrouping.CATEGORY_GROUP -> FlowFilterField.CATEGORY_GROUP
-            ReportGrouping.PAYEE -> FlowFilterField.PAYEE
-            ReportGrouping.ACCOUNT -> FlowFilterField.ACCOUNT
-            ReportGrouping.TAG, ReportGrouping.INTERVAL -> null
-        }
-    val dates =
-        ActivitySearchFilter(
-            ActivitySearchField.DATE_RANGE,
-            "$from..$to",
-            uiText(Res.string.activity_search_date_between, formatLiveDate(from), formatLiveDate(to)),
-        )
-    return listOfNotNull(field?.let { flowActivityFilter(FlowFilter(it, listOf(drill.key), name)) }, dates)
 }

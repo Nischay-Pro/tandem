@@ -13,8 +13,8 @@ data class CountedAccount(
 )
 
 /**
- * A category as counting sees it: [income] covers its own flag and membership in an income group, and [hidden] its own
- * flag and its group's.
+ * A category as counting sees it: [income] covers its own flag and membership in an income group, [hidden] its own
+ * flag and its group's, and [ownHidden] its own flag alone.
  */
 data class CountedCategory(
     val id: String,
@@ -22,6 +22,7 @@ data class CountedCategory(
     val hidden: Boolean,
     val startingBalances: Boolean,
     val groupId: String? = null,
+    val ownHidden: Boolean = false,
 )
 
 /**

@@ -86,6 +86,7 @@ internal fun ActivitySearchFilterChip(
     ) {
         Text(
             label,
+            Modifier.weight(1f, fill = false),
             color = palette.accent,
             fontSize = TandemTypography.caption,
         )
@@ -122,13 +123,15 @@ internal fun ActivitySearchSuggestion(
                     ActivitySearchField.DATE_MONTH_DAY,
                     -> Lucide.CalendarDays
 
-                    ActivitySearchField.ACCOUNT, ActivitySearchField.ACCOUNT_IN -> Lucide.WalletCards
+                    ActivitySearchField.ACCOUNT, ActivitySearchField.ACCOUNT_IN, ActivitySearchField.ACCOUNT_NOT_IN -> Lucide.WalletCards
 
                     ActivitySearchField.CATEGORY,
                     ActivitySearchField.CATEGORY_GROUP,
                     ActivitySearchField.CATEGORY_IN,
                     ActivitySearchField.CATEGORY_GROUP_IN,
+                    ActivitySearchField.CATEGORY_NOT_IN,
                     ActivitySearchField.TAG,
+                    ActivitySearchField.TAG_SET,
                     -> Lucide.Tags
 
                     ActivitySearchField.TRANSFER -> Lucide.Zap
