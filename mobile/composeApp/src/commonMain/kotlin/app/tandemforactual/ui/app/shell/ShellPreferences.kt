@@ -17,6 +17,7 @@ import app.tandemforactual.ui.core.SELECTED_BUDGET_KEY
 import app.tandemforactual.ui.core.automation.AutomationAccess
 import app.tandemforactual.ui.core.format.currentMonthId
 import app.tandemforactual.ui.core.format.currentMonthLabel
+import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.LocalBackupSecrets
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.LocalPlanningFolders
@@ -119,7 +120,7 @@ private suspend fun CoroutineScope.persistAppSettings(
     state.restorePersistentSettings(storedPreferences + localChanges)
     state.selectedMonthId = currentMonthId()
     state.selectedMonth = currentMonthLabel()
-    state.reportsMonthId = state.selectedMonthId
+    state.reportsMonthId = state.monthStart.monthOf(platformTodayIsoDate())
     state.settingsStorageReady = true
     saveAppSettingsChanges(store, state, if (localChanges.isEmpty()) state.persistentSettings() else emptyMap())
 }

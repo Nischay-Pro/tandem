@@ -33,6 +33,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.state.selectedSpendingPeriodLabel
 import app.tandemforactual.ui.core.ui.MissingRatesMessage
 import app.tandemforactual.ui.core.ui.saved
 import app.tandemforactual.ui.design.cards.IntroCard
@@ -149,7 +150,7 @@ private fun WhatIfContent(
             IntroCard(
                 stringResource(Res.string.planning_what_if_intro),
             )
-            WhatIfSummary(state, leftover, income, spending, typicalMonthLabel(typical, state.selectedMonth).resolve())
+            WhatIfSummary(state, leftover, income, spending, typicalMonthLabel(typical, state.selectedSpendingPeriodLabel(today)).resolve())
             WhatIfControls(
                 state = state,
                 steps =

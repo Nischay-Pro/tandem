@@ -34,7 +34,7 @@ On a wide screen the cards sit in columns.
 
 ## Choose a period
 
-The row of pills at the top picks the period every report on the screen uses, except **Net worth**, which has its own range (see [Net worth](#net-worth)).
+The row of pills at the top picks the period every report on the screen uses, except **Net worth**, which has its own range (see [Net worth](#net-worth)). Reports open on the month you're in today, which follows your **Month starts on** setting, so with **The 25th** they open on November until 24 December.
 
 - **Month**: one month. Use the arrows under the pills (**Previous month** and **Next month**) to step through months.
 - **3M**, **6M**, **1Y** and **3Y**: the last 3, 6, 12 or 36 months, ending with the month shown. The arrows move the end month, so you can look at any run of months.

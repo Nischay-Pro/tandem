@@ -1,17 +1,25 @@
 package app.tandemforactual.data.store
 
 import app.tandemforactual.data.calendar.CivilCalendar
+import app.tandemforactual.data.planning.MonthStart
 import app.tandemforactual.data.planning.SpendingInsights
 
-/** The months a budget question covers, oldest first and never past the current month. */
+/**
+ * The months a budget question covers, oldest first and never past the current month. [months] are the periods whose
+ * spending counts; [budgetMonths] are the Actual budget months their budgeted figures come from.
+ */
 sealed interface QuestionPeriod {
     val months: List<String>
+    val budgetMonths: List<String> get() = months
 
+    /** One period; the current one keeps Actual's current month, [budgetMonth], for its budgeted figures. */
     data class Month(
         val month: String,
         val current: Boolean,
+        val budgetMonth: String = month,
     ) : QuestionPeriod {
         override val months = listOf(month)
+        override val budgetMonths = listOf(budgetMonth)
     }
 
     data class Recent(
@@ -27,13 +35,16 @@ sealed interface QuestionPeriod {
 
 /**
  * The period in a question: `this`, `last`, `YYYY-MM`, `last-N` (the N months ending this month), `year` (this year so
- * far), `last-year` or `YYYY`. Anything else, or a time still to come, means this month.
+ * far), `last-year` or `YYYY`. Anything else, or a time still to come, means this month. This month is the period
+ * holding [todayIso] under [monthStart]; `last` and `last-N` count back from it.
  */
 fun questionPeriod(
     text: String?,
     todayIso: String,
+    monthStart: MonthStart,
 ): QuestionPeriod {
     val current = todayIso.take(CivilCalendar.MONTH_TEXT_LENGTH)
+    val period = monthStart.monthOf(todayIso)
     val year = current.take(CivilCalendar.YEAR_TEXT_LENGTH).toInt()
     val words =
         text
@@ -48,13 +59,35 @@ fun questionPeriod(
             ?.get(1)
             ?.toInt()
     return when {
-        words == "last" -> QuestionPeriod.Month(SpendingInsights.shiftMonth(current, -1), current = false)
+        words == "last" -> QuestionPeriod.Month(SpendingInsights.shiftMonth(period, -1), current = false)
         MONTH.matches(words) && words < current -> QuestionPeriod.Month(words, current = false)
-        recent != null && recent in 2..MAX_RECENT_MONTHS -> QuestionPeriod.Recent(monthsBefore(current, recent - 1) + current)
+        recent != null && recent in 2..MAX_RECENT_MONTHS -> QuestionPeriod.Recent(monthsBefore(period, recent - 1) + period)
         words == "year" || words == "this-year" -> yearPeriod(year, current)
         words == "last-year" -> yearPeriod(year - 1, current)
         YEAR.matches(words) && words.toInt() <= year -> yearPeriod(words.toInt(), current)
-        else -> QuestionPeriod.Month(current, current = true)
+        else -> currentQuestionMonth(todayIso, monthStart)
+    }
+}
+
+/** This month in a question: the period holding [todayIso] under [monthStart], with Actual's current month for its budget. */
+fun currentQuestionMonth(
+    todayIso: String,
+    monthStart: MonthStart,
+): QuestionPeriod.Month =
+    QuestionPeriod.Month(monthStart.monthOf(todayIso), current = true, budgetMonth = todayIso.take(CivilCalendar.MONTH_TEXT_LENGTH))
+
+/** [period] itself when it is one month, otherwise its last month, which is this month unless it ended before it. */
+fun lastQuestionMonth(
+    period: QuestionPeriod,
+    todayIso: String,
+    monthStart: MonthStart,
+): QuestionPeriod.Month {
+    val current = currentQuestionMonth(todayIso, monthStart)
+    val last = period.months.last()
+    return when {
+        period is QuestionPeriod.Month -> period
+        last < current.month -> QuestionPeriod.Month(last, current = false)
+        else -> current
     }
 }
 

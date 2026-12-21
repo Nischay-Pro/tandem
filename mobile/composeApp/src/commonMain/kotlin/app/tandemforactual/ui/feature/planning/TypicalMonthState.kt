@@ -14,6 +14,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppCounting
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.rememberAppCounting
+import app.tandemforactual.ui.core.state.selectedSpendingPeriod
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.planning_typical_average
 import app.tandemforactual.ui.generated.resources.planning_typical_from_month
@@ -28,7 +29,8 @@ internal fun rememberTypicalMonth(
 ): TypicalMonth? {
     val counting = rememberAppCounting(state, mobileSession)
     val today = platformTodayIsoDate()
-    return remember(counting, state.selectedMonthId, today) { counting?.typicalMonth(state.selectedMonthId, today) }
+    val chosen = state.selectedSpendingPeriod(today)
+    return remember(counting, chosen, today) { counting?.typicalMonth(chosen, today) }
 }
 
 /** [chosenMonthId]'s typical month, each month counted over its own period. */

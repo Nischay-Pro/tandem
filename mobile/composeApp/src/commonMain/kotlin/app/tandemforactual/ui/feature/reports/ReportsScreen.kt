@@ -104,7 +104,7 @@ internal fun ReportsScreen(
     LaunchedEffect(state.selectedBudgetId) {
         if (state.reportsBudgetId != state.selectedBudgetId) {
             state.reportsBudgetId = state.selectedBudgetId
-            state.reportsMonthId = state.selectedMonthId
+            state.reportsMonthId = state.monthStart.monthOf(platformTodayIsoDate())
         }
     }
     val periodMode =

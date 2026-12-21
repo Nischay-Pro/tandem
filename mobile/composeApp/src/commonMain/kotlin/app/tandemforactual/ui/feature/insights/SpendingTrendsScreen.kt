@@ -23,6 +23,8 @@ import app.tandemforactual.ui.core.state.RecordNames
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.rememberAppCounting
 import app.tandemforactual.ui.core.state.rememberRecordNames
+import app.tandemforactual.ui.core.state.selectedSpendingPeriod
+import app.tandemforactual.ui.core.state.selectedSpendingPeriodLabel
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -71,8 +73,8 @@ internal fun SpendingTrendsScreen(
     var baseline by rememberSaveable { mutableStateOf(TrendBaseline.LAST_MONTH) }
     val counting = rememberAppCounting(state, mobileSession)
     val names = mobileSession.rememberRecordNames()
-    val monthId = state.selectedMonthId
     val today = platformTodayIsoDate()
+    val monthId = state.selectedSpendingPeriod(today)
     val report = remember(counting, monthId, baseline, today) { counting?.spendingTrends(monthId, baseline, today) }
     val comparedWith =
         when (baseline) {
@@ -89,7 +91,7 @@ internal fun SpendingTrendsScreen(
             TrendBaselinePills(baseline) { baseline = it }
             report.throughDay?.let { day ->
                 InlineMessage(
-                    stringResource(Res.string.insights_trends_partial_month, state.selectedMonth, day),
+                    stringResource(Res.string.insights_trends_partial_month, state.selectedSpendingPeriodLabel(today), day),
                     InlineMessageKind.INFO,
                 )
             }
@@ -130,14 +132,14 @@ private fun SpendingTrendsBody(
         report.baselineMonths == 0 -> {
             EmptyStateCard(
                 stringResource(Res.string.insights_trends_no_history),
-                stringResource(Res.string.insights_trends_no_history_detail, state.selectedMonth),
+                stringResource(Res.string.insights_trends_no_history_detail, state.selectedSpendingPeriodLabel(platformTodayIsoDate())),
             )
         }
 
         report.categories.isEmpty() -> {
             EmptyStateCard(
                 stringResource(Res.string.insights_trends_no_spending),
-                stringResource(Res.string.insights_trends_no_spending_detail, state.selectedMonth),
+                stringResource(Res.string.insights_trends_no_spending_detail, state.selectedSpendingPeriodLabel(platformTodayIsoDate())),
             )
         }
 
@@ -157,7 +159,7 @@ private fun SpendingTrendsHeadline(
     val palette = tandemPalette
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
         Text(
-            stringResource(Res.string.insights_trends_spent_in, state.selectedMonth),
+            stringResource(Res.string.insights_trends_spent_in, state.selectedSpendingPeriodLabel(platformTodayIsoDate())),
             color = palette.muted,
             fontSize = TandemTypography.body,
         )

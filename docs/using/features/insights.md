@@ -19,7 +19,7 @@ With **Hide amounts** on, amounts are hidden. See [Privacy mode](../security/pri
 
 ## Monthly review
 
-A look back at one month: what came in, what went out, where it went, and the biggest purchases. It covers the month you have selected on the Budget tab, following your **Month starts on** setting. It counts the way the [reports](reports.md#what-the-built-in-reports-count) do: transfers between budget accounts are left out, and categorized transfers to off-budget accounts count as spending. A note says how many uncategorized payments aren't counted.
+A look back at one month: what came in, what went out, where it went, and the biggest purchases. It covers the month you have selected on the Budget tab, following your **Month starts on** setting. For the current budget month it counts the month you're in today, which with a payday start can have begun last month, and the headline names that month (see [Reports and insights](settings.md#reports-and-insights)). It counts the way the [reports](reports.md#what-the-built-in-reports-count) do: transfers between budget accounts are left out, and categorized transfers to off-budget accounts count as spending. A note says how many uncategorized payments aren't counted.
 
 - The headline reads "_Month_ in review" and then **Saved** with the amount, or **Spent ... more than earned**.
 - **Money in**: what came into income categories this month, plus deposits that have no category yet. Starting balances aren't counted. Under it, the number of deposits.
@@ -62,7 +62,7 @@ With no earlier month to compare with, it says **Not enough history yet**. With 
 
 Where this month's spending is likely to land, in total and per category, and which budgets look set to run out.
 
-The forecast only looks ahead from today, so it works for the current month. If another month is selected, it says **Forecasts look ahead from today**. Tap **Show this month** to switch.
+The forecast only looks ahead from today, so it works for Actual's current budget month, counting the month you're in today. If another month is selected, it says **Forecasts look ahead from today**. Tap **Show this month** to switch.
 
 The top shows the projected total for the month, then how much you've spent so far and how many days are left, today included. When you have budgeted categories, a bar compares what those categories are projected to spend with what they have, with a marker at what you assigned this month. Months follow the **Month starts on** setting.
 
