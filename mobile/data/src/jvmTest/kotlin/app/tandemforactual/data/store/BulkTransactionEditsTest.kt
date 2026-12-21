@@ -99,8 +99,9 @@ class BulkTransactionEditsTest {
         assertEquals(setOf("a", "b"), payee.keys)
         assertEquals(JsonPrimitive("sched"), plan(BulkTransactionEdit.LinkSchedule("sched"), plain).fields().getValue("t")["schedule"])
         assertEquals(JsonPrimitive("lunch #work"), plan(BulkTransactionEdit.AddTag("#work"), plain).fields().getValue("t")["notes"])
-        val tagged = target("n", """"notes":"#Work"""")
+        val tagged = target("n", """"notes":"#work"""")
         assertEquals(JsonNull, plan(BulkTransactionEdit.RemoveTag("work"), tagged).fields().getValue("n")["notes"])
+        assertEquals(emptySet(), plan(BulkTransactionEdit.RemoveTag("work"), target("c", """"notes":"#Work"""")).fields().keys)
     }
 
     @Test

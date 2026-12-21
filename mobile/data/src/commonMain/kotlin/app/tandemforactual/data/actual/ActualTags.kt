@@ -28,6 +28,9 @@ val ACTUAL_TAG_COLORS =
 /** The characters JavaScript's `\s` matches, as a regex character class body. */
 internal const val JS_SPACE = """\t\n\u000B\f\r \u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF"""
 private val jsSpace = Regex("[$JS_SPACE]")
+
+/** Where a tag ends: at a space, `#` or the very end; unlike `$`, not before a final U+0085, which Actual reads as part of the tag. */
+internal const val TAG_END = "(?![^#$JS_SPACE])"
 private val noteTag = Regex("(?<!#)#([^#$JS_SPACE]+)")
 private val escapedTag = Regex("##(?=[^#$JS_SPACE])")
 private val filterTag = Regex("#*([^#$JS_SPACE]+)")
@@ -39,7 +42,7 @@ internal fun hasTagsTable(db: ActualDatabase) = db.first("SELECT name FROM sqlit
 fun Char.isJsWhitespace(): Boolean = jsSpace.matches(toString())
 
 /** Every `#tag` in notes, matched case by case as Actual does: not escaped by another `#`, ending at a space, `#` or the end. */
-internal fun tagInNotes(tag: String) = Regex("(?<!#)#${Regex.escape(tag)}(?=[#$JS_SPACE]|$)")
+internal fun tagInNotes(tag: String) = Regex("(?<!#)#${Regex.escape(tag)}$TAG_END")
 
 /** Actual's `renameTagInNotes`: every `#old` not escaped by another `#` and ending at a space, `#` or the end. */
 fun renameTagInNotes(
@@ -94,4 +97,4 @@ fun extractTagsForFilter(value: String): List<String> =
         .toList()
 
 /** Actual's `makeTagAqlRegex`: the pattern a tag filter runs on notes, matching the tag case by case. */
-fun tagFilterPattern(tag: String): String = "(^|[^#])" + Regex.escape(if (tag.startsWith("#")) tag else "#$tag") + "([#$JS_SPACE]|$)"
+fun tagFilterPattern(tag: String): String = "(^|[^#])" + Regex.escape(if (tag.startsWith("#")) tag else "#$tag") + TAG_END

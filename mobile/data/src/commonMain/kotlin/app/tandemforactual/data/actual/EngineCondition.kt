@@ -67,7 +67,7 @@ internal class EngineCondition(
 
     private fun tagMatches(actual: Any): List<Boolean> =
         extractTagsForFilter(literal as String).map { tag ->
-            Regex("(?<!#)${Regex.escape(tag.lowercase())}([#$JS_SPACE]|$)").containsMatchIn(jsString(actual))
+            Regex("(?<!#)${Regex.escape(tag.lowercase())}$TAG_END").containsMatchIn(jsString(actual))
         }
 
     private fun onBudget(transaction: Map<String, Any?>): Boolean {
