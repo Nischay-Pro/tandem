@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: nightly-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
 
 jobs:
   resolve_main_commit:
@@ -114,7 +114,7 @@ jobs:
     env:
       TANDEM_PREGENERATED_ICON_PACK: "true"
     steps:
-      - name: Check out the tested source commit
+      - name: Check out the source commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.resolve_main_commit.outputs.source_sha }}
@@ -241,8 +241,8 @@ jobs:
           sbom-path: ${{ runner.temp }}/nightly-release/Tandem-${{ steps.version.outputs.name }}-${{ needs.publish_api_image.outputs.source_sha }}-sbom.cdx.json
 
       # GitHub refuses to point a ref with this token at a commit whose workflow files differ from main's, which
-      # happens when an older green commit is published while newer workflow changes are still in CI.
-      - name: Check the nightly tag can move to this tested commit
+      # happens when workflow changes land on main while this run builds.
+      - name: Check the nightly tag can move to this commit
         id: tag_check
         env:
           GH_TOKEN: ${{ github.token }}
@@ -259,7 +259,7 @@ jobs:
             echo "::warning::Workflows changed after $SOURCE_SHA, so the nightly tag and prerelease stay as they are. The signed builds are in this run's artifacts, and the next nightly moves the tag."
           fi
 
-      - name: Move the rolling nightly tag to this tested commit
+      - name: Move the rolling nightly tag to this commit
         if: steps.tag_check.outputs.movable == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -342,7 +342,7 @@ jobs:
     env:
       TANDEM_PREGENERATED_ICON_PACK: "true"
     steps:
-      - name: Check out the tested source commit
+      - name: Check out the source commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.publish_api_image.outputs.source_sha }}
