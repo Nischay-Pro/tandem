@@ -4,7 +4,6 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.design.rows.RowJump
-import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.automation_apps_title
 import app.tandemforactual.ui.generated.resources.automation_setup_shortcuts_title
@@ -220,7 +219,6 @@ class SettingsSearchTest {
         assertEquals(1, cleared)
         assertEquals("Language", jump.pending?.title)
         assertEquals(true, jump.pending?.opens)
-        assertEquals(0L, jump.pending?.settleMillis)
 
         open(Res.string.settings_month_starts_on, "Month starts on")
         assertEquals(2, cleared)
@@ -232,7 +230,6 @@ class SettingsSearchTest {
         assertEquals(2, cleared)
         assertEquals("Back up now", jump.pending?.title)
         assertEquals(false, jump.pending?.opens)
-        assertEquals(TandemMotion.ROUTE_MILLIS.toLong(), jump.pending?.settleMillis)
 
         openSettingsResult(ResolvedSettingsEntry(index.first(), "Appearance", "", ""), navigation, jump = null) { cleared += 1 }
         assertEquals(AppRoute.APPEARANCE, opened.last())

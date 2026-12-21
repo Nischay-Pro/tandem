@@ -72,6 +72,19 @@ class SettingsSearchCoverageTest {
         assertTrue(entries.any { it.kind == SettingsResultKind.ROW && it.route != null })
         val noRow = entries.filter { it.route == null }.map { it.title.key }.filterNot { it in settingsRows }
         assertEquals(emptyList<String>(), noRow, "Settings search results with no row on the Settings page")
+        val jumpTargets =
+            Konsist
+                .scopeFromProduction("composeApp")
+                .files
+                .filter { file -> MAIN_SOURCES.any { it in file.path } }
+                .flatMap { rowStrings(it.text, JUMP_TARGET) }
+                .toSet() + externalConnections.map { it.title.key } + INDIRECT_TITLES
+        val unreachable =
+            entries
+                .filter { it.kind == SettingsResultKind.ROW && it.route != null }
+                .map { it.title.key }
+                .filterNot { it in jumpTargets }
+        assertEquals(emptyList<String>(), unreachable, "Settings search results whose page has no row to jump to")
     }
 
     @Test
@@ -97,6 +110,12 @@ class SettingsSearchCoverageTest {
         val SETTINGS_PAGE_FILES =
             listOf("SettingsScreen.kt", "GeneralSettingsRows.kt", "StartPreferencesSection.kt").map { "/ui/feature/settings/$it" }
         val PLATFORM_SOURCES = listOf("/src/androidMain/", "/src/iosMain/")
+        val MAIN_SOURCES = PLATFORM_SOURCES + "/src/commonMain/"
+        val JUMP_TARGET =
+            Regex(
+                """\b(?:SectionCard|ToggleRow|CheckBoxRow|ListRow|ChoiceRow|SettingsPageRow)\(\s*(?:title\s*=\s*)?$STRING|\browJumpTarget\(\s*$STRING""",
+            )
+        val INDIRECT_TITLES = setOf("budget_read_locked_title", "server_sign_out_and_erase")
         val SHEET_FILES = listOf("/PaymentFormatSheet.kt")
         const val SAMPLE_CARD_FILE = "/ui/feature/settings/SampleBudgetCard.kt"
         val MESSAGE_ROWS = setOf("watch_pinned_empty", "backup_made_when_open", "about_crash_reports_none")

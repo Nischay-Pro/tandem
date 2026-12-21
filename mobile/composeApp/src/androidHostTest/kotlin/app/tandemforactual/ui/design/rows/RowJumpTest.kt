@@ -3,15 +3,24 @@ package app.tandemforactual.ui.design.rows
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.AccentChoice
@@ -39,12 +48,15 @@ class RowJumpTest {
 
     private val jump = RowJump()
     private var languageTaps = 0
+    private var shift by mutableIntStateOf(0)
+    private lateinit var focusManager: FocusManager
 
     private fun showLongPage() {
         composeTestRule.setContent {
+            focusManager = LocalFocusManager.current
             TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
                 CompositionLocalProvider(LocalRowJump provides jump) {
-                    Box(Modifier.height(300.dp)) {
+                    Box(Modifier.height(300.dp).offset { IntOffset(shift, 0) }) {
                         Column(Modifier.verticalScroll(rememberScrollState())) {
                             repeat(ROWS_ABOVE) { ListRow("Row $it", leading = RowLeading.None, onClick = {}) }
                             ListRow("Language", leading = RowLeading.Icon(Lucide.Languages), onClick = { languageTaps += 1 })
@@ -56,19 +68,34 @@ class RowJumpTest {
         }
     }
 
+    private fun jumpAndSettle(
+        title: String,
+        at: TimeSource.Monotonic.ValueTimeMark = TimeSource.Monotonic.markNow(),
+    ) {
+        composeTestRule.mainClock.autoAdvance = false
+        onUi { jump.jumpTo(title, at = at) }
+        composeTestRule.mainClock.advanceTimeBy(JUMP_DONE_MILLIS)
+    }
+
+    private fun onUi(change: () -> Unit) {
+        composeTestRule.runOnUiThread {
+            change()
+            Snapshot.sendApplyNotifications()
+        }
+    }
+
     @Test
-    fun anInPlaceSettingScrollsIntoViewTakesFocusAndGlowsThenLetsGo() {
+    fun anInPlaceSettingScrollsIntoViewGlowsAndKeepsFocusUntilTheUserMovesIt() {
         showLongPage()
         composeTestRule.onNodeWithText("Start on a weekday").assertIsNotDisplayed()
-        composeTestRule.mainClock.autoAdvance = false
-        jump.jumpTo("Start on a weekday")
-        composeTestRule.mainClock.advanceTimeBy(GLOWING_MILLIS)
+        jumpAndSettle("Start on a weekday")
 
         composeTestRule.onNodeWithText("Start on a weekday").assertIsDisplayed().assertIsFocused()
-        assertNotNull(jump.pending)
-        composeTestRule.mainClock.advanceTimeBy(SETTLED_MILLIS)
         assertNull(jump.pending)
         assertEquals(0, languageTaps)
+        onUi { focusManager.clearFocus() }
+        composeTestRule.mainClock.advanceTimeByFrame()
+        composeTestRule.onNodeWithText("Start on a weekday").assertIsNotFocused()
     }
 
     @Test
@@ -77,11 +104,43 @@ class RowJumpTest {
         composeTestRule.runOnIdle { jump.jumpTo("Language", opens = true) }
         composeTestRule.waitForIdle()
 
-        composeTestRule.onNodeWithText("Language").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Language").assertIsDisplayed().assertIsNotFocused()
         composeTestRule.runOnIdle {
             assertEquals(1, languageTaps)
             assertNull(jump.pending)
         }
+    }
+
+    @Test
+    fun aRowStillSlidingInWaitsUntilItSitsStill() {
+        showLongPage()
+        composeTestRule.mainClock.autoAdvance = false
+        onUi {
+            shift = OFF_SCREEN
+            jump.jumpTo("Start on a weekday")
+        }
+        composeTestRule.mainClock.advanceTimeBy(SLIDING_MILLIS)
+        composeTestRule.onNodeWithText("Start on a weekday").assertIsNotFocused()
+        assertNotNull(jump.pending)
+
+        onUi { shift = 0 }
+        composeTestRule.mainClock.advanceTimeBy(JUMP_DONE_MILLIS)
+        composeTestRule.onNodeWithText("Start on a weekday").assertIsDisplayed().assertIsFocused()
+        assertNull(jump.pending)
+    }
+
+    @Test
+    fun aRowThatNeverSettlesOrAStaleRequestIsLeftAlone() {
+        showLongPage()
+        onUi { shift = OFF_SCREEN }
+        jumpAndSettle("Start on a weekday")
+        composeTestRule.onNodeWithText("Start on a weekday").assertIsNotFocused()
+        assertNull(jump.pending)
+        onUi { shift = 0 }
+
+        jumpAndSettle("Start on a weekday", TimeSource.Monotonic.markNow() - 10.toDuration(DurationUnit.SECONDS))
+        composeTestRule.onNodeWithText("Start on a weekday").assertIsNotFocused()
+        assertNull(jump.pending)
     }
 
     @Test
@@ -103,7 +162,8 @@ class RowJumpTest {
 
     private companion object {
         const val ROWS_ABOVE = 20
-        const val GLOWING_MILLIS = 800L
-        const val SETTLED_MILLIS = 2_000L
+        const val OFF_SCREEN = 100_000
+        const val SLIDING_MILLIS = 500L
+        const val JUMP_DONE_MILLIS = 5_000L
     }
 }

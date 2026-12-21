@@ -22,7 +22,6 @@ import app.tandemforactual.ui.design.rows.RowJump
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
-import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.settings_search_label
@@ -137,10 +136,7 @@ internal fun openSettingsResult(
 ) {
     val entry = result.entry
     val route = entry.route
-    if (entry.kind != SettingsResultKind.PAGE) {
-        val settleMillis = if (route == null) 0L else TandemMotion.ROUTE_MILLIS.toLong()
-        jump?.jumpTo(result.title, opens = entry.kind == SettingsResultKind.SHEET, settleMillis = settleMillis)
-    }
+    if (entry.kind != SettingsResultKind.PAGE) jump?.jumpTo(result.title, opens = entry.kind == SettingsResultKind.SHEET)
     if (route == null) onClear() else navigation.open(route)
 }
 
