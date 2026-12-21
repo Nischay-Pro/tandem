@@ -69,14 +69,23 @@ class RowJumpTest {
     private lateinit var focusManager: FocusManager
     private lateinit var scroll: ScrollState
 
-    private fun showLongPage(snapScroll: Boolean = false) {
+    private fun showLongPage(
+        snapScroll: Boolean = false,
+        attachViewport: Boolean = true,
+    ) {
         composeTestRule.setContent {
             focusManager = LocalFocusManager.current
             scroll = rememberScrollState()
             TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
                 ProvideRowJump(jump) {
                     Box(Modifier.height(300.dp).offset { IntOffset(shift, 0) }) {
-                        if (snapScroll) ProvideRowJumpScroll(scroll) { LongPage() } else LongPage()
+                        if (snapScroll) {
+                            ProvideRowJumpScroll(scroll) { viewport ->
+                                Box(if (attachViewport) viewport else Modifier) { LongPage() }
+                            }
+                        } else {
+                            LongPage()
+                        }
                     }
                 }
             }
@@ -218,6 +227,15 @@ class RowJumpTest {
         composeTestRule.mainClock.advanceTimeBy(JUMP_DONE_MILLIS)
         assertEquals(snapped, scroll.value)
         composeTestRule.onNodeWithText("Start on a weekday").assertIsDisplayed().assertIsFocused()
+    }
+
+    @Test
+    fun aPageThatNeverPlacesItsViewportStillScrollsToTheRow() {
+        showLongPage(snapScroll = true, attachViewport = false)
+        jumpAndSettle("Start on a weekday")
+        composeTestRule.onNodeWithText("Start on a weekday").assertIsDisplayed().assertIsFocused()
+        assertTrue(scroll.value > 0)
+        assertNull(jump.pending)
     }
 
     @Test

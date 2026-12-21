@@ -190,7 +190,7 @@ private fun rowJumpGlow(
         if (!primary && (row == null || !target.jump.claim(request))) return@LaunchedEffect
         try {
             if (row == null) return@LaunchedEffect
-            if (snapScroll != null) snapIntoView(snapScroll, row, margin) else relocation.bringIntoView(row.withMargin(margin))
+            scrollIntoView(snapScroll, relocation, row, margin)
             val open = target.activate
             if (primary && request.opens && open != null) {
                 open()
@@ -226,13 +226,21 @@ private fun activatesRow(
 
 private fun LayoutCoordinates.withMargin(margin: Float): Rect = Rect(0f, -margin, size.width.toFloat(), size.height + margin)
 
-/** Scrolls the page at once just far enough that [row] sits [margin] inside the top and bottom of where the page shows. */
-private suspend fun snapIntoView(
-    jumpScroll: RowJumpScroll,
+/**
+ * Brings [row] into view with [margin] above and below. With [jumpScroll], while motion is reduced, the page moves at
+ * once just far enough; without it, or before its page has placed where it shows, the page scrolls there.
+ */
+private suspend fun scrollIntoView(
+    jumpScroll: RowJumpScroll?,
+    relocation: BringIntoViewRequester,
     row: LayoutCoordinates,
     margin: Float,
 ) {
-    val viewport = jumpScroll.viewport.coordinates?.takeIf { it.isAttached } ?: return
+    val viewport = jumpScroll?.viewport?.coordinates?.takeIf { it.isAttached }
+    if (jumpScroll == null || viewport == null) {
+        relocation.bringIntoView(row.withMargin(margin))
+        return
+    }
     val bounds = viewport.localBoundingBoxOf(row, clipBounds = false)
     val height = viewport.size.height.toFloat()
     val room = margin.coerceAtMost(((height - bounds.height) / 2).coerceAtLeast(0f))
