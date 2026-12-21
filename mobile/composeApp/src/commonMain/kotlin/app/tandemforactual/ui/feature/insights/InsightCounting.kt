@@ -45,6 +45,21 @@ internal fun AppCounting.spendingForecast(
     )
 }
 
+/** What a category was given in Actual’s budget month: [budgetedMinor] assigned and [startMinor] to spend, carryover included. */
+internal class ForecastBudget(
+    val budgetedMinor: Long,
+    val startMinor: Long,
+)
+
+/** Each spending category’s [ForecastBudget] in [month], by category id. */
+internal fun forecastBudgets(month: LiveBudgetMonthSummary?): Map<String, ForecastBudget> =
+    month
+        ?.groups
+        .orEmpty()
+        .filterNot { it.isIncome }
+        .flatMap { it.categories }
+        .associate { it.id to ForecastBudget(it.assignedMinor, it.balanceMinor - it.activityMinor) }
+
 /** The biggest purchases in [window]: spending rows only, so transfers between on-budget accounts never show. */
 internal fun AppCounting.biggestPurchases(window: CountingWindow): List<CountedRow> =
     rows(window)

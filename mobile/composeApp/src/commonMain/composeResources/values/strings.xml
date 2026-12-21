@@ -2315,6 +2315,7 @@
     <string name="insights_forecast_run_out_month_end">At this pace, %1$s could run out by the end of the month and end %2$s over.</string>
     <string name="insights_forecast_show_this_month">Show this month</string>
     <string name="insights_forecast_spent">%1$s spent</string>
+    <string name="insights_forecast_spent_after_overspending">%1$s spent · %2$s budgeted, less %3$s overspent last month</string>
     <string name="insights_forecast_spent_of">%1$s spent of %2$s</string>
     <plurals name="insights_forecast_spent_so_far">
         <item quantity="one">%1$s spent so far · %2$d day left</item>

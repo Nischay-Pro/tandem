@@ -48,6 +48,17 @@ class SettingsSearchCoverageTest {
     }
 
     @Test
+    fun everyRowOnAndroidAndIosOnlyScreensIsInTheIndex() {
+        val platformFiles =
+            Konsist.scopeFromProduction("composeApp").files.filter { file ->
+                PLATFORM_SOURCES.any { it in file.path } && "/ui/feature/" in file.path
+            }
+        assertTrue(platformFiles.any { it.path.endsWith("/AutomationSetupScreen.kt") })
+        val missing = platformFiles.flatMap { rowStrings(it.text, SUB_PAGE_ROW) }.distinct().filterNot { it in indexed }
+        assertEquals(emptyList<String>(), missing, "Android or iOS settings rows search can't find")
+    }
+
+    @Test
     fun everyConnectedServiceSwitchIsInTheIndex() {
         assertTrue(externalConnections.all { it.title.key in indexed && it.subtitle.key in indexed })
     }
@@ -69,6 +80,7 @@ class SettingsSearchCoverageTest {
             )
         val SETTINGS_PAGE_FILES =
             listOf("SettingsScreen.kt", "GeneralSettingsRows.kt", "StartPreferencesSection.kt").map { "/ui/feature/settings/$it" }
+        val PLATFORM_SOURCES = listOf("/src/androidMain/", "/src/iosMain/")
         val SHEET_FILES = listOf("/PaymentFormatSheet.kt")
         val MESSAGE_ROWS = setOf("watch_pinned_empty", "backup_made_when_open", "about_crash_reports_none")
         val SUB_PAGE_FILES =
