@@ -429,6 +429,27 @@ class LiveBudgetModelsTest {
     }
 
     @Test
+    fun aQueuedHoldIsCappedAtToBudgetAndSkippedWhenNothingIsLeft() {
+        fun held(toBudget: Long): LiveBudgetMonthSummary {
+            val month =
+                record(
+                    type = "budget-month",
+                    id = "2026-11",
+                    json = """{"month":"2026-11","toBudget":$toBudget,"forNextMonth":0,"totalBudgeted":0,"categoryGroups":[]}""",
+                )
+            val hold =
+                queuedBudgetMutation(BudgetReorderKind.HOLD_BUDGET_NEXT_MONTH, "2026-11", """{"month":"2026-11","amountMinor":1500}""")
+            return requireNotNull(liveBudgetMonthSummary(month, emptyList(), emptyList(), pendingBudgetMutations = listOf(hold)))
+        }
+
+        assertEquals(1_000L, held(1_000).heldForNextMonthMinor)
+        assertEquals(0L, held(1_000).toBudgetMinor)
+        assertEquals(0L, held(0).heldForNextMonthMinor)
+        assertEquals(0L, held(0).toBudgetMinor)
+        assertEquals(-300L, held(-300).toBudgetMinor)
+    }
+
+    @Test
     fun appliesPendingAssignmentsToCategoriesCreatedOffline() {
         val month =
             record(

@@ -84,9 +84,13 @@ internal class PendingActivityOverlay {
     }
 }
 
-/** The month with [activity] added to its categories, as Actual will count it once the edits sync. */
+/**
+ * The month with [activity] added to its categories, as Actual will count it once the edits sync. Activity in a deleted
+ * category counts in its transfer category.
+ */
 internal fun LiveBudgetMonthSummary.withPendingActivity(activity: Map<String, Long>): LiveBudgetMonthSummary {
     if (activity.isEmpty()) return this
+    val moved = activity.entries.groupBy({ categoryTransfers[it.key] ?: it.key }, { it.value }).mapValues { it.value.sum() }
     var spent = 0L
     var income = 0L
     val adjusted =
@@ -94,7 +98,7 @@ internal fun LiveBudgetMonthSummary.withPendingActivity(activity: Map<String, Lo
             group.copy(
                 categories =
                     group.categories.map { category ->
-                        val change = activity[category.id] ?: return@map category
+                        val change = moved[category.id] ?: return@map category
                         if (group.isIncome) income += change else spent += change
                         category.copy(
                             activityMinor = category.activityMinor + change,

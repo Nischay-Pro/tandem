@@ -18,6 +18,7 @@ internal data class LiveTransactionInputs(
     val todayIso: String,
     val dateLabels: TransactionDateLabels,
     val missing: MissingNames,
+    val categoryTransfers: Map<String, String> = emptyMap(),
 )
 
 /** Builds transaction rows, reusing the rows of records unchanged since the last build with the same inputs. */
@@ -40,6 +41,7 @@ internal class LiveTransactionItemCache {
                 inputs.todayIso,
                 inputs.dateLabels,
                 inputs.missing,
+                inputs.categoryTransfers,
             ).associateBy(TransactionItem::recordId)
         val items = HashMap<BudgetRecordEntity, TransactionItem?>(records.size)
         records.forEach { items[it] = if (known.containsKey(it)) known[it] else built[it.recordId] }

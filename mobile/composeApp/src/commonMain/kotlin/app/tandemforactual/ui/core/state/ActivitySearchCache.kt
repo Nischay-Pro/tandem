@@ -6,7 +6,10 @@ import app.tandemforactual.data.database.SearchableBudgetTransaction
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.search.ActivitySearchRecord
 
-/** What search indexes: the budget's transactions and records, its display settings and how it counts income and spending. */
+/**
+ * What search indexes: the budget's transactions and records, its display settings, how it counts income and spending,
+ * and where queued deletes send deleted categories' transactions.
+ */
 internal data class ActivitySearchSources(
     val transactions: List<SearchableBudgetTransaction>,
     val accounts: List<BudgetRecordEntity>,
@@ -15,6 +18,7 @@ internal data class ActivitySearchSources(
     val categoryGroups: List<BudgetRecordEntity>,
     val displaySettings: BudgetDisplaySettings?,
     val countingOptions: CountingOptions,
+    val categoryTransfers: Map<String, String> = emptyMap(),
 ) {
     /** Whether [other] holds these very lists and equal settings, without comparing every record. */
     fun sameAs(other: ActivitySearchSources): Boolean =
@@ -24,7 +28,8 @@ internal data class ActivitySearchSources(
             categories === other.categories &&
             categoryGroups === other.categoryGroups &&
             displaySettings == other.displaySettings &&
-            countingOptions == other.countingOptions
+            countingOptions == other.countingOptions &&
+            categoryTransfers == other.categoryTransfers
 }
 
 /** Only the switches that change what search counts as income or spending, so the net-worth ones never rebuild the index. */

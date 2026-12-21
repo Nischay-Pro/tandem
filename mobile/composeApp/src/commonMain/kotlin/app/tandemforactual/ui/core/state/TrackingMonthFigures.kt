@@ -1,9 +1,13 @@
 package app.tandemforactual.ui.core.state
 
+import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.ui.core.BALANCE_FIELD
 import app.tandemforactual.ui.core.BUDGETED_FIELD
 import app.tandemforactual.ui.core.CATEGORIES_FIELD
 import app.tandemforactual.ui.core.CATEGORY_GROUPS_FIELD
+import app.tandemforactual.ui.core.HIDDEN_FIELD
 import app.tandemforactual.ui.core.ID_FIELD
+import app.tandemforactual.ui.core.IS_INCOME_COLUMN
 import app.tandemforactual.ui.core.TRACKING_BUDGET_TYPE
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
@@ -143,8 +147,41 @@ private fun PendingIncomeEdits.countsAsIncome(
     hidden: Boolean,
 ): Boolean = !hidden && categoryId !in deletedCategoryIds && (groupIds[categoryId] ?: groupId) == incomeId
 
-private fun JsonObject.objects(field: String): List<JsonObject> = (this[field] as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
+internal fun JsonObject.objects(field: String): List<JsonObject> = (this[field] as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
 
 /** Whether the open budget is a tracking budget, where categories get a plan instead of money. */
 internal val AppState.isTrackingBudget: Boolean
     get() = selectedBudgetId.isNotBlank() && budgetDisplaySettings?.budgetType == TRACKING_BUDGET_TYPE
+
+/** How much a month's budgeted, spent and balance totals change once the queued edits sync. */
+internal class TotalsChange(
+    val budgetedMinor: Long,
+    val spentMinor: Long,
+    val balanceMinor: Long,
+)
+
+/**
+ * How [groups], the month's shown groups once the queued edits sync, change the tracking sheet's `total-budgeted`,
+ * `total-spent` and `total-leftover` in [month], which count only the shown categories of shown expense groups.
+ * [groupRecords] say which groups are income when [month] doesn't.
+ */
+internal fun trackingTotalsChange(
+    month: JsonObject,
+    groups: List<LiveCategoryGroupSummary>,
+    groupRecords: List<BudgetRecordEntity>,
+): TotalsChange {
+    val incomeGroupIds = groupRecords.filter { it.recordBody()?.booleanValue(IS_INCOME_COLUMN) == true }.map { it.recordId }.toSet()
+    val synced =
+        month
+            .objects(CATEGORY_GROUPS_FIELD)
+            .filterNot { group ->
+                (group.isIncomeGroup() ?: (group.stringValue(ID_FIELD) in incomeGroupIds)) || group.booleanValue(HIDDEN_FIELD) == true
+            }.flatMap { it.objects(CATEGORIES_FIELD) }
+            .filterNot { it.isHiddenCategory(null) }
+    val shown = groups.filterNot { it.isIncome }
+    return TotalsChange(
+        shown.sumOf { it.assignedMinor } - synced.sumOf { it.assignedMinor() },
+        shown.sumOf { it.activityMinor } - synced.sumOf { it.activityMinor() },
+        shown.sumOf { it.balanceMinor } - synced.sumOf { it.longValue(BALANCE_FIELD) ?: (it.assignedMinor() + it.activityMinor()) },
+    )
+}

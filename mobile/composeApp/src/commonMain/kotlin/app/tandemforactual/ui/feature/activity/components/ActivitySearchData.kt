@@ -22,6 +22,7 @@ import app.tandemforactual.ui.core.search.matchesActivitySearch
 import app.tandemforactual.ui.core.search.prepareActivitySearch
 import app.tandemforactual.ui.core.search.withReceipts
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.budget.pendingCategoryTransfersFor
 import app.tandemforactual.ui.core.session.observeActivitySearchRecords
 import app.tandemforactual.ui.core.state.ActivitySearchCache
 import app.tandemforactual.ui.core.state.ActivitySearchResultCache
@@ -84,6 +85,7 @@ internal class ActivitySearchIndexState(
                 mobileSession.categoryGroupRecords,
                 mobileSession.budgetDisplaySettings,
                 mobileSession.planning.countingOptions.forSearch(),
+                mobileSession.budgetQueue.pendingCategoryTransfersFor(state.selectedBudgetId, mobileSession.categoryRecords),
             )
         val currentCache = state.activitySearchCache
         if (currentCache?.matches(state.selectedBudgetId, sources) == true) {
@@ -112,6 +114,7 @@ private suspend fun indexRecords(sources: ActivitySearchSources): List<ActivityS
             missing = missing,
             counted = searchCounting(sources.transactions, recordSet, sources.countingOptions),
             offBudgetAccounts = offBudgetAccountIds(sources.accounts),
+            categoryTransfers = sources.categoryTransfers,
         )
     }
 }
@@ -144,6 +147,7 @@ internal fun rememberActivitySearchIndex(
         mobileSession.categoryGroupRecords,
         mobileSession.budgetDisplaySettings,
         mobileSession.planning.countingOptions.forSearch(),
+        mobileSession.budgetQueue.pendingCategoryTransfersFor(state.selectedBudgetId, mobileSession.categoryRecords),
     ) {
         if (!isLiveBudget) {
             index.clear()

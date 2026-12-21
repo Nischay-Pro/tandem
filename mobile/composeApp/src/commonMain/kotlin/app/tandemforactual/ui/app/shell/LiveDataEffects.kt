@@ -6,10 +6,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.structuralEqualityPolicy
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.store.observeAccountBalances
+import app.tandemforactual.data.store.observeRecords
+import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
 import app.tandemforactual.ui.core.format.MissingNames
 import app.tandemforactual.ui.core.format.TransactionDateLabels
 import app.tandemforactual.ui.core.format.missingNames
@@ -30,9 +33,11 @@ import app.tandemforactual.ui.core.session.budget.pendingCategoryBudgetOverrides
 import app.tandemforactual.ui.core.session.budget.pendingCategoryCarryoverOverrides
 import app.tandemforactual.ui.core.session.budget.pendingCategoryCreatesFor
 import app.tandemforactual.ui.core.session.budget.pendingCategoryGroupCreatesFor
+import app.tandemforactual.ui.core.session.budget.pendingCategoryTransfersFor
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.PendingActivityOverlay
 import app.tandemforactual.ui.core.state.PendingCategorySummary
+import app.tandemforactual.ui.core.state.budgetDeleteKinds
 import app.tandemforactual.ui.core.state.buildLiveTransactionItems
 import app.tandemforactual.ui.core.state.isOffBudgetAccount
 import app.tandemforactual.ui.core.state.kindsFromPlanning
@@ -73,7 +78,12 @@ internal fun LiveDataEffects(ctx: ShellContext) {
             mobileSession,
             state,
         ) { budgetQueue.accountRecordsWithQueuedEdits(state.selectedBudgetId, mobileSession.accountRecords) }
-    LiveTransactionEffects(ctx, accountRecords)
+    val categoryTransfers =
+        rememberDerived(
+            mobileSession,
+            state,
+        ) { budgetQueue.pendingCategoryTransfersFor(state.selectedBudgetId, mobileSession.categoryRecords) }
+    LiveTransactionEffects(ctx, accountRecords, categoryTransfers)
     UncategorizedEffect(ctx, accountRecords)
     AccountAndScheduleEffects(ctx, accountRecords)
     AutomaticCategoryIconsEffect(ctx)
@@ -161,6 +171,7 @@ private fun rememberLedgerBalances(
 private fun LiveTransactionEffects(
     ctx: ShellContext,
     accountRecords: List<BudgetRecordEntity>,
+    categoryTransfers: Map<String, String>,
 ) {
     val shell = ctx.shell
     val mobileSession = ctx.mobileSession
@@ -181,6 +192,7 @@ private fun LiveTransactionEffects(
         todayIso,
         dateLabels,
         missing,
+        categoryTransfers,
     ) {
         shell.liveTransactions =
             withContext(Dispatchers.Default) {
@@ -194,10 +206,11 @@ private fun LiveTransactionEffects(
                     todayIso,
                     dateLabels,
                     missing,
+                    categoryTransfers,
                 )
             }
     }
-    LiveActivityTransactionsEffect(ctx, accountRecords, todayIso, dateLabels, missing)
+    LiveActivityTransactionsEffect(ctx, accountRecords, todayIso, dateLabels, missing, categoryTransfers)
 }
 
 @Composable
@@ -207,6 +220,7 @@ private fun LiveActivityTransactionsEffect(
     todayIso: String,
     dateLabels: TransactionDateLabels,
     missing: MissingNames,
+    categoryTransfers: Map<String, String>,
 ) {
     val shell = ctx.shell
     val mobileSession = ctx.mobileSession
@@ -226,6 +240,7 @@ private fun LiveActivityTransactionsEffect(
         todayIso,
         dateLabels,
         missing,
+        categoryTransfers,
     ) {
         val activityTransactionRecordsSnapshot = activityTransactionRecords.toList()
         val inputs =
@@ -238,6 +253,7 @@ private fun LiveActivityTransactionsEffect(
                 todayIso,
                 dateLabels,
                 missing,
+                categoryTransfers,
             )
         shell.liveActivityTransactions =
             withContext(Dispatchers.Default) { activityItemCache.build(activityTransactionRecordsSnapshot, inputs) }
@@ -251,7 +267,15 @@ internal fun LiveBudgetMonthEffect(ctx: ShellContext) {
     val mobileSession = ctx.mobileSession
     val edits = rememberPendingBudgetEdits(ctx)
     val activityOverlay = remember(state.selectedBudgetId) { PendingActivityOverlay() }
+    val repository = mobileSession.repository
+    val transferring = edits.pendingBudgetMutations.any { it.kind in budgetDeleteKinds && it.targetId != null }
+    val monthHistory by
+        remember(repository, state.selectedBudgetId, transferring) {
+            repository?.takeIf { transferring }?.observeRecords(state.selectedBudgetId, BUDGET_MONTH_RECORD)
+                ?: flowOf(emptyList<BudgetRecordEntity>())
+        }.collectAsState(emptyList())
     LaunchedEffect(
+        monthHistory,
         mobileSession.selectedBudgetMonthRecord,
         mobileSession.categoryRecords,
         mobileSession.categoryGroupRecords,
@@ -284,6 +308,7 @@ internal fun LiveBudgetMonthEffect(ctx: ShellContext) {
                     edits.categoryBudgetOverrides,
                     edits.categoryCarryoverOverrides,
                     edits.pendingBudgetMutations,
+                    monthHistory,
                 )?.withPendingActivity(activity)
             }
     }

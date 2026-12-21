@@ -13,6 +13,7 @@ import app.tandemforactual.ui.core.format.missingNames
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.format.transactionDateLabels
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.budget.pendingCategoryTransfersFor
 import app.tandemforactual.ui.core.session.observeAccountActivityRecords
 import app.tandemforactual.ui.core.session.observeClearedAccountBalance
 import app.tandemforactual.ui.core.state.AccountActivitySnapshot
@@ -99,6 +100,7 @@ internal fun AccountActivityEffects(
     val todayIso = rememberTodayIsoDate()
     val dateLabels = transactionDateLabels()
     val missing = missingNames()
+    val categoryTransfers = mobileSession.budgetQueue.pendingCategoryTransfersFor(state.selectedBudgetId, mobileSession.categoryRecords)
     LaunchedEffect(
         mobileSession.databaseGeneration,
         state.selectedBudgetId,
@@ -112,6 +114,7 @@ internal fun AccountActivityEffects(
         todayIso,
         dateLabels,
         missing,
+        categoryTransfers,
     ) {
         val accountId = liveAccount?.id ?: return@LaunchedEffect
         val limit = accountActivityLimit(activity.offset)
@@ -134,6 +137,7 @@ internal fun AccountActivityEffects(
                         todayIso,
                         dateLabels,
                         missing,
+                        categoryTransfers,
                     ).filterNot(TransactionItem::isSplitParent)
                 }
             val hasMore = records.size == limit
@@ -148,6 +152,16 @@ internal fun AccountActivityEffects(
             activity.loaded = true
         }
     }
+    ClearedBalanceEffect(activity, state, mobileSession, liveAccount)
+}
+
+@Composable
+private fun ClearedBalanceEffect(
+    activity: AccountActivityState,
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    liveAccount: LiveAccountSummary?,
+) {
     LaunchedEffect(state.selectedBudgetId, liveAccount?.id, mobileSession.databaseGeneration) {
         val accountId = liveAccount?.id ?: return@LaunchedEffect
         val clearedBalanceFlow = mobileSession.observeClearedAccountBalance(state.selectedBudgetId, accountId) ?: return@LaunchedEffect
