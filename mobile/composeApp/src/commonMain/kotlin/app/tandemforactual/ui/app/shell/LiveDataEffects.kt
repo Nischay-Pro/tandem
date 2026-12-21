@@ -37,7 +37,6 @@ import app.tandemforactual.ui.core.session.budget.pendingCategoryTransfersFor
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.PendingActivityOverlay
 import app.tandemforactual.ui.core.state.PendingCategorySummary
-import app.tandemforactual.ui.core.state.budgetDeleteKinds
 import app.tandemforactual.ui.core.state.buildLiveTransactionItems
 import app.tandemforactual.ui.core.state.isOffBudgetAccount
 import app.tandemforactual.ui.core.state.kindsFromPlanning
@@ -45,6 +44,7 @@ import app.tandemforactual.ui.core.state.liveAccountSummaries
 import app.tandemforactual.ui.core.state.liveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.liveScheduleSummaries
 import app.tandemforactual.ui.core.state.liveUncategorizedItems
+import app.tandemforactual.ui.core.state.monthWalkStart
 import app.tandemforactual.ui.core.state.owedOnly
 import app.tandemforactual.ui.core.state.pendingTransactionActivity
 import app.tandemforactual.ui.core.state.recordBody
@@ -268,10 +268,13 @@ internal fun LiveBudgetMonthEffect(ctx: ShellContext) {
     val edits = rememberPendingBudgetEdits(ctx)
     val activityOverlay = remember(state.selectedBudgetId) { PendingActivityOverlay() }
     val repository = mobileSession.repository
-    val transferring = edits.pendingBudgetMutations.any { it.kind in budgetDeleteKinds && it.targetId != null }
+    val walking =
+        remember(edits.pendingBudgetMutations, state.selectedMonthId) {
+            monthWalkStart(edits.pendingBudgetMutations, state.selectedMonthId) != null
+        }
     val monthHistory by
-        remember(repository, state.selectedBudgetId, transferring) {
-            repository?.takeIf { transferring }?.observeRecords(state.selectedBudgetId, BUDGET_MONTH_RECORD)
+        remember(repository, state.selectedBudgetId, walking) {
+            repository?.takeIf { walking }?.observeRecords(state.selectedBudgetId, BUDGET_MONTH_RECORD)
                 ?: flowOf(emptyList<BudgetRecordEntity>())
         }.collectAsState(emptyList())
     LaunchedEffect(

@@ -2,18 +2,13 @@ package app.tandemforactual.ui.core.state
 
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.ui.core.ACTIVITY_FIELD
-import app.tandemforactual.ui.core.AMOUNT_MINOR_FIELD
 import app.tandemforactual.ui.core.ASSIGNED_FIELD
-import app.tandemforactual.ui.core.ASSIGNMENTS_FIELD
 import app.tandemforactual.ui.core.BUDGETED_FIELD
 import app.tandemforactual.ui.core.CARRYOVER_FIELD
 import app.tandemforactual.ui.core.CATEGORIES_FIELD
 import app.tandemforactual.ui.core.CATEGORY_GROUPS_FIELD
-import app.tandemforactual.ui.core.CATEGORY_ID_FIELD
 import app.tandemforactual.ui.core.DELETED_FIELD
-import app.tandemforactual.ui.core.ENABLED_FIELD
 import app.tandemforactual.ui.core.FOR_NEXT_MONTH_FIELD
-import app.tandemforactual.ui.core.FROM_CATEGORY_ID_FIELD
 import app.tandemforactual.ui.core.GROUP_FIELD
 import app.tandemforactual.ui.core.GROUP_ID_COLUMN
 import app.tandemforactual.ui.core.HIDDEN_FIELD
@@ -27,12 +22,8 @@ import app.tandemforactual.ui.core.TOTAL_BALANCE_FIELD
 import app.tandemforactual.ui.core.TOTAL_BUDGETED_FIELD
 import app.tandemforactual.ui.core.TOTAL_SPENT_FIELD
 import app.tandemforactual.ui.core.TO_BUDGET_FIELD
-import app.tandemforactual.ui.core.TO_BUDGET_ID
-import app.tandemforactual.ui.core.TO_CATEGORY_ID_FIELD
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
-import app.tandemforactual.ui.core.session.parseQueuePayload
-import app.tandemforactual.ui.core.session.undoneMove
 import app.tandemforactual.ui.core.session.withoutUndoneDeletes
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -114,14 +105,7 @@ private class LiveBudgetMonthBuilder(
     val categoryNames = categoryRecords.associate { it.recordId to (it.recordName() ?: it.recordId) }
     val shownNames = categoryNames + categoryNameOverrides
     val groupNames = categoryGroupRecords.associate { it.recordId to (it.recordName() ?: it.recordId) }
-    val effectiveBudgetOverrides = categoryBudgetOverrides.toMutableMap()
-    val effectiveCarryoverOverrides = categoryCarryoverOverrides.toMutableMap()
-    val pendingCategoryIds = (categoryBudgetOverrides.keys + categoryCarryoverOverrides.keys).toMutableSet()
-    val transferredBudgets = mutableMapOf<String, Long>()
-    var heldForNextMonthOverride: Long? = null
-    var heldForNextMonthPending = false
     var assignedDelta = 0L
-    var replayBaseAssignedTotal = 0L
     val monthId = month.stringValue(MONTH_FIELD) ?: monthRecord.recordId
     val envelope = month.longValue(TO_BUDGET_FIELD) != null
     val movedCategories = mutableMapOf<String, LiveCategorySummary>()
@@ -129,18 +113,18 @@ private class LiveBudgetMonthBuilder(
         pendingBudgetMutations.filter { it.kind == BudgetReorderKind.DELETE_CATEGORY_GROUP }.mapTo(mutableSetOf()) { it.itemId }
     val transfers =
         pendingCategoryTransfers(pendingBudgetMutations, categoryHomes(month, pendingCategories, categoryGroupIdOverrides).groupOf)
-    val transferred =
-        transfers.takeIf { it.isNotEmpty() }?.let {
-            val months = monthsThrough(monthHistory, monthId, month)
-            val edits = monthEdits(months.dropLast(1), pendingBudgetMutations, pendingCategories, categoryGroupIdOverrides, it.keys)
-            transferredMonth(months.map { (_, body) -> body }, it, envelope, edits)
-        } ?: noTransfers
+    val changes =
+        if (pendingBudgetMutations.isEmpty()) {
+            noMonthChanges
+        } else {
+            val months = walkMonths(monthHistory, monthId, month, pendingBudgetMutations)
+            monthChanges(months, pendingBudgetMutations, pendingCategories, categoryGroupIdOverrides, envelope)
+        }
+    val effectiveBudgetOverrides = categoryBudgetOverrides + changes.edits.merged
+    val effectiveCarryoverOverrides = categoryCarryoverOverrides + changes.edits.carryovers
+    val pendingCategoryIds = effectiveBudgetOverrides.keys + effectiveCarryoverOverrides.keys
 
     fun build(): LiveBudgetMonthSummary {
-        val matchingPlanMutations =
-            pendingBudgetMutations.filter { it.isForBudgetMonth(monthId) || it.kind in budgetDeleteKinds }
-        val originalAssignments = originalAssignments()
-        if (matchingPlanMutations.isNotEmpty()) replayPlanMutations(matchingPlanMutations, originalAssignments)
         val groups = monthGroups()
         val completeGroups = groups.toMutableList()
         addRecordOnlyCategories(completeGroups)
@@ -149,29 +133,31 @@ private class LiveBudgetMonthBuilder(
         val groupsWithPendingCategories = groupsWithPendingCreates.toMutableList()
         applyCategoryGroupMoves(groupsWithPendingCategories)
         addPendingCategories(groupsWithPendingCategories)
+        val sheet = changes.totals
         val totals =
             if (envelope) {
-                TotalsChange(-assignedDelta, 0L, assignedDelta + transferred.totalBalanceMinor)
+                TotalsChange(sheet.budgetedMinor - assignedDelta, sheet.spentMinor, assignedDelta + sheet.balanceMinor)
             } else {
                 trackingTotalsChange(month, groupsWithPendingCategories, categoryGroupRecords)
             }
-        val heldChange = heldForNextMonthOverride?.let { (month.longValue(FOR_NEXT_MONTH_FIELD) ?: 0L) - it } ?: 0L
+        val held = changes.edits.held.takeIf { changes.edits.holdChanged }
+        val heldChange = held?.let { (month.longValue(FOR_NEXT_MONTH_FIELD) ?: 0L) - it } ?: 0L
         return LiveBudgetMonthSummary(
-            toBudgetMinor = month.longValue(TO_BUDGET_FIELD)?.minus(assignedDelta)?.plus(heldChange + transferred.toBudgetMinor),
-            incomeAvailableMinor = month.longValue("incomeAvailable")?.plus(transferred.incomeAvailableMinor),
+            toBudgetMinor = month.longValue(TO_BUDGET_FIELD)?.minus(assignedDelta)?.plus(heldChange + changes.toBudgetMinor),
+            incomeAvailableMinor = month.longValue("incomeAvailable")?.plus(changes.incomeAvailableMinor),
             totalBudgetedMinor = month.longValue(TOTAL_BUDGETED_FIELD)?.plus(totals.budgetedMinor),
             totalSpentMinor = month.longValue(TOTAL_SPENT_FIELD)?.plus(totals.spentMinor),
             groups = groupsWithPendingCategories,
-            heldForNextMonthMinor = heldForNextMonthOverride ?: month.longValue(FOR_NEXT_MONTH_FIELD),
-            heldForNextMonthPending = heldForNextMonthPending,
-            totalIncomeMinor = month.longValue("totalIncome"),
-            lastMonthOverspentMinor = month.longValue("lastMonthOverspent")?.plus(transferred.lastMonthOverspentMinor),
+            heldForNextMonthMinor = held ?: month.longValue(FOR_NEXT_MONTH_FIELD),
+            heldForNextMonthPending = changes.edits.holdChanged,
+            totalIncomeMinor = month.longValue("totalIncome")?.plus(changes.totalIncomeMinor),
+            lastMonthOverspentMinor = month.longValue("lastMonthOverspent")?.plus(changes.lastMonthOverspentMinor),
             totalBalanceMinor = month.longValue(TOTAL_BALANCE_FIELD)?.plus(totals.balanceMinor),
             totalBudgetIncomeMinor =
                 budgetIncomeMinor(
                     month,
                     PendingIncomeEdits(
-                        budgets = effectiveBudgetOverrides + transferredBudgets,
+                        budgets = effectiveBudgetOverrides,
                         visibility = categoryVisibilityOverrides,
                         deletedCategoryIds = deletedCategoryIds,
                         deletedGroupIds = deletedGroupIds,
@@ -181,120 +167,6 @@ private class LiveBudgetMonthBuilder(
                 ),
             categoryTransfers = transfers,
         )
-    }
-
-    fun originalAssignments(): Map<String, Long> =
-        (month[CATEGORY_GROUPS_FIELD] as? JsonArray)
-            ?.flatMap { element ->
-                val group = element as? JsonObject ?: return@flatMap emptyList()
-                (group[CATEGORIES_FIELD] as? JsonArray)
-                    ?.mapNotNull { categoryElement ->
-                        val category = categoryElement as? JsonObject ?: return@mapNotNull null
-                        val id = category.stringValue(ID_FIELD) ?: return@mapNotNull null
-                        id to (category.longValue(BUDGETED_FIELD) ?: category.longValue(ASSIGNED_FIELD) ?: 0L)
-                    }.orEmpty()
-            }.orEmpty()
-            .toMap()
-
-    fun replayPlanMutations(
-        matchingPlanMutations: List<QueuedBudgetReorder>,
-        originalAssignments: Map<String, Long>,
-    ) {
-        val replayedAssignments = originalAssignments.toMutableMap()
-        replayBaseAssignedTotal = originalAssignments.values.sum()
-        var replayedHold = month.longValue(FOR_NEXT_MONTH_FIELD)
-        val homes = categoryHomes(month, pendingCategories, categoryGroupIdOverrides)
-        matchingPlanMutations.forEach { move ->
-            if (move.kind in budgetDeleteKinds) {
-                transferredBudgets.transferDeletedBudget(move, replayedAssignments, homes)
-                return@forEach
-            }
-            val payload = parseQueuePayload(move.payloadJson) ?: return@forEach
-            when (move.kind) {
-                BudgetReorderKind.HOLD_BUDGET_NEXT_MONTH -> {
-                    val forNextMonth = month.longValue(FOR_NEXT_MONTH_FIELD) ?: 0L
-                    val toBudget =
-                        (month.longValue(TO_BUDGET_FIELD) ?: 0L) - (replayedAssignments.values.sum() - replayBaseAssignedTotal) +
-                            forNextMonth - (replayedHold ?: forNextMonth)
-                    replayedHold = heldAfterHold(toBudget, replayedHold ?: 0L, payload.longValue(AMOUNT_MINOR_FIELD) ?: 0L)
-                    heldForNextMonthOverride = replayedHold
-                    heldForNextMonthPending = true
-                }
-
-                BudgetReorderKind.RESET_BUDGET_HOLD -> {
-                    replayedHold = 0L
-                    heldForNextMonthOverride = replayedHold
-                    heldForNextMonthPending = true
-                }
-
-                else -> {
-                    replayAssignmentMutation(move, payload, replayedAssignments)
-                }
-            }
-        }
-        heldForNextMonthOverride = replayedHold
-    }
-
-    fun replayAssignmentMutation(
-        move: QueuedBudgetReorder,
-        payload: JsonObject,
-        replayedAssignments: MutableMap<String, Long>,
-    ) {
-        when (move.kind) {
-            BudgetReorderKind.SET_CATEGORY_AMOUNT -> {
-                payload.longValue(AMOUNT_MINOR_FIELD)?.let { amount ->
-                    replayedAssignments[move.itemId] = amount
-                    effectiveBudgetOverrides[move.itemId] = amount
-                    transferredBudgets -= move.itemId
-                    pendingCategoryIds += move.itemId
-                }
-            }
-
-            BudgetReorderKind.APPLY_BUDGET_TEMPLATE, BudgetReorderKind.APPLY_GOAL_TEMPLATES -> {
-                payload.assignmentEntries().forEach { (categoryId, amountMinor) ->
-                    replayedAssignments[categoryId] = amountMinor
-                    effectiveBudgetOverrides[categoryId] = amountMinor
-                    transferredBudgets -= categoryId
-                    pendingCategoryIds += categoryId
-                }
-            }
-
-            BudgetReorderKind.MOVE_BUDGET_MONEY -> {
-                replayMoneyMove(payload, replayedAssignments)
-            }
-
-            BudgetReorderKind.SET_CATEGORY_CARRYOVER -> {
-                payload.booleanValue(ENABLED_FIELD)?.let { enabled ->
-                    effectiveCarryoverOverrides[move.itemId] = enabled
-                    pendingCategoryIds += move.itemId
-                }
-            }
-
-            else -> {}
-        }
-    }
-
-    fun replayMoneyMove(
-        payload: JsonObject,
-        replayedAssignments: MutableMap<String, Long>,
-    ) {
-        val fromCategoryId = payload.stringValue(FROM_CATEGORY_ID_FIELD) ?: return
-        val toCategoryId = payload.stringValue(TO_CATEGORY_ID_FIELD) ?: return
-        val requested = payload.longValue(AMOUNT_MINOR_FIELD) ?: return
-        val undone = payload.undoneMove()
-        val forNextMonth = month.longValue(FOR_NEXT_MONTH_FIELD) ?: 0L
-        val toBudget =
-            (month.longValue(TO_BUDGET_FIELD) ?: 0L) - (replayedAssignments.values.sum() - replayBaseAssignedTotal) +
-                forNextMonth - (heldForNextMonthOverride ?: forNextMonth)
-        val amount = if (undone == null && fromCategoryId == TO_BUDGET_ID) toBudgetCap(requested, toBudget) else requested
-        listOf(Triple(fromCategoryId, undone?.toAssigned, -amount), Triple(toCategoryId, undone?.fromAssigned, amount))
-            .filter { it.first != TO_BUDGET_ID }
-            .forEach { (categoryId, restored, change) ->
-                replayedAssignments[categoryId] = restored ?: ((replayedAssignments[categoryId] ?: 0L) + change)
-                effectiveBudgetOverrides[categoryId] = replayedAssignments.getValue(categoryId)
-                transferredBudgets[categoryId]?.let { transferredBudgets[categoryId] = restored ?: (it + change) }
-                pendingCategoryIds += categoryId
-            }
     }
 
     fun monthGroups(): List<LiveCategoryGroupSummary> =
@@ -331,10 +203,10 @@ private class LiveBudgetMonthBuilder(
         val category = categoryElement as? JsonObject ?: return null
         val categoryId = category.stringValue(ID_FIELD) ?: return null
         if (categoryId in deletedCategoryIds) return null
-        val incoming = transferred.incoming[categoryId]
+        val incoming = changes.incoming[categoryId]
         val synced = category.withIncoming(incoming)
         val originalAssigned = synced.assignedMinor
-        val assigned = transferredBudgets[categoryId] ?: effectiveBudgetOverrides[categoryId] ?: originalAssigned
+        val assigned = effectiveBudgetOverrides[categoryId] ?: originalAssigned
         val hidden = category.isHiddenCategory(categoryVisibilityOverrides[categoryId])
         if (group.isIncomeGroup() != true && (envelope || !hidden)) assignedDelta += assigned - originalAssigned
         val activity = synced.activityMinor
@@ -496,28 +368,3 @@ private fun JsonObject.shownName(
     id: String,
     names: Map<String, String>,
 ): String = names[id] ?: stringValue(NAME_FIELD) ?: id
-
-private val pendingBudgetPlanMutationKinds =
-    setOf(
-        BudgetReorderKind.SET_CATEGORY_AMOUNT,
-        BudgetReorderKind.SET_CATEGORY_CARRYOVER,
-        BudgetReorderKind.APPLY_BUDGET_TEMPLATE,
-        BudgetReorderKind.APPLY_GOAL_TEMPLATES,
-        BudgetReorderKind.HOLD_BUDGET_NEXT_MONTH,
-        BudgetReorderKind.RESET_BUDGET_HOLD,
-        BudgetReorderKind.MOVE_BUDGET_MONEY,
-    )
-
-private fun QueuedBudgetReorder.isForBudgetMonth(monthId: String): Boolean {
-    if (kind !in pendingBudgetPlanMutationKinds) return false
-    return parseQueuePayload(payloadJson)?.stringValue(MONTH_FIELD) == monthId
-}
-
-private fun JsonObject.assignmentEntries(): List<Pair<String, Long>> =
-    (this[ASSIGNMENTS_FIELD] as? JsonArray)
-        ?.mapNotNull { element ->
-            val assignment = element as? JsonObject ?: return@mapNotNull null
-            val categoryId = assignment.stringValue(CATEGORY_ID_FIELD) ?: return@mapNotNull null
-            val amountMinor = assignment.longValue(AMOUNT_MINOR_FIELD) ?: return@mapNotNull null
-            categoryId to amountMinor
-        }.orEmpty()

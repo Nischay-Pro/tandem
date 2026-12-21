@@ -35,15 +35,15 @@ internal fun BudgetEditQueue.pendingCategoryBudgetOverrides(
     return overrides
 }
 
+/** Each category's rollover in [month] once the queued changes sync: as in Actual, a change applies from its month on. */
 internal fun BudgetEditQueue.pendingCategoryCarryoverOverrides(
     budgetId: String,
     month: String,
 ): Map<String, Boolean> =
     budgetReorderQueue.moves
         .filter { move ->
-            move.budgetId == budgetId &&
-                move.kind == BudgetReorderKind.SET_CATEGORY_CARRYOVER &&
-                move.payloadJson?.let(::parseQueuePayload)?.stringValue(MONTH_FIELD) == month
+            val editMonth = move.payloadJson?.let(::parseQueuePayload)?.stringValue(MONTH_FIELD) ?: return@filter false
+            move.budgetId == budgetId && move.kind == BudgetReorderKind.SET_CATEGORY_CARRYOVER && editMonth <= month
         }.associate {
             it.itemId to (
                 it.payloadJson
