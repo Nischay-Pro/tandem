@@ -4913,6 +4913,8 @@
     <string name="session_delete_review_first">Open Pending Changes to review this transaction before deleting it.</string>
     <string name="session_delete_stale">This transaction isn’t up to date. Sync the budget before deleting it.</string>
     <string name="session_delete_transaction_wrong_account">Sign in to the server and account that own this budget before deleting a transaction.</string>
+    <string name="session_discard_in_use">Other changes waiting to sync use what this change adds, so it can’t be removed now.</string>
+    <string name="session_discard_maybe_in_actual">Actual may already have this change, so it can’t be removed now.</string>
     <string name="session_discard_no_longer_waiting">This edit is no longer waiting for confirmation. Refresh Pending Changes.</string>
     <string name="session_discard_started_syncing">This change started syncing, so it can’t be removed now.</string>
     <string name="session_discard_still_uncertain">Tandem still can’t confirm whether Actual saved this edit. It remains on this device. Check status before removing it.</string>

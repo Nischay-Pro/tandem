@@ -121,7 +121,7 @@ internal fun BudgetMutationReviewScreen(
             operation = operation,
             itemName = itemName,
             dropped = discardedChangeTitles(operation, state, mobileSession),
-            enabled = canDiscardBudgetMutation(operation, state, mobileSession),
+            offReason = discardOffReason(operation, state, mobileSession),
             onDismiss = { confirmDiscard = false },
             onConfirm = {
                 confirmDiscard = false

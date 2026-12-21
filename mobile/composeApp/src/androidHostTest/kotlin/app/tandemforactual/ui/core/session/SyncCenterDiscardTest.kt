@@ -6,20 +6,27 @@ import app.tandemforactual.data.store.beginBudgetMutation
 import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.data.store.readBudgetMutationQueue
 import app.tandemforactual.data.store.replaceBudgetMutationQueue
+import app.tandemforactual.data.store.returnBudgetMutationToQueue
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.SENDING_STATUS
+import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.budget.WaitingDiscardBlock
+import app.tandemforactual.ui.core.session.budget.discardWaitingBudgetMutation
 import app.tandemforactual.ui.core.session.budget.discardedWith
 import app.tandemforactual.ui.core.session.budget.isSendingBudgetMutation
 import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
+import app.tandemforactual.ui.core.session.budget.waitingDiscardBlock
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.feature.sync.canDiscardBudgetMutation
+import app.tandemforactual.ui.feature.sync.discardOffReason
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_discard_in_use
+import app.tandemforactual.ui.generated.resources.session_discard_maybe_in_actual
 import app.tandemforactual.ui.generated.resources.session_discard_started_syncing
 import app.tandemforactual.ui.generated.resources.session_read_only_mode
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -124,16 +131,19 @@ class SyncCenterDiscardTest {
         runQueued(listOf(rename)) { session, repository ->
             val state = AppState()
             val queued = checkNotNull(repository.findWrite(rename.operationId))
-            assertTrue(canDiscardBudgetMutation(queued, state, session))
+            assertNull(discardOffReason(queued, state, session))
             session.budgetQueue.sendingBudgetMutationOperationId = rename.operationId
             assertTrue(session.budgetQueue.isSendingBudgetMutation(rename.operationId))
-            assertFalse(canDiscardBudgetMutation(queued, state, session))
+            assertEquals(Res.string.session_discard_started_syncing, discardOffReason(queued, state, session))
+            session.conflicts.discardWrite("budget-1", rename.operationId)
+            assertEquals(listOf(rename.operationId), session.queuedIds())
+            assertEquals(QUEUED_STATUS, repository.findWrite(rename.operationId)?.status)
             session.budgetQueue.sendingBudgetMutationOperationId = null
 
             assertTrue(repository.beginBudgetMutation(rename.operationId))
             val sending = checkNotNull(repository.findWrite(rename.operationId))
             assertEquals(SENDING_STATUS, sending.status)
-            assertFalse(canDiscardBudgetMutation(sending, state, session))
+            assertEquals(Res.string.session_discard_started_syncing, discardOffReason(sending, state, session))
 
             session.conflicts.discardWrite("budget-1", rename.operationId)
 
@@ -146,7 +156,7 @@ class SyncCenterDiscardTest {
         runQueued(listOf(rename)) { session, repository ->
             val queued = checkNotNull(repository.findWrite(rename.operationId))
             assertEquals(QUEUED_STATUS, queued.status)
-            assertFalse(canDiscardBudgetMutation(queued, AppState().apply { lockEditing = true }, session))
+            assertEquals(Res.string.session_read_only_mode, discardOffReason(queued, AppState().apply { lockEditing = true }, session))
             session.setReadOnlyMode(true)
 
             session.conflicts.discardWrite("budget-1", rename.operationId)
@@ -154,6 +164,73 @@ class SyncCenterDiscardTest {
             assertEquals(listOf(rename.operationId), session.queuedIds())
             assertEquals(uiText(Res.string.session_read_only_mode), session.transactionWriteMessage)
             assertEquals(QUEUED_STATUS, repository.findWrite(rename.operationId)?.status)
+        }
+
+    @Test
+    fun aChangeTandemTriedToSendStaysWhenDiscarded() =
+        runQueued(listOf(rename)) { session, repository ->
+            assertTrue(repository.beginBudgetMutation(rename.operationId))
+            repository.returnBudgetMutationToQueue(rename.operationId, "network")
+            val requeued = checkNotNull(repository.findWrite(rename.operationId))
+            assertEquals(QUEUED_STATUS, requeued.status)
+            assertEquals(Res.string.session_discard_maybe_in_actual, discardOffReason(requeued, AppState(), session))
+
+            session.conflicts.discardWrite("budget-1", rename.operationId)
+
+            assertEquals(listOf(rename.operationId), session.queuedIds())
+            assertEquals(QUEUED_STATUS, repository.findWrite(rename.operationId)?.status)
+            assertEquals(uiText(Res.string.session_discard_maybe_in_actual), session.transactionWriteMessage)
+        }
+
+    @Test
+    fun aChangeActualAppliedThatWaitsToRefreshCanNotBeDiscarded() {
+        val applied = rename.copy(refreshOnly = true)
+        val refresh = move(BudgetReorderKind.REFRESH_CATEGORY_CREATE, "power")
+        runQueued(listOf(applied, refresh)) { session, repository ->
+            listOf(applied, refresh).forEach { change ->
+                val queued = checkNotNull(repository.findWrite(change.operationId))
+                assertEquals(WaitingDiscardBlock.MAYBE_IN_ACTUAL, session.budgetQueue.waitingDiscardBlock(queued, emptyList()))
+            }
+        }
+    }
+
+    @Test
+    fun aNewCategoryThatAnotherChangeUsesCanNotBeDiscarded() {
+        val create = move(BudgetReorderKind.CREATE_CATEGORY, "local-category-power").copy(name = "Power")
+        val renameNew = move(BudgetReorderKind.RENAME_CATEGORY, "local-category-power").copy(name = "Electricity")
+        runQueued(listOf(create, renameNew)) { session, repository ->
+            val queued = checkNotNull(repository.findWrite(create.operationId))
+            assertEquals(Res.string.session_discard_in_use, discardOffReason(queued, AppState(), session))
+
+            session.conflicts.discardWrite("budget-1", create.operationId)
+
+            assertEquals(listOf(create.operationId, renameNew.operationId), session.queuedIds())
+            assertEquals(uiText(Res.string.session_discard_in_use), session.transactionWriteMessage)
+        }
+    }
+
+    @Test
+    fun aNewCategoryAWaitingTransactionUsesCanNotBeDiscarded() {
+        val create = move(BudgetReorderKind.CREATE_CATEGORY, "local-category-power").copy(name = "Power")
+        runQueued(listOf(create)) { session, repository ->
+            val queued = checkNotNull(repository.findWrite(create.operationId))
+            assertNull(session.budgetQueue.waitingDiscardBlock(queued, emptyList()))
+            val transaction =
+                queued.copy(
+                    operationId = "transaction-write",
+                    recordType = TRANSACTION_RECORD,
+                    patchJson = """{"category":"local-category-power"}""",
+                )
+            assertEquals(WaitingDiscardBlock.IN_USE, session.budgetQueue.waitingDiscardBlock(queued, listOf(transaction)))
+            val elsewhere = transaction.copy(budgetId = "budget-2")
+            assertNull(session.budgetQueue.waitingDiscardBlock(queued, listOf(elsewhere, transaction.copy(status = "committed"))))
+        }
+    }
+
+    @Test
+    fun aChangeMissingFromThisDeviceIsReportedAsSyncing() =
+        runQueued(listOf(rename)) { session, repository ->
+            assertEquals(WaitingDiscardBlock.SENDING, session.budgetQueue.discardWaitingBudgetMutation(repository, "gone"))
         }
 
     @Test

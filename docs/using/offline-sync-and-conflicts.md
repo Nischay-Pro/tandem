@@ -137,7 +137,7 @@ A budget change that's **Waiting to sync** has **Discard change** on its review 
 
 The confirmation lists every change that will be discarded. Afterwards the budget figures, the Pending changes list and its counts update at once. When nothing is left, Pending changes says **All caught up.**
 
-**Discard change** is turned off while the change is **Syncing**, since Actual may already have it, and while [read-only](security/app-lock.md#lock-editing-read-only-mode) is on.
+**Discard change** is turned off, with a note that says why, when Actual may already have the change: while it's **Syncing**, after Tandem has tried to send it, and while Tandem waits to refresh a change Actual already made. It's also off while another waiting change uses a category, group, payee or account the change adds, such as a waiting transaction in a new category, and while [read-only](security/app-lock.md#lock-editing-read-only-mode) is on.
 
 ## Keep local changes safe
 

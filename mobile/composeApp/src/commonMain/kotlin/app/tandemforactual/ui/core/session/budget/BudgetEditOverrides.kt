@@ -14,7 +14,6 @@ import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
 import app.tandemforactual.ui.core.session.budget.BudgetEdits
 import app.tandemforactual.ui.core.session.movesFor
 import app.tandemforactual.ui.core.session.statusFor
-import app.tandemforactual.ui.core.session.withdrawnWith
 
 internal fun BudgetEditQueue.hasPendingTransactionDependency(budgetId: String): Boolean =
     budgetReorderQueue.moves.any {
@@ -46,13 +45,6 @@ internal fun BudgetEditQueue.budgetMutationReviewsFor(budgetId: String): List<Ou
             it.recordType == BUDGET_MUTATION_RECORD &&
             it.status in setOf(UNCERTAIN_STATUS, CONFLICT_STATUS, REJECTED_STATUS)
     }
-
-/** The waiting changes that discarding [operationId] takes out of the queue, itself first; none once it has left the queue. */
-internal fun BudgetEditQueue.discardedWith(operationId: String): List<QueuedBudgetReorder> =
-    budgetReorderQueue.moves
-        .firstOrNull { it.operationId == operationId }
-        ?.let { budgetReorderQueue.withdrawnWith(it) }
-        .orEmpty()
 
 /** Whether [operationId] is being sent to Actual right now, so it can no longer be discarded. */
 internal fun BudgetEditQueue.isSendingBudgetMutation(operationId: String): Boolean = sendingBudgetMutationOperationId == operationId

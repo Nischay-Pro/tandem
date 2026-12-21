@@ -6,6 +6,8 @@ import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.design.feedback.BodyText
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.sync_mutation_discard_confirm
@@ -16,19 +18,21 @@ import app.tandemforactual.ui.generated.resources.sync_mutation_discard_title
 import app.tandemforactual.ui.generated.resources.sync_mutation_discard_uncertain
 import app.tandemforactual.ui.generated.resources.sync_mutation_discard_waiting
 import app.tandemforactual.ui.generated.resources.sync_mutation_discard_waiting_dependents
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * Confirmation dialog for discarding a pending budget change from this device. A change still waiting to sync lists
- * [dropped], every change the discard takes out of the queue with it.
+ * [dropped], every change the discard takes out of the queue with it. While [offReason] is set, it says why the
+ * change can't be discarded and the confirm button is off.
  */
 @Composable
 internal fun DiscardBudgetMutationDialog(
     operation: OutboxOperationEntity,
     itemName: String,
     dropped: List<String>,
-    enabled: Boolean,
+    offReason: StringResource?,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
@@ -38,8 +42,11 @@ internal fun DiscardBudgetMutationDialog(
         message = discardMessage(operation.status, itemName, dependents = dropped.size - 1),
         confirmLabel = stringResource(Res.string.sync_mutation_discard_confirm),
         dismissLabel = stringResource(Res.string.sync_mutation_discard_dismiss),
-        enabled = enabled,
-        content = { if (waiting) dropped.forEach { BodyText(stringResource(Res.string.sync_mutation_discard_item, it)) } },
+        enabled = offReason == null,
+        content = {
+            if (waiting) dropped.forEach { BodyText(stringResource(Res.string.sync_mutation_discard_item, it)) }
+            offReason?.let { InlineMessage(stringResource(it), InlineMessageKind.INFO) }
+        },
         onDismissRequest = onDismiss,
         onConfirm = onConfirm,
     )

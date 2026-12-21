@@ -22,8 +22,8 @@ import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.clearBudgetMutationCorrectionMessage
 import app.tandemforactual.ui.core.session.budget.correctRejectedCategoryRename
-import app.tandemforactual.ui.core.session.budget.isSendingBudgetMutation
 import app.tandemforactual.ui.core.session.budget.retryBudgetMutation
+import app.tandemforactual.ui.core.session.budget.waitingDiscardBlock
 import app.tandemforactual.ui.core.session.budgetMutationCanRetry
 import app.tandemforactual.ui.core.session.budgetMutationNeedsRefresh
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -35,6 +35,7 @@ import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_read_only_mode
 import app.tandemforactual.ui.generated.resources.sync_mutation_cancel_correction
 import app.tandemforactual.ui.generated.resources.sync_mutation_category_name
 import app.tandemforactual.ui.generated.resources.sync_mutation_check_actual
@@ -46,6 +47,7 @@ import app.tandemforactual.ui.generated.resources.sync_mutation_saving_correctio
 import app.tandemforactual.ui.generated.resources.sync_try_again
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Retry or check in Actual, and discard when retrying can't help, for a change whose outcome isn't settled. */
@@ -135,12 +137,7 @@ internal fun BudgetMutationActions(
         }
 
         QUEUED_STATUS, SENDING_STATUS -> {
-            SecondaryButton(
-                stringResource(Res.string.sync_mutation_discard_confirm),
-                enabled = canDiscardBudgetMutation(operation, state, mobileSession),
-                onClick = onDiscard,
-            )
-            Spacer(Modifier.height(72.dp))
+            WaitingMutationActions(operation, state, mobileSession, onDiscard)
         }
 
         else -> {
@@ -149,18 +146,38 @@ internal fun BudgetMutationActions(
     }
 }
 
-/**
- * Whether [operation] can be discarded now: never in read-only mode, and not once it's being sent, when Actual may
- * already have it.
- */
-internal fun canDiscardBudgetMutation(
+/** Discard for a change waiting to sync, with why it's turned off when it is. */
+@Composable
+private fun WaitingMutationActions(
     operation: OutboxOperationEntity,
     state: AppState,
     mobileSession: TandemMobileSession,
-): Boolean =
-    !state.readOnlyMode &&
-        operation.status != SENDING_STATUS &&
-        !mobileSession.budgetQueue.isSendingBudgetMutation(operation.operationId)
+    onDiscard: () -> Unit,
+) {
+    val offReason = discardOffReason(operation, state, mobileSession)
+    offReason?.let { InlineMessage(stringResource(it), InlineMessageKind.INFO) }
+    SecondaryButton(
+        stringResource(Res.string.sync_mutation_discard_confirm),
+        enabled = offReason == null,
+        onClick = onDiscard,
+    )
+    Spacer(Modifier.height(72.dp))
+}
+
+/**
+ * Why [operation] can't be discarded now: read-only mode, or for a change waiting to sync, that Actual may already
+ * have it or other changes need it. Null when it can.
+ */
+internal fun discardOffReason(
+    operation: OutboxOperationEntity,
+    state: AppState,
+    mobileSession: TandemMobileSession,
+): StringResource? =
+    when {
+        state.readOnlyMode -> Res.string.session_read_only_mode
+        operation.status !in setOf(QUEUED_STATUS, SENDING_STATUS) -> null
+        else -> mobileSession.budgetQueue.waitingDiscardBlock(operation, mobileSession.pendingWrites)?.message
+    }
 
 /** Correction flow for a rejected category rename: edit the name and save, or discard the change. */
 @Composable
