@@ -12,7 +12,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.ui.core.CONFLICT_STATUS
+import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.REJECTED_STATUS
+import app.tandemforactual.ui.core.SENDING_STATUS
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.BudgetReorderKind
@@ -20,6 +22,7 @@ import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.clearBudgetMutationCorrectionMessage
 import app.tandemforactual.ui.core.session.budget.correctRejectedCategoryRename
+import app.tandemforactual.ui.core.session.budget.isSendingBudgetMutation
 import app.tandemforactual.ui.core.session.budget.retryBudgetMutation
 import app.tandemforactual.ui.core.session.budgetMutationCanRetry
 import app.tandemforactual.ui.core.session.budgetMutationNeedsRefresh
@@ -131,11 +134,33 @@ internal fun BudgetMutationActions(
             }
         }
 
+        QUEUED_STATUS, SENDING_STATUS -> {
+            SecondaryButton(
+                stringResource(Res.string.sync_mutation_discard_confirm),
+                enabled = canDiscardBudgetMutation(operation, state, mobileSession),
+                onClick = onDiscard,
+            )
+            Spacer(Modifier.height(72.dp))
+        }
+
         else -> {
             Spacer(Modifier.height(72.dp))
         }
     }
 }
+
+/**
+ * Whether [operation] can be discarded now: never in read-only mode, and not once it's being sent, when Actual may
+ * already have it.
+ */
+internal fun canDiscardBudgetMutation(
+    operation: OutboxOperationEntity,
+    state: AppState,
+    mobileSession: TandemMobileSession,
+): Boolean =
+    !state.readOnlyMode &&
+        operation.status != SENDING_STATUS &&
+        !mobileSession.budgetQueue.isSendingBudgetMutation(operation.operationId)
 
 /** Correction flow for a rejected category rename: edit the name and save, or discard the change. */
 @Composable

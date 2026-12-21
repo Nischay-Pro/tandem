@@ -3,37 +3,57 @@
 package app.tandemforactual.ui.feature.sync
 import androidx.compose.runtime.Composable
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
+import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.sync_mutation_discard_confirm
 import app.tandemforactual.ui.generated.resources.sync_mutation_discard_dismiss
+import app.tandemforactual.ui.generated.resources.sync_mutation_discard_item
 import app.tandemforactual.ui.generated.resources.sync_mutation_discard_message
 import app.tandemforactual.ui.generated.resources.sync_mutation_discard_title
 import app.tandemforactual.ui.generated.resources.sync_mutation_discard_uncertain
+import app.tandemforactual.ui.generated.resources.sync_mutation_discard_waiting
+import app.tandemforactual.ui.generated.resources.sync_mutation_discard_waiting_dependents
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** Confirmation dialog for discarding a pending budget change from this device. */
+/**
+ * Confirmation dialog for discarding a pending budget change from this device. A change still waiting to sync lists
+ * [dropped], every change the discard takes out of the queue with it.
+ */
 @Composable
 internal fun DiscardBudgetMutationDialog(
     operation: OutboxOperationEntity,
     itemName: String,
+    dropped: List<String>,
     enabled: Boolean,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
+    val waiting = operation.status == QUEUED_STATUS
     DestructiveConfirmationDialog(
         title = stringResource(Res.string.sync_mutation_discard_title),
-        message =
-            if (operation.status == UNCERTAIN_STATUS) {
-                stringResource(Res.string.sync_mutation_discard_uncertain, itemName)
-            } else {
-                stringResource(Res.string.sync_mutation_discard_message)
-            },
+        message = discardMessage(operation.status, itemName, dependents = dropped.size - 1),
         confirmLabel = stringResource(Res.string.sync_mutation_discard_confirm),
         dismissLabel = stringResource(Res.string.sync_mutation_discard_dismiss),
         enabled = enabled,
+        content = { if (waiting) dropped.forEach { BodyText(stringResource(Res.string.sync_mutation_discard_item, it)) } },
         onDismissRequest = onDismiss,
         onConfirm = onConfirm,
     )
 }
+
+@Composable
+private fun discardMessage(
+    status: String,
+    itemName: String,
+    dependents: Int,
+): String =
+    when {
+        status == UNCERTAIN_STATUS -> stringResource(Res.string.sync_mutation_discard_uncertain, itemName)
+        status != QUEUED_STATUS -> stringResource(Res.string.sync_mutation_discard_message)
+        dependents > 0 -> pluralStringResource(Res.plurals.sync_mutation_discard_waiting_dependents, dependents, dependents)
+        else -> stringResource(Res.string.sync_mutation_discard_waiting)
+    }

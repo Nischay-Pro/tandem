@@ -20,6 +20,7 @@ import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.budget.discardedWith
 import app.tandemforactual.ui.core.session.budgetMutationStatusLabel
 import app.tandemforactual.ui.core.session.decodeBudgetReorderQueue
 import app.tandemforactual.ui.core.session.isRefusedOnDevice
@@ -119,7 +120,8 @@ internal fun BudgetMutationReviewScreen(
         DiscardBudgetMutationDialog(
             operation = operation,
             itemName = itemName,
-            enabled = !state.readOnlyMode,
+            dropped = discardedChangeTitles(operation, state, mobileSession),
+            enabled = canDiscardBudgetMutation(operation, state, mobileSession),
             onDismiss = { confirmDiscard = false },
             onConfirm = {
                 confirmDiscard = false
@@ -129,6 +131,17 @@ internal fun BudgetMutationReviewScreen(
         )
     }
 }
+
+/** What discarding [operation] takes out of the queue, described as each change's review shows it. */
+@Composable
+private fun discardedChangeTitles(
+    operation: OutboxOperationEntity,
+    state: AppState,
+    mobileSession: TandemMobileSession,
+): List<String> =
+    mobileSession.budgetQueue.discardedWith(operation.operationId).map { move ->
+        budgetMutationChangeTitle(move, budgetMutationItemName(move, null, mobileSession), state, mobileSession)
+    }
 
 /** Outcome, change details, reason and next-step cards for the budget change under review. */
 @Composable

@@ -20,7 +20,7 @@ internal fun BudgetReorderQueueState.discardOperation(operationId: String): Budg
  */
 internal fun BudgetReorderQueueState.withdraw(move: QueuedBudgetReorder): BudgetReorderQueueState {
     if (move !in moves) return this
-    val dropped = failedMovesFor(move) + undoOf(move)
+    val dropped = withdrawnWith(move)
     val remainingMoves = moves - dropped.toSet()
     val withdrawn = failedStatuses(dropped, remainingMoves, null).mapValues { (_, status) -> status.copy(warning = false) }
     return copy(moves = remainingMoves, statuses = statuses + withdrawn).withOverridesReplayed(dropped, remainingMoves)
@@ -120,7 +120,7 @@ internal fun BudgetReorderQueueState.failHead(
         .clearFailedGroupOverrides(failedMoves, remainingMoves)
 }
 
-private fun BudgetReorderQueueState.failedMovesFor(move: QueuedBudgetReorder): List<QueuedBudgetReorder> =
+internal fun BudgetReorderQueueState.failedMovesFor(move: QueuedBudgetReorder): List<QueuedBudgetReorder> =
     if (move.kind == BudgetReorderKind.CREATE_CATEGORY_GROUP) {
         moves.filter { queued ->
             val related =

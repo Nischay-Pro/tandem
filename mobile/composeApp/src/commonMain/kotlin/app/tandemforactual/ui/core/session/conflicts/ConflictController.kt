@@ -38,6 +38,7 @@ import app.tandemforactual.ui.core.session.conflicts.ConflictResolutionSync
 import app.tandemforactual.ui.core.session.conflicts.RepositoryConflictResolutionStore
 import app.tandemforactual.ui.core.session.conflicts.TransactionConflictResolution
 import app.tandemforactual.ui.core.session.discardOperation
+import app.tandemforactual.ui.core.session.discardUnsentOperation
 import app.tandemforactual.ui.core.session.discardedPendingWriteMessage
 import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.generated.resources.Res
@@ -377,7 +378,10 @@ private suspend fun SessionHost.discardWaitingWrite(
 
         else -> {
             if (budgetMutation) {
-                budgetQueue.updateBudgetReorderQueue { it.discardOperation(operationId) }
+                val unsent = operation.status == QUEUED_STATUS
+                budgetQueue.updateBudgetReorderQueue {
+                    if (unsent) it.discardUnsentOperation(operationId) else it.discardOperation(operationId)
+                }
                 if (operation.status != UNCERTAIN_STATUS) budgetQueue.retryQueuedBudgetReorders()
             }
             if (operation?.recordType == SCHEDULE_ACTION_RECORD) schedules.refreshScheduleActionQueue(budgetId)
