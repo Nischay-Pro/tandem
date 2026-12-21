@@ -1,5 +1,8 @@
 package app.tandemforactual.ui.feature.budget
 
+import app.tandemforactual.data.counting.spendingDaysIn
+import app.tandemforactual.data.planning.MonthStart
+import app.tandemforactual.data.store.dailyAllowance
 import app.tandemforactual.ui.core.format.daysInMonth
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
@@ -12,6 +15,7 @@ import app.tandemforactual.ui.generated.resources.budget_pace_left_today
 import app.tandemforactual.ui.generated.resources.budget_pace_more_than_available
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 class CategoryInsightsTest {
@@ -83,6 +87,17 @@ class CategoryInsightsTest {
         assertEquals(uiText(Res.string.budget_pace_left_per_day, "$260", "$16"), categoryPaceDetail(onTrack, format))
         assertEquals(uiText(Res.string.budget_pace_left_today, "$20"), categoryPaceDetail(lastDay, format))
         assertEquals(uiText(Res.string.budget_pace_more_than_available, "$5"), categoryPaceDetail(over, format))
+    }
+
+    @Test
+    fun paceUsesTheSameDaysLeftAsTheBudget() {
+        val payday = MonthStart(25, previousWorkingDay = false)
+        val days = assertNotNull(spendingDaysIn("2026-12", "2026-12-21", payday))
+        val pace = assertNotNull(categoryPace(500_00, -100_00, days.day, days.length))
+        assertEquals(dailyAllowance(400_00, "2026-12-21", payday).daysLeft, pace.daysLeft + 1)
+        assertEquals(uiText(Res.string.budget_pace_left_per_day, "$400", "$100"), categoryPaceDetail(pace, format))
+        val calendar = assertNotNull(spendingDaysIn("2026-12", "2026-12-21", MonthStart(1, previousWorkingDay = false)))
+        assertEquals(10, categoryPace(500_00, -100_00, calendar.day, calendar.length)?.daysLeft)
     }
 
     @Test

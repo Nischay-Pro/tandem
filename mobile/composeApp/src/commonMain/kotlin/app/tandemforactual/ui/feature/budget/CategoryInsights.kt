@@ -2,7 +2,6 @@ package app.tandemforactual.ui.feature.budget
 
 import app.tandemforactual.ui.core.PERCENT
 import app.tandemforactual.ui.core.format.UiText
-import app.tandemforactual.ui.core.format.daysInMonth
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_last_month_less
@@ -94,23 +93,26 @@ internal fun categorySpentPercent(
     activityMinor: Long,
 ): Long = wholePercentOf(categorySpentMinor(activityMinor), categoryFundsMinor(balanceMinor, activityMinor))
 
-/** How spending compares with an even spread of the category's money through the month. */
+/**
+ * How spending compares with an even spread of the category's money through the spending period, on its [day] of
+ * [length] days.
+ */
 internal fun categoryPace(
     fundsMinor: Long,
     activityMinor: Long,
-    dayOfMonth: Int,
-    daysInMonth: Int,
+    day: Int,
+    length: Int,
 ): CategoryPace? {
-    if (fundsMinor <= 0 || daysInMonth <= 0 || dayOfMonth !in 1..daysInMonth) return null
+    if (fundsMinor <= 0 || length <= 0 || day !in 1..length) return null
     val spent = categorySpentMinor(activityMinor)
-    val expected = fundsMinor.toDouble() * dayOfMonth / daysInMonth
+    val expected = fundsMinor.toDouble() * day / length
     val status =
         when {
             spent > fundsMinor -> CategoryPaceStatus.OVER
             spent > expected * AHEAD_TOLERANCE -> CategoryPaceStatus.AHEAD
             else -> CategoryPaceStatus.ON_TRACK
         }
-    return CategoryPace(status, spent, fundsMinor - spent, daysInMonth - dayOfMonth)
+    return CategoryPace(status, spent, fundsMinor - spent, length - day)
 }
 
 internal fun categoryPaceDetail(
