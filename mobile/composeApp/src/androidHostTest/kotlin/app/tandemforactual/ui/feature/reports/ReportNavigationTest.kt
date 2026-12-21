@@ -1,18 +1,36 @@
 package app.tandemforactual.ui.feature.reports
 
+import androidx.compose.ui.graphics.Color
 import app.tandemforactual.data.flow.FlowFilter
 import app.tandemforactual.data.flow.FlowFilterField
+import app.tandemforactual.data.planning.CustomReport
+import app.tandemforactual.data.planning.CustomReportResult
 import app.tandemforactual.data.planning.MonthStart
+import app.tandemforactual.data.planning.ReportBalance
+import app.tandemforactual.data.planning.ReportGrouping
+import app.tandemforactual.data.planning.ReportHidden
+import app.tandemforactual.data.planning.ReportSpecialRow
+import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.RecordNameFallbacks
+import app.tandemforactual.ui.core.state.RecordNames
 import app.tandemforactual.ui.core.state.ReportPeriodMode
+import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.activity_search_account_is
+import app.tandemforactual.ui.generated.resources.activity_search_account_is_not
 import app.tandemforactual.ui.generated.resources.activity_search_any_of
+import app.tandemforactual.ui.generated.resources.activity_search_category
 import app.tandemforactual.ui.generated.resources.activity_search_category_group
+import app.tandemforactual.ui.generated.resources.activity_search_category_is_not
+import app.tandemforactual.ui.generated.resources.activity_search_date_between
 import app.tandemforactual.ui.generated.resources.activity_search_income
+import app.tandemforactual.ui.generated.resources.activity_search_payee_is
+import app.tandemforactual.ui.generated.resources.activity_search_spending_at_least
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -105,14 +123,127 @@ class ReportNavigationTest {
         assertEquals(uiText(Res.string.activity_search_income), state.activitySearchFilters[8].label)
     }
 
-    private fun navigation(onOpen: (AppRoute) -> Unit) =
-        AppNavigation(
-            open = onOpen,
-            reset = {},
-            replaceTop = {},
-            newTransaction = { _ -> },
-            selectTab = {},
-            back = {},
-            backToList = {},
+    @Test
+    fun aSliceOpensItsTransactionsInsideEveryReportFilterAndLeavesOutWhatTheReportHides() {
+        val state = AppState()
+        var opened: AppRoute? = null
+        val report =
+            CustomReport(
+                "r",
+                "R",
+                accountIds = listOf("card"),
+                categoryIds = listOf("food", "rent"),
+                payeeIds = listOf("cafe"),
+                matchAny = true,
+            )
+        val source =
+            CustomReportDrillSource(report, drillResult.copy(hidden = ReportHidden(listOf("gifts"), listOf("brokerage"))), drillNames)
+        openCustomReportActivity(state, navigation { opened = it }, source, slice(ReportDrill(ReportGrouping.CATEGORY, "food")))
+
+        assertEquals(AppRoute.ACTIVITY_SEARCH, opened)
+        assertEquals(1, state.activitySearchFocusRequest)
+        assertEquals(
+            listOf(
+                ActivitySearchField.ACCOUNT_IN to "card",
+                ActivitySearchField.CATEGORY_IN to "food,rent",
+                ActivitySearchField.PAYEE_IN to "cafe",
+                ActivitySearchField.CATEGORY_IN to "food",
+                ActivitySearchField.DATE_RANGE to "2026-06-01..2026-11-30",
+                ActivitySearchField.OUTFLOW_AT_LEAST to "0",
+                ActivitySearchField.CATEGORY_NOT_IN to "gifts",
+                ActivitySearchField.ACCOUNT_NOT_IN to "brokerage",
+            ),
+            state.activitySearchFilters.map { it.field to it.value },
         )
+        assertEquals(
+            listOf(
+                uiText(Res.string.activity_search_account_is, "Card"),
+                uiText(Res.string.activity_search_any_of, "Food, Rent"),
+                uiText(Res.string.activity_search_payee_is, "Cafe"),
+                uiText(Res.string.activity_search_category, "Food"),
+                uiText(Res.string.activity_search_date_between, formatLiveDate("2026-06-01"), formatLiveDate("2026-11-30")),
+                uiText(Res.string.activity_search_spending_at_least, formatCurrency(0L)),
+                uiText(Res.string.activity_search_category_is_not, "Gifts"),
+                uiText(Res.string.activity_search_account_is_not, "Brokerage"),
+            ),
+            state.activitySearchFilters.map { it.label },
+        )
+    }
+
+    @Test
+    fun eachSliceAndBalanceTypeFiltersAsActualDoes() {
+        fun fields(
+            drill: ReportDrill,
+            balance: ReportBalance = ReportBalance.NET,
+        ) = customReportActivityFilters(
+            CustomReportDrillSource(CustomReport("r", "R", balanceType = balance), drillResult, drillNames),
+            drill,
+            "Name",
+            "0",
+        ).map { it.field to it.value }
+        val dates = ActivitySearchField.DATE_RANGE to "2026-06-01..2026-11-30"
+
+        assertEquals(listOf(ActivitySearchField.CATEGORY_GROUP_IN to "bills", dates), fields(ReportDrill(ReportGrouping.GROUP, "bills")))
+        assertEquals(ActivitySearchField.CATEGORY_GROUP_IN to "bills", fields(ReportDrill(ReportGrouping.CATEGORY_GROUP, "bills")).first())
+        assertEquals(ActivitySearchField.PAYEE_IN to "shop", fields(ReportDrill(ReportGrouping.PAYEE, "shop")).first())
+        assertEquals(ActivitySearchField.ACCOUNT_IN to "bank", fields(ReportDrill(ReportGrouping.ACCOUNT, "bank")).first())
+        assertEquals(listOf(dates), fields(ReportDrill(ReportGrouping.TAG, "t")))
+        assertEquals(
+            listOf(ActivitySearchField.TRANSFER to "", dates),
+            fields(ReportDrill(ReportGrouping.CATEGORY, null, ReportSpecialRow.TRANSFERS)),
+        )
+        listOf(ReportSpecialRow.UNCATEGORIZED, ReportSpecialRow.OFF_BUDGET, ReportSpecialRow.UNCATEGORIZED_AND_OFF_BUDGET).forEach {
+            assertEquals(listOf(dates), fields(ReportDrill(ReportGrouping.CATEGORY, null, it)))
+        }
+        val food = ReportDrill(ReportGrouping.CATEGORY, "food")
+        assertEquals(ActivitySearchField.INFLOW_AT_LEAST to "0", fields(food, ReportBalance.DEPOSIT).last())
+        listOf(ReportBalance.NET_PAYMENT, ReportBalance.NET_DEPOSIT, ReportBalance.BUDGETED).forEach {
+            assertEquals(listOf(ActivitySearchField.CATEGORY_IN to "food", dates), fields(food, it))
+        }
+    }
+
+    @Test
+    fun aBudgetedSliceOpensTheBudgetAndASliceWithoutRecordsOpensNothing() {
+        val state = AppState()
+        val routes = mutableListOf<AppRoute>()
+        val budgeted = CustomReportDrillSource(CustomReport("r", "R", balanceType = ReportBalance.BUDGETED), drillResult, drillNames)
+        openCustomReportActivity(state, navigation(routes::add, routes::add), budgeted, slice(ReportDrill(ReportGrouping.CATEGORY, "food")))
+        assertEquals(listOf(AppRoute.BUDGET), routes)
+        openCustomReportActivity(state, navigation(routes::add, routes::add), budgeted, slice(null))
+        openCustomReportActivity(state, navigation(routes::add, routes::add), budgeted.copyWith(ReportBalance.PAYMENT), slice(null))
+        assertEquals(listOf(AppRoute.BUDGET), routes)
+        assertEquals(emptyList(), state.activitySearchFilters)
+    }
+
+    private fun CustomReportDrillSource.copyWith(balance: ReportBalance) =
+        CustomReportDrillSource(report.copy(balanceType = balance), result, names)
+
+    private fun slice(drill: ReportDrill?) = ReportSeries("Food", Color.Black, -500, 500, emptyList(), drill)
+
+    private val drillResult = CustomReportResult("2026-06-01", "2026-11-30", emptyList(), 0, 0, emptyList(), emptyList(), emptyMap())
+
+    private val drillNames =
+        ReportNames(
+            RecordNames(
+                mapOf("food" to "Food", "rent" to "Rent", "gifts" to "Gifts"),
+                mapOf("cafe" to "Cafe", "shop" to "Shop"),
+                mapOf("card" to "Card", "bank" to "Bank", "brokerage" to "Brokerage"),
+                RecordNameFallbacks("Uncategorized", "Deleted category", "No payee", "Deleted payee", "No account", "Deleted account"),
+            ),
+            mapOf("bills" to "Bills"),
+            emptyMap(),
+        )
+
+    private fun navigation(
+        onTab: (AppRoute) -> Unit = {},
+        onOpen: (AppRoute) -> Unit,
+    ) = AppNavigation(
+        open = onOpen,
+        reset = {},
+        replaceTop = {},
+        newTransaction = { _ -> },
+        selectTab = onTab,
+        back = {},
+        backToList = {},
+    )
 }

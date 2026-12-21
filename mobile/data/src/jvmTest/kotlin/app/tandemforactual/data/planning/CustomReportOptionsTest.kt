@@ -83,6 +83,25 @@ class CustomReportOptionsTest {
     }
 
     @Test
+    fun namesWhatOpeningItsTransactionsLeavesOutWhenTheReportHidesIt() {
+        fun hidden(options: ReportOptions) =
+            CustomReports
+                .run(
+                    CustomReport("r", "R", ReportRange.ALL_TIME, options = options),
+                    OPTION_TRANSACTIONS,
+                    optionBook(),
+                    CountingCurrency("USD", emptyList()),
+                    "2026-12-17",
+                    ActualRelease.ACTUAL_26_12,
+                ).hidden
+        assertEquals(ReportHidden(), hidden(ReportOptions(showOffBudget = true, showHiddenCategories = true)))
+        assertEquals(
+            ReportHidden(listOf("gifts"), listOf("brokerage")),
+            hidden(ReportOptions(showOffBudget = false, showHiddenCategories = false)),
+        )
+    }
+
+    @Test
     fun aQuarterlyReportRunsOnlyWhereActualHasQuarters() {
         val quarterly = CustomReport("r", "R", ReportRange.LAST_12_MONTHS, interval = ReportInterval.QUARTERLY)
         assertEquals(false, quarterly.runsOn(ActualRelease.ACTUAL_26_11))

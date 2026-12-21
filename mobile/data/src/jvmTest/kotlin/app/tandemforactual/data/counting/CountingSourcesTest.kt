@@ -83,6 +83,7 @@ class CountingSourcesTest {
                 groups = listOf("""{"id":"g","hidden":true}""", """{"id":"shown","hidden":0}"""),
             )
         assertEquals(listOf(true, true, false), listOf("a", "b", "c").map { book.categories.getValue(it).hidden })
+        assertEquals(listOf(false, true, false), listOf("a", "b", "c").map { book.categories.getValue(it).ownHidden })
     }
 
     @Test

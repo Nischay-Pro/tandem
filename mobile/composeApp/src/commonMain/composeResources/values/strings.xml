@@ -488,6 +488,7 @@
     </plurals>
     <string name="activity_search_account">Account: %1$s</string>
     <string name="activity_search_account_is">Account is: %1$s</string>
+    <string name="activity_search_account_is_not">Account is not: %1$s</string>
     <string name="activity_search_all_dates">All dates</string>
     <string name="activity_search_all_transactions">All transactions</string>
     <string name="activity_search_any_of">Any of: %1$s</string>
@@ -497,6 +498,7 @@
     <string name="activity_search_category_group">Category group: %1$s</string>
     <string name="activity_search_category_group_is">Category group is: %1$s</string>
     <string name="activity_search_category_is">Category is: %1$s</string>
+    <string name="activity_search_category_is_not">Category is not: %1$s</string>
     <string name="activity_search_clear">Clear search</string>
     <string name="activity_search_date">Date: %1$s</string>
     <string name="activity_search_date_any_year">Date: %1$s (any year)</string>

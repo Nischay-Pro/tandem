@@ -70,6 +70,10 @@ private fun matchesFilter(
 
         ActivitySearchField.ACCOUNT_IN -> record.accountId in prepared.values
 
+        ActivitySearchField.CATEGORY_NOT_IN -> record.categoryId !in prepared.values
+
+        ActivitySearchField.ACCOUNT_NOT_IN -> record.accountId !in prepared.values
+
         ActivitySearchField.DATE_MONTH,
         ActivitySearchField.DATE_ON,
         ActivitySearchField.DATE_RANGE,

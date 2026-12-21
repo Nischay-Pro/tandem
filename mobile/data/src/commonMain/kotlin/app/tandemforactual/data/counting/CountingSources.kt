@@ -103,7 +103,8 @@ private fun countedCategory(
     val group = json.text(GROUP_KEYS)
     val income = json.truthy(INCOME_KEYS) || group in incomeGroups
     val startingBalances = income && json.text("name").equals(STARTING_BALANCES_CATEGORY, ignoreCase = true)
-    return CountedCategory(id, income, json.truthy("hidden") || group in hiddenGroups, startingBalances, group)
+    val ownHidden = json.truthy("hidden")
+    return CountedCategory(id, income, ownHidden || group in hiddenGroups, startingBalances, group, ownHidden)
 }
 
 private class TransactionReader(

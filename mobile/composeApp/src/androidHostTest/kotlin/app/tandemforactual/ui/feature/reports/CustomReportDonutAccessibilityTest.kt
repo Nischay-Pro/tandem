@@ -128,7 +128,7 @@ class CustomReportDonutAccessibilityTest {
         assertEquals(listOf(AppRoute.ACTIVITY_SEARCH, AppRoute.ACTIVITY_SEARCH), opened)
         select(3f)
         assertEquals("Category, Transfers, ${state.maskedCurrency(10_000)}", selectedDescription())
-        chart().assertHasNoClickAction()
+        chart().assertHasClickAction()
         select(4f)
         assertEquals("Category, Transfers, ${state.maskedCurrency(10_000)}", selectedDescription())
     }
