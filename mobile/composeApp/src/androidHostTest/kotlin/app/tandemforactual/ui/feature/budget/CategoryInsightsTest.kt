@@ -1,6 +1,5 @@
 package app.tandemforactual.ui.feature.budget
 
-import app.tandemforactual.data.counting.spendingDaysIn
 import app.tandemforactual.data.planning.MonthStart
 import app.tandemforactual.data.store.dailyAllowance
 import app.tandemforactual.ui.core.format.daysInMonth
@@ -90,14 +89,28 @@ class CategoryInsightsTest {
     }
 
     @Test
-    fun paceUsesTheSameDaysLeftAsTheBudget() {
+    fun perDaySplitsOverTheSameDaysLeftAsTheBudget() {
         val payday = MonthStart(25, previousWorkingDay = false)
-        val days = assertNotNull(spendingDaysIn("2026-12", "2026-12-21", payday))
-        val pace = assertNotNull(categoryPace(500_00, -100_00, days.day, days.length))
+        val pace = assertNotNull(budgetMonthPace(500_00, -100_00, "2026-12", "2026-12-21", payday))
         assertEquals(dailyAllowance(400_00, "2026-12-21", payday).daysLeft, pace.daysLeft + 1)
         assertEquals(uiText(Res.string.budget_pace_left_per_day, "$400", "$100"), categoryPaceDetail(pace, format))
-        val calendar = assertNotNull(spendingDaysIn("2026-12", "2026-12-21", MonthStart(1, previousWorkingDay = false)))
-        assertEquals(10, categoryPace(500_00, -100_00, calendar.day, calendar.length)?.daysLeft)
+        val calendar = MonthStart(1, previousWorkingDay = false)
+        assertEquals(10, budgetMonthPace(500_00, -100_00, "2026-12", "2026-12-21", calendar)?.daysLeft)
+        assertNull(budgetMonthPace(500_00, -100_00, "2026-11", "2026-12-21", payday))
+        assertNull(budgetMonthPace(500_00, -100_00, "2027-01", "2026-12-21", payday))
+        assertNull(budgetMonthPace(0, -100_00, "2026-12", "2026-12-21", payday))
+    }
+
+    @Test
+    fun paceStatusStaysOnActualsCalendarMonth() {
+        val tenth = MonthStart(10, previousWorkingDay = false)
+        val after = assertNotNull(budgetMonthPace(310_00, -150_00, "2026-12", "2026-12-15", tenth))
+        assertEquals(CategoryPaceStatus.ON_TRACK, after.status)
+        assertEquals(25, after.daysLeft)
+        val before = assertNotNull(budgetMonthPace(310_00, -100_00, "2026-12", "2026-12-05", tenth))
+        assertEquals(CategoryPaceStatus.AHEAD, before.status)
+        assertEquals(4, before.daysLeft)
+        assertEquals(CategoryPaceStatus.ON_TRACK, budgetMonthPace(310_00, -50_00, "2026-12", "2026-12-05", tenth)?.status)
     }
 
     @Test

@@ -93,26 +93,23 @@ internal fun categorySpentPercent(
     activityMinor: Long,
 ): Long = wholePercentOf(categorySpentMinor(activityMinor), categoryFundsMinor(balanceMinor, activityMinor))
 
-/**
- * How spending compares with an even spread of the category's money through the spending period, on its [day] of
- * [length] days.
- */
+/** How spending compares with an even spread of the category's money through the month. */
 internal fun categoryPace(
     fundsMinor: Long,
     activityMinor: Long,
-    day: Int,
-    length: Int,
+    dayOfMonth: Int,
+    daysInMonth: Int,
 ): CategoryPace? {
-    if (fundsMinor <= 0 || length <= 0 || day !in 1..length) return null
+    if (fundsMinor <= 0 || daysInMonth <= 0 || dayOfMonth !in 1..daysInMonth) return null
     val spent = categorySpentMinor(activityMinor)
-    val expected = fundsMinor.toDouble() * day / length
+    val expected = fundsMinor.toDouble() * dayOfMonth / daysInMonth
     val status =
         when {
             spent > fundsMinor -> CategoryPaceStatus.OVER
             spent > expected * AHEAD_TOLERANCE -> CategoryPaceStatus.AHEAD
             else -> CategoryPaceStatus.ON_TRACK
         }
-    return CategoryPace(status, spent, fundsMinor - spent, length - day)
+    return CategoryPace(status, spent, fundsMinor - spent, daysInMonth - dayOfMonth)
 }
 
 internal fun categoryPaceDetail(

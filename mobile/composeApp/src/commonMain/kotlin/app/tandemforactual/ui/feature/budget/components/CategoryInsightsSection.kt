@@ -9,8 +9,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import app.tandemforactual.data.counting.spendingDaysIn
-import app.tandemforactual.data.planning.MonthStart
 import app.tandemforactual.ui.core.MONTH_LENGTH
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
@@ -26,11 +24,10 @@ import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.theme.tandemPalette
-import app.tandemforactual.ui.feature.budget.CategoryPace
 import app.tandemforactual.ui.feature.budget.CategoryPaceStatus
+import app.tandemforactual.ui.feature.budget.budgetMonthPace
 import app.tandemforactual.ui.feature.budget.canQuickAssign
 import app.tandemforactual.ui.feature.budget.categoryFundsMinor
-import app.tandemforactual.ui.feature.budget.categoryPace
 import app.tandemforactual.ui.feature.budget.categoryPaceDetail
 import app.tandemforactual.ui.feature.budget.categorySpendingInMonth
 import app.tandemforactual.ui.feature.budget.categorySpentMinor
@@ -59,7 +56,8 @@ internal fun CategoryInsightsSection(
 ) {
     val today = rememberTodayIsoDate()
     val monthId = state.selectedMonthId
-    val pace = currentMonthPace(category, monthId, today, state.monthStart)
+    val funds = categoryFundsMinor(category.balanceMinor, category.activityMinor)
+    val pace = budgetMonthPace(funds, category.activityMinor, monthId, today, state.monthStart)
     var lastMonthSpent by remember(state.selectedBudgetId, monthId, category.id) { mutableStateOf<Long?>(null) }
     LaunchedEffect(state.selectedBudgetId, monthId, category.id) {
         lastMonthSpent =
@@ -98,16 +96,6 @@ internal fun CategoryInsightsSection(
         }
     }
 }
-
-private fun currentMonthPace(
-    category: LiveCategorySummary,
-    monthId: String,
-    today: String,
-    monthStart: MonthStart,
-): CategoryPace? =
-    spendingDaysIn(monthId, today, monthStart)?.let { days ->
-        categoryPace(categoryFundsMinor(category.balanceMinor, category.activityMinor), category.activityMinor, days.day, days.length)
-    }
 
 @Composable
 private fun QuickAssignRow(

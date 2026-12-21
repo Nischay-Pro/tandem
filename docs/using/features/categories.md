@@ -20,7 +20,7 @@ If the category isn't part of the selected month's budget, the page says **Not i
 
 <p align="center"><em>Category insights show monthly pacing and a direct comparison with last month's spending.</em></p>
 
-Category insights compare this month's spending with an even spread of the category's money through the month's spending days, which follow the **Month starts on** setting as the budget's **About X a day** does. The money is what was assigned or budgeted plus anything carried in from last month. Pacing shows for spending categories in the current month only:
+Category insights compare this month's spending with an even spread of the category's money through the month. Like Actual's figures, the spending and the spread are counted over the calendar month, whatever your **Month starts on** setting. The money is what was assigned or budgeted plus anything carried in from last month. Pacing shows for spending categories in the current month only:
 
 - **On track**: spending is at or under the even spread, or less than 10% above it.
 - **Spending faster than planned**: spending is more than 10% above the even spread for today's date.
