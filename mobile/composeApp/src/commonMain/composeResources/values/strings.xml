@@ -4443,6 +4443,7 @@
     </plurals>
     <string name="scheduled_missed_on">Missed · %1$s</string>
     <string name="scheduled_next_count">Next %1$d</string>
+    <string name="scheduled_paid_on">Paid · %1$s</string>
     <string name="schedules_add_another_day">Add another day</string>
     <string name="schedules_add_automatically">Add automatically</string>
     <string name="schedules_add_automatically_detail">Adds the transaction on its date, the next time Tandem syncs.</string>

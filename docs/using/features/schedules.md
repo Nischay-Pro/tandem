@@ -17,7 +17,7 @@ Each schedule shows its name, its next date and account, and its amount. Income 
 
 When there are none you see **No upcoming schedules**. On a wide screen the schedule opens beside the list.
 
-Account pages and Activity show a **Scheduled** card with the next few, or how many are **Missed**. Tap **See all** to open Schedules. The card lists each date from the schedule's next date through the end of the upcoming length, as Actual does. A schedule that repeats and was missed shows every missed date, not just the first. A schedule already paid for its next date drops that date but keeps its later ones. A schedule shows at most 400 dates, so a very long length on a daily schedule stays quick.
+Account pages and Activity show a **Scheduled** card with the next few, or how many are **Missed**. Tap **See all** to open Schedules. The card lists each date from the schedule's next date through the end of the upcoming length, as Actual does. A schedule that repeats and was missed shows every missed date as **Missed**, not just the first. Only the next date reads **Due today** on its day. Its later dates read as coming, even one that falls today. A schedule already paid for its next date drops that date but keeps its later ones, and a later date that has passed reads **Paid**. A repeat rule Tandem can't read shows no dates. A schedule shows at most 400 dates, so a very long length on a daily schedule stays quick.
 
 ## Upcoming length
 

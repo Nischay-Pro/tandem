@@ -35,6 +35,7 @@ import app.tandemforactual.ui.generated.resources.scheduled_missed
 import app.tandemforactual.ui.generated.resources.scheduled_missed_count
 import app.tandemforactual.ui.generated.resources.scheduled_missed_on
 import app.tandemforactual.ui.generated.resources.scheduled_next_count
+import app.tandemforactual.ui.generated.resources.scheduled_paid_on
 import app.tandemforactual.ui.generated.resources.schedules_unnamed
 import app.tandemforactual.ui.generated.resources.section_see_all
 import app.tandemforactual.ui.generated.resources.sync_section_scheduled
@@ -78,6 +79,7 @@ internal fun ScheduledOccurrence.statusLabel(labels: TransactionDateLabels): Str
             OccurrenceStatus.MISSED -> stringResource(Res.string.scheduled_missed_on, formatLiveDate(date, labels.undated))
             OccurrenceStatus.DUE -> stringResource(Res.string.scheduled_due_today)
             OccurrenceStatus.UPCOMING -> formatTransactionListDate(date, labels = labels)
+            OccurrenceStatus.PAID -> stringResource(Res.string.scheduled_paid_on, formatLiveDate(date, labels.undated))
         }
     return if (schedule.postsTransaction) stringResource(Res.string.scheduled_adds_automatically, date) else date
 }

@@ -225,11 +225,19 @@ class LiveScheduleSummariesTest {
             listOf(
                 "2026-11-07" to OccurrenceStatus.MISSED,
                 "2026-11-14" to OccurrenceStatus.MISSED,
-                "2026-11-21" to OccurrenceStatus.DUE,
+                "2026-11-21" to OccurrenceStatus.UPCOMING,
                 "2026-11-28" to OccurrenceStatus.UPCOMING,
             ),
             scheduledOccurrences(listOf(gym), emptyList(), "checking", "2026-11-21").map { it.date to it.status },
         )
+        val lateClub = club.copy(nextDate = "2026-11-10")
+        val paidLate = listOf(record(type = "transaction", id = "t2", json = """{"id":"t2","schedule":"club","date":"2026-11-10"}"""))
+        assertEquals(
+            listOf("2026-11-17" to OccurrenceStatus.PAID, "2026-11-24" to OccurrenceStatus.UPCOMING),
+            scheduledOccurrences(listOf(lateClub), paidLate, "checking", "2026-11-21").map { it.date to it.status },
+        )
+        val brokenRule = gym.copy(dateValueJson = """{"frequency":"weekly","start":"soon"}""")
+        assertEquals(emptyList(), scheduledOccurrences(listOf(brokenRule), emptyList(), "checking", "2026-11-21"))
         assertEquals(emptyList(), scheduledOccurrences(listOf(club), paidClub, "checking", "2026-11-21"))
         assertEquals(
             listOf("2026-12-01"),

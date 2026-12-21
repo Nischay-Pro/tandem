@@ -10,7 +10,7 @@ import app.tandemforactual.ui.core.DATE_FIELD
 import app.tandemforactual.ui.core.SCHEDULE_FIELD
 import app.tandemforactual.ui.core.format.parseIsoDate
 
-internal enum class OccurrenceStatus { MISSED, DUE, UPCOMING }
+internal enum class OccurrenceStatus { MISSED, DUE, UPCOMING, PAID }
 
 /** One date a schedule falls on, as the register shows it before the transaction exists. */
 internal data class ScheduledOccurrence(
@@ -42,16 +42,24 @@ internal fun scheduledOccurrences(
             if (!paid && schedule.nextDate > through) return@flatMap emptyList()
             schedulePreviewDates(schedule.dateValueJson, schedule.nextDate, through)
                 .drop(if (paid) 1 else 0)
-                .map { date -> ScheduledOccurrence(schedule, date, occurrenceStatus(date, today)) }
+                .map { date -> ScheduledOccurrence(schedule, date, occurrenceStatus(date, schedule.nextDate, today, paid)) }
         }.sortedWith(compareBy({ it.date }, { it.schedule.name.lowercase() }))
 }
 
+/**
+ * A date's status as Actual's register shows it: a date from today on reads as upcoming unless it's the unpaid next
+ * date (`forceUpcoming`). Other dates take the schedule's `getStatus`: paid, due today, or missed.
+ */
 private fun occurrenceStatus(
     date: String,
+    nextDate: String,
     today: String,
+    paid: Boolean,
 ) = when {
-    date < today -> OccurrenceStatus.MISSED
-    date == today -> OccurrenceStatus.DUE
+    date >= today && (date != nextDate || paid) -> OccurrenceStatus.UPCOMING
+    paid -> OccurrenceStatus.PAID
+    nextDate == today -> OccurrenceStatus.DUE
+    nextDate < today -> OccurrenceStatus.MISSED
     else -> OccurrenceStatus.UPCOMING
 }
 

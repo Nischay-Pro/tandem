@@ -87,6 +87,39 @@ class UpcomingLengthTest {
     }
 
     @Test
+    fun aRepeatRuleTandemCannotReadHasNoDates() {
+        listOf(
+            """{"frequency":"fortnightly","start":"2026-11-01"}""",
+            """{"frequency":"weekly"}""",
+            """{"frequency":"weekly","start":"soon"}""",
+            """{"frequency":"weekly","start":"2026-11-07","endMode":"on_date","endDate":"later"}""",
+            """{"frequency":"monthly","start":"2026-11-01","patterns":[1]}""",
+            """{"frequency":"monthly","start":"2026-11-01","patterns":[{"value":1}]}""",
+            """{"frequency":"monthly","start":"2026-11-01","patterns":[{"type":"day","value":"x"}]}""",
+            """{"frequency":"monthly","start":"2026-11-01","patterns":[{"type":"someday","value":1}]}""",
+        ).forEach { assertEquals(emptyList(), schedulePreviewDates(it, "2026-11-21", "2026-11-28"), it) }
+    }
+
+    @Test
+    fun aReadableRepeatRuleListsItsDates() {
+        fun dates(json: String) = schedulePreviewDates(json, "2026-11-21", "2026-11-30")
+        assertEquals(listOf("2026-11-21"), dates("""{"start":"2026-11-01"}"""))
+        assertEquals(
+            listOf("2026-11-21", "2026-11-30"),
+            dates("""{"frequency":"monthly","start":"2026-11-01","patterns":[{"type":"day","value":-1},{"type":"friday","value":2}]}"""),
+        )
+        assertEquals(
+            listOf("2026-11-21", "2026-11-28"),
+            dates("""{"frequency":"weekly","start":"2026-11-07","patterns":[{"type":"someday","value":1}]}"""),
+        )
+        assertEquals(
+            listOf("2026-11-21"),
+            dates("""{"frequency":"weekly","start":"2026-11-07","endMode":"on_date","endDate":"2026-11-25"}"""),
+        )
+        assertEquals(listOf("2026-11-21", "2026-11-28"), dates("""{"frequency":"weekly","start":"2026-11-07","endMode":"on_date"}"""))
+    }
+
+    @Test
     fun theLengthIsSavedToActualsSyncedPreferences() {
         val f = editsFixture()
         val reader = ActualBudgetReader(f.db)

@@ -34,7 +34,7 @@ fun upcomingThrough(
 /**
  * The dates Actual's `computeSchedulePreviewTransactions` lists for a schedule: its [nextDate], then for a repeating rule
  * each occurrence from [nextDate] through [through], missed ones included. At most [MAX_UPCOMING_DATES], so the work
- * follows how often the schedule repeats, not how long the window is.
+ * follows how often the schedule repeats, not how long the window is. A repeating rule Tandem can't read has no dates.
  */
 fun schedulePreviewDates(
     dateJson: String,
@@ -42,14 +42,12 @@ fun schedulePreviewDates(
     through: String,
 ): List<String> {
     val value = Json.parseToJsonElement(dateJson)
+    if (value !is JsonObject || value["frequency"] == null) return listOf(nextDate)
+    val config = readableRecurConfig(value) ?: return emptyList()
     val repeats =
-        if (value is JsonObject && value["frequency"] != null) {
-            ActualRecurrence
-                .occurrencesBetween(RecurConfig.parse(value), Day.parse(nextDate), Day.parse(through).plus(1), MAX_UPCOMING_DATES)
-                .map(Day::toString)
-        } else {
-            emptyList()
-        }
+        ActualRecurrence
+            .occurrencesBetween(config, Day.parse(nextDate), Day.parse(through).plus(1), MAX_UPCOMING_DATES)
+            .map(Day::toString)
     return (listOf(nextDate) + repeats).distinct().take(MAX_UPCOMING_DATES)
 }
 
