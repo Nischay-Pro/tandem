@@ -8,7 +8,7 @@ Tags are words that start with `#` in a transaction's notes, such as `#vacation`
 
 Type `#` in a transaction's **Notes**. While you type the tag, Tandem suggests up to 12 saved tags: names that start with what you typed first, then names that contain it. Tap one to finish the word.
 
-A tag runs from the `#` to the next space or `#`, so it can't contain spaces. `##` isn't a tag.
+A tag runs from the `#` to the next space or `#`, so it can't contain spaces. `##` isn't a tag, and shows as one `#`. As in Actual, capitals count: `#Food` and `#food` are two different tags everywhere in Tandem, including the Tags screen, search, filters and bulk edits. Suggestions while you type still match either case.
 
 Tags in a transaction's notes, and in month, category, group and account notes, show as chips in the tag's color, as in Actual. A tag you haven't saved uses your accent color, and a hidden tag looks faded.
 

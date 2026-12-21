@@ -81,6 +81,8 @@ class SharedBillTest {
         assertTrue(paid("2026-11-02", 1, "#alex").hasTag("alex"))
         assertFalse(paid("2026-11-02", 1, "#att-plan2 #alexa").hasTag("att-plan"))
         assertFalse(paid("2026-11-02", 1, "#alexa").hasTag("alex"))
+        assertFalse(paid("2026-11-02", 1, "#alex.r ##alex #Alex").hasTag("alex"))
+        assertTrue(paid("2026-11-02", 1, "Zelle#alex\uFEFFpaid").hasTag("alex"))
     }
 
     @Test

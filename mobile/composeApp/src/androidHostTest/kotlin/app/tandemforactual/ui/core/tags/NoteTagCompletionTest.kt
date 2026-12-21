@@ -22,6 +22,9 @@ class NoteTagCompletionTest {
         assertNull(noteTagWordAt(at("Lunch fo")))
         assertNull(noteTagWordAt(at("#a#b")))
         assertNull(noteTagWordAt(at("Lunch ")))
+        assertEquals(NoteTagWord(6, 9, "fo"), noteTagWordAt(at("Lunch\uFEFF#fo")))
+        assertEquals(NoteTagWord(0, 3, "fo"), noteTagWordAt(at("#fo\uFEFFrest", 2)))
+        assertNull(noteTagWordAt(at("Lunch\u0085#fo")))
         assertNull(noteTagWordAt(TextFieldValue("#food", TextRange(0, 3))))
     }
 

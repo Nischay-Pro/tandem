@@ -41,7 +41,7 @@ Start with `date:` to match dates only, not text.
 
 ### Tags
 
-Type `tag:` and a name, such as `tag:vacation`, to find transactions with exactly that [tag](tags.md) in their notes. Typing `#` and a name finds notes that contain that text, and **Suggestions** lists your tags that start with it.
+Type `tag:` and a name, such as `tag:vacation`, to find transactions with exactly that [tag](tags.md) in their notes, with the same capitals, as Actual's tag filter does. Typing `#` and a name finds notes that contain that text, and **Suggestions** lists your tags that start with it.
 
 ### Suggestions
 

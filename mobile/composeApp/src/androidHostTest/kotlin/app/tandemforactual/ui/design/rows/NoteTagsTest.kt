@@ -46,6 +46,18 @@ class NoteTagsTest {
     }
 
     @Test
+    fun tagsEndOnlyAtJavaScriptWhitespaceAsInActual() {
+        assertEquals(listOf(tag("trip.day")), notePieces("#trip.day"))
+        assertEquals(listOf(tag("a"), plain(" "), tag("b")), notePieces("#a#b"))
+        assertEquals(listOf(tag("trip"), plain("\uFEFFlunch")), notePieces("#trip\uFEFFlunch"))
+        assertEquals(listOf(plain("x\uFEFF"), tag("food")), notePieces("x\uFEFF#food"))
+        assertEquals(listOf(tag("trip\u0085x")), notePieces("#trip\u0085x"))
+        assertEquals(listOf(tag("a"), plain(" #b")), notePieces("#a##b"))
+        assertEquals(listOf(plain("Item ##1")), notePieces("Item ###1"))
+        assertEquals(listOf(tag("Food"), plain(" "), tag("food")), notePieces("#Food #food"))
+    }
+
+    @Test
     fun textWithoutTagsIsUnchanged() {
         assertEquals(listOf(plain("Pay rent\nby the 1st")), notePieces("Pay rent\nby the 1st"))
         assertEquals(emptyList(), notePieces(""))

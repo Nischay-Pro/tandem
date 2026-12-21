@@ -1,11 +1,11 @@
 package app.tandemforactual.ui.feature.activity
 
+import app.tandemforactual.data.actual.extractTagsFromText
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.core.search.ActivitySearchRecord
 import app.tandemforactual.ui.core.search.matchesActivitySearch
-import app.tandemforactual.ui.core.search.parseActivitySearchTags
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -56,8 +56,8 @@ class ActivitySearchExclusionTest {
 
     @Test
     fun tagsEndWhereJavaScriptWhitespaceDoesAsInActualAndTheDonut() {
-        assertEquals(listOf("trip"), parseActivitySearchTags("#trip\uFEFFlunch"))
-        assertEquals(listOf("trip\u0085x"), parseActivitySearchTags("#trip\u0085x"))
+        assertEquals(listOf("trip"), extractTagsFromText("#trip\uFEFFlunch"))
+        assertEquals(listOf("trip\u0085x"), extractTagsFromText("#trip\u0085x"))
         assertEquals(true, matches(record("food", "bank", notes = "#trip\uFEFF#Weekly"), ActivitySearchField.TAG_SET, "trip Weekly#"))
         assertEquals(false, matches(record("food", "bank", notes = "#trip\u0085x"), ActivitySearchField.TAG_SET, "trip#"))
     }

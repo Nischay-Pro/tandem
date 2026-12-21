@@ -10,8 +10,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import app.tandemforactual.data.actual.extractTagsFromText
 import app.tandemforactual.data.store.BulkTransactionEdit
-import app.tandemforactual.data.store.noteTags
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.search.ActivitySearchRecord
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -146,7 +146,7 @@ private fun activityBulkSources(
             mobileSession.ruleRecords,
             unnamed = unnamedSchedule,
         ),
-    knownTags = mobileSession.activity.activityTransactionRecords.flatMap { noteTags(it.notes) },
+    knownTags = mobileSession.activity.activityTransactionRecords.flatMap { extractTagsFromText(it.notes.orEmpty()) },
 )
 
 /**

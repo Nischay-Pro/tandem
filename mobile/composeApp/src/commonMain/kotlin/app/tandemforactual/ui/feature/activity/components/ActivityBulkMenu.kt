@@ -10,8 +10,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.data.actual.extractTagsFromText
 import app.tandemforactual.data.store.BulkTransactionEdit
-import app.tandemforactual.data.store.noteTags
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -86,7 +86,7 @@ internal fun activityBulkMenuEntries(items: List<ActivityBulkItem>): List<Activi
             items[0].amountMinor != items[1].amountMinor -> Res.string.activity_bulk_merge_same_amount
             else -> null
         }
-    val hasTags = items.any { noteTags(it.notes).isNotEmpty() }
+    val hasTags = items.any { extractTagsFromText(it.notes).isNotEmpty() }
     return listOf(
         ActivityBulkMenuEntry(
             Res.string.activity_bulk_set_category,

@@ -1,5 +1,7 @@
 package app.tandemforactual.data.planning
 
+import app.tandemforactual.data.actual.extractTagsFromText
+import app.tandemforactual.data.actual.removeTagFromNotes
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -142,7 +144,7 @@ data class TaggedPayment(
     val amountMinor: Long,
     val notes: String,
 ) {
-    fun hasTag(tag: String): Boolean = Regex("(^|\\s)#${Regex.escape(tag)}(?![\\w-])").containsMatchIn(notes)
+    fun hasTag(tag: String): Boolean = tag in extractTagsFromText(notes)
 }
 
 enum class ShareState { PAID, PARTLY_PAID, NOT_YET_DUE, MISSING, NOT_TRACKED }
@@ -342,7 +344,7 @@ object SharedBills {
         bill: SharedBill,
     ): String =
         (listOf(bill.tag) + bill.members.map { it.tag })
-            .fold(notes) { text, tag -> text.replace(Regex("(^|\\s)#${Regex.escape(tag)}(?![\\w-])"), "") }
+            .fold(notes, ::removeTagFromNotes)
             .trim()
             .replace(Regex("\\s{2,}"), " ")
 

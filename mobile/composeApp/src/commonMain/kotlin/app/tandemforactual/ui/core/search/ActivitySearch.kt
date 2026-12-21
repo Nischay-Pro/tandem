@@ -112,7 +112,7 @@ internal data class ActivitySearchRecord(
     val needsCategory: Boolean = false,
     val flowKind: FlowKind? = null,
 ) {
-    val tagNames: List<String> = parseActivitySearchTags(notes)
+    val tagNames: List<String> = extractTagsFromText(notes)
 
     /** Whether the row is in the category with [value] as its id or name; only rows needing one are Uncategorized. */
     fun inCategory(value: String): Boolean =
@@ -202,6 +202,3 @@ private fun parseExplicitActivitySearchTag(query: String): String? {
     if (!normalized.startsWith("tag:", ignoreCase = true)) return null
     return normalized.substringAfter(':').removePrefix("#").takeIf { it.isNotBlank() }
 }
-
-/** The tags in [notes] as Actual reads them, with JavaScript's whitespace ending a tag. */
-internal fun parseActivitySearchTags(notes: String): List<String> = extractTagsFromText(notes)

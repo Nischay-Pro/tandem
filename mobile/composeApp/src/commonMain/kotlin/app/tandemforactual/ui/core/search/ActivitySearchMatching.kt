@@ -24,7 +24,7 @@ internal fun matchesActivitySearch(
     prepared: PreparedActivitySearch,
 ): Boolean {
     if (prepared.hasExplicitDatePrefix && prepared.queryDate == null) return false
-    if (prepared.queryTag != null && record.tagNames.none { it.equals(prepared.queryTag, ignoreCase = true) }) return false
+    if (prepared.queryTag != null && prepared.queryTag !in record.tagNames) return false
     val textMatches =
         prepared.normalizedQuery.isEmpty() ||
             matchesAnyText(record, prepared.normalizedQuery, prepared.queryAmount, prepared.queryDatePrefixes)
@@ -120,7 +120,7 @@ private fun matchesTextFilter(
         ActivitySearchField.ANY_CONTAINS -> matchesAnyText(record, prepared)
         ActivitySearchField.PAYEE_CONTAINS -> record.payee.contains(value, ignoreCase = true) || record.payeeId == value
         ActivitySearchField.NOTES_CONTAIN -> record.notes.contains(value, ignoreCase = true)
-        ActivitySearchField.TAG -> record.tagNames.any { it.equals(value, ignoreCase = true) }
+        ActivitySearchField.TAG -> value in record.tagNames
         ActivitySearchField.ACCOUNT -> record.accountId == value || record.account.equals(value, ignoreCase = true)
         ActivitySearchField.CATEGORY -> record.inCategory(value)
         ActivitySearchField.CATEGORY_GROUP -> record.categoryGroupId == value || record.categoryGroup.equals(value, ignoreCase = true)

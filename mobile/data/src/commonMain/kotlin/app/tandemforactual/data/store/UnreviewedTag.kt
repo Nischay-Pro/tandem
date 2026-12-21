@@ -1,5 +1,6 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.actual.tagInNotes
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -9,7 +10,7 @@ import kotlinx.serialization.json.contentOrNull
 /** Actual's tag for a transaction still to approve; it lives in the notes, so it syncs like any other edit. */
 const val UNREVIEWED_TAG = "unreviewed"
 
-private val unreviewedPattern = Regex("(?<!#)#$UNREVIEWED_TAG(?=[\\s#]|$)")
+private val unreviewedPattern = tagInNotes(UNREVIEWED_TAG)
 
 /** Whether [notes] carry the whole, unescaped `#unreviewed` tag, matched case-sensitively as Actual does. */
 fun isUnreviewed(notes: String?): Boolean = notes != null && unreviewedPattern.containsMatchIn(notes)

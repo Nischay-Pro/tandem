@@ -27,21 +27,52 @@ val ACTUAL_TAG_COLORS =
 
 /** The characters JavaScript's `\s` matches, as a regex character class body. */
 internal const val JS_SPACE = """\t\n\u000B\f\r \u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF"""
+private val jsSpace = Regex("[$JS_SPACE]")
 private val noteTag = Regex("(?<!#)#([^#$JS_SPACE]+)")
+private val escapedTag = Regex("##(?=[^#$JS_SPACE])")
+private val filterTag = Regex("#*([^#$JS_SPACE]+)")
 
 internal fun hasTagsTable(db: ActualDatabase) = db.first("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'tags'") != null
+
+/** Whether JavaScript's `\s`, which ends Actual's tags and words, matches this character. */
+fun Char.isJsWhitespace(): Boolean = jsSpace.matches(toString())
+
+/** Every `#tag` in notes, matched case by case as Actual does: not escaped by another `#`, ending at a space, `#` or the end. */
+internal fun tagInNotes(tag: String) = Regex("(?<!#)#${Regex.escape(tag)}(?=[#$JS_SPACE]|$)")
 
 /** Actual's `renameTagInNotes`: every `#old` not escaped by another `#` and ending at a space, `#` or the end. */
 fun renameTagInNotes(
     notes: String,
     oldTag: String,
     newTag: String,
-): String = Regex("(?<!#)#${Regex.escape(oldTag)}(?=[#$JS_SPACE]|$)").replace(notes) { "#$newTag" }
+): String = tagInNotes(oldTag).replace(notes) { "#$newTag" }
+
+/** [notes] without any `#tag`, matched as [renameTagInNotes] matches it. */
+fun removeTagFromNotes(
+    notes: String,
+    tag: String,
+): String = tagInNotes(tag).replace(notes, "")
+
+/** Each tag in [notes] as Actual reads it; the range covers the `#` and the name, and the first group is the name. */
+fun noteTagMatches(notes: String): Sequence<MatchResult> = noteTag.findAll(notes)
 
 /** Actual's `extractTagsFromText`: each tag once, in the order the notes first use it. */
 fun extractTagsFromText(notes: String): List<String> =
-    noteTag
-        .findAll(notes)
+    noteTagMatches(notes)
         .map { it.groupValues[1] }
         .distinct()
         .toList()
+
+/** Text without tags as Actual's notes show it: the `##` that escapes a tag shows as one `#`. */
+fun shownNoteText(text: String): String = escapedTag.replace(text, "#")
+
+/** Actual's `extractTagsForFilter`: each word of a tag filter once, with a single `#` before it. */
+fun extractTagsForFilter(value: String): List<String> =
+    filterTag
+        .findAll(value)
+        .map { "#" + it.groupValues[1] }
+        .distinct()
+        .toList()
+
+/** Actual's `makeTagAqlRegex`: the pattern a tag filter runs on notes, matching the tag case by case. */
+fun tagFilterPattern(tag: String): String = "(^|[^#])" + Regex.escape(if (tag.startsWith("#")) tag else "#$tag") + "([#$JS_SPACE]|$)"
