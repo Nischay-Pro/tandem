@@ -125,6 +125,7 @@ class LiveScheduleSummariesTest {
         assertEquals(emptyList(), upcoming(listOf(sending)))
         assertEquals(listOf("utility"), upcoming(listOf(sending, restore)))
         assertEquals(emptyList(), upcoming(listOf(sending, restore, again)))
+        assertEquals(emptyList(), upcoming(listOf(restore, again)))
         assertEquals(listOf("utility"), upcoming(listOf(sending.copy(status = "rejected"))))
     }
 

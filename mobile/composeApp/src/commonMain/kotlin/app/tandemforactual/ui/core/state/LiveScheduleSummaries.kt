@@ -84,12 +84,15 @@ internal fun liveScheduleSummaries(
         .sortedBy(LiveScheduleSummary::nextDate)
 }
 
-/** Schedules with a delete still on its way to Actual. A restore queued by Undo takes one back, even while it’s being sent. */
+/**
+ * Schedules whose last delete or restore still on its way to Actual is a delete. A restore queued by Undo takes one back,
+ * even while the delete is being sent.
+ */
 private fun locallyDeletedScheduleIds(pendingActions: List<OutboxOperationEntity>): Set<String> =
     pendingActions
-        .filter { it.status in setOf(QUEUED_STATUS, SENDING_STATUS, UNCERTAIN_STATUS) }
-        .groupBy(OutboxOperationEntity::recordId)
-        .filterValues { actions -> actions.count { it.action == DELETE_ACTION } > actions.count { it.action == RESTORE_ACTION } }
+        .filter { it.action in setOf(DELETE_ACTION, RESTORE_ACTION) && it.status in setOf(QUEUED_STATUS, SENDING_STATUS, UNCERTAIN_STATUS) }
+        .associateBy(OutboxOperationEntity::recordId)
+        .filterValues { it.action == DELETE_ACTION }
         .keys
 
 /** The comparison each rule's date condition uses, by rule id. */
