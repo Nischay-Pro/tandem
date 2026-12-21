@@ -7,6 +7,7 @@ import app.tandemforactual.data.planning.ReportGrouping
 import app.tandemforactual.data.planning.ReportSpecialRow
 import app.tandemforactual.ui.core.ACTIVITY_SEARCH_VALUE_SEPARATOR
 import app.tandemforactual.ui.core.TAG_SET_EXCLUDED
+import app.tandemforactual.ui.core.TAG_SET_SEPARATOR
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
@@ -99,7 +100,7 @@ private fun sliceFilter(
         val others = tagScope.filterNot(drill.tags::contains)
         return ActivitySearchFilter(
             ActivitySearchField.TAG_SET,
-            drill.tags.joinToString(" ") + TAG_SET_EXCLUDED + others.joinToString(" "),
+            drill.tags.joinToString(TAG_SET_SEPARATOR) + TAG_SET_EXCLUDED + others.joinToString(TAG_SET_SEPARATOR),
             uiText(Res.string.activity_search_tag_set, name),
         )
     }

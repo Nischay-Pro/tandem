@@ -138,6 +138,9 @@ internal const val ACTIVITY_SEARCH_VALUE_SEPARATOR = ","
 /** Splits an exact tag set filter's tags from the report's other tags, which it must not use. */
 internal const val TAG_SET_EXCLUDED = '#'
 
+/** Joins the tags of an exact tag set filter, as tag names never hold a space. */
+internal const val TAG_SET_SEPARATOR = " "
+
 /** The same length for every name, so a masked list doesn't hint at which name is which. */
 internal const val MASKED_NAME = "•••••"
 

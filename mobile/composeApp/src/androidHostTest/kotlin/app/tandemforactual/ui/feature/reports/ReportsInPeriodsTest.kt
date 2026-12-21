@@ -89,6 +89,23 @@ class ReportsInPeriodsTest {
     }
 
     @Test
+    fun anIntervalEndingOnTodaysClampedPeriodDayStillEndsOnItsRealLastDay() {
+        val workingDay = MonthStart(1, previousWorkingDay = true)
+        val transactions = listOf(spent("2026-11-10"), spent("2027-01-05"))
+        val report = CustomReport("r", "All", ReportRange.ALL_TIME, ReportGrouping.INTERVAL)
+        val result = runInPeriods(report, transactions, counting(transactions, workingDay), "2026-11-29", ActualRelease.ACTUAL_26_12)
+        assertEquals("2026-10-30" to "2026-11-30", result.intervalDays["2026-11"])
+        val thisMonth = CustomReport("r", "This month", ReportRange.THIS_MONTH, ReportGrouping.INTERVAL)
+        val current = runInPeriods(thisMonth, transactions, counting(transactions, workingDay), "2026-11-29", ActualRelease.ACTUAL_26_12)
+        assertEquals(
+            current.to,
+            current.intervalDays.values
+                .last()
+                .second,
+        )
+    }
+
+    @Test
     fun aReportSaysWhyItCantRunYet() {
         val quarterly = CustomReport("r", "Quarters", ReportRange.LAST_12_MONTHS, interval = ReportInterval.QUARTERLY)
         assertEquals(Res.string.reports_custom_quarterly_needs_newer_actual, quarterly.notice(true, ActualRelease.ACTUAL_26_11))
