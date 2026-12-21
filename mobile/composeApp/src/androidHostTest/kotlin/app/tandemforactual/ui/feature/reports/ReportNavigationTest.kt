@@ -13,6 +13,7 @@ import app.tandemforactual.data.planning.ReportSpecialRow
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.search.ActivitySearchField
+import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -31,6 +32,7 @@ import app.tandemforactual.ui.generated.resources.activity_search_date_between
 import app.tandemforactual.ui.generated.resources.activity_search_income
 import app.tandemforactual.ui.generated.resources.activity_search_payee_is
 import app.tandemforactual.ui.generated.resources.activity_search_spending_at_least
+import app.tandemforactual.ui.generated.resources.activity_search_tag_set
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -187,7 +189,6 @@ class ReportNavigationTest {
         assertEquals(ActivitySearchField.CATEGORY_GROUP_IN to "bills", fields(ReportDrill(ReportGrouping.CATEGORY_GROUP, "bills")).first())
         assertEquals(ActivitySearchField.PAYEE_IN to "shop", fields(ReportDrill(ReportGrouping.PAYEE, "shop")).first())
         assertEquals(ActivitySearchField.ACCOUNT_IN to "bank", fields(ReportDrill(ReportGrouping.ACCOUNT, "bank")).first())
-        assertEquals(listOf(dates), fields(ReportDrill(ReportGrouping.TAG, "t")))
         assertEquals(
             listOf(ActivitySearchField.TRANSFER to "", dates),
             fields(ReportDrill(ReportGrouping.CATEGORY, null, ReportSpecialRow.TRANSFERS)),
@@ -203,15 +204,77 @@ class ReportNavigationTest {
     }
 
     @Test
+    fun aTagSliceOpensExactlyItsTagsAndAnIntervalSliceItsOwnDays() {
+        val result =
+            drillResult.copy(
+                tagScope = listOf("trip", "Weekly", "food"),
+                intervalDays = mapOf("2026-07" to ("2026-07-01" to "2026-07-31")),
+            )
+
+        fun filters(
+            drill: ReportDrill,
+            name: String,
+        ) = customReportActivityFilters(
+            CustomReportDrillSource(CustomReport("r", "R", balanceType = ReportBalance.NET), result, drillNames),
+            drill,
+            name,
+            "0",
+        )
+        val dates =
+            ActivitySearchFilter(
+                ActivitySearchField.DATE_RANGE,
+                "2026-06-01..2026-11-30",
+                uiText(Res.string.activity_search_date_between, formatLiveDate("2026-06-01"), formatLiveDate("2026-11-30")),
+            )
+
+        assertEquals(
+            listOf(
+                ActivitySearchFilter(
+                    ActivitySearchField.TAG_SET,
+                    "trip food#Weekly",
+                    uiText(Res.string.activity_search_tag_set, "#food + #trip"),
+                ),
+                dates,
+            ),
+            filters(ReportDrill(ReportGrouping.TAG, "tag-group:t3:t1", tags = listOf("trip", "food")), "#food + #trip"),
+        )
+        assertEquals(
+            ActivitySearchField.TAG_SET to "#trip Weekly food",
+            filters(ReportDrill(ReportGrouping.TAG, "tag-group:untagged", ReportSpecialRow.UNTAGGED), "Untagged").first().let {
+                it.field to
+                    it.value
+            },
+        )
+        assertEquals(
+            listOf(
+                ActivitySearchFilter(
+                    ActivitySearchField.DATE_RANGE,
+                    "2026-07-01..2026-07-31",
+                    uiText(Res.string.activity_search_date_between, formatLiveDate("2026-07-01"), formatLiveDate("2026-07-31")),
+                ),
+            ),
+            filters(ReportDrill(ReportGrouping.INTERVAL, "2026-07"), "2026-07"),
+        )
+        assertEquals(listOf(dates), filters(ReportDrill(ReportGrouping.INTERVAL, "2026-08"), "2026-08"))
+    }
+
+    @Test
     fun aBudgetedSliceOpensTheBudgetAndASliceWithoutRecordsOpensNothing() {
         val state = AppState()
         val routes = mutableListOf<AppRoute>()
         val budgeted = CustomReportDrillSource(CustomReport("r", "R", balanceType = ReportBalance.BUDGETED), drillResult, drillNames)
         openCustomReportActivity(state, navigation(routes::add, routes::add), budgeted, slice(ReportDrill(ReportGrouping.CATEGORY, "food")))
         assertEquals(listOf(AppRoute.BUDGET), routes)
+        openCustomReportActivity(
+            state,
+            navigation(routes::add, routes::add),
+            budgeted,
+            slice(ReportDrill(ReportGrouping.INTERVAL, "2026-07")),
+        )
+        assertEquals(listOf(AppRoute.BUDGET, AppRoute.BUDGET), routes)
         openCustomReportActivity(state, navigation(routes::add, routes::add), budgeted, slice(null))
         openCustomReportActivity(state, navigation(routes::add, routes::add), budgeted.copyWith(ReportBalance.PAYMENT), slice(null))
-        assertEquals(listOf(AppRoute.BUDGET), routes)
+        assertEquals(listOf(AppRoute.BUDGET, AppRoute.BUDGET), routes)
         assertEquals(emptyList(), state.activitySearchFilters)
     }
 

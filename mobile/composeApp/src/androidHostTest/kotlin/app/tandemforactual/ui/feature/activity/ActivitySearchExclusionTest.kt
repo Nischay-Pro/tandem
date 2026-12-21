@@ -8,13 +8,14 @@ import app.tandemforactual.ui.core.search.matchesActivitySearch
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** The filters that leave records out, as Actual's "is not one of", and the signs a report's drill-down keeps. */
+/** The filters a report's drill-down adds: Actual's "is not one of", exact tag sets and the signs it keeps. */
 class ActivitySearchExclusionTest {
     private fun record(
         categoryId: String?,
         accountId: String?,
         amount: Long = -1_000,
-    ) = ActivitySearchRecord("Shop", null, "Bank", accountId, "Food", categoryId, "", "2026-11-02", amount)
+        notes: String = "",
+    ) = ActivitySearchRecord("Shop", null, "Bank", accountId, "Food", categoryId, notes, "2026-11-02", amount)
 
     private fun matches(
         record: ActivitySearchRecord,
@@ -38,6 +39,18 @@ class ActivitySearchExclusionTest {
             listOf(false, true, true),
             listOf("brokerage", "bank", null).map { matches(record("food", it), field, "brokerage") },
         )
+    }
+
+    @Test
+    fun aTagSetKeepsRowsUsingExactlyItsTagsOfTheReportsOnes() {
+        fun tagged(
+            notes: String,
+            value: String,
+        ) = matches(record("food", "bank", notes = notes), ActivitySearchField.TAG_SET, value)
+        val notes = listOf("#trip lunch #extra", "#trip #Weekly", "#Trip", "##trip", "", "#trip.day")
+        assertEquals(listOf(true, false, false, false, false, false), notes.map { tagged(it, "trip#Weekly food") })
+        assertEquals(listOf(false, false, true, true, true, true), notes.map { tagged(it, "#trip Weekly food") })
+        assertEquals(listOf(true, true, false, false, false, false), notes.map { tagged(it, "trip") })
     }
 
     @Test

@@ -17,6 +17,9 @@ internal class ReportTagBuckets(
         }
     private val byName = scope.associateBy { it.name }
 
+    /** The names of the report's tags, which a bucket's transactions use only those of. */
+    val names: List<String> = scope.map { it.name }
+
     /** The bucket for a transaction's [notes]. */
     fun slotOf(notes: String?): ReportSlot = bucket(extractTagsFromText(notes.orEmpty()).mapNotNull(byName::get))
 

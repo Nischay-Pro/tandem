@@ -9,18 +9,19 @@ import app.tandemforactual.data.planning.ReportRow
 import app.tandemforactual.data.planning.ReportSpecialRow
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
 
 class CustomReportDrillTest {
     @Test
-    fun recordsAndActualsOwnRowsOpenTheirTransactionsButIntervalsAndTagsDoNot() {
-        val row = ReportRow("c1", -500, 2)
-        assertEquals(ReportDrill(ReportGrouping.CATEGORY, "c1"), reportDrill(ReportGrouping.CATEGORY, row))
-        assertNull(reportDrill(ReportGrouping.INTERVAL, ReportRow("2026-11", -500, 2)))
-        assertNull(reportDrill(ReportGrouping.TAG, ReportRow("tag-group:t1", -500, 2)))
+    fun everyRowOpensItsTransactions() {
+        assertEquals(ReportDrill(ReportGrouping.CATEGORY, "c1"), reportDrill(ReportGrouping.CATEGORY, ReportRow("c1", -500, 2)))
+        assertEquals(ReportDrill(ReportGrouping.INTERVAL, "2026-11"), reportDrill(ReportGrouping.INTERVAL, ReportRow("2026-11", -500, 2)))
+        assertEquals(
+            ReportDrill(ReportGrouping.TAG, "tag-group:t1", tags = listOf("trip")),
+            reportDrill(ReportGrouping.TAG, ReportRow("tag-group:t1", -500, 2, tags = listOf("trip"))),
+        )
         assertEquals(
             ReportDrill(ReportGrouping.CATEGORY, null, ReportSpecialRow.TRANSFERS),
             reportDrill(ReportGrouping.CATEGORY, ReportRow(null, -500, 2, special = ReportSpecialRow.TRANSFERS)),

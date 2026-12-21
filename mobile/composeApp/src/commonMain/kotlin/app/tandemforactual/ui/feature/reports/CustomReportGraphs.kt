@@ -54,23 +54,21 @@ internal data class ReportSeries(
 )
 
 /**
- * The row a graph's series stands for, so its transactions can be opened: a [key] read by [grouping], or one of
- * Actual's own rows as its [special] kind with no key.
+ * The row a graph's series stands for, so its transactions can be opened: a [key] read by [grouping], one of Actual's
+ * own rows as its [special] kind with no key, and by tag the [tags] of its set.
  */
 internal data class ReportDrill(
     val grouping: ReportGrouping,
     val key: String?,
     val special: ReportSpecialRow? = null,
+    val tags: List<String> = emptyList(),
 )
 
-/** What a series of [grouping] opens, or null for an interval or a tag set. */
+/** What a series of [grouping] opens. */
 internal fun reportDrill(
     grouping: ReportGrouping,
     row: ReportRow,
-): ReportDrill? =
-    ReportDrill(grouping, row.key, row.special).takeIf {
-        grouping != ReportGrouping.INTERVAL && grouping != ReportGrouping.TAG
-    }
+): ReportDrill = ReportDrill(grouping, row.key, row.special, row.tags)
 
 /**
  * A line of a custom report's table: a row's name and figures, or a group's heading over its categories, as Actual's

@@ -17,6 +17,7 @@ internal enum class ActivitySearchField {
     PAYEE_CONTAINS,
     NOTES_CONTAIN,
     TAG,
+    TAG_SET,
     ACCOUNT,
     CATEGORY,
     CATEGORY_GROUP,

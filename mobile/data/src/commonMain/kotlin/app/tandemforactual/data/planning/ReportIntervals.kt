@@ -85,6 +85,14 @@ object ReportIntervals {
         days: Int,
     ): String = Day.parse(date).plus(days.toLong()).toString()
 
+    /** The first day of the bucket [key], as Actual's `dayFromDate` reads a day, month or year key. */
+    internal fun firstDay(key: String): String =
+        when (key.length) {
+            IsoText.YEAR_LENGTH -> "$key-01-01"
+            IsoText.MONTH_LENGTH -> "$key-01"
+            else -> key
+        }
+
     internal fun quarterStart(month: String): String {
         val first = (IsoText.monthNumber(month) - 1) / MONTHS_PER_QUARTER * MONTHS_PER_QUARTER + 1
         return "${month.take(IsoText.YEAR_LENGTH)}-${first.toString().padStart(2, '0')}"

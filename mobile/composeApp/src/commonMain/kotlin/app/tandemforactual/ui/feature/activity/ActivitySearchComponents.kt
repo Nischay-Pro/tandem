@@ -131,6 +131,7 @@ internal fun ActivitySearchSuggestion(
                     ActivitySearchField.CATEGORY_GROUP_IN,
                     ActivitySearchField.CATEGORY_NOT_IN,
                     ActivitySearchField.TAG,
+                    ActivitySearchField.TAG_SET,
                     -> Lucide.Tags
 
                     ActivitySearchField.TRANSFER -> Lucide.Zap

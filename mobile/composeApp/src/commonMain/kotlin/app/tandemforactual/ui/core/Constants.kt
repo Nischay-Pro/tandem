@@ -135,6 +135,9 @@ internal const val NOTICE_DECK_SCALE_STEP = 0.05f
 /** Joins the ids of a filter that matches any of several records. */
 internal const val ACTIVITY_SEARCH_VALUE_SEPARATOR = ","
 
+/** Splits an exact tag set filter's tags from the report's other tags, which it must not use. */
+internal const val TAG_SET_EXCLUDED = '#'
+
 /** The same length for every name, so a masked list doesn't hint at which name is which. */
 internal const val MASKED_NAME = "•••••"
 

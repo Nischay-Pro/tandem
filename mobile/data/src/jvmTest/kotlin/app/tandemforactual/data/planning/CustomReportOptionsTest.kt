@@ -102,6 +102,55 @@ class CustomReportOptionsTest {
     }
 
     @Test
+    fun aTagReportNamesTheVisibleTagsItReads() {
+        fun scope(report: CustomReport) =
+            CustomReports
+                .run(
+                    report,
+                    OPTION_TRANSACTIONS,
+                    optionBook(),
+                    CountingCurrency("USD", emptyList()),
+                    "2026-12-17",
+                    ActualRelease.ACTUAL_26_12,
+                    ReportExtras(OPTION_TAGS),
+                ).tagScope
+        val byTag = CustomReport("r", "R", ReportRange.ALL_TIME, ReportGrouping.TAG)
+        assertEquals(listOf("trip", "Weekly", "food10", "food9"), scope(byTag))
+        assertEquals(listOf("Weekly"), scope(byTag.copy(tagIds = listOf("t2", "t5"))))
+        assertEquals(emptyList(), scope(byTag.copy(grouping = ReportGrouping.PAYEE)))
+    }
+
+    @Test
+    fun eachIntervalRowOpensOnTheDaysActualGivesIt() {
+        fun run(report: CustomReport) =
+            CustomReports.run(
+                report,
+                OPTION_TRANSACTIONS,
+                optionBook(),
+                CountingCurrency("USD", emptyList()),
+                "2026-12-17",
+                ActualRelease.ACTUAL_26_12,
+            )
+        val yearly = run(CustomReport("r", "R", ReportRange.ALL_TIME, ReportGrouping.INTERVAL, interval = ReportInterval.YEARLY))
+        assertEquals(
+            mapOf(
+                "2025" to (yearly.from to "2025-12-31"),
+                "2026" to ("2026-01-01" to "2026-12-31"),
+                "2027" to ("2027-01-01" to yearly.to),
+            ),
+            yearly.intervalDays,
+        )
+        val monthly = run(CustomReport("r", "R", ReportRange.LAST_6_MONTHS, ReportGrouping.INTERVAL))
+        assertEquals("2026-10-01" to "2026-10-31", monthly.intervalDays["2026-10"])
+        val weekly = run(CustomReport("r", "R", ReportRange.LAST_30_DAYS, ReportGrouping.INTERVAL, interval = ReportInterval.WEEKLY))
+        val weeks = weekly.intervals
+        assertEquals(weekly.from, weekly.intervalDays.getValue(weeks.first()).first)
+        assertEquals(weeks[1] to ReportIntervals.addDays(weeks[2], -1), weekly.intervalDays[weeks[1]])
+        assertEquals(weekly.to, weekly.intervalDays.getValue(weeks.last()).second)
+        assertEquals(emptyMap(), run(CustomReport("r", "R", ReportRange.LAST_6_MONTHS)).intervalDays)
+    }
+
+    @Test
     fun aQuarterlyReportRunsOnlyWhereActualHasQuarters() {
         val quarterly = CustomReport("r", "R", ReportRange.LAST_12_MONTHS, interval = ReportInterval.QUARTERLY)
         assertEquals(false, quarterly.runsOn(ActualRelease.ACTUAL_26_11))

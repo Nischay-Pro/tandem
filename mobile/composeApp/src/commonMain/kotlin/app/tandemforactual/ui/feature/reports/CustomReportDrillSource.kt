@@ -6,6 +6,7 @@ import app.tandemforactual.data.planning.ReportBalance
 import app.tandemforactual.data.planning.ReportGrouping
 import app.tandemforactual.data.planning.ReportSpecialRow
 import app.tandemforactual.ui.core.ACTIVITY_SEARCH_VALUE_SEPARATOR
+import app.tandemforactual.ui.core.TAG_SET_EXCLUDED
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
@@ -21,6 +22,7 @@ import app.tandemforactual.ui.generated.resources.activity_search_date_between
 import app.tandemforactual.ui.generated.resources.activity_search_income_at_least
 import app.tandemforactual.ui.generated.resources.activity_search_payee_is
 import app.tandemforactual.ui.generated.resources.activity_search_spending_at_least
+import app.tandemforactual.ui.generated.resources.activity_search_tag_set
 import app.tandemforactual.ui.generated.resources.transactions_type_transfer
 import org.jetbrains.compose.resources.StringResource
 
@@ -33,9 +35,9 @@ internal class CustomReportDrillSource(
 
 /**
  * The Activity filters for [drill] named [name], as Actual's showActivity builds them: the report's own account,
- * category and payee filters, always all of them together, the slice, the report's dates, payments or deposits alone
- * by the balance type, written with [zero] as the amount, and the hidden categories and off-budget accounts the report
- * leaves out.
+ * category and payee filters, always all of them together, the slice, the report's or the interval's dates, payments
+ * or deposits alone by the balance type, written with [zero] as the amount, and the hidden categories and off-budget
+ * accounts the report leaves out.
  */
 internal fun customReportActivityFilters(
     source: CustomReportDrillSource,
@@ -65,11 +67,9 @@ internal fun customReportActivityFilters(
             named(ReportGrouping.CATEGORY),
         ),
         idsFilter(ActivitySearchField.PAYEE_IN, report.payeeIds, Res.string.activity_search_payee_is to anyOf, named(ReportGrouping.PAYEE)),
-        sliceFilter(drill, name),
-        ActivitySearchFilter(
-            ActivitySearchField.DATE_RANGE,
-            "${result.from}..${result.to}",
-            uiText(Res.string.activity_search_date_between, formatLiveDate(result.from), formatLiveDate(result.to)),
+        sliceFilter(drill, name, result.tagScope),
+        dateFilter(
+            drill.key?.takeIf { drill.grouping == ReportGrouping.INTERVAL }?.let(result.intervalDays::get) ?: (result.from to result.to),
         ),
         signFilter(report.balanceType, zero),
         idsFilter(
@@ -83,15 +83,25 @@ internal fun customReportActivityFilters(
 }
 
 /**
- * The slice's own filter: its record, or "transfer is true" for Actual's Transfers row. Actual's Uncategorized and Off
- * budget rows, and their group, have no record, so they add none.
+ * The slice's own filter: its record, "transfer is true" for Actual's Transfers row, or by tag exactly its set of the
+ * report's tags. Actual's Uncategorized and Off budget rows, their group and an interval have no record, so they add
+ * none.
  */
 private fun sliceFilter(
     drill: ReportDrill,
     name: String,
+    tagScope: List<String>,
 ): ActivitySearchFilter? {
     if (drill.special == ReportSpecialRow.TRANSFERS) {
         return ActivitySearchFilter(ActivitySearchField.TRANSFER, "", uiText(Res.string.transactions_type_transfer))
+    }
+    if (drill.grouping == ReportGrouping.TAG) {
+        val others = tagScope.filterNot(drill.tags::contains)
+        return ActivitySearchFilter(
+            ActivitySearchField.TAG_SET,
+            drill.tags.joinToString(" ") + TAG_SET_EXCLUDED + others.joinToString(" "),
+            uiText(Res.string.activity_search_tag_set, name),
+        )
     }
     val key = drill.key ?: return null
     val (field, label) =
@@ -119,6 +129,14 @@ private fun sliceFilter(
         }
     return ActivitySearchFilter(field, key, uiText(label, name))
 }
+
+/** The days a slice opens on: the report's, or by interval the interval's own. */
+private fun dateFilter(days: Pair<String, String>): ActivitySearchFilter =
+    ActivitySearchFilter(
+        ActivitySearchField.DATE_RANGE,
+        "${days.first}..${days.second}",
+        uiText(Res.string.activity_search_date_between, formatLiveDate(days.first), formatLiveDate(days.second)),
+    )
 
 /** Actual keeps a payment report's money out and a deposit report's money in, and leaves net figures unsigned. */
 private fun signFilter(

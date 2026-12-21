@@ -526,6 +526,7 @@
     <string name="activity_search_spending_at_most">Spending at most: %1$s</string>
     <string name="activity_search_spending_is">Spending is: %1$s</string>
     <string name="activity_search_tag">Tag: #%1$s</string>
+    <string name="activity_search_tag_set">Tag: %1$s</string>
     <string name="activity_search_transactions">Search transactions</string>
     <string name="activity_search_unapproved">Unapproved</string>
     <string name="activity_search_unmatched">Unmatched</string>

@@ -260,6 +260,10 @@ data class CustomReportResult(
     /** By category, and by category and group, the groups with their categories under them, as Actual's table and donut show them. */
     val groups: ReportGroups? = null,
     val hidden: ReportHidden = ReportHidden(),
+    /** By interval, the first and last day each interval row opens on, by its key. */
+    val intervalDays: Map<String, Pair<String, String>> = emptyMap(),
+    /** By tag, the names of the report's tags, so a row's transactions are the ones using its tags and none of the others. */
+    val tagScope: List<String> = emptyList(),
 )
 
 /**
@@ -339,7 +343,11 @@ object CustomReports {
             } else {
                 null
             }
-        return tally(report).result(reported?.unconverted.orEmpty()).copy(groups = groups, hidden = reportHidden(report.options, book))
+        return tally(report).result(reported?.unconverted.orEmpty()).copy(
+            groups = groups,
+            hidden = reportHidden(report.options, book),
+            tagScope = if (report.grouping == ReportGrouping.TAG) ReportTagBuckets(extras.tags, report.tagIds).names else emptyList(),
+        )
     }
 
     /**

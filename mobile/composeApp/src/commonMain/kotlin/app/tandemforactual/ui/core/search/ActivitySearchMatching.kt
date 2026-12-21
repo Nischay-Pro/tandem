@@ -3,6 +3,7 @@ package app.tandemforactual.ui.core.search
 import app.tandemforactual.data.counting.FlowKind
 import app.tandemforactual.ui.core.DATE_LENGTH
 import app.tandemforactual.ui.core.MONTH_START
+import app.tandemforactual.ui.core.TAG_SET_EXCLUDED
 
 private val OUTFLOW_FIELDS =
     setOf(
@@ -70,6 +71,8 @@ private fun matchesFilter(
 
         ActivitySearchField.ACCOUNT_IN -> record.accountId in prepared.values
 
+        ActivitySearchField.TAG_SET -> matchesTagSet(record, prepared.filter.value)
+
         ActivitySearchField.CATEGORY_NOT_IN -> record.categoryId !in prepared.values
 
         ActivitySearchField.ACCOUNT_NOT_IN -> record.accountId !in prepared.values
@@ -122,6 +125,18 @@ private fun matchesTextFilter(
         ActivitySearchField.CATEGORY_GROUP -> record.categoryGroupId == value || record.categoryGroup.equals(value, ignoreCase = true)
         else -> false
     }
+}
+
+/**
+ * Whether the record's tags are exactly a set: [value] names the tags it must use, then after a "#" the ones it must
+ * not, each list split by spaces, which tag names never hold. Tags match case by case, as Actual's do.
+ */
+private fun matchesTagSet(
+    record: ActivitySearchRecord,
+    value: String,
+): Boolean {
+    val parts = value.split(TAG_SET_EXCLUDED, limit = 2).map { part -> part.split(' ').filter(String::isNotEmpty) }
+    return record.tagNames.containsAll(parts[0]) && parts.getOrElse(1) { emptyList() }.none(record.tagNames::contains)
 }
 
 private fun matchesDateFilter(
