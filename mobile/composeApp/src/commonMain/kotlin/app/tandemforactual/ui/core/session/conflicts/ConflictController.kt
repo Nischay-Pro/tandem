@@ -18,11 +18,14 @@ import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.DISCARDED_BY_USER_ERROR_CODE
 import app.tandemforactual.ui.core.OPERATION_NOT_FOUND_ERROR_CODE
 import app.tandemforactual.ui.core.QUEUED_STATUS
+import app.tandemforactual.ui.core.RESTORE_ACTION
+import app.tandemforactual.ui.core.SCHEDULE_ACTION_RECORD
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.ApiFailureContext
+import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.ConflictResolutionFeedback
 import app.tandemforactual.ui.core.session.SessionHost
 import app.tandemforactual.ui.core.session.apiFailureHttpStatus
@@ -182,7 +185,7 @@ internal class ConflictController(
             }
 
             else -> {
-                host.discardWaitingWrite(budgetId, operationId, localRepository, operation)
+                host.discardWaitingWrite(budgetId, operationId, encryptionPassword, localRepository, operation)
             }
         }
     }
@@ -357,6 +360,7 @@ internal class ConflictController(
 private suspend fun SessionHost.discardWaitingWrite(
     budgetId: String,
     operationId: String,
+    encryptionPassword: String?,
     localRepository: LocalBudgetRepository,
     operation: OutboxOperationEntity?,
 ) {
@@ -376,11 +380,23 @@ private suspend fun SessionHost.discardWaitingWrite(
                 budgetQueue.updateBudgetReorderQueue { it.discardOperation(operationId) }
                 if (operation.status != UNCERTAIN_STATUS) budgetQueue.retryQueuedBudgetReorders()
             }
+            if (operation?.recordType == SCHEDULE_ACTION_RECORD) schedules.refreshScheduleActionQueue(budgetId)
+            if (operation?.isRestore() == true) {
+                synchronize(budgetId, encryptionPassword, retryQueuedBudgetMutations = false, background = true)
+            }
             loadLocalRecords(budgetId)
             reportTransactionWriteMessage(discardedPendingWriteMessage(operation?.status))
         }
     }
 }
+
+/**
+ * Undo of a delete. A delete with its undo already queued skips its refresh, so dropping the undo refreshes to show the
+ * delete.
+ */
+private fun OutboxOperationEntity.isRestore(): Boolean =
+    (recordType == BUDGET_MUTATION_RECORD && action == BudgetReorderKind.RESTORE_CATEGORY.name) ||
+        (recordType == SCHEDULE_ACTION_RECORD && action == RESTORE_ACTION)
 
 private suspend fun LocalBudgetRepository.discardIfWaiting(operationId: String): Boolean =
     try {

@@ -4,7 +4,7 @@ import app.tandemforactual.ui.core.format.UiText
 
 internal fun BudgetReorderQueueState.discardOperation(operationId: String): BudgetReorderQueueState {
     val move = moves.firstOrNull { it.operationId == operationId } ?: return this
-    val discarded = failHead(move, null).copy(waitingForConnection = false)
+    val discarded = if (moves.first() == move) failHead(move, null).copy(waitingForConnection = false) else withdraw(move)
     return discarded.copy(
         statuses =
             discarded.statuses.mapValues { (_, status) ->

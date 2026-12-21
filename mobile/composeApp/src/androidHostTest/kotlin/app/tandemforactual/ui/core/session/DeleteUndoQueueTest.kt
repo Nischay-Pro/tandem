@@ -12,6 +12,7 @@ import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.data.store.markBudgetMutationRejected
 import app.tandemforactual.data.store.markBudgetMutationUncertain
 import app.tandemforactual.data.store.readBudgetMutationQueue
+import app.tandemforactual.data.store.readScheduleActionQueue
 import app.tandemforactual.data.store.replaceBudgetMutationQueue
 import app.tandemforactual.ui.core.INVALID_REQUEST_ERROR_CODE
 import app.tandemforactual.ui.core.OPERATION_REJECTED_ERROR_CODE
@@ -21,12 +22,15 @@ import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
 import app.tandemforactual.ui.core.session.budget.settleAfterSend
 import app.tandemforactual.ui.core.session.budget.updateBudgetReorderQueue
 import app.tandemforactual.ui.core.session.feedback.BudgetActionOutcome
+import app.tandemforactual.ui.core.session.schedules.undoScheduleDelete
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppRouteEntry
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategorySummary
+import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.categoryIconChoice
 import app.tandemforactual.ui.core.state.setCategoryIconChoice
+import app.tandemforactual.ui.core.ui.deleteScheduleWithUndo
 import app.tandemforactual.ui.feature.budget.components.deleteCategoryWithUndo
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_category_restore_changed
@@ -128,6 +132,64 @@ class DeleteUndoQueueTest {
                 assertEquals(emptyList(), settled.moves)
                 assertEquals(emptySet(), settled.deletedCategoryIdsFor("budget-1"))
                 assertEquals(uiText(Res.string.session_category_restore_changed), settled.statusFor("budget-1", "category-food").message)
+                session.stopWork()
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun discardingAQueuedScheduleDeleteOrRestoreUpdatesTheListAtOnce(): Unit =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 1_000L }
+                seedCachedBudget(repository, AppPreferencesStore(database), withPendingWrite = false)
+                val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
+                val rent = LiveScheduleSummary("rent", "Rent", "2026-12-01", "\"2026-12-01\"", null, null, null, -100_00, null, "is", true)
+
+                assertTrue(session.deleteScheduleWithUndo("budget-1", rent, null))
+                session.conflicts.discardWrite("budget-1", repository.readScheduleActionQueue().single().operationId)
+                assertEquals(emptyList(), session.schedules.pendingScheduleActions)
+
+                assertTrue(session.schedules.undoScheduleDelete("budget-1", "rent", null))
+                val restore = repository.readScheduleActionQueue().single()
+                assertEquals(listOf(restore.operationId), session.schedules.pendingScheduleActions.map { it.operationId })
+                session.conflicts.discardWrite("budget-1", restore.operationId)
+                assertEquals(emptyList(), session.schedules.pendingScheduleActions)
+                session.stopWork()
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun discardingTheRestoreQueuedBehindASendingDeleteShowsTheDeleteAgain(): Unit =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 1_000L }
+                seedCachedBudget(repository, AppPreferencesStore(database), withPendingWrite = false)
+                val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
+                val state = AppState().apply { selectedBudgetId = "budget-1" }
+
+                assertTrue(session.deleteCategoryWithUndo(state, food, null))
+                val delete =
+                    session.budgetQueue.budgetReorderQueue.moves
+                        .single()
+                assertTrue(repository.beginBudgetMutation(delete.operationId))
+                session.transactions.runUndo(checkNotNull(session.transactions.undoNotice))
+                val restore =
+                    session.budgetQueue.budgetReorderQueue.moves
+                        .last()
+                assertEquals(emptySet(), session.budgetQueue.budgetReorderQueue.deletedCategoryIdsFor("budget-1"))
+
+                session.conflicts.discardWrite("budget-1", restore.operationId)
+
+                val queue = session.budgetQueue.budgetReorderQueue
+                assertEquals(listOf(delete.operationId), queue.moves.map { it.operationId })
+                assertEquals(setOf("food"), queue.deletedCategoryIdsFor("budget-1"))
+                assertEquals(listOf(delete), queue.moves.withoutUndoneDeletes())
                 session.stopWork()
             } finally {
                 database.close()
