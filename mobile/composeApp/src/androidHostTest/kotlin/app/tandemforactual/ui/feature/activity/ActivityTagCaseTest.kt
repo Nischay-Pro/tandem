@@ -33,11 +33,23 @@ class ActivityTagCaseTest {
     fun tagsThatDifferOnlyInCapitalsAreSeparateSuggestionsAndQuickFilters() {
         val records = listOf(upper, lower)
         assertEquals(listOf("Food", "food"), activitySearchSuggestions("#fo", records).map { it.value })
-        assertEquals(listOf("Food", "food"), activitySearchSuggestions("tag:F", records).map { it.value })
+        assertEquals(listOf("Food", "food"), activitySearchSuggestions("tag:f", records).map { it.value })
         assertEquals(
             listOf("Food", "food"),
             activityQuickFilters(records).filter { it.field == ActivitySearchField.TAG }.map { it.value },
         )
+    }
+
+    @Test
+    fun aCapitalInTheQueryMakesTagSuggestionsMatchCaseAsActualsSmartCase() {
+        val records = listOf(upper, lower)
+        assertEquals(listOf("Food"), activitySearchSuggestions("tag:F", records).map { it.value })
+        assertEquals(listOf("fOod"), activitySearchSuggestions("#fO", listOf(record("#fOod"), lower)).map { it.value })
+        val tagMatches = { query: String ->
+            activitySearchSuggestions(query, records).filter { it.field == ActivitySearchField.TAG }.map { it.value }
+        }
+        assertEquals(listOf("Food", "food"), tagMatches("oo"))
+        assertEquals(listOf("Food"), tagMatches("Fo"))
     }
 
     @Test

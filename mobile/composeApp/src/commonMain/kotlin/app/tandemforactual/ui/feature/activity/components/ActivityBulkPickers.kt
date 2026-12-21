@@ -37,6 +37,7 @@ import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
+import app.tandemforactual.ui.design.sheets.choiceMatches
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -167,6 +168,8 @@ internal fun activityBulkPickedEdit(
         ActivityBulkPicker.REMOVE_TAG -> option.id?.let { BulkTransactionEdit.RemoveTag(it) }
     }
 
+private val ActivityBulkPicker.picksTags get() = this == ActivityBulkPicker.ADD_TAG || this == ActivityBulkPicker.REMOVE_TAG
+
 private fun ActivityBulkPicker.title() =
     when (this) {
         ActivityBulkPicker.CATEGORY -> Res.string.activity_bulk_set_category
@@ -201,7 +204,7 @@ internal fun ActivityBulkPickerSheet(
     var query by remember(picker) { mutableStateOf("") }
     val typedTag = noteTagName(query).takeIf { current == ActivityBulkPicker.ADD_TAG }
     val newTag = typedTag?.takeIf { tag -> options.none { it.id == tag } }
-    val matches = options.filter { it.title.contains(query.trim().removePrefix("#"), ignoreCase = true) }
+    val matches = options.filter { choiceMatches(it.title, query.trim().removePrefix("#"), smartCase = current.picksTags) }
     TandemChoiceDialog(visible = picker != null, onDismissRequest = onDismiss) {
         SheetCard(
             scrollBody = false,

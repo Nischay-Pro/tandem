@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.feature.activity
 
+import app.tandemforactual.data.actual.tagQueryIgnoresCase
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.formatMonth
@@ -105,7 +106,7 @@ private fun tagSuggestions(
         .asSequence()
         .flatMap { it.tagNames.asSequence() }
         .distinct()
-        .filter { it.startsWith(requestedTag, ignoreCase = true) }
+        .filter { it.startsWith(requestedTag, ignoreCase = tagQueryIgnoresCase(requestedTag)) }
         .take(MAX_TAG_SUGGESTIONS)
         .map { ActivitySearchFilter(ActivitySearchField.TAG, it, uiText(Res.string.activity_search_tag, it)) }
         .toList()
@@ -182,7 +183,7 @@ private fun ActivitySearchSuggestionList.addRecordMatches(
         .asSequence()
         .flatMap { it.tagNames.asSequence() }
         .distinct()
-        .filter { it.contains(dateLabel, ignoreCase = true) }
+        .filter { it.contains(dateLabel, ignoreCase = tagQueryIgnoresCase(dateLabel)) }
         .take(MAX_TAG_MATCHES)
         .forEach { tag -> add(ActivitySearchField.TAG, tag, uiText(Res.string.activity_search_tag, tag)) }
 }

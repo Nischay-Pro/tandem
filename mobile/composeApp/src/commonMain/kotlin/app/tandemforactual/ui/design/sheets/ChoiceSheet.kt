@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.data.actual.tagQueryIgnoresCase
 import app.tandemforactual.ui.core.PICKER_SEARCH_THRESHOLD
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -46,13 +47,24 @@ import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** Picks any number of items from a list; choosing none means all of them. */
+/** Whether [label] fits the search [query]: ignoring case, or with [smartCase] only while the query has no capitals, as Actual's tag pickers do. */
+internal fun choiceMatches(
+    label: String,
+    query: String,
+    smartCase: Boolean,
+): Boolean {
+    val text = query.trim()
+    return text.isEmpty() || label.contains(text, ignoreCase = !smartCase || tagQueryIgnoresCase(text))
+}
+
+/** Picks any number of items from a list; choosing none means all of them. Tag lists search with [smartCase]. */
 @Composable
 internal fun ChoiceSheet(
     title: String,
     options: List<Pair<String, String>>,
     initial: Set<String>,
     onDismiss: () -> Unit,
+    smartCase: Boolean = false,
     onDone: (Set<String>) -> Unit,
 ) {
     val palette = tandemPalette
@@ -77,7 +89,7 @@ internal fun ChoiceSheet(
                 )
             }
             Column(Modifier.weight(1f, fill = false).heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
-                options.filter { query.isBlank() || it.second.contains(query.trim(), ignoreCase = true) }.forEach { (id, label) ->
+                options.filter { choiceMatches(it.second, query, smartCase) }.forEach { (id, label) ->
                     val selected = id in chosen
                     Row(
                         Modifier

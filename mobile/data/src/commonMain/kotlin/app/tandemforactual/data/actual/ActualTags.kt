@@ -98,3 +98,6 @@ fun extractTagsForFilter(value: String): List<String> =
 
 /** Actual's `makeTagAqlRegex`: the pattern a tag filter runs on notes, matching the tag case by case. */
 fun tagFilterPattern(tag: String): String = "(^|[^#])" + Regex.escape(if (tag.startsWith("#")) tag else "#$tag") + TAG_END
+
+/** Actual's tag pickers match with fzf's smart case: a query in lowercase ignores case, and a capital in it makes the match exact. */
+fun tagQueryIgnoresCase(query: String): Boolean = query == query.lowercase()
