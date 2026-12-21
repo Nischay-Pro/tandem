@@ -45,8 +45,28 @@ jobs:
             exit 0
           fi
 
+          retry() {
+            local attempt=1
+            local max_attempts=5
+            local delay=5
+            local output
+            while true; do
+              if output="$("$@")"; then
+                printf '%s\n' "$output"
+                return 0
+              fi
+              if (( attempt >= max_attempts )); then
+                return 1
+              fi
+              echo "Command failed (attempt $attempt/$max_attempts): $*; retrying in ${delay}s." >&2
+              sleep "$delay"
+              attempt=$((attempt + 1))
+              delay=$((delay * 2))
+            done
+          }
+
           if [[ "$GITHUB_EVENT_NAME" == "schedule" ]]; then
-            nightly_refs="$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/nightly")"
+            nightly_refs="$(retry gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/nightly")"
             last_nightly_sha="$(jq -r '[.[] | select(.ref == "refs/tags/nightly") | .object.sha][0] // empty' <<<"$nightly_refs")"
             if [[ "$last_nightly_sha" == "$GITHUB_SHA" ]]; then
               echo "eligible=false" >> "$GITHUB_OUTPUT"
