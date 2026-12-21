@@ -201,7 +201,16 @@ private fun dataAndSupportRows(): List<SettingsEntry> =
 
 private fun connectedServiceRows(): List<SettingsEntry> {
     val section = Res.string.settings_connected_services
-    return externalConnections.map { SettingsEntry(it.title, section, Lucide.Globe, AppRoute.CONNECTED_SERVICES, it.subtitle) } +
+    return externalConnections.map { connection ->
+        SettingsEntry(
+            connection.title,
+            section,
+            Lucide.Globe,
+            AppRoute.CONNECTED_SERVICES,
+            connection.subtitle,
+            kind = SettingsResultKind.ROW,
+        )
+    } +
         page(
             AppRoute.CONNECTED_SERVICES,
             section,

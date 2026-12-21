@@ -1,7 +1,10 @@
 package app.tandemforactual.ui.feature.settings
 
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.design.rows.RowJump
+import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.automation_apps_title
 import app.tandemforactual.ui.generated.resources.automation_setup_shortcuts_title
@@ -26,8 +29,10 @@ import app.tandemforactual.ui.generated.resources.recovery_key_title
 import app.tandemforactual.ui.generated.resources.server_checked_at
 import app.tandemforactual.ui.generated.resources.server_checked_just_now
 import app.tandemforactual.ui.generated.resources.server_checking
+import app.tandemforactual.ui.generated.resources.settings_appearance
 import app.tandemforactual.ui.generated.resources.settings_budget_preferences
 import app.tandemforactual.ui.generated.resources.settings_export_backup
+import app.tandemforactual.ui.generated.resources.settings_language
 import app.tandemforactual.ui.generated.resources.settings_month_starts_on
 import app.tandemforactual.ui.generated.resources.settings_receipts_backups
 import app.tandemforactual.ui.generated.resources.settings_receipts_title
@@ -43,6 +48,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.jetbrains.compose.resources.StringResource
 
 class SettingsSearchTest {
     private fun scope(
@@ -183,6 +189,53 @@ class SettingsSearchTest {
         val monthStart = index.single { it.title == Res.string.settings_month_starts_on }
         assertEquals(Res.string.settings_reports_and_insights, monthStart.section)
         assertNull(monthStart.route)
+    }
+
+    @Test
+    fun eachKindOfResultTakesTheUserToItsSetting() {
+        val index = settingsIndex(scope())
+        val opened = mutableListOf<AppRoute>()
+        var cleared = 0
+        val navigation =
+            AppNavigation(
+                open = { opened += it },
+                reset = {},
+                replaceTop = {},
+                newTransaction = {},
+                selectTab = {},
+                back = {},
+                backToList = {},
+            )
+        val jump = RowJump()
+        val open = { title: StringResource, shown: String ->
+            openSettingsResult(ResolvedSettingsEntry(index.first { it.title == title }, shown, "", ""), navigation, jump) { cleared += 1 }
+        }
+
+        open(Res.string.settings_appearance, "Appearance")
+        assertEquals(listOf(AppRoute.APPEARANCE), opened)
+        assertNull(jump.pending)
+        assertEquals(0, cleared)
+
+        open(Res.string.settings_language, "Language")
+        assertEquals(1, cleared)
+        assertEquals("Language", jump.pending?.title)
+        assertEquals(true, jump.pending?.opens)
+        assertEquals(0L, jump.pending?.settleMillis)
+
+        open(Res.string.settings_month_starts_on, "Month starts on")
+        assertEquals(2, cleared)
+        assertEquals("Month starts on", jump.pending?.title)
+        assertEquals(false, jump.pending?.opens)
+
+        open(Res.string.backup_now, "Back up now")
+        assertEquals(listOf(AppRoute.APPEARANCE, AppRoute.EXPORT), opened)
+        assertEquals(2, cleared)
+        assertEquals("Back up now", jump.pending?.title)
+        assertEquals(false, jump.pending?.opens)
+        assertEquals(TandemMotion.ROUTE_MILLIS.toLong(), jump.pending?.settleMillis)
+
+        openSettingsResult(ResolvedSettingsEntry(index.first(), "Appearance", "", ""), navigation, jump = null) { cleared += 1 }
+        assertEquals(AppRoute.APPEARANCE, opened.last())
     }
 
     @Test

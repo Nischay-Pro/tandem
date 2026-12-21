@@ -311,6 +311,7 @@ private fun SectionCardLayout(
                     modifier =
                         Modifier
                             .fillMaxWidth()
+                            .rowJumpTarget(title)
                             .then(
                                 if (collapse != null) {
                                     Modifier

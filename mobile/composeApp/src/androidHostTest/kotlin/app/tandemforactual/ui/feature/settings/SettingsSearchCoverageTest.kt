@@ -18,8 +18,10 @@ class SettingsSearchCoverageTest {
             platform = SettingsSearchPlatform(true, true, true, true, true),
         )
 
+    private val entries = settingsIndex(everything) + settingsIndex(SettingsSearchScope(false, false, false, false, false))
+
     private val indexed =
-        (settingsIndex(everything) + settingsIndex(SettingsSearchScope(false, false, false, false, false)))
+        entries
             .flatMap { listOf(it.title, it.section) + it.terms }
             .map { it.key }
             .toSet()
@@ -59,6 +61,20 @@ class SettingsSearchCoverageTest {
     }
 
     @Test
+    fun everyResultHasADestination() {
+        val files = Konsist.scopeFromProduction("composeApp").files.filter { "/src/commonMain/" in it.path }
+        val settingsRows =
+            (SETTINGS_PAGE_FILES + SAMPLE_CARD_FILE).flatMap { path ->
+                rowStrings(files.single { it.path.endsWith(path) }.text, SETTINGS_PAGE_ROW)
+            }
+        assertTrue(entries.filter { it.kind == SettingsResultKind.PAGE }.all { it.route != null })
+        assertTrue(entries.filter { it.kind == SettingsResultKind.SHEET }.all { it.route == null })
+        assertTrue(entries.any { it.kind == SettingsResultKind.ROW && it.route != null })
+        val noRow = entries.filter { it.route == null }.map { it.title.key }.filterNot { it in settingsRows }
+        assertEquals(emptyList<String>(), noRow, "Settings search results with no row on the Settings page")
+    }
+
+    @Test
     fun everyConnectedServiceSwitchIsInTheIndex() {
         assertTrue(externalConnections.all { it.title.key in indexed && it.subtitle.key in indexed })
     }
@@ -82,6 +98,7 @@ class SettingsSearchCoverageTest {
             listOf("SettingsScreen.kt", "GeneralSettingsRows.kt", "StartPreferencesSection.kt").map { "/ui/feature/settings/$it" }
         val PLATFORM_SOURCES = listOf("/src/androidMain/", "/src/iosMain/")
         val SHEET_FILES = listOf("/PaymentFormatSheet.kt")
+        const val SAMPLE_CARD_FILE = "/ui/feature/settings/SampleBudgetCard.kt"
         val MESSAGE_ROWS = setOf("watch_pinned_empty", "backup_made_when_open", "about_crash_reports_none")
         val SUB_PAGE_FILES =
             listOf(
