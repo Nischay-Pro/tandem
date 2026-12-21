@@ -22,13 +22,13 @@ sealed interface QuestionPeriod {
         override val budgetMonths = listOf(budgetMonth)
     }
 
-    /** The last few periods; the running one pairs with Actual's current month, as this month does. */
+    /** The last few periods, paired in order with as many Actual months ending at the current one, as this month is. */
     data class Recent(
         override val months: List<String>,
         override val budgetMonths: List<String>,
     ) : QuestionPeriod
 
-    /** A year's periods; in January before the start day this year is the period still running from December. */
+    /** A year's periods; when the period holding today began in another year, this year is that period alone. */
     data class Year(
         val year: Int,
         val current: Boolean,
@@ -105,10 +105,7 @@ private fun recentPeriod(
     period: String,
     current: String,
     count: Int,
-): QuestionPeriod.Recent {
-    val before = monthsBefore(period, count - 1)
-    return QuestionPeriod.Recent(before + period, before + current)
-}
+): QuestionPeriod.Recent = QuestionPeriod.Recent(monthsBefore(period, count - 1) + period, monthsBefore(current, count - 1) + current)
 
 private fun yearPeriod(
     year: Int,
@@ -118,7 +115,7 @@ private fun yearPeriod(
     val thisYear = year == current.take(CivilCalendar.YEAR_TEXT_LENGTH).toInt()
     val last = if (thisYear) current.substringAfter('-').toInt() else CivilCalendar.MONTHS_PER_YEAR
     val months = (1..last).map { "$year-${it.toString().padStart(2, '0')}" }
-    return if (thisYear && period < months.first()) {
+    return if (thisYear && !period.startsWith("$year-")) {
         QuestionPeriod.Year(year, current = true, listOf(period), budgetMonths = listOf(current))
     } else {
         QuestionPeriod.Year(year, thisYear, months)

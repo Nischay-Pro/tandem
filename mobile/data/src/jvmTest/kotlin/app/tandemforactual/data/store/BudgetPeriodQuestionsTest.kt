@@ -45,7 +45,15 @@ class BudgetPeriodQuestionsTest {
         assertEquals(QuestionPeriod.Month("2026-11", current = false), questionPeriod("last", "2026-12-25", payday))
         val recent = questionPeriod("last 3", "2026-12-10", payday)
         assertEquals(listOf("2026-09", "2026-10", "2026-11"), recent.months)
-        assertEquals(listOf("2026-09", "2026-10", "2026-12"), recent.budgetMonths)
+        assertEquals(listOf("2026-10", "2026-11", "2026-12"), recent.budgetMonths)
+        val pulledBack = MonthStart(1, previousWorkingDay = true)
+        val turn = questionPeriod("last 3", "2027-12-31", pulledBack)
+        assertEquals(listOf("2027-11", "2027-12", "2028-01"), turn.months)
+        assertEquals(listOf("2027-10", "2027-11", "2027-12"), turn.budgetMonths)
+        assertEquals(
+            QuestionPeriod.Year(2027, current = true, listOf("2028-01"), listOf("2027-12")),
+            questionPeriod("year", "2027-12-31", pulledBack),
+        )
         assertEquals(
             QuestionPeriod.Recent(listOf("2026-11", "2026-12"), listOf("2026-11", "2026-12")),
             questionPeriod("last 2", "2026-12-25", payday),

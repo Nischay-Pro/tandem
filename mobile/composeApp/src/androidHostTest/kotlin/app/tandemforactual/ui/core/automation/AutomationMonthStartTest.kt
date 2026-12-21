@@ -52,7 +52,7 @@ class AutomationMonthStartTest {
             assertEquals(4_000L to 1_500L, average.comparison.spentMinor to average.comparison.averageMinor)
             assertTrue(average.answer.sentence.contains("40.00 this month, "), average.answer.sentence)
             val recent = automationPeriodSpending(database, BUDGET, null, "last-2", "2026-12-10", PAYDAY)
-            assertEquals(5_500L to 100_000L, recent.total.spentMinor to recent.total.budgetedMinor)
+            assertEquals(5_500L to 110_000L, recent.total.spentMinor to recent.total.budgetedMinor)
         }
 
     @Test
