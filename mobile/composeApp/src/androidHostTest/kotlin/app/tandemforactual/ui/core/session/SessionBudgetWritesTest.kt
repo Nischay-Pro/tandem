@@ -228,6 +228,31 @@ class SessionBudgetWritesTest {
         }
 
     @Test
+    fun turningOnAutoHoldReleasesTheMonthsHoldFirstAsActualDoes() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val preferences = AppPreferencesStore(database)
+                val repository = LocalBudgetRepository(database) { 1_000L }
+                seedCachedBudget(repository, preferences, withPendingWrite = false)
+                val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
+
+                assertTrue(session.budgetEdits.setBudgetCategoryCarryover("budget-1", "salary", "2026-11", true, null, resetsHold = true))
+                assertTrue(session.budgetEdits.setBudgetCategoryCarryover("budget-1", "bonus", "2026-11", false, null, resetsHold = true))
+
+                val operations =
+                    repository.readBudgetMutationQueue().items.flatMap { decodeBudgetReorderQueue(it.patchJson).moves }
+                val reset = operations.single { it.kind == BudgetReorderKind.RESET_BUDGET_HOLD }
+                assertEquals("2026-11", reset.itemId)
+                val carryovers = operations.filter { it.kind == BudgetReorderKind.SET_CATEGORY_CARRYOVER }
+                assertEquals(listOf("salary", "bonus"), carryovers.map { it.itemId })
+                assertTrue(operations.indexOf(reset) < operations.indexOf(carryovers.first()))
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
     fun budgetAccountPayeeAmountAndStatementChangesQueueWhileSignedOut() =
         runBlocking {
             val database = newDatabase()

@@ -207,6 +207,7 @@ internal fun RolloverRow(
                 state.selectedMonthId,
                 enabled,
                 state.encryptedPassword.takeIf { it.isNotBlank() },
+                resetsHold = isIncome && !isTrackingBudget,
             )
         }
     }
