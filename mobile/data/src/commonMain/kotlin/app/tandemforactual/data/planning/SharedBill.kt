@@ -345,8 +345,6 @@ object SharedBills {
     ): String =
         (listOf(bill.tag) + bill.members.map { it.tag })
             .fold(notes, ::removeTagFromNotes)
-            .trim()
-            .replace(Regex("\\s{2,}"), " ")
 
     /** An Actual rule that tags [member]'s incoming payments with the bill's and the person's tags. */
     fun rule(

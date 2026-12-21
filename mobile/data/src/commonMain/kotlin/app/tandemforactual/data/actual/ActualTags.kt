@@ -31,6 +31,7 @@ private val jsSpace = Regex("[$JS_SPACE]")
 private val noteTag = Regex("(?<!#)#([^#$JS_SPACE]+)")
 private val escapedTag = Regex("##(?=[^#$JS_SPACE])")
 private val filterTag = Regex("#*([^#$JS_SPACE]+)")
+private val spaceInLine = { char: Char -> char != '\r' && char != '\n' && char.isJsWhitespace() }
 
 internal fun hasTagsTable(db: ActualDatabase) = db.first("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'tags'") != null
 
@@ -47,11 +48,29 @@ fun renameTagInNotes(
     newTag: String,
 ): String = tagInNotes(oldTag).replace(notes) { "#$newTag" }
 
-/** [notes] without any `#tag`, matched as [renameTagInNotes] matches it. */
+/**
+ * [notes] without any `#tag`, matched as [renameTagInNotes] matches it, each tidied as Actual's `removeTagFromNotes`
+ * tidies one: spaces after the tag go when a space or the start is before it, line breaks stay, and the ends are
+ * trimmed. Notes without the tag come back as they were.
+ */
 fun removeTagFromNotes(
     notes: String,
     tag: String,
-): String = tagInNotes(tag).replace(notes, "")
+): String {
+    val matches = tagInNotes(tag).findAll(notes).toList()
+    if (matches.isEmpty()) return notes
+    return matches
+        .asReversed()
+        .fold(notes) { text, match ->
+            var before = text.substring(0, match.range.first)
+            var after = text.substring(match.range.last + 1)
+            if (before.isEmpty() || before.last().isJsWhitespace()) {
+                after = after.trimStart(spaceInLine)
+                if (after.startsWith('\r') || after.startsWith('\n')) before = before.trimEnd(spaceInLine)
+            }
+            before + after
+        }.trim(Char::isJsWhitespace)
+}
 
 /** Each tag in [notes] as Actual reads it; the range covers the `#` and the name, and the first group is the name. */
 fun noteTagMatches(notes: String): Sequence<MatchResult> = noteTag.findAll(notes)

@@ -34,9 +34,21 @@ class ActualTagsTest {
 
     @Test
     fun removingATagMatchesCaseByCaseAndKeepsLongerTags() {
-        assertEquals("x  #Food #food.day ##food", removeTagFromNotes("x #food #Food #food.day ##food", "food"))
+        assertEquals("x #Food #food.day ##food", removeTagFromNotes("x #food #Food #food.day ##food", "food"))
         assertEquals("a\uFEFFb", removeTagFromNotes("a#food\uFEFFb", "food"))
         assertEquals("#food\u0085", removeTagFromNotes("#food\u0085", "food"))
+    }
+
+    @Test
+    fun removingATagTidiesOnlyAroundItAsActualDoes() {
+        assertEquals("  a  b\t ", removeTagFromNotes("  a  b\t ", "food"))
+        assertEquals("a  b", removeTagFromNotes("a  b #food", "food"))
+        assertEquals("a  b c", removeTagFromNotes("#food a  b #food\t c", "food"))
+        assertEquals("line\nnext", removeTagFromNotes("line #food \nnext", "food"))
+        assertEquals("line\r\nnext", removeTagFromNotes("line\t#food\r\nnext", "food"))
+        assertEquals("a\n\nb", removeTagFromNotes("a\n#food #food\nb", "food"))
+        assertEquals("a x", removeTagFromNotes("a#food x", "food"))
+        assertEquals("", removeTagFromNotes("#food#food", "food"))
     }
 
     @Test

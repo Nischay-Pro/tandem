@@ -11,20 +11,17 @@ fun addNoteTag(
 ): String? {
     val name = noteTagName(tag) ?: return notes
     if (name in extractTagsFromText(notes.orEmpty())) return notes
-    return listOfNotNull(notes?.trimEnd()?.ifEmpty { null }, "#$name").joinToString(" ")
+    return listOfNotNull(notes?.trimEnd(Char::isJsWhitespace)?.ifEmpty { null }, "#$name").joinToString(" ")
 }
 
-/** Removes every `#tag` from [notes], matched case by case, leaving the rest of the text as it was. */
+/** Removes every `#tag` from [notes], matched case by case, as [removeTagFromNotes] does; notes without it stay as they were. */
 fun removeNoteTag(
     notes: String?,
     tag: String,
 ): String? {
     val name = noteTagName(tag)
     if (notes == null || name == null) return notes
-    return removeTagFromNotes(notes, name)
-        .replace(Regex("[ \\t]{2,}"), " ")
-        .trim(Char::isJsWhitespace)
-        .ifEmpty { null }
+    return removeTagFromNotes(notes, name).ifEmpty { null }
 }
 
 /** A tag as typed, without its `#`, or null when it is empty or has spaces or another `#` in it, as Actual checks names. */

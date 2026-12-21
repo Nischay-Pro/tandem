@@ -281,5 +281,6 @@ class SharedBillTest {
         assertEquals("Zelle #alexander", SharedBills.untagNotes("Zelle #att-plan #alex #alexander", plan))
         assertEquals("Rent", SharedBills.untagNotes("#sam Rent #att-plan", plan))
         assertEquals("", SharedBills.untagNotes("#att-plan", plan))
+        assertEquals("Rent  due\n\nnote", SharedBills.untagNotes("Rent  due\n#att-plan #alex\nnote", plan))
     }
 }

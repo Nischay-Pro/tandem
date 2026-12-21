@@ -132,7 +132,9 @@ class BulkTransactionEditsTest {
         assertEquals("lunch #workday", removeNoteTag("lunch #workday", "work"))
         assertEquals("lunch#next", removeNoteTag("lunch#work#next", "work"))
         assertEquals("lunch #Work", removeNoteTag("lunch #Work #work", "work"))
-        assertEquals("lunch \uFEFFrest #work\u0085", removeNoteTag("lunch #work\uFEFFrest #work\u0085", "work"))
+        assertEquals("lunch rest #work\u0085", removeNoteTag("lunch #work\uFEFFrest #work\u0085", "work"))
+        assertEquals("a  b\n", removeNoteTag("a  b\n", "work"))
+        assertEquals("lunch\u001C #work", addNoteTag("lunch\u001C", "work"))
         assertNull(removeNoteTag(null, "work"))
         assertEquals("lunch", removeNoteTag("lunch", ""))
     }
