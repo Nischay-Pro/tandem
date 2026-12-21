@@ -13,22 +13,21 @@ import app.tandemforactual.ui.core.TO_BUDGET_ID
 import app.tandemforactual.ui.core.TO_CATEGORY_ID_FIELD
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
-import app.tandemforactual.ui.core.session.parseQueuePayload
 import app.tandemforactual.ui.core.session.requiredAssignments
 import app.tandemforactual.ui.core.session.undoneMove
 import kotlinx.serialization.json.JsonObject
 
 /**
- * A month's budgets and rollovers once the queued edits sync. [own] is each category's budget without the queued deletes,
- * [merged] with them moving budgets into their transfer categories in queue order, and [carryovers] each category's
- * rollover, which Actual sets from the edit's month on. [freedMinor] is the spending budget the deletes take out of the
- * month, which goes back to To Budget, as when a budget set on a transfer category replaces what the delete moved there.
+ * A month's budgets and rollovers once the queued edits sync. [merged] is each edited category's budget, with queued
+ * deletes moving budgets into their transfer categories in queue order, and [carryovers] each category's rollover, which
+ * Actual sets from the edit's month on. [held] is what's held for next month when [holdChanged] says a queued hold or
+ * reset changes it.
  */
 internal class MonthEdits(
-    val own: Map<String, Long> = emptyMap(),
     val merged: Map<String, Long> = emptyMap(),
     val carryovers: Map<String, Boolean> = emptyMap(),
-    val freedMinor: Long = 0L,
+    val held: Long = 0L,
+    val holdChanged: Boolean = false,
 )
 
 /** What's held for next month after holding [amount] with [toBudget] available, as Actual's holdForNextMonth clamps it. */
@@ -38,25 +37,26 @@ internal fun heldAfterHold(
     amount: Long,
 ): Long = if (toBudget > 0L) held + minOf(maxOf(amount, -held), toBudget) else held
 
-/** The queued [mutations] replayed on each of [months], by month id, in queue order. */
+/**
+ * The queued [edits] replayed on [month], [monthId], in queue order. [carried] is how much the earlier months' edits
+ * change the month's To Budget, which caps holds and moves out of To Budget.
+ */
 internal fun monthEdits(
-    months: List<Pair<String, JsonObject>>,
-    mutations: List<QueuedBudgetReorder>,
-    pendingCategories: List<PendingCategorySummary>,
-    groupIds: Map<String, String>,
-    sources: Set<String>,
-): List<MonthEdits> {
-    val payloads = mutations.map { it to parseQueuePayload(it.payloadJson) }
-    return months.map { (monthId, month) ->
-        val replay = MonthReplay(month, categoryHomes(month, pendingCategories, groupIds))
-        payloads.forEach { (move, payload) -> replay.apply(move, payload, monthId) }
-        MonthEdits(replay.own, replay.merged, replay.carryovers, replay.freed(sources))
-    }
+    monthId: String,
+    month: JsonObject,
+    edits: List<Pair<QueuedBudgetReorder, JsonObject?>>,
+    homes: CategoryHomes,
+    carried: Long,
+): MonthEdits {
+    val replay = MonthReplay(month, homes, carried)
+    edits.forEach { (move, payload) -> replay.apply(move, payload, monthId) }
+    return MonthEdits(replay.merged, replay.carryovers, replay.held, replay.holdChanged)
 }
 
 private class MonthReplay(
     month: JsonObject,
     val homes: CategoryHomes,
+    carried: Long,
 ) {
     val synced =
         month
@@ -64,13 +64,13 @@ private class MonthReplay(
             .flatMap { it.objects(CATEGORIES_FIELD) }
             .mapNotNull { category -> category.stringValue(ID_FIELD)?.let { it to category.assignedMinor() } }
             .toMap()
-    val spending = synced.keys.filter { homes.groupOf[it] !in homes.incomeGroupIds }
     val own = mutableMapOf<String, Long>()
     val merged = mutableMapOf<String, Long>()
     val carryovers = mutableMapOf<String, Boolean>()
-    val toBudget = month.longValue(TO_BUDGET_FIELD) ?: 0L
+    val toBudget = (month.longValue(TO_BUDGET_FIELD) ?: 0L) + carried
     val syncedHeld = month.longValue(FOR_NEXT_MONTH_FIELD) ?: 0L
     var held = syncedHeld
+    var holdChanged = false
 
     fun apply(
         move: QueuedBudgetReorder,
@@ -108,10 +108,12 @@ private class MonthReplay(
 
             BudgetReorderKind.HOLD_BUDGET_NEXT_MONTH -> {
                 held = heldAfterHold(available(), held, payload.longValue(AMOUNT_MINOR_FIELD) ?: 0L)
+                holdChanged = true
             }
 
             BudgetReorderKind.RESET_BUDGET_HOLD -> {
                 held = 0L
+                holdChanged = true
             }
 
             else -> {}
@@ -119,10 +121,6 @@ private class MonthReplay(
     }
 
     fun available(): Long = toBudget - own.entries.sumOf { (id, amount) -> amount - (synced[id] ?: 0L) } + syncedHeld - held
-
-    fun freed(sources: Set<String>): Long =
-        spending.sumOf { own[it] ?: synced.getValue(it) } -
-            spending.filterNot { it in sources }.sumOf { merged[it] ?: synced.getValue(it) }
 
     fun set(
         categoryId: String,
