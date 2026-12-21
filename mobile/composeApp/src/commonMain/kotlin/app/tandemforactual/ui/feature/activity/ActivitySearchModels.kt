@@ -93,19 +93,21 @@ internal fun buildSearchActivityRecords(
     missing: MissingNames,
     counted: SearchCounting,
     offBudgetAccounts: Set<String> = emptySet(),
+    categoryTransfers: Map<String, String> = emptyMap(),
 ): List<ActivitySearchRecord> =
     records.filter { it.countsAsTransaction }.mapNotNull { record ->
         val amount = record.amountMinor ?: return@mapNotNull null
         val payee = record.payeeId?.let(payees::get) ?: record.payeeId ?: missing.payee
-        val category = transactionCategoryName(record.categoryId, record.accountId, categories, offBudgetAccounts)
-        val group = record.categoryId?.let(categoryGroups::get)
+        val categoryId = record.categoryId?.let { categoryTransfers[it] ?: it }
+        val category = transactionCategoryName(categoryId, record.accountId, categories, offBudgetAccounts)
+        val group = categoryId?.let(categoryGroups::get)
         ActivitySearchRecord(
             payee = payee,
             payeeId = record.payeeId,
             account = record.accountId?.let(accounts::get) ?: record.accountId ?: missing.account,
             accountId = record.accountId,
             category = category,
-            categoryId = record.categoryId,
+            categoryId = categoryId,
             notes = record.notes.orEmpty(),
             dateIso = record.recordDate.orEmpty(),
             amountMinorUnits = amount,

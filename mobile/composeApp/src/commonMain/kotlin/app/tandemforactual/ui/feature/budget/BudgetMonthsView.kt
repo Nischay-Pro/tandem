@@ -16,6 +16,7 @@ import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.store.observeRecords
 import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.budget.deletedCategoryIdsFor
 import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationsFor
 import app.tandemforactual.ui.core.session.budget.pendingCategoryBudgetOverrides
 import app.tandemforactual.ui.core.session.budget.pendingCategoryCarryoverOverrides
@@ -122,11 +123,12 @@ private fun rememberBudgetMonthSummaries(
     }.collectAsState(emptyList())
     val queue = mobileSession.budgetQueue
     val pending = queue.pendingBudgetMutationsFor(budgetId)
+    val deleted = queue.deletedCategoryIdsFor(budgetId)
     val budgetOverrides = monthIds.associateWith { queue.pendingCategoryBudgetOverrides(budgetId, it) }
     val carryoverOverrides = monthIds.associateWith { queue.pendingCategoryCarryoverOverrides(budgetId, it) }
     val categories = mobileSession.categoryRecords
     val groups = mobileSession.categoryGroupRecords
-    val inputs = listOf(records, monthIds, categories, groups, pending, budgetOverrides, carryoverOverrides)
+    val inputs = listOf(records, monthIds, categories, groups, pending, deleted, budgetOverrides, carryoverOverrides)
     val built by produceState<Map<String, LiveBudgetMonthSummary>>(emptyMap(), inputs) {
         value =
             withContext(Dispatchers.Default) {
@@ -137,9 +139,11 @@ private fun rememberBudgetMonthSummaries(
                             record,
                             categories,
                             groups,
+                            deletedCategoryIds = deleted,
                             categoryBudgetOverrides = budgetOverrides[monthId].orEmpty(),
                             categoryCarryoverOverrides = carryoverOverrides[monthId].orEmpty(),
                             pendingBudgetMutations = pending,
+                            monthHistory = records,
                         )?.let { monthId to it }
                     }.toMap()
             }

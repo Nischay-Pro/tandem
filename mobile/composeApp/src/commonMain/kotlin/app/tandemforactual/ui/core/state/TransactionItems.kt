@@ -65,6 +65,7 @@ internal fun buildLiveTransactionItems(
     todayIso: String,
     dateLabels: TransactionDateLabels,
     missing: MissingNames,
+    categoryTransfers: Map<String, String> = emptyMap(),
 ): List<TransactionItem> {
     val accounts = accountRecords.namesById()
     val payees = payeeRecords.namesById()
@@ -75,10 +76,11 @@ internal fun buildLiveTransactionItems(
         val amount = record.amountMinor ?: return@mapNotNull null
         val payeeName = record.payeeId?.let(payees::get)
         val pendingSplit = !record.isParent && record.categoryId == null && record.localJson.hasSplitLines()
+        val categoryId = record.categoryId?.let { categoryTransfers[it] ?: it }
         val categoryName =
             when {
                 pendingSplit -> "Split"
-                else -> transactionCategoryName(record.categoryId, record.accountId, categories, offBudget)
+                else -> transactionCategoryName(categoryId, record.accountId, categories, offBudget)
             }
         val displayedPayee = payeeName ?: record.payeeId ?: missing.payee
         TransactionItem(
@@ -96,7 +98,7 @@ internal fun buildLiveTransactionItems(
             displaySettings = displaySettings,
             dateIso = record.recordDate.orEmpty(),
             payeeId = record.payeeId,
-            categoryId = record.categoryId,
+            categoryId = categoryId,
             cleared = record.cleared,
             reconciled = record.reconciled,
             approved = record.approved,

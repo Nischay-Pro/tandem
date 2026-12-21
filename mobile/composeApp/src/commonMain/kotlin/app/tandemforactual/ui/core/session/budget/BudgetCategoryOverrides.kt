@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.session.budget
 
+import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.ui.core.session.categoryGroupIdOverridesFor
 import app.tandemforactual.ui.core.session.categoryGroupNameOverridesFor
 import app.tandemforactual.ui.core.session.categoryGroupVisibilityOverridesFor
@@ -10,6 +11,8 @@ import app.tandemforactual.ui.core.session.pendingCategoryCreatesFor
 import app.tandemforactual.ui.core.session.pendingCategoryGroupCreatesFor
 import app.tandemforactual.ui.core.session.resolveCategoryGroupId
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
+import app.tandemforactual.ui.core.state.categoryGroupIds
+import app.tandemforactual.ui.core.state.pendingCategoryTransfers
 
 internal fun BudgetEditQueue.categoryVisibilityOverridesFor(budgetId: String): Map<String, Boolean> =
     budgetReorderQueue.categoryVisibilityOverridesFor(budgetId)
@@ -27,6 +30,13 @@ internal fun BudgetEditQueue.categoryGroupVisibilityOverridesFor(budgetId: Strin
     budgetReorderQueue.categoryGroupVisibilityOverridesFor(budgetId)
 
 internal fun BudgetEditQueue.deletedCategoryIdsFor(budgetId: String): Set<String> = budgetReorderQueue.deletedCategoryIdsFor(budgetId)
+
+/** Where the queued deletes send each of [categoryRecords]' transactions once they sync, by category id. */
+internal fun BudgetEditQueue.pendingCategoryTransfersFor(
+    budgetId: String,
+    categoryRecords: List<BudgetRecordEntity>,
+): Map<String, String> =
+    pendingCategoryTransfers(pendingBudgetMutationsFor(budgetId), categoryGroupIds(categoryRecords, categoryGroupIdOverridesFor(budgetId)))
 
 internal fun BudgetEditQueue.pendingCategoryGroupCreatesFor(budgetId: String): List<LiveCategoryGroupSummary> =
     budgetReorderQueue.pendingCategoryGroupCreatesFor(budgetId)

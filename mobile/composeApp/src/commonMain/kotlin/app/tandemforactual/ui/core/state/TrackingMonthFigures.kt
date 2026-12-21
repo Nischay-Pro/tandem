@@ -143,7 +143,7 @@ private fun PendingIncomeEdits.countsAsIncome(
     hidden: Boolean,
 ): Boolean = !hidden && categoryId !in deletedCategoryIds && (groupIds[categoryId] ?: groupId) == incomeId
 
-private fun JsonObject.objects(field: String): List<JsonObject> = (this[field] as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
+internal fun JsonObject.objects(field: String): List<JsonObject> = (this[field] as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
 
 /** Whether the open budget is a tracking budget, where categories get a plan instead of money. */
 internal val AppState.isTrackingBudget: Boolean

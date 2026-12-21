@@ -77,6 +77,8 @@ To delete it:
 
 The notice then offers **Undo**. A delete that hasn't been sent yet is simply dropped. Otherwise Tandem sends an undo after the delete, which brings the category back as it was, with its budget amounts, its transactions and its icon, and takes the moved budget amounts back out of the other category. If you tap **Undo** while the delete is still being sent, the category and the amounts it moved show as they were right away, without waiting for the undo to sync. If anything the delete changed was edited since, even by another device whose change arrives later, or Tandem restarted before sending the undo, Undo changes nothing and the category stays deleted. **Pending changes** then lists the undo as rejected and says why.
 
+Before the delete syncs, even offline, the category you picked already shows what Actual will show after it: the budget amounts in every month, the transactions in its spending and in Activity, and its balance, rolled over by its own rollover setting. As in Actual, an income category's budget amounts don't move, only its transactions. Group totals, **To Budget** and the month summary follow.
+
 ## Category groups
 
 A category group's page shows what was assigned this month and how much is available. In a tracking budget it shows what was budgeted and what remains. For the income group it shows what was received, and in a tracking budget what was expected.
@@ -93,7 +95,7 @@ Each category shows a line such as what it spent and what's left. Tap one to ope
 1. On the group's page, tap the pencil next to the month.
 2. Change the name and tap **Save**. **Save** stays dimmed until the name changes. A new icon applies as soon as you pick it.
 
-To delete the group, tap **Delete group** in the same dialog. The group's categories are deleted too. If any of them has transactions, or a budgeted amount in any month, Tandem asks where they go, as Actual does: tap **Move transactions to** and pick a category in another group of the same kind, hidden ones included. Budget amounts and transaction history move there. A group with nothing to move doesn't ask, and there's no message under the dialog's title, as in Actual. If the category you picked is deleted by a sync meanwhile, Tandem clears it and asks again.
+To delete the group, tap **Delete group** in the same dialog. The group's categories are deleted too. If any of them has transactions, or a budgeted amount in any month, Tandem asks where they go, as Actual does: tap **Move transactions to** and pick a category in another group of the same kind, hidden ones included. Budget amounts and transaction history move there, and show there before the delete syncs. A group with nothing to move doesn't ask, and there's no message under the dialog's title, as in Actual. If the category you picked is deleted by a sync meanwhile, Tandem clears it and asks again.
 
 Then tap **Delete**, or **Cancel**. The dialog also shows where the group is used.
 
