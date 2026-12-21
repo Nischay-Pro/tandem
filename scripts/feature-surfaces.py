@@ -285,18 +285,19 @@ class Extractor:
             self.add("route", entry, rel, line_of(text, offset), self.compose(key, rel))
 
     def settings_index(self) -> None:
-        rel = f"{UI}/feature/settings/SettingsSearch.kt"
-        text = self.read(rel)
+        base = f"{UI}/feature/settings"
         found = False
-        for match in re.finditer(r"\bSettingsEntry\(", text):
-            if text[max(0, match.start() - 6) : match.start()].endswith("class "):
-                continue
-            title = self.first_resource(argument(call_arguments(text, match.end() - 1), "title", 0))
-            if title:
-                found = True
-                self.add("settings-entry", title, rel, line_of(text, match.start()), self.compose(title, rel))
+        for rel in self.files(base, ".kt"):
+            text = self.read(rel)
+            for match in re.finditer(r"\bSettingsEntry\(", text):
+                if text[max(0, match.start() - 6) : match.start()].endswith("class "):
+                    continue
+                title = self.first_resource(argument(call_arguments(text, match.end() - 1), "title", 0))
+                if title:
+                    found = True
+                    self.add("settings-entry", title, rel, line_of(text, match.start()), self.compose(title, rel))
         if not found:
-            self.problems.append(f"{rel}: no SettingsEntry found")
+            self.problems.append(f"{base}: no SettingsEntry found")
 
     def settings_rows(self) -> None:
         pattern = re.compile(r"(?<![\w.])(" + "|".join(SETTING_CONTROLS) + r")\(")

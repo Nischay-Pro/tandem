@@ -11,6 +11,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.tandemforactual.data.store.isDemoBudgetId
+import app.tandemforactual.ui.core.automation.LocalAutomationApps
+import app.tandemforactual.ui.core.automation.LocalNotificationAccess
 import app.tandemforactual.ui.core.format.LocalAppLanguage
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -122,11 +124,19 @@ internal fun SettingsScreen(
             DashboardCard("settings-search-results", fullWidth = true) {
                 SettingsSearchResults(
                     query,
-                    watchPageShown(),
-                    includeBudget = !sample,
-                    includeRecoveryKey = usesPlanningRecoveryKey(state, mobileSession),
-                    includeReceipts = receiptPhotosAvailable(state.selectedBudgetId),
-                    navigation = navigation,
+                    SettingsSearchScope(
+                        watch = watchPageShown(),
+                        budget = !sample,
+                        recoveryKey = usesPlanningRecoveryKey(state, mobileSession),
+                        receipts = receiptPhotosAvailable(state.selectedBudgetId),
+                        resetPersonalization = state.experience != null,
+                        platform =
+                            SettingsSearchPlatform(
+                                automationApps = LocalAutomationApps.current != null,
+                                notificationCapture = LocalNotificationAccess.current != null,
+                            ),
+                    ),
+                    navigation,
                 ) { query = "" }
             }.takeIf { searching },
         ) + if (searching) emptyList() else settingsCards(state, navigation, mobileSession, sample),

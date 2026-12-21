@@ -505,14 +505,6 @@ surfaces:
     docs: using/features/settings.md#what-counts-in-totals
   settings-entry:automation_title:
     docs: using/features/settings.md#automation-and-connections
-  settings-entry:backup_automatic_section:
-    docs: using/bank-sync/backups.md#automatic-backups
-  settings-entry:backup_encrypt:
-    docs: using/bank-sync/backups.md#backup-encryption
-  settings-entry:backup_now:
-    docs: using/bank-sync/backups.md#back-up-now
-  settings-entry:backup_restore_from_file:
-    docs: using/bank-sync/backups.md#preview-before-restore
   settings-entry:home_customize:
     docs: using/features/home.md#personalize-home
   settings-entry:mode_advanced:
@@ -543,21 +535,28 @@ surfaces:
     docs: using/features/settings.md#local-data-and-storage
   settings-entry:settings_manage_payees:
     docs: using/features/payees.md#open-your-payees
+  settings-entry:settings_month_starts_on:
+    docs: using/features/settings.md#reports-and-insights
+  settings-entry:settings_new_transactions_go_to:
+    docs: using/features/settings.md#start-and-new-transactions
   settings-entry:settings_notifications:
     docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+  settings-entry:settings_open_on:
+    docs: using/features/settings.md#start-and-new-transactions
   settings-entry:settings_permissions:
     docs: using/features/appearance.md#permissions
-  settings-entry:settings_receipts_backups:
-    docs: using/bank-sync/receipt-scanning.md#receipt-photos
   settings-entry:settings_receipts_title:
     docs: using/features/settings.md#your-data
-  settings-entry:settings_search_start:
-    docs: using/features/settings.md#start-and-new-transactions
-    label: Start and new transactions
+  settings-entry:settings_reset_personalization:
+    docs: using/features/home.md#reset-personalization
+  settings-entry:settings_sample_data:
+    docs: using/features/settings.md#sample-data
   settings-entry:settings_security:
     docs: using/features/settings.md#privacy-and-security
   settings-entry:settings_server_device:
     docs: using/features/settings.md#budget-and-sync
+  settings-entry:settings_start_on_weekday:
+    docs: using/features/settings.md#reports-and-insights
   settings-entry:settings_sync_preferences:
     docs: using/features/settings.md#budget-and-sync
   settings-entry:settings_tags:

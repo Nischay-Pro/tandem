@@ -2288,7 +2288,6 @@
     </plurals>
     <string name="insights_forecast_all_on_pace">Every budgeted category is on pace to stay within its budget.</string>
     <string name="insights_forecast_already_over">%1$s is already %2$s over budget.</string>
-    <string name="insights_forecast_available">%1$s available</string>
     <string name="insights_forecast_budgeted">%1$s budgeted</string>
     <string name="insights_forecast_by_category_detail">Spent so far and where it’s heading</string>
     <string name="insights_forecast_could_end_over">%1$s could end %2$s over budget.</string>
@@ -2316,6 +2315,8 @@
     <string name="insights_forecast_run_out_month_end">At this pace, %1$s could run out by the end of the month and end %2$s over.</string>
     <string name="insights_forecast_show_this_month">Show this month</string>
     <string name="insights_forecast_spent">%1$s spent</string>
+    <string name="insights_forecast_spent_after_overspending">%1$s spent · %2$s budgeted, less %3$s overspent last month</string>
+    <string name="insights_forecast_spent_of">%1$s spent of %2$s</string>
     <plurals name="insights_forecast_spent_so_far">
         <item quantity="one">%1$s spent so far · %2$d day left</item>
         <item quantity="other">%1$s spent so far · %2$d days left</item>
@@ -5323,6 +5324,7 @@
     <string name="settings_search_keywords_connected">bank icons exchange rates internet network</string>
     <string name="settings_search_keywords_export">backup restore csv passphrase automatic webdav folder</string>
     <string name="settings_search_keywords_local_data">storage cache erase delete offline copy</string>
+    <string name="settings_search_keywords_month_start">payday pay period weekend</string>
     <string name="settings_search_keywords_permissions">allow access battery background refresh local network notifications</string>
     <string name="settings_search_keywords_receipts">receipt photos pictures images scan camera size greyscale grayscale colour color delete older storage limit</string>
     <string name="settings_search_keywords_recovery_key">planning sync encryption save backup add device lost device replace start over qr code scan camera</string>
@@ -5334,7 +5336,6 @@
     <string name="settings_search_label">Search settings</string>
     <string name="settings_search_no_results">No settings match “%1$s”</string>
     <string name="settings_search_placeholder">Backup, biometric, sync</string>
-    <string name="settings_search_start">Start page and new transactions</string>
     <string name="settings_section_automation_connections">Automation and connections</string>
     <string name="settings_section_budget">Budget</string>
     <string name="settings_section_budget_sync">Budget and sync</string>

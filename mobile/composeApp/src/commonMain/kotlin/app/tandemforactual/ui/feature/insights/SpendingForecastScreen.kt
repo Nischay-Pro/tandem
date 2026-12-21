@@ -18,9 +18,13 @@ import app.tandemforactual.data.planning.CategoryForecast
 import app.tandemforactual.data.planning.ForecastBasis
 import app.tandemforactual.data.planning.ForecastStatus
 import app.tandemforactual.data.planning.SpendingForecast
+import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.monthIdOf
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.reportMonthLabel
+import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
@@ -52,7 +56,6 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.insights_by_category
 import app.tandemforactual.ui.generated.resources.insights_forecast_all_on_pace
 import app.tandemforactual.ui.generated.resources.insights_forecast_already_over
-import app.tandemforactual.ui.generated.resources.insights_forecast_available
 import app.tandemforactual.ui.generated.resources.insights_forecast_budgeted
 import app.tandemforactual.ui.generated.resources.insights_forecast_by_category_detail
 import app.tandemforactual.ui.generated.resources.insights_forecast_could_end_over
@@ -71,6 +74,8 @@ import app.tandemforactual.ui.generated.resources.insights_forecast_run_out_earl
 import app.tandemforactual.ui.generated.resources.insights_forecast_run_out_month_end
 import app.tandemforactual.ui.generated.resources.insights_forecast_show_this_month
 import app.tandemforactual.ui.generated.resources.insights_forecast_spent
+import app.tandemforactual.ui.generated.resources.insights_forecast_spent_after_overspending
+import app.tandemforactual.ui.generated.resources.insights_forecast_spent_of
 import app.tandemforactual.ui.generated.resources.insights_forecast_spent_so_far
 import app.tandemforactual.ui.generated.resources.insights_nothing_budgeted
 import org.jetbrains.compose.resources.pluralStringResource
@@ -106,18 +111,20 @@ internal fun SpendingForecastScreen(
     val counting = rememberAppCounting(state, mobileSession)
     val names = mobileSession.rememberRecordNames()
     val forecast = remember(counting, month, today) { counting?.spendingForecast(month, today) }
+    val budgets = remember(month) { forecastBudgets(month) }
     val daysLeft = daysToGo(thisMonth, state.monthStart, today)
     LoadingContent(
         LoadState.of(forecast?.takeIf { month != null }),
         Modifier.fillMaxSize(),
         loading = { PageColumn(verticalSpacing = TandemSpacing.large) { SkeletonRows() } },
-    ) { ForecastPage(state, it, names, daysLeft) }
+    ) { ForecastPage(state, it, budgets, names, daysLeft) }
 }
 
 @Composable
 private fun ForecastPage(
     state: AppState,
     forecast: SpendingForecast,
+    budgets: Map<String, ForecastBudget>,
     names: RecordNames,
     daysLeft: Int,
 ) {
@@ -144,7 +151,7 @@ private fun ForecastPage(
                 ) {
                     shown.forEachIndexed { index, category ->
                         if (index > 0) DividerLine()
-                        ForecastRow(state, names.category(category.categoryId), category)
+                        ForecastRow(state, names.category(category.categoryId), category, budgets[category.categoryId])
                     }
                 }
             }
@@ -236,6 +243,7 @@ private fun ForecastRow(
     state: AppState,
     name: String,
     category: CategoryForecast,
+    budget: ForecastBudget?,
 ) {
     val palette = tandemPalette
     val limit = category.limitMinor
@@ -265,28 +273,64 @@ private fun ForecastRow(
         val scale = maxOf(category.projectedMinor, limit ?: 0, 1).toFloat()
         ProgressBar(category.spentMinor / scale, color, marker = limit?.let { it / scale })
         Text(
-            listOfNotNull(
-                stringResource(Res.string.insights_forecast_spent, state.maskedCurrency(category.spentMinor)),
-                limit?.let { stringResource(Res.string.insights_forecast_available, state.maskedCurrency(it)) }
-                    ?: stringResource(Res.string.insights_nothing_budgeted),
-                when (category.basis) {
-                    ForecastBasis.HISTORY -> {
-                        pluralStringResource(Res.plurals.insights_forecast_from_history, category.historyMonths, category.historyMonths)
-                    }
-
-                    ForecastBasis.PACE -> {
-                        stringResource(Res.string.insights_forecast_from_pace)
-                    }
-
-                    ForecastBasis.FINAL -> {
-                        null
-                    }
-                },
-            ).joinToString(" · "),
+            forecastRowDetails(category, budget) { state.maskedCurrency(it) }.map { it.resolve() }.joinToString(" · "),
             color = palette.muted,
             fontSize = TandemTypography.caption,
             style = tabularTextStyle,
         )
+    }
+}
+
+/**
+ * What’s been spent out of what the category had to spend this month, and what the estimate rests on. When last month’s
+ * overspending used up everything [budget] assigned, it says so rather than calling the category unbudgeted.
+ */
+internal fun forecastRowDetails(
+    category: CategoryForecast,
+    budget: ForecastBudget?,
+    money: (Long) -> String,
+): List<UiText> =
+    spentLine(category, budget, money) +
+        listOfNotNull(
+            when (category.basis) {
+                ForecastBasis.HISTORY -> {
+                    pluralUiText(
+                        Res.plurals.insights_forecast_from_history,
+                        category.historyMonths,
+                        category.historyMonths,
+                    )
+                }
+
+                ForecastBasis.PACE -> {
+                    uiText(Res.string.insights_forecast_from_pace)
+                }
+
+                ForecastBasis.FINAL -> {
+                    null
+                }
+            },
+        )
+
+private fun spentLine(
+    category: CategoryForecast,
+    budget: ForecastBudget?,
+    money: (Long) -> String,
+): List<UiText> {
+    val spent = money(category.spentMinor)
+    val limit = category.limitMinor
+    return when {
+        limit != null -> {
+            listOf(uiText(Res.string.insights_forecast_spent_of, spent, money(limit)))
+        }
+
+        budget != null && budget.budgetedMinor > 0 -> {
+            val overspent = money(budget.budgetedMinor - budget.startMinor)
+            listOf(uiText(Res.string.insights_forecast_spent_after_overspending, spent, money(budget.budgetedMinor), overspent))
+        }
+
+        else -> {
+            listOf(uiText(Res.string.insights_forecast_spent, spent), uiText(Res.string.insights_nothing_budgeted))
+        }
     }
 }
 
