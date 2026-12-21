@@ -120,6 +120,17 @@ class UpcomingLengthTest {
     }
 
     @Test
+    fun aSchedulesOwnLengthIsReadOnlyWhenItHasOne() {
+        val f = editsFixture()
+
+        fun schedules() = ActualBudgetReader(f.db).read(EDITS_TODAY).records.filter { it.type == "schedule" }
+        assertTrue(schedules().isNotEmpty())
+        assertTrue(schedules().none { CUSTOM_UPCOMING_LENGTH_FIELD in it.body })
+        f.db.execute("UPDATE schedules SET custom_upcoming_length = '2-week'")
+        assertTrue(schedules().all { it.body[CUSTOM_UPCOMING_LENGTH_FIELD]?.toString() == "\"2-week\"" })
+    }
+
+    @Test
     fun theLengthIsSavedToActualsSyncedPreferences() {
         val f = editsFixture()
         val reader = ActualBudgetReader(f.db)

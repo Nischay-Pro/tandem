@@ -7,6 +7,9 @@ import kotlinx.serialization.json.JsonObject
 /** Actual's synced preference for how far ahead scheduled transactions show as upcoming. */
 const val UPCOMING_LENGTH_PREF = "upcomingScheduledTransactionLength"
 
+/** A schedule's own upcoming length in Actual, which wins over the budget's. */
+const val CUSTOM_UPCOMING_LENGTH_FIELD = "custom_upcoming_length"
+
 /** Actual's `DEFAULT_UPCOMING_SCHEDULE_DAYS`. */
 const val DEFAULT_UPCOMING_LENGTH = "7"
 
