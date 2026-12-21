@@ -263,7 +263,7 @@ internal suspend fun LocalBudgetRepository.storeBudgetDisplaySettings(
             put("budgetType", settings.budgetType)
             put("enabledFlags", JsonArray(settings.enabledFlags.sorted().map(::JsonPrimitive)))
             put("firstDayOfWeekIdx", settings.firstDayOfWeekIdx)
-            put("upcomingLength", settings.upcomingLength)
+            put(UPCOMING_LENGTH_SETTING, settings.upcomingLength)
         }.toString()
     val record =
         BudgetRecordEntity(

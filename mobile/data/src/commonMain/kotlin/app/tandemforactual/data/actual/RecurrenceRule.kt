@@ -8,7 +8,17 @@ import kotlinx.serialization.json.contentOrNull
 
 private val WEEKDAYS = listOf("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 
-private val FREQUENCIES = setOf("daily", "weekly", "monthly", "yearly")
+private const val DAILY = "daily"
+
+private const val WEEKLY = "weekly"
+
+private const val MONTHLY = "monthly"
+
+private const val YEARLY = "yearly"
+
+private const val DAY_PATTERN = "day"
+
+private val FREQUENCIES = setOf(DAILY, WEEKLY, MONTHLY, YEARLY)
 
 /**
  * [json] read as a [RecurConfig] when [RecurConfig.parse] and [RecurrenceRule.of] can both read it: a known frequency,
@@ -19,7 +29,7 @@ internal fun readableRecurConfig(json: JsonObject): RecurConfig? {
     val frequency = text("frequency")
     val dated = text("start")?.let(::isIsoDate) == true && (text("endMode") != "on_date" || text("endDate")?.let(::isIsoDate) != false)
     val patterns = (json["patterns"] as? JsonArray).orEmpty()
-    val readable = frequency in FREQUENCIES && dated && patterns.all { readablePattern(it, frequency == "monthly") }
+    val readable = frequency in FREQUENCIES && dated && patterns.all { readablePattern(it, frequency == MONTHLY) }
     return if (readable) RecurConfig.parse(json) else null
 }
 
@@ -30,7 +40,7 @@ private fun readablePattern(
     val fields = pattern as? JsonObject ?: return false
     val type = (fields["type"] as? JsonPrimitive)?.content ?: return false
     if ((fields["value"] as? JsonPrimitive)?.content?.toIntOrNull() == null) return false
-    return !monthly || type == "day" || WEEKDAYS.any { it.take(2) == type.take(2).lowercase() }
+    return !monthly || type == DAY_PATTERN || WEEKDAYS.any { it.take(2) == type.take(2).lowercase() }
 }
 
 /**
@@ -73,9 +83,9 @@ internal class RecurrenceRule private constructor(
         val start = config.start
         val units =
             when (config.frequency) {
-                "daily" -> day.epoch - start.epoch
-                "weekly" -> (day.epoch - start.epoch).floorDiv(DAYS_PER_WEEK)
-                "monthly" -> monthIndex(day.year, day.month) - monthIndex(start.year, start.month)
+                DAILY -> day.epoch - start.epoch
+                WEEKLY -> (day.epoch - start.epoch).floorDiv(DAYS_PER_WEEK)
+                MONTHLY -> monthIndex(day.year, day.month) - monthIndex(start.year, start.month)
                 else -> day.year - start.year
             }
         return maxOf(0L, units.floorDiv(config.interval.toLong()))
@@ -85,9 +95,9 @@ internal class RecurrenceRule private constructor(
         val start = config.start
         val step = period * config.interval
         return when (config.frequency) {
-            "daily" -> listOf(start.plus(step))
-            "weekly" -> listOf(start.plus(step * DAYS_PER_WEEK))
-            "yearly" -> listOfNotNull(dayIfInMonth(start.year + step, start.month, start.dayOfMonth))
+            DAILY -> listOf(start.plus(step))
+            WEEKLY -> listOf(start.plus(step * DAYS_PER_WEEK))
+            YEARLY -> listOfNotNull(dayIfInMonth(start.year + step, start.month, start.dayOfMonth))
             else -> monthlyCandidates(monthIndex(start.year, start.month) + step)
         }
     }
@@ -119,9 +129,9 @@ internal class RecurrenceRule private constructor(
 
         fun of(config: RecurConfig): List<RecurrenceRule> {
             if (config.frequency !in FREQUENCIES) error("Invalid recurring date config")
-            if (config.frequency != "monthly" || config.patterns.isEmpty()) return listOf(RecurrenceRule(config))
-            val days = config.patterns.filter { it.first == "day" }.map { it.second }
-            val names = config.patterns.filter { it.first != "day" }.map { (type, nth) -> weekdayNumber(type) to nth }
+            if (config.frequency != MONTHLY || config.patterns.isEmpty()) return listOf(RecurrenceRule(config))
+            val days = config.patterns.filter { it.first == DAY_PATTERN }.map { it.second }
+            val names = config.patterns.filter { it.first != DAY_PATTERN }.map { (type, nth) -> weekdayNumber(type) to nth }
             return listOfNotNull(
                 days.takeIf { it.isNotEmpty() }?.let { RecurrenceRule(config, days = it) },
                 names.takeIf { it.isNotEmpty() }?.let { RecurrenceRule(config, weekdays = it) },

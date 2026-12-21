@@ -13,11 +13,18 @@ const val CUSTOM_UPCOMING_LENGTH_FIELD = "custom_upcoming_length"
 /** Actual's `DEFAULT_UPCOMING_SCHEDULE_DAYS`. */
 const val DEFAULT_UPCOMING_LENGTH = "7"
 
+private const val ONE_MONTH = "oneMonth"
+private const val CURRENT_MONTH = "currentMonth"
+private const val DAY_UNIT = "day"
+private const val WEEK_UNIT = "week"
+private const val MONTH_UNIT = "month"
+private const val YEAR_UNIT = "year"
+
 /** Actual's `UPCOMING_LENGTH_PRESET_VALUES`, in its menu order. */
-val UPCOMING_LENGTH_PRESETS = listOf("1", DEFAULT_UPCOMING_LENGTH, "14", "oneMonth", "currentMonth")
+val UPCOMING_LENGTH_PRESETS = listOf("1", DEFAULT_UPCOMING_LENGTH, "14", ONE_MONTH, CURRENT_MONTH)
 
 /** The units Actual's custom upcoming length offers, in its menu order. */
-val UPCOMING_LENGTH_UNITS = listOf("day", "week", "month", "year")
+val UPCOMING_LENGTH_UNITS = listOf(DAY_UNIT, WEEK_UNIT, MONTH_UNIT, YEAR_UNIT)
 
 /** The most dates one schedule lists as upcoming, so a huge length on a daily schedule can't fill memory. */
 const val MAX_UPCOMING_DATES = 400
@@ -78,8 +85,8 @@ fun upcomingDays(
     val (year, month, day) = today.split('-').map(String::toLong)
     val monthDays = daysInMonth(year, month)
     return when {
-        length == "currentMonth" -> monthDays - day
-        length == "oneMonth" -> monthDays
+        length == CURRENT_MONTH -> monthDays - day
+        length == ONE_MONTH -> monthDays
         '-' in length -> customDays(length, year, month)
         else -> parseLeadingInt(length)?.toLong()
     }?.toInt() ?: DEFAULT_UPCOMING_LENGTH.toInt()
@@ -93,10 +100,10 @@ private fun customDays(
     val parts = length.split('-')
     val value = parseLeadingInt(parts[0])?.coerceAtLeast(1)?.toLong()
     return when (parts[1]) {
-        "day" -> value
-        "week" -> value?.times(CivilCalendar.DAYS_PER_WEEK)
-        "month" -> value?.let { daysToMonthStart(year, month, it) }
-        "year" -> value?.let { daysToMonthStart(year, month, it * CivilCalendar.MONTHS_PER_YEAR) }
+        DAY_UNIT -> value
+        WEEK_UNIT -> value?.times(CivilCalendar.DAYS_PER_WEEK)
+        MONTH_UNIT -> value?.let { daysToMonthStart(year, month, it) }
+        YEAR_UNIT -> value?.let { daysToMonthStart(year, month, it * CivilCalendar.MONTHS_PER_YEAR) }
         else -> DEFAULT_UPCOMING_LENGTH.toLong()
     }?.takeIf { it <= Int.MAX_VALUE }
 }

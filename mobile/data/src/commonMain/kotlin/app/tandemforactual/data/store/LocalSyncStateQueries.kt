@@ -44,7 +44,7 @@ private fun budgetDisplaySettings(record: BudgetRecordEntity?): BudgetDisplaySet
                 budgetType = settings.displayString("budgetType")?.takeIf { it == "tracking" } ?: "envelope",
                 enabledFlags = settings["enabledFlags"]?.jsonArray?.mapTo(mutableSetOf()) { it.jsonPrimitive.content }.orEmpty(),
                 firstDayOfWeekIdx = settings.displayInt("firstDayOfWeekIdx") ?: SUNDAY,
-                upcomingLength = settings.displayString("upcomingLength") ?: DEFAULT_UPCOMING_LENGTH,
+                upcomingLength = settings.displayString(UPCOMING_LENGTH_SETTING) ?: DEFAULT_UPCOMING_LENGTH,
             )
         }.getOrNull()
     }
