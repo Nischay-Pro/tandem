@@ -7,10 +7,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -20,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
@@ -27,7 +29,9 @@ import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.IntOffset
@@ -44,9 +48,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlin.time.DurationUnit
-import kotlin.time.TimeSource
-import kotlin.time.toDuration
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -62,6 +63,9 @@ class RowJumpTest {
     private var shift by mutableIntStateOf(0)
     private var weekday by mutableStateOf(false)
     private var lockedSync by mutableStateOf(false)
+    private var showLater by mutableStateOf(false)
+    private var noteTaps = 0
+    private var note by mutableStateOf("")
     private lateinit var focusManager: FocusManager
     private lateinit var scroll: ScrollState
 
@@ -70,7 +74,7 @@ class RowJumpTest {
             focusManager = LocalFocusManager.current
             scroll = rememberScrollState()
             TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                CompositionLocalProvider(LocalRowJump provides jump) {
+                ProvideRowJump(jump) {
                     Box(Modifier.height(300.dp).offset { IntOffset(shift, 0) }) {
                         if (snapScroll) ProvideRowJumpScroll(scroll) { LongPage() } else LongPage()
                     }
@@ -86,16 +90,19 @@ class RowJumpTest {
             repeat(ROWS_ABOVE) { ListRow("Row $it", leading = RowLeading.None, onClick = {}) }
             ListRow("Language", leading = RowLeading.Icon(Lucide.Languages), onClick = { languageTaps += 1 })
             ToggleRow("Start on a weekday", "Move the start back", checked = weekday) { weekday = it }
+            ListRow("Note", leading = RowLeading.None, onClick = { noteTaps += 1 }, trailingContent = {
+                BasicTextField(note, { note = it }, Modifier.width(120.dp).testTag("note-field"))
+            })
+            if (showLater) ToggleRow("Later row", checked = false) {}
         }
     }
 
     private fun jumpAndSettle(
         title: String,
-        at: TimeSource.Monotonic.ValueTimeMark = TimeSource.Monotonic.markNow(),
         fallback: String? = null,
     ) {
         composeTestRule.mainClock.autoAdvance = false
-        onUi { jump.jumpTo(title, fallback = fallback, at = at) }
+        onUi { jump.jumpTo(title, fallback = fallback) }
         composeTestRule.mainClock.advanceTimeBy(JUMP_DONE_MILLIS)
     }
 
@@ -160,9 +167,26 @@ class RowJumpTest {
         assertNull(jump.pending)
         onUi { shift = 0 }
 
-        jumpAndSettle("Start on a weekday", TimeSource.Monotonic.markNow() - 10.toDuration(DurationUnit.SECONDS))
-        composeTestRule.onNodeWithText("Start on a weekday").assertIsNotFocused()
+        jumpAndSettle("Later row")
         assertNull(jump.pending)
+        onUi { showLater = true }
+        composeTestRule.mainClock.advanceTimeBy(JUMP_DONE_MILLIS)
+        composeTestRule.onNodeWithText("Later row").assertIsNotFocused()
+    }
+
+    @Test
+    fun keysTypedInAFieldInsideTheRowStayInTheField() {
+        showLongPage()
+        jumpAndSettle("Note")
+        composeTestRule.onNodeWithText("Note").assertIsFocused()
+        composeTestRule.onNodeWithTag("note-field", useUnmergedTree = true).performClick()
+        composeTestRule.mainClock.advanceTimeByFrame()
+        composeTestRule.onNodeWithTag("note-field", useUnmergedTree = true).assertIsFocused().performKeyInput {
+            pressKey(Key.Spacebar)
+            pressKey(Key.Enter)
+        }
+        composeTestRule.mainClock.advanceTimeByFrame()
+        assertEquals(0, noteTaps)
     }
 
     @Test
@@ -210,7 +234,7 @@ class RowJumpTest {
     }
 
     @Test
-    fun onlyOneFreshClaimWinsAndAStaleRequestIsDropped() {
+    fun onlyOneClaimWinsAndAnUnclaimedRequestExpires() {
         jump.jumpTo("Theme")
         val fresh = assertNotNull(jump.pending)
         assertTrue(jump.claim(fresh))
@@ -219,10 +243,16 @@ class RowJumpTest {
         jump.finish(fresh)
         assertEquals("Accent", jump.pending?.title)
 
-        jump.jumpTo("Theme", at = TimeSource.Monotonic.markNow() - 10.toDuration(DurationUnit.SECONDS))
-        val stale = assertNotNull(jump.pending)
-        assertFalse(jump.claim(stale))
+        val accent = assertNotNull(jump.pending)
+        jump.expire(accent)
         assertNull(jump.pending)
+        assertFalse(jump.claim(accent))
+
+        jump.jumpTo("Theme")
+        val claimed = assertNotNull(jump.pending)
+        assertTrue(jump.claim(claimed))
+        jump.expire(claimed)
+        assertEquals(claimed, jump.pending)
         assertFalse(jump.claim(fresh))
     }
 

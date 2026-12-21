@@ -8,7 +8,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.scrollBy
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
@@ -44,7 +43,6 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
-import kotlin.time.TimeSource
 import kotlinx.coroutines.delay
 
 /**
@@ -55,7 +53,6 @@ internal class RowJumpRequest(
     val title: String,
     val opens: Boolean,
     val fallback: String?,
-    val at: TimeSource.Monotonic.ValueTimeMark,
 )
 
 /** Takes the user to one row by its title: the first row shown with it scrolls into view once it sits still, takes focus and glows. */
@@ -70,20 +67,20 @@ internal class RowJump {
         title: String,
         opens: Boolean = false,
         fallback: String? = null,
-        at: TimeSource.Monotonic.ValueTimeMark = TimeSource.Monotonic.markNow(),
     ) {
-        pending = RowJumpRequest(title, opens, fallback, at)
+        pending = RowJumpRequest(title, opens, fallback)
     }
 
-    /** True for the first row to claim [request] while it is fresh; a request no row showed in time is dropped. */
+    /** True for the first row to claim [request] while it is still waiting. */
     fun claim(request: RowJumpRequest): Boolean {
         if (pending !== request || claimed === request) return false
-        if (request.at.elapsedNow().inWholeMilliseconds >= JUMP_WINDOW_MILLIS) {
-            pending = null
-            return false
-        }
         claimed = request
         return true
+    }
+
+    /** Drops [request] if no row has claimed it, so a row shown much later doesn’t jump. */
+    fun expire(request: RowJumpRequest) {
+        if (pending === request && claimed !== request) pending = null
     }
 
     fun finish(request: RowJumpRequest) {
@@ -94,6 +91,29 @@ internal class RowJump {
 /** The shell’s [RowJump]; null where rows must not take a jump, such as the search results themselves. */
 internal val LocalRowJump = staticCompositionLocalOf<RowJump?> { null }
 
+/** Gives [content] the rows [jump] can take the user to, and drops a request no row claims within the window’s frames. */
+@Composable
+internal fun ProvideRowJump(
+    jump: RowJump,
+    content: @Composable () -> Unit,
+) {
+    val request = jump.pending
+    LaunchedEffect(request) {
+        if (request != null) {
+            awaitFrameWindow()
+            jump.expire(request)
+        }
+    }
+    CompositionLocalProvider(LocalRowJump provides jump, content = content)
+}
+
+private suspend fun awaitFrameWindow() {
+    val start = withFrameMillis { it }
+    do {
+        val now = withFrameMillis { it }
+    } while (now - start < JUMP_WINDOW_MILLIS)
+}
+
 /** A page’s own scrolling and where it shows, which a jump moves at once instead of animating while motion is reduced. */
 internal class RowJumpScroll(
     val scroll: ScrollableState,
@@ -103,15 +123,18 @@ internal class RowJumpScroll(
 
 internal val LocalRowJumpScroll = staticCompositionLocalOf<RowJumpScroll?> { null }
 
-/** Lets jumps to rows in [content] snap [scroll], the scrolling that fills [content], while motion is reduced. */
+/**
+ * Lets jumps to rows in [content] snap [scroll] while motion is reduced. [content] puts the modifier it is given on the
+ * node that [scroll] scrolls inside, so no layout node is added.
+ */
 @Composable
 internal fun ProvideRowJumpScroll(
     scroll: ScrollableState,
-    content: @Composable () -> Unit,
+    content: @Composable (viewport: Modifier) -> Unit,
 ) {
     val jumpScroll = remember(scroll) { RowJumpScroll(scroll) }
     CompositionLocalProvider(LocalRowJumpScroll provides jumpScroll) {
-        Box(Modifier.onPlaced { jumpScroll.viewport.coordinates = it }) { content() }
+        content(Modifier.onPlaced { jumpScroll.viewport.coordinates = it })
     }
 }
 
@@ -143,6 +166,7 @@ private class RowJumpTarget(
 
 internal class RowPlacement {
     var coordinates: LayoutCoordinates? = null
+    var focused = false
 }
 
 @Composable
@@ -182,8 +206,10 @@ private fun rowJumpGlow(
         .bringIntoViewRequester(relocation)
         .onPlaced { placement.coordinates = it }
         .drawBehind { drawRect(color, alpha = glow.value) }
-        .onFocusChanged { onFocus(it.hasFocus) }
-        .onKeyEvent { event -> activatesRow(event, target.activate) }
+        .onFocusChanged {
+            placement.focused = it.isFocused
+            onFocus(it.hasFocus)
+        }.onKeyEvent { event -> placement.focused && activatesRow(event, target.activate) }
         .focusRequester(focus)
         .focusable()
 }

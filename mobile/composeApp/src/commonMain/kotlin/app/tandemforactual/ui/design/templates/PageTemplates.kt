@@ -57,8 +57,8 @@ internal fun PageColumn(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scrollState = LocalRouteScrollState.current ?: rememberScrollState()
-    ProvideRowJumpScroll(scrollState) {
-        BoxWithConstraints(modifier.fillMaxSize().passesUnderBottomBar()) {
+    ProvideRowJumpScroll(scrollState) { viewport ->
+        BoxWithConstraints(modifier.fillMaxSize().passesUnderBottomBar().then(viewport)) {
             Column(
                 modifier =
                     Modifier
@@ -171,17 +171,25 @@ private fun PageLazyColumnContent(
     onRefresh: (() -> Unit)?,
     content: LazyListScope.() -> Unit,
 ) {
-    ProvideRowJumpScroll(routeListState) {
+    ProvideRowJumpScroll(routeListState) { viewport ->
         if (onRefresh == null) {
             LazyColumn(
                 state = routeListState,
-                modifier = modifier.fillMaxSize(),
+                modifier = modifier.fillMaxSize().then(viewport),
                 contentPadding = pageContentPadding(horizontalPadding),
                 verticalArrangement = Arrangement.spacedBy(verticalSpacing),
                 content = content,
             )
         } else {
-            PullToRefreshLazyColumn(verticalSpacing, horizontalPadding, modifier, routeListState, isRefreshing, onRefresh, content)
+            PullToRefreshLazyColumn(
+                verticalSpacing,
+                horizontalPadding,
+                modifier.then(viewport),
+                routeListState,
+                isRefreshing,
+                onRefresh,
+                content,
+            )
         }
     }
 }

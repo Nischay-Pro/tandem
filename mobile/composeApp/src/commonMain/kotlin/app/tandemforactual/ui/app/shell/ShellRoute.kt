@@ -59,8 +59,8 @@ import app.tandemforactual.ui.core.ui.LocalReceiptPhotoKeys
 import app.tandemforactual.ui.core.ui.accountIconFor
 import app.tandemforactual.ui.core.ui.categoryLeading
 import app.tandemforactual.ui.core.ui.thesvgIconResourceForChoice
-import app.tandemforactual.ui.design.rows.LocalRowJump
 import app.tandemforactual.ui.design.rows.LocalRowLogos
+import app.tandemforactual.ui.design.rows.ProvideRowJump
 import app.tandemforactual.ui.design.rows.RowLogos
 import app.tandemforactual.ui.design.rows.accountPhotoKey
 import app.tandemforactual.ui.design.rows.decodeAccountPhoto
@@ -206,10 +206,11 @@ private fun ShellRouteContent(
         LocalShareText provides env.onShareText,
         LocalWindowHinge provides currentWindowHinge,
         LocalRowLogos provides logos,
-        LocalRowJump provides ctx.shell.rowJump,
         LocalReceiptPhotoKeys provides receiptKeys,
     ) {
-        ShellRoutePage(chrome, visibleEntry, pageModifier, includeChrome, routeScrollState, routeLazyListState)
+        ProvideRowJump(ctx.shell.rowJump) {
+            ShellRoutePage(chrome, visibleEntry, pageModifier, includeChrome, routeScrollState, routeLazyListState)
+        }
     }
 }
 

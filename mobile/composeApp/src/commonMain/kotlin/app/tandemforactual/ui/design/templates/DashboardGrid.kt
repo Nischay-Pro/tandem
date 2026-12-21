@@ -251,8 +251,8 @@ internal fun PageGrid(
 ) {
     val scrollState = LocalRouteScrollState.current ?: rememberScrollState()
     val widthClass = currentWindowSizeInfo().widthClass
-    ProvideRowJumpScroll(scrollState) {
-        BoxWithConstraints(Modifier.fillMaxSize().passesUnderBottomBar()) {
+    ProvideRowJumpScroll(scrollState) { viewport ->
+        BoxWithConstraints(Modifier.fillMaxSize().passesUnderBottomBar().then(viewport)) {
             val columns = dashboardColumnCount(widthClass, maxWidth - horizontalPadding * 2, verticalSpacing)
             DashboardGrid(
                 columns,
@@ -284,8 +284,8 @@ internal fun PageColumns(
     val currentSecondary by rememberUpdatedState(secondary)
     val primaryContent = remember { movableContentWithReceiverOf<ColumnScope> { currentPrimary() } }
     val secondaryContent = remember { movableContentWithReceiverOf<ColumnScope> { currentSecondary() } }
-    ProvideRowJumpScroll(scrollState) {
-        BoxWithConstraints(Modifier.fillMaxSize().passesUnderBottomBar()) {
+    ProvideRowJumpScroll(scrollState) { viewport ->
+        BoxWithConstraints(Modifier.fillMaxSize().passesUnderBottomBar().then(viewport)) {
             val columns = dashboardColumnCount(widthClass, maxWidth - horizontalPadding * 2, verticalSpacing).coerceAtMost(2)
             val pageModifier =
                 Modifier
