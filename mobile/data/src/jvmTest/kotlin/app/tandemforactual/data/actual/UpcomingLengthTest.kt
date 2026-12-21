@@ -58,6 +58,7 @@ class UpcomingLengthTest {
     @Test
     fun customLengthsSplitIntoNumberAndUnit() {
         assertTrue(UPCOMING_LENGTH_PRESETS.none(::isCustomUpcomingLength))
+        assertEquals(listOf("day", "week", "month", "year"), UPCOMING_LENGTH_UNITS)
         assertTrue(isCustomUpcomingLength("3-week"))
         assertFalse(isCustomUpcomingLength("currentMonth"))
         assertEquals(3 to "week", customUpcomingLengthParts("3-week"))

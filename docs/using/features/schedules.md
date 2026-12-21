@@ -24,7 +24,7 @@ Account pages and Activity show a **Scheduled** card with the next few, or how m
 **Upcoming length** is how many days before its date a scheduled transaction shows in an account's **Scheduled** card. It's Actual's **Change upcoming length** setting, saved in the budget, so changing it in Tandem or Actual changes it for both. The row shows the current length. Tap it, then choose:
 
 - **1 day**, **1 week** (the default), **2 weeks** or **1 month**. **1 month** is the number of days in this month.
-- **End of the current month**: through the last day of this month. On the last day, only what's due today shows.
+- **End of the current month**: through the last day of this month. On the last day, nothing after today shows.
 - **Custom length**: a **Length** and **Days**, **Weeks**, **Months** or **Years**, then **Save**. As in Actual, months and years count from the first of this month, plus one day. So **1** month on December 21 shows 32 days ahead, through January 22.
 
 A schedule with its own upcoming length, set in Actual, uses that one. This only changes what shows, not your budget data. It's off in [read-only](../security/app-lock.md#lock-editing-read-only-mode) mode.
