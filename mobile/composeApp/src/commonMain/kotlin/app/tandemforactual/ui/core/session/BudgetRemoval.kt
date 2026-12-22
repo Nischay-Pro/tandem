@@ -16,7 +16,9 @@ import app.tandemforactual.data.store.unsentWrites
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationsFor
+import app.tandemforactual.ui.core.session.budget.retryQueuedBudgetReorders
 import app.tandemforactual.ui.core.session.budget.settleAppliedEdit
+import app.tandemforactual.ui.core.session.budget.updateBudgetReorderQueue
 import app.tandemforactual.ui.core.state.UNSYNCED_TRANSACTION_WRITE_STATUSES
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_delete_budget_failed
@@ -27,7 +29,6 @@ import app.tandemforactual.ui.generated.resources.session_remove_budget_blocked
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** Why [budgetId] can't be removed from this device yet, or null when it can. */
@@ -74,17 +75,22 @@ internal suspend fun TandemMobileSession.deleteBudgetFromServer(
 ): UiText? {
     val fallback = uiText(Res.string.session_delete_budget_failed)
     val refusal =
-        try {
-            apiClient.deleteBudgetFromServer(budgetId)
-            null
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: TandemApiException) {
-            error.userFacingMessage(fallback, ApiFailureContext.GENERAL)
-        } catch (_: Exception) {
-            fallback
+        withNothingSending {
+            try {
+                apiClient.deleteBudgetFromServer(budgetId)
+                null
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: TandemApiException) {
+                error.userFacingMessage(fallback, ApiFailureContext.GENERAL)
+            } catch (_: Exception) {
+                fallback
+            }.also { if (it == null) withContext(NonCancellable) { forgetDeletedBudget(budgetId, vault) } }
         }
-    if (refusal == null) forgetDeletedBudget(budgetId, vault)
+    if (refusal == null) {
+        budgetQueue.retryQueuedBudgetReorders()
+        loadBudgets()
+    }
     return refusal
 }
 
@@ -95,6 +101,7 @@ private suspend fun TandemMobileSession.forgetDeletedBudget(
     mainStorage?.database?.planningRecordDao()?.deleteBudget(budgetId)
     planning.keyring.forget(budgetId)
     if (boundEncryptedBudgetId == budgetId) unbindEncryptedBudgetDatabase()
+    budgetQueue.updateBudgetReorderQueue { it.withoutBudget(budgetId) }
     mainStorage?.repository?.removeBudget(budgetId)
     vault?.delete(budgetId)
     markVaultUnsentEdits(budgetId, unsent = false)
@@ -102,7 +109,6 @@ private suspend fun TandemMobileSession.forgetDeletedBudget(
     preferencesStore?.forgetBudgetServers(listOf(budgetId))
     forgetCachedBudget(budgetId)
     loadLocalRecords(budgetId)
-    loadBudgets()
 }
 
 /** Edits to [budgetId] on this device that Actual doesn't have yet. */
@@ -149,10 +155,7 @@ internal suspend fun TandemMobileSession.downloadBudgetAgain(
 ): Int? {
     if (downloadAgainBlocker(budgetId, password) != null) return null
     if (boundEncryptedBudgetId == budgetId) applySealedInbox(budgetId, replayPassword(budgetId, password))
-    val unsent =
-        budgetQueue.sendMutex.withLock {
-            schedules.sendMutex.withLock { setCopyAside(budgetId, vault, password) }
-        } ?: return null
+    val unsent = withNothingSending { setCopyAside(budgetId, vault, password) } ?: return null
     loadLocalRecords(budgetId)
     loadBudgets()
     return unsent

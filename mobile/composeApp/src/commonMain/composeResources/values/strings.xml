@@ -1402,6 +1402,7 @@
     <string name="budget_spent_of_funds">%1$s spent of %2$s</string>
     <string name="budget_status_over">over</string>
     <string name="budget_status_remaining">remaining</string>
+    <string name="budget_status_unknown_amounts">Tandem hasn’t confirmed these edits. Budget amounts leave them out until you check their status.</string>
     <string name="budget_status_unknown_detail">Tandem hasn’t confirmed these edits. Check their status.</string>
     <string name="budget_still_to_spend">You can still spend</string>
     <string name="budget_still_to_spend_per_day">About %1$s a day</string>

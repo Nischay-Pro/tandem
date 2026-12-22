@@ -14,7 +14,7 @@ import app.tandemforactual.ui.core.TRACKING_BUDGET_TYPE
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.copiedBudgets
 import app.tandemforactual.ui.core.session.budget.copyBudgetMonth
-import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationsFor
+import app.tandemforactual.ui.core.session.budget.countedMutationsFor
 import app.tandemforactual.ui.core.session.budget.queuedMonthSummary
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
@@ -198,7 +198,7 @@ private suspend fun TandemMobileSession.queuedMonthCopy(state: AppState): Queued
     val thisMonth = summary(month) ?: return null
     val tracking = state.budgetDisplaySettings?.budgetType == TRACKING_BUDGET_TYPE
     val lastMonthId = monthBefore(month)
-    val rows = queuedBudgetRows(queue.pendingBudgetMutationsFor(budgetId).queuedEdits(), lastMonthId)
+    val rows = queuedBudgetRows(queue.countedMutationsFor(budgetId).queuedEdits(), lastMonthId)
     return QueuedMonthCopy(thisMonth, queuedCopiedBudgets(copied, summary(lastMonthId), rows, tracking), tracking)
 }
 

@@ -31,8 +31,8 @@ import app.tandemforactual.ui.core.session.budget.categoryGroupNameOverridesFor
 import app.tandemforactual.ui.core.session.budget.categoryGroupVisibilityOverridesFor
 import app.tandemforactual.ui.core.session.budget.categoryNameOverridesFor
 import app.tandemforactual.ui.core.session.budget.categoryVisibilityOverridesFor
+import app.tandemforactual.ui.core.session.budget.countedMutationsFor
 import app.tandemforactual.ui.core.session.budget.deletedCategoryIdsFor
-import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationsFor
 import app.tandemforactual.ui.core.session.budget.pendingCategoryBudgetOverrides
 import app.tandemforactual.ui.core.session.budget.pendingCategoryCarryoverOverrides
 import app.tandemforactual.ui.core.session.budget.pendingCategoryCreatesFor
@@ -408,7 +408,7 @@ private fun rememberPendingBudgetEdits(
                 state,
             ) { budgetQueue.pendingCategoryGroupCreatesFor(state.selectedBudgetId) },
         pendingCategories = rememberDerived(mobileSession, state) { budgetQueue.pendingCategoryCreatesFor(state.selectedBudgetId) },
-        pendingBudgetMutations = rememberDerived(mobileSession, state) { budgetQueue.pendingBudgetMutationsFor(state.selectedBudgetId) },
+        pendingBudgetMutations = rememberDerived(mobileSession, state) { budgetQueue.countedMutationsFor(state.selectedBudgetId) },
         categoryBudgetOverrides =
             rememberDerived(
                 mobileSession,

@@ -19,8 +19,8 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.categoryGroupIdOverridesFor
 import app.tandemforactual.ui.core.session.budget.categoryGroupVisibilityOverridesFor
 import app.tandemforactual.ui.core.session.budget.categoryVisibilityOverridesFor
+import app.tandemforactual.ui.core.session.budget.countedMutationsFor
 import app.tandemforactual.ui.core.session.budget.deletedCategoryIdsFor
-import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationsFor
 import app.tandemforactual.ui.core.session.budget.pendingCategoryBudgetOverrides
 import app.tandemforactual.ui.core.session.budget.pendingCategoryCarryoverOverrides
 import app.tandemforactual.ui.core.state.AppState
@@ -125,7 +125,7 @@ private fun rememberBudgetMonthSummaries(
         if (repository == null || !watching) emptyRecords() else repository.observeRecords(budgetId, BUDGET_MONTH_RECORD)
     }.collectAsState(emptyList())
     val queue = mobileSession.budgetQueue
-    val pending = queue.pendingBudgetMutationsFor(budgetId)
+    val pending = queue.countedMutationsFor(budgetId)
     val deleted = queue.deletedCategoryIdsFor(budgetId)
     val visibility = queue.categoryVisibilityOverridesFor(budgetId)
     val groupVisibility = queue.categoryGroupVisibilityOverridesFor(budgetId)
