@@ -24,6 +24,7 @@ import app.tandemforactual.ui.generated.resources.backup_encryption_section
 import app.tandemforactual.ui.generated.resources.backup_now
 import app.tandemforactual.ui.generated.resources.backup_restore_from_file
 import app.tandemforactual.ui.generated.resources.backup_restore_section
+import app.tandemforactual.ui.generated.resources.biometric_unlock_budget
 import app.tandemforactual.ui.generated.resources.budget_pref_number_format
 import app.tandemforactual.ui.generated.resources.budget_pref_planning
 import app.tandemforactual.ui.generated.resources.budget_pref_sync_on_open
@@ -250,6 +251,7 @@ private fun privacyAndDataPages(): List<SettingsEntry> =
             Res.string.security_shake_to_hide,
             Res.string.security_app_access,
             Res.string.security_biometric_unlock,
+            Res.string.biometric_unlock_budget,
         ),
         page(
             AppRoute.EXPORT,

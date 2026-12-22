@@ -92,12 +92,15 @@ internal fun encryptedBudgetUnlockAccepted(
     offlineCheck: Boolean?,
 ): Boolean = syncSucceeded || (!serverReachable && offlineCheck == true)
 
-/** Whether the device lock covers the app: on, available and not yet passed. An encrypted budget asks for its password instead. */
+/**
+ * Whether the app lock isn't passed yet: on, and the device can check it. Where an encrypted budget asks for its own password,
+ * that shows instead, and passing it counts for both.
+ */
 internal fun deviceLockShown(
     state: AppState,
     canAuthenticate: Boolean,
     unlocked: Boolean,
-): Boolean = !state.selectedBudgetEncrypted && state.biometricLockEnabled && canAuthenticate && !unlocked
+): Boolean = state.biometricLockEnabled && canAuthenticate && !unlocked
 
 /** Whether a lock screen covers [route], so nothing behind it may be drawn, read aloud, focused or opened. */
 internal fun appContentLocked(

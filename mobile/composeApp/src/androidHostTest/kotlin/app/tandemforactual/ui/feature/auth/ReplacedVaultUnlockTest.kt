@@ -100,7 +100,7 @@ class ReplacedVaultUnlockTest {
     @Test
     fun aRefusedSavedPasswordGoesWhenTheRightOneIsntSavedInstead() {
         for (refused in listOf(true, false)) {
-            val authenticator = SavedPassword("nope")
+            val authenticator = SavedPassword("nope").apply { stores = false }
             val asked = EncryptedBudgetUnlockForm(hasStoredPassword = true, rememberWithBiometrics = true, error = null)
             asked.savedWasRefused = refused
 
@@ -129,6 +129,24 @@ class ReplacedVaultUnlockTest {
             assertNull(session.boundEncryptedBudgetId)
             assertEquals(SEALED_COPY_PASSWORD, vault.password, "the copy already takes the right password")
         }
+
+    @Test
+    fun aBudgetsBiometricsChoiceIsItsOwn() {
+        for (appLock in listOf(true, false)) {
+            state.biometricLockEnabled = appLock
+            for (keep in listOf(true, false)) {
+                state.biometricBudgetIds = setOf("budget-2") + if (keep) emptySet() else setOf("budget-1")
+                val form = EncryptedBudgetUnlockForm(hasStoredPassword = false, rememberWithBiometrics = keep, error = null)
+
+                val authenticator = SavedPassword("other")
+                unlockerFor(form, authenticator).rememberChoice(SEALED_COPY_PASSWORD, fromBiometrics = false)
+
+                assertEquals(if (keep) 1 else 0, authenticator.savePrompts, "only a ticked box asks for biometrics")
+                assertEquals(if (keep) setOf("budget-1", "budget-2") else setOf("budget-2"), state.biometricBudgetIds)
+                assertEquals(appLock, state.biometricLockEnabled)
+            }
+        }
+    }
 
     @Test
     fun aWrongOldPasswordCountsAsATry() {
@@ -242,6 +260,8 @@ class ReplacedVaultUnlockTest {
         private val password: String,
     ) : DeviceAuthenticator {
         var deleted = 0
+        var stores = true
+        var savePrompts = 0
 
         override fun isAvailable() = true
 
@@ -255,6 +275,16 @@ class ReplacedVaultUnlockTest {
             title: String,
             onResult: (String?) -> Unit,
         ) = onResult(password)
+
+        override fun storeSecret(
+            id: String,
+            secret: String,
+            title: String,
+            onResult: (Boolean) -> Unit,
+        ) {
+            savePrompts += 1
+            onResult(stores)
+        }
 
         override fun deleteSecret(id: String) {
             deleted += 1

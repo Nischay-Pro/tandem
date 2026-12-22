@@ -94,7 +94,7 @@ internal val settingsScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
         AppRoute.SECURITY_PRIVACY to
             @Composable { ctx ->
                 with(ctx) {
-                    SecurityScreen(state, mobileSession)
+                    SecurityScreen(state, mobileSession, onAppLockOn)
                 }
             },
         AppRoute.PLANNING_RECOVERY_KEY to

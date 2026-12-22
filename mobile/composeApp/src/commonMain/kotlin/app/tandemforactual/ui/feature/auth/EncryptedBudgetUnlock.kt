@@ -72,7 +72,7 @@ internal fun EncryptedBudgetUnlock(
     val form =
         remember(budgetId) {
             val hasStoredPassword = canUseBiometrics && authenticator?.hasStoredSecret(secretId) == true
-            unlockForm(hasStoredPassword, state.biometricLockEnabled, mobileSession.budgetPasswordRejection)
+            unlockForm(hasStoredPassword, budgetId in state.biometricBudgetIds, mobileSession.budgetPasswordRejection)
         }
     val progress = remember { EncryptedBudgetUnlockProgress() }
     val retryAtMillis = state.unlockRetryAtEpochMillis
@@ -252,12 +252,12 @@ private fun unlockPromptTitles(budgetName: String): UnlockPromptTitles =
 
 private fun unlockForm(
     hasStoredPassword: Boolean,
-    biometricLockEnabled: Boolean,
+    choseBiometrics: Boolean,
     passwordRejection: String?,
 ): EncryptedBudgetUnlockForm =
     EncryptedBudgetUnlockForm(
         hasStoredPassword = hasStoredPassword,
-        rememberWithBiometrics = hasStoredPassword || biometricLockEnabled,
+        rememberWithBiometrics = hasStoredPassword || choseBiometrics,
         error =
             when (passwordRejection) {
                 BUDGET_PASSWORD_INCORRECT_ERROR_CODE -> uiText(Res.string.unlock_budget_password_rejected)

@@ -3,11 +3,13 @@
 package app.tandemforactual.ui.feature.onboarding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.ui.core.security.LocalDeviceAuthenticator
+import app.tandemforactual.ui.core.security.budgetPasswordSecretId
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.restorePendingBudgetSelectionOrigin
@@ -71,21 +73,7 @@ internal fun BudgetUnlockScreen(
             )
             InfoBubble(stringResource(Res.string.setup_budget_new_key))
             HelpDisclosure(stringResource(Res.string.setup_budget_password_question), stringResource(Res.string.setup_budget_password_help))
-            val canRemember = LocalDeviceAuthenticator.current?.canStoreSecrets() == true
-            InfoBubble(
-                stringResource(
-                    if (canRemember && state.rememberBudgetPasswordWithBiometrics) {
-                        Res.string.setup_password_saved_with_biometrics
-                    } else {
-                        Res.string.setup_this_is_not_your_actual
-                    },
-                ),
-            )
-            if (canRemember) {
-                BiometricPasswordCheckbox(state.rememberBudgetPasswordWithBiometrics) {
-                    state.rememberBudgetPasswordWithBiometrics = it
-                }
-            }
+            RememberPasswordChoice(state)
         },
         actions = {
             SetupPrimaryButton(
@@ -96,4 +84,28 @@ internal fun BudgetUnlockScreen(
             )
         },
     )
+}
+
+/** Whether this budget's password is kept behind biometrics, starting from what was chosen for it before. */
+@Composable
+private fun RememberPasswordChoice(state: AppState) {
+    val authenticator = LocalDeviceAuthenticator.current
+    val canRemember = authenticator?.canStoreSecrets() == true
+    LaunchedEffect(state.selectedBudgetId) {
+        val budgetId = state.selectedBudgetId
+        val saved = authenticator?.hasStoredSecret(budgetPasswordSecretId(budgetId)) == true
+        state.rememberBudgetPasswordWithBiometrics = saved || budgetId in state.biometricBudgetIds
+    }
+    InfoBubble(
+        stringResource(
+            if (canRemember && state.rememberBudgetPasswordWithBiometrics) {
+                Res.string.setup_password_saved_with_biometrics
+            } else {
+                Res.string.setup_this_is_not_your_actual
+            },
+        ),
+    )
+    if (canRemember) {
+        BiometricPasswordCheckbox(state.rememberBudgetPasswordWithBiometrics) { state.rememberBudgetPasswordWithBiometrics = it }
+    }
 }

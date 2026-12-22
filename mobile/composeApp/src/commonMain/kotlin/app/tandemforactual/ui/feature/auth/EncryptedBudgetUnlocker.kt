@@ -21,6 +21,7 @@ import app.tandemforactual.ui.core.session.reopenWithKeptPassword
 import app.tandemforactual.ui.core.session.unlockEncryptedBudget
 import app.tandemforactual.ui.core.session.unlockSecret
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.chooseBiometrics
 import app.tandemforactual.ui.core.state.forgetChangedBackgroundPassword
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.auth_other_password_wrong
@@ -257,7 +258,7 @@ internal class EncryptedBudgetUnlocker(
     ) {
         when {
             fromBiometrics || authenticator == null -> {
-                state.biometricLockEnabled = biometricUnlockAfterUnlock(state.biometricLockEnabled, fromBiometrics, kept = null)
+                if (fromBiometrics) state.chooseBiometrics(budgetId, on = true)
                 unlockWith(candidate)
             }
 
@@ -269,19 +270,14 @@ internal class EncryptedBudgetUnlocker(
                     prompts.remember,
                 ) { stored ->
                     if (!stored && form.savedWasRefused) authenticator.deleteSecret(secretId)
-                    state.biometricLockEnabled = biometricUnlockAfterUnlock(state.biometricLockEnabled, false, kept = stored.takeIf { it })
+                    if (stored) state.chooseBiometrics(budgetId, on = true)
                     unlockWith(candidate, lock)
                 }
             }
 
             else -> {
                 authenticator.deleteSecret(secretId)
-                state.biometricLockEnabled =
-                    biometricUnlockAfterPasswordChoice(
-                        current = state.biometricLockEnabled,
-                        canStorePassword = canUseBiometrics,
-                        rememberPassword = form.rememberWithBiometrics,
-                    )
+                if (canUseBiometrics) state.chooseBiometrics(budgetId, on = false)
                 unlockWith(candidate)
             }
         }
@@ -322,28 +318,6 @@ internal fun AppState.countUnlockFailure(nowEpochMillis: Long) {
     unlockFailureCount += 1
     unlockWaitMillis(unlockFailureCount).takeIf { it > 0 }?.let { unlockRetryAtEpochMillis = nowEpochMillis + it }
 }
-
-/**
- * The Biometric unlock setting after an encrypted budget unlocks: on when biometrics unlocked it or its password was
- * just kept behind biometrics, off when the person chose not to keep it, otherwise unchanged.
- */
-internal fun biometricUnlockAfterUnlock(
-    current: Boolean,
-    fromBiometrics: Boolean,
-    kept: Boolean?,
-): Boolean = fromBiometrics || (kept ?: current)
-
-/** A hidden remember-password option must leave the separate app-lock preference alone. */
-internal fun biometricUnlockAfterPasswordChoice(
-    current: Boolean,
-    canStorePassword: Boolean,
-    rememberPassword: Boolean,
-): Boolean =
-    biometricUnlockAfterUnlock(
-        current = current,
-        fromBiometrics = false,
-        kept = rememberPassword.takeIf { canStorePassword },
-    )
 
 /** Whether [this] counts as a wrong password: it adds to the wait before the next try and drops a saved password. */
 internal fun EncryptedBudgetUnlockResult.rejectsPassword(): Boolean =

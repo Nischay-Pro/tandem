@@ -154,10 +154,15 @@ class AppLockStateTest {
                 biometricLockEnabled = true
             }
 
-        assertFalse(deviceLockShown(state, canAuthenticate = true, unlocked = false))
         assertTrue(appContentLocked(state, AppRoute.NEW_TRANSACTION, canAuthenticate = true, unlocked = true))
-        assertFalse(appContentLocked(state, AppRoute.SWITCH_BUDGET, canAuthenticate = true, unlocked = false))
+        assertTrue(
+            appContentLocked(state, AppRoute.SWITCH_BUDGET, canAuthenticate = true, unlocked = false),
+            "the app lock covers every page",
+        )
+        assertFalse(appContentLocked(state, AppRoute.SWITCH_BUDGET, canAuthenticate = true, unlocked = true))
         state.encryptedPassword = "secret"
+        assertFalse(appContentLocked(state, AppRoute.NEW_TRANSACTION, canAuthenticate = true, unlocked = true))
+        state.biometricLockEnabled = false
         assertFalse(appContentLocked(state, AppRoute.NEW_TRANSACTION, canAuthenticate = true, unlocked = false))
     }
 }

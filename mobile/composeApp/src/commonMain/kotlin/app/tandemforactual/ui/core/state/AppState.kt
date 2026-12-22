@@ -12,6 +12,7 @@ import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.NotificationPolicy
 import app.tandemforactual.data.store.WatchSettings
 import app.tandemforactual.ui.core.ACTUAL_UNSUPPORTED_KEY
+import app.tandemforactual.ui.core.BIOMETRIC_BUDGETS_KEY
 import app.tandemforactual.ui.core.BIOMETRIC_LOCK_ENABLED_KEY
 import app.tandemforactual.ui.core.BUDGET_CATEGORY_STYLE_KEY
 import app.tandemforactual.ui.core.COMFORTABLE_HOME_LAYOUT
@@ -329,7 +330,12 @@ internal class AppState :
     /** Editing is locked, by the user or by an Actual server Tandem no longer supports. */
     val readOnlyMode get() = lockEditing || actualUnsupported
     var hasDismissedBudgetHint by mutableStateOf(false)
+
+    /** Whether the whole app is locked behind the device's biometrics or screen lock. */
     var biometricLockEnabled by mutableStateOf(false)
+
+    /** Encrypted budgets whose own password is kept behind biometrics; separate from the app lock. */
+    var biometricBudgetIds by mutableStateOf<Set<String>>(emptySet())
     var appLockDelay by mutableStateOf(AppLockDelay.ONE_MINUTE)
     var rememberBudgetPasswordWithBiometrics by mutableStateOf(false)
     var reduceMotionOverride by mutableStateOf<Boolean?>(null)
@@ -470,6 +476,7 @@ internal class AppState :
                 ACTUAL_UNSUPPORTED_KEY to actualUnsupported.toString(),
                 "hasDismissedBudgetHint" to hasDismissedBudgetHint.toString(),
                 BIOMETRIC_LOCK_ENABLED_KEY to biometricLockEnabled.toString(),
+                BIOMETRIC_BUDGETS_KEY to encodeBiometricBudgets(biometricBudgetIds),
                 "appLockDelay" to appLockDelay.name,
             ) + budgetSessionSettings() + accountPhotos.mapKeys { ACCOUNT_PHOTO_PREFIX + it.key } + syncPreferences() +
             exchangeRateFetching.toPreferences() + watchSettings.toPreferences() +
@@ -528,6 +535,7 @@ internal class AppState :
         restoreEditingLock(saved)
         hasDismissedBudgetHint = saved.restoredBoolean("hasDismissedBudgetHint", hasDismissedBudgetHint)
         biometricLockEnabled = saved.restoredBoolean(BIOMETRIC_LOCK_ENABLED_KEY, biometricLockEnabled)
+        biometricBudgetIds = restoredBiometricBudgets(saved)
         appLockDelay = AppLockDelay.restore(saved["appLockDelay"]) ?: appLockDelay
         restoreBudgetSession(saved)
         reduceMotionOverride =

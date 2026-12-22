@@ -87,6 +87,10 @@ private fun shellScreenContext(
         onRefreshBudgets = { latest.value.signInActions.refreshBudgets() },
         onPrepareBudgetUnlock = { latest.value.signInActions.prepareBudgetUnlock(it) },
         onOpenSelectedBudget = { latest.value.signInActions.openSelectedBudget(it) },
+        onAppLockOn = {
+            latest.value.shell.appLockState
+                .unlock()
+        },
         onRetrySync = { latest.value.shell.syncRetryCounter += 1 },
         backgroundSyncSupported = env.onBackgroundSyncSettingsChanged != null,
         merchantIconMatcher = shell.merchantIconMatcher,

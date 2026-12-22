@@ -170,6 +170,7 @@ internal fun ServerDeviceScreen(
             scope.launch {
                 if (mobileSession.signOutAndClearLocalData()) {
                     eraseDeviceSecrets(encryptedBudgetVault, authenticator, backgroundKeyStore, backupSecrets)
+                    state.biometricBudgetIds = emptySet()
                     state.clearBudgetSession()
                     navigation.reset(AppRoute.WELCOME)
                 }
