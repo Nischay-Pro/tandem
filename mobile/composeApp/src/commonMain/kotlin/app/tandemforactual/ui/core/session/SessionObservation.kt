@@ -18,6 +18,7 @@ import app.tandemforactual.data.store.observeSearchableTransactions
 import app.tandemforactual.data.store.observeSyncState
 import app.tandemforactual.data.store.observeTransactionCount
 import app.tandemforactual.data.store.observeUncategorizedTransactions
+import app.tandemforactual.data.store.observeWaitingActivity
 import app.tandemforactual.data.store.readBudgetDisplaySettings
 import app.tandemforactual.data.store.recentPayeeIds
 import app.tandemforactual.ui.core.ACCOUNT_GROUP_RECORD
@@ -132,6 +133,12 @@ private suspend fun TandemMobileSession.observeLocalRecordsOf(budgetId: String) 
             }
         }
         launch { localRepository.observeSyncState(budgetId).collect { localSyncState = it } }
+        launch {
+            localRepository.observeWaitingActivity(budgetId).collect {
+                waitingActivity = it
+                waitingActivityBudgetId = budgetId
+            }
+        }
         with(planning) { observe(budgetId) }
     }
 }

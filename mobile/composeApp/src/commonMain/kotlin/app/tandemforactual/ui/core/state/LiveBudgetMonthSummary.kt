@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.state
 
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.data.queued.WaitingActivity
 import app.tandemforactual.data.queued.categoryHomes
 import app.tandemforactual.data.queued.monthChanges
 import app.tandemforactual.data.queued.noMonthChanges
@@ -65,6 +66,7 @@ internal fun liveBudgetMonthSummary(
     categoryCarryoverOverrides: Map<String, Boolean> = emptyMap(),
     pendingBudgetMutations: List<QueuedBudgetReorder> = emptyList(),
     monthHistory: List<BudgetRecordEntity> = emptyList(),
+    activity: WaitingActivity = WaitingActivity(),
 ): LiveBudgetMonthSummary? {
     monthRecord ?: return null
     val month = monthRecord.recordBody() ?: return null
@@ -85,10 +87,14 @@ internal fun liveBudgetMonthSummary(
         categoryCarryoverOverrides,
         pendingBudgetMutations.withoutUndoneDeletes(),
         monthHistory,
+        activity,
     ).build()
 }
 
-/** Builds one month's budget summary, replaying changes still waiting on the device over the synced month. */
+/**
+ * Builds one month's budget summary, replaying changes still waiting on the device over the synced month: budget edits,
+ * and the [waitingActivity] waiting transaction changes add, which reaches this month through earlier months' rollover too.
+ */
 private class LiveBudgetMonthBuilder(
     val monthRecord: BudgetRecordEntity,
     val month: JsonObject,
@@ -106,6 +112,7 @@ private class LiveBudgetMonthBuilder(
     val categoryCarryoverOverrides: Map<String, Boolean>,
     val pendingBudgetMutations: List<QueuedBudgetReorder>,
     val monthHistory: List<BudgetRecordEntity>,
+    val waitingActivity: WaitingActivity,
 ) {
     val categoryNames = categoryRecords.associate { it.recordId to (it.recordName() ?: it.recordId) }
     val shownNames = categoryNames + categoryNameOverrides
@@ -121,10 +128,11 @@ private class LiveBudgetMonthBuilder(
     val transfers =
         pendingCategoryTransfers(queued, categoryHomes(month, pendingHomes, categoryGroupIdOverrides).groupOf)
     val changes =
-        if (queued.isEmpty()) {
+        if (queued.isEmpty() && !waitingActivity.reaches(monthId)) {
             noMonthChanges
         } else {
-            monthChanges(walkMonths(monthHistory, monthId, month, queued), queued, pendingHomes, categoryGroupIdOverrides, envelope)
+            val walked = walkMonths(monthHistory, monthId, month, queued, waitingActivity)
+            monthChanges(walked, queued, pendingHomes, categoryGroupIdOverrides, envelope, waitingActivity)
         }
     val effectiveBudgetOverrides = categoryBudgetOverrides + changes.edits.merged
     val effectiveCarryoverOverrides = categoryCarryoverOverrides + changes.edits.carryovers

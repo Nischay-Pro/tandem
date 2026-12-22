@@ -18,6 +18,7 @@ import app.tandemforactual.ui.core.session.budget.queuedMonthSummary
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
+import app.tandemforactual.ui.core.state.waitingActivityFor
 import app.tandemforactual.ui.design.buttons.SegmentedSelector
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -174,12 +175,14 @@ private fun rememberBulkHistory(
     val categories = mobileSession.categoryRecords
     val groups = mobileSession.categoryGroupRecords
     val queue = mobileSession.budgetQueue
+    val activity = mobileSession.waitingActivityFor(budgetId)
     value =
         withContext(Dispatchers.Default) {
             records
                 .filter { it.recordId in wanted }
                 .flatMap { record ->
-                    val month = queue.queuedMonthSummary(budgetId, record, categories, groups, records) ?: return@flatMap emptyList()
+                    val month =
+                        queue.queuedMonthSummary(budgetId, record, categories, groups, records, activity) ?: return@flatMap emptyList()
                     month.groups.flatMap { it.categories }.map { category ->
                         GridKey(category.id, record.recordId) to
                             MonthFigures(category.assignedMinor, (-category.activityMinor).coerceAtLeast(0))

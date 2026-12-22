@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.state
 
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.queued.QueuedBudgetEdit
+import app.tandemforactual.data.queued.WaitingActivity
 import app.tandemforactual.data.queued.monthWalkStart as queuedMonthWalkStart
 import app.tandemforactual.data.queued.pendingCategoryTransfers as queuedCategoryTransfers
 import app.tandemforactual.data.queued.queuedEditKind
@@ -27,11 +28,12 @@ internal fun List<QueuedBudgetReorder>.queuedEdits(): List<QueuedBudgetEdit> =
         }
     }
 
-/** The first month the walk for [monthId] needs, or null when no queued edit reaches it from an earlier month. */
+/** The first month the walk for [monthId] needs, or null when no queued edit or waiting [activity] reaches it from an earlier month. */
 internal fun monthWalkStart(
     mutations: List<QueuedBudgetReorder>,
     monthId: String,
-): String? = queuedMonthWalkStart(mutations.queuedEdits(), monthId)
+    activity: WaitingActivity = WaitingActivity(),
+): String? = queuedMonthWalkStart(mutations.queuedEdits(), monthId, activity)
 
 /** The months of [history] the walk for [monthId] needs, oldest first, then [month] itself. */
 internal fun walkMonths(
