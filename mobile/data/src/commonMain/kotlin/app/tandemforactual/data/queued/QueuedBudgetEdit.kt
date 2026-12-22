@@ -44,6 +44,25 @@ data class QueuedBudgetEdit(
     val month: String? get() = payload?.text(MONTH_FIELD)
 }
 
+private val amountKinds =
+    setOf(
+        QueuedEditKind.SET_CATEGORY_AMOUNT,
+        QueuedEditKind.SET_CATEGORY_CARRYOVER,
+        QueuedEditKind.APPLY_BUDGET_TEMPLATE,
+        QueuedEditKind.APPLY_GOAL_TEMPLATES,
+        QueuedEditKind.COPY_BUDGET_MONTH,
+        QueuedEditKind.MOVE_BUDGET_MONEY,
+        QueuedEditKind.HOLD_BUDGET_NEXT_MONTH,
+        QueuedEditKind.RESET_BUDGET_HOLD,
+        QueuedEditKind.RESET_INCOME_CARRYOVER,
+    )
+
+/**
+ * Whether figures leave out an edit named [action] while it's held for review: one that changes a month's amounts. The
+ * synced amounts may already include it, so counting it could count it twice.
+ */
+fun leftOutWhileHeld(action: String): Boolean = queuedEditKind(action) in amountKinds
+
 /** The kind Tandem's queue calls [name], or null for an edit that leaves budget figures alone. */
 fun queuedEditKind(name: String): QueuedEditKind? = QueuedEditKind.entries.firstOrNull { it.name == name }
 

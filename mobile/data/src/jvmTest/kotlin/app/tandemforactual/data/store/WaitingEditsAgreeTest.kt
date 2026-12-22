@@ -41,6 +41,26 @@ class WaitingEditsAgreeTest {
         }
 
     @Test
+    fun amountsHeldForReviewAreLeftOutEverywhereWhileADeleteStillCounts() =
+        withStoredBudget(records) { repository ->
+            repository.queue(waiting.last())
+            val deleteOnly = repository.queuedBudgetMonth(BUDGET, "2026-12")!!
+
+            listOf("uncertain", "conflict").forEach { held ->
+                repository.queue(*waiting)
+                val outbox = repository.database.outboxDao()
+                repository.readPendingWrites(BUDGET).forEach { outbox.put(it.copy(status = held)) }
+
+                assertEquals(listOf("delete"), repository.queuedBudgetEdits(BUDGET).map { it.operationId })
+                assertEquals(deleteOnly, repository.queuedBudgetMonth(BUDGET, "2026-12"))
+                val widget = budgetWidgetSummary(repository, mapOf("selectedBudgetId" to BUDGET), "2026-12-15")!!
+                assertEquals(deleteOnly.number("toBudget"), widget.readyToAssignMinor)
+                repository.readPendingWrites(BUDGET).forEach { outbox.put(it.copy(status = "queued")) }
+            }
+            assertEquals(waiting.size, repository.queuedBudgetEdits(BUDGET).size)
+        }
+
+    @Test
     fun withNothingWaitingTheSyncedOverspendingStillShows() =
         withStoredBudget(records) { repository ->
             val counting = storedCounting(repository, BUDGET, ACTUAL_PLAN)
