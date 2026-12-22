@@ -134,7 +134,8 @@ class IosLocaleFormattingTest {
         val threeDigitGerman = settings("dot-comma", fractionDigits = 3)
 
         assertEquals(150_000L, platformParseDecimalMinorUnits("1,500", yen))
-        assertNull(platformParseDecimalMinorUnits("1.50", yen))
+        assertEquals(150L, platformParseDecimalMinorUnits("1.50", yen))
+        assertNull(platformParseDecimalMinorUnits("1.500", yen))
         assertEquals(1_250L, platformParseDecimalMinorUnits("12.50", usd))
         assertNull(platformParseDecimalMinorUnits("12,50", usd))
         assertEquals(1_234L, platformParseDecimalMinorUnits("12.34", threeDigitUs))
@@ -178,9 +179,10 @@ class IosLocaleFormattingTest {
                 )
 
                 if (fractionDigits == 0) {
-                    assertNull(
+                    assertEquals(
+                        1_234L,
                         platformParseDecimalMinorUnits("12${decimalMark}34", displaySettings),
-                        "$numberFormat rejects decimal mark for whole currency",
+                        "$numberFormat keeps a stored fraction in a whole currency",
                     )
                 } else {
                     assertParsesTypedDecimals(numberFormat, decimalMark, groupingMark, displaySettings)
@@ -198,8 +200,7 @@ class IosLocaleFormattingTest {
             listOf(0, 2, 3).forEach { fractionDigits ->
                 val displaySettings = settings(numberFormat, fractionDigits)
                 repeat(64) { sample ->
-                    val step = if (fractionDigits == 0) 100L else 1L
-                    val amountMinor = random.nextLong(0L, 1_000_000_000_000L) / step * step
+                    val amountMinor = random.nextLong(0L, 1_000_000_000_000L)
                     val formatted = platformFormatDecimal(amountMinor, displaySettings)
 
                     assertEquals(
@@ -223,7 +224,7 @@ class IosLocaleFormattingTest {
             )
 
         assertEquals(uiText(Res.string.transactions_amount_use_comma, "12,00"), transactionAmountInputError("12.50", german))
-        assertEquals(uiText(Res.string.transactions_amount_whole_only), transactionAmountInputError("12.50", yen))
+        assertEquals(uiText(Res.string.transactions_amount_whole_only), transactionAmountInputError("12.505", yen))
         assertTrue(transactionAmountNeedsFormatConfirmation("1234,56", 123_456, german))
         assertFalse(transactionAmountNeedsFormatConfirmation("1.234,56", 123_456, german))
         assertEquals("1.234,56", platformFormatDecimal(123_456, german))

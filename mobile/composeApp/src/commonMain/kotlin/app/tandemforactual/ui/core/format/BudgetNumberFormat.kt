@@ -4,6 +4,7 @@ import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.AFTER_AMOUNT_SYMBOL_POSITION
 import app.tandemforactual.ui.core.APOSTROPHE_DOT_NUMBER_FORMAT
 import app.tandemforactual.ui.core.COMMA_DOT_IN_NUMBER_FORMAT
+import app.tandemforactual.ui.core.DECIMAL_BASE
 import app.tandemforactual.ui.core.DOT_COMMA_NUMBER_FORMAT
 import app.tandemforactual.ui.core.NARROW_NO_BREAK_SPACE
 import app.tandemforactual.ui.core.SPACE_COMMA_NUMBER_FORMAT
@@ -23,6 +24,16 @@ internal fun budgetSeparators(numberFormat: String?): DecimalSeparators =
 
 /** The decimals Actual's `financial` format shows: none when the budget hides fractions, else the currency's. */
 internal fun BudgetDisplaySettings.visibleDecimals(): Int = if (hideFraction) 0 else currencyFractionDigits
+
+/** Stored [hundredths] in the units typed with [typedDigits] decimals, rounded: ¥1,500 is 1500 when yen have no decimals. */
+internal fun typedUnits(
+    hundredths: Long,
+    typedDigits: Int,
+): Long {
+    var value = roundForDisplay(hundredths, typedDigits)
+    repeat(STORED_AMOUNT_DIGITS - typedDigits) { value /= DECIMAL_BASE }
+    return value
+}
 
 /** [hundredths], already rounded to [decimals], grouped and marked with [separators]; zero never gets a minus sign. */
 internal fun formatGroupedNumber(

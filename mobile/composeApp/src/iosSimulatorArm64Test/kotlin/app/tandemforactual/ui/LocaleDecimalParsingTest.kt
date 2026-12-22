@@ -15,7 +15,8 @@ class LocaleDecimalParsingTest {
         val threeDigitGerman = displaySettings("KWD", "dot-comma", 3)
 
         assertEquals(150_000L, platformParseDecimalMinorUnits("1,500", yen))
-        assertNull(platformParseDecimalMinorUnits("1.50", yen))
+        assertEquals(150L, platformParseDecimalMinorUnits("1.50", yen))
+        assertNull(platformParseDecimalMinorUnits("1.500", yen))
 
         assertEquals(1_250L, platformParseDecimalMinorUnits("12.50", usd))
         assertNull(platformParseDecimalMinorUnits("12,50", usd))

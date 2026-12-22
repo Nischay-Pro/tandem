@@ -12,8 +12,12 @@ import app.tandemforactual.ui.core.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.UiTextSaver
 import app.tandemforactual.ui.core.format.formatCurrency
+import app.tandemforactual.ui.core.format.roundForDisplay
+import app.tandemforactual.ui.core.format.storedHundredths
+import app.tandemforactual.ui.core.format.typedUnits
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.amountFractionDigits
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.design.inputs.amountDigitExceedsLimit
 import app.tandemforactual.ui.design.inputs.appendAmountDigit
@@ -67,11 +71,13 @@ internal class HoldSheetState(
         state: AppState,
         digit: Int,
     ) {
-        val current = if (enterNewOperand) 0L else amountMinor
+        val digits = state.amountFractionDigits
+        val current = if (enterNewOperand) 0L else typedUnits(amountMinor, digits)
         val exceededLimit = amountDigitExceedsLimit(current, digit)
-        setAmount(appendAmountDigit(current, digit))
+        val next = storedHundredths(appendAmountDigit(current, digit), digits) ?: Long.MAX_VALUE
+        setAmount(next)
         message =
-            if (exceededLimit) {
+            if (exceededLimit || next > MAX_TRANSACTION_AMOUNT_MINOR_UNITS) {
                 uiText(Res.string.budget_hold_largest_amount, state.formatCurrency(MAX_TRANSACTION_AMOUNT_MINOR_UNITS))
             } else {
                 null
@@ -79,9 +85,10 @@ internal class HoldSheetState(
         enterNewOperand = false
     }
 
-    fun deleteDigit() {
-        val current = if (enterNewOperand) 0L else amountMinor
-        setAmount(removeAmountDigit(current))
+    fun deleteDigit(state: AppState) {
+        val digits = state.amountFractionDigits
+        val current = if (enterNewOperand) 0L else typedUnits(amountMinor, digits)
+        setAmount(storedHundredths(removeAmountDigit(current), digits) ?: 0L)
         message = null
         enterNewOperand = false
     }
@@ -101,13 +108,7 @@ internal class HoldSheetState(
         val accumulator = this.accumulator
         val pending = this.operator
         if (accumulator != null && pending != null && !enterNewOperand) {
-            val result =
-                calculateAmountMinorUnits(
-                    accumulator,
-                    amountMinor,
-                    pending,
-                    state.budgetDisplaySettings?.currencyFractionDigits ?: 2,
-                )
+            val result = state.holdResult(accumulator, amountMinor, pending)
             if (result == null) {
                 message = uiText(if (pending == "÷" && amountMinor == 0L) DIVIDE_BY_ZERO else Res.string.budget_hold_too_large)
                 return
@@ -130,12 +131,7 @@ internal class HoldSheetState(
                 if (enterNewOperand) {
                     accumulator
                 } else {
-                    calculateAmountMinorUnits(
-                        accumulator,
-                        amountMinor,
-                        operator,
-                        state.budgetDisplaySettings?.currencyFractionDigits ?: 2,
-                    )
+                    state.holdResult(accumulator, amountMinor, operator)
                 }
             if (result == null) {
                 message = uiText(if (operator == "÷" && amountMinor == 0L) DIVIDE_BY_ZERO else Res.string.budget_hold_too_large)
@@ -149,6 +145,12 @@ internal class HoldSheetState(
         enterNewOperand = true
     }
 }
+
+private fun AppState.holdResult(
+    left: Long,
+    right: Long,
+    operator: String,
+): Long? = calculateAmountMinorUnits(left, right, operator)?.let { roundForDisplay(it, amountFractionDigits) }
 
 @Composable
 internal fun rememberHoldSheetState(

@@ -66,7 +66,7 @@ To budget follows Actual's sum:
 - **Budgeted**: the total assigned to all spending categories this month.
 - **Held**: money held for next month.
 
-When [Months side by side](#months-side-by-side) is on, Tandem writes this sum out for the selected month, with real amounts, under the switch. Terms that are zero are left out.
+When [Months side by side](#months-side-by-side) is on, Tandem writes this sum out for the selected month, with real amounts, under the switch. **Overspent last month** and **Held** are left out when they're zero. If you've taken back more than you assigned, **Budgeted** is added with a plus instead of showing two minus signs, as in Actual.
 
 ### Assign money
 

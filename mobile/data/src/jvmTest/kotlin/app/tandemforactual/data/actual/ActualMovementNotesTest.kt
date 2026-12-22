@@ -23,7 +23,7 @@ class ActualMovementNotesTest {
         assertEquals("1,234,567.89", formatActualAmount(123_456_789, settings(null)))
         assertEquals("1,234,567.89", formatActualAmount(123_456_789, settings("comma-dot")))
         assertEquals("1.234.567,89", formatActualAmount(123_456_789, settings("dot-comma")))
-        assertEquals("1 234 567,89", formatActualAmount(123_456_789, settings("space-comma")))
+        assertEquals("1\u202F234\u202F567,89", formatActualAmount(123_456_789, settings("space-comma")))
         assertEquals("1’234’567.89", formatActualAmount(123_456_789, settings("apostrophe-dot")))
         assertEquals("12,34,567.89", formatActualAmount(123_456_789, settings("comma-dot-in")))
         assertEquals("999.00", formatActualAmount(99_900, settings("comma-dot-in")))
