@@ -34,7 +34,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -225,7 +228,7 @@ internal fun LockScaffold(
         ) {
             SyncStatusRing(icon, palette.accent, active = false, caption = null)
             DisplayHeadline(title, textAlign = TextAlign.Center)
-            HeadlineDetail(detail, textAlign = TextAlign.Center)
+            HeadlineDetail(detail, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, TextAlign.Center)
             content()
         }
     }

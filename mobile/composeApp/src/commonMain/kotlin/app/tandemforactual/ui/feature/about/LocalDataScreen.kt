@@ -30,6 +30,7 @@ import app.tandemforactual.ui.core.session.BackgroundBudgetKey
 import app.tandemforactual.ui.core.session.DeviceCredentialStore
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.eraseLossSummary
+import app.tandemforactual.ui.core.session.planLossFor
 import app.tandemforactual.ui.core.session.removeBudgetBlocker
 import app.tandemforactual.ui.core.session.removeBudgetFromDevice
 import app.tandemforactual.ui.core.session.unsyncedPlanningRecords
@@ -77,6 +78,7 @@ import app.tandemforactual.ui.generated.resources.local_data_storage
 import app.tandemforactual.ui.generated.resources.local_data_this_budget
 import app.tandemforactual.ui.generated.resources.menu_payees
 import app.tandemforactual.ui.generated.resources.nav_accounts
+import app.tandemforactual.ui.generated.resources.plans_at_risk_old_copy
 import app.tandemforactual.ui.generated.resources.server_back_up_first
 import app.tandemforactual.ui.generated.resources.setup_cancel
 import app.tandemforactual.ui.generated.resources.sync_history_filter_transactions
@@ -258,7 +260,12 @@ private fun RemoveBudgetFromDeviceDialog(
     val removalCheck by produceState<RemoveBudgetCheck?>(null, state.selectedBudgetId) {
         val budgetId = state.selectedBudgetId
         val unsyncedPlanning = mobileSession.unsyncedPlanningRecords().filter { it.budgetId == budgetId }
-        value = RemoveBudgetCheck(mobileSession.removeBudgetBlocker(budgetId), eraseLossSummary(unsyncedPlanning, budgetId))
+        value =
+            RemoveBudgetCheck(
+                mobileSession.removeBudgetBlocker(budgetId),
+                eraseLossSummary(unsyncedPlanning, budgetId),
+                mobileSession.planLossFor(budgetId).setAside,
+            )
     }
     val blocker = removalCheck?.blocker
     DestructiveConfirmationDialog(
@@ -269,6 +276,9 @@ private fun RemoveBudgetFromDeviceDialog(
         enabled = !removing && removalCheck != null && blocker == null,
         content = {
             blocker?.let { InlineMessage(it.resolve(), InlineMessageKind.WARNING) }
+            if (removalCheck?.hasOldCopy == true) {
+                InlineMessage(stringResource(Res.string.plans_at_risk_old_copy, budgetName), InlineMessageKind.WARNING)
+            }
             removalCheck?.planningLoss?.let {
                 InlineMessage(
                     it.resolve(),
@@ -304,6 +314,7 @@ private fun RemoveBudgetFromDeviceDialog(
 private data class RemoveBudgetCheck(
     val blocker: UiText?,
     val planningLoss: UiText?,
+    val hasOldCopy: Boolean,
 )
 
 /** Drops what this device keeps for [budgetId] outside its copy: saved password, background key, planning inputs and catalog entry. */

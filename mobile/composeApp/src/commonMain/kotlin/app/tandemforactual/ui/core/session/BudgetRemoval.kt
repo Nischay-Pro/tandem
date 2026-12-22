@@ -181,7 +181,7 @@ private suspend fun TandemMobileSession.setCopyAside(
         if (encrypted) unbindEncryptedBudgetDatabase()
         apiClient.retireBudget(budgetId)
         mainStorage?.repository?.removeBudget(budgetId, keeping = if (encrypted) emptyList() else replay)
-        if (!encrypted || replay.isEmpty()) vault?.delete(budgetId)
+        if (!encrypted || replay.isEmpty()) vault?.deleteCurrent(budgetId)
         markVaultUnsentEdits(budgetId, unsent = encrypted && replay.isNotEmpty())
         forgetSealedInboxKeys(budgetId)
         forgetCachedBudget(budgetId)

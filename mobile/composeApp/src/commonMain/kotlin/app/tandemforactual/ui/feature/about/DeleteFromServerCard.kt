@@ -16,6 +16,7 @@ import app.tandemforactual.ui.core.format.load
 import app.tandemforactual.ui.core.security.LocalBackgroundBudgetKeyStore
 import app.tandemforactual.ui.core.security.LocalDeviceAuthenticator
 import app.tandemforactual.ui.core.security.LocalEncryptedBudgetVault
+import app.tandemforactual.ui.core.session.PlanLoss
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.deleteBudgetFromServer
 import app.tandemforactual.ui.core.session.planLossFor
@@ -44,6 +45,7 @@ import app.tandemforactual.ui.generated.resources.local_data_delete_plans
 import app.tandemforactual.ui.generated.resources.local_data_delete_title
 import app.tandemforactual.ui.generated.resources.local_data_delete_type_name
 import app.tandemforactual.ui.generated.resources.local_data_deleting
+import app.tandemforactual.ui.generated.resources.plans_at_risk_old_copy
 import app.tandemforactual.ui.generated.resources.server_back_up_first
 import app.tandemforactual.ui.generated.resources.setup_cancel
 import app.tandemforactual.ui.generated.resources.setup_server
@@ -95,19 +97,22 @@ private fun DeleteFromServerDialog(
     val name = state.selectedBudget
     var typed by rememberSaveable { mutableStateOf("") }
     var deleting by remember { mutableStateOf(false) }
-    val losesPlans by produceState<Boolean?>(null, state.selectedBudgetId) {
-        value = mobileSession.planLossFor(state.selectedBudgetId).plans
-    }
+    val loss by produceState<PlanLoss?>(null, state.selectedBudgetId) { value = mobileSession.planLossFor(state.selectedBudgetId) }
     DestructiveConfirmationDialog(
         title = stringResource(Res.string.local_data_delete_title, name),
         message = stringResource(Res.string.local_data_delete_message),
         confirmLabel = stringResource(if (deleting) Res.string.local_data_deleting else Res.string.local_data_delete_confirm),
         dismissLabel = stringResource(Res.string.setup_cancel),
-        enabled = !deleting && losesPlans != null && deleteNameMatches(typed, name),
+        enabled = !deleting && loss != null && deleteNameMatches(typed, name),
         dismissEnabled = !deleting,
         content = {
             Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-                if (losesPlans == true) InlineMessage(stringResource(Res.string.local_data_delete_plans), InlineMessageKind.WARNING)
+                if (loss?.plans == true) InlineMessage(stringResource(Res.string.local_data_delete_plans), InlineMessageKind.WARNING)
+                if (loss?.setAside ==
+                    true
+                ) {
+                    InlineMessage(stringResource(Res.string.plans_at_risk_old_copy, name), InlineMessageKind.WARNING)
+                }
                 TandemActionButton(
                     stringResource(Res.string.server_back_up_first),
                     TandemActionButtonTone.NEUTRAL,
