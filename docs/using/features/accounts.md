@@ -93,7 +93,7 @@ Four buttons sit under the balance:
 - **Import**: import a statement file. See [Statement imports](../bank-sync/statement-imports.md).
 - **Balance**: set the balance by hand. See [below](#update-the-balance).
 
-They are off in read-only mode. **Reconcile** is also off when every transaction is already reconciled. A closed account has none of them, since Actual takes no new transactions in a closed account. Reopen it first.
+They are off in read-only mode. A closed account has none of them, since Actual takes no new transactions in a closed account. Reopen it first.
 
 ### Register
 

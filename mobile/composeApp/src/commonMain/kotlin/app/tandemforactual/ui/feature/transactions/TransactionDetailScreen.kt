@@ -51,6 +51,7 @@ import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.selectedTransactionScheduleSeed
 import app.tandemforactual.ui.core.state.stringValue
+import app.tandemforactual.ui.core.state.transactionTakesCategory
 import app.tandemforactual.ui.core.state.transactionWithParent
 import app.tandemforactual.ui.core.ui.ReimbursementCard
 import app.tandemforactual.ui.core.ui.SelectedIcon
@@ -293,6 +294,12 @@ private fun TransactionDetailFields(
     mobileSession: TandemMobileSession,
     isSplitParent: Boolean,
 ) {
+    val accountId = state.selectedTransactionAccountId
+    val payeeId = state.selectedTransactionPayeeId
+    val takesCategory =
+        remember(accountId, payeeId, mobileSession.accountRecords, mobileSession.payeeRecords) {
+            transactionTakesCategory(accountId, payeeId, mobileSession.accountRecords, mobileSession.payeeRecords)
+        }
     SectionCard(title = "") {
         ListRow(
             stringResource(Res.string.sync_field_account),
@@ -310,7 +317,7 @@ private fun TransactionDetailFields(
                     transactionCategoryLabel(
                         state.transactionCategory,
                         state.newTransactionCategoryId,
-                        state.selectedTransactionIsTransfer,
+                        state.selectedTransactionIsTransfer && !takesCategory,
                         stringResource(Res.string.transactions_type_transfer),
                     )
                 },
@@ -401,11 +408,21 @@ private fun rememberTransactionSplit(
     mobileSession: TandemMobileSession,
     records: List<BudgetRecordEntity>,
 ): LoadedSplit? =
-    remember(state.selectedTransactionRecordId, records, mobileSession.categoryRecords) {
+    remember(
+        state.selectedTransactionRecordId,
+        records,
+        mobileSession.categoryRecords,
+        mobileSession.accountRecords,
+        mobileSession.payeeRecords,
+    ) {
         val categories = mobileSession.categoryRecords.associate { it.recordId to it.recordName() }
-        findSplit(records, state.selectedTransactionRecordId, { categories[it] }) {
-            formatAmount(it, state.budgetDisplaySettings)
-        }
+        findSplit(
+            records,
+            state.selectedTransactionRecordId,
+            categoryName = { categories[it] },
+            formatAmount = { formatAmount(it, state.budgetDisplaySettings) },
+            isBudgetTransfer = { !transactionTakesCategory(null, it, mobileSession.accountRecords, mobileSession.payeeRecords) },
+        )
     }
 
 /** Each part of the split with its category and amount. */
@@ -422,7 +439,9 @@ private fun TransactionSplitParts(
         split.lines.forEachIndexed { index, line ->
             if (index > 0) DividerLine()
             ListRow(
-                line.categoryName.ifBlank { stringResource(Res.string.sync_value_uncategorized) },
+                line.categoryName.ifBlank {
+                    stringResource(if (line.budgetTransfer) Res.string.transactions_type_transfer else Res.string.sync_value_uncategorized)
+                },
                 trailing = state.maskedCurrency((state.parseAmountMinorUnits(line.amountText) ?: 0L).let { if (spending) -it else it }),
                 leading = state.categoryLeading(line.categoryId, line.categoryName),
             )

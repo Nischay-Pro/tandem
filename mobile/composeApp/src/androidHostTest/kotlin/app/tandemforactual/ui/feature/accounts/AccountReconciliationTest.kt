@@ -2,9 +2,12 @@ package app.tandemforactual.ui.feature.accounts
 
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.ACCOUNT_RECONCILIATION_PAGE_SIZE
+import app.tandemforactual.ui.core.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
+import app.tandemforactual.ui.core.state.formatAmount
+import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -69,9 +72,13 @@ class AccountReconciliationTest {
     }
 
     @Test
-    fun finishRequiresAnEnteredBalanceAndAnExactMatch() {
+    fun finishRequiresAnEnteredBalanceAndADifferenceOneTransactionCanHold() {
         assertEquals(false, canFinishReconciliation(null, null, busy = false))
-        assertEquals(false, canFinishReconciliation(10_000, 1, busy = false))
+        assertEquals(false, canFinishReconciliation(10_000, null, busy = false))
+        assertEquals(true, canFinishReconciliation(10_000, 1, busy = false))
+        assertEquals(true, canFinishReconciliation(0, -MAX_TRANSACTION_AMOUNT_MINOR_UNITS, busy = false))
+        assertEquals(false, canFinishReconciliation(0, -MAX_TRANSACTION_AMOUNT_MINOR_UNITS - 1, busy = false))
+        assertEquals(false, canFinishReconciliation(0, MAX_TRANSACTION_AMOUNT_MINOR_UNITS + 1, busy = false))
         assertEquals(false, canFinishReconciliation(10_000, 0, busy = true))
         assertEquals(true, canFinishReconciliation(10_000, 0, busy = false))
     }
@@ -92,6 +99,17 @@ class AccountReconciliationTest {
         assertEquals("7,155.37", state.formattedStatementBalance("7,155.37"))
         assertEquals("", state.formattedStatementBalance(""))
         assertEquals("abc", state.formattedStatementBalance("abc"))
+    }
+
+    @Test
+    fun aYenAccountWithAStoredFractionOpensWithNoDifference() {
+        val yen = US_DOLLARS.copy(currencyCode = "JPY", currencySymbol = "¥", currencyFractionDigits = 0)
+        val state = AppState().apply { budgetDisplaySettings = yen }
+        val opened = state.formatAmount(9_950)
+
+        assertEquals("99.50", opened)
+        assertEquals(0L, reconciliationDifferenceMinor(state.parseAmountMinorUnits(opened), 9_950))
+        assertEquals("99.50", state.formattedStatementBalance(opened))
     }
 
     @Test
