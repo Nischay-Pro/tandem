@@ -86,8 +86,8 @@ class ActualSignCheck(
     ): SignCheckFinding? {
         val window = ActualDates.addDays(today(), -WINDOW_DAYS)
         val since = dismissedThrough(accountId)?.let { maxOf(window, ActualDates.addDays(it, 1)) } ?: window
-        val imported = rows(accountId, since, IMPORTED)
-        val manual = rows(accountId, ActualDates.addDays(today(), -HISTORY_DAYS), MANUAL)
+        val imported = rows(accountId, since, IMPORTED_ROWS)
+        val manual = rows(accountId, ActualDates.addDays(today(), -HISTORY_DAYS), MANUAL_ROWS)
         val verdict = SignCheck.verdict(imported.map { it.sample }, manual.map { it.sample }, isCard) ?: return null
         val moving = imported.filter { it.sample.amount != 0L }
         return SignCheckFinding(accountId, verdict, moving.map { it.id }, moving.last().date)
@@ -194,8 +194,6 @@ class ActualSignCheck(
         const val DISMISSED = "signCheckDismissed:"
         const val FILE_PREFIX = "tandem-import-"
         const val PLAIN = "is_parent = 0 AND is_child = 0 AND transfer_id IS NULL AND starting_balance_flag = 0"
-        val IMPORTED = "imported_id IS NOT NULL AND imported_id NOT GLOB '$TANDEM_ID_GLOB'"
-        val MANUAL = "((imported_id IS NULL AND imported_payee IS NULL) OR imported_id GLOB '$TANDEM_ID_GLOB')"
     }
 }
 
@@ -210,5 +208,8 @@ fun ActualBudgetEdits.setFileImportFlip(
     fileType: String,
     flip: Boolean,
 ) = ActualSignCheck(writer, today).setFileFlip(accountId, fileType, flip)
+
+private val IMPORTED_ROWS = "imported_id IS NOT NULL AND imported_id NOT GLOB '$TANDEM_ID_GLOB'"
+private val MANUAL_ROWS = "((imported_id IS NULL AND imported_payee IS NULL) OR imported_id GLOB '$TANDEM_ID_GLOB')"
 
 private const val PERCENT = 100

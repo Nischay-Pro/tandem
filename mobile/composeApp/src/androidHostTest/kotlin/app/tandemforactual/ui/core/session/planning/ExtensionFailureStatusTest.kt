@@ -34,5 +34,6 @@ class ExtensionFailureStatusTest {
         )
         assertFalse(PlanningSyncStatus.NEEDS_RECOVERY_KEY.retryable)
         assertTrue(PlanningSyncStatus.WAITING.retryable)
+        assertEquals(listOf(PlanningSyncStatus.WAITING, PlanningSyncStatus.BUSY), PlanningSyncStatus.entries.filter { it.failedForNow })
     }
 }

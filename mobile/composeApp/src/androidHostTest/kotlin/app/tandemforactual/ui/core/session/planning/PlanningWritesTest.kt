@@ -12,6 +12,7 @@ import app.tandemforactual.data.planning.save
 import app.tandemforactual.data.planning.savedSearches
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.setReadOnlyMode
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.feature.activity.components.deleteSavedSearchWithUndo
 import app.tandemforactual.ui.feature.currency.replaceExchangeRateOn
