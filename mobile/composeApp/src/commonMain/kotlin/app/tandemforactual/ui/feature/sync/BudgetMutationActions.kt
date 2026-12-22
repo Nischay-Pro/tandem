@@ -85,7 +85,10 @@ private fun UnsettledMutationActions(
     }
 }
 
-/** Retry, refresh, correct or discard actions for the budget change, depending on its status. */
+/**
+ * Retry, refresh, correct or discard actions for the budget change, depending on its status. Only discard is left once
+ * the server no longer has its budget.
+ */
 @Composable
 internal fun BudgetMutationActions(
     operation: OutboxOperationEntity,
@@ -97,6 +100,14 @@ internal fun BudgetMutationActions(
     scope: CoroutineScope,
     onDiscard: () -> Unit,
 ) {
+    if (operation.budgetId in mobileSession.replacedBudgets && operation.status !in setOf(QUEUED_STATUS, SENDING_STATUS)) {
+        SecondaryButton(
+            stringResource(Res.string.sync_mutation_discard_confirm),
+            enabled = !state.readOnlyMode,
+            onClick = onDiscard,
+        )
+        return
+    }
     val retryEnabled = !state.readOnlyMode && !(mutation?.requiresEncryptionPassword == true && state.encryptedPassword.isBlank())
     when (operation.status) {
         UNCERTAIN_STATUS, CONFLICT_STATUS -> {

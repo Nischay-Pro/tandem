@@ -66,6 +66,7 @@ internal fun SyncCenterOverview(
                     work.transactionsNeedingReview.firstOrNull(),
                     work.schedulesNeedingReview.firstOrNull(),
                     work.budgetMutationReviews.firstOrNull(),
+                    scheduleBudgetReplaced = state.selectedBudgetId in mobileSession.replacedBudgets,
                 )
             ) {
                 navigation.open(AppRoute.CONFLICT_INBOX)

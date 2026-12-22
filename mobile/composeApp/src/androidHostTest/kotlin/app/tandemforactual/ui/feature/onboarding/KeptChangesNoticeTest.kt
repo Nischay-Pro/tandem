@@ -95,7 +95,7 @@ class KeptChangesNoticeTest {
         }
 
     private companion object {
-        const val NOTICE = "Some of your changes never reached Actual."
-        const val ROW_DETAIL = "Saved on this device · has changes that aren’t in Actual"
+        const val NOTICE = "Some of your changes didn’t finish syncing."
+        const val ROW_DETAIL = "Saved on this device · has changes that didn’t sync"
     }
 }

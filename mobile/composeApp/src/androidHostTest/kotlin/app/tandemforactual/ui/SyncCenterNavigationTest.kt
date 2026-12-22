@@ -38,6 +38,19 @@ class SyncCenterNavigationTest {
         assertEquals(AppRoute.SCHEDULES, openedRoute)
     }
 
+    @Test
+    fun aScheduleChangeWhoseBudgetIsGoneOpensTheChangeItself() {
+        val state = AppState()
+        var openedRoute: AppRoute? = null
+        val navigation = navigation { openedRoute = it }
+        val scheduleAction = operation("schedule-conflict", "schedule-action", "conflict", "schedule-1")
+
+        assertTrue(openNeedsReview(state, navigation, null, scheduleAction, null, scheduleBudgetReplaced = true))
+
+        assertEquals("schedule-conflict", state.selectedConflictOperationId)
+        assertEquals(AppRoute.UNCERTAIN_WRITE, openedRoute)
+    }
+
     private fun navigation(onOpen: (AppRoute) -> Unit) =
         AppNavigation(
             open = onOpen,

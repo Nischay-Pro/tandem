@@ -8,6 +8,7 @@ import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.SCHEDULE_ACTION_RECORD
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
+import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.discardUnsentOperation
@@ -79,7 +80,10 @@ internal fun BudgetEditQueue.waitingDiscardBlock(
     }
 }
 
-/** An edit to a budget the server no longer has can always go, even after a failed send: no server can have it. */
+/**
+ * An edit to a budget the server no longer has can go even after a send was tried, since it can never sync. Actual may
+ * still have got it before the budget was replaced; see [mayBeInActual].
+ */
 private fun BudgetEditQueue.canLeaveReplacedBudget(
     operation: OutboxOperationEntity,
     move: QueuedBudgetReorder,
@@ -87,6 +91,13 @@ private fun BudgetEditQueue.canLeaveReplacedBudget(
 ): Boolean =
     move.budgetId in host.replacedBudgets && operation.status == QUEUED_STATUS && budgetQueueLoaded &&
         !isSendingBudgetMutation(operation.operationId) && !addsRecordUsedElsewhere(move, pendingWrites)
+
+/** Whether Actual may hold [operation]: its outcome is unknown, a send was tried, or it only waits to refresh. */
+internal fun BudgetEditQueue.mayBeInActual(operation: OutboxOperationEntity): Boolean {
+    val tried = operation.attemptCount > 0 || operation.serverOperationId != null
+    val refreshing = budgetReorderQueue.moves.any { it.operationId == operation.operationId && it.isRefresh() }
+    return operation.status == UNCERTAIN_STATUS || (operation.status == QUEUED_STATUS && (tried || refreshing))
+}
 
 /**
  * Discards waiting [operationId] and the changes that depend on it, under the queue lock so the sender can't start it

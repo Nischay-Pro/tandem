@@ -43,6 +43,7 @@ import app.tandemforactual.ui.core.POST_ACTION
 import app.tandemforactual.ui.core.SKIP_ACTION
 import app.tandemforactual.ui.core.UNPOST_ACTION
 import app.tandemforactual.ui.core.UNSKIP_ACTION
+import app.tandemforactual.ui.core.navigation.openScheduleChange
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -161,7 +162,7 @@ internal fun PendingChangesScreen(
 
         pendingTransactionItems(transactions, liveTransactions, state, mobileSession, navigation)
 
-        pendingScheduleItems(schedules, liveSchedules, state, navigation)
+        pendingScheduleItems(schedules, liveSchedules, state, mobileSession, navigation)
 
         pendingBudgetItems(budgetMutations, liveBudgetMonth, state, mobileSession, navigation)
 
@@ -230,6 +231,7 @@ private fun LazyListScope.pendingScheduleItems(
     schedules: List<OutboxOperationEntity>,
     liveSchedules: List<LiveScheduleSummary>,
     state: AppState,
+    mobileSession: TandemMobileSession,
     navigation: AppNavigation,
 ) {
     if (schedules.isNotEmpty()) {
@@ -243,8 +245,7 @@ private fun LazyListScope.pendingScheduleItems(
                         icon = Lucide.CalendarClock,
                         showDivider = index > 0,
                         onClick = {
-                            state.pendingScheduleToOpenId = operation.recordId
-                            navigation.open(AppRoute.SCHEDULES)
+                            openScheduleChange(state, navigation, operation, operation.budgetId in mobileSession.replacedBudgets)
                         },
                     )
                 }

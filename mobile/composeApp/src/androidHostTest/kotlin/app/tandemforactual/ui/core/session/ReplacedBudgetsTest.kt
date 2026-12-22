@@ -8,6 +8,7 @@ import app.tandemforactual.data.store.beginBudgetMutation
 import app.tandemforactual.data.store.budgetWrites
 import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.data.store.hasCachedSnapshot
+import app.tandemforactual.data.store.markBudgetMutationRejected
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.replaceBudgetMutationQueue
 import app.tandemforactual.data.store.returnBudgetMutationToQueue
@@ -17,7 +18,9 @@ import app.tandemforactual.ui.core.DELETE_ACTION
 import app.tandemforactual.ui.core.FILE_HAS_RESET_ERROR_CODE
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.SCHEDULE_ACTION_RECORD
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.budget.WaitingDiscardBlock
+import app.tandemforactual.ui.core.session.budget.mayBeInActual
 import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationsFor
 import app.tandemforactual.ui.core.session.budget.persistCurrentBudgetReorderQueue
 import app.tandemforactual.ui.core.session.budget.processQueuedBudgetReorders
@@ -25,6 +28,8 @@ import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
 import app.tandemforactual.ui.core.session.budget.settleAfterSend
 import app.tandemforactual.ui.core.session.budget.waitingDiscardBlock
 import app.tandemforactual.ui.core.session.feedback.BudgetActionOutcome
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_mutation_budget_replaced
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -183,6 +188,93 @@ class ReplacedBudgetsTest {
         }
 
     @Test
+    fun anOpenEncryptedBudgetDoesNotHideTheCopyHoldingTheEdits() =
+        withWaitingEdits(serverBudgets = listOf("vault-1")) { session, _ ->
+            assertTrue(session.signInWithPassword(FIRST_SERVER, "secret", "Phone"))
+            val vault = newDatabase()
+            try {
+                session.bindEncryptedBudgetDatabase("vault-1", vault)
+
+                assertTrue(session.loadCachedBudgets().any { it.budgetId == "budget-1" && !it.isEncrypted })
+                assertEquals(setOf("budget-1"), session.budgetsKeepingChanges())
+                session.stopWork()
+            } finally {
+                vault.close()
+            }
+        }
+
+    @Test
+    fun aChangeCountsOnceWhileItWaitsInTheQueue() =
+        withWaitingEdits { session, _ ->
+            assertTrue(session.budgetQueue.restoreBudgetReorderQueue())
+
+            assertEquals(2, session.unsentChangeCount("budget-1"))
+        }
+
+    @Test
+    fun onlyATriedOrUnconfirmedChangeMayBeInActual() =
+        withWaitingEdits(edits = listOf(newCategory)) { session, repository ->
+            assertTrue(session.budgetQueue.restoreBudgetReorderQueue())
+            assertFalse(session.budgetQueue.mayBeInActual(assertNotNull(repository.findWrite("add-category"))))
+
+            repository.beginBudgetMutation("add-category")
+            val tried = repository.returnBudgetMutationToQueue("add-category", "sign-in-required")
+
+            assertTrue(session.budgetQueue.mayBeInActual(tried))
+            assertTrue(session.budgetQueue.mayBeInActual(pendingTransactionWrite(status = "uncertain")))
+            assertTrue(session.budgetQueue.mayBeInActual(pendingTransactionWrite(serverOperationId = "applied")))
+            assertFalse(session.budgetQueue.mayBeInActual(pendingTransactionWrite(status = "conflict")))
+        }
+
+    @Test
+    fun everyStrandedTransactionAndScheduleChangeCanBeRemoved() =
+        withWaitingEdits(edits = emptyList()) { session, repository ->
+            val stranded =
+                listOf(
+                    pendingTransactionWrite(action = "DELETE"),
+                    pendingTransactionWrite(status = "uncertain"),
+                    pendingTransactionWrite(status = "conflict"),
+                    pendingTransactionWrite(serverOperationId = "applied"),
+                    scheduleDelete().copy(attemptCount = 1),
+                    scheduleDelete().copy(status = "uncertain"),
+                ).mapIndexed {
+                    index,
+                    write,
+                    ->
+                    write.copy(operationId = "op-$index", idempotencyKey = "key-$index", recordId = "record-$index")
+                }
+            val outbox = checkNotNull(session.mainStorage).database.outboxDao()
+            stranded.forEach { outbox.put(it) }
+            session.replacedBudgets.report("budget-1", FILE_HAS_RESET_ERROR_CODE)
+            assertNotNull(session.removeBudgetBlocker("budget-1"))
+
+            stranded.forEach { session.conflicts.discardWrite("budget-1", it.operationId) }
+
+            assertEquals(List(stranded.size) { "discarded" }, stranded.map { repository.findWrite(it.operationId)?.status })
+            assertNull(session.removeBudgetBlocker("budget-1"))
+        }
+
+    @Test
+    fun editsAnOlderVersionMarkedRejectedAreExplainedAndCanBeDiscarded() =
+        withWaitingEdits(serverBudgets = listOf("budget-2")) { session, repository ->
+            listOf("add-group", "add-category").forEach {
+                assertTrue(repository.beginBudgetMutation(it))
+                repository.markBudgetMutationRejected(it, BUDGET_UNAVAILABLE_ERROR_CODE)
+            }
+            assertTrue(session.signInWithPassword(FIRST_SERVER, "secret", "Phone"))
+
+            assertEquals(setOf("budget-1"), session.budgetsKeepingChanges())
+            assertEquals(2, session.unsentChangeCount("budget-1"))
+            assertEquals(uiText(Res.string.session_mutation_budget_replaced), budgetMutationFailureMessage(BUDGET_UNAVAILABLE_ERROR_CODE))
+
+            session.conflicts.discardWrite("budget-1", "add-group")
+            session.conflicts.discardWrite("budget-1", "add-category")
+
+            assertTrue(session.budgetsKeepingChanges().isEmpty())
+            assertNull(session.removeBudgetBlocker("budget-1"))
+        }
+
+    @Test
     fun onlyAMissingBudgetCountsAsReplacedUntilTheServerListsItsBudgets() {
         var listed: Set<String>? = null
         val replaced = ReplacedBudgets { listed }
@@ -201,6 +293,13 @@ class ReplacedBudgetsTest {
         assertFalse("budget-1" in replaced)
         listed = setOf("budget-2")
         assertTrue("budget-1" in replaced)
+        replaced.found("budget-1")
+        assertFalse("budget-1" in replaced, "a sync that reached it outranks an older list")
+        assertTrue(replaced.report("budget-1", FILE_HAS_RESET_ERROR_CODE))
+        assertTrue("budget-1" in replaced)
+        replaced.found("budget-1")
+        replaced.listed()
+        assertTrue("budget-1" in replaced, "a newer list decides again")
     }
 
     private fun withWaitingEdits(

@@ -4,7 +4,6 @@ package app.tandemforactual.ui.feature.sync
 import androidx.compose.runtime.Composable
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.ui.core.QUEUED_STATUS
-import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -25,12 +24,13 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * Confirmation dialog for discarding a pending budget change from this device. A change still waiting to sync lists
  * [dropped], every change the discard takes out of the queue with it. While [offReason] is set, it says why the
- * change can't be discarded and the confirm button is off.
+ * change can't be discarded and the confirm button is off. [mayBeInActual] warns that Actual may already have it.
  */
 @Composable
 internal fun DiscardBudgetMutationDialog(
     operation: OutboxOperationEntity,
     itemName: String,
+    mayBeInActual: Boolean,
     dropped: List<String>,
     offReason: StringResource?,
     onDismiss: () -> Unit,
@@ -39,7 +39,7 @@ internal fun DiscardBudgetMutationDialog(
     val waiting = operation.status == QUEUED_STATUS
     DestructiveConfirmationDialog(
         title = stringResource(Res.string.sync_mutation_discard_title),
-        message = discardMessage(operation.status, itemName, dependents = dropped.size - 1),
+        message = discardMessage(operation.status, itemName, mayBeInActual, dependents = dropped.size - 1),
         confirmLabel = stringResource(Res.string.sync_mutation_discard_confirm),
         dismissLabel = stringResource(Res.string.sync_mutation_discard_dismiss),
         enabled = offReason == null,
@@ -56,10 +56,11 @@ internal fun DiscardBudgetMutationDialog(
 private fun discardMessage(
     status: String,
     itemName: String,
+    mayBeInActual: Boolean,
     dependents: Int,
 ): String =
     when {
-        status == UNCERTAIN_STATUS -> stringResource(Res.string.sync_mutation_discard_uncertain, itemName)
+        mayBeInActual -> stringResource(Res.string.sync_mutation_discard_uncertain, itemName)
         status != QUEUED_STATUS -> stringResource(Res.string.sync_mutation_discard_message)
         dependents > 0 -> pluralStringResource(Res.plurals.sync_mutation_discard_waiting_dependents, dependents, dependents)
         else -> stringResource(Res.string.sync_mutation_discard_waiting)

@@ -117,16 +117,18 @@ private suspend fun TandemMobileSession.reportBudgetCatalogFailure(error: Except
 }
 
 internal suspend fun TandemMobileSession.loadCachedBudgets(): List<BudgetCatalogItem> {
-    val localRepository = repository ?: return emptyList()
+    val storages = listOfNotNull(mainStorage, budgetStorage)
+    if (storages.isEmpty()) return emptyList()
     if (isSigningIn || !isCurrentIdentityCacheOwner()) {
         cachedBudgets = emptyList()
         return emptyList()
     }
     val otherServers = budgetsFromOtherServers().also { otherServerBudgetIds = it }
     val vaults = readSettingsPatiently { vaultsWithUnsentEdits() }
+    val saved = storages.flatMap { storage -> storage.repository.findCachedBudgetIds().map { it to storage.repository } }.toMap()
     val cached =
-        (localRepository.findCachedBudgetIds() + vaults).distinct().filterNot { it in otherServers }.map { budgetId ->
-            val currencyCode = localRepository.readBudgetDisplaySettings(budgetId)?.currencyCode?.ifEmpty { null }
+        (saved.keys + vaults).filterNot { it in otherServers }.map { budgetId ->
+            val currencyCode = saved[budgetId]?.readBudgetDisplaySettings(budgetId)?.currencyCode?.ifEmpty { null }
             BudgetCatalogItem(
                 budgetId = budgetId,
                 name =

@@ -19,8 +19,10 @@ internal class ReplacedBudgets(
     private val serverBudgetIds: () -> Set<String>?,
 ) {
     private var reported by mutableStateOf<Set<String>>(emptySet())
+    private var reached by mutableStateOf<Set<String>>(emptySet())
 
-    operator fun contains(budgetId: String): Boolean = budgetId in reported || serverBudgetIds()?.let { budgetId !in it } == true
+    operator fun contains(budgetId: String): Boolean =
+        budgetId in reported || (budgetId !in reached && serverBudgetIds()?.let { budgetId !in it } == true)
 
     /** Notes [budgetId] when [errorCode] says the server no longer has it; false for any other failure. */
     fun report(
@@ -28,18 +30,23 @@ internal class ReplacedBudgets(
         errorCode: String?,
     ): Boolean {
         val replaced = errorCode in REPLACED_BUDGET_ERROR_CODES
-        if (replaced) reported = reported + budgetId
+        if (replaced) {
+            reported = reported + budgetId
+            reached = reached - budgetId
+        }
         return replaced
     }
 
-    /** A sync reached [budgetId], so the server has it after all. */
+    /** A sync reached [budgetId], so the server has it even when its last list, read earlier, doesn't. */
     fun found(budgetId: String) {
         reported = reported - budgetId
+        reached = reached + budgetId
     }
 
     /** The server's own list decides again. */
     fun listed() {
         reported = emptySet()
+        reached = emptySet()
     }
 }
 
@@ -92,4 +99,5 @@ internal fun ReplacedBudgets.reportSyncFailure(
     report(budgetId, errorCode)
 }
 
-private val REPLACED_BUDGET_ERROR_CODES = setOf(BUDGET_UNAVAILABLE_ERROR_CODE, FILE_HAS_RESET_ERROR_CODE, FILE_NEEDS_UPLOAD_ERROR_CODE)
+/** Failures that mean the server no longer has the budget, or no longer lets this sign-in open it. */
+internal val REPLACED_BUDGET_ERROR_CODES = setOf(BUDGET_UNAVAILABLE_ERROR_CODE, FILE_HAS_RESET_ERROR_CODE, FILE_NEEDS_UPLOAD_ERROR_CODE)
