@@ -24,7 +24,7 @@ internal val OutboxOperationEntity.shownStatus: String get() = if (waitsForNewer
 
 internal fun budgetMutationStatusLabel(operation: OutboxOperationEntity): StringResource = budgetMutationStatusLabel(operation.shownStatus)
 
-private fun budgetMutationStatusLabel(status: String): StringResource =
+internal fun budgetMutationStatusLabel(status: String): StringResource =
     when (status) {
         CONFLICT_STATUS -> Res.string.sync_needs_review
         UNCERTAIN_STATUS -> Res.string.sync_uncertain_heading_unknown

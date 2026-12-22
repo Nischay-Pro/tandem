@@ -17,6 +17,8 @@ class NewerChangesTest {
     private val groceries = f.id("categories", "Groceries")
     private val dining = f.id("categories", "Dining")
 
+    private var writes = 0
+
     private fun logged() = f.one("SELECT max(id) AS id FROM messages_crdt")!!["id"] as Long
 
     private fun otherDevice(
@@ -26,7 +28,7 @@ class NewerChangesTest {
         value: Any?,
         at: Long = now - HOUR,
     ) {
-        val message = CrdtMessage(ActualTimestamp(at, 0, "00000000000000bb"), dataset, row, column, CrdtValue.of(value))
+        val message = CrdtMessage(ActualTimestamp(at, writes++, "00000000000000bb"), dataset, row, column, CrdtValue.of(value))
         val writer = f.edits.writer
         writer.store.apply(listOf(message), writer.clock, deferUnknownSchema = false)
     }
