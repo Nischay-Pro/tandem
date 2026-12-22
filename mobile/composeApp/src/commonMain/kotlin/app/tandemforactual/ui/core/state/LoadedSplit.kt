@@ -27,14 +27,14 @@ internal data class LoadedSplit(
 /**
  * The whole split that [recordId] belongs to, whether it is the parent or one of the parts, or null when it isn't
  * split. A parent Tandem created keeps Tandem's id while its parts point at Actual's, so the parent is found by the
- * parts it lists.
+ * parts it lists. [budgetTransferName] names the account a payee moves money to when that is another budget account.
  */
 internal fun findSplit(
     records: List<BudgetRecordEntity>,
     recordId: String,
     categoryName: (String) -> String?,
     formatAmount: (Long) -> String,
-    isBudgetTransfer: (payeeId: String?) -> Boolean = { false },
+    budgetTransferName: (payeeId: String?) -> String? = { null },
 ): LoadedSplit? {
     fun parts(record: BudgetRecordEntity): List<JsonObject> =
         (record.recordBody()?.get(SUBTRANSACTIONS_FIELD) as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
@@ -46,22 +46,26 @@ internal fun findSplit(
     val lines =
         parts(parent).mapIndexed { index, part ->
             val category = part.text(CATEGORY_FIELD).orEmpty()
+            val transferName = budgetTransferName(if (PAYEE_FIELD in part) part.text(PAYEE_FIELD) else parent.payeeId)
             val amount = (part[AMOUNT_FIELD] as? JsonPrimitive)?.longOrNull ?: 0L
             SplitLine(
                 key = index + 1,
                 amountText = formatAmount(if (spending) -amount else amount),
                 categoryId = category,
-                categoryName = categoryName(category).orEmpty(),
+                categoryName = transferName ?: categoryName(category).orEmpty(),
                 id = part.id(),
                 notes = part.text(NOTES_FIELD).orEmpty(),
                 payeeId = part.text(PAYEE_FIELD)?.takeIf { it != parent.payeeId },
-                budgetTransfer = isBudgetTransfer(if (PAYEE_FIELD in part) part.text(PAYEE_FIELD) else parent.payeeId),
+                budgetTransfer = transferName != null,
             )
         }
     return LoadedSplit(parent, lines).takeIf { lines.isNotEmpty() }
 }
 
-/** The saved transaction [recordId] and, for a split part, its parent, looked up by id so older transactions are found too. */
+/**
+ * The saved transaction [recordId] and, for a split part, its parent, looked up by id so older transactions are found too.
+ * A split comes without the parts whose delete is still waiting to sync.
+ */
 internal suspend fun LocalBudgetRepository.transactionWithParent(
     budgetId: String,
     recordId: String,
@@ -70,7 +74,21 @@ internal suspend fun LocalBudgetRepository.transactionWithParent(
     val record = live(recordId) ?: return emptyList()
     val body = record.recordBody()
     val parent = (body?.stringValue(PARENT_ID_FIELD) ?: body?.stringValue(PARENT_ID_COLUMN))?.let { live(it) }
-    return listOfNotNull(record, parent)
+    return listOfNotNull(record, parent).map { withPartsLeft(budgetId, it) }
+}
+
+private suspend fun LocalBudgetRepository.withPartsLeft(
+    budgetId: String,
+    record: BudgetRecordEntity,
+): BudgetRecordEntity {
+    val body = record.recordBody()?.takeIf { record.localJson == null } ?: return record
+    val parts = (body[SUBTRANSACTIONS_FIELD] as? JsonArray).orEmpty()
+    val left =
+        parts.filterNot { part ->
+            (part as? JsonObject)?.id()?.let { findRecord(budgetId, TRANSACTION_RECORD, it) }?.localDeleted == true
+        }
+    if (left.size == parts.size) return record
+    return record.copy(remoteJson = JsonObject(body + (SUBTRANSACTIONS_FIELD to JsonArray(left))).toString())
 }
 
 private fun JsonObject.id(): String? = text(ID_FIELD)

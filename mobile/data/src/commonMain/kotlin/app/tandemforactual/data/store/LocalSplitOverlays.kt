@@ -27,6 +27,7 @@ internal suspend fun applySplitChildOverlays(
     val existingChildren = dao.findSplitChildren(request.budgetId, request.recordId)
     if (request.action == LocalWriteAction.DELETE) {
         hideSplitChildren(dao, existingChildren)
+        settleSplitOf(dao, parent)
         return
     }
     val subtransactions = request.optimisticJson?.let(::parseSubtransactions)
@@ -60,6 +61,7 @@ internal suspend fun restoreSplitChildOverlays(
             dao.put(child.restoredFromRemote())
         }
     }
+    dao.find(budgetId, recordType, recordId)?.let { settleSplitOf(dao, it) }
 }
 
 /** Drops synthetic local-only split children once the parent write is committed to the server. */
@@ -87,7 +89,7 @@ private suspend fun replaceSplitChildren(
     val keptIds = HashSet<String>(subtransactions.size)
     val updatedChildren =
         subtransactions.mapIndexed { index, line ->
-            val childId = line.stringField("id") ?: "${parent.recordId}:split:$index"
+            val childId = splitPartId(parent.recordId, index, line)
             keptIds += childId
             buildOptimisticChild(parent, existingById[childId], childId, line)
         }
@@ -143,7 +145,7 @@ private fun buildOptimisticChild(
     val childJson =
         buildJsonObject {
             put("id", childId)
-            put("parentId", parent.recordId)
+            put(PARENT_ID_FIELD, parent.recordId)
             put("isParent", false)
             accountId?.let { put("account", it) }
             parent.recordDate?.let { put("date", it) }

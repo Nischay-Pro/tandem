@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.LocalOperationConflictException
 import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.data.store.LocalWriteRequest
 import app.tandemforactual.data.store.bulkIdempotencyKey
@@ -40,21 +41,23 @@ internal suspend fun TransactionController.deleteTransactionsWithUndo(
     budgetId: String,
     transactionIds: Set<String>,
 ): Boolean {
-    val group = Uuid.random().toString().takeIf { transactionIds.size > 1 }
-    val deleted = transactionIds.takeWhile { deleteTransaction(budgetId, it, group) }.toSet()
+    val deletes = deletesFor(budgetId, transactionIds)
+    val group = Uuid.random().toString().takeIf { deletes.size > 1 }
+    val deleted = deletes.keys.takeWhile { deleteTransaction(budgetId, it, group) }.toSet()
     if (deleted.isNotEmpty()) {
         val repository = host.repository
+        val count = deleted.sumOf(deletes::getValue)
         val undoable = deleted.filterTo(mutableSetOf()) { repository != null && restorableDelete(repository, budgetId, it) != null }
         pushUndoNotice { id ->
             UndoNotice(
                 id = id,
-                message = pluralUiText(Res.plurals.session_transactions_deleted, deleted.size, formatInteger(deleted.size)),
+                message = pluralUiText(Res.plurals.session_transactions_deleted, count, formatInteger(count)),
                 budgetId = budgetId,
                 transactionIds = undoable,
             )
         }
     }
-    return deleted.size == transactionIds.size
+    return deleted.size == deletes.size
 }
 
 internal suspend fun TransactionController.undoTransactionDeletes(notice: UndoNotice) {
@@ -182,7 +185,9 @@ private suspend fun TransactionController.enqueueTransactionDelete(
             true
         },
         { error ->
-            host.reportTransactionWriteMessage(localStorageFailureMessage(error, uiText(Res.string.session_delete_failed)))
+            val waiting = error is LocalOperationConflictException
+            val refused = if (waiting) Res.string.session_delete_review_first else Res.string.session_delete_failed
+            host.reportTransactionWriteMessage(localStorageFailureMessage(error, uiText(refused)))
             host.loadLocalRecords(budgetId)
             false
         },

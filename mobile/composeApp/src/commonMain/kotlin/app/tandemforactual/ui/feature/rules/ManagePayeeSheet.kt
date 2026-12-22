@@ -399,7 +399,7 @@ private fun PayeeUsageSection(
             UsageLinks(
                 transactions = {
                     payee.sheetVisible = false
-                    openActivityFor(state, navigation, ActivitySearchField.PAYEE_CONTAINS, payeeId, filterLabel)
+                    openActivityFor(state, navigation, ActivitySearchField.PAYEE_IN, payeeId, filterLabel)
                 },
                 rules = {
                     payee.sheetVisible = false

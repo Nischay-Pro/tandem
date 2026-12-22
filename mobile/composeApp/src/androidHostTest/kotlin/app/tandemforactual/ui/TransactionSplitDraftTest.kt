@@ -3,9 +3,11 @@ package app.tandemforactual.ui
 import app.tandemforactual.ui.core.state.SplitLine
 import app.tandemforactual.ui.core.state.TransactionSplitDraft
 import app.tandemforactual.ui.core.state.finishAmount
+import app.tandemforactual.ui.core.state.wholeLine
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -43,7 +45,7 @@ class TransactionSplitDraftTest {
     }
 
     @Test
-    fun refusesUnevenEmptyOrSingleLineSplits() {
+    fun refusesUnevenOrEmptySplits() {
         val draft =
             TransactionSplitDraft
                 .start(
@@ -62,7 +64,6 @@ class TransactionSplitDraftTest {
         assertEquals("", added.lines.last().amountText, "a new part starts at zero, as in Actual")
         assertEquals(1_000, added.remaining(5_000, parse))
         assertFalse(added.isReady(5_000, parse), "the new line has no category")
-        assertFalse(added.removeLine(3).removeLine(2).isReady(3_000, parse), "one line is not a split")
         assertFalse(draft.setAmount(2, "nope").isReady(4_000, parse))
         assertFalse(draft.setAmount(1, "40").setAmount(2, "0").isReady(4_000, parse))
         assertEquals(listOf(-3_000L to "groceries", 0L to "home"), draft.setAmount(2, "").signedLines(parse, income = false))
@@ -74,6 +75,29 @@ class TransactionSplitDraftTest {
                 .single()
                 .key,
         )
+    }
+
+    @Test
+    fun removingAPartKeepsTheOthersAndLeavesItsAmountToAssign() {
+        val draft = TransactionSplitDraft(listOf(SplitLine(1, "6", "groceries", "Groceries"), SplitLine(2, "4", "home", "Home")))
+
+        val left = assertNotNull(draft.removeLine(2))
+        assertEquals(listOf(SplitLine(1, "6", "groceries", "Groceries")), left.lines)
+        assertEquals(500, left.remaining(1_100, parse))
+        assertFalse(left.isReady(1_100, parse))
+        assertTrue(left.setAmount(1, "11").isReady(1_100, parse), "Actual keeps a split with one part")
+        assertNull(left.removeLine(1))
+        assertFalse(TransactionSplitDraft(emptyList()).isReady(0, parse))
+    }
+
+    @Test
+    fun onlyAPartWithTheWholeAmountGivesItsCategoryToTheTransaction() {
+        val start = TransactionSplitDraft.start("11", "groceries", "Groceries")
+        assertEquals("groceries", start.wholeLine(1_100, parse)?.categoryId)
+        assertEquals("groceries", start.setAmount(1, "").wholeLine(1_100, parse)?.categoryId)
+        assertNull(start.setAmount(1, "6").wholeLine(1_100, parse))
+        assertNull(start.setAmount(1, "6").setAmount(2, "5").wholeLine(1_100, parse))
+        assertNull(TransactionSplitDraft(emptyList()).wholeLine(1_100, parse))
     }
 
     @Test

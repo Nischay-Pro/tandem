@@ -51,6 +51,8 @@ import app.tandemforactual.ui.core.state.finishAmount
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
+import app.tandemforactual.ui.core.state.wholeLine
+import app.tandemforactual.ui.design.buttons.HeaderTextButton
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.money.tabularTextStyle
@@ -121,19 +123,10 @@ internal fun TransactionSplitCard(
     SectionCard(
         stringResource(Res.string.transactions_split),
         splitStatus(state, remaining, split.isReady(totalMinor, parse)),
-        action = stringResource(Res.string.transactions_remove_split),
-        onClick = {
-            state.transactionCategory =
-                split.lines
-                    .firstOrNull()
-                    ?.categoryName
-                    .orEmpty()
-            state.newTransactionCategoryId =
-                split.lines
-                    .firstOrNull()
-                    ?.categoryId
-                    .orEmpty()
-            state.transactionSplit = null
+        actionContent = {
+            HeaderTextButton(stringResource(Res.string.transactions_remove_split)) {
+                state.stopSplitting(split.wholeLine(totalMinor, parse))
+            }
         },
     ) {
         split.lines.forEachIndexed { index, line ->
@@ -141,7 +134,6 @@ internal fun TransactionSplitCard(
             SplitLineRow(
                 state,
                 line,
-                removable = split.lines.size > 2,
                 leftMinor = remaining,
             ) {
                 onDismissKeypad()
@@ -169,6 +161,20 @@ internal fun TransactionSplitCard(
     }
 }
 
+/** Goes back to one transaction, in the category of [kept] or in none. */
+private fun AppState.stopSplitting(kept: SplitLine?) {
+    val line = kept?.takeUnless(SplitLine::budgetTransfer)
+    transactionCategory = line?.categoryName.orEmpty()
+    newTransactionCategoryId = line?.categoryId.orEmpty()
+    transactionSplit = null
+}
+
+/** Removes a part and leaves its amount to assign, or stops splitting once it was the last, as Actual does. */
+private fun AppState.removeSplitPart(key: Int) {
+    val left = transactionSplit?.removeLine(key)
+    if (left == null) stopSplitting(null) else transactionSplit = left
+}
+
 @Composable
 private fun splitStatus(
     state: AppState,
@@ -183,14 +189,13 @@ private fun splitStatus(
     }
 
 /**
- * A line's category and its share of the amount, with a way to drop the line when there are more than two. While its
+ * A line's category and its share of the amount, with a way to drop the line. While its
  * amount is being typed, "Use remaining" sets this part to the amount left to assign, as Actual does.
  */
 @Composable
 private fun SplitLineRow(
     state: AppState,
     line: SplitLine,
-    removable: Boolean,
     leftMinor: Long,
     onChooseCategory: () -> Unit,
 ) {
@@ -200,7 +205,7 @@ private fun SplitLineRow(
             state.transactionSplit = state.transactionSplit?.finishAmount(line.key, parse, state::formatAmount)
         }
     Column(Modifier.bringIntoViewRequester(focus.requester)) {
-        SplitLineFields(state, line, removable, focus, onChooseCategory)
+        SplitLineFields(state, line, focus, onChooseCategory)
         if (focus.focused) {
             TandemActionButton(
                 stringResource(Res.string.transactions_split_use_remaining, state.formatCurrency(kotlin.math.abs(leftMinor))),
@@ -219,12 +224,11 @@ private fun SplitLineRow(
 private fun SplitLineFields(
     state: AppState,
     line: SplitLine,
-    removable: Boolean,
     focus: SplitAmountFocus,
     onChooseCategory: () -> Unit,
 ) {
     val transferLabel = stringResource(Res.string.transactions_type_transfer)
-    val partName = if (line.budgetTransfer) transferLabel else line.categoryName
+    val partName = line.categoryName.ifBlank { if (line.budgetTransfer) transferLabel else "" }
     Row(
         Modifier.fillMaxWidth().padding(end = TandemSpacing.small),
         verticalAlignment = Alignment.CenterVertically,
@@ -233,7 +237,8 @@ private fun SplitLineFields(
         Box(Modifier.weight(1f)) {
             if (line.budgetTransfer) {
                 ListRow(
-                    transferLabel,
+                    partName,
+                    subtitle = transferLabel.takeIf { it != partName },
                     leading = RowLeading.Icon(Lucide.ArrowLeftRight),
                     options = ListRowOptions(dense = true, showChevron = false),
                 )
@@ -249,21 +254,13 @@ private fun SplitLineFields(
         SplitAmountField(state, line.amountText, partName, focus) { text ->
             state.transactionSplit = state.transactionSplit?.setAmount(line.key, text)
         }
-        if (removable) {
-            val thisPart = stringResource(Res.string.transactions_split_this_part)
-            IconButton(onClick = { state.transactionSplit = state.transactionSplit?.removeLine(line.key) }) {
-                Icon(
-                    Lucide.X,
-                    contentDescription =
-                        stringResource(
-                            Res.string.transactions_split_remove,
-                            partName.ifBlank {
-                                thisPart
-                            },
-                        ),
-                    tint = tandemPalette.muted,
-                )
-            }
+        val removedName = partName.ifBlank { stringResource(Res.string.transactions_split_this_part) }
+        IconButton(onClick = { state.removeSplitPart(line.key) }) {
+            Icon(
+                Lucide.X,
+                contentDescription = stringResource(Res.string.transactions_split_remove, removedName),
+                tint = tandemPalette.muted,
+            )
         }
     }
 }

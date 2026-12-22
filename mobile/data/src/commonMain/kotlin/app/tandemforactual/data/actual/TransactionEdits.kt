@@ -19,8 +19,24 @@ internal class TransactionEdits(
         if (!sameStructure(base, latest)) return result.conflict("delete-versus-edit", structuredConflicts(base, latest))
         val edited = EDIT_FIELDS.filter { !same(it, base.value(it), latest.value(it)) }
         if (edited.isNotEmpty()) return result.conflict("delete-versus-edit", edited)
-        transactions.batchUpdate(deleted = listOf(actualId))
+        transactions.batchUpdate(updated = listOfNotNull(splitWithout(actualId, latest)), deleted = listOf(actualId))
         return result.committed()
+    }
+
+    /**
+     * What deleting [part] makes of its split, as Actual does: still a split, with the amount no part has left to assign,
+     * or one uncategorized transaction once no part is left. Null when it isn't part of a split.
+     */
+    private fun splitWithout(
+        partId: String,
+        part: JsonObject,
+    ): Map<String, Any?>? {
+        val parentId = part.value("parentId") as String?
+        val parent = parentId?.let(transactions::get) ?: return null
+        val left = db.query("SELECT amount FROM v_transactions WHERE parent_id = ? AND id != ?", parentId, partId)
+        val unassigned = parent.amount() - left.sumOf(Row::amount)
+        val changes = if (left.isEmpty()) mapOf("is_parent" to false, "error" to null) else mapOf("error" to splitError(unassigned))
+        return changes + ("id" to parentId)
     }
 
     fun update(
@@ -113,7 +129,9 @@ internal class TransactionEdits(
     ): OperationOutcome {
         val issue = category?.let(checks::categoryIssue)
         if (issue != null) return result.rejected(issue)
-        val parent = LinkedHashMap(applicable) + linkedMapOf("id" to actualId, "is_parent" to false, "category" to category)
+        val parent =
+            LinkedHashMap(applicable) + linkedMapOf("id" to actualId, "is_parent" to false, "category" to category) +
+                db.clearedSplitError(actualId)
         transactions.batchUpdate(updated = listOf(parent), deleted = existing.toList())
         return result.committed()
     }
@@ -126,7 +144,9 @@ internal class TransactionEdits(
         existing: Set<String>,
         actualId: String,
     ): OperationOutcome {
-        val parent = LinkedHashMap(applicable) + linkedMapOf("id" to actualId, "is_parent" to true, "category" to null)
+        val parent =
+            LinkedHashMap(applicable) + linkedMapOf("id" to actualId, "is_parent" to true, "category" to null) +
+                db.clearedSplitError(actualId)
         val (added, updated) = splitLineWrites(lines, parent, applicable, latest, actualId)
         transactions.batchUpdate(
             added = added,
@@ -195,6 +215,12 @@ internal class TransactionEdits(
         }
     }
 }
+
+/** Drops the amount left to assign that Actual keeps on the split [id], if it has one, as its lines now add up. */
+private fun ActualDatabase.clearedSplitError(id: String): Map<String, Any?> =
+    query("SELECT id FROM transactions WHERE id = ? AND error IS NOT NULL", id).associate { "error" to null }
+
+private fun Row.amount(): Long = (this["amount"] as Number?)?.toLong() ?: 0L
 
 private val SPLIT_EDIT_FIELDS = setOf("amount", "payee", "category", "notes")
 
