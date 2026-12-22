@@ -1,13 +1,16 @@
 package app.tandemforactual.ui
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performSemanticsAction
 import app.tandemforactual.ui.core.session.SyncRecovery
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.feature.sync.SyncConnection
 import app.tandemforactual.ui.feature.sync.SyncOverviewCard
+import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -48,9 +51,39 @@ class SyncOverviewCardTest {
         composeTestRule.onNodeWithText("Can’t reach Actual.").assertExists()
     }
 
+    @Test
+    fun aReplacedBudgetNeverOffersToSyncItsChanges() {
+        var chosen = 0
+        show(
+            sample = false,
+            SyncConnection(serverReachable = true, budgetReplaced = true),
+            waitingCount = 2,
+            recovery = SyncRecovery.CHOOSE_BUDGET,
+            onRecover = { chosen++ },
+        )
+
+        composeTestRule.onNodeWithText("Saved on this device.").assertExists()
+        composeTestRule.onNodeWithText("2 changes are saved on this device. They can’t sync", substring = true).assertExists()
+        composeTestRule.onNodeWithText("Ready to sync.").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Sync 2 changes").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Choose another budget").performSemanticsAction(SemanticsActions.OnClick)
+        composeTestRule.runOnIdle { assertEquals(1, chosen) }
+    }
+
+    @Test
+    fun aBudgetOnTheServerStillOffersToSyncItsChanges() {
+        show(sample = false, SyncConnection(serverReachable = true), waitingCount = 2)
+
+        composeTestRule.onNodeWithText("Ready to sync.").assertExists()
+        composeTestRule.onNodeWithText("Sync 2 changes").assertExists()
+    }
+
     private fun show(
         sample: Boolean,
         connection: SyncConnection = SyncConnection(serverReachable = false),
+        waitingCount: Int = 0,
+        recovery: SyncRecovery = SyncRecovery.RETRY,
+        onRecover: () -> Unit = {},
     ) {
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
@@ -58,12 +91,12 @@ class SyncOverviewCardTest {
                     budgetName = "Budget",
                     sample = sample,
                     attentionCount = 0,
-                    waitingCount = 0,
+                    waitingCount = waitingCount,
                     isSyncing = false,
                     connection = connection,
                     syncError = null,
-                    syncRecovery = SyncRecovery.RETRY,
-                    onRecover = {},
+                    syncRecovery = recovery,
+                    onRecover = onRecover,
                     lastSyncedAtEpochMs = null,
                     nowEpochMilliseconds = 0L,
                     onSyncNow = {},

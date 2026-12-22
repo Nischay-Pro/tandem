@@ -1,6 +1,8 @@
 package app.tandemforactual.ui.feature.sync
 
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.ui.core.session.BudgetReorderKind
+import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.recordCreateKinds
 import app.tandemforactual.ui.core.session.decodeBudgetReorderQueue
@@ -19,8 +21,28 @@ private fun TandemMobileSession.storedCreateName(id: String): String? =
         .firstOrNull { write -> write.recordId == id && recordCreateKinds.any { it.name == write.action } }
         ?.let { decodeBudgetReorderQueue(it.patchJson).moves.singleOrNull()?.name }
 
-internal fun TandemMobileSession.categoryName(id: String): String? = categoryRecords.nameOf(id) ?: queuedCreateName(id)
+/** The name of a record Actual doesn't have yet, with its last rename still waiting. */
+internal fun TandemMobileSession.unsyncedName(id: String): String? =
+    queuedCreateName(id)?.let { added ->
+        budgetQueue.budgetReorderQueue.moves
+            .lastOrNull { it.itemId == id && it.kind in categoryRenameKinds }
+            ?.name ?: added
+    }
 
-internal fun TandemMobileSession.categoryGroupName(id: String): String? = categoryGroupRecords.nameOf(id) ?: queuedCreateName(id)
+/** The name [mutation] calls [id] by: adding or renaming it says the name it was added with. */
+internal fun TandemMobileSession.unsyncedNameIn(
+    mutation: QueuedBudgetReorder?,
+    id: String?,
+): String? {
+    if (id == null) return null
+    val naming = mutation != null && (mutation.kind in recordCreateKinds || mutation.kind in categoryRenameKinds)
+    return if (naming) queuedCreateName(id) else unsyncedName(id)
+}
+
+private val categoryRenameKinds = setOf(BudgetReorderKind.RENAME_CATEGORY, BudgetReorderKind.RENAME_CATEGORY_GROUP)
+
+internal fun TandemMobileSession.categoryName(id: String): String? = categoryRecords.nameOf(id) ?: unsyncedName(id)
+
+internal fun TandemMobileSession.categoryGroupName(id: String): String? = categoryGroupRecords.nameOf(id) ?: unsyncedName(id)
 
 private fun List<BudgetRecordEntity>.nameOf(id: String): String? = firstOrNull { it.recordId == id }?.recordName()

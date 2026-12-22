@@ -5,6 +5,7 @@ import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.discardWrite
 import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.ui.core.DISCARDED_STATUS
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.SCHEDULE_ACTION_RECORD
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
@@ -129,12 +130,14 @@ internal suspend fun BudgetEditQueue.discardWaitingBudgetMutation(
         val operation = repository.findWrite(operationId) ?: return@withLock WaitingDiscardBlock.SENDING
         val writes = repository.readPendingWrites(operation.budgetId)
         waitingDiscardBlock(operation, writes)?.let { return@withLock it }
-        // Saving the queue only deletes changes that were never tried, so tried ones are discarded here.
-        val dropped = discardedWith(operationId).map { it.operationId }
-        val tried = writes.filter { it.operationId in dropped && (it.attemptCount > 0 || it.status != QUEUED_STATUS) }
+        // A new group goes last, so closing Tandem partway never leaves a change without its group or category. A delete
+        // goes before its restore, so it's never sent alone.
+        val stored = writes.filter { it.status != DISCARDED_STATUS }.map { it.operationId }
+        val taken = discardedWith(operationId).map { it.operationId }.filter { it in stored }
+        val dropped = if (operation.action == BudgetReorderKind.CREATE_CATEGORY_GROUP.name) taken.asReversed() else taken
         val discarded =
             recoverExpected({
-                (listOf(operationId) + tried.map { it.operationId }).distinct().forEach { repository.discardWrite(it) }
+                dropped.forEach { repository.discardWrite(it) }
                 true
             }) { false }
         if (!discarded) return@withLock WaitingDiscardBlock.SENDING

@@ -56,6 +56,7 @@ import app.tandemforactual.ui.generated.resources.sync_mutation_what_next
 import app.tandemforactual.ui.generated.resources.sync_needs_review
 import app.tandemforactual.ui.generated.resources.sync_rejected_title
 import app.tandemforactual.ui.generated.resources.sync_rejected_why
+import app.tandemforactual.ui.generated.resources.sync_saved_on_this_device
 import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_queued
 import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_sending
 import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_unknown
@@ -159,9 +160,10 @@ private fun BudgetMutationReviewContent(
     state: AppState,
     mobileSession: TandemMobileSession,
 ) {
+    val budgetReplaced = operation.budgetId in mobileSession.replacedBudgets
     ReviewOutcomeCard(
         budgetMutationOutcome(operation, statusLabel),
-        budgetMutationOutcomeExplanation(operation, mutation),
+        budgetMutationOutcomeExplanation(operation, mutation, budgetReplaced),
         isRejected = operation.status == REJECTED_STATUS,
     )
     BudgetMutationChangeDetails(
@@ -181,7 +183,7 @@ private fun BudgetMutationReviewContent(
                     Res.string.sync_mutation_what_happened
                 },
             ),
-        explanation = budgetMutationReason(operation, mutation, itemName),
+        explanation = budgetMutationReason(operation, mutation, itemName, budgetReplaced),
     )
     if (operation.status == REJECTED_STATUS &&
         operation.lastErrorCode == INVALID_REQUEST_ERROR_CODE &&
@@ -225,6 +227,7 @@ private fun budgetMutationOutcome(
 internal fun budgetMutationOutcomeExplanation(
     operation: OutboxOperationEntity,
     mutation: QueuedBudgetReorder?,
+    budgetReplaced: Boolean,
 ): String =
     when {
         operation.status == REJECTED_STATUS -> {
@@ -240,7 +243,7 @@ internal fun budgetMutationOutcomeExplanation(
         }
 
         operation.status == QUEUED_STATUS -> {
-            stringResource(Res.string.sync_uncertain_message_queued)
+            stringResource(if (budgetReplaced) Res.string.sync_saved_on_this_device else Res.string.sync_uncertain_message_queued)
         }
 
         operation.status == SENDING_STATUS -> {

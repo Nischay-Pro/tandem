@@ -170,5 +170,9 @@ This device records each budget change it applies, so sending it again never
 applies it twice. When Tandem opens again and finds the change already applied,
 it finishes it without asking. Otherwise **Try again** sends it.
 
+If the budget was reset, replaced or deleted on the server before the change got
+there, it stays in **Pending changes** in this device's saved copy, unsent. See
+[After signing in again, or when a budget was reset](#after-signing-in-again-or-when-a-budget-was-reset).
+
 For server-side trust and encrypted budgets, see [Architecture and trust](../concepts/architecture-and-trust.md).
 For what Tandem sends to Actual, see [Actual compatibility](../concepts/actual-compatibility.md).

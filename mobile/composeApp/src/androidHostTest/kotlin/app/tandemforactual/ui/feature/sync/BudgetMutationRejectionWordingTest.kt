@@ -1,15 +1,18 @@
 package app.tandemforactual.ui.feature.sync
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import app.tandemforactual.data.actual.MOVE_SOURCE_SHORT
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.ui.core.BUDGET_MUTATION_RECORD
 import app.tandemforactual.ui.core.INVALID_REQUEST_ERROR_CODE
 import app.tandemforactual.ui.core.OPERATION_REJECTED_ERROR_CODE
+import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.REJECTED_STATUS
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -49,11 +52,19 @@ class BudgetMutationRejectionWordingTest {
             updatedAtEpochMs = 1L,
         )
 
+    @Composable
+    private fun budgetMutationWording(
+        operation: OutboxOperationEntity,
+        budgetReplaced: Boolean,
+    ): Pair<String, String> =
+        budgetMutationOutcomeExplanation(operation, move, budgetReplaced) to
+            budgetMutationReason(operation, move, "Car maintenance", budgetReplaced)
+
     private fun wording(errorCode: String): Pair<String, String> {
         var wording = "" to ""
         composeTestRule.setContent {
             val operation = rejected(errorCode)
-            wording = budgetMutationOutcomeExplanation(operation, move) to budgetMutationReason(operation, move, "Car maintenance")
+            wording = budgetMutationWording(operation, budgetReplaced = false)
         }
         composeTestRule.waitForIdle()
         return wording
@@ -76,6 +87,25 @@ class BudgetMutationRejectionWordingTest {
                 "Refresh the budget and try again.",
             wording(INVALID_REQUEST_ERROR_CODE),
         )
+    }
+
+    @Test
+    fun aWaitingChangeInAReplacedBudgetNeverSaysItWillBeSent() {
+        val waiting = rejected("retry-later").copy(status = QUEUED_STATUS)
+        var kept = "" to ""
+        var stranded = "" to ""
+        composeTestRule.setContent {
+            kept = budgetMutationWording(waiting, budgetReplaced = false)
+            stranded = budgetMutationWording(waiting, budgetReplaced = true)
+        }
+        composeTestRule.waitForIdle()
+
+        assertEquals(
+            "Saved on this device. Waiting to sync." to "This change is saved on this device and is waiting to be sent to Actual.",
+            kept,
+        )
+        assertEquals("Saved on this device", stranded.first)
+        assertTrue(stranded.second.startsWith("This server no longer has this change’s budget"), stranded.second)
     }
 
     @Test

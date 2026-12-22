@@ -37,6 +37,7 @@ For the sample budget, the status is **Saved on this device** and there's nothin
 - **Needs review**: one or more changes need a decision.
 - **Ready to sync**: changes are waiting to be sent, or the budget hasn't synced yet.
 - **Up to date**: everything is in sync.
+- **Saved on this device**: this server no longer has the budget, or you can't open it there, so its changes can't sync.
 
 ### Sync now
 
@@ -51,7 +52,7 @@ Some failures need another step first, and the button offers it:
 
 - **Sign in again**: your sign-in expired or was refused. Opens sign-in.
 - **Check server address**: the address doesn't lead to a usable Actual server. Opens the server address screen.
-- **Choose another budget**: the budget is gone from the server, or you can't open it. It also shows instead of **Download again** when the budget was reset while changes here still wait. Opens **Switch budget**, which says where [those changes are kept](offline-sync-and-conflicts.md#after-signing-in-again-or-when-a-budget-was-reset).
+- **Choose another budget**: the budget is gone from the server, or you can't open it. It shows as soon as Tandem knows, even before a sync fails. It also shows instead of **Download again** when the budget was reset while changes here still wait. Opens **Switch budget**, which says where [those changes are kept](offline-sync-and-conflicts.md#after-signing-in-again-or-when-a-budget-was-reset).
 - **Download again**: the budget was reset in Actual, got a new encryption key, or is out of step. See [Start over](#start-over).
 
 ## Fix sync problems
