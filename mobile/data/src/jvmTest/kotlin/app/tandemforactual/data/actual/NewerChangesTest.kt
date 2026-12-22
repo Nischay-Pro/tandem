@@ -188,6 +188,22 @@ class NewerChangesTest {
     }
 
     @Test
+    fun closingAnAccountIgnoresWhatABankSyncWroteToIt() {
+        val savings = f.id("accounts", "Savings")
+        f.db.execute("UPDATE accounts SET bank = 'b1' WHERE id = ?", savings)
+        otherDevice("accounts", savings, "balance_current", 5_000L)
+        otherDevice("accounts", savings, "last_sync", "1790000000000")
+        otherDevice("accounts", savings, "bank_sync_status", "ok")
+        send { closeAccount(savings, f.id("accounts", "Checking"), groceries) }
+        assertEquals(1L, f.one("SELECT closed FROM accounts WHERE id = ?", savings)!!["closed"])
+
+        val wallet = f.edits.createAccount("Wallet", false, null)
+        otherDevice("accounts", wallet, "balance_current", 0L)
+        send("empty") { closeAccount(wallet, null, null) }
+        assertEquals(1L, f.one("SELECT tombstone FROM accounts WHERE id = ?", wallet)!!["tombstone"])
+    }
+
+    @Test
     fun anEditHeldBehindAChosenOneIsNotAskedAboutAgain() {
         assignElsewhere(groceries, 30_000)
         send("chosen", EditMoment(System.currentTimeMillis(), logged())) { setBudgetAmount(groceries, MONTH, 20_000) }
