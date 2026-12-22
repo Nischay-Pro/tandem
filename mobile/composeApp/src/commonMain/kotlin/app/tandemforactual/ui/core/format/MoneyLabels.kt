@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.format
 
+import androidx.compose.runtime.Composable
 import app.tandemforactual.data.actual.forCurrency
 import app.tandemforactual.data.counting.CountedMoney
 import app.tandemforactual.data.planning.ConvertedTotal
@@ -15,6 +16,10 @@ import app.tandemforactual.ui.core.state.formatSignedCurrency
 import app.tandemforactual.ui.core.state.maskAmount
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.maskedSignedCurrency
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.amount_range
+import app.tandemforactual.ui.generated.resources.schedules_amount_varies
+import org.jetbrains.compose.resources.stringResource
 
 /** The currency the budget itself is kept in; the phone's when the budget names none, as Actual's "None" does. */
 internal val AppState.budgetCurrencyCode: String get() = budgetDisplaySettings?.currencyCode?.ifEmpty { null } ?: platformCurrencyCode()
@@ -64,11 +69,12 @@ internal fun TandemMobileSession.approximateInBudgetCurrency(
     return "≈ ${state.maskedCurrency(converted)} in ${state.budgetCurrencyCode}"
 }
 
+@Composable
 internal fun LiveScheduleSummary.amountLabel(state: AppState): String =
     when {
         amountMinor != null -> state.maskedScheduledAmount(amountMinor, bringsMoneyIn())
         amountRangeMinor != null -> state.maskAmount(state.formatCurrencyRange(amountRangeMinor, bringsMoneyIn()))
-        else -> "Variable"
+        else -> stringResource(Res.string.schedules_amount_varies)
     }
 
 /** A scheduled amount, with a + only when it is [incoming], so a range spanning zero never reads as income. */
@@ -77,10 +83,29 @@ internal fun AppState.maskedScheduledAmount(
     incoming: Boolean,
 ): String = if (incoming) maskedSignedCurrency(minorUnits) else maskedCurrency(minorUnits)
 
+/** Both ends with their own sign, the smaller payment first when the two are both money in or both money out. */
+@Composable
 private fun AppState.formatCurrencyRange(
     range: Pair<Long, Long>,
     incoming: Boolean,
-): String = "${if (incoming) formatSignedCurrency(range.first) else formatCurrency(range.first)}–${formatCurrency(range.second)}"
+): String {
+    val low = minOf(range.first, range.second)
+    val high = maxOf(range.first, range.second)
+    val (from, to) = if (high <= 0) high to low else low to high
+    val format: (Long) -> String = { if (incoming) formatSignedCurrency(it) else formatCurrency(it) }
+    return stringResource(Res.string.amount_range, format(from), format(to))
+}
+
+/** Each pair of [lows] and [highs] in words, for reading out a chart's band point by point. */
+@Composable
+internal fun amountRangeLabels(
+    state: AppState,
+    lows: List<Long>,
+    highs: List<Long>,
+): List<String> =
+    lows.zip(highs) { low, high ->
+        stringResource(Res.string.amount_range, state.maskedCurrency(low), state.maskedCurrency(high))
+    }
 
 /** A whole percentage from basis points, such as 1,250 as “13%”. */
 internal fun wholePercent(basisPoints: Int): String =

@@ -33,7 +33,7 @@ internal fun BudgetEdits.reconcileAdjustmentWrite(
     adjustment: ReconcileAdjustment,
 ): LocalWriteRequest {
     val operationId = Uuid.random().toString()
-    val transactionId = "tandem:${Uuid.random()}"
+    val transactionId = Uuid.random().toString()
     val today = host.currentDateIso()
     val locked = mapOf(CLEARED_FIELD to JsonPrimitive(true), RECONCILED_FIELD to JsonPrimitive(true))
     val patch = newTransactionPatch(accountId, adjustment.amountMinor, today, null, null, adjustment.notes)

@@ -7,6 +7,9 @@ import app.tandemforactual.data.store.budgetServers
 import app.tandemforactual.data.store.claimBudgets
 import app.tandemforactual.data.store.findCachedBudgetIds
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.state.decodeCachedBudgetCatalog
+import app.tandemforactual.ui.core.state.encodeCachedBudgetCatalog
+import app.tandemforactual.ui.core.state.rememberBudgetNames
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_add_server_already_signed_in
 import app.tandemforactual.ui.generated.resources.session_add_server_same_budgets
@@ -198,8 +201,14 @@ class SavedServersTest {
             val second = rig.session.savedServers.single()
             preferences.claimBudgets(second.owner, listOf("budget-1"))
 
+            val names = encodeCachedBudgetCatalog(listOf(BudgetCatalogItem("budget-1", "Household", false)))
+            val catalogVersion = rig.session.budgetCatalogVersion
+
             assertTrue(rig.session.removeSavedServer(second, vault = null))
 
+            assertTrue(rig.session.budgetCatalogVersion > catalogVersion, "the saved names are read again")
+            val remembered = rememberBudgetNames(names, rig.session.budgets, rig.session.localBudgetIdsOnDevice())
+            assertEquals(emptyList(), decodeCachedBudgetCatalog(remembered))
             assertEquals(emptyList(), rig.session.savedServers)
             assertEquals(emptyList(), LocalBudgetRepository(database) { 1_000L }.findCachedBudgetIds())
             assertEquals(emptyMap(), budgetServers(preferences.read()))

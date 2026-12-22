@@ -155,7 +155,7 @@ class ActualCardPayments(
                 ActualDates.toInt(ActualDates.addDays(date, -MATCH_DAYS)),
                 ActualDates.toInt(ActualDates.addDays(date, MATCH_DAYS)),
             ).map { row ->
-                val imported = (row["imported_id"] as String?)?.startsWith(TANDEM_PREFIX) == false
+                val imported = (row["imported_id"] as String?)?.let(::isTandemId) == false
                 CardPaymentCandidate(
                     row["id"] as String,
                     accountId,
@@ -176,7 +176,6 @@ class ActualCardPayments(
 
     private companion object {
         const val MATCH_DAYS = 7
-        const val TANDEM_PREFIX = "tandem:"
         const val UNLINKED =
             "transfer_id IS NULL AND is_parent = 0 AND is_child = 0 AND starting_balance_flag = 0 AND reconciled = 0"
     }

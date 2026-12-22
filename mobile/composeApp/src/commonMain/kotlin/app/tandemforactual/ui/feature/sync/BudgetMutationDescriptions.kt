@@ -125,7 +125,7 @@ internal fun budgetMutationItemName(
         (mutation?.takeIf { it.kind == BudgetReorderKind.IMPORT_STATEMENT }?.let(::mutationPayload)?.get(TRANSACTIONS_FIELD) as? JsonArray)
             ?.size
             ?.let { pluralStringResource(Res.plurals.sync_mutation_import_transaction_count, it, formatInteger(it)) }
-    val queuedName = itemId?.let(mobileSession::queuedCreateName) ?: mutation?.name
+    val queuedName = mobileSession.unsyncedNameIn(mutation, itemId) ?: mutation?.name
     return storedName ?: monthName ?: budgetType ?: imported ?: queuedName ?: stringResource(Res.string.sync_mutation_budget_change)
 }
 

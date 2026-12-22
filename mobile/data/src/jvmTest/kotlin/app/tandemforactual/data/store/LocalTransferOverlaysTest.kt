@@ -1,5 +1,6 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.queued.WaitingEdits
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -235,7 +236,8 @@ class LocalTransferOverlaysTest : LocalBudgetRepositoryFixtures() {
                 repay("now-transfer", "to-savings", "")
                 repay("now-purchase", "shop", ""","transferId":"other"""")
 
-                val transfers = repository.readFormulaBudget(BUDGET, "2026-10-02").transactions.associate { it.id to it.transfer }
+                val budget = repository.readFormulaBudget(BUDGET, "2026-10-02", WaitingEdits())
+                val transfers = budget.transactions.associate { it.id to it.transfer }
                 assertEquals(
                     mapOf<String?, Boolean>("unlinked" to false, "linked" to true, "now-transfer" to true, "now-purchase" to false),
                     transfers,

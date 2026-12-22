@@ -1,6 +1,7 @@
 package app.tandemforactual.data.store
 
 import androidx.room3.withWriteTransaction
+import app.tandemforactual.data.actual.TANDEM_ID_GLOB
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.BudgetSyncStateEntity
 import kotlinx.serialization.json.put
@@ -92,12 +93,12 @@ internal suspend fun LocalBudgetRepository.applyRemoteDelete(
         )
     }
     if (change.recordType == "transaction") {
-        database.outboxDao().markEditsForDeletedRecord(change.budgetId, change.recordId, now())
+        database.outboxDao().markEditsForDeletedRecord(change.budgetId, change.recordId, now(), TANDEM_ID_GLOB)
     }
 }
 
 internal suspend fun LocalBudgetRepository.markEditsForDeletedRecords(budgetId: String) {
-    database.outboxDao().markEditsForDeletedRecords(budgetId, now())
+    database.outboxDao().markEditsForDeletedRecords(budgetId, now(), TANDEM_ID_GLOB)
 }
 
 private fun LocalBudgetRepository.validateChangePage(page: BudgetChangePage) {

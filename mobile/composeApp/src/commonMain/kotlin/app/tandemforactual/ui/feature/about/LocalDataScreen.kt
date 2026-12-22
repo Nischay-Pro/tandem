@@ -306,7 +306,7 @@ private data class RemoveBudgetCheck(
     val planningLoss: UiText?,
 )
 
-/** Drops what this device keeps for [budgetId] outside its copy: saved password, background key and catalog entry. */
+/** Drops what this device keeps for [budgetId] outside its copy: saved password, background key, planning inputs and catalog entry. */
 internal suspend fun forgetBudgetHere(
     state: AppState,
     budgetId: String,
@@ -318,6 +318,7 @@ internal suspend fun forgetBudgetHere(
     if (BackgroundBudgetKey.budgetIn(keyStore) == budgetId) runCatching { keyStore?.clear() }
     state.cachedBudgetCatalogJson =
         encodeCachedBudgetCatalog(decodeCachedBudgetCatalog(state.cachedBudgetCatalogJson).filterNot { it.budgetId == budgetId })
+    state.planningInputsByBudget = state.planningInputsByBudget - budgetId
     state.encryptedPassword = ""
     state.selectedBudget = ""
     state.selectedBudgetId = ""

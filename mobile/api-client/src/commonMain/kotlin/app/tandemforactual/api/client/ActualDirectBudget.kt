@@ -126,7 +126,8 @@ class ActualDirectBudget private constructor(
 
     /**
      * Applies a budget edit against freshly synced state, then uploads it, as the gateway's maintenance routes did. An
-     * edit sent again with [once]'s operation id returns its first outcome without editing again.
+     * edit sent again with [once]'s operation id returns its first outcome without editing again. When the budget was
+     * replaced on the server, an edit with an operation id fails even once applied here, since Actual never gets it.
      */
     suspend fun <T> edit(
         today: String,
@@ -137,14 +138,14 @@ class ActualDirectBudget private constructor(
             writeLock.requireWritable(groupId)
             val applied = once?.let { editLog.find(it.operationId) }
             if (once != null && applied != null) {
-                syncWhenPossible()
+                syncWhenPossible(failIfReplaced = true)
                 return@locked once.decode(applied)
             }
             synchronize()
             runSchedules(today)
             val result = editLog.applyOnce(once) { block(ActualBudgetEdits(writer, { today }, release = { server.knownRelease })) }
             runSchedulesLocally(today)
-            syncWhenPossible()
+            syncWhenPossible(failIfReplaced = once != null)
             result
         }
 
@@ -171,13 +172,16 @@ class ActualDirectBudget private constructor(
 
     /**
      * Syncs, carrying on with the device's copy when Actual can't be reached. An edit already saved stays in the local
-     * log and goes up with the next sync, so it still counts as made and isn't repeated by a retry.
+     * log and goes up with the next sync, so it still counts as made and isn't repeated by a retry. With
+     * [failIfReplaced], a server that replaced or no longer has the budget still fails it, as no later sync can work.
      */
-    internal suspend fun syncWhenPossible() {
+    internal suspend fun syncWhenPossible(failIfReplaced: Boolean = false) {
         try {
             synchronize()
         } catch (error: kotlin.coroutines.cancellation.CancellationException) {
             throw error
+        } catch (error: ActualServerException) {
+            if (failIfReplaced && error.reason in REPLACED_BUDGET_REASONS) throw error
         } catch (_: Exception) {
         }
     }
@@ -326,6 +330,6 @@ private fun checkedGroupId(
     expectedGroupId: String?,
 ): String {
     if (groupId == null) throw ActualServerException("missing-group-id")
-    if (expectedGroupId != null && groupId != expectedGroupId) throw ActualServerException("file-has-reset")
+    if (expectedGroupId != null && groupId != expectedGroupId) throw ActualServerException(FILE_HAS_RESET)
     return groupId
 }

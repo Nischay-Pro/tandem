@@ -32,6 +32,13 @@ class ActualServerException(
     cause: Throwable? = null,
 ) : Exception(reason, cause)
 
+internal const val FILE_HAS_RESET = "file-has-reset"
+internal const val FILE_NEEDS_UPLOAD = "file-needs-upload"
+internal const val FILE_NOT_FOUND = "file-not-found"
+
+/** Reasons a sync fails for good, because the server replaced or no longer has the budget this copy came from. */
+internal val REPLACED_BUDGET_REASONS = setOf(FILE_HAS_RESET, FILE_NEEDS_UPLOAD, FILE_NOT_FOUND)
+
 data class ActualLoginMethod(
     val method: String,
     val active: Boolean,

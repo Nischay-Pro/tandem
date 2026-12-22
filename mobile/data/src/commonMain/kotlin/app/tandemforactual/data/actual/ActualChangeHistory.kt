@@ -57,14 +57,18 @@ class ActualChangeHistory(
 
     fun recent(limit: Int = 50): List<ChangeSet> {
         val scan = limit * SCAN_PER_SET
-        val rows = db.query("SELECT timestamp, dataset, row, column, value FROM messages_crdt ORDER BY timestamp DESC LIMIT ?", scan)
+        val rows =
+            db.query(
+                "SELECT timestamp, dataset, row, column, value FROM messages_crdt WHERE $NOT_AN_ID_CLEARED ORDER BY timestamp DESC LIMIT ?",
+                scan,
+            )
         val oldest = (rows.lastOrNull()?.get("timestamp") as String?)?.let { ActualTimestamp.parse(it) }
         val rest =
             if (rows.size < scan || oldest == null) {
                 emptyList()
             } else {
                 db.query(
-                    "SELECT timestamp, dataset, row, column, value FROM messages_crdt WHERE timestamp >= ? AND timestamp < ? ORDER BY timestamp DESC",
+                    "SELECT timestamp, dataset, row, column, value FROM messages_crdt WHERE timestamp >= ? AND timestamp < ? AND $NOT_AN_ID_CLEARED ORDER BY timestamp DESC",
                     ActualTimestamp.since(isoMillis(oldest.millis)),
                     oldest.toString(),
                 )
@@ -229,6 +233,9 @@ class ActualChangeHistory(
 
     private companion object {
         const val SCAN_PER_SET = 40
+
+        /** Emptying `imported_id` changes nothing people see, and one pass over a budget can write thousands of these. */
+        const val NOT_AN_ID_CLEARED = "NOT (dataset = 'transactions' AND column = 'financial_id' AND value = '0:')"
     }
 }
 

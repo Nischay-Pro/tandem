@@ -137,7 +137,7 @@ The buttons depend on what happened:
 
 - **Try again**: safe to send again, for example after an interrupted send.
 - **Refresh budget**: Tandem needs the latest budget from Actual before it can tell what happened.
-- **Check Actual**: Actual may already have the change. Tandem checks before doing anything.
+- **Check Actual**: Actual may already have the change. Tandem checks before doing anything, and finishes the change if this device already applied it. While the status is unknown, the screen names the change without before and after amounts, since the amounts may already include it.
 - **Discard change**: removes it from this device. For a change with an unknown status, Tandem warns that Actual may already have saved it. For a change still waiting to sync, see [Discard a waiting budget change](#discard-a-waiting-budget-change).
 - **Correct category name**: for a rejected category rename. Enter a new **Category name** and tap **Save correction**, or **Cancel correction**.
 
@@ -172,6 +172,10 @@ If Tandem closes while it's sending a budget change, the change keeps its place.
 This device records each budget change it applies, so sending it again never
 applies it twice. When Tandem opens again and finds the change already applied,
 it finishes it without asking. Otherwise **Try again** sends it.
+
+If the budget was reset, replaced or deleted on the server before the change got
+there, it stays in **Pending changes** in this device's saved copy, unsent. See
+[After signing in again, or when a budget was reset](#after-signing-in-again-or-when-a-budget-was-reset).
 
 For server-side trust and encrypted budgets, see [Architecture and trust](../concepts/architecture-and-trust.md).
 For what Tandem sends to Actual, see [Actual compatibility](../concepts/actual-compatibility.md).

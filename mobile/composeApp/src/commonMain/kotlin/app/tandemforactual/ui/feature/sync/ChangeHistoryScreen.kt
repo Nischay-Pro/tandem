@@ -202,7 +202,7 @@ private fun changeLabel(
 ): String {
     val source =
         set.rows.firstNotNullOfOrNull { row ->
-            row.current["financial_id"]?.let(sources::get)?.takeIf { row.dataset == TRANSACTIONS_FIELD }
+            (sources[row.row] ?: row.current["financial_id"]?.let(sources::get))?.takeIf { row.dataset == TRANSACTIONS_FIELD }
         }
     return listOfNotNull(changeDeviceLabel(set.node, thisDevice, deviceNames), source).joinToString(" · ")
 }

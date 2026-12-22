@@ -7,18 +7,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import app.tandemforactual.data.actual.ActualRelease
-import app.tandemforactual.data.counting.PendingCategoryDeletes
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.SearchableBudgetTransaction
 import app.tandemforactual.data.planning.ReportBudgets
 import app.tandemforactual.data.planning.ReportExtras
 import app.tandemforactual.data.planning.SUNDAY
+import app.tandemforactual.data.queued.WaitingEdits
 import app.tandemforactual.data.store.observeRecords
 import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppCounting
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.recordBody
+import app.tandemforactual.ui.core.state.recordMonths
 import app.tandemforactual.ui.core.state.rememberAppCounting
 import app.tandemforactual.ui.core.state.rememberBudgetTransactions
 import app.tandemforactual.ui.core.tags.rememberBudgetTags
@@ -46,23 +46,15 @@ internal fun rememberCustomReportInputs(
         repository.observeRecords(state.selectedBudgetId, BUDGET_MONTH_RECORD).collect { value = it }
     }
     val weekStart = state.budgetDisplaySettings?.firstDayOfWeekIdx ?: SUNDAY
-    val deletes = counting?.deletes ?: PendingCategoryDeletes()
-    val extras = remember(tags, months, weekStart, deletes) { ReportExtras(tags, reportBudgets(months, deletes), weekStart) }
+    val waiting = counting?.waiting ?: WaitingEdits()
+    val extras = remember(tags, months, weekStart, waiting) { ReportExtras(tags, reportBudgets(months, waiting), weekStart) }
     return remember(records, counting, release, extras) {
         if (records != null && counting != null) CustomReportInputs(records, counting, release, extras) else null
     }
 }
 
-/**
- * The budgeted amounts and budget order of the months among [records] still in the budget, with the budgets the queued
- * category [deletes] move in their transfer categories.
- */
+/** The budgeted amounts and budget order of the months among [records] still in the budget, with the [waiting] edits. */
 internal fun reportBudgets(
     records: List<BudgetRecordEntity>,
-    deletes: PendingCategoryDeletes,
-): ReportBudgets =
-    ReportBudgets.of(
-        records
-            .filter { !it.localDeleted && !it.remoteDeleted }
-            .mapNotNull { record -> record.recordBody()?.let { record.recordId to deletes.month(it) } },
-    )
+    waiting: WaitingEdits,
+): ReportBudgets = ReportBudgets.of(waiting.recordMonths(records))

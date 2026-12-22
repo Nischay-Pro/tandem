@@ -27,6 +27,9 @@ private val STATEMENT_MIME_TYPES =
     )
 private val UNTYPED_MIME_TYPES = setOf(BINARY_MIME_TYPE, PLAIN_TEXT_MIME_TYPE)
 
+/** Whether [name] ends like a statement: CSV, TSV, OFX, QFX or QIF. */
+internal fun isStatementFileName(name: String): Boolean = name.substringAfterLast('.', "").lowercase() in STATEMENT_EXTENSIONS
+
 /** A photo goes to the receipt reader and a CSV, TSV, OFX, QFX or QIF file to the statement import; anything else is refused. */
 internal fun droppedFileKind(
     mimeType: String?,
@@ -38,10 +41,9 @@ internal fun droppedFileKind(
             ?.substringBefore(';')
             ?.trim()
             .orEmpty()
-    val extension = name?.substringAfterLast('.', "")?.lowercase().orEmpty()
     return when {
         mime.startsWith("image/") -> DroppedFileKind.IMAGE
-        extension in STATEMENT_EXTENSIONS || mime in STATEMENT_MIME_TYPES -> DroppedFileKind.STATEMENT
+        isStatementFileName(name.orEmpty()) || mime in STATEMENT_MIME_TYPES -> DroppedFileKind.STATEMENT
         else -> null
     }
 }

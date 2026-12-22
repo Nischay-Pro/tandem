@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.automation
 
+import app.tandemforactual.data.actual.TANDEM_ID_PREFIX
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.inbox.InboxFile
 import app.tandemforactual.data.inbox.InboxKeyring
@@ -27,7 +28,6 @@ import app.tandemforactual.ui.core.FORMAT_FIELD
 import app.tandemforactual.ui.core.NOTES_FIELD
 import app.tandemforactual.ui.core.PAYEE_FIELD
 import app.tandemforactual.ui.core.SOURCE_FIELD
-import app.tandemforactual.ui.core.TANDEM_ID_PREFIX
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.watch.watchAccount
@@ -105,8 +105,8 @@ suspend fun withdrawSealedTransaction(
 
 /**
  * Adds everything sealed while [budgetId] was locked, then publishes the key automation seals with next. Entries
- * sealed with an earlier key go in first; a password change makes a new key pair. Each entry becomes the transaction
- * `tandem:<entry id>`, so one added before a crash is recognised and not added twice. While the budget is read-only the
+ * sealed with an earlier key go in first; a password change makes a new key pair. Each entry's id becomes its
+ * transaction's id, so one added before a crash is recognised and not added twice. While the budget is read-only the
  * entries stay sealed, to be added once it's unlocked.
  */
 suspend fun openSealedInbox(
@@ -155,9 +155,10 @@ private suspend fun applySealedEntry(
     val preferences = context.preferences
     val transactionId = sealedTransactionId(entry.entryId)
     val repository = LocalBudgetRepository(database, writeLock = ReadingOnly) { 0L }
+    val ids = listOf(transactionId, TANDEM_ID_PREFIX + transactionId)
     val exists =
-        repository.findRecord(budgetId, TRANSACTION_RECORD, transactionId) != null ||
-            repository.readPendingWrites(budgetId).any { it.recordId == transactionId }
+        ids.any { repository.findRecord(budgetId, TRANSACTION_RECORD, it) != null } ||
+            repository.readPendingWrites(budgetId).any { it.recordId in ids }
     if (exists) return false
     val payload = runCatching { Json.parseToJsonElement(entry.payload.decodeToString()) as? JsonObject }.getOrNull() ?: return false
 
@@ -244,7 +245,7 @@ private fun sealedPayload(
     }
 
 @OptIn(ExperimentalUuidApi::class)
-internal fun sealedTransactionId(entryId: String): String = "tandem:${Uuid.parseHex(entryId)}"
+internal fun sealedTransactionId(entryId: String): String = Uuid.parseHex(entryId).toString()
 
 @OptIn(ExperimentalUuidApi::class)
 private fun entryIdOf(transactionId: String): String? =

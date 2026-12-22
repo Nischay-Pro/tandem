@@ -21,6 +21,7 @@ import app.tandemforactual.data.planning.RetirementProgress
 import app.tandemforactual.data.planning.RetirementScenario
 import app.tandemforactual.data.planning.RetirementSimulation
 import app.tandemforactual.data.planning.RetirementSimulations
+import app.tandemforactual.ui.core.format.amountRangeLabels
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
@@ -136,14 +137,14 @@ private fun OutlookResult(
         return
     }
     OutlookHeadline(state, result, scenario.targetAge, scrub)
+    val ranges = amountRangeLabels(state, result.p10, result.p90)
     BandChart(
         result.p50,
         listOf(ChartBand(result.p10, result.p90), ChartBand(result.p25, result.p75)),
         stringResource(Res.string.retirement_outlook_chart),
         selected = scrub,
         accessibilityPointDescription = { index ->
-            val range = "${state.maskedCurrency(result.p10[index])} – ${state.maskedCurrency(result.p90[index])}"
-            "${result.ages[index]}, ${state.maskedCurrency(result.p50[index])}, $range"
+            "${result.ages[index]}, ${state.maskedCurrency(result.p50[index])}, ${ranges[index]}"
         },
         edgeLabels =
             stringResource(Res.string.retirement_outlook_age, result.ages.first()) to

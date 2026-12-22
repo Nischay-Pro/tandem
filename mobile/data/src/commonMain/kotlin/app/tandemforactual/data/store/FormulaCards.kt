@@ -1,12 +1,13 @@
 package app.tandemforactual.data.store
 
 import app.tandemforactual.data.actual.formatNumber
-import app.tandemforactual.data.counting.PendingCategoryDeletes
 import app.tandemforactual.data.formula.FormulaBudget
 import app.tandemforactual.data.formula.FormulaEvaluator
 import app.tandemforactual.data.formula.FormulaNumberFormat
 import app.tandemforactual.data.formula.FormulaOutcome
 import app.tandemforactual.data.formula.FormulaValue
+import app.tandemforactual.data.queued.BUDGET_MONTH_RECORD
+import app.tandemforactual.data.queued.WaitingEdits
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -19,7 +20,7 @@ private const val DEFAULT_FONT_SIZE = 32.0
 private const val MIN_FONT_SIZE = 8.0
 private const val MAX_FONT_SIZE = 128.0
 
-private val FORMULA_RECORD_TYPES = listOf("transaction", "category", "category-group", "payee", "account", "budget-month")
+private val FORMULA_RECORD_TYPES = listOf("transaction", "category", "category-group", "payee", "account")
 
 /** A formula card's settings as Actual saves them in the card, with Actual's defaults filled in; [name] is empty when unset. */
 data class FormulaCardMeta(
@@ -56,24 +57,25 @@ private fun staticFontSize(saved: JsonElement?): Double {
     return size.coerceIn(MIN_FONT_SIZE, MAX_FONT_SIZE)
 }
 
-/** The budget data formula cards read, from the records on this device with the queued category [deletes], for [todayIso]. */
+/** The budget data formula cards read, from the records on this device with the [waiting] edits, for [todayIso]. */
 suspend fun LocalBudgetRepository.readFormulaBudget(
     budgetId: String,
     todayIso: String,
-    deletes: PendingCategoryDeletes = PendingCategoryDeletes(),
+    waiting: WaitingEdits,
 ): FormulaBudget {
     val records = FORMULA_RECORD_TYPES.associateWith { type -> findRecords(budgetId, type) }
     val bodies = records.mapValues { (_, found) -> found.mapNotNull { it.body() } }
-    val waiting = records.getValue("transaction").filter { it.localJson != null }
+    val months = findRecords(budgetId, BUDGET_MONTH_RECORD).mapNotNull { record -> record.body()?.let { record.recordId to it } }
+    val unsent = records.getValue("transaction").filter { it.localJson != null }
     return FormulaBudget(
-        transactions = deletes.transactionBodies(bodies.getValue("transaction")),
-        categories = deletes.categoryBodies(bodies.getValue("category")),
-        categoryGroups = deletes.groupBodies(bodies.getValue("category-group")),
+        transactions = waiting.transactionBodies(bodies.getValue("transaction")),
+        categories = waiting.categoryBodies(bodies.getValue("category")),
+        categoryGroups = waiting.groupBodies(bodies.getValue("category-group")),
         payees = bodies.getValue("payee"),
         accounts = bodies.getValue("account"),
-        budgetMonths = bodies.getValue("budget-month").map(deletes::month),
+        budgetMonths = waiting.months(months).map { it.second },
         today = todayIso,
-        waitingTransfers = waiting.associate { it.recordId to (it.transfer == true) },
+        waitingTransfers = unsent.associate { it.recordId to (it.transfer == true) },
     )
 }
 

@@ -48,7 +48,7 @@ Limits:
 
 - An off-budget card isn't paid from categories: "Off-budget cards aren't paid from categories, so only the balance is shown."
 - A tracking budget doesn't set money aside, so only the balance is shown.
-- The debt category is read for the current month only. While the budget shows another month, Tandem can't read it.
+- The debt category is read for the current month, whichever month Budget shows.
 - For a card in another currency, Tandem converts the balance to the budget's currency first. Without a rate it says **No rate for EUR yet** (for example) and asks you to add one in [Currencies](currencies.md).
 
 When the statement closing day is set and the latest statement is unpaid and not yet due, the card also compares that statement with what is set aside: "$40.00 short of the statement due Jan 12." or "Enough is set aside for the statement due Jan 12."

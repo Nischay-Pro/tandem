@@ -111,6 +111,18 @@ class SealedAutomationTest {
         }
 
     @Test
+    fun anEntryAnEarlierVersionAddedBeforeItWasKilledIsNotAddedTwice() =
+        withBudgets { vault, main ->
+            unlock(vault, main)
+            val saved = seal(main, coffee())
+            val earlierId = "tandem:${saved.transactionId}"
+            addAutomatedTransaction(vault, BUDGET, coffee().copy(date = "2026-11-20"), "Tasker", TODAY, NOW, earlierId)
+
+            assertEquals(0, unlock(vault, main).added)
+            assertEquals(listOf(earlierId), pending(vault).map { it.recordId })
+        }
+
+    @Test
     fun aPasswordChangeMakesANewKeyAfterAddingWhatTheOldOneSealed() =
         withBudgets { vault, main ->
             unlock(vault, main)

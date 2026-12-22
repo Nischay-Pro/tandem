@@ -7,10 +7,12 @@ import app.tandemforactual.data.planning.Reimbursement
 import app.tandemforactual.data.planning.SavedSearch
 import app.tandemforactual.data.planning.SharedBill
 import app.tandemforactual.data.planning.exchangeRates
+import app.tandemforactual.data.planning.reimbursements
 import app.tandemforactual.data.planning.save
 import app.tandemforactual.data.planning.savedSearches
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.setReadOnlyMode
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.feature.activity.components.deleteSavedSearchWithUndo
 import app.tandemforactual.ui.feature.currency.replaceExchangeRateOn
@@ -53,6 +55,26 @@ class PlanningWritesTest {
                 assertFalse(planning.saveSharedBill(sample, bill))
                 assertFalse(planning.deleteSharedBill(sample, bill.id))
                 assertFalse(planning.deleteSavedSearch(sample, "s1"))
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun anEarlierIdStaysWhileActualCannotBeAskedOrTheBudgetIsReadOnly(): Unit =
+        runBlocking {
+            val database = newPlanningTestDatabase()
+            try {
+                val session = TandemMobileSession(TandemApiClient(), database, { 100L })
+                val store = session.planning.planningStore("b1")!!
+                val owed = Reimbursement("tandem:00000000-0000-4000-8000-000000000001", 1_250, null, null, "2026-11-01")
+                assertTrue(session.planning.saveReimbursement("b1", owed))
+
+                assertFalse(session.adoptTransactionIds("b1"))
+                session.setReadOnlyMode(true)
+                assertFalse(session.adoptTransactionIds("b1"))
+
+                assertEquals(listOf(owed), store.reimbursements().first())
             } finally {
                 database.close()
             }

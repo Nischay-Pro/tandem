@@ -184,7 +184,7 @@ class ReplicaIntegrityTest {
         private fun create(device: Device) {
             val payee = payees.random(random)
             device.submit(
-                "tandem:${UUID.randomUUID()}",
+                UUID.randomUUID().toString(),
                 "create",
                 buildJsonObject {
                     put("account", accounts.random(random))

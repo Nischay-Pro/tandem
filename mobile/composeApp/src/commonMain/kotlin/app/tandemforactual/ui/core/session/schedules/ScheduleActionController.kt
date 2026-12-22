@@ -58,6 +58,9 @@ internal class ScheduleActionController(
 
     private val scheduleActionQueueMutex = Mutex()
 
+    /** Held while an action is sent, and to keep any from being sent. */
+    internal val sendMutex = Mutex()
+
     private var scheduleActionQueueLoaded = false
 
     var pendingScheduleActions by mutableStateOf<List<OutboxOperationEntity>>(emptyList())

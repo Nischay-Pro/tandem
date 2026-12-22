@@ -56,6 +56,7 @@ internal fun ShellScreen(
             shell.liveAccounts,
             shell.liveSchedules,
             shell.liveBudgetMonth,
+            shell.currentBudgetMonth,
         ) {
             shellScreenContext(latest, visibleEntry.route, foreground, navigation, scope, uriHandler)
         }
@@ -100,6 +101,7 @@ private fun shellScreenContext(
         liveAccounts = shell.liveAccounts,
         liveSchedules = shell.liveSchedules,
         liveBudgetMonth = shell.liveBudgetMonth,
+        currentBudgetMonth = shell.currentBudgetMonth,
         onSyncNow = { latest.value.budgetActions.syncNow() },
         onBudgetGroupReorderModeChange = { latest.value.budgetScoped.budgetGroupReorderActive = it },
         onSaveTransaction = { date, done -> latest.value.budgetActions.saveTransaction(date, done) },

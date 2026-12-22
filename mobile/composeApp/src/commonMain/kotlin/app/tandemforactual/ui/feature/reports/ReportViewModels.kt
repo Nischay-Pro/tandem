@@ -36,7 +36,7 @@ internal class BudgetedAndSpentReportViewModel(
                     window,
                     categoryNames,
                     counting.options.hiddenCategoriesInSpending,
-                    counting.deletes,
+                    counting.waiting,
                 )
             }.flowOn(Dispatchers.Default)
 }

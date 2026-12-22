@@ -139,9 +139,9 @@ private fun serverErrorCode(reason: String): String =
     when (reason) {
         "invalid-password" -> "invalid_credentials"
         "unauthorized", "token-expired" -> "sign_in_expired"
-        "budget-unavailable", "file-not-found" -> "budget_unavailable"
+        "budget-unavailable", FILE_NOT_FOUND -> "budget_unavailable"
         "encrypted-budget" -> "encrypted_budget"
-        "file-has-reset" -> "file_has_reset"
+        FILE_HAS_RESET -> "file_has_reset"
         "file-has-new-key" -> "file_has_new_key"
         "not-found", "network-failure" -> "address_unreachable"
         else -> if (reason.startsWith("bank-sync-")) "bank_sync_failed" else reason.replace('-', '_')

@@ -44,10 +44,12 @@ import app.tandemforactual.ui.core.SIGN_IN_EXPIRED_ERROR_CODE
 import app.tandemforactual.ui.core.SIGN_IN_REQUIRED_ERROR_CODE
 import app.tandemforactual.ui.core.session.expectedResult
 import app.tandemforactual.ui.core.session.indicatesTandemReachable
+import app.tandemforactual.ui.core.session.recordWhileSending
 import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.core.session.shouldKeepBudgetMutationQueued
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -82,26 +84,34 @@ internal class ScheduleActionSender(
                 controller.refreshScheduleActionQueue()
                 continue
             }
-            snapshotFlow {
-                !host.isSigningOut &&
-                    host.authenticatedDevice != null &&
-                    !host.isSyncing &&
-                    !host.isPerformingBudgetAction &&
-                    !isRetryingScheduleAction
-            }.first { it }
-            when (val prepared = prepare(request)) {
-                Prepared.Wait -> {
-                    observedRetrySignal = awaitRetrySignal(observedRetrySignal)
-                }
+            awaitIdleSession()
+            var mustWait = false
+            controller.sendMutex.withLock {
+                when (val prepared = prepare(request)) {
+                    Prepared.Wait -> {
+                        mustWait = true
+                    }
 
-                Prepared.Skip -> {}
+                    Prepared.Skip -> {}
 
-                is Prepared.Ready -> {
-                    pauseUntilRetrySignal = send(request, prepared)
-                    observedRetrySignal = controller.scheduleActionRetrySignal
+                    is Prepared.Ready -> {
+                        pauseUntilRetrySignal = send(request, prepared)
+                        observedRetrySignal = controller.scheduleActionRetrySignal
+                    }
                 }
             }
+            if (mustWait) observedRetrySignal = awaitRetrySignal(observedRetrySignal)
         }
+    }
+
+    private suspend fun awaitIdleSession() {
+        snapshotFlow {
+            !host.isSigningOut &&
+                host.authenticatedDevice != null &&
+                !host.isSyncing &&
+                !host.isPerformingBudgetAction &&
+                !isRetryingScheduleAction
+        }.first { it }
     }
 
     private suspend fun awaitRetrySignal(observed: Int): Int =
@@ -161,7 +171,7 @@ internal class ScheduleActionSender(
                 else -> false
             }
         if (!validAction) {
-            host.repository?.markScheduleActionRejected(request.operationId, "invalid-queued-action")
+            recordWhileSending { host.repository?.markScheduleActionRejected(request.operationId, "invalid-queued-action") }
             controller.refreshScheduleActionQueue(request.budgetId)
             return Prepared.Skip
         }
@@ -188,7 +198,7 @@ internal class ScheduleActionSender(
                 if (error is TandemApiException) {
                     recordFailure(localRepository, request, error)
                 } else {
-                    localRepository.returnScheduleActionToQueue(request.operationId, NETWORK_ERROR_CODE)
+                    recordWhileSending { localRepository.returnScheduleActionToQueue(request.operationId, NETWORK_ERROR_CODE) }
                     host.markServerReachable(false)
                     controller.refreshScheduleActionQueue(request.budgetId)
                     true
@@ -241,34 +251,34 @@ internal class ScheduleActionSender(
         val pause =
             when {
                 host.replacedBudgets.report(request.budgetId, error.errorCode) -> {
-                    localRepository.returnScheduleActionToQueue(request.operationId, error.errorCode)
+                    recordWhileSending { localRepository.returnScheduleActionToQueue(request.operationId, error.errorCode) }
                     false
                 }
 
                 error.errorCode == SCHEDULE_CHANGED_ERROR_CODE -> {
-                    localRepository.markScheduleActionConflict(request.operationId, SCHEDULE_CHANGED_ERROR_CODE)
+                    recordWhileSending { localRepository.markScheduleActionConflict(request.operationId, SCHEDULE_CHANGED_ERROR_CODE) }
                     false
                 }
 
                 error.errorCode in HELD_ERROR_CODES -> {
-                    localRepository.returnScheduleActionToQueue(request.operationId, error.errorCode)
+                    recordWhileSending { localRepository.returnScheduleActionToQueue(request.operationId, error.errorCode) }
                     true
                 }
 
                 error.errorCode in
                     setOf(OPERATION_UNCERTAIN_ERROR_CODE, OPERATION_IN_PROGRESS_ERROR_CODE, OPERATION_RESULT_UNAVAILABLE_ERROR_CODE) -> {
-                    localRepository.markScheduleActionUncertain(request.operationId, error.errorCode)
+                    recordWhileSending { localRepository.markScheduleActionUncertain(request.operationId, error.errorCode) }
                     false
                 }
 
                 shouldKeepBudgetMutationQueued(error.httpStatus) -> {
-                    localRepository.returnScheduleActionToQueue(request.operationId, error.errorCode)
+                    recordWhileSending { localRepository.returnScheduleActionToQueue(request.operationId, error.errorCode) }
                     host.markServerReachable(error.indicatesTandemReachable())
                     true
                 }
 
                 else -> {
-                    localRepository.markScheduleActionRejected(request.operationId, error.errorCode)
+                    recordWhileSending { localRepository.markScheduleActionRejected(request.operationId, error.errorCode) }
                     if (request.action == RESTORE_ACTION) refresh(request, host.scheduleActionEncryptionPasswords[request.budgetId])
                     false
                 }
