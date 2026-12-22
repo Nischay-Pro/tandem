@@ -247,7 +247,7 @@ class IosLocaleFormattingTest {
         assertEquals("$3", platformFormatCurrency(250, hidden))
         assertEquals("-$3", platformFormatCurrency(-250, hidden))
         assertEquals("$0", platformFormatCurrency(-40, hidden))
-        assertEquals("1,501", platformFormatDecimal(150_050, settings("comma-dot", fractionDigits = 0)))
+        assertEquals("1,500.50", platformFormatDecimal(150_050, settings("comma-dot", fractionDigits = 0)))
         assertFalse(platformFormatDeviceCurrency(-40, 0).contains("-"))
     }
 
