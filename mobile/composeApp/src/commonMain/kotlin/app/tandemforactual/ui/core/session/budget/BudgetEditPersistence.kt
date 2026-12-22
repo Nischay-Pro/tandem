@@ -50,7 +50,7 @@ internal suspend fun BudgetEditQueue.restoreBudgetReorderQueue(): Boolean =
     }
 
 /** Whether the device's copy saved [operation]'s edit before Tandem closed, so resending it changes nothing. */
-private suspend fun BudgetEditQueue.appliedOnDevice(operation: OutboxOperationEntity): Boolean =
+internal suspend fun BudgetEditQueue.appliedOnDevice(operation: OutboxOperationEntity): Boolean =
     try {
         host.apiClient.budgetEditApplied(
             operation.budgetId,

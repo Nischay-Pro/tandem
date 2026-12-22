@@ -43,6 +43,7 @@ import app.tandemforactual.ui.generated.resources.sync_mutation_reason_queued
 import app.tandemforactual.ui.generated.resources.sync_mutation_reason_sending
 import app.tandemforactual.ui.generated.resources.sync_mutation_reason_uncertain
 import app.tandemforactual.ui.generated.resources.sync_rejected_title
+import app.tandemforactual.ui.generated.resources.sync_replaced_message
 import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_check_failed
 import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_not_found
 import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_unknown
@@ -132,6 +133,7 @@ internal fun budgetMutationReason(
     operation: OutboxOperationEntity,
     mutation: QueuedBudgetReorder?,
     itemName: String,
+    budgetReplaced: Boolean,
 ): String =
     when {
         operation.status == REJECTED_STATUS && isRejectedBudgetOrderRequest(operation.lastErrorCode, mutation?.kind) -> {
@@ -157,7 +159,7 @@ internal fun budgetMutationReason(
         }
 
         operation.status == QUEUED_STATUS -> {
-            stringResource(Res.string.sync_mutation_reason_queued)
+            stringResource(if (budgetReplaced) Res.string.sync_replaced_message else Res.string.sync_mutation_reason_queued)
         }
 
         operation.status == SENDING_STATUS -> {

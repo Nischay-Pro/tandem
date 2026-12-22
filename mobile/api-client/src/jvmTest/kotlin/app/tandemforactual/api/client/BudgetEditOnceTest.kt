@@ -4,6 +4,7 @@ import app.tandemforactual.data.actual.CategoryDeletion
 import app.tandemforactual.data.actual.GoalTemplateOutcome
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -102,6 +103,72 @@ class BudgetEditOnceTest {
             assertEquals(0, restarted.unsentBudgetChanges("group", null, sendFirst = true))
             restarted.moveMoneyBetweenCategories("group", "2026-11", groceries, dining, 100, null, "op-move-again")
             assertEquals(899_800L, restarted.assigned(groceries))
+        }
+
+    @Test
+    fun aMoveAppliedBeforeTheBudgetWasReplacedFailsUntilTheServerHasItAgain(): Unit =
+        runBlocking {
+            val server = FakeActualServer()
+            val files = TempBudgetFiles()
+            val first = signedIn(server, files)
+            val groceries = first.id("category", "Groceries")
+            val dining = first.id("category", "Dining")
+            first.setBudgetCategoryAmount("group", groceries, "2026-11", 900_000, null, "op-amount")
+            server.failUploads = true
+            first.moveMoneyBetweenCategories("group", "2026-11", groceries, dining, 100, null, "op-move")
+            val unsent = first.unsentBudgetChanges("group", null)
+            first.budget("group").closeNow()
+
+            val restarted = signedIn(server, files)
+
+            suspend fun resend() = restarted.moveMoneyBetweenCategories("group", "2026-11", groceries, dining, 100, null, "op-move")
+            server.failUploads = false
+            mapOf(
+                FILE_HAS_RESET to "file_has_reset",
+                FILE_NEEDS_UPLOAD to "file_needs_upload",
+                FILE_NOT_FOUND to "budget_unavailable",
+            ).forEach { (reason, code) ->
+                server.syncFailure = reason
+                assertEquals(code, assertFailsWith<TandemApiException> { resend() }.errorCode)
+            }
+            assertTrue(restarted.budgetEditApplied("group", "op-move", null))
+            assertEquals(unsent, restarted.unsentBudgetChanges("group", null, sendFirst = true))
+            assertFailsWith<TandemApiException> { restarted.budgetCopyReachedActual("group", null) }
+
+            server.syncFailure = null
+            server.unreachableHosts += "budget.example"
+            resend()
+            assertEquals(unsent, restarted.unsentBudgetChanges("group", null))
+
+            server.unreachableHosts.clear()
+            resend()
+            assertEquals(899_900L, restarted.assigned(groceries))
+            assertEquals(0, restarted.unsentBudgetChanges("group", null))
+            assertTrue(restarted.budgetCopyReachedActual("group", null))
+        }
+
+    @Test
+    fun aResetBetweenApplyingAnEditAndUploadingItFailsOnlyAnEditThatCanBeSentAgain(): Unit =
+        runBlocking {
+            val server = FakeActualServer()
+            val client = signedIn(server, TempBudgetFiles())
+            val groceries = client.id("category", "Groceries")
+            client.setBudgetCategoryAmount("group", groceries, "2026-11", 100_000, null, "op-first")
+
+            server.uploadFailure = FILE_HAS_RESET
+            client.setBudgetCategoryAmount("group", groceries, "2026-11", 200_000, null)
+            assertEquals(200_000L, client.assigned(groceries))
+            server.uploadFailure = null
+            assertEquals(0, client.unsentBudgetChanges("group", null, sendFirst = true))
+
+            server.uploadFailure = FILE_HAS_RESET
+            val failure =
+                assertFailsWith<TandemApiException> {
+                    client.setBudgetCategoryAmount("group", groceries, "2026-11", 300_000, null, "op-reset")
+                }
+            assertEquals("file_has_reset", failure.errorCode)
+            assertTrue(client.budgetEditApplied("group", "op-reset", null))
+            assertEquals(300_000L, client.assigned(groceries))
         }
 
     @Test

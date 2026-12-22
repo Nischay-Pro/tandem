@@ -43,6 +43,7 @@ private suspend fun TandemMobileSession.removeUnderLock(
     if (refusal == null) {
         budgetIds.forEach { eraseBudgetFromDevice(it, vault) }
         preferencesStore?.forgetBudgetServers(budgetIds)
+        budgetCatalogVersion += 1
     }
     serverSwitchError = refusal?.let { uiText(it) }
     return refusal == null

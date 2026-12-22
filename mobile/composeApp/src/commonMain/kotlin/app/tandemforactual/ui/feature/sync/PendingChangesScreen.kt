@@ -282,7 +282,7 @@ private fun LazyListScope.pendingBudgetItems(
                         title = pendingBudgetMutationTitle(itemName),
                         summary = budgetMutationPendingSummary(mutation, state, mobileSession),
                         icon = if (mutation.kind == BudgetReorderKind.MOVE_BUDGET_MONEY) Lucide.ArrowLeftRight else Lucide.WalletCards,
-                        amountChanges = budgetMutationAmountChanges(mutation, state, mobileSession),
+                        amountChanges = reviewedAmountChanges(operation, mutation, state, mobileSession),
                         showDivider = index > 0,
                         onClick = {
                             state.selectedConflictOperationId = mutation.operationId

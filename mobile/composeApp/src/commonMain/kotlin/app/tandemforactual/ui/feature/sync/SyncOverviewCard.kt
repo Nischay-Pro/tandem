@@ -125,7 +125,8 @@ internal fun SyncOverviewCard(
         }
         SyncSummaryCard(waitingCount, attentionCount, onPendingClick, onReviewClick)
         if (sample) return@Column
-        val recovers = syncError != null && !isSyncing && syncRecovery != SyncRecovery.RETRY
+        val cannotSync = syncError != null || (connection.budgetReplaced && connection.serverReachable)
+        val recovers = cannotSync && !isSyncing && syncRecovery != SyncRecovery.RETRY
         PrimaryButton(
             syncButtonLabel(isSyncing, recovers, syncRecovery, connection, syncError != null, waitingCount),
             enabled = recovers || onSyncNow != null,
@@ -195,6 +196,19 @@ private fun syncStatusPresentation(
                 title = stringResource(Res.string.sync_needs_review),
                 detail = pluralStringResource(Res.plurals.sync_status_review_detail, attentionCount, attentionCount),
                 icon = Lucide.CircleAlert,
+                color = palette.warning,
+            )
+        }
+
+        connection.budgetReplaced -> {
+            SyncStatusPresentation(
+                title = stringResource(Res.string.sync_saved_on_this_device),
+                detail =
+                    when (waitingCount) {
+                        0 -> stringResource(Res.string.sync_status_saved_detail)
+                        else -> pluralStringResource(Res.plurals.sync_pending_detail_replaced, waitingCount, waitingCount)
+                    },
+                icon = Lucide.CloudAlert,
                 color = palette.warning,
             )
         }
