@@ -10,10 +10,11 @@ import app.tandemforactual.ui.core.session.budget.markTransactionsReconciled
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.TransactionItem
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** Reconcile dialog for the account, marking the selected cleared transactions as reconciled. */
+/** Reconcile dialog for the account, marking the selected cleared transactions as reconciled; the outcome shows as a notice. */
 @Composable
 internal fun AccountReconcileFlow(
     reconcile: AccountReconcileState,
@@ -34,6 +35,10 @@ internal fun AccountReconcileFlow(
                     reconcile.clearedChoices,
                 )
             ) {
+                mobileSession.transactionWriteMessage?.let {
+                    mobileSession.transactions.showNotice(it, state.selectedBudgetId, InlineMessageKind.INFO)
+                }
+                mobileSession.reportTransactionWriteMessage(null)
                 closeAfterSuccess()
             }
         }

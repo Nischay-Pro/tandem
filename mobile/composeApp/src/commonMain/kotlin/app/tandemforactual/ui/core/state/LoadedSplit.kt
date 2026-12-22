@@ -7,8 +7,10 @@ import app.tandemforactual.ui.core.AMOUNT_FIELD
 import app.tandemforactual.ui.core.CATEGORY_FIELD
 import app.tandemforactual.ui.core.ID_FIELD
 import app.tandemforactual.ui.core.INCOME
+import app.tandemforactual.ui.core.NOTES_FIELD
 import app.tandemforactual.ui.core.PARENT_ID_COLUMN
 import app.tandemforactual.ui.core.PARENT_ID_FIELD
+import app.tandemforactual.ui.core.PAYEE_FIELD
 import app.tandemforactual.ui.core.SPENDING
 import app.tandemforactual.ui.core.SUBTRANSACTIONS_FIELD
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
@@ -44,7 +46,7 @@ internal fun findSplit(
     val spending = (parent.amountMinor ?: 0L) < 0
     val lines =
         parts(parent).mapIndexed { index, part ->
-            val category = (part[CATEGORY_FIELD] as? JsonPrimitive)?.contentOrNull.orEmpty()
+            val category = part.text(CATEGORY_FIELD).orEmpty()
             val amount = (part[AMOUNT_FIELD] as? JsonPrimitive)?.longOrNull ?: 0L
             SplitLine(
                 key = index + 1,
@@ -52,6 +54,8 @@ internal fun findSplit(
                 categoryId = category,
                 categoryName = categoryName(category).orEmpty(),
                 id = part.id(),
+                notes = part.text(NOTES_FIELD).orEmpty(),
+                payeeId = part.text(PAYEE_FIELD)?.takeIf { it != parent.payeeId },
             )
         }
     return LoadedSplit(parent, lines).takeIf { lines.isNotEmpty() }
@@ -69,7 +73,9 @@ internal suspend fun LocalBudgetRepository.transactionWithParent(
     return listOfNotNull(record, parent)
 }
 
-private fun JsonObject.id(): String? = (this[ID_FIELD] as? JsonPrimitive)?.contentOrNull
+private fun JsonObject.id(): String? = text(ID_FIELD)
+
+private fun JsonObject.text(field: String): String? = (this[field] as? JsonPrimitive)?.contentOrNull
 
 /** Points the edit form at the split's parent, with its amount, payee and notes and a line for each part. */
 internal fun loadSplitForEdit(

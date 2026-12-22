@@ -9,13 +9,18 @@ import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.readBudgetMutationQueue
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.readScheduleActionQueue
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.budget.createBudgetPayee
 import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
 import app.tandemforactual.ui.core.session.schedules.manageBudgetSchedule
 import app.tandemforactual.ui.core.session.transactions.SplitEdit
 import app.tandemforactual.ui.core.session.transactions.createTransaction
 import app.tandemforactual.ui.core.session.transactions.updateSplit
+import app.tandemforactual.ui.core.state.NewSplitPart
 import app.tandemforactual.ui.core.state.SplitEditLine
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_transaction_saved_waiting
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -26,6 +31,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.runner.RunWith
@@ -139,7 +145,11 @@ class OfflineSessionWritesTest {
                         dateText = "2026-11-12",
                         notes = "Balance adjustment",
                         encryptionPassword = null,
-                        splitLines = listOf(-75_000L to "category-removed-after-selection", -75_000L to "another-removed-category"),
+                        splitLines =
+                            listOf(
+                                NewSplitPart(-75_000L, "category-removed-after-selection"),
+                                NewSplitPart(-75_000L, "another-removed-category"),
+                            ),
                     ),
                     session.transactionWriteMessage?.toString(),
                 )
@@ -227,11 +237,12 @@ class OfflineSessionWritesTest {
                         dateText = "2026-11-12",
                         notes = "before",
                         encryptionPassword = null,
-                        splitLines = listOf(-600L to "food", -400L to "home"),
+                        splitLines = listOf(NewSplitPart(-600L, "food", "milk", "corner-shop"), NewSplitPart(-400L, "home")),
                     ),
                     session.transactionWriteMessage?.toString(),
                 )
                 val queuedCreate = repository.readPendingWrites("budget-1").single { it.recordType == "transaction" }
+                assertLinesKeepNotesAndOwnPayee(queuedCreate.patchJson)
 
                 assertTrue(
                     session.transactions.updateSplit(
@@ -297,6 +308,9 @@ class OfflineSessionWritesTest {
                 assertNotNull(localPayeeId)
 
                 assertTrue(session.createGroceries(localPayeeId, "12.50", "Groceries"))
+                assertNull(session.transactionWriteMessage)
+                assertEquals(uiText(Res.string.session_transaction_saved_waiting), session.transactions.undoNotice?.message)
+                assertEquals(InlineMessageKind.INFO, session.transactions.undoNotice?.kind)
 
                 assertTrue(session.createGroceries(localPayeeId, "-0.02", "Spending"), session.transactionWriteMessage?.toString())
                 val transactions = repository.readPendingWrites("budget-1").filter { it.recordType == "transaction" }
@@ -316,6 +330,19 @@ class OfflineSessionWritesTest {
                 database.close()
             }
         }
+
+    private fun assertLinesKeepNotesAndOwnPayee(patchJson: String) {
+        val lines =
+            Json
+                .parseToJsonElement(patchJson)
+                .jsonObject
+                .getValue("subtransactions")
+                .jsonArray
+                .map { it.jsonObject }
+        assertEquals("milk", lines[0].getValue("notes").jsonPrimitive.content)
+        assertEquals("corner-shop", lines[0].getValue("payee").jsonPrimitive.content)
+        assertEquals(setOf("amount", "category"), lines[1].keys)
+    }
 
     private suspend fun TandemMobileSession.queueSchedule(
         scheduleId: String,

@@ -16,6 +16,7 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.blockedTransactionEditMessage
 import app.tandemforactual.ui.core.session.transactions.updateTransaction
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_transaction_matches_actual
 import kotlin.test.Test
@@ -155,10 +156,10 @@ class OfflineTransactionEditConsolidationTest {
                 val restored = repository.findRecord(BUDGET, "transaction", TRANSACTION_ID)
                 assertEquals(originalTransaction().bodyJson, restored?.remoteJson)
                 assertNull(repository.findRecord(BUDGET, "transaction", TRANSACTION_ID)?.localJson)
-                assertEquals(
-                    uiText(Res.string.session_transaction_matches_actual),
-                    session.transactionWriteMessage,
-                )
+                assertNull(session.transactionWriteMessage)
+                val notice = session.transactions.undoNotice
+                assertEquals(uiText(Res.string.session_transaction_matches_actual), notice?.message)
+                assertEquals(InlineMessageKind.INFO, notice?.kind)
             } finally {
                 database.close()
             }
