@@ -23,8 +23,10 @@ import app.tandemforactual.ui.generated.resources.session_download_again_relock_
 import app.tandemforactual.ui.generated.resources.session_download_again_unlock_first
 import app.tandemforactual.ui.generated.resources.session_remove_budget_blocked
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /** Why [budgetId] can't be removed from this device yet, or null when it can. */
 internal suspend fun TandemMobileSession.removeBudgetBlocker(budgetId: String): UiText? =
@@ -159,20 +161,22 @@ private suspend fun TandemMobileSession.setCopyAside(
     copyOnlyChangeCount(budgetId, password, sendFirst = true)
     val unsent = unsentChangeCount(budgetId)
     val replay = repository?.unsentWrites(budgetId) { copyMayHaveApplied(it, password) }.orEmpty()
-    val encrypted = boundEncryptedBudgetId == budgetId
-    if (encrypted && !storeReplayInNewVault(budgetId, vault, replayPassword(budgetId, password), replay)) {
-        syncPresentation =
-            syncPresentation.failed(uiText(Res.string.session_download_again_keep_failed))
-        return null
+    return withContext(NonCancellable) {
+        val encrypted = boundEncryptedBudgetId == budgetId
+        if (encrypted && !storeReplayInNewVault(budgetId, vault, replayPassword(budgetId, password), replay)) {
+            syncPresentation =
+                syncPresentation.failed(uiText(Res.string.session_download_again_keep_failed))
+            return@withContext null
+        }
+        if (encrypted) unbindEncryptedBudgetDatabase()
+        apiClient.retireBudget(budgetId)
+        mainStorage?.repository?.removeBudget(budgetId, keeping = if (encrypted) emptyList() else replay)
+        if (!encrypted || replay.isEmpty()) vault?.delete(budgetId)
+        markVaultUnsentEdits(budgetId, unsent = encrypted && replay.isNotEmpty())
+        forgetSealedInboxKeys(budgetId)
+        forgetCachedBudget(budgetId)
+        unsent
     }
-    if (encrypted) unbindEncryptedBudgetDatabase()
-    apiClient.retireBudget(budgetId)
-    mainStorage?.repository?.removeBudget(budgetId, keeping = if (encrypted) emptyList() else replay)
-    if (!encrypted || replay.isEmpty()) vault?.delete(budgetId)
-    markVaultUnsentEdits(budgetId, unsent = encrypted && replay.isNotEmpty())
-    forgetSealedInboxKeys(budgetId)
-    forgetCachedBudget(budgetId)
-    return unsent
 }
 
 /**

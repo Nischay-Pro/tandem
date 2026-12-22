@@ -80,9 +80,8 @@ class AppliedEditReplacedBudgetTest {
     @Test
     fun downloadingAgainKeepsAnAppliedEditForReviewWhateverItsLastSendSaid() {
         listOf(FILE_HAS_RESET_ERROR_CODE, "retry-later").forEach { lastError ->
-            withSentEdit(CopyWithAppliedEdit("assign")) { session, database ->
+            withSentEdit(CopyWithAppliedEdit("assign"), lastError) { session, database ->
                 val repository = LocalBudgetRepository(database) { 1_000L }
-                repository.returnBudgetMutationToQueue("assign", lastError)
 
                 assertNotNull(session.downloadBudgetAgain("budget-1", null))
 
@@ -94,9 +93,8 @@ class AppliedEditReplacedBudgetTest {
 
     @Test
     fun downloadingAgainKeepsAnAppliedScheduleChangeForReviewButStillSendsOneThatNeverRan() =
-        withSentEdit(CopyWithAppliedEdit("skip")) { session, database ->
+        withSentEdit(CopyWithAppliedEdit("skip"), lastError = "retry-later") { session, database ->
             val repository = LocalBudgetRepository(database) { 1_000L }
-            repository.returnBudgetMutationToQueue("assign", "retry-later")
             val skip = pendingTransactionWrite(action = "skip").copy(recordType = SCHEDULE_ACTION_RECORD, attemptCount = 1)
             database.outboxDao().put(skip.copy(operationId = "skip", idempotencyKey = "skip-key"))
 
@@ -107,21 +105,17 @@ class AppliedEditReplacedBudgetTest {
         }
 
     @Test
-    fun aCopyThatCanNotBeOpenedMayHaveAppliedTheEdit() =
-        withSentEdit(DamagedCopy) { session, database ->
+    fun aCopyThatCanNotBeOpenedMayHaveAppliedTheEdit() {
+        val untried = assign.copy(operationId = "untried", itemId = "category-2")
+        withSentEdit(DamagedCopy, lastError = "retry-later", waiting = listOf(untried)) { session, database ->
             val repository = LocalBudgetRepository(database) { 1_000L }
-            repository.returnBudgetMutationToQueue("assign", "retry-later")
-            val untried = assign.copy(operationId = "untried", itemId = "category-2")
-            repository.replaceBudgetMutationQueue(
-                listOf(assign, untried).map(::budgetMutationItem),
-                encodeBudgetReorderQueueMetadata(BudgetReorderQueueState().enqueue(assign).enqueue(untried)),
-            )
 
             assertNotNull(session.downloadBudgetAgain("budget-1", null))
 
             assertHeldForReview(repository.findWrite("assign"))
             assertEquals(QUEUED_STATUS, repository.findWrite("untried")?.status, "a change never tried can't have been applied")
         }
+    }
 
     @Test
     fun downloadingAgainWaitsForAnEditBeingSent() =
@@ -143,9 +137,14 @@ class AppliedEditReplacedBudgetTest {
         assertEquals(OPERATION_UNCERTAIN_ERROR_CODE, write?.lastErrorCode)
     }
 
-    /** A signed-in session whose [assign] was being sent when Tandem closed, with [copy] as the budget's device copy. */
+    /**
+     * A signed-in session with [copy] as the budget's device copy. [assign] was being sent when Tandem closed, or went back
+     * to the queue with [lastError] before that, with the [waiting] edits behind it.
+     */
     private fun withSentEdit(
         copy: ActualBudgetFiles,
+        lastError: String? = null,
+        waiting: List<QueuedBudgetReorder> = emptyList(),
         block: suspend CoroutineScope.(TandemMobileSession, TandemDatabase) -> Unit,
     ) = runBlocking {
         val database = newDatabase()
@@ -154,11 +153,13 @@ class AppliedEditReplacedBudgetTest {
             val preferences = AppPreferencesStore(database)
             seedCachedBudget(repository, preferences, withPendingWrite = false, saveOwner = false)
             preferences.putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, firstOwner)
+            val moves = listOf(assign) + waiting
             repository.replaceBudgetMutationQueue(
-                listOf(budgetMutationItem(assign)),
-                encodeBudgetReorderQueueMetadata(BudgetReorderQueueState().enqueue(assign)),
+                moves.map(::budgetMutationItem),
+                encodeBudgetReorderQueueMetadata(moves.fold(BudgetReorderQueueState()) { state, move -> state.enqueue(move) }),
             )
             assertTrue(repository.beginBudgetMutation("assign"))
+            lastError?.let { repository.returnBudgetMutationToQueue("assign", it) }
             val session =
                 TandemMobileSession(
                     TandemApiClient(http = resetServer(), budgetFiles = copy),
