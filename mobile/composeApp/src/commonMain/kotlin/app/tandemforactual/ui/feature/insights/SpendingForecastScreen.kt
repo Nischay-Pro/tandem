@@ -13,7 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import app.tandemforactual.data.counting.daysToGo
+import app.tandemforactual.data.counting.spendingDays
 import app.tandemforactual.data.planning.CategoryForecast
 import app.tandemforactual.data.planning.ForecastBasis
 import app.tandemforactual.data.planning.ForecastStatus
@@ -89,7 +89,6 @@ internal fun SpendingForecastScreen(
     month: LiveBudgetMonthSummary?,
 ) {
     val today = platformTodayIsoDate()
-    val thisMonth = state.monthStart.monthOf(today)
     val budgetMonth = monthIdOf(today)
     if (state.selectedMonthId != budgetMonth) {
         PageColumn(verticalSpacing = TandemSpacing.large) {
@@ -112,7 +111,7 @@ internal fun SpendingForecastScreen(
     val names = mobileSession.rememberRecordNames()
     val forecast = remember(counting, month, today) { counting?.spendingForecast(month, today) }
     val budgets = remember(month) { forecastBudgets(month) }
-    val daysLeft = daysToGo(thisMonth, state.monthStart, today)
+    val daysLeft = spendingDays(today, state.monthStart).left
     LoadingContent(
         LoadState.of(forecast?.takeIf { month != null }),
         Modifier.fillMaxSize(),

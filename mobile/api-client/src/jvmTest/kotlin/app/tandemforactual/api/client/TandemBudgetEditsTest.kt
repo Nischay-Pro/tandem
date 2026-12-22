@@ -193,6 +193,8 @@ class TandemBudgetEditsTest {
         dining: String,
     ) {
         val schedule = snapshot.records.first { it.type == "schedule" }
+        client.setBudgetUpcomingLength("group", "2-week", null)
+        assertEquals("2-week", budget.snapshot("2026-11-21").displaySettings.upcomingLength)
         assertFailsWith<TandemApiException> {
             client.manageBudgetRule("group", schedule.body["rule"].let { (it as JsonPrimitive).content }, "delete", null, null)
         }

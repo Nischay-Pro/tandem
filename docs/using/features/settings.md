@@ -45,6 +45,8 @@ Spending trends and custom reports use this month.
 
 A month is named after the month it starts in. With **The 25th**, "November" runs from 25 November to 24 December. Actual's budget months are always calendar months, so this setting only changes how Tandem counts spending. Budgeted amounts, what's left and **Ready to assign** stay Actual's.
 
+Figures a day, days left and pacing for the current budget month count the spending month you're in today. With **The 25th**, on 21 December that's 25 November to 24 December, so 4 days are left. The same days show on the Budget tab, category insights, Home, the forecast and your watch. Other months show no figure a day.
+
 "This month" is always the month you're in today. On 10 December with **The 25th**, this month's spending runs from 25 November, and from 25 December it starts again. Insights, reports, the assistant, widgets and the watch all count it the same way. Insights name the month they count, so on 10 December the December budget's spending trends read "November".
 
 ## Budget and sync

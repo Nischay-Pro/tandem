@@ -2,7 +2,6 @@ package app.tandemforactual.ui.feature.budget
 
 import app.tandemforactual.ui.core.PERCENT
 import app.tandemforactual.ui.core.format.UiText
-import app.tandemforactual.ui.core.format.daysInMonth
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_last_month_less

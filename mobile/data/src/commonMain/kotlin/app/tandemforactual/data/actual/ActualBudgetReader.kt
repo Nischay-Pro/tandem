@@ -186,5 +186,6 @@ internal fun budgetDisplaySettings(preferences: Map<String, String?>): BudgetDis
         enabledFlags = enabledFlags(preferences),
         firstDayOfWeekIdx =
             preferences["firstDayOfWeekIdx"]?.toIntOrNull()?.takeIf { it in SUNDAY until CivilCalendar.DAYS_PER_WEEK } ?: SUNDAY,
+        upcomingLength = preferences[UPCOMING_LENGTH_PREF]?.takeIf { it.isNotEmpty() } ?: DEFAULT_UPCOMING_LENGTH,
     )
 }

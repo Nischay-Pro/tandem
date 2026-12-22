@@ -153,7 +153,7 @@ private fun RowScope.BudgetMonthHeaderCell(
             fontSize = TandemTypography.body,
             fontWeight = FontWeight.SemiBold,
         )
-        BudgetMonthTodayMarker(monthId)
+        BudgetMonthTodayMarker(monthId, state.monthStart)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
             Text(
                 stringResource(Res.string.budget_to_budget),
