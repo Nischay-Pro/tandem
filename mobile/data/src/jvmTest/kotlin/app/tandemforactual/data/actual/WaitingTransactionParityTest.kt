@@ -78,7 +78,7 @@ class WaitingTransactionParityTest {
         agrees("parity-envelope") {
             val split = expense("2026-10-12", "Groceries", -3_000).after!!
             val lines = listOf(line(-1_000, "Groceries"), line(-2_000, "Dining"))
-            Change(null, JsonObject(split - "category" + ("subtransactions" to JsonArray(lines))))
+            Change(null, JsonObject(split + ("category" to JsonNull) + ("subtransactions" to JsonArray(lines))))
         }
 
     @Test
@@ -201,8 +201,13 @@ class WaitingTransactionParityTest {
                 change.after == null -> "delete"
                 else -> "update"
             }
-        val patch = change.after?.let { after -> JsonObject(after.filter { (field, value) -> change.before?.get(field) != value }) }
-        val outcome = transactions.submit(UUID.randomUUID().toString(), id, action, patch ?: JsonObject(emptyMap()), change.before)
+        val patch =
+            when {
+                change.after == null -> JsonObject(emptyMap())
+                change.before == null -> createInput(change.after)
+                else -> JsonObject(change.after.filter { (field, value) -> field in EDIT_FIELDS && change.before[field] != value })
+            }
+        val outcome = transactions.submit(UUID.randomUUID().toString(), id, action, patch, change.before)
         assertEquals(OperationStatus.COMMITTED, outcome.status, "${outcome.errorCode} ${outcome.conflictType}")
         return ActualBudgetReader(db).transaction(id)
     }
