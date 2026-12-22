@@ -28,7 +28,6 @@ suspend fun TandemApiClient.checkBudgetGoalTemplates(
  * Actual's "Apply budget templates" for [month]; [force] overwrites amounts, [categoryIds] limits it to those categories
  * and [skipped] categories are left as they are.
  */
-@Suppress("UNUSED_PARAMETER")
 suspend fun TandemApiClient.applyBudgetGoalTemplates(
     budgetId: String,
     month: String,
@@ -39,7 +38,9 @@ suspend fun TandemApiClient.applyBudgetGoalTemplates(
     idempotencyKeyOverride: String? = null,
 ): GoalTemplateOutcome {
     val release = actualRelease()
-    return edit(budgetId, encryptionPassword) { it.applyGoalTemplates(month, force, categoryIds, release, skipped) }
+    return edit(budgetId, encryptionPassword, templatesApplied(idempotencyKeyOverride)) {
+        it.applyGoalTemplates(month, force, categoryIds, release, skipped)
+    }
 }
 
 /** A category's templates and how it stands against them in [month]. */

@@ -1,6 +1,7 @@
 package app.tandemforactual.data.store
 
 import androidx.room3.withWriteTransaction
+import app.tandemforactual.data.database.OutboxOperationEntity
 
 /** Marks every in-flight write as uncertain. Call only when no sender in this process can still own one. */
 suspend fun LocalBudgetRepository.recoverInterruptedWrites(): Int =
@@ -20,10 +21,22 @@ suspend fun LocalBudgetRepository.recoverInterruptedSyncWrites(): Int =
         database.outboxDao().markInterruptedSendsUncertainExceptRecordTypes(QUEUE_OWNED_RECORD_TYPES, now())
     }
 
-suspend fun LocalBudgetRepository.recoverInterruptedBudgetMutations(): Int =
-    database.withWriteTransaction {
+/**
+ * Marks interrupted budget mutations uncertain, except those the device's copy [applied]: they go back to the queue,
+ * where sending them again only returns their saved outcome and completes them.
+ */
+suspend fun LocalBudgetRepository.recoverInterruptedBudgetMutations(applied: suspend (OutboxOperationEntity) -> Boolean = { false }): Int {
+    database
+        .outboxDao()
+        .findByRecordType(BUDGET_MUTATION_RECORD_TYPE)
+        .filter { it.status == "sending" && applied(it) }
+        .forEach { returnBudgetMutationToQueue(it.operationId, APPLIED_BEFORE_RESTART) }
+    return database.withWriteTransaction {
         database.outboxDao().markInterruptedSendsUncertainForRecordTypes(listOf(BUDGET_MUTATION_RECORD_TYPE), now())
     }
+}
+
+private const val APPLIED_BEFORE_RESTART = "applied-before-restart"
 
 suspend fun LocalBudgetRepository.recoverInterruptedScheduleActions(): Int =
     database.withWriteTransaction {

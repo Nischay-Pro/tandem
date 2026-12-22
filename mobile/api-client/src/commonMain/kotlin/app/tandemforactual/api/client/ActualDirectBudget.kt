@@ -1,5 +1,6 @@
 package app.tandemforactual.api.client
 
+import app.tandemforactual.data.actual.ActualBudgetEditLog
 import app.tandemforactual.data.actual.ActualBudgetEdits
 import app.tandemforactual.data.actual.ActualBudgetKey
 import app.tandemforactual.data.actual.ActualBudgetReader
@@ -10,6 +11,7 @@ import app.tandemforactual.data.actual.ActualSyncEngine
 import app.tandemforactual.data.actual.ActualSyncResult
 import app.tandemforactual.data.actual.ActualTransactionOperations
 import app.tandemforactual.data.actual.ActualWriter
+import app.tandemforactual.data.actual.EditOnce
 import app.tandemforactual.data.actual.ZipArchive
 import app.tandemforactual.data.planning.PlanningKeys
 import app.tandemforactual.data.store.BudgetReadOnlyException
@@ -93,6 +95,7 @@ class ActualDirectBudget private constructor(
     internal val reader = ActualBudgetReader(db) { server.knownRelease }
     internal val writer = ActualWriter(store, clock, now, newId)
     internal val operations = ActualTransactionOperations(writer)
+    private val editLog = ActualBudgetEditLog(writer)
 
     /** Syncs with Actual, letting reads and edits use the budget while it waits on the server. */
     suspend fun sync() = synchronize()
@@ -121,19 +124,49 @@ class ActualDirectBudget private constructor(
         return true
     }
 
-    /** Applies a budget edit against freshly synced state, then uploads it, as the gateway's maintenance routes did. */
+    /**
+     * Applies a budget edit against freshly synced state, then uploads it, as the gateway's maintenance routes did. An
+     * edit sent again with [once]'s operation id returns its first outcome without editing again.
+     */
     suspend fun <T> edit(
         today: String,
+        once: EditOnce<T>? = null,
         block: (ActualBudgetEdits) -> T,
     ): T =
         locked {
             writeLock.requireWritable(groupId)
+            val applied = once?.let { editLog.find(it.operationId) }
+            if (once != null && applied != null) {
+                syncWhenPossible()
+                return@locked once.decode(applied)
+            }
             synchronize()
             runSchedules(today)
-            val result = writer.atOneMoment { block(ActualBudgetEdits(writer, { today }, release = { server.knownRelease })) }
+            val result = editLog.applyOnce(once) { block(ActualBudgetEdits(writer, { today }, release = { server.knownRelease })) }
             runSchedulesLocally(today)
             syncWhenPossible()
             result
+        }
+
+    /** Whether this copy applied the budget edit sent as [operationId]. */
+    internal suspend fun editApplied(operationId: String): Boolean = locked { editLog.find(operationId) != null }
+
+    /**
+     * Changes this device saved to its copy that haven't reached Actual: its own messages newer than the last sync,
+     * which Actual's client sends on its next sync.
+     */
+    internal suspend fun unsentChanges(): Int =
+        locked {
+            val synced = db.first("SELECT timestamp FROM tandem_direct_sync WHERE id = 1")?.get("timestamp") as String?
+            val unsent =
+                db.first(
+                    "SELECT count(*) AS unsent FROM messages_crdt WHERE timestamp > ? AND substr(timestamp, -16) = ?",
+                    synced.orEmpty(),
+                    clock.clock.timestamp
+                        .toString()
+                        .takeLast(NODE_LENGTH),
+                )
+            (unsent?.get("unsent") as Long).toInt()
         }
 
     /**
@@ -276,6 +309,8 @@ class ActualDirectBudget private constructor(
 }
 
 private val processLock = Mutex()
+
+private const val NODE_LENGTH = 16
 
 internal class DirectProjection(
     val snapshot: RemoteBudgetSnapshot,
