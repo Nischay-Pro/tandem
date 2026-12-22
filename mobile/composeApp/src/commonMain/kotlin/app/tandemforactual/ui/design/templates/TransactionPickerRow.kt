@@ -78,9 +78,8 @@ internal fun TransactionPickerRow(
     ) {
         Box(
             Modifier
-                .size(
-                    36.dp,
-                ).clip(RoundedCornerShape(TandemShapes.control))
+                .size(36.dp)
+                .clip(RoundedCornerShape(TandemShapes.control))
                 .background(if (wrong) tintWash(palette.negative) else palette.raised),
             contentAlignment = Alignment.Center,
         ) {
