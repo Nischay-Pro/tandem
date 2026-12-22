@@ -18,10 +18,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.ACCOUNT_FIELD
+import app.tandemforactual.ui.core.HAS_ANY_TAG_OPERATOR
+import app.tandemforactual.ui.core.HAS_TAGS_OPERATOR
 import app.tandemforactual.ui.core.IS_BETWEEN_OPERATOR
 import app.tandemforactual.ui.core.MATCHES_OPERATOR
-import app.tandemforactual.ui.core.NOT_ONE_OF_OPERATOR
-import app.tandemforactual.ui.core.ONE_OF_OPERATOR
 import app.tandemforactual.ui.core.PAYEE_FIELD
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.ruleOperatorLabel
@@ -49,7 +49,9 @@ import app.tandemforactual.ui.generated.resources.rules_not_cleared
 import app.tandemforactual.ui.generated.resources.rules_pattern
 import app.tandemforactual.ui.generated.resources.rules_remove_action
 import app.tandemforactual.ui.generated.resources.rules_remove_condition
+import app.tandemforactual.ui.generated.resources.rules_tags
 import app.tandemforactual.ui.generated.resources.rules_text
+import app.tandemforactual.ui.generated.resources.rules_texts_one_per_line
 import app.tandemforactual.ui.generated.resources.rules_to
 import app.tandemforactual.ui.generated.resources.sync_field_account
 import app.tandemforactual.ui.generated.resources.sync_field_category
@@ -122,27 +124,36 @@ internal fun RuleConditionEditor(
             condition.field.ops(dateRanges).map { it to ruleOperatorLabel(it).resolve() },
             selectedIds = setOf(condition.op),
         ) { onChange(condition.withOp(it.first())) }
-        val field = condition.field
-        if (field.usesIds) {
-            DividerLine()
-            val multiple = condition.op in setOf(ONE_OF_OPERATOR, NOT_ONE_OF_OPERATOR)
-            val choose = stringResource(Res.string.rules_choose)
-            val label =
-                condition.ids
-                    .mapNotNull { choices.name(field.wire, it) }
-                    .joinToString(", ")
-                    .ifBlank { choose }
-            RuleChoiceField(
-                stringResource(field.label),
-                label,
-                choices.options(field.wire),
-                selectedIds = condition.ids.toSet(),
-                multiple = multiple,
-            ) { onChange(condition.copy(ids = it)) }
-        } else {
-            RuleConditionValueFields(condition, onChange)
+        when {
+            condition.op in BUDGET_OPS -> Unit
+            condition.field.usesIds -> RuleConditionIds(condition, choices, onChange)
+            else -> RuleConditionValueFields(condition, onChange)
         }
     }
+}
+
+/** The payee, account or category a condition compares against, or several for "is one of". */
+@Composable
+private fun RuleConditionIds(
+    condition: RuleConditionDraft,
+    choices: RuleChoices,
+    onChange: (RuleConditionDraft) -> Unit,
+) {
+    val field = condition.field
+    DividerLine()
+    val choose = stringResource(Res.string.rules_choose)
+    val label =
+        condition.ids
+            .mapNotNull { choices.name(field.wire, it) }
+            .joinToString(", ")
+            .ifBlank { choose }
+    RuleChoiceField(
+        stringResource(field.label),
+        label,
+        choices.options(field.wire),
+        selectedIds = condition.ids.toSet(),
+        multiple = condition.op in LIST_OPS,
+    ) { onChange(condition.copy(ids = it)) }
 }
 
 /** The text or amount a non-id condition compares against. */
@@ -166,13 +177,22 @@ private fun RuleConditionValueFields(
             RuleDateFields(condition, onChange)
         } else {
             TextFieldCard(
-                stringResource(if (condition.op == MATCHES_OPERATOR) Res.string.rules_pattern else Res.string.rules_text),
+                stringResource(ruleTextLabel(condition.op)),
                 condition.text,
                 { onChange(condition.copy(text = it)) },
+                TextFieldOptions(singleLine = condition.op !in LIST_OPS),
             )
         }
     }
 }
+
+private fun ruleTextLabel(op: String): StringResource =
+    when (op) {
+        MATCHES_OPERATOR -> Res.string.rules_pattern
+        in LIST_OPS -> Res.string.rules_texts_one_per_line
+        HAS_TAGS_OPERATOR, HAS_ANY_TAG_OPERATOR -> Res.string.rules_tags
+        else -> Res.string.rules_text
+    }
 
 /** One date, or a from and to date for "is between". */
 @Composable

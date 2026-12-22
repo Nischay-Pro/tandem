@@ -23,6 +23,7 @@ import app.tandemforactual.ui.generated.resources.schedules_money_out
 import app.tandemforactual.ui.generated.resources.sync_field_amount
 import app.tandemforactual.ui.generated.resources.sync_field_date
 import app.tandemforactual.ui.generated.resources.sync_field_notes
+import app.tandemforactual.ui.generated.resources.sync_history_field_imported_description
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -89,7 +90,15 @@ class RuleDraftsTest {
                 """{"conditions":[{"field":"date","op":"is","value":{"frequency":"monthly"}}],"actions":[{"field":"notes","op":"set","value":"x"}]}""",
                 """{"conditions":[{"field":"date","op":"isbetween","value":{"num1":"2026-11-01"}}],"actions":[{"field":"notes","op":"set","value":"x"}]}""",
                 """{"conditions":[{"field":"date","op":"isbetween","value":"2026-11-01"}],"actions":[{"field":"notes","op":"set","value":"x"}]}""",
-                """{"conditions":[{"field":"notes","op":"hasTags","value":"#a"}],"actions":[{"field":"notes","op":"set","value":"x"}]}""",
+                """{"conditions":[{"field":"imported_payee","op":"hasTags","value":"#a"}],"actions":[{"field":"notes","op":"set","value":"x"}]}""",
+                """{"conditions":[{"field":"notes","op":"oneOf","value":["a"]}],"actions":[{"field":"notes","op":"set","value":"x"}]}""",
+                """{"conditions":[{"field":"payee","op":"onBudget","value":null}],"actions":[{"field":"notes","op":"set","value":"x"}]}""",
+                """{"conditions":[{"field":"imported_payee","op":"oneOf","value":"a"}],"actions":[{"field":"notes","op":"set","value":"x"}]}""",
+                """{"conditions":[{"field":"imported_payee","op":"oneOf","value":["a",1]}],"actions":[{"field":"notes","op":"set","value":"x"}]}""",
+                """{"conditions":[{"field":"imported_payee","op":"oneOf","value":["a",null]}],"actions":[{"field":"notes","op":"set","value":"x"}]}""",
+                """{"conditions":[{"field":"imported_payee","op":"oneOf","value":[" a"]}],"actions":[{"field":"notes","op":"set","value":"x"}]}""",
+                """{"conditions":[{"field":"imported_payee","op":"oneOf","value":["a\nb"]}],"actions":[{"field":"notes","op":"set","value":"x"}]}""",
+                """{"conditions":[{"field":"imported_payee","op":"oneOf","value":[""]}],"actions":[{"field":"notes","op":"set","value":"x"}]}""",
                 """{"conditions":[{"field":"notes","op":"is","value":"x"}],"actions":[{"op":"set-split-amount","value":50}]}""",
                 """{"conditions":[{"field":"notes","op":"is","value":"x"}],"actions":[{"op":"link-schedule","value":"s1"}]}""",
                 """{"conditions":[{"field":"notes","op":"is","value":"x"}],"actions":[{"field":"notes","op":"set","value":"x","options":{"template":"{{a}}"}}]}""",
@@ -99,6 +108,64 @@ class RuleDraftsTest {
                 """{"conditions":[],"actions":[{"field":"notes","op":"set","value":"x"}]}""",
             )
         unsupported.forEach { assertNull(rule(it).toRuleDraftOrNull(format), it) }
+    }
+
+    @Test
+    fun tagBudgetAndTextListComparisonsRoundTripAsActualStoresThem() {
+        val actual =
+            rule(
+                """
+                {"conditions":[
+                   {"field":"notes","op":"hasTags","value":"#food #drink"},
+                   {"field":"notes","op":"hasAnyTag","value":"#trip"},
+                   {"field":"account","op":"onBudget","value":null},
+                   {"field":"account","op":"offBudget","value":"a1"},
+                   {"field":"imported_payee","op":"oneOf","value":["CAFE ONE","Cafe Two"]},
+                   {"field":"imported_payee","op":"notOneOf","value":[]}
+                 ],
+                 "actions":[{"field":"category","op":"set","value":"c1"}]}
+                """,
+            )
+        val draft = actual.toRuleDraftOrNull(format)!!
+        assertEquals(
+            listOf(
+                RuleConditionDraft(RuleConditionField.NOTES, "hasTags", text = "#food #drink"),
+                RuleConditionDraft(RuleConditionField.NOTES, "hasAnyTag", text = "#trip"),
+                RuleConditionDraft(RuleConditionField.ACCOUNT, "onBudget"),
+                RuleConditionDraft(RuleConditionField.ACCOUNT, "offBudget"),
+                RuleConditionDraft(RuleConditionField.IMPORTED_PAYEE, "oneOf", text = "CAFE ONE\nCafe Two"),
+                RuleConditionDraft(RuleConditionField.IMPORTED_PAYEE, "notOneOf", text = ""),
+            ),
+            draft.conditions,
+        )
+        val typed =
+            draft.copy(
+                conditions =
+                    draft.conditions.dropLast(1) +
+                        RuleConditionDraft(RuleConditionField.IMPORTED_PAYEE, "notOneOf", text = "  Shop  \n\n Market"),
+            )
+        assertEquals(
+            Json
+                .parseToJsonElement(
+                    """
+                [{"field":"notes","op":"hasTags","text":"#food #drink"},
+                 {"field":"notes","op":"hasAnyTag","text":"#trip"},
+                 {"field":"account","op":"onBudget"},
+                 {"field":"account","op":"offBudget"},
+                 {"field":"imported_payee","op":"oneOf","text":["CAFE ONE","Cafe Two"]},
+                 {"field":"imported_payee","op":"notOneOf","text":["Shop","Market"]}]
+                """,
+                ).toString(),
+            typed
+                .toRequestBody(parse)
+                .getOrThrow()
+                .getValue("conditions")
+                .toString(),
+        )
+        assertTrue("onBudget" in RuleConditionField.ACCOUNT.ops(dateRanges = true))
+        assertFalse("onBudget" in RuleConditionField.PAYEE.ops(dateRanges = true))
+        assertFalse("hasTags" in RuleConditionField.IMPORTED_PAYEE.ops(dateRanges = true))
+        assertFalse("oneOf" in RuleConditionField.NOTES.ops(dateRanges = true))
     }
 
     @Test
@@ -228,6 +295,26 @@ class RuleDraftsTest {
     }
 
     @Test
+    fun budgetComparisonsNeedNoValueButTagsAndTextListsDo() {
+        fun problem(condition: RuleConditionDraft) =
+            (
+                RuleDraft(conditions = listOf(condition), actions = listOf(RuleActionDraft(RuleActionKind.SET_CATEGORY, id = "c1")))
+                    .toRequestBody(parse)
+                    .exceptionOrNull() as? RuleDraftProblem
+            )?.text
+
+        assertNull(problem(RuleConditionDraft(RuleConditionField.ACCOUNT, "offBudget")))
+        assertEquals(
+            uiText(Res.string.rules_problem_text, uiText(Res.string.sync_history_field_imported_description)),
+            problem(RuleConditionDraft(RuleConditionField.IMPORTED_PAYEE, "oneOf", text = " \n ")),
+        )
+        assertEquals(
+            uiText(Res.string.rules_problem_text, uiText(Res.string.sync_field_notes)),
+            problem(RuleConditionDraft(RuleConditionField.NOTES, "hasTags")),
+        )
+    }
+
+    @Test
     fun dateConditionsRoundTripWithRangesSavedEarliestFirst() {
         val draft =
             rule(
@@ -293,5 +380,11 @@ class RuleDraftsTest {
         assertEquals(listOf("p1"), payees.withOp("is").ids)
         assertEquals(payees, payees.withOp("oneOf"))
         assertTrue(payees.withOp("notOneOf").ids.size == 2)
+
+        val texts = RuleConditionDraft(RuleConditionField.IMPORTED_PAYEE, "oneOf", text = "Shop\nMarket")
+        assertEquals(texts.copy(op = "notOneOf"), texts.withOp("notOneOf"))
+        assertEquals(RuleConditionDraft(RuleConditionField.IMPORTED_PAYEE, "is", text = "Shop"), texts.withOp("is"))
+        val text = RuleConditionDraft(RuleConditionField.IMPORTED_PAYEE, "contains", text = "Shop")
+        assertEquals(text.copy(op = "oneOf"), text.withOp("oneOf"))
     }
 }

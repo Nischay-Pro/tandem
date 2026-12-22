@@ -281,6 +281,33 @@ class ActualRuleEngineTest {
     }
 
     @Test
+    fun previewsTheEditorsTagBudgetAndTextListComparisons() {
+        val db = fixtureDb()
+        val engine = ActualRuleEngine(db) { error("unused") }
+        val account = db.first("SELECT id FROM accounts WHERE tombstone = 0 AND offbudget = 0")!!["id"]
+        db.execute("INSERT INTO accounts (id, name, offbudget, closed, tombstone) VALUES ('ops-off', 'Off', 1, 0, 0)")
+        db.execute(
+            "INSERT INTO transactions (id, acct, amount, date, isParent, isChild, tombstone, cleared, sort_order, notes, " +
+                "imported_description) VALUES ('ops-on', ?, -1, 20261210, 0, 0, 0, 1, 1, 'Lunch #Food #drink', 'CAFE ONE'), " +
+                "('ops-off-1', 'ops-off', -1, 20261210, 0, 0, 0, 1, 2, '#foodie', 'Cafe Two')",
+            account,
+        )
+
+        fun preview(condition: String) =
+            engine
+                .preview(Json.parseToJsonElement("""{"conditions":[$condition]}""").jsonObject)
+                .filter { it.startsWith("ops-") }
+        assertEquals(listOf("ops-on"), preview("""{"field":"account","op":"onBudget"}"""))
+        assertEquals(listOf("ops-off-1"), preview("""{"field":"account","op":"offBudget"}"""))
+        assertEquals(listOf("ops-on"), preview("""{"field":"notes","op":"hasTags","text":"food #DRINK"}"""))
+        assertEquals(emptyList(), preview("""{"field":"notes","op":"hasTags","text":"#food #snack"}"""))
+        assertEquals(listOf("ops-on"), preview("""{"field":"notes","op":"hasAnyTag","text":"#food #snack"}"""))
+        assertEquals(listOf("ops-off-1"), preview("""{"field":"imported_payee","op":"oneOf","text":["cafe two","Cafe Three"]}"""))
+        assertEquals(listOf("ops-on"), preview("""{"field":"imported_payee","op":"notOneOf","text":["Cafe Two"]}"""))
+        assertEquals(emptyList(), preview("""{"field":"imported_payee","op":"hasTags","text":"#food"}"""))
+    }
+
+    @Test
     fun rulesMatchActualsOwnEngine() {
         val db = fixtureDb()
         val engine = ActualRuleEngine(db) { error("Actual already created every payee these cases need") }

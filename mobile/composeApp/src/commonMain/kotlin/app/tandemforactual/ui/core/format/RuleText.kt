@@ -15,6 +15,8 @@ import app.tandemforactual.ui.core.DATE_FIELD
 import app.tandemforactual.ui.core.DOES_NOT_CONTAIN_OPERATOR
 import app.tandemforactual.ui.core.GTE_OPERATOR
 import app.tandemforactual.ui.core.GT_OPERATOR
+import app.tandemforactual.ui.core.HAS_ANY_TAG_OPERATOR
+import app.tandemforactual.ui.core.HAS_TAGS_OPERATOR
 import app.tandemforactual.ui.core.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.IMPORTED_PAYEE_COLUMN
 import app.tandemforactual.ui.core.INFLOW_FIELD
@@ -31,7 +33,9 @@ import app.tandemforactual.ui.core.NOTES_FIELD
 import app.tandemforactual.ui.core.NOT_ONE_OF_OPERATOR
 import app.tandemforactual.ui.core.NUM1_FIELD
 import app.tandemforactual.ui.core.NUM2_FIELD
+import app.tandemforactual.ui.core.OFF_BUDGET_OPERATOR
 import app.tandemforactual.ui.core.ONE_OF_OPERATOR
+import app.tandemforactual.ui.core.ON_BUDGET_OPERATOR
 import app.tandemforactual.ui.core.OPTIONS_FIELD
 import app.tandemforactual.ui.core.OP_FIELD
 import app.tandemforactual.ui.core.OR_CONDITIONS_OP
@@ -65,6 +69,8 @@ import app.tandemforactual.ui.generated.resources.rules_condition_at_most
 import app.tandemforactual.ui.generated.resources.rules_condition_between
 import app.tandemforactual.ui.generated.resources.rules_condition_contains
 import app.tandemforactual.ui.generated.resources.rules_condition_does_not_contain
+import app.tandemforactual.ui.generated.resources.rules_condition_has_any_tag
+import app.tandemforactual.ui.generated.resources.rules_condition_has_tags
 import app.tandemforactual.ui.generated.resources.rules_condition_is
 import app.tandemforactual.ui.generated.resources.rules_condition_is_not
 import app.tandemforactual.ui.generated.resources.rules_condition_less_than
@@ -72,6 +78,8 @@ import app.tandemforactual.ui.generated.resources.rules_condition_matches
 import app.tandemforactual.ui.generated.resources.rules_condition_more_than
 import app.tandemforactual.ui.generated.resources.rules_condition_no_value
 import app.tandemforactual.ui.generated.resources.rules_condition_not_one_of
+import app.tandemforactual.ui.generated.resources.rules_condition_off_budget
+import app.tandemforactual.ui.generated.resources.rules_condition_on_budget
 import app.tandemforactual.ui.generated.resources.rules_condition_one_of
 import app.tandemforactual.ui.generated.resources.rules_condition_other
 import app.tandemforactual.ui.generated.resources.rules_every_transaction
@@ -85,12 +93,16 @@ import app.tandemforactual.ui.generated.resources.rules_op_at_most
 import app.tandemforactual.ui.generated.resources.rules_op_between
 import app.tandemforactual.ui.generated.resources.rules_op_contains
 import app.tandemforactual.ui.generated.resources.rules_op_does_not_contain
+import app.tandemforactual.ui.generated.resources.rules_op_has_any_tag
+import app.tandemforactual.ui.generated.resources.rules_op_has_tags
 import app.tandemforactual.ui.generated.resources.rules_op_is
 import app.tandemforactual.ui.generated.resources.rules_op_is_not
 import app.tandemforactual.ui.generated.resources.rules_op_less_than
 import app.tandemforactual.ui.generated.resources.rules_op_matches
 import app.tandemforactual.ui.generated.resources.rules_op_more_than
 import app.tandemforactual.ui.generated.resources.rules_op_not_one_of
+import app.tandemforactual.ui.generated.resources.rules_op_off_budget
+import app.tandemforactual.ui.generated.resources.rules_op_on_budget
 import app.tandemforactual.ui.generated.resources.rules_op_one_of
 import app.tandemforactual.ui.generated.resources.rules_runs_first
 import app.tandemforactual.ui.generated.resources.rules_runs_last
@@ -162,6 +174,10 @@ private val ruleOperators =
         GTE_OPERATOR to (Res.string.rules_op_at_least to Res.string.rules_condition_at_least),
         LT_OPERATOR to (Res.string.rules_op_less_than to Res.string.rules_condition_less_than),
         LTE_OPERATOR to (Res.string.rules_op_at_most to Res.string.rules_condition_at_most),
+        HAS_TAGS_OPERATOR to (Res.string.rules_op_has_tags to Res.string.rules_condition_has_tags),
+        HAS_ANY_TAG_OPERATOR to (Res.string.rules_op_has_any_tag to Res.string.rules_condition_has_any_tag),
+        ON_BUDGET_OPERATOR to (Res.string.rules_op_on_budget to Res.string.rules_condition_on_budget),
+        OFF_BUDGET_OPERATOR to (Res.string.rules_op_off_budget to Res.string.rules_condition_off_budget),
     )
 
 private fun plainFieldName(wireField: String?): String? = wireField?.replace('_', ' ')

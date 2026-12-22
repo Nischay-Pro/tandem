@@ -170,5 +170,34 @@ class RuleTextTest {
             )
         }
 
+    @Test
+    fun tagBudgetAndTextListComparisonsReadAsSentences(): Unit =
+        runBlocking {
+            val text =
+                ruleText(
+                    rule(
+                        """
+                        {"conditions":[
+                          {"field":"notes","op":"hasTags","value":"#food #drink"},
+                          {"field":"notes","op":"hasAnyTag","value":"#trip"},
+                          {"field":"account","op":"onBudget","value":null},
+                          {"field":"account","op":"offBudget","value":"a1"},
+                          {"field":"imported_payee","op":"oneOf","value":["Cafe One","Cafe Two"]}
+                        ]}
+                        """,
+                    ),
+                    mapOf("account" to mapOf("a1" to "Checking")),
+                    usd,
+                )
+
+            assertEquals(
+                "Notes has all tags #food #drink · Notes has any tag #trip · Account is on budget · Account is off budget · " +
+                    "Imported payee is one of Cafe One or Cafe Two",
+                text.conditions.load(),
+            )
+            assertEquals("has all tags", ruleOperatorLabel("hasTags").load())
+            assertEquals("is off budget", ruleOperatorLabel("offBudget").load())
+        }
+
     private fun rule(json: String): JsonObject = Json.parseToJsonElement(json.trimIndent()).jsonObject
 }

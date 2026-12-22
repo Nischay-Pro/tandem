@@ -58,6 +58,8 @@ Pick one or more items from your budget. Comparisons:
 - **is** and **is not**: one item.
 - **is one of** and **is not one of**: several items. Tick them, then tap **Done**.
 
+**Account** also has **is on budget** and **is off budget**, which match any transaction in an on-budget or off-budget account. They need no value.
+
 ### Imported payee and Notes
 
 **Imported payee** is the text your bank or import sent before any renaming. Comparisons:
@@ -65,6 +67,10 @@ Pick one or more items from your budget. Comparisons:
 - **is** and **is not**: the whole text.
 - **contains** and **doesn’t contain**: part of the text.
 - **matches pattern**: a regular expression. Tandem checks that the pattern is valid before saving.
+
+**Imported payee** also has **is one of** and **is not one of**: type each text on its own line, and the whole imported payee is compared with each.
+
+**Notes** also has **has all tags** and **has any tag**: type the tags, such as `#food #drink`. The `#` is optional. **has all tags** needs every tag in the notes, and **has any tag** needs at least one. A tag only matches whole, so `#food` doesn’t match `#foodie`.
 
 Text comparisons ignore upper and lower case.
 
@@ -102,7 +108,7 @@ While you edit, Tandem shows which transactions the finished conditions match, n
 
 ## Apply a rule to existing transactions
 
-After you save a rule that matches existing transactions, Tandem asks **Apply this rule now?** Tap **Apply to 12 transactions** to make the rule’s changes to every transaction it matches among your most recent 5,000, even past the 50 the preview lists, or **Not now** to leave them as they are. Tandem only asks when every action is one it can apply in bulk: setting the category, payee or account, setting cleared, or linking a schedule. When the budget has more than 5,000 transactions, the alert says that only the newest 5,000 were checked. The changes are one action, so one **Undo** takes back every field the rule set.
+After you save a rule that matches existing transactions, Tandem asks **Apply this rule now?** Tap **Apply to 12 transactions** to make the rule’s changes to every transaction it matches among your most recent 5,000, even past the 50 the preview lists, or **Not now** to leave them as they are. Tandem only asks when every action is one it can apply in bulk: setting the category, payee or account, setting cleared, or linking a schedule. When the budget has more than 5,000 transactions, the alert says that only the newest 5,000 were checked. The changes are one action, so one **Undo** takes back every field the rule set. If Tandem can’t make the changes, for example because the transactions already have changes waiting to sync, it says so instead.
 
 ## Rules that belong to a schedule
 

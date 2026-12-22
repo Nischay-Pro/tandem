@@ -1,21 +1,14 @@
 package app.tandemforactual.ui.feature.rules
 
 import app.tandemforactual.ui.core.ACTIONS_FIELD
-import app.tandemforactual.ui.core.AMOUNT_MINOR_FIELD
 import app.tandemforactual.ui.core.AND_CONDITIONS_OP
 import app.tandemforactual.ui.core.CLEARED_FIELD
 import app.tandemforactual.ui.core.CONDITIONS_FIELD
 import app.tandemforactual.ui.core.CONDITIONS_OP_FIELD
-import app.tandemforactual.ui.core.INFLOW_FIELD
 import app.tandemforactual.ui.core.IS_BETWEEN_OPERATOR
 import app.tandemforactual.ui.core.MATCHES_OPERATOR
-import app.tandemforactual.ui.core.NOT_ONE_OF_OPERATOR
-import app.tandemforactual.ui.core.NUM1_FIELD
-import app.tandemforactual.ui.core.NUM2_FIELD
-import app.tandemforactual.ui.core.ONE_OF_OPERATOR
 import app.tandemforactual.ui.core.OP_FIELD
 import app.tandemforactual.ui.core.OR_CONDITIONS_OP
-import app.tandemforactual.ui.core.OUTFLOW_FIELD
 import app.tandemforactual.ui.core.RULE_FIELD_KEY
 import app.tandemforactual.ui.core.STAGE_FIELD
 import app.tandemforactual.ui.core.format.UiText
@@ -36,9 +29,7 @@ import app.tandemforactual.ui.generated.resources.rules_problem_no_condition
 import app.tandemforactual.ui.generated.resources.rules_problem_pattern
 import app.tandemforactual.ui.generated.resources.rules_problem_text
 import app.tandemforactual.ui.generated.resources.rules_problem_value
-import kotlin.math.absoluteValue
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -95,7 +86,7 @@ private fun RuleConditionDraft.problem(parseAmount: (String) -> Long?): UiText? 
     return when {
         field.usesAmount -> amountProblem(parseAmount, label)
         field.usesDate -> dateProblem(label)
-        field.usesIds -> if (ids.isEmpty()) uiText(field.chooseProblem()) else null
+        field.usesIds -> if (ids.isEmpty() && op !in BUDGET_OPS) uiText(field.chooseProblem()) else null
         text.isBlank() -> uiText(Res.string.rules_problem_text, label)
         op == MATCHES_OPERATOR && runCatching { Regex(text) }.isFailure -> uiText(Res.string.rules_problem_pattern, label)
         else -> null
@@ -144,62 +135,6 @@ private fun RuleActionDraft.problem(): UiText? =
             null
         }
     }
-
-private fun RuleConditionDraft.toWire(parseAmount: (String) -> Long?): JsonObject =
-    buildJsonObject {
-        put(RULE_FIELD_KEY, field.wire)
-        put(OP_FIELD, op)
-        when {
-            field.usesAmount && op == IS_BETWEEN_OPERATOR -> {
-                val ends =
-                    listOf(amountText, amountMaxText)
-                        .map { signedAmount(it, parseAmount)!!.signedFor(field) }
-                        .sorted()
-                put(
-                    "range",
-                    buildJsonObject {
-                        put(NUM1_FIELD, ends.first())
-                        put(NUM2_FIELD, ends.last())
-                    },
-                )
-            }
-
-            field.usesAmount -> {
-                put(AMOUNT_MINOR_FIELD, signedAmount(amountText, parseAmount)!!.signedFor(field))
-            }
-
-            field.usesDate && op == IS_BETWEEN_OPERATOR -> {
-                val ends = listOf(date, dateTo).sorted()
-                put(
-                    "range",
-                    buildJsonObject {
-                        put(NUM1_FIELD, ends.first())
-                        put(NUM2_FIELD, ends.last())
-                    },
-                )
-            }
-
-            field.usesDate -> {
-                put("text", date)
-            }
-
-            field.usesIds && op in setOf(ONE_OF_OPERATOR, NOT_ONE_OF_OPERATOR) -> {
-                put("ids", buildJsonArray { ids.forEach { add(JsonPrimitive(it)) } })
-            }
-
-            field.usesIds -> {
-                put("text", ids.first())
-            }
-
-            else -> {
-                put("text", text)
-            }
-        }
-        if (field == RuleConditionField.MONEY_IN) put(INFLOW_FIELD, true)
-        if (field == RuleConditionField.MONEY_OUT) put(OUTFLOW_FIELD, true)
-    }
-
-private fun Long.signedFor(field: RuleConditionField): Long = if (field == RuleConditionField.AMOUNT) this else absoluteValue
 
 private fun RuleActionDraft.toWire(): JsonObject =
     buildJsonObject {
