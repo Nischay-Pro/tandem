@@ -134,7 +134,7 @@ class PendingCategoryDeletesTest {
             ),
             month.groupList().flatMap { it["categories"] as JsonArray }.map { it.toString() },
         )
-        assertEquals(listOf(234_400L, -79_138L, 155_262L), listOf("totalBudgeted", "totalSpent", "totalBalance").map(month::long))
+        assertEquals(listOf(234_400L, -79_138L, 155_262L), listOf("totalBudgeted", "totalSpent", "totalBalance").map { month.long(it) })
         assertEquals(deletes.merged(mapOf("gifts" to 1L)), mapOf("travel" to 1L))
     }
 

@@ -153,7 +153,7 @@ class FormulaCardsTest {
                     categoryIds = setOf("c2", "c4"),
                     budgetMoves = listOf(CategoryBudgetMove(setOf("c2"), "c1")),
                 )
-            withStoredBudget(records) { repository ->
+            withStoredBudget(records.mapIndexed { i, (type, body) -> storedRecord(type, "r$i", body) }) { repository ->
                 val budget = repository.readFormulaBudget("budget", "2026-03-20", deletes)
 
                 fun query(dimension: String): Double {
@@ -216,26 +216,6 @@ class FormulaCardsTest {
         assertEquals("’" to ".", formulaNumberFormat(settings("apostrophe-dot")).let { it.thousandsSeparator to it.decimalSeparator })
         assertEquals("," to ".", formulaNumberFormat(settings("comma-dot-in")).let { it.thousandsSeparator to it.decimalSeparator })
         assertEquals(0, formulaNumberFormat(settings("comma-dot", hideFraction = true)).decimals)
-    }
-
-    private suspend fun withStoredBudget(
-        records: List<Pair<String, String>>,
-        block: suspend (LocalBudgetRepository) -> Unit,
-    ) {
-        val database = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
-        try {
-            val repository = LocalBudgetRepository(database) { 1L }
-            repository.applyFullSnapshot(
-                budgetId = "budget",
-                generation = "g",
-                cursor = "1",
-                expectedCheckpoint = null,
-                records = records.mapIndexed { i, (type, body) -> RemoteBudgetRecord("budget", type, "r$i", "v$i", body, "g") },
-            )
-            block(repository)
-        } finally {
-            database.close()
-        }
     }
 
     private companion object {
