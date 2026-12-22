@@ -28,12 +28,16 @@ internal fun LocalBudgetMutationQueueSnapshot.queuedMoves(): List<QueuedBudgetRe
     }
 
 /**
- * [budgetId]'s category and group deletes saved on this device and not yet synced, read as counting reads them once
- * they sync, for readers outside the app's session such as Shortcuts and Siri.
+ * [budgetId]'s category and group deletes saved on this device and not yet synced, those being sent included, read as
+ * the app's queue reads them, for readers outside the app's session such as Shortcuts and Siri.
  */
-internal suspend fun LocalBudgetRepository.storedCategoryDeletes(budgetId: String): PendingCategoryDeletes =
-    peekBudgetMutationQueue()
+internal suspend fun LocalBudgetRepository.storedCategoryDeletes(budgetId: String): PendingCategoryDeletes {
+    val snapshot = peekBudgetMutationQueue()
+    val metadata = decodeBudgetReorderQueue(snapshot.metadataJson)
+    return snapshot
         .queuedMoves()
         .filterNotNull()
         .fold(BudgetReorderQueueState()) { state, move -> state.enqueue(move) }
+        .copy(categoryGroupIdAliases = metadata.categoryGroupIdAliases, categoryIdAliases = metadata.categoryIdAliases)
         .pendingCategoryDeletesFor(budgetId, findRecords(budgetId, CATEGORY_RECORD), findRecords(budgetId, CATEGORY_GROUP_RECORD))
+}

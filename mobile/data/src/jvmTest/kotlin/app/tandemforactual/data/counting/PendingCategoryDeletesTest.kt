@@ -117,6 +117,29 @@ class PendingCategoryDeletesTest {
         assertEquals("""{"id":"bare","categories":[]}""", moved.groupList()[1].toString())
     }
 
+    @Test
+    fun spendingIncomeAndBalancesMergeIntoTheTransferCategoryAndTheTotalsLoseOnlyWhatGoesNowhere() {
+        val deletes =
+            PendingCategoryDeletes(
+                transfers = mapOf("gifts" to "travel", "bonus" to "salary"),
+                categoryIds = setOf("gifts", "spare", "bonus"),
+                budgetMoves = listOf(CategoryBudgetMove(setOf("gifts"), "travel")),
+            )
+        val month = deletes.month(countingJson(MERGED_MONTH))
+
+        assertEquals(
+            listOf(
+                """{"id":"travel","budgeted":234400,"spent":-79138,"balance":155262}""",
+                """{"id":"salary","received":350000}""",
+            ),
+            month.groupList().flatMap { it["categories"] as JsonArray }.map { it.toString() },
+        )
+        assertEquals(listOf(234_400L, -79_138L, 155_262L), listOf("totalBudgeted", "totalSpent", "totalBalance").map(month::long))
+        assertEquals(deletes.merged(mapOf("gifts" to 1L)), mapOf("travel" to 1L))
+    }
+
+    private fun JsonObject.long(key: String): Long = (this[key] as JsonPrimitive).content.toLong()
+
     private fun JsonObject.groupList(): List<JsonObject> = (this["categoryGroups"] as JsonArray).map { it as JsonObject }
 
     private fun JsonObject.budgets(): Map<String, List<Pair<String, Long>>> =
@@ -151,6 +174,13 @@ class PendingCategoryDeletesTest {
         )
 
     private companion object {
+        const val MERGED_MONTH =
+            """{"totalBudgeted":235400,"totalSpent":-79138,"totalBalance":156262,"categoryGroups":[{"id":"fun","categories":[""" +
+                """{"id":"gifts","budgeted":5000,"spent":-60738,"balance":-55738},""" +
+                """{"id":"travel","budgeted":229400,"spent":-18400,"balance":211000},""" +
+                """{"id":"spare","budgeted":1000,"spent":0,"balance":1000}]},""" +
+                """{"id":"income","is_income":1,"categories":[{"id":"salary","received":300000},{"id":"bonus","received":50000}]}]}"""
+
         const val MONTH =
             """{"month":"2026-12","categoryGroups":[{"id":"fun","categories":[{"id":"gifts","budgeted":5000},""" +
                 """{"id":"travel","budgeted":229400}]},{"id":"everyday","categories":[{"id":"food","budgeted":30000}]}]}"""

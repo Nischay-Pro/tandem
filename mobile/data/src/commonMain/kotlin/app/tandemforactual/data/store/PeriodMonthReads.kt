@@ -51,5 +51,13 @@ private fun PeriodMonth.unspent(): PeriodMonth = copy(spentMinor = 0L, categorie
 private fun PeriodMonth.withoutDeleted(deletes: PendingCategoryDeletes): PeriodMonth {
     if (deletes.categoryIds.isEmpty()) return this
     val budgets = deletes.budgets(categories.associate { it.id to it.budgetedMinor })
-    return copy(categories = categories.filter { it.id !in deletes.categoryIds }.map { it.copy(budgetedMinor = budgets[it.id] ?: 0L) })
+    val balances = deletes.merged(categories.associate { it.id to it.balanceMinor })
+    val lost = categories.filter { it.id in deletes.categoryIds && !deletes.budgetMoved(it.id) }.sumOf { it.budgetedMinor }
+    return copy(
+        budgetedMinor = budgetedMinor - lost,
+        categories =
+            categories.filter { it.id !in deletes.categoryIds }.map {
+                it.copy(budgetedMinor = budgets[it.id] ?: 0L, balanceMinor = balances[it.id] ?: 0L)
+            },
+    )
 }

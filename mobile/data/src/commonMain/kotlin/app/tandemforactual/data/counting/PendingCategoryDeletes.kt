@@ -1,11 +1,9 @@
 package app.tandemforactual.data.counting
 
 import app.tandemforactual.data.database.SearchableBudgetTransaction
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.longOrNull
 
 /** A queued delete's budgets: what [categoryIds] were given each month goes to [transferId], as Actual's doTransfer adds it. */
 data class CategoryBudgetMove(
@@ -49,15 +47,15 @@ data class PendingCategoryDeletes(
             bodies
         } else {
             bodies.map { body ->
-                transferOf(body.text(CATEGORY_KEY))?.let { JsonObject(body + (CATEGORY_KEY to JsonPrimitive(it))) } ?: body
+                transferOf(body.text("category"))?.let { JsonObject(body + ("category" to JsonPrimitive(it))) } ?: body
             }
         }
 
     /** Stored category [bodies] without the deleted ones. */
-    fun categoryBodies(bodies: List<JsonObject>): List<JsonObject> = if (none) bodies else bodies.filter { it.text(ID_KEY) !in categoryIds }
+    fun categoryBodies(bodies: List<JsonObject>): List<JsonObject> = if (none) bodies else bodies.filter { it.text("id") !in categoryIds }
 
     /** Stored category group [bodies] without the deleted ones. */
-    fun groupBodies(bodies: List<JsonObject>): List<JsonObject> = if (none) bodies else bodies.filter { it.text(ID_KEY) !in groupIds }
+    fun groupBodies(bodies: List<JsonObject>): List<JsonObject> = if (none) bodies else bodies.filter { it.text("id") !in groupIds }
 
     /** A month's [budgets] by category once [budgetMoves] have moved them, the deleted categories' left out. */
     fun budgets(budgets: Map<String, Long>): Map<String, Long> {
@@ -69,41 +67,24 @@ data class PendingCategoryDeletes(
         return moved
     }
 
-    /** A stored budget [month] with the moved budgets added to their transfer categories and the deleted rows gone. */
-    fun month(month: JsonObject): JsonObject {
-        if (none) return month
-        val groups = month.objects(CATEGORY_GROUPS_KEY)
-        val budgets =
-            budgets(
-                groups
-                    .flatMap { it.objects(CATEGORIES_KEY) }
-                    .mapNotNull { category -> category.text(ID_KEY)?.let { it to category.budgeted() } }
-                    .toMap(),
-            )
-        val changed = budgets.filterKeys { id -> budgetMoves.any { it.transferId == id } }
-        val kept =
-            groups.filter { it.text(ID_KEY) !in groupIds }.map { group ->
-                val categories =
-                    group.objects(CATEGORIES_KEY).filter { it.text(ID_KEY) !in categoryIds }.map { category ->
-                        category.text(ID_KEY)?.let(changed::get)?.let(category::withBudget) ?: category
-                    }
-                JsonObject(group + (CATEGORIES_KEY to JsonArray(categories)))
-            }
-        return JsonObject(month + (CATEGORY_GROUPS_KEY to JsonArray(kept)))
+    /** A month's [figures] by category with each deleted category's added to its transfer category, the others' dropped. */
+    fun merged(figures: Map<String, Long>): Map<String, Long> {
+        val merged = figures.filterKeys { it !in categoryIds }.toMutableMap()
+        figures.forEach { (id, amount) -> transfers[id]?.let { merged[it] = (merged[it] ?: 0L) + amount } }
+        return merged
     }
+
+    /** Whether a queued delete moves [categoryId]'s budget on to another category. */
+    fun budgetMoved(categoryId: String): Boolean = budgetMoves.any { categoryId in it.categoryIds }
+
+    /**
+     * A stored budget [month] as Actual's sheet shows it once the deletes sync: budgets moved as [budgets] moves them,
+     * spending, income and balances as [merged] merges them, the deleted rows gone and the month totals without what
+     * they took with them.
+     */
+    fun month(month: JsonObject): JsonObject = if (none) month else month.withDeletes(this)
 
     private fun transferOf(categoryId: String?): String? = categoryId?.let(transfers::get)
 }
 
-private fun JsonObject.objects(key: String): List<JsonObject> = (this[key] as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
-
 private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
-
-private fun JsonObject.number(key: String): Long? = (this[key] as? JsonPrimitive)?.longOrNull
-
-private fun JsonObject.budgeted(): Long = number(BUDGETED_KEY) ?: number(ASSIGNED_KEY) ?: 0L
-
-private fun JsonObject.withBudget(amount: Long): JsonObject {
-    val key = if (BUDGETED_KEY !in this && ASSIGNED_KEY in this) ASSIGNED_KEY else BUDGETED_KEY
-    return JsonObject(this + (key to JsonPrimitive(amount)))
-}

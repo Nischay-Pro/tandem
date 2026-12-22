@@ -47,6 +47,26 @@ class AutomationPendingDeletesTest {
             assertEquals(emptyMap(), repository.storedCategoryDeletes("other").transfers)
         }
 
+    @Test
+    fun aDeleteBeingSentAndMadeOnThisDeviceReadsTheServerIds() =
+        withDatabase { database ->
+            val repository = LocalBudgetRepository(database) { 1L }
+            repository.applyFullSnapshot(BUDGET, "generation-1", "cursor-1", null, records)
+            val delete =
+                QueuedBudgetReorder(BUDGET, "scope", BudgetReorderKind.DELETE_CATEGORY, "local-gifts", "local-travel", emptyList(), null)
+            val aliases = mapOf("$BUDGET::local-gifts" to "gifts", "$BUDGET::local-travel" to "travel")
+            val state = BudgetReorderQueueState(categoryIdAliases = aliases).enqueue(delete)
+            repository.replaceBudgetMutationQueue(listOf(budgetMutationItem(delete)), encodeBudgetReorderQueueMetadata(state))
+            val outbox = database.outboxDao()
+            outbox.put(outbox.find(delete.operationId)!!.copy(status = "sending"))
+
+            val deletes = repository.storedCategoryDeletes(BUDGET)
+            assertEquals(mapOf("gifts" to "travel"), deletes.transfers)
+            assertEquals(setOf("gifts"), deletes.categoryIds)
+            val travel = readAutomationBudget(database, BUDGET, AutomationReadInput(category = "travel"), "2026-12-21", PLAN)
+            assertEquals(79_138L, travel.spentMinor)
+        }
+
     private fun withDatabase(block: suspend (TandemDatabase) -> Unit) =
         runBlocking {
             val database =

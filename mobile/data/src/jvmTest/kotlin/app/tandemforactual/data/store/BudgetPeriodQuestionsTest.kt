@@ -185,6 +185,35 @@ class BudgetPeriodQuestionsTest {
         }
 
     @Test
+    fun aQueuedDeleteTakesItsOverspendingToTheTransferCategory() =
+        withStoredBudget(
+            listOf(
+                storedRecord("budget-month", "2026-11", NOVEMBER),
+                storedRecord("category", "dining", """{"id":"dining"}""", "Dining"),
+                storedRecord("category", "rent", """{"id":"rent"}""", "Rent"),
+            ),
+        ) { repository ->
+            val deletes =
+                PendingCategoryDeletes(
+                    transfers = mapOf("dining" to "rent"),
+                    categoryIds = setOf("dining"),
+                    budgetMoves = listOf(CategoryBudgetMove(setOf("dining"), "rent")),
+                )
+            val counting = storedCounting(repository, "budget", ACTUAL_PLAN, deletes)
+            val read = readPeriodMonths(repository, "budget", listOf("2026-11"), listOf("2026-11"), counting, "2026-11-30")
+
+            assertEquals(listOf(PeriodOverBudget("rent", "Rent", 1, 12_000L)), overBudgetCategories(read))
+            assertEquals(
+                50_000L,
+                read
+                    .single()
+                    .categories
+                    .first { it.id == "rent" }
+                    .budgetedMinor,
+            )
+        }
+
+    @Test
     fun theCurrentPeriodReadsActualsCurrentMonthForItsBudget() =
         withStoredBudget(
             listOf(
