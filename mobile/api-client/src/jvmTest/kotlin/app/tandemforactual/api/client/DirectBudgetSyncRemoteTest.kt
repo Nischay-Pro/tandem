@@ -64,7 +64,7 @@ class DirectBudgetSyncRemoteTest {
                         .records
                         .first { it.type == "account" && it.body["name"] == JsonPrimitive("Checking") }
                         .id
-                val id = "tandem:${UUID.randomUUID()}"
+                val id = UUID.randomUUID().toString()
                 repository.enqueueWrite(outboxTransaction(id, checking))
                 assertEquals(1, coordinator.synchronize("group").writesCommitted)
                 val record = checkNotNull(remote.readTransaction("group", id, null))
@@ -168,7 +168,7 @@ class DirectBudgetSyncRemoteTest {
         remote: DirectBudgetSyncRemote,
         checking: String,
     ): String {
-        val id = "tandem:${UUID.randomUUID()}"
+        val id = UUID.randomUUID().toString()
         val created =
             remote.submitOperation(
                 op(
@@ -201,7 +201,7 @@ class DirectBudgetSyncRemoteTest {
             remote.submitOperation(
                 op(
                     "CREATE",
-                    "tandem:${UUID.randomUUID()}",
+                    UUID.randomUUID().toString(),
                     """{"account":"missing","amount":-5,"date":"2026-11-19","payee":null,"category":null,"notes":null,"cleared":false}""",
                 ),
                 null,
@@ -219,7 +219,7 @@ class DirectBudgetSyncRemoteTest {
         remote: DirectBudgetSyncRemote,
         checking: String,
     ) {
-        val pendingId = "tandem:${UUID.randomUUID()}"
+        val pendingId = UUID.randomUUID().toString()
         val pending =
             op(
                 "CREATE",
@@ -235,7 +235,7 @@ class DirectBudgetSyncRemoteTest {
             remote.submitOperation(
                 op(
                     "CREATE",
-                    "tandem:${UUID.randomUUID()}",
+                    UUID.randomUUID().toString(),
                     """{"account":"missing","amount":-5,"date":"2026-11-19","payee":null,"category":null,"notes":null,"cleared":false}""",
                 ),
                 null,
@@ -286,7 +286,7 @@ class DirectBudgetSyncRemoteTest {
             client.signInWithPassword("https://budget.example", "test", "Phone")
             val remote = DirectBudgetSyncRemote(client)
             val checking = pagedCheckingAccount(remote)
-            val id = "tandem:${UUID.randomUUID()}"
+            val id = UUID.randomUUID().toString()
             val record =
                 """{"id":"$id","account":"$checking","amount":-500,"date":"2026-11-19","payee":null,"category":null,"notes":"edited",""" +
                     """"cleared":true,"reconciled":null,"importedPayee":"Harbour Bakery","schedule":null,"transferId":null,""" +
@@ -350,7 +350,7 @@ class DirectBudgetSyncRemoteTest {
                     account: String,
                     apply: Boolean,
                 ): String {
-                    val id = "tandem:${UUID.randomUUID()}"
+                    val id = UUID.randomUUID().toString()
                     val patch =
                         """{"account":"$account","amount":-300,"date":"2026-11-20","payee":null,"category":null,"notes":null,"cleared":false}"""
                     val request =
@@ -458,8 +458,8 @@ class DirectBudgetSyncRemoteTest {
                                 budgetMonth = null,
                             ),
                     )
-                val uploaded = "tandem:${UUID.randomUUID()}"
-                val waiting = "tandem:${UUID.randomUUID()}"
+                val uploaded = UUID.randomUUID().toString()
+                val waiting = UUID.randomUUID().toString()
                 repository.enqueueWrite(create(uploaded))
                 assertEquals(1, coordinator.synchronize("group").writesCommitted)
                 repository.enqueueWrite(create(waiting))

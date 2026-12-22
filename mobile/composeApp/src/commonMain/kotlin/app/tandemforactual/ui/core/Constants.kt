@@ -507,7 +507,6 @@ internal const val HAS_ANY_TAG_OPERATOR = "hasAnyTag"
 internal const val ON_BUDGET_OPERATOR = "onBudget"
 internal const val OFF_BUDGET_OPERATOR = OFF_BUDGET_FIELD
 internal const val SHORT_MONTH_NAME_PATTERN = "LLL"
-internal const val TANDEM_ID_PREFIX = "tandem:"
 internal const val TRACKING_BUDGET_TYPE = "tracking"
 
 internal const val ACCOUNTS_SCOPE = "accounts"

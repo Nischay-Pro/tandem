@@ -334,7 +334,7 @@ private fun LazyListScope.activityTransactionItems(
             syncStatus = transactionId?.let { syncOperations[it]?.status },
             modifier = if (isLiveBudget) tandemListItemModifier(tandemReduceMotion) else Modifier,
             onLongClick = transactionId?.takeIf { canEdit }?.let { { selection.startSelecting(it) } },
-            highlighted = context.detailInPane && transactionId != null && transactionId == state.selectedTransactionRecordId,
+            highlighted = context.detailInPane && selection.isOpen(transactionId, state.selectedTransactionRecordId, sortedTransactions),
             selectionMenuActions = context.selectionMenuActions,
             onSwipeDelete =
                 transactionId?.takeIf { canEdit && !selection.selectionMode }?.let {
@@ -345,6 +345,7 @@ private fun LazyListScope.activityTransactionItems(
             if (selection.selectionMode && transactionId != null) {
                 selection.toggle(transactionId)
             } else {
+                selection.openedRowId = transactionId
                 openTransaction(state, context.navigation, transaction, isLive = isLiveBudget, navigate = !context.detailInPane)
             }
         }

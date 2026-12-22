@@ -1,6 +1,7 @@
 package app.tandemforactual.data.store
 
 import app.tandemforactual.data.actual.ActualDates
+import app.tandemforactual.data.actual.isTandemId
 import app.tandemforactual.data.counting.Counting
 import app.tandemforactual.data.counting.countingBook
 import app.tandemforactual.data.database.BudgetRecordEntity
@@ -26,7 +27,7 @@ suspend fun largeTransactionAlert(
             .findRecords(budgetId, "transaction", fromDate = ActualDates.addDays(today, -LARGE_TRANSACTION_WINDOW_DAYS))
             .filter { (it.amountMinor ?: 0) <= -policy.largeTransactionMinor && it.transfer != true && !it.isSplitLine() }
     val key = "internal:announced-large:$budgetId"
-    val announced = preferences.announcedIds(key)
+    val announced = preferences.announcedTransactions(key)
     preferences.putValue(key, large.joinToString(",") { it.recordId })
     val fresh = announced?.let { seen -> large.filterNot { it.recordId in seen } }.orEmpty()
     val first = fresh.firstOrNull() ?: return null
@@ -66,7 +67,7 @@ suspend fun checkUncategorized(
 ): CheckedAlert {
     val waiting = waitingForCategory(repository, budgetId, today)
     val key = "internal:announced-uncategorized:$budgetId"
-    val announced = preferences.announcedIds(key)
+    val announced = preferences.announcedTransactions(key)
     val held = announced != null && policy.holds(AlertKind.UNCATEGORIZED, minuteOfDay)
     val seen = waiting.filter { !held || it.recordId in announced }.joinToString(",") { it.recordId }
     val fresh =
@@ -127,6 +128,10 @@ private suspend fun uncategorizedTransactionAlert(
         if (policy.hideAmounts) "A transaction$at needs a category." else "${formatAmount(-(only.amountMinor ?: 0))}$at needs a category."
     return LocalAlert(AlertKind.UNCATEGORIZED, "New transaction to categorize", message)
 }
+
+/** The transactions already announced. A list an earlier version left names ids they no longer have, so it starts over. */
+private suspend fun AppPreferencesStore.announcedTransactions(key: String): Set<String>? =
+    announcedIds(key)?.takeIf { ids -> ids.none(::isTandemId) }
 
 private const val LARGE_TRANSACTION_WINDOW_DAYS = 3
 private const val UNCATEGORIZED_WINDOW_DAYS = 14

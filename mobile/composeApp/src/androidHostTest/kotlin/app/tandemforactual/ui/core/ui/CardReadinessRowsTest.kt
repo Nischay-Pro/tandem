@@ -67,8 +67,7 @@ class CardReadinessRowsTest {
                 null,
                 listOf(LiveCategoryGroupSummary("g", "Debt", listOf(LiveCategorySummary("visa-debt", "Visa debt", 0, 0, -40_000)))),
             )
-        assertEquals(mapOf("visa-debt" to -40_000L), currentCategoryBalances("2026-12", month, "2026-12"))
-        assertNull(currentCategoryBalances("2026-11", month, "2026-12"))
-        assertNull(currentCategoryBalances("2026-12", null, "2026-12"))
+        assertEquals(mapOf("visa-debt" to -40_000L), currentCategoryBalances(month))
+        assertNull(currentCategoryBalances(null))
     }
 }

@@ -17,6 +17,10 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.retirement_milestone_needs
+import app.tandemforactual.ui.generated.resources.retirement_milestone_needs_birth_year
+import app.tandemforactual.ui.generated.resources.retirement_milestone_needs_salary
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -99,6 +103,18 @@ class RetirementProgressCardsTest {
         composeTestRule.onNodeWithText("••• saved in the accounts linked to your plans").assertExists()
         composeTestRule.onNodeWithText("Hide savings by age").performClick()
         composeTestRule.waitUntil(5_000) { hides == 1 }
+    }
+
+    @Test
+    fun savingsByAgeAsksOnlyForWhatIsMissing() {
+        assertEquals(Res.string.retirement_milestone_needs, milestoneNeeds(ageKnown = false, salaryKnown = false))
+        assertEquals(Res.string.retirement_milestone_needs_salary, milestoneNeeds(ageKnown = true, salaryKnown = false))
+        assertEquals(Res.string.retirement_milestone_needs_birth_year, milestoneNeeds(ageKnown = false, salaryKnown = true))
+    }
+
+    @Test
+    fun setupCountsACountryStepBeforeOneIsChosen() {
+        assertEquals(listOf(3, 3, 4), (0..2).map(::setupStepCount))
     }
 
     @Test

@@ -43,7 +43,7 @@ class DirectBudgetCategorizeTest {
                 val records = client.budget(GROUP).snapshot(TODAY).records
                 val checking = records.first { it.type == "account" && it.body["name"] == JsonPrimitive("Checking") }.id
                 val category = repository.expenseCategory()
-                val id = "tandem:${UUID.randomUUID()}"
+                val id = UUID.randomUUID().toString()
                 repository.enqueueWrite(createUncategorized(id, checking))
                 val created = coordinator.synchronize(GROUP)
                 val spentBefore = repository.categoryMonth(category, "spent")

@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.session.planning
 
+import app.tandemforactual.api.client.addedTransactionIds
 import app.tandemforactual.data.planning.ReceiptPhotoSettings
 import app.tandemforactual.data.planning.ReceiptPhotoUsage
 import app.tandemforactual.data.planning.ReceiptPhotos
@@ -8,7 +9,6 @@ import app.tandemforactual.data.planning.deleteAll
 import app.tandemforactual.data.planning.removeAddedBefore
 import app.tandemforactual.data.planning.removeOldestBeyond
 import app.tandemforactual.data.planning.removeOrphans
-import app.tandemforactual.data.store.actualTransactionIds
 import app.tandemforactual.data.store.countVisibleRecords
 import app.tandemforactual.data.store.knownTransactionKeys
 import app.tandemforactual.data.store.reasonFor
@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 
-/** How long a photo added with a Tandem id waits for its transaction to reach Actual before it counts as left behind. */
+/** How long a photo waits for its transaction to reach Actual before it counts as left behind. */
 internal const val RECEIPT_PHOTO_GRACE_MILLIS = 14 * MILLIS_PER_DAY
 
 /** An average month, for keeping photos a number of months. */
@@ -75,7 +75,7 @@ internal suspend fun ReceiptPhotos.removePast(
 /**
  * Removes photos past the time or storage the budget keeps them for, and photos whose transaction was deleted here or on another
  * device. The second waits until the budget holds transactions, so a budget that hasn't downloaded never loses photos.
- * Photos added with a Tandem id move to their transaction's Actual id once it has one. Nothing changes while the
+ * Photos an earlier version of Tandem kept under its own id move to their transaction's id. Nothing changes while the
  * budget is read-only. Returns what was removed for being too old or over the limit.
  */
 internal suspend fun SessionHost.tidyReceiptPhotos(
@@ -89,8 +89,9 @@ internal suspend fun SessionHost.tidyReceiptPhotos(
         val photos = receiptPhotos(budgetId) ?: return@receiptPhotoAction none
         val expired = removeExpired(photos, photos.settings().first())
         if (repository.countVisibleRecords(budgetId, TRANSACTION_RECORD) == 0L) return@receiptPhotoAction expired
-        photos.adoptActualIds { repository.actualTransactionIds(budgetId, it) }
-        photos.removeOrphans(RECEIPT_PHOTO_GRACE_MILLIS) { repository.knownTransactionKeys(budgetId, it) }
+        var earlierIds = emptySet<String>()
+        photos.adoptActualIds { keys -> apiClient.addedTransactionIds(budgetId, keys).also { earlierIds = it.keys } }
+        photos.removeOrphans(RECEIPT_PHOTO_GRACE_MILLIS) { repository.knownTransactionKeys(budgetId, it) + earlierIds }
         expired
     }
 }

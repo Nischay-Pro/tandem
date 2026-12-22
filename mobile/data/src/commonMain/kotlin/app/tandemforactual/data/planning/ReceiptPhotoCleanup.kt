@@ -1,8 +1,7 @@
 package app.tandemforactual.data.planning
 
+import app.tandemforactual.data.actual.isTandemId
 import kotlinx.coroutines.flow.first
-
-private const val TANDEM_ID_PREFIX = "tandem:"
 
 /** The first of [keys] that has a photo, so a transaction is found by its Actual id or the Tandem id it was added with. */
 suspend fun ReceiptPhotos.keyFor(keys: List<String>): String? {
@@ -11,12 +10,12 @@ suspend fun ReceiptPhotos.keyFor(keys: List<String>): String? {
 }
 
 /**
- * Moves photos kept under a Tandem id to the Actual id its transaction got once it reached Actual, keeping when each
+ * Moves photos kept under an id from an earlier version of Tandem to their transaction's own id, keeping when each
  * was added, so lists and searches find them by the transaction's id. [actualIds] maps Tandem ids to Actual ids.
  * Returns how many were moved.
  */
 suspend fun ReceiptPhotos.adoptActualIds(actualIds: suspend (Set<String>) -> Map<String, String>): Int {
-    val waiting = photos().filter { it.key.startsWith(TANDEM_ID_PREFIX) }
+    val waiting = photos().filter { isTandemId(it.key) }
     if (waiting.isEmpty()) return 0
     val ids = actualIds(waiting.mapTo(mutableSetOf()) { it.key })
     var moved = 0
@@ -33,8 +32,8 @@ suspend fun ReceiptPhotos.adoptActualIds(actualIds: suspend (Set<String>) -> Map
 }
 
 /**
- * Removes photos whose transaction is gone, as [knownKeys] reports. A photo added with a Tandem id gets [graceMillis]
- * first, since another device may share it before its transaction reaches Actual. Returns how many were removed.
+ * Removes photos whose transaction is gone, as [knownKeys] reports. A photo stays for [graceMillis] after it was added,
+ * since another device may share it before its transaction reaches Actual. Returns how many were removed.
  */
 suspend fun ReceiptPhotos.removeOrphans(
     graceMillis: Long,
@@ -43,10 +42,7 @@ suspend fun ReceiptPhotos.removeOrphans(
     val photos = photos()
     if (photos.isEmpty()) return 0
     val known = knownKeys(photos.mapTo(mutableSetOf()) { it.key })
-    val gone =
-        photos.filter { photo ->
-            photo.key !in known && (!photo.key.startsWith(TANDEM_ID_PREFIX) || now() - photo.addedAt >= graceMillis)
-        }
+    val gone = photos.filter { it.key !in known && now() - it.addedAt >= graceMillis }
     gone.forEach { delete(it.key) }
     return gone.size
 }

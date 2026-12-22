@@ -4,6 +4,7 @@ import app.tandemforactual.data.actual.GoalTemplate
 import app.tandemforactual.data.actual.GoalTemplateLimit
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
+import app.tandemforactual.ui.core.format.displayTransactionDate
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
@@ -89,8 +90,8 @@ internal fun periodicWords(
     val (one, many) = PERIODIC_WORDS[template.period] ?: PERIODIC_WORDS.getValue("month")
     val count = template.periodCount
     return if (count == 1) {
-        uiText(one, money(template.amount), template.starting)
+        uiText(one, money(template.amount), displayTransactionDate(template.starting))
     } else {
-        pluralUiText(many, count, money(template.amount), count, template.starting)
+        pluralUiText(many, count, money(template.amount), count, displayTransactionDate(template.starting))
     }
 }

@@ -7,15 +7,19 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.structuralEqualityPolicy
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.store.observeAccountBalances
+import app.tandemforactual.data.store.observeRecord
 import app.tandemforactual.data.store.observeRecords
 import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
 import app.tandemforactual.ui.core.format.MissingNames
 import app.tandemforactual.ui.core.format.TransactionDateLabels
 import app.tandemforactual.ui.core.format.missingNames
+import app.tandemforactual.ui.core.format.monthIdOf
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.format.transactionDateLabels
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
@@ -34,6 +38,8 @@ import app.tandemforactual.ui.core.session.budget.pendingCategoryCarryoverOverri
 import app.tandemforactual.ui.core.session.budget.pendingCategoryCreatesFor
 import app.tandemforactual.ui.core.session.budget.pendingCategoryGroupCreatesFor
 import app.tandemforactual.ui.core.session.budget.pendingCategoryTransfersFor
+import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.PendingActivityOverlay
 import app.tandemforactual.ui.core.state.PendingCategorySummary
@@ -52,6 +58,8 @@ import app.tandemforactual.ui.core.state.withPendingActivity
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.schedules_unnamed
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
@@ -259,17 +267,58 @@ private fun LiveActivityTransactionsEffect(
     }
 }
 
-/** Rebuilds the selected month's budget summary with the queued, not yet synced category and transaction edits applied. */
+/** Keeps the summary of the month Budget shows, and of this month, which goals and cards count whatever Budget shows. */
 @Composable
-internal fun LiveBudgetMonthEffect(ctx: ShellContext) {
-    val state = ctx.state
-    val mobileSession = ctx.mobileSession
-    val edits = rememberPendingBudgetEdits(ctx)
+internal fun LiveBudgetMonthEffect(
+    state: AppState,
+    shell: AppShellState,
+    mobileSession: TandemMobileSession,
+) {
+    val budgetId = state.selectedBudgetId
+    val selected = state.selectedMonthId
+    val thisMonth = monthIdOf(rememberTodayIsoDate())
+    LaunchedEffect(budgetId, thisMonth) { shell.currentBudgetMonth = null }
+    key(thisMonth) {
+        BudgetMonthSummaryEffect(state, mobileSession, selected, mobileSession.selectedBudgetMonthRecord) { summary ->
+            shell.liveBudgetMonth = summary
+            if (selected == thisMonth && summary != null) shell.currentBudgetMonth = summary
+        }
+    }
+    if (selected != thisMonth) {
+        val repository = mobileSession.repository
+        val record by
+            remember(
+                repository,
+                budgetId,
+                thisMonth,
+                mobileSession.databaseGeneration,
+                mobileSession.authenticatedDevice?.principalId,
+            ) {
+                flow {
+                    val owned = repository?.takeIf { mobileSession.isCurrentIdentityCacheOwner() }
+                    emitAll(owned?.observeRecord(budgetId, BUDGET_MONTH_RECORD, thisMonth) ?: flowOf(null))
+                }
+            }.collectAsState(null)
+        BudgetMonthSummaryEffect(state, mobileSession, thisMonth, record) { summary -> summary?.let { shell.currentBudgetMonth = it } }
+    }
+}
+
+/** Rebuilds [monthId]'s budget summary with the queued, not yet synced category and transaction edits applied. */
+@Composable
+private fun BudgetMonthSummaryEffect(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    monthId: String,
+    record: BudgetRecordEntity?,
+    onSummary: (LiveBudgetMonthSummary?) -> Unit,
+) {
+    val show by rememberUpdatedState(onSummary)
+    val edits = rememberPendingBudgetEdits(state, mobileSession, monthId)
     val activityOverlay = remember(state.selectedBudgetId) { PendingActivityOverlay() }
     val repository = mobileSession.repository
     val walking =
-        remember(edits.pendingBudgetMutations, state.selectedMonthId) {
-            monthWalkStart(edits.pendingBudgetMutations, state.selectedMonthId) != null
+        remember(edits.pendingBudgetMutations, monthId) {
+            monthWalkStart(edits.pendingBudgetMutations, monthId) != null
         }
     val monthHistory by
         remember(repository, state.selectedBudgetId, walking) {
@@ -278,22 +327,23 @@ internal fun LiveBudgetMonthEffect(ctx: ShellContext) {
         }.collectAsState(emptyList())
     LaunchedEffect(
         monthHistory,
-        mobileSession.selectedBudgetMonthRecord,
+        record,
+        state.selectedBudgetId,
         mobileSession.categoryRecords,
         mobileSession.categoryGroupRecords,
         edits,
-        state.selectedMonthId,
+        monthId,
         mobileSession.pendingWrites,
         mobileSession.accountRecords,
     ) {
         val monthRecord =
-            mobileSession.selectedBudgetMonthRecord?.takeIf {
-                it.budgetId == state.selectedBudgetId && it.recordId == state.selectedMonthId
+            record?.takeIf {
+                it.budgetId == state.selectedBudgetId && it.recordId == monthId
             }
         val monthCategories = mobileSession.categoryRecords
         val monthCategoryGroups = mobileSession.categoryGroupRecords
-        val activity = activityOverlay.activityFor(mobileSession, state.selectedMonthId, monthRecord)
-        ctx.shell.liveBudgetMonth =
+        val activity = activityOverlay.activityFor(mobileSession, monthId, monthRecord)
+        val summary =
             withContext(Dispatchers.Default) {
                 liveBudgetMonthSummary(
                     monthRecord,
@@ -313,6 +363,7 @@ internal fun LiveBudgetMonthEffect(ctx: ShellContext) {
                     monthHistory,
                 )?.withPendingActivity(activity)
             }
+        show(summary)
     }
 }
 
@@ -331,9 +382,11 @@ private data class PendingBudgetEdits(
 )
 
 @Composable
-private fun rememberPendingBudgetEdits(ctx: ShellContext): PendingBudgetEdits {
-    val state = ctx.state
-    val mobileSession = ctx.mobileSession
+private fun rememberPendingBudgetEdits(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    monthId: String,
+): PendingBudgetEdits {
     val budgetQueue = mobileSession.budgetQueue
     return PendingBudgetEdits(
         categoryVisibilityOverrides =
@@ -360,12 +413,14 @@ private fun rememberPendingBudgetEdits(ctx: ShellContext): PendingBudgetEdits {
             rememberDerived(
                 mobileSession,
                 state,
-            ) { budgetQueue.pendingCategoryBudgetOverrides(state.selectedBudgetId, state.selectedMonthId) },
+                monthId,
+            ) { budgetQueue.pendingCategoryBudgetOverrides(state.selectedBudgetId, monthId) },
         categoryCarryoverOverrides =
             rememberDerived(
                 mobileSession,
                 state,
-            ) { budgetQueue.pendingCategoryCarryoverOverrides(state.selectedBudgetId, state.selectedMonthId) },
+                monthId,
+            ) { budgetQueue.pendingCategoryCarryoverOverrides(state.selectedBudgetId, monthId) },
     )
 }
 

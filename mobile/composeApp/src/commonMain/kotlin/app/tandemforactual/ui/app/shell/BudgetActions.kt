@@ -211,7 +211,7 @@ internal class BudgetActions(
                 } ?: state.transactionAmount
             val after = state.formCategoryEntries(mobileSession)
             val receiptPhoto = state.transactionReceiptPhoto
-            val transactionId = "tandem:${Uuid.random()}"
+            val transactionId = Uuid.random().toString()
             launchSave {
                 val accountChange =
                     enteredAmount?.let { amount ->

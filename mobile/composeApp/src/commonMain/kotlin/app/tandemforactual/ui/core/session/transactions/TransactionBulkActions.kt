@@ -87,7 +87,7 @@ internal suspend fun TransactionController.duplicateTransactions(
     val now = host.nowEpochMillis()
     val writes =
         bulkDuplicateSources(selection.targets).map { source ->
-            val id = "tandem:${Uuid.random()}"
+            val id = Uuid.random().toString()
             val patch = bulkDuplicatePatch(source.body)
             BulkWrite(selection.bulkRequest(budgetId, id, LocalWriteAction.CREATE, null, null, patch, duplicateOptimistic(id, patch), now))
         }

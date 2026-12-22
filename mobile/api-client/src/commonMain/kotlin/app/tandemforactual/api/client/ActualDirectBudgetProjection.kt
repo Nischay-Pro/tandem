@@ -1,5 +1,7 @@
 package app.tandemforactual.api.client
 
+import app.tandemforactual.data.actual.TandemTransactionIds
+import app.tandemforactual.data.actual.clearImportedIds
 import app.tandemforactual.data.store.RemoteBudgetSnapshot
 import app.tandemforactual.data.store.reasonFor
 
@@ -17,6 +19,7 @@ internal suspend fun ActualDirectBudget.refreshProjection(
 ): DirectProjection? {
     synchronize()
     if (writeLock.reasonFor(groupId) == null && locked { runSchedulesLocally(today) }) synchronize()
+    clearTandemIds()
     return locked {
         val timestamp = clock.clock.timestamp.toString()
         val state = "$timestamp|$today|${server.knownRelease}"
@@ -28,6 +31,22 @@ internal suspend fun ActualDirectBudget.refreshProjection(
         }
     }
 }
+
+/**
+ * Empties the `imported_id` earlier versions of Tandem filled, so Actual's file import matches those transactions
+ * instead of adding them again. Each batch uploads before the next, and every pass finds only what is left, so an
+ * interrupted one carries on and two devices doing it at once write the same thing.
+ */
+private suspend fun ActualDirectBudget.clearTandemIds() {
+    for (batch in locked { TandemTransactionIds(db).uncleared() }.chunked(CLEARED_IDS_BATCH)) {
+        if (!clearImportedIds(batch)) return
+        synchronize()
+    }
+}
+
+/** False while the budget is read-only, when nothing is written. */
+private suspend fun ActualDirectBudget.clearImportedIds(rows: List<String>): Boolean =
+    locked { (writeLock.reasonFor(groupId) == null).also { if (it) writer.clearImportedIds(rows) } }
 
 suspend fun ActualDirectBudget.snapshot(today: String) = locked { reader.read(today) }
 
@@ -81,3 +100,5 @@ private fun ActualDirectBudget.ensureProjectionTables() {
             "(type TEXT NOT NULL, id TEXT NOT NULL, revision TEXT NOT NULL, PRIMARY KEY (type, id))",
     )
 }
+
+private const val CLEARED_IDS_BATCH = 500

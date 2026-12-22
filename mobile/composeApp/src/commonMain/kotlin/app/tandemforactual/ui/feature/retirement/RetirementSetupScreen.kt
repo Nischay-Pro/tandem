@@ -94,7 +94,7 @@ internal fun RetirementSetupScreen(
             .map { it.region }
     val accounts = liveAccounts.filter { !it.closed }.sortedByDescending { it.offBudget }
     val palette = tandemPalette
-    val stepLabel = stringResource(Res.string.retirement_setup_step, stepIndex + 1, steps.size)
+    val stepLabel = stringResource(Res.string.retirement_setup_step, stepIndex + 1, setupStepCount(regions.size))
     OnboardingLayout(
         content = {
             Text(stepLabel, color = palette.muted, fontSize = TandemTypography.label)
@@ -138,6 +138,11 @@ internal fun RetirementSetupScreen(
         },
     )
 }
+
+/** Choosing countries, a step for each, and about you. One country is counted before any is chosen, since setup needs one. */
+internal fun setupStepCount(countries: Int): Int = countries.coerceAtLeast(1) + STEPS_BESIDE_COUNTRIES
+
+private const val STEPS_BESIDE_COUNTRIES = 2
 
 @Composable
 private fun rememberChosenAccounts(existing: Map<String, RetirementProfile>): MutableMap<String, List<String>> =

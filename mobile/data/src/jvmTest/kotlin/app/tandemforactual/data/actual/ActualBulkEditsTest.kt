@@ -45,7 +45,7 @@ class ActualBulkEditsTest {
             payee: String? = null,
             notes: String? = null,
         ): String {
-            val id = "tandem:${UUID.randomUUID()}"
+            val id = UUID.randomUUID().toString()
             val patch =
                 buildJsonObject {
                     put("account", checking)
@@ -218,7 +218,7 @@ class ActualBulkEditsTest {
         withBudget {
             val brokerage = account("Brokerage")
             val brokeragePayee = db.first("SELECT id FROM payees WHERE transfer_acct = ?", brokerage)?.get("id") as String
-            val id = "tandem:${UUID.randomUUID()}"
+            val id = UUID.randomUUID().toString()
             assertEquals(OperationStatus.COMMITTED, submit(id, "create", transactionPatch(-1234, brokeragePayee, groceries)).status)
             val created = checkNotNull(reader.transaction(id))
             assertEquals(JsonPrimitive(groceries), created["category"])
@@ -248,7 +248,7 @@ class ActualBulkEditsTest {
             val adjustment =
                 transactionPatch(-250, null, null, "Reconciliation balance adjustment", cleared = true) + locked +
                     (RULES_SET_CATEGORY to JsonPrimitive(true))
-            val id = "tandem:${UUID.randomUUID()}"
+            val id = UUID.randomUUID().toString()
             assertEquals(OperationStatus.COMMITTED, submit(id, "create", JsonObject(adjustment)).status)
             val added = checkNotNull(reader.transaction(id))
             assertEquals(JsonPrimitive(-250), added["amount"])
@@ -256,8 +256,11 @@ class ActualBulkEditsTest {
             assertEquals(JsonPrimitive(dining), added["category"])
             assertEquals(JsonPrimitive(true), added["cleared"])
             assertEquals(JsonPrimitive(true), added["reconciled"])
+            assertEquals(OperationStatus.COMMITTED, submit(id, "create", JsonObject(adjustment)).status)
+            val stored = db.query("SELECT id, financial_id FROM transactions WHERE notes = 'Reconciliation balance adjustment'")
+            assertEquals(listOf(id to null), stored.map { it["id"] to it["financial_id"] })
 
-            val uncleared = "tandem:${UUID.randomUUID()}"
+            val uncleared = UUID.randomUUID().toString()
             val patch = JsonObject(transactionPatch(-250, null, null) + locked)
             assertEquals(OperationStatus.COMMITTED, submit(uncleared, "create", patch).status)
             assertEquals(JsonPrimitive(false), reader.transaction(uncleared)?.get("reconciled"))
@@ -286,7 +289,7 @@ class ActualBulkEditsTest {
                         put("category", groceries)
                     }
                 }
-            val splitId = "tandem:${UUID.randomUUID()}"
+            val splitId = UUID.randomUUID().toString()
             val splitPatch =
                 buildJsonObject {
                     put("account", checking)
@@ -306,7 +309,7 @@ class ActualBulkEditsTest {
             val counterpart = target(transfer).body.value("transferId") as String
             val sources = bulkDuplicateSources(listOf(line, target(transfer), target(counterpart)))
             assertEquals(listOf(line.parent?.id, transfer), sources.map { it.id })
-            val copies = sources.map { "tandem:${UUID.randomUUID()}".also { id -> submit(id, "create", bulkDuplicatePatch(it.body)) } }
+            val copies = sources.map { UUID.randomUUID().toString().also { id -> submit(id, "create", bulkDuplicatePatch(it.body)) } }
             val splitCopy = checkNotNull(reader.transaction(copies[0]))
             assertEquals(
                 (split.body["subtransactions"] as JsonArray).size,
@@ -321,7 +324,7 @@ class ActualBulkEditsTest {
         withBudget {
             val manual = create(notes = "from receipt")
             val other = create(payee = null)
-            db.execute("UPDATE transactions SET imported_description = 'BANK' WHERE financial_id = ?", other)
+            db.execute("UPDATE transactions SET imported_description = 'BANK' WHERE id = ?", other)
             val plan = checkNotNull(planBulkMerge(listOf(target(manual), target(other))).first)
             assertEquals(other, plan.keep.id)
             submit(plan.keep.id, "update", plan.keepFields, plan.keep.body, group = "merge")

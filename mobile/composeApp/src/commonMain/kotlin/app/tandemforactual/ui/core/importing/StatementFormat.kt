@@ -1,6 +1,8 @@
 package app.tandemforactual.ui.core.importing
 
+import app.tandemforactual.ui.core.platform.isStatementFileName
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_import_damaged
 import app.tandemforactual.ui.generated.resources.accounts_import_pdf
 import app.tandemforactual.ui.generated.resources.accounts_import_unknown_format
 
@@ -13,13 +15,19 @@ internal enum class StatementFormat {
 private val ofxMarker = Regex("(?i)OFXHEADER\\s*:|<\\?OFX|<OFX>|<STMTTRN>")
 private val qifHeader = Regex("(?i)^!(?:Type|Account|Option|Clear)\\b")
 
-internal fun detectStatementFormat(contents: String): StatementFormat {
+/** How to read [contents]. A file that isn’t text is refused: as unreadable when [filename] says it’s a statement. */
+internal fun detectStatementFormat(
+    contents: String,
+    filename: String = "",
+): StatementFormat {
     val content = contents.removePrefix("").trimStart()
     if (content.startsWith("%PDF")) {
         throw StatementImportParseException(Res.string.accounts_import_pdf)
     }
     if (content.take(BINARY_SAMPLE_CHARS).any { it == '\u0000' || (it < ' ' && it !in "\t\r\n\u000C") }) {
-        throw StatementImportParseException(Res.string.accounts_import_unknown_format)
+        throw StatementImportParseException(
+            if (isStatementFileName(filename)) Res.string.accounts_import_damaged else Res.string.accounts_import_unknown_format,
+        )
     }
     return when {
         ofxMarker.containsMatchIn(content.take(OFX_SAMPLE_CHARS)) -> StatementFormat.OFX

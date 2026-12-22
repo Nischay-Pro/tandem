@@ -351,6 +351,8 @@ internal class AppState :
         if (mode != interfaceMode && modeSwitchTarget == null) modeSwitchTarget = mode
     }
 
+    /** What was typed on the planning screens, by budget; see [PlanningInputs]. */
+    var planningInputsByBudget by mutableStateOf<Map<String, PlanningInputs>>(emptyMap())
     var experienceSettingsJson by mutableStateOf(EMPTY_JSON_OBJECT)
     var backupLogJson by mutableStateOf(EMPTY_JSON_OBJECT)
 
@@ -399,6 +401,7 @@ internal class AppState :
         selectedBudgetEncrypted = false
         cachedBudgetCatalogJson = ""
         budgetDisplaySettings = null
+        planningInputsByBudget = emptyMap()
         reportsBudgetId = ""
         reportsMonthId = currentMonthId()
         selectedReportKindName = ReportKind.SPENDING_BY_CATEGORY.name
