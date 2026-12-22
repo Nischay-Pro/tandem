@@ -1,0 +1,43 @@
+package app.tandemforactual.data.actual
+
+/** How a budget edit sent as [operationId] keeps its outcome, so a resend can return it. */
+class EditOnce<T>(
+    val operationId: String,
+    val encode: (T) -> String,
+    val decode: (String) -> T,
+)
+
+/**
+ * The budget edits this device applied, by the operation id its queue sent them with. Each id is saved in the same
+ * transaction as its edit, so a resend after Tandem closed mid-send returns the first outcome instead of editing again.
+ */
+class ActualBudgetEditLog(
+    private val writer: ActualWriter,
+) {
+    private val db get() = writer.db
+
+    init {
+        db.execute("CREATE TABLE IF NOT EXISTS tandem_budget_edits (operation_id TEXT PRIMARY KEY, outcome TEXT NOT NULL)")
+    }
+
+    /** The outcome saved for [operationId], or null when no edit was applied with it. */
+    fun find(operationId: String): String? =
+        db.first("SELECT outcome FROM tandem_budget_edits WHERE operation_id = ?", operationId)?.get("outcome") as String?
+
+    /** Runs [edit] as one transaction, saving [once]'s operation id with its outcome; nothing is saved when it fails. */
+    fun <T> applyOnce(
+        once: EditOnce<T>?,
+        edit: () -> T,
+    ): T =
+        writer.batch {
+            val result = edit()
+            if (once != null) {
+                db.execute(
+                    "INSERT INTO tandem_budget_edits (operation_id, outcome) VALUES (?, ?)",
+                    once.operationId,
+                    once.encode(result),
+                )
+            }
+            result
+        }
+}

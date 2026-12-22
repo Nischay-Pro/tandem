@@ -1,6 +1,7 @@
 package app.tandemforactual.api.client
 
 import app.tandemforactual.data.actual.ActualBudgetEdits
+import app.tandemforactual.data.actual.EditOnce
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.sync.withLock
@@ -55,11 +56,42 @@ suspend fun TandemApiClient.retireBudget(budgetId: String) {
 internal suspend fun <T> TandemApiClient.edit(
     budgetId: String,
     password: String? = null,
+    once: EditOnce<T>? = null,
     block: (ActualBudgetEdits) -> T,
 ): T {
     val budget = budget(budgetId, password)
-    return call { budget.edit(today(), block) }
+    return call { budget.edit(today(), once, block) }
 }
+
+/** A budget edit with nothing to return, applied once however often it's sent as [operationId]. */
+internal suspend fun TandemApiClient.editOnce(
+    budgetId: String,
+    password: String?,
+    operationId: String?,
+    block: (ActualBudgetEdits) -> Unit,
+) = edit(budgetId, password, noOutcome(operationId), block)
+
+/** Whether the device's copy applied the budget edit sent as [operationId], so sending it again only returns its outcome. */
+suspend fun TandemApiClient.budgetEditApplied(
+    budgetId: String,
+    operationId: String,
+    password: String?,
+): Boolean = call { budget(budgetId, password, download = false).editApplied(operationId) }
+
+/**
+ * How many changes saved in the device's copy haven't reached Actual, after trying to send them when [sendFirst]. Only
+ * the copy holds them, so setting it aside leaves them in that backup.
+ */
+suspend fun TandemApiClient.unsentBudgetChanges(
+    budgetId: String,
+    password: String?,
+    sendFirst: Boolean = false,
+): Int =
+    call {
+        val budget = budget(budgetId, password, download = false)
+        if (sendFirst) budget.syncWhenPossible()
+        budget.unsentChanges()
+    }
 
 internal suspend fun TandemApiClient.closeBudgets() =
     budgetMutex.withLock {

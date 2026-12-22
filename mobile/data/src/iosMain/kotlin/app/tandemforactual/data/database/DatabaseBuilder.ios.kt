@@ -5,23 +5,31 @@ import androidx.room3.RoomDatabase
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSFileManager
+import platform.Foundation.NSURL
 import platform.Foundation.NSUserDomainMask
 
 private const val SQLITE_OK = 0
 private const val SQLITE_NOTADB = 26
 
+/** iOS gave Tandem no Application Support folder, so there's nowhere on the device to keep its data. */
+class ApplicationSupportUnavailableException : IllegalStateException("Application Support folder unavailable")
+
+@OptIn(ExperimentalForeignApi::class)
+private fun applicationSupportDirectory(): NSURL =
+    NSFileManager.defaultManager.URLForDirectory(
+        directory = NSApplicationSupportDirectory,
+        inDomain = NSUserDomainMask,
+        appropriateForURL = null,
+        create = true,
+        error = null,
+    ) ?: throw ApplicationSupportUnavailableException()
+
+private fun NSURL.requirePath(): String = path ?: throw ApplicationSupportUnavailableException()
+
 @OptIn(ExperimentalForeignApi::class)
 fun tandemDatabaseBuilder(): RoomDatabase.Builder<TandemDatabase> {
-    val applicationSupportDirectory =
-        NSFileManager.defaultManager.URLForDirectory(
-            directory = NSApplicationSupportDirectory,
-            inDomain = NSUserDomainMask,
-            appropriateForURL = null,
-            create = true,
-            error = null,
-        )
-    val supportDirectory = requireNotNull(applicationSupportDirectory)
-    val applicationSupportPath = requireNotNull(supportDirectory.path)
+    val supportDirectory = applicationSupportDirectory()
+    val applicationSupportPath = supportDirectory.requirePath()
     supportDirectory.setResourceValue(
         true,
         forKey = "NSURLIsExcludedFromBackupKey",
@@ -48,21 +56,7 @@ fun tandemDatabaseBuilder(): RoomDatabase.Builder<TandemDatabase> {
 }
 
 /** Path for an encrypted budget database; readable after the first unlock so background sync can use it while locked. */
-@OptIn(ExperimentalForeignApi::class)
-fun encryptedTandemDatabasePath(fileName: String): String {
-    val supportDirectory =
-        requireNotNull(
-            NSFileManager.defaultManager
-                .URLForDirectory(
-                    directory = NSApplicationSupportDirectory,
-                    inDomain = NSUserDomainMask,
-                    appropriateForURL = null,
-                    create = true,
-                    error = null,
-                )?.path,
-        )
-    return "$supportDirectory/$fileName"
-}
+fun encryptedTandemDatabasePath(fileName: String): String = "${applicationSupportDirectory().requirePath()}/$fileName"
 
 @OptIn(ExperimentalForeignApi::class)
 fun encryptedTandemDatabaseBuilder(path: String): RoomDatabase.Builder<TandemDatabase> {

@@ -29,7 +29,7 @@ internal suspend fun BudgetEditQueue.sendMoneyMoveBetween(request: QueuedBudgetR
         null,
     ) {
         if (undone != null) {
-            host.apiClient.undoMoneyMove(request.budgetId, month, undone, request.encryptionPassword)
+            host.apiClient.undoMoneyMove(request.budgetId, month, undone, request.encryptionPassword, request.operationId)
         } else {
             host.apiClient.moveMoneyBetweenCategories(
                 request.budgetId,

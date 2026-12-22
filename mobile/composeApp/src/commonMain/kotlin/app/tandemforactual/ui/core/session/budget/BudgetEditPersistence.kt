@@ -2,6 +2,8 @@ package app.tandemforactual.ui.core.session.budget
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import app.tandemforactual.api.client.TandemApiException
+import app.tandemforactual.api.client.budgetEditApplied
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetMutationOutboxItem
@@ -42,11 +44,23 @@ internal suspend fun BudgetEditQueue.restoreBudgetReorderQueue(): Boolean =
         recoverExpected({
             // Runs once per session, before this queue sends anything, so any `sending` row
             // left behind belongs to a request from an earlier process.
-            host.repository?.recoverInterruptedBudgetMutations()
+            host.repository?.recoverInterruptedBudgetMutations { appliedOnDevice(it) }
             budgetQueuePersistenceMutex.withLock { loadStoredQueue(persistence) }
             if (host.budgetActionMessage == BUDGET_QUEUE_RESTORE_ERROR) host.feedback.clearBudgetActionMessage()
             true
         }) { offerRestoreRetry() }
+    }
+
+/** Whether the device's copy saved [operation]'s edit before Tandem closed, so resending it changes nothing. */
+private suspend fun BudgetEditQueue.appliedOnDevice(operation: OutboxOperationEntity): Boolean =
+    try {
+        host.apiClient.budgetEditApplied(
+            operation.budgetId,
+            operation.operationId,
+            host.scheduleActionEncryptionPasswords[operation.budgetId],
+        )
+    } catch (_: TandemApiException) {
+        false
     }
 
 private suspend fun BudgetEditQueue.loadStoredQueue(persistence: BudgetMutationQueuePersistence) {
