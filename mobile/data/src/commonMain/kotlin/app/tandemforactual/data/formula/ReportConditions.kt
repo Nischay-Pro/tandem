@@ -1,6 +1,7 @@
 package app.tandemforactual.data.formula
 
 import app.tandemforactual.data.actual.ActualDates
+import app.tandemforactual.data.actual.normalisedText
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -96,12 +97,12 @@ internal object ReportConditions {
         }
     }
 
-    /** Actual's `UNICODE_LIKE` on normalised text: `%` matches anything and `?` one character, anywhere in the value. */
+    /** Actual's `UNICODE_LIKE` on `getNormalisedString` text: `%` matches anything and `?` one character, anywhere in the value. */
     fun like(
         value: String?,
         search: String,
     ): Boolean {
-        val pattern = FormulaComparison.collationKey("%$search%")
+        val pattern = normalisedText("%$search%")
         val regex = StringBuilder()
         var i = 0
         while (i < pattern.length) {
@@ -120,7 +121,7 @@ internal object ReportConditions {
             )
             i++
         }
-        return Regex(regex.toString(), RegexOption.IGNORE_CASE).containsMatchIn(FormulaComparison.collationKey(value.orEmpty()))
+        return Regex(regex.toString(), RegexOption.IGNORE_CASE).containsMatchIn(normalisedText(value.orEmpty()))
     }
 
     /** Actual's `REGEXP`: an invalid pattern matches nothing. */

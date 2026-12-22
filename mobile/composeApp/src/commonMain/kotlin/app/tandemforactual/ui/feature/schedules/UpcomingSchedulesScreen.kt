@@ -336,6 +336,7 @@ private fun UpcomingScheduleList(
                 selection.startCreating(ScheduleDraftValues(date = platformTodayIsoDate(), endDate = platformTodayIsoDate()))
             }
         }
+        item(key = "upcoming-length") { UpcomingLengthCard(state, mobileSession) }
         upcomingScheduleItems(state, mobileSession, schedules, openId, dateLabels) { schedule ->
             selection.creating = false
             selection.selectedScheduleId = schedule.id

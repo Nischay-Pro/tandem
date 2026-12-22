@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.feature.activity
 
-import app.tandemforactual.data.actual.tagQueryIgnoresCase
+import app.tandemforactual.data.actual.ActualPickerSearch
+import app.tandemforactual.data.actual.matches
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.formatMonth
@@ -102,14 +103,10 @@ private fun tagSuggestions(
 ): List<ActivitySearchFilter> {
     val requestedTag = value.substringAfter(':').removePrefix("#")
     if (requestedTag.isBlank()) return emptyList()
-    return records
-        .asSequence()
-        .flatMap { it.tagNames.asSequence() }
-        .distinct()
-        .filter { it.startsWith(requestedTag, ignoreCase = tagQueryIgnoresCase(requestedTag)) }
+    return ActualPickerSearch.TAGS
+        .matches(records.flatMap { it.tagNames }.distinct(), requestedTag, { it })
         .take(MAX_TAG_SUGGESTIONS)
         .map { ActivitySearchFilter(ActivitySearchField.TAG, it, uiText(Res.string.activity_search_tag, it)) }
-        .toList()
 }
 
 private fun ActivitySearchSuggestionList.addDateQuery(dateQuery: ActivitySearchDateQuery) {
@@ -138,52 +135,34 @@ private fun ActivitySearchSuggestionList.addDateQuery(dateQuery: ActivitySearchD
     }
 }
 
+/** Accounts, categories, groups, payees and tags named like [dateLabel], each matched and ordered as Actual's picker for it. */
 private fun ActivitySearchSuggestionList.addRecordMatches(
     records: List<ActivitySearchRecord>,
     dateLabel: String,
 ) {
-    records
-        .asSequence()
-        .map { it.account to it.accountId }
-        .distinct()
-        .filter { it.first.contains(dateLabel, ignoreCase = true) }
+    ActualPickerSearch.NAMES
+        .matches(records.map { it.account to it.accountId }.distinct(), dateLabel, { it.first })
         .take(MAX_ACCOUNT_MATCHES)
-        .forEach { (name, id) ->
-            add(ActivitySearchField.ACCOUNT, id ?: name, uiText(Res.string.activity_search_account_is, name))
-        }
-    records
-        .asSequence()
-        .map { it.category to it.categoryId }
-        .distinct()
-        .filter { it.first.contains(dateLabel, ignoreCase = true) }
+        .forEach { (name, id) -> add(ActivitySearchField.ACCOUNT, id ?: name, uiText(Res.string.activity_search_account_is, name)) }
+    ActualPickerSearch.CATEGORIES
+        .matches(records.distinctBy { it.category to it.categoryId }, dateLabel, { it.category }) { it.categoryGroup.ifEmpty { null } }
         .take(MAX_CATEGORY_MATCHES)
-        .forEach { (name, id) ->
-            add(ActivitySearchField.CATEGORY, id ?: name, uiText(Res.string.activity_search_category_is, name))
+        .forEach {
+            add(ActivitySearchField.CATEGORY, it.categoryId ?: it.category, uiText(Res.string.activity_search_category_is, it.category))
         }
-    records
-        .asSequence()
-        .filter { it.categoryGroup.isNotEmpty() }
-        .map { it.categoryGroup to it.categoryGroupId }
-        .distinct()
-        .filter { it.first.contains(dateLabel, ignoreCase = true) }
+    val groups = records.filter { it.categoryGroup.isNotEmpty() }.map { it.categoryGroup to it.categoryGroupId }.distinct()
+    ActualPickerSearch.NAMES
+        .matches(groups, dateLabel, { it.first })
         .take(MAX_CATEGORY_GROUP_MATCHES)
         .forEach { (name, id) ->
             add(ActivitySearchField.CATEGORY_GROUP, id ?: name, uiText(Res.string.activity_search_category_group_is, name))
         }
-    records
-        .asSequence()
-        .map { it.payee to it.payeeId }
-        .distinct()
-        .filter { it.first.contains(dateLabel, ignoreCase = true) }
+    ActualPickerSearch.PAYEES
+        .matches(records.map { it.payee to it.payeeId }.distinct(), dateLabel, { it.first })
         .take(MAX_PAYEE_MATCHES)
-        .forEach { (name, id) ->
-            add(ActivitySearchField.PAYEE_CONTAINS, id ?: name, uiText(Res.string.activity_search_payee_is, name))
-        }
-    records
-        .asSequence()
-        .flatMap { it.tagNames.asSequence() }
-        .distinct()
-        .filter { it.contains(dateLabel, ignoreCase = tagQueryIgnoresCase(dateLabel)) }
+        .forEach { (name, id) -> add(ActivitySearchField.PAYEE_CONTAINS, id ?: name, uiText(Res.string.activity_search_payee_is, name)) }
+    ActualPickerSearch.TAGS
+        .matches(records.flatMap { it.tagNames }.distinct(), dateLabel, { it })
         .take(MAX_TAG_MATCHES)
         .forEach { tag -> add(ActivitySearchField.TAG, tag, uiText(Res.string.activity_search_tag, tag)) }
 }

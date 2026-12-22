@@ -4443,6 +4443,7 @@
     </plurals>
     <string name="scheduled_missed_on">Missed · %1$s</string>
     <string name="scheduled_next_count">Next %1$d</string>
+    <string name="scheduled_paid_on">Paid · %1$s</string>
     <string name="schedules_add_another_day">Add another day</string>
     <string name="schedules_add_automatically">Add automatically</string>
     <string name="schedules_add_automatically_detail">Adds the transaction on its date, the next time Tandem syncs.</string>
@@ -4575,6 +4576,38 @@
     <string name="schedules_starts">Starts</string>
     <string name="schedules_transfer_payee">Transfer: %1$s</string>
     <string name="schedules_unnamed">Scheduled transaction</string>
+    <string name="schedules_upcoming_length">Upcoming length</string>
+    <string name="schedules_upcoming_length_cancel">Cancel</string>
+    <string name="schedules_upcoming_length_change">Change upcoming length</string>
+    <string name="schedules_upcoming_length_current_month">End of the current month</string>
+    <string name="schedules_upcoming_length_custom">Custom length</string>
+    <plurals name="schedules_upcoming_length_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="schedules_upcoming_length_detail">Change how many days in advance of the scheduled date a scheduled transaction appears in the account ledger as upcoming. This only affects how schedules are displayed and not how budget data is stored. It can be changed at any time.</string>
+    <plurals name="schedules_upcoming_length_months">
+        <item quantity="one">%1$d month</item>
+        <item quantity="other">%1$d months</item>
+    </plurals>
+    <string name="schedules_upcoming_length_number">Length</string>
+    <string name="schedules_upcoming_length_one_day">1 day</string>
+    <string name="schedules_upcoming_length_one_month">1 month</string>
+    <string name="schedules_upcoming_length_one_week">1 week</string>
+    <string name="schedules_upcoming_length_save">Save</string>
+    <string name="schedules_upcoming_length_two_weeks">2 weeks</string>
+    <string name="schedules_upcoming_length_unit_days">Days</string>
+    <string name="schedules_upcoming_length_unit_months">Months</string>
+    <string name="schedules_upcoming_length_unit_weeks">Weeks</string>
+    <string name="schedules_upcoming_length_unit_years">Years</string>
+    <plurals name="schedules_upcoming_length_weeks">
+        <item quantity="one">%1$d week</item>
+        <item quantity="other">%1$d weeks</item>
+    </plurals>
+    <plurals name="schedules_upcoming_length_years">
+        <item quantity="one">%1$d year</item>
+        <item quantity="other">%1$d years</item>
+    </plurals>
     <string name="schedules_weekday_friday">Friday</string>
     <string name="schedules_weekday_monday">Monday</string>
     <string name="schedules_weekday_saturday">Saturday</string>
@@ -4638,6 +4671,7 @@
     <string name="selector_choose_group">Choose group</string>
     <string name="selector_create_category">Create category</string>
     <string name="selector_create_named">Create “%1$s”</string>
+    <string name="selector_more_payees">More payees are available, search to find them</string>
     <string name="selector_no_destination_account">No destination account found</string>
     <string name="selector_no_matches">No matches</string>
     <string name="selector_recent">Recent</string>
@@ -4913,6 +4947,8 @@
     <string name="session_delete_review_first">Open Pending Changes to review this transaction before deleting it.</string>
     <string name="session_delete_stale">This transaction isn’t up to date. Sync the budget before deleting it.</string>
     <string name="session_delete_transaction_wrong_account">Sign in to the server and account that own this budget before deleting a transaction.</string>
+    <string name="session_discard_in_use">Other changes waiting to sync use what this change adds, so it can’t be removed now.</string>
+    <string name="session_discard_maybe_in_actual">Actual may already have this change, so it can’t be removed now.</string>
     <string name="session_discard_no_longer_waiting">This edit is no longer waiting for confirmation. Refresh Pending Changes.</string>
     <string name="session_discard_started_syncing">This change started syncing, so it can’t be removed now.</string>
     <string name="session_discard_still_uncertain">Tandem still can’t confirm whether Actual saved this edit. It remains on this device. Check status before removing it.</string>
@@ -5221,6 +5257,7 @@
     <string name="session_undo_already_synced">Already synced, so it can’t be undone here. Change history can still undo it.</string>
     <string name="session_undo_change_failed">Couldn’t undo this change. Try again.</string>
     <string name="session_unlock_encrypted_first">Unlock this encrypted budget before trying again.</string>
+    <string name="session_upcoming_length_save_failed">Couldn’t change the upcoming length. Try again.</string>
     <string name="settings_about">About, help, and licenses</string>
     <string name="settings_about_detail">Version and open-source licenses</string>
     <string name="settings_appearance">Appearance</string>
@@ -6181,6 +6218,7 @@
     <string name="sync_moment_date_at">%1$s at %2$s</string>
     <string name="sync_moment_today_at">today at %1$s</string>
     <string name="sync_moment_yesterday_at">yesterday at %1$s</string>
+    <string name="sync_mutation_another_category">another category</string>
     <string name="sync_mutation_another_payee">another payee</string>
     <string name="sync_mutation_assigned">Assigned</string>
     <string name="sync_mutation_budget_change">Budget change</string>
@@ -6237,11 +6275,20 @@
     <string name="sync_mutation_change_show">Show %1$s in the budget</string>
     <string name="sync_mutation_check_actual">Check Actual</string>
     <string name="sync_mutation_correct_name">Correct category name</string>
+    <string name="sync_mutation_delete_moves_group">moves its categories’ transactions and budget to %1$s</string>
+    <string name="sync_mutation_delete_moves_transactions">moves its transactions to %1$s</string>
+    <string name="sync_mutation_delete_moves_transactions_and_budget">moves its transactions and budget to %1$s</string>
     <string name="sync_mutation_discard_confirm">Discard change</string>
     <string name="sync_mutation_discard_dismiss">Keep change</string>
+    <string name="sync_mutation_discard_item">• %1$s</string>
     <string name="sync_mutation_discard_message">Remove this budget change from this device?</string>
     <string name="sync_mutation_discard_title">Discard this change?</string>
     <string name="sync_mutation_discard_uncertain">Remove the pending change for %1$s from this device? Actual may already have saved it. Removing it here won’t undo it in Actual.</string>
+    <string name="sync_mutation_discard_waiting">This change hasn’t synced yet. Discarding it removes it from this device, so Actual never gets it. This can’t be undone.</string>
+    <plurals name="sync_mutation_discard_waiting_dependents">
+        <item quantity="one">This change hasn’t synced yet, and one more change depends on it. Discarding removes both from this device, so Actual never gets them. This can’t be undone.</item>
+        <item quantity="other">This change hasn’t synced yet, and %1$d more changes depend on it. Discarding removes them all from this device, so Actual never gets them. This can’t be undone.</item>
+    </plurals>
     <string name="sync_mutation_encrypted">ENCRYPTED BUDGET</string>
     <string name="sync_mutation_from_category">From category</string>
     <string name="sync_mutation_group_fallback">group</string>

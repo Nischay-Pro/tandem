@@ -107,6 +107,8 @@ class ReportConditionsTest {
         assertTrue(ReportConditions.like("a.b", "a.b"))
         assertFalse(ReportConditions.like("axb", "a.b"))
         assertFalse(ReportConditions.like(null, "a"))
+        assertTrue(ReportConditions.like("Große Straße", "strasse"))
+        assertTrue(ReportConditions.like("Łódź", "LODZ"))
         assertFalse(ReportConditions.regexp("(", "("))
         assertTrue(ReportConditions.regexp("^$", null))
     }
