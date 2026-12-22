@@ -5,6 +5,7 @@ package app.tandemforactual.ui.feature.sync
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -19,6 +20,7 @@ import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_mutation_changed_elsewhere
+import app.tandemforactual.ui.generated.resources.sync_conflict_actual
 import app.tandemforactual.ui.generated.resources.sync_conflict_keep_actual
 import app.tandemforactual.ui.generated.resources.sync_mutation_discard_confirm
 import app.tandemforactual.ui.generated.resources.sync_mutation_discard_dismiss
@@ -43,6 +45,8 @@ internal fun NewerScheduleChangeScreen(
 ) {
     val scope = rememberCoroutineScope()
     var confirming by rememberSaveable(operation.operationId) { mutableStateOf(false) }
+    var answering by remember(operation.operationId) { mutableStateOf(false) }
+    val actual = liveSchedules.firstOrNull { it.id == operation.recordId }
     PageColumn {
         ReviewOutcomeCard(
             title = stringResource(Res.string.sync_needs_review),
@@ -50,9 +54,11 @@ internal fun NewerScheduleChangeScreen(
             isRejected = false,
         )
         BudgetMutationChangeDetails(
-            scheduleActionTitle(operation.action, liveSchedules.firstOrNull { it.id == operation.recordId }?.name),
+            scheduleActionTitle(operation.action, actual?.name),
             detail = null,
         )
+        val versions = newerScheduleVersions(operation, actual, state, mobileSession)
+        if (versions.isNotEmpty()) ConflictCompareTable(versions, stringResource(Res.string.sync_conflict_actual))
         BudgetMutationReasonCard(
             title = stringResource(Res.string.sync_mutation_what_happened),
             explanation = stringResource(Res.string.session_mutation_changed_elsewhere),
@@ -60,7 +66,15 @@ internal fun NewerScheduleChangeScreen(
         NewerChangeChoice(
             useEnabled = !state.readOnlyMode,
             keepEnabled = !state.readOnlyMode,
-            onUse = { scope.launch { if (mobileSession.schedules.useOverNewerChange(operation)) navigation.back() } },
+            answering = answering,
+            onUse = {
+                answering = true
+                scope.launch {
+                    val queued = mobileSession.schedules.useOverNewerChange(operation)
+                    answering = false
+                    if (queued) navigation.back()
+                }
+            },
             onKeep = { confirming = true },
         )
     }
@@ -81,14 +95,15 @@ internal fun NewerScheduleChangeScreen(
     }
 }
 
-/** The two ways out when another device changed the same thing later. */
+/** The two ways out when another device changed the same thing later; both wait while [answering]. */
 @Composable
 internal fun NewerChangeChoice(
     useEnabled: Boolean,
     keepEnabled: Boolean,
+    answering: Boolean,
     onUse: () -> Unit,
     onKeep: () -> Unit,
 ) {
-    PrimaryButton(stringResource(Res.string.sync_newer_use_mine), enabled = useEnabled, onClick = onUse)
-    SecondaryButton(stringResource(Res.string.sync_conflict_keep_actual), enabled = keepEnabled, onClick = onKeep)
+    PrimaryButton(stringResource(Res.string.sync_newer_use_mine), enabled = useEnabled && !answering, loading = answering, onClick = onUse)
+    SecondaryButton(stringResource(Res.string.sync_conflict_keep_actual), enabled = keepEnabled && !answering, onClick = onKeep)
 }

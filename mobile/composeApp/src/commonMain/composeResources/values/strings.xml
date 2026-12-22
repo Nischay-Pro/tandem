@@ -6381,6 +6381,7 @@
     <string name="sync_mutation_encrypted">ENCRYPTED BUDGET</string>
     <string name="sync_mutation_from_category">From category</string>
     <string name="sync_mutation_group_fallback">group</string>
+    <string name="sync_mutation_held">This change waits until you choose a version of an earlier one, in Needs review in Sync Center.</string>
     <plurals name="sync_mutation_import_transaction_count">
         <item quantity="one">%1$s transaction</item>
         <item quantity="other">%1$s transactions</item>

@@ -24,7 +24,6 @@ import app.tandemforactual.ui.core.session.awaitCategoryCreateRefresh
 import app.tandemforactual.ui.core.session.awaitCategoryGroupRefresh
 import app.tandemforactual.ui.core.session.awaitRefresh
 import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
-import app.tandemforactual.ui.core.session.budget.BudgetEdits
 import app.tandemforactual.ui.core.session.budgetMutationFailureDisposition
 import app.tandemforactual.ui.core.session.budgetMutationFailureMessage
 import app.tandemforactual.ui.core.session.budgetMutationNeedsRefresh
@@ -365,22 +364,21 @@ private suspend fun BudgetEditQueue.advanceQueueAfterSend(
         updateBudgetReorderQueue { it.waitForConnection(request, uiText(Res.string.session_queue_sign_in_to_send)) }
     } else if (actionOutcome.shouldRetry || !host.isServerReachable || !host.apiClient.isAuthenticated) {
         updateBudgetReorderQueue { it.waitForConnection(request, uiText(Res.string.session_queue_waiting_recovery)) }
+    } else if (actionOutcome.errorCode == CHANGED_ON_ANOTHER_DEVICE) {
+        settleStoppedByNewerChange(request)
     } else {
         failRejected(request, actionOutcome)
     }
 }
 
-/**
- * Actual refused the edit. A refused restore also refreshes, since a delete with Undo already tapped skips its refresh, and
- * so does an edit another device's newer change stopped, to show that change.
- */
+/** Actual refused the edit. A refused restore also refreshes, since a delete with Undo already tapped skips its refresh. */
 private suspend fun BudgetEditQueue.failRejected(
     request: QueuedBudgetReorder,
     actionOutcome: BudgetActionOutcome,
 ) {
     val failure = queuedMutationFailureMessage(request.kind, actionOutcome.errorCode)
     updateBudgetReorderQueue { it.failHeadAfterSend(request, failure, storedRejected = true) }
-    if (request.kind == BudgetReorderKind.RESTORE_CATEGORY || actionOutcome.errorCode == CHANGED_ON_ANOTHER_DEVICE) {
+    if (request.kind == BudgetReorderKind.RESTORE_CATEGORY) {
         host.withoutBudgetActionFeedback {
             host.synchronize(request.budgetId, request.encryptionPassword, retryQueuedBudgetMutations = false, background = true)
         }

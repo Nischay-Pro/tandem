@@ -19,8 +19,10 @@ import org.jetbrains.compose.resources.StringResource
 /** Whether this edit waits for the person to choose between it and a newer change from another device. */
 internal fun OutboxOperationEntity.waitsForNewerChoice(): Boolean = status == REJECTED_STATUS && lastErrorCode == CHANGED_ON_ANOTHER_DEVICE
 
-internal fun budgetMutationStatusLabel(operation: OutboxOperationEntity): StringResource =
-    if (operation.waitsForNewerChoice()) Res.string.sync_needs_review else budgetMutationStatusLabel(operation.status)
+/** The status to show and count this edit under: one waiting for a choice needs review, and was never rejected by Actual. */
+internal val OutboxOperationEntity.shownStatus: String get() = if (waitsForNewerChoice()) CONFLICT_STATUS else status
+
+internal fun budgetMutationStatusLabel(operation: OutboxOperationEntity): StringResource = budgetMutationStatusLabel(operation.shownStatus)
 
 private fun budgetMutationStatusLabel(status: String): StringResource =
     when (status) {

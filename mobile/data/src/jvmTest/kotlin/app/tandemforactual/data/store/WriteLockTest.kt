@@ -164,10 +164,10 @@ class WriteLockTest {
                 assertEquals(100L, repository.markScheduleActionRejected(edit.operationId, "refused").createdAtEpochMs)
                 time = 500L
                 reason = ReadOnlyReason.LOCKED
-                assertFailsWith<BudgetReadOnlyException> { repository.sendRejectedScheduleActionAgain(edit.operationId) }
+                assertFailsWith<BudgetReadOnlyException> { repository.sendChosenScheduleAction(edit.operationId) }
                 reason = null
-                val again = repository.sendRejectedScheduleActionAgain(edit.operationId)
-                assertEquals("queued" to 500L, again.status to again.createdAtEpochMs)
+                val again = repository.sendChosenScheduleAction(edit.operationId)
+                assertEquals("queued" to 500L, again.status to again.scheduleActionMadeAt)
                 assertNull(again.lastErrorCode)
             } finally {
                 database.close()

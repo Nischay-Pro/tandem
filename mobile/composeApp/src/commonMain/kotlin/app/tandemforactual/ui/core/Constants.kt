@@ -248,6 +248,7 @@ internal const val TRANSACTION_RECORD = "transaction"
 
 internal const val COMMITTED_STATUS = "committed"
 internal const val CONFLICT_STATUS = "conflict"
+internal const val SUPERSEDED_STATUS = "superseded"
 internal const val DISCARDED_STATUS = "discarded"
 internal const val QUEUED_STATUS = "queued"
 internal const val REJECTED_STATUS = "rejected"

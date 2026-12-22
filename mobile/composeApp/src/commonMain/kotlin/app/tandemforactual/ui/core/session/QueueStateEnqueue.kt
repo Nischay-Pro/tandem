@@ -103,9 +103,9 @@ internal fun QueuedBudgetReorder.isWaitingForPassword(): Boolean = requiresEncry
  * ahead of it, keeping each budget's own order; null when no other budget can go first.
  */
 internal fun BudgetReorderQueueState.withSendableBudgetFirst(isReplaced: (String) -> Boolean = { false }): BudgetReorderQueueState? {
-    val (held, ready) = moves.distinctBy { it.budgetId }.partition { it.isWaitingForPassword() || isReplaced(it.budgetId) }
-    val next = ready.firstOrNull()
-    if (next == null || held.firstOrNull() != moves.first()) return null
+    val stuck = { move: QueuedBudgetReorder -> move.isWaitingForPassword() || isReplaced(move.budgetId) }
+    val next = (moves - heldMoves()).distinctBy { it.budgetId }.firstOrNull { !stuck(it) }
+    if (next == null || !stuck(moves.first())) return null
     val (readyMoves, otherMoves) = moves.partition { it.budgetId == next.budgetId }
     return copy(moves = readyMoves + otherMoves)
 }

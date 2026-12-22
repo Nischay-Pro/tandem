@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.feature.budget
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.setValue
@@ -12,6 +13,7 @@ import app.tandemforactual.ui.core.BUDGET_MUTATION_RECORD
 import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.REJECTED_STATUS
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
+import app.tandemforactual.ui.core.session.waitsForNewerChoice
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -28,6 +30,7 @@ import app.tandemforactual.ui.generated.resources.sync_rejected_title
 import app.tandemforactual.ui.generated.resources.sync_review
 import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_unknown
 import kotlinx.coroutines.flow.first
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -38,54 +41,59 @@ internal fun LazyListScope.budgetPendingChangeBannerItems(
 ) {
     val reviewableWrites = pendingWrites.filter { it.recordType in setOf("transaction", BUDGET_MUTATION_RECORD) }
     val conflictCount = reviewableWrites.count { it.status == CONFLICT_STATUS }
-    val rejectedWrites = reviewableWrites.filter { it.status == REJECTED_STATUS }
+    val (choices, rejectedWrites) = reviewableWrites.filter { it.status == REJECTED_STATUS }.partition { it.waitsForNewerChoice() }
     val uncertainWrites = reviewableWrites.filter { it.status == UNCERTAIN_STATUS }
+    val openWrite = { write: OutboxOperationEntity ->
+        state.selectedConflictOperationId = write.operationId
+        navigation.open(AppRoute.UNCERTAIN_WRITE)
+    }
 
     if (conflictCount > 0) {
-        item(key = "budget-conflict-alert") {
-            AnimatedReveal(visible = true) {
-                AttentionBanner(
-                    stringResource(Res.string.menu_needs_review),
-                    if (conflictCount == 1) {
-                        stringResource(Res.string.budget_conflict_choose_version)
-                    } else {
-                        pluralStringResource(Res.plurals.budget_conflict_review_count, conflictCount, conflictCount)
-                    },
-                    stringResource(Res.string.sync_review),
-                ) {
-                    state.selectedConflictOperationId = ""
-                    navigation.open(AppRoute.CONFLICT_INBOX)
-                }
-            }
+        attentionItem("budget-conflict-alert", Res.string.menu_needs_review, { choiceDetail(conflictCount) }, Res.string.sync_review) {
+            state.selectedConflictOperationId = ""
+            navigation.open(AppRoute.CONFLICT_INBOX)
         }
     }
-    if (rejectedWrites.isNotEmpty()) {
-        item(key = "budget-rejected-alert") {
-            AnimatedReveal(visible = true) {
-                AttentionBanner(
-                    stringResource(Res.string.sync_rejected_title),
-                    pluralStringResource(Res.plurals.budget_rejected_changes, rejectedWrites.size, rejectedWrites.size),
-                    stringResource(Res.string.sync_review),
-                ) {
-                    state.selectedConflictOperationId = rejectedWrites.firstOrNull()?.operationId.orEmpty()
-                    navigation.open(AppRoute.UNCERTAIN_WRITE)
-                }
-            }
+    choices.firstOrNull()?.let { choice ->
+        attentionItem("budget-choice-alert", Res.string.menu_needs_review, { choiceDetail(choices.size) }, Res.string.sync_review) {
+            openWrite(choice)
         }
     }
-    if (uncertainWrites.isNotEmpty()) {
-        item(key = "budget-status-unknown-alert") {
-            AnimatedReveal(visible = true) {
-                AttentionBanner(
-                    stringResource(Res.string.sync_uncertain_heading_unknown),
-                    stringResource(Res.string.budget_status_unknown_detail),
-                    stringResource(Res.string.sync_check_status),
-                ) {
-                    state.selectedConflictOperationId = uncertainWrites.firstOrNull()?.operationId.orEmpty()
-                    navigation.open(AppRoute.UNCERTAIN_WRITE)
-                }
-            }
-        }
+    rejectedWrites.firstOrNull()?.let { rejected ->
+        attentionItem(
+            "budget-rejected-alert",
+            Res.string.sync_rejected_title,
+            { pluralStringResource(Res.plurals.budget_rejected_changes, rejectedWrites.size, rejectedWrites.size) },
+            Res.string.sync_review,
+        ) { openWrite(rejected) }
+    }
+    uncertainWrites.firstOrNull()?.let { uncertain ->
+        attentionItem(
+            "budget-status-unknown-alert",
+            Res.string.sync_uncertain_heading_unknown,
+            { stringResource(Res.string.budget_status_unknown_detail) },
+            Res.string.sync_check_status,
+        ) { openWrite(uncertain) }
+    }
+}
+
+@Composable
+private fun choiceDetail(count: Int): String =
+    if (count == 1) {
+        stringResource(Res.string.budget_conflict_choose_version)
+    } else {
+        pluralStringResource(Res.plurals.budget_conflict_review_count, count, count)
+    }
+
+private fun LazyListScope.attentionItem(
+    key: String,
+    title: StringResource,
+    detail: @Composable () -> String,
+    action: StringResource,
+    onAction: () -> Unit,
+) = item(key = key) {
+    AnimatedReveal(visible = true) {
+        AttentionBanner(stringResource(title), detail(), stringResource(action), onAction)
     }
 }
 

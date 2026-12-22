@@ -98,18 +98,21 @@ status before trying again or removing the edit. See
 
 ## When another device changed the same thing
 
-A budget or schedule change can wait on this device for days. If another device changes the same thing in the meantime, such as the same category's amount or the same note, Tandem doesn't replace that newer change when it sends yours. Your change moves to **Needs review**, the budget shows Actual's newer value, and your other changes keep syncing.
+A budget or schedule change can wait on this device for days. If another device changes the same thing in the meantime, such as the same category's amount or the same note, Tandem doesn't replace that newer change when it sends yours. Your change moves to **Needs review**, the budget shows Actual's newer value, and your other changes keep syncing. Deleting a category, schedule, payee or account works the same way when another device changed it since.
 
-Open it from [Sync Center](sync-center.md#fix-sync-problems) and choose:
+Open it from [Sync Center](sync-center.md#fix-sync-problems). For an amount, a note, a name or a schedule edit, the screen shows both versions. Then choose:
 
-- **Use my change**: sends your change now, over the newer one.
+- **Use my change**: puts your change back in line, to replace the newer one. It works offline too. If something else changes before it's sent, Tandem asks again.
 - **Keep Actual's version**: discards your change, after you confirm.
 
-Tandem doesn't ask when both changes set the same value, or when you had already seen the other change. It compares when each change was made, so set the date and time automatically on your devices.
+Tandem doesn't ask when both changes set the same value, when you had already seen the other change, or when you've since changed the same thing again yourself. Then only your last change counts. **Undo** also answers it: your change is dropped, and nothing is sent.
 
-It can't always tell:
+Some changes write several of a month's amounts: **Copy last month**, templates, moving money and holding money. While one of them needs review, your later changes to that month's amounts wait behind it, so they end up in the order you made them. They're sent once you choose.
+
+Tandem compares when each change was made, so set the date and time automatically on your devices. It can't always tell:
 
 - If the other device was offline too and syncs after this one, your change was already sent and stays.
+- After **Download again**, or when the budget was reset, there may be no history to compare with. A waiting change is then sent without asking.
 - The order of categories, groups and accounts isn't checked. The last order sent stays.
 - Statement imports are matched with what Actual has when they're sent, so they aren't checked either.
 

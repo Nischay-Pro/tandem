@@ -99,7 +99,7 @@ class BudgetMutationRejectionWordingTest {
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
                 Column {
-                    NewerChangeChoice(true, true, { chosen += "mine" }, { chosen += "actual" })
+                    NewerChangeChoice(true, true, false, { chosen += "mine" }, { chosen += "actual" })
                     Text(budgetMutationReason(rejected(CHANGED_ON_ANOTHER_DEVICE), move, "Food", budgetReplaced = false))
                 }
             }

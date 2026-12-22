@@ -164,7 +164,36 @@ class NewerChangesTest {
         otherDevice("schedules", id, "name", "House", at = now + HOUR)
         val late = EditMoment(now, seenThrough = 0)
         assertFailsWith<ActualEditException> { send(moment = late) { schedules.rename(id, "Home") } }
-        send("order", late) { schedules.delete(id) }
+    }
+
+    @Test
+    fun aDeleteAsksWhenAnotherDeviceChangedAnythingAboutTheRow() {
+        val schedule = f.one("SELECT id, rule FROM schedules WHERE tombstone = 0")!!
+        val id = schedule["id"] as String
+        otherDevice("schedules", id, "completed", 0L)
+        otherDevice("categories", dining, "sort_order", 5L)
+        otherDevice("categories", dining, "goal_def", "[]")
+        otherDevice("rules", schedule["rule"] as String, "stage", "pre")
+        asks { schedules.delete(id) }
+        assertEquals(0L, f.one("SELECT tombstone FROM schedules WHERE id = ?", id)!!["tombstone"])
+        send("delete dining") { deleteCategory(dining, null) }
+
+        otherDevice("categories", groceries, "name", "Food")
+        asks { deleteCategory(groceries, null) }
+        send("chosen", EditMoment(System.currentTimeMillis(), logged())) { deleteCategory(groceries, null) }
+        assertEquals(1L, f.one("SELECT tombstone FROM categories WHERE id = ?", groceries)!!["tombstone"])
+    }
+
+    @Test
+    fun anEditHeldBehindAChosenOneIsNotAskedAboutAgain() {
+        assignElsewhere(groceries, 30_000)
+        send("chosen", EditMoment(System.currentTimeMillis(), logged())) { setBudgetAmount(groceries, MONTH, 20_000) }
+        send("held") { setBudgetAmount(groceries, MONTH, 25_000) }
+        assertEquals(25_000L, assigned(groceries))
+
+        assignElsewhere(dining, 1_000)
+        send("same value") { setBudgetAmount(dining, MONTH, 1_000) }
+        asks { setBudgetAmount(dining, MONTH, 2_000) }
     }
 
     @Test

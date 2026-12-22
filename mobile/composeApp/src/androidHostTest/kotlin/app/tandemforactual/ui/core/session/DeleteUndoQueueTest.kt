@@ -16,6 +16,7 @@ import app.tandemforactual.data.store.markScheduleActionRejected
 import app.tandemforactual.data.store.readBudgetMutationQueue
 import app.tandemforactual.data.store.readScheduleActionQueue
 import app.tandemforactual.data.store.replaceBudgetMutationQueue
+import app.tandemforactual.data.store.scheduleActionMadeAt
 import app.tandemforactual.ui.core.INVALID_REQUEST_ERROR_CODE
 import app.tandemforactual.ui.core.OPERATION_REJECTED_ERROR_CODE
 import app.tandemforactual.ui.core.REJECTED_STATUS
@@ -203,7 +204,7 @@ class DeleteUndoQueueTest {
                 time = 5_000L
                 assertTrue(session.schedules.useOverNewerChange(stopped))
                 val again = repository.readScheduleActionQueue().single()
-                assertEquals("queued" to 5_000L, again.status to again.createdAtEpochMs)
+                assertEquals("queued" to 5_000L, again.status to again.scheduleActionMadeAt)
                 assertFalse(session.schedules.useOverNewerChange(again))
                 session.stopWork()
             } finally {

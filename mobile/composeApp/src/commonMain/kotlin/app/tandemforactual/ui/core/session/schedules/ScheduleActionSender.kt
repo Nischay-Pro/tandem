@@ -20,7 +20,9 @@ import app.tandemforactual.data.store.markScheduleActionUncertain
 import app.tandemforactual.data.store.reasonFor
 import app.tandemforactual.data.store.returnScheduleActionToQueue
 import app.tandemforactual.data.store.sameActualServer
+import app.tandemforactual.data.store.scheduleActionMadeAt
 import app.tandemforactual.data.store.serverReasonFor
+import app.tandemforactual.data.store.stopScheduleActionForNewerChange
 import app.tandemforactual.ui.core.CACHE_OWNER_FIELD
 import app.tandemforactual.ui.core.CREATE_ACTION
 import app.tandemforactual.ui.core.DATED_SCHEDULE_ACTIONS
@@ -47,7 +49,6 @@ import app.tandemforactual.ui.core.SIGN_IN_REQUIRED_ERROR_CODE
 import app.tandemforactual.ui.core.session.expectedResult
 import app.tandemforactual.ui.core.session.indicatesTandemReachable
 import app.tandemforactual.ui.core.session.recordWhileSending
-import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.core.session.shouldKeepBudgetMutationQueued
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -216,7 +217,7 @@ internal class ScheduleActionSender(
         ready: Prepared.Ready,
     ) {
         host.sendForBudget(request.budgetId) {
-            madeAt(request.createdAtEpochMs) {
+            madeAt(request.scheduleActionMadeAt) {
                 host.apiClient.manageBudgetSchedule(
                     budgetId = request.budgetId,
                     scheduleId = request.recordId,
@@ -281,14 +282,15 @@ internal class ScheduleActionSender(
                     true
                 }
 
+                error.errorCode == CHANGED_ON_ANOTHER_DEVICE -> {
+                    recordWhileSending { localRepository.stopScheduleActionForNewerChange(request.operationId) }
+                    refresh(request, host.scheduleActionEncryptionPasswords[request.budgetId])
+                    false
+                }
+
                 else -> {
                     recordWhileSending { localRepository.markScheduleActionRejected(request.operationId, error.errorCode) }
-                    val newerInActual = error.errorCode == CHANGED_ON_ANOTHER_DEVICE
-                    if (newerInActual ||
-                        request.action == RESTORE_ACTION
-                    ) {
-                        refresh(request, host.scheduleActionEncryptionPasswords[request.budgetId])
-                    }
+                    if (request.action == RESTORE_ACTION) refresh(request, host.scheduleActionEncryptionPasswords[request.budgetId])
                     false
                 }
             }

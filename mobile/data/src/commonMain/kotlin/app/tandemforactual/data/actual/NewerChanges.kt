@@ -32,7 +32,7 @@ class MessageArrivals(
     }
 }
 
-/** Finds the changes from other devices that an edit made earlier is about to replace. */
+/** Finds the changes from other devices that an edit made earlier is about to replace, or to delete with their row. */
 internal class NewerChanges(
     private val db: ActualDatabase,
     private val node: String,
@@ -44,7 +44,16 @@ internal class NewerChanges(
         val value: String,
     )
 
-    /** Fails when a message logged after [loggedBefore] replaces a different value another device wrote since [made]. */
+    private class Change(
+        val column: String,
+        val value: String,
+        val timestamp: String,
+    )
+
+    /**
+     * Fails when a message logged after [loggedBefore] replaces a different value another device wrote since [made], or
+     * deletes a row it changed.
+     */
     fun requireNoneReplaced(
         made: EditMoment,
         loggedBefore: Long,
@@ -70,19 +79,44 @@ internal class NewerChanges(
         val since = ActualTimestamp(made.epochMillis, 0, NO_NODE).toString()
         val theirs =
             db
-                .first(
-                    "SELECT value FROM messages_crdt WHERE dataset = ? AND row = ? AND column = ? AND timestamp > ? " +
-                        "AND id > ? AND id <= ? AND substr(timestamp, -length(?)) != ? ORDER BY timestamp DESC LIMIT 1",
+                .query(
+                    "SELECT column, value, timestamp FROM messages_crdt WHERE dataset = ? AND row = ? AND timestamp > ? " +
+                        "AND id > ? AND id <= ? AND substr(timestamp, -length(?)) != ? ORDER BY timestamp DESC",
                     mine.dataset,
                     mine.row,
-                    mine.column,
                     since,
                     made.seenThrough,
                     loggedBefore,
                     node,
                     node,
-                )?.get("value") as String?
-        return theirs != null && !keeps(mine, theirs, since)
+                ).map { Change(it["column"] as String, it["value"] as String, it["timestamp"] as String) }
+        if (mine.column == TOMBSTONE && mine.value == DELETED) {
+            return theirs
+                .distinctBy { it.column }
+                .any { it.column !in ROW_COLUMNS_ANYONE_WRITES && !alreadyReplaced(mine, it, loggedBefore) }
+        }
+        val latest = theirs.firstOrNull { it.column == mine.column }
+        return latest != null && !keeps(mine, latest.value, since) && !alreadyReplaced(mine, latest, loggedBefore)
+    }
+
+    /** Whether this device wrote another value over [theirs] since, which only happens once the person chose that. */
+    private fun alreadyReplaced(
+        mine: Cell,
+        theirs: Change,
+        loggedBefore: Long,
+    ): Boolean {
+        if (mine.dataset == "notes") return false
+        val last =
+            db.first(
+                "SELECT value FROM messages_crdt WHERE dataset = ? AND row = ? AND column = ? AND timestamp > ? AND id <= ? " +
+                    "ORDER BY timestamp DESC LIMIT 1",
+                mine.dataset,
+                mine.row,
+                theirs.column,
+                theirs.timestamp,
+                loggedBefore,
+            )
+        return last != null && last["value"] != theirs.value
     }
 
     private fun keeps(
@@ -115,14 +149,17 @@ internal class NewerChanges(
     private fun lines(value: String?): List<String> = text(value).split("\n").filter { it.isNotEmpty() }
 
     private fun text(value: String?): String = value?.let { (CrdtValue.deserialize(it) as? CrdtValue.Text)?.value }.orEmpty()
-
-    private companion object {
-        const val NO_NODE = "0000000000000000"
-
-        /** A schedule's next date follows from its rule, and every Actual client moves it on by itself. */
-        val DERIVED_DATASETS = setOf("schedules_next_date")
-
-        /** Orders are merged with the live one before they're saved, and goals only repeat what templates worked out. */
-        val DERIVED_COLUMNS = setOf("sort_order", "goal", "long_goal")
-    }
 }
+
+private const val NO_NODE = "0000000000000000"
+private const val TOMBSTONE = "tombstone"
+private const val DELETED = "N:1"
+
+/** A schedule's next date follows from its rule, and every Actual client moves it on by itself. */
+private val DERIVED_DATASETS = setOf("schedules_next_date")
+
+/** Orders are merged with the live one before they're saved, and goals only repeat what templates worked out. */
+private val DERIVED_COLUMNS = setOf("sort_order", "goal", "long_goal")
+
+/** What Actual writes to a row by itself, or for its neighbours, so it's no reason to keep a row being deleted. */
+private val ROW_COLUMNS_ANYONE_WRITES = DERIVED_COLUMNS + setOf(TOMBSTONE, "goal_def", "template_settings", "completed")

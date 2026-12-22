@@ -46,6 +46,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetMutationStatusLabel
 import app.tandemforactual.ui.core.session.decodeBudgetReorderQueue
 import app.tandemforactual.ui.core.session.schedules.scheduleRestoreRefusal
+import app.tandemforactual.ui.core.session.shownStatus
 import app.tandemforactual.ui.core.session.waitsForNewerChoice
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -154,10 +155,7 @@ internal fun SyncNeedsReviewSection(
                 summary =
                     scheduleRestoreRefusal(operation.lastErrorCode.takeIf { operation.status == REJECTED_STATUS })?.resolve()
                         ?: scheduleActionSummary(operation.action, schedule, state),
-                status =
-                    stringResource(
-                        if (operation.waitsForNewerChoice()) Res.string.sync_needs_review else writeStatusLabel(operation.status),
-                    ),
+                status = stringResource(writeStatusLabel(operation.shownStatus)),
                 isRejected = operation.status == REJECTED_STATUS && !operation.waitsForNewerChoice(),
                 attention = true,
                 showDivider = transactionsNeedingReview.isNotEmpty() || index > 0,

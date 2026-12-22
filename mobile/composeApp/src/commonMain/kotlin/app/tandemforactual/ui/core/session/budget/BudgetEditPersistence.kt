@@ -4,10 +4,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.api.client.budgetEditApplied
+import app.tandemforactual.data.actual.CHANGED_ON_ANOTHER_DEVICE
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetMutationOutboxItem
 import app.tandemforactual.data.store.LocalBudgetMutationQueueSnapshot
+import app.tandemforactual.data.store.budgetMutationsRejectedWith
 import app.tandemforactual.data.store.recoverInterruptedBudgetMutations
 import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
@@ -15,14 +17,16 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BUDGET_QUEUE_RESTORE_ERROR
 import app.tandemforactual.ui.core.session.BudgetMutationQueuePersistence
 import app.tandemforactual.ui.core.session.BudgetReorderQueueState
+import app.tandemforactual.ui.core.session.QueuedBudgetReorder
+import app.tandemforactual.ui.core.session.answeredBy
 import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
-import app.tandemforactual.ui.core.session.budget.BudgetEdits
 import app.tandemforactual.ui.core.session.decodeBudgetReorderQueue
 import app.tandemforactual.ui.core.session.encodeBudgetReorderQueue
 import app.tandemforactual.ui.core.session.encodeBudgetReorderQueueMetadata
 import app.tandemforactual.ui.core.session.enqueue
 import app.tandemforactual.ui.core.session.localStorageFailureMessage
 import app.tandemforactual.ui.core.session.recoverExpected
+import app.tandemforactual.ui.core.session.withoutChoice
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_category_change_saving
 import app.tandemforactual.ui.generated.resources.session_change_save_failed
@@ -83,9 +87,15 @@ private suspend fun BudgetEditQueue.loadStoredQueue(persistence: BudgetMutationQ
         persistBudgetReorderQueueNow(restoredState)
         host.preferencesStore?.putValue(AppPreferencesStore.PENDING_BUDGET_REORDERS_KEY, "")
     }
-    budgetReorderQueueState = restoredState
+    budgetReorderQueueState = restoredState.copy(awaitingChoice = storedChoices())
     budgetQueueLoaded = true
 }
+
+private suspend fun BudgetEditQueue.storedChoices(): List<QueuedBudgetReorder> =
+    host.repository
+        ?.budgetMutationsRejectedWith(CHANGED_ON_ANOTHER_DEVICE)
+        .orEmpty()
+        .mapNotNull { it.queuedMove() }
 
 private fun LocalBudgetMutationQueueSnapshot.toQueueState(): BudgetReorderQueueState {
     val metadata = decodeBudgetReorderQueue(metadataJson)
@@ -176,10 +186,12 @@ private suspend fun BudgetEditQueue.persistMutationOnceRestored(transform: (Budg
         return false
     }
     return budgetQueuePersistenceMutex.withLock {
-        val next = transform(budgetReorderQueueState).withEditTimes(budgetReorderQueueState, host.nowEpochMillis())
+        val edited = transform(budgetReorderQueueState).withEditTimes(budgetReorderQueueState, host.nowEpochMillis())
+        val answered = edited.answeredBy(edited.moves - budgetReorderQueueState.moves.toSet()).map { it.operationId }
+        val next = answered.fold(edited) { queue, operationId -> queue.withoutChoice(operationId) }
         val saved =
             recoverExpected({
-                persistBudgetReorderQueueNow(next)
+                persistBudgetReorderQueueNow(next, answered.toSet())
                 true
             }) { error ->
                 host.feedback.setBudgetActionMessage(

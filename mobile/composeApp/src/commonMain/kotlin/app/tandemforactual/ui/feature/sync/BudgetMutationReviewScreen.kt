@@ -36,6 +36,7 @@ import app.tandemforactual.ui.design.templates.Heading
 import app.tandemforactual.ui.design.templates.InfoBubble
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.sync_conflict_actual
 import app.tandemforactual.ui.generated.resources.sync_mutation_budget_change
 import app.tandemforactual.ui.generated.resources.sync_mutation_encrypted
 import app.tandemforactual.ui.generated.resources.sync_mutation_next_assign_again
@@ -172,6 +173,10 @@ private fun BudgetMutationReviewContent(
         reviewedAmountChanges(operation, mutation, state, mobileSession),
         toBudgetCapNote(mutation),
     )
+    if (operation.waitsForNewerChoice()) {
+        val versions = newerBudgetVersions(mutation, state, mobileSession)
+        if (versions.isNotEmpty()) ConflictCompareTable(versions, stringResource(Res.string.sync_conflict_actual))
+    }
     BudgetMutationReasonCard(
         title =
             stringResource(

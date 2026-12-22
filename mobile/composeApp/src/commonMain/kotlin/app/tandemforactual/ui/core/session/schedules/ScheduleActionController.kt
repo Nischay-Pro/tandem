@@ -10,7 +10,7 @@ import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.readScheduleActionQueue
 import app.tandemforactual.data.store.recoverInterruptedScheduleActions
 import app.tandemforactual.data.store.retryScheduleActionCheck
-import app.tandemforactual.data.store.sendRejectedScheduleActionAgain
+import app.tandemforactual.data.store.sendChosenScheduleAction
 import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.EXPECTED_NEXT_DATE_FIELD
 import app.tandemforactual.ui.core.QUEUED_STATUS
@@ -22,6 +22,7 @@ import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.SessionHost
 import app.tandemforactual.ui.core.session.recoverExpected
+import app.tandemforactual.ui.core.session.waitsForNewerChoice
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -29,6 +30,8 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+
+private val blockingStatuses = setOf(QUEUED_STATUS, SENDING_STATUS, UNCERTAIN_STATUS, CONFLICT_STATUS)
 
 /**
  * The oldest queued action for each schedule that has no earlier action still awaiting an outcome. Actions that can't be
@@ -45,7 +48,7 @@ internal fun nextQueuedScheduleAction(
                 earlier.operationId != candidate.operationId &&
                     earlier.budgetId == candidate.budgetId &&
                     earlier.recordId == candidate.recordId &&
-                    earlier.status in setOf(QUEUED_STATUS, SENDING_STATUS, UNCERTAIN_STATUS, CONFLICT_STATUS) &&
+                    (earlier.status in blockingStatuses || earlier.waitsForNewerChoice()) &&
                     earlier.createdAtEpochMs <= candidate.createdAtEpochMs &&
                     (earlier.createdAtEpochMs < candidate.createdAtEpochMs || earlier.operationId < candidate.operationId)
             }
@@ -134,7 +137,7 @@ internal class ScheduleActionController(
     suspend fun useOverNewerChange(operation: OutboxOperationEntity): Boolean {
         val localRepository = host.repository ?: return false
         val queued =
-            recoverExpected({ localRepository.sendRejectedScheduleActionAgain(operation.operationId).status == QUEUED_STATUS }) { false }
+            recoverExpected({ localRepository.sendChosenScheduleAction(operation.operationId).status == QUEUED_STATUS }) { false }
         refreshScheduleActionQueue(operation.budgetId)
         retryQueuedScheduleActions()
         return queued

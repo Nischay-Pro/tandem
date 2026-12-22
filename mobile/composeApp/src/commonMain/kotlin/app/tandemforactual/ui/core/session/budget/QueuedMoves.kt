@@ -14,6 +14,8 @@ internal fun LocalBudgetMutationQueueSnapshot.queuedMoves(): List<QueuedBudgetRe
         operationOrder = decodeBudgetReorderQueueOperationOrder(metadataJson),
         operationId = OutboxOperationEntity::operationId,
         createdAtEpochMs = OutboxOperationEntity::createdAtEpochMs,
-    ).map { operation ->
-        decodeBudgetReorderQueue(operation.patchJson).moves.singleOrNull()?.copy(operationId = operation.operationId)
-    }
+    ).map(OutboxOperationEntity::queuedMove)
+
+/** The budget change saved in this row, or null when it can't be read. */
+internal fun OutboxOperationEntity.queuedMove(): QueuedBudgetReorder? =
+    decodeBudgetReorderQueue(patchJson).moves.singleOrNull()?.copy(operationId = operationId)
