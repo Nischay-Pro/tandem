@@ -68,6 +68,7 @@ Other messages you might see:
 - **Tandem can't use this sign-in method.** The server uses a method other than password or OpenID. Change it in Actual.
 - A login page stopped Tandem, or Tandem reached a page that isn't Actual. Tap **Edit address**, add the headers under [Custom headers](#custom-headers), then **Try again**.
 - If the server didn't answer, tap **Edit address** to fix the address or **Try again** to ask it again.
+- **Couldn’t check sign-in options. Check the address and try again.** The check stopped before the server answered. Tap **Try again**.
 - An address on a public network over plain HTTP shows **Data may not be secure over this public HTTP connection. Use HTTPS.**
 
 ### Self-signed certificates
@@ -92,7 +93,7 @@ Pick a budget and tap **Continue**.
 
 If the list is empty:
 
-- **No budgets available**: your account can't see any budget. Ask the budget owner to grant access, then tap **Try again**.
+- **No budgets available**: your account can't see any budget yet. On a new server, tap **New budget** to start one (see [Create a budget](#create-a-budget)). Setup then goes on to its first sync. Otherwise ask the budget owner to grant access, then tap **Try again**.
 - **Sign in first**: this device isn't signed in yet. Tap **Sign in**.
 
 To start a new budget instead, see [Create a budget](#create-a-budget).
@@ -181,7 +182,7 @@ To remove a saved server, tap **Remove server** under its budgets, then **Remove
 
 ### Create a budget
 
-On **Switch budget**, tap **New budget**. It isn't offered in [read-only mode](../security/app-lock.md#lock-editing-read-only-mode).
+On **Switch budget**, or on **Choose a budget.** when the server has no budgets, tap **New budget**. It isn't offered in [read-only mode](../security/app-lock.md#lock-editing-read-only-mode).
 
 1. Enter a **Budget name**.
 2. Tap **Create**.

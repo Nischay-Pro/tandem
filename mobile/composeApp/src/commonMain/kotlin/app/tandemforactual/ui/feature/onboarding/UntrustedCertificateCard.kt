@@ -8,14 +8,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import app.tandemforactual.api.client.PresentedCertificate
 import app.tandemforactual.api.client.TrustedCertificates
-import app.tandemforactual.ui.core.format.parseServerHeaders
-import app.tandemforactual.ui.core.session.TandemMobileSession
-import app.tandemforactual.ui.core.session.loadActualLoginMethods
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -30,20 +26,18 @@ import app.tandemforactual.ui.generated.resources.setup_certificate_trust
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.ShieldAlert
 import io.ktor.http.Url
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * After this server's certificate was refused, its fingerprint to compare with the one the server shows, and a way to
- * trust it for this server only and try again.
+ * trust it for this server only and try again with [onTrusted].
  */
 @Composable
 internal fun UntrustedCertificateCard(
     state: AppState,
-    mobileSession: TandemMobileSession,
+    refused: PresentedCertificate,
+    onTrusted: () -> Unit,
 ) {
-    val refused = refusedCertificateFor(state.serverUrl) ?: return
-    val scope = rememberCoroutineScope()
     val palette = tandemPalette
     SurfaceCard {
         Column(Modifier.fillMaxWidth().padding(TandemSpacing.medium), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
@@ -61,9 +55,7 @@ internal fun UntrustedCertificateCard(
                 icon = Lucide.ShieldAlert,
             ) {
                 state.trustedCertificates = trustedWith(state.trustedCertificates, refused)
-                scope.launch {
-                    mobileSession.loadActualLoginMethods(state.serverUrl, parseServerHeaders(state.serverHeaders).getOrDefault(emptyMap()))
-                }
+                onTrusted()
             }
         }
     }

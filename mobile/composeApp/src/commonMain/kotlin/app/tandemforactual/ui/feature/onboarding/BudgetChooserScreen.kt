@@ -11,6 +11,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -86,6 +87,7 @@ internal fun BudgetChooserScreen(
     val selectedBudgetIsAvailable = selectedBudget != null
     val vaultAvailable = LocalEncryptedBudgetVault.current != null
     val needsEncryptionPassword = needsBudgetPassword(selectedBudget, state)
+    val scope = rememberCoroutineScope()
 
     fun chooseBudget(budget: BudgetCatalogItem) {
         chooserSelectedBudgetId = budget.budgetId
@@ -104,7 +106,7 @@ internal fun BudgetChooserScreen(
                 onChoose = ::chooseBudget,
                 onRefreshBudgets = onRefreshBudgets,
                 onSignIn = { navigation.open(AppRoute.SIGN_IN) },
-            )
+            ) { NewBudgetOption(state, mobileSession, scope, onOpenSelectedBudget) }
             mobileSession.budgetError?.takeIf { selectableBudgets.isNotEmpty() }?.let { error ->
                 InlineMessage(error.resolve(), InlineMessageKind.ERROR)
             }
@@ -198,6 +200,7 @@ private fun BudgetChoices(
     onChoose: (BudgetCatalogItem) -> Unit,
     onRefreshBudgets: () -> Unit,
     onSignIn: () -> Unit,
+    newBudget: @Composable () -> Unit,
 ) {
     when {
         showSavedOnly -> {
@@ -234,7 +237,7 @@ private fun BudgetChoices(
         }
 
         mobileSession.budgets.isEmpty() && mobileSession.isAuthenticated -> {
-            NoServerBudgets(mobileSession, onRefreshBudgets, onSignIn)
+            NoServerBudgets(mobileSession, onRefreshBudgets, onSignIn, newBudget)
         }
 
         mobileSession.budgets.isEmpty() -> {
@@ -255,11 +258,13 @@ private fun budgetDetail(
         else -> stringResource(Res.string.setup_available_on_this_server)
     }
 
+/** Why the server offers no budgets, with a way to start one, try again or sign in again. */
 @Composable
 private fun NoServerBudgets(
     mobileSession: TandemMobileSession,
     onRefreshBudgets: () -> Unit,
     onSignIn: () -> Unit,
+    newBudget: @Composable () -> Unit,
 ) {
     mobileSession.budgetError?.let { error ->
         InlineMessage(error.resolve(), InlineMessageKind.ERROR)
@@ -268,6 +273,7 @@ private fun NoServerBudgets(
             stringResource(Res.string.setup_no_budgets_available),
             stringResource(Res.string.setup_ask_the_budget_owner_to),
         )
+    newBudget()
     SecondaryButton(stringResource(Res.string.setup_try_again), onClick = onRefreshBudgets)
     SecondaryButton(stringResource(Res.string.setup_sign_in), onClick = onSignIn)
 }

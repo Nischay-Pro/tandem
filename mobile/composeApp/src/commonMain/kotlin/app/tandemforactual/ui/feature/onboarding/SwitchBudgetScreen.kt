@@ -80,6 +80,7 @@ internal fun SwitchBudgetScreen(
             .filterNot { it.budgetId in savedServerBudgets }
     val vaultAvailable = LocalEncryptedBudgetVault.current != null
     val openServerBudget = rememberServerBudgetOpener(state, mobileSession, vaultAvailable, onPrepareBudgetUnlock, onOpenSelectedBudget)
+    val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
         mobileSession.clearServerSwitchError()
         if (mobileSession.isAuthenticated) onRefreshBudgets()
@@ -87,7 +88,9 @@ internal fun SwitchBudgetScreen(
     PageColumn {
         mobileSession.serverSwitchError?.let { InlineMessage(it.resolve(), InlineMessageKind.ERROR) }
         if (budgets.isEmpty()) {
-            NoBudgets(mobileSession, navigation, onRefreshBudgets, onOpenSelectedBudget)
+            NoBudgets(mobileSession, navigation, onRefreshBudgets) {
+                NewBudgetOption(state, mobileSession, scope, onOpenSelectedBudget)
+            }
             SavedServerSections(mobileSession, openServerBudget)
             AddServerCard(state, mobileSession, navigation)
             return@PageColumn
@@ -109,7 +112,7 @@ internal fun SwitchBudgetScreen(
         SavedServerSections(mobileSession, openServerBudget)
         when {
             !mobileSession.isAuthenticated -> ConnectToActualCard(navigation)
-            !state.readOnlyMode -> NewBudgetCard(mobileSession, onOpenSelectedBudget)
+            !state.readOnlyMode -> NewBudgetCard(mobileSession, scope, onOpenSelectedBudget)
         }
         AddServerCard(state, mobileSession, navigation)
         mobileSession.budgetError?.let {
@@ -168,7 +171,7 @@ private fun NoBudgets(
     mobileSession: TandemMobileSession,
     navigation: AppNavigation,
     onRefreshBudgets: () -> Unit,
-    onCreated: (BudgetCatalogItem) -> Unit,
+    newBudget: @Composable () -> Unit,
 ) {
     if (mobileSession.isLoadingBudgets) {
         BodyText(stringResource(Res.string.setup_loading_budgets))
@@ -185,7 +188,7 @@ private fun NoBudgets(
         actionLabel = stringResource(Res.string.setup_try_again),
         onAction = onRefreshBudgets,
     )
-    NewBudgetCard(mobileSession, onCreated)
+    newBudget()
 }
 
 @Composable
