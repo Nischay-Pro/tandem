@@ -75,9 +75,18 @@ internal suspend fun TandemMobileSession.reopenReplacedVault(
     budgetId: String,
     password: String,
     old: UnlockSecret,
+): EncryptedBudgetUnlockResult =
+    closedUnlessUnlocked(budgetId) {
+        val first = tryUnlock(vault, budgetId, password)
+        if (first.asksForVaultPassword()) changeVaultPassword(vault, budgetId, password, old) else first
+    }
+
+private suspend fun TandemMobileSession.changeVaultPassword(
+    vault: EncryptedBudgetVault,
+    budgetId: String,
+    password: String,
+    old: UnlockSecret,
 ): EncryptedBudgetUnlockResult {
-    val first = unlockEncryptedBudget(vault, budgetId, password)
-    if (!first.asksForVaultPassword()) return first
     // Not cancellable, so the vault is never left open. Unlocking again picks up a change that was saved.
     val changed = withContext(NonCancellable) { expectedResult { vault.changePassword(budgetId, old.password, old.vaultKey, password) } }
     return when {
@@ -90,7 +99,7 @@ internal suspend fun TandemMobileSession.reopenReplacedVault(
         }
 
         else -> {
-            unlockEncryptedBudget(vault, budgetId, password).takeUnless { it.asksForVaultPassword() }
+            tryUnlock(vault, budgetId, password).takeUnless { it.asksForVaultPassword() }
                 ?: EncryptedBudgetUnlockResult.FAILED
         }
     }

@@ -23,7 +23,7 @@ import app.tandemforactual.api.client.TrustedCertificates
 import app.tandemforactual.api.client.claimDueBankSync
 import app.tandemforactual.api.client.forgetSession
 import app.tandemforactual.api.client.listBudgets
-import app.tandemforactual.api.client.openAhead
+import app.tandemforactual.api.client.openAheadOfSync
 import app.tandemforactual.api.client.restoreBackgroundSession
 import app.tandemforactual.api.client.runBudgetBankSync
 import app.tandemforactual.api.client.storedSessionIsActive
@@ -247,8 +247,8 @@ class BackgroundBudgetSyncWorker(
         if (password != null) applyBackgroundSealedInbox(applicationContext, database, budgetDatabase, budgetId, password)
         val repository = LocalBudgetRepository(budgetDatabase, writeLock = open.writeLock) { System.currentTimeMillis() }
         val coordinator = BudgetSyncCoordinator(repository, DirectBudgetSyncRemote(sessionClient))
-        // A sync holds a lock every budget shares, so the wait for a slow key comes first; the sync reports any failure.
-        if (password != null) backgroundSyncFailure { sessionClient.openAhead(budgetId, password) }
+        // A sync holds a lock every budget shares, so the wait for a slow key comes first.
+        if (password != null) sessionClient.openAheadOfSync(budgetId, password, repository)
         var summary = sessionClient.withExclusiveSession { coordinator.synchronize(budgetId, password) }
         val banksSynced =
             syncBanksIfDue(

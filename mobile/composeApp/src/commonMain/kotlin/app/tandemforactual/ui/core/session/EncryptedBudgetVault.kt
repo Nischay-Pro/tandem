@@ -101,16 +101,33 @@ internal suspend fun TandemMobileSession.unlockEncryptedBudget(
     password: String,
     vaultKey: ByteArray? = null,
     setVaultAside: Boolean = false,
+): EncryptedBudgetUnlockResult = closedUnlessUnlocked(budgetId) { tryUnlock(vault, budgetId, password, vaultKey, setVaultAside) }
+
+/** Runs [unlock], which may try more than once, and closes the budget's copy at the end unless that unlocked it. */
+internal suspend fun TandemMobileSession.closedUnlessUnlocked(
+    budgetId: String,
+    unlock: suspend () -> EncryptedBudgetUnlockResult,
 ): EncryptedBudgetUnlockResult {
-    sealedInboxSource = null
     var result: EncryptedBudgetUnlockResult? = null
     try {
-        val proof = provePassword(vault, budgetId, password)
-        result = proof.refusal ?: openVault(vault, budgetId, password, vaultKey, proof.proven, setVaultAside)
+        result = unlock()
         return result
     } finally {
         if (result != EncryptedBudgetUnlockResult.UNLOCKED) closeLockedCopy(budgetId)
     }
+}
+
+/** One try of [unlockEncryptedBudget] that leaves closing the copy to [closedUnlessUnlocked], so its key is derived once. */
+internal suspend fun TandemMobileSession.tryUnlock(
+    vault: EncryptedBudgetVault,
+    budgetId: String,
+    password: String,
+    vaultKey: ByteArray? = null,
+    setVaultAside: Boolean = false,
+): EncryptedBudgetUnlockResult {
+    sealedInboxSource = null
+    val proof = provePassword(vault, budgetId, password)
+    return proof.refusal ?: openVault(vault, budgetId, password, vaultKey, proof.proven, setVaultAside)
 }
 
 private suspend fun TandemMobileSession.openVault(

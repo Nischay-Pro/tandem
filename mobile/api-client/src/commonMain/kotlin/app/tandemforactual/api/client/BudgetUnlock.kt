@@ -1,6 +1,8 @@
 package app.tandemforactual.api.client
 
 import app.tandemforactual.data.actual.ActualBudgetKey
+import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.markSyncFailed
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.sync.withLock
@@ -128,6 +130,20 @@ suspend fun TandemApiClient.openAhead(
     password: String,
 ) {
     budget(budgetId, password)
+}
+
+/** Opens a budget ahead of a background sync. A failure is recorded in [repository], as the sync that can't start would. */
+suspend fun TandemApiClient.openAheadOfSync(
+    budgetId: String,
+    password: String,
+    repository: LocalBudgetRepository,
+) {
+    try {
+        openAhead(budgetId, password)
+    } catch (error: TandemApiException) {
+        repository.markSyncFailed(budgetId, error.errorCode)
+        throw error
+    }
 }
 
 private fun TandemApiClient.copyKeyInfo(budgetId: String): ActualKeyInfo? {

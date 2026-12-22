@@ -16,8 +16,9 @@ import app.tandemforactual.ui.core.session.EncryptedBudgetVault
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.UnlockSecret
 import app.tandemforactual.ui.core.session.asksForVaultPassword
+import app.tandemforactual.ui.core.session.closedUnlessUnlocked
 import app.tandemforactual.ui.core.session.reopenWithKeptPassword
-import app.tandemforactual.ui.core.session.unlockEncryptedBudget
+import app.tandemforactual.ui.core.session.tryUnlock
 import app.tandemforactual.ui.core.session.unlockSecret
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.forgetChangedBackgroundPassword
@@ -296,13 +297,13 @@ private suspend fun AppState.unlockVault(
     candidate: String,
     vaultKey: ByteArray?,
     keyStore: DeviceCredentialStore?,
-): EncryptedBudgetUnlockResult {
-    val result = session.unlockEncryptedBudget(vault, budgetId, candidate, vaultKey)
-    if (!result.asksForVaultPassword()) return result
-    val kept = session.reopenWithKeptPassword(vault, budgetId, candidate, keyStore)
-    if (kept == EncryptedBudgetUnlockResult.VAULT_PASSWORD_WRONG) forgetChangedBackgroundPassword(keyStore, budgetId, candidate)
-    return kept?.takeIf { it == EncryptedBudgetUnlockResult.UNLOCKED } ?: result
-}
+): EncryptedBudgetUnlockResult =
+    session.closedUnlessUnlocked(budgetId) {
+        val result = session.tryUnlock(vault, budgetId, candidate, vaultKey)
+        val kept = if (result.asksForVaultPassword()) session.reopenWithKeptPassword(vault, budgetId, candidate, keyStore) else null
+        if (kept == EncryptedBudgetUnlockResult.VAULT_PASSWORD_WRONG) forgetChangedBackgroundPassword(keyStore, budgetId, candidate)
+        kept?.takeIf { it == EncryptedBudgetUnlockResult.UNLOCKED } ?: result
+    }
 
 /** Counts a wrong password, which makes the next try wait after every few. */
 internal fun AppState.countUnlockFailure(nowEpochMillis: Long) {

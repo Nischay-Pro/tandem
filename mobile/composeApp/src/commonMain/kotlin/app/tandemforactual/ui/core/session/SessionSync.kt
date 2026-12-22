@@ -143,7 +143,7 @@ internal fun TandemMobileSession.reportSyncFailure(
 }
 
 /** Shows [next] while [budgetId] is the open budget; what another budget's sync does isn't shown on this one. */
-private fun TandemMobileSession.presentSync(
+internal fun TandemMobileSession.presentSync(
     budgetId: String,
     background: Boolean,
     next: SyncPresentationState,

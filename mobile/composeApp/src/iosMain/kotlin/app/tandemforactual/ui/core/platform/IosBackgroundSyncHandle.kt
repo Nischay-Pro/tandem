@@ -8,7 +8,7 @@ import app.tandemforactual.api.client.TrustedCertificates
 import app.tandemforactual.api.client.claimDueBankSync
 import app.tandemforactual.api.client.forgetSession
 import app.tandemforactual.api.client.listBudgets
-import app.tandemforactual.api.client.openAhead
+import app.tandemforactual.api.client.openAheadOfSync
 import app.tandemforactual.api.client.restoreBackgroundSession
 import app.tandemforactual.api.client.runBudgetBankSync
 import app.tandemforactual.api.client.storedSessionIsActive
@@ -263,7 +263,7 @@ private suspend fun syncWithBanks(
     password: String?,
 ): BudgetSyncSummary {
     val coordinator = BudgetSyncCoordinator(repository, DirectBudgetSyncRemote(client))
-    if (password != null) expectedResult { client.openAhead(budgetId, password) }
+    if (password != null) client.openAheadOfSync(budgetId, password, repository)
     val summary = client.withExclusiveSession { coordinator.synchronize(budgetId, password) }
     if (!client.claimDueBankSync(budgetId, password, AppPreferencesStore(database), Clock.System.now().toEpochMilliseconds())) {
         return summary

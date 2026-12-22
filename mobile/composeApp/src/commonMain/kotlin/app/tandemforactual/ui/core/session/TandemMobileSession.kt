@@ -467,22 +467,20 @@ internal class TandemMobileSession(
         retryQueuedBudgetMutations: Boolean,
         background: Boolean,
     ): BudgetSyncSummary? {
-        val storageBefore = storageChanges.value
-        val failure = openAhead(budgetId, encryptionPassword)
-        // This budget was left while it waited for its key, so there's nothing to sync into.
-        if (storageChanges.value != storageBefore) return null
-        return withSynchronizationLock {
-            if (failure != null) return@withSynchronizationLock failOpening(budgetId, background, failure)
-            if (boundEncryptedBudgetId == budgetId) applySealedInbox(budgetId, encryptionPassword)
-            synchronizeSerialized(
-                budgetId = budgetId,
-                encryptionPassword = encryptionPassword,
-                sendQueuedWrites = sendQueuedWrites,
-                reconcileUncertainOperationId = reconcileUncertainOperationId,
-                retryQueuedBudgetMutations = retryQueuedBudgetMutations,
-                background = background,
-            )
+        val sync: suspend () -> BudgetSyncSummary? = {
+            openThenSynchronize(budgetId, encryptionPassword, background) {
+                synchronizeSerialized(
+                    budgetId = budgetId,
+                    encryptionPassword = encryptionPassword,
+                    sendQueuedWrites = sendQueuedWrites,
+                    reconcileUncertainOperationId = reconcileUncertainOperationId,
+                    retryQueuedBudgetMutations = retryQueuedBudgetMutations,
+                    background = background,
+                )
+            }
         }
+        val shown = !background && !encryptionPassword.isNullOrBlank() && canOpenAhead(budgetId)
+        return if (shown) shownAsSyncing(budgetId, sync) else sync()
     }
 
     val canEditRules: Boolean get() = serverCapabilities?.supports("rule-edit") == true

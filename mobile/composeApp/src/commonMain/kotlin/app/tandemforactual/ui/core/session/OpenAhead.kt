@@ -27,7 +27,41 @@ internal suspend fun TandemMobileSession.openAhead(
     }) { it }
 }
 
-private fun TandemMobileSession.canOpenAhead(budgetId: String): Boolean {
+/** Opens [budgetId], then runs [sync] with the synchronization lock held. */
+internal suspend fun TandemMobileSession.openThenSynchronize(
+    budgetId: String,
+    password: String?,
+    background: Boolean,
+    sync: suspend () -> BudgetSyncSummary?,
+): BudgetSyncSummary? {
+    val storageBefore = storageChanges.value
+    val failure = openAhead(budgetId, password)
+    // This budget was left while it waited for its key, so there's nothing to sync into.
+    if (storageChanges.value != storageBefore) return null
+    return withSynchronizationLock {
+        if (failure != null) {
+            failOpening(budgetId, background, failure)
+        } else {
+            if (boundEncryptedBudgetId == budgetId) applySealedInbox(budgetId, password)
+            sync()
+        }
+    }
+}
+
+/** Shows a sync of [budgetId] from before its budget opens, which can take a while, until it ends in any way. */
+internal suspend fun <T> TandemMobileSession.shownAsSyncing(
+    budgetId: String,
+    sync: suspend () -> T,
+): T {
+    presentSync(budgetId, background = false, syncPresentation.begin(budgetId))
+    try {
+        return sync()
+    } finally {
+        if (syncPresentation.isSyncing && syncPresentation.budgetId == budgetId) syncPresentation = syncPresentation.stopped()
+    }
+}
+
+internal fun TandemMobileSession.canOpenAhead(budgetId: String): Boolean {
     val signedIn = isAuthenticated && !isSigningOut
     return signedIn && !isDemoBudgetId(budgetId) && !encryptedStorageMissing(budgetId)
 }

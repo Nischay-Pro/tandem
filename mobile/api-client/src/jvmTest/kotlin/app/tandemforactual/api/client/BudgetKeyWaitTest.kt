@@ -1,8 +1,14 @@
 package app.tandemforactual.api.client
 
+import androidx.room3.Room
 import app.tandemforactual.data.database.ActualBudgetFiles
+import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.database.closeDatabase
+import app.tandemforactual.data.database.openTandemDatabase
 import app.tandemforactual.data.planning.BackupArchive
 import app.tandemforactual.data.planning.OpenedBackup
+import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.readSyncState
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
@@ -180,6 +186,24 @@ class BudgetKeyWaitTest {
             val wrong = assertFailsWith<TandemApiException> { client.openAhead("locked", "nope") }
             assertEquals("budget_password_incorrect", wrong.errorCode)
             assertEquals(3, derivations.get())
+        }
+
+    @Test
+    fun aBackgroundSyncThatCantOpenItsBudgetIsRecordedAndDerivesItsKeyOnce(): Unit =
+        runBlocking {
+            release.countDown()
+            val cache = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
+            val repository = LocalBudgetRepository(cache) { 1_795_255_200_000L }
+            val client = signedIn(keyWork = slow)
+
+            val wrong = assertFailsWith<TandemApiException> { client.openAheadOfSync("locked", "nope", repository) }
+
+            assertEquals("budget_password_incorrect", wrong.errorCode)
+            assertEquals("budget_password_incorrect", repository.readSyncState("locked")?.lastErrorCode)
+            assertEquals(1, derivations.get())
+            client.openAheadOfSync("locked", "secret", repository)
+            assertNotNull(client.budgetSecret("locked"))
+            cache.closeDatabase()
         }
 
     @Test

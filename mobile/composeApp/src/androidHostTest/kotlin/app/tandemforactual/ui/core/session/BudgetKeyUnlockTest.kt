@@ -20,7 +20,9 @@ import io.ktor.http.headersOf
 import java.util.concurrent.CountDownLatch
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -91,6 +93,7 @@ class BudgetKeyUnlockTest {
                 release.countDown()
 
                 assertEquals(1, vault.discarded)
+                assertFalse(session.isSyncing)
                 assertNull(session.boundEncryptedBudgetId)
                 assertNull(session.scheduleActionEncryptionPasswords["budget-1"])
                 assertNull(session.budgetPasswordRejection)
@@ -105,11 +108,13 @@ class BudgetKeyUnlockTest {
                 session.bindEncryptedBudgetDatabase("budget-1", vault.create("budget-1", "budget-secret").database)
                 val syncing = async(Dispatchers.Default) { session.synchronize("budget-1", "budget-secret") }
                 deriving.await()
+                assertTrue(session.isSyncing, "opening the budget is part of the sync")
 
                 session.bindEncryptedBudgetDatabase("budget-2", other)
 
                 assertNull(withTimeout(WAIT_MILLIS) { syncing.await() })
                 release.countDown()
+                assertFalse(session.isSyncing)
                 assertNull(session.syncError)
                 assertEquals("budget-2", session.boundEncryptedBudgetId)
             }
