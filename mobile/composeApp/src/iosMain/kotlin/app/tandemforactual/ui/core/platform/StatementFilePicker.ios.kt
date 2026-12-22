@@ -14,15 +14,15 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_import_file_unreadable
 import app.tandemforactual.ui.generated.resources.accounts_import_too_large
-import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.get
-import kotlinx.cinterop.reinterpret
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.usePinned
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import platform.Foundation.NSData
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSFileSize
 import platform.Foundation.NSNumber
@@ -32,6 +32,7 @@ import platform.UIKit.UIDocumentPickerViewController
 import platform.UniformTypeIdentifiers.UTTypeData
 import platform.UniformTypeIdentifiers.UTTypePlainText
 import platform.darwin.NSObject
+import platform.posix.memcpy
 
 @Composable
 @Suppress("ktlint:standard:function-naming")
@@ -96,8 +97,8 @@ internal fun readStatementFile(
             sizeTooLarge -> PickedStatementFile(filename, null, uiText(Res.string.accounts_import_too_large))
             data == null -> PickedStatementFile(filename, null, uiText(Res.string.accounts_import_file_unreadable))
             data.length.toLong() > limit -> PickedStatementFile(filename, null, uiText(Res.string.accounts_import_too_large))
-            binary -> PickedStatementFile(filename, null, bytes = data.copyBytes())
-            else -> PickedStatementFile(filename, decodeStatementBytes(data.copyBytes()))
+            binary -> PickedStatementFile(filename, null, bytes = data.copyStatementBytes())
+            else -> PickedStatementFile(filename, decodeStatementBytes(data.copyStatementBytes()))
         }
     } catch (error: CancellationException) {
         throw error
@@ -107,8 +108,9 @@ internal fun readStatementFile(
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun platform.Foundation.NSData.copyBytes(): ByteArray {
+private fun NSData.copyStatementBytes(): ByteArray {
     val count = length.toInt()
-    val source = bytes?.reinterpret<ByteVar>() ?: return ByteArray(0)
-    return ByteArray(count) { index -> source[index] }
+    val source = bytes
+    if (count == 0 || source == null) return ByteArray(0)
+    return ByteArray(count).apply { usePinned { pinned -> memcpy(pinned.addressOf(0), source, length) } }
 }
