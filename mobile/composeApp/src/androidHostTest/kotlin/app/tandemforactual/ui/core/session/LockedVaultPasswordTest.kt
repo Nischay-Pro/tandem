@@ -1,8 +1,6 @@
 package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.api.client.TandemApiClient
-import app.tandemforactual.data.actual.ActualDatabase
-import app.tandemforactual.data.database.ActualBudgetFiles
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
@@ -17,9 +15,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonObject
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
@@ -153,47 +148,7 @@ class LockedVaultPasswordTest {
         override fun deleteAll() = Unit
     }
 
-    /** An encrypted copy whose key was made with Node's crypto from [RIGHT]. */
-    private object SealedCopy : ActualBudgetFiles {
-        override val canSeal = true
-
-        override fun sealedKeyInfo(budgetId: String): String {
-            val test =
-                buildJsonObject {
-                    put("value", "kqk5F9rPn/XdOTg4p9mtIq2eDg==")
-                    putJsonObject("meta") {
-                        put("iv", "AAECAwQFBgcICQoL")
-                        put("authTag", "enrpLX31X8XrJ/bPJQxKkA==")
-                    }
-                }
-            return buildJsonObject {
-                put("id", "key-1")
-                put("salt", "c2FsdC1mb3ItdGFuZGVt")
-                put("test", test.toString())
-            }.toString()
-        }
-
-        override fun open(budgetId: String): ActualDatabase? = null
-
-        override fun install(
-            budgetId: String,
-            bytes: ByteArray,
-        ): ActualDatabase = error("Nothing is downloaded")
-
-        override fun remove(budgetId: String) = Unit
-
-        override fun snapshot(
-            budgetId: String,
-            write: (path: String) -> Unit,
-        ): ByteArray = ByteArray(0)
-
-        override fun retire(
-            budgetId: String,
-            label: String,
-        ) = Unit
-    }
-
     private companion object {
-        const val RIGHT = "budget-secret"
+        const val RIGHT = SEALED_COPY_PASSWORD
     }
 }
