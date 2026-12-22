@@ -93,6 +93,7 @@ class ActualSignCheckTest {
             importedId: String?,
             payee: String? = null,
             reconciled: Boolean = false,
+            synced: Boolean = false,
         ): String =
             ActualTransactions(edits.writer).insert(
                 mapOf(
@@ -102,6 +103,7 @@ class ActualSignCheckTest {
                     "imported_id" to importedId,
                     "payee" to payee,
                     "reconciled" to reconciled,
+                    "raw_synced_data" to "{}".takeIf { synced },
                 ),
             )
     }
@@ -208,11 +210,11 @@ class ActualSignCheckTest {
         f.add(checking, -3_500, "2026-10-02", null, bistro)
         val imported =
             listOf(
-                f.add(checking, 2_400, "2026-11-10", "sf-1", market),
-                f.add(checking, 2_600, "2026-11-11", "sf-2", market),
-                f.add(checking, 3_600, "2026-11-12", "sf-3", bistro),
-                f.add(checking, 100, "2026-11-13", "sf-4"),
-                f.add(checking, 200, "2026-11-14", "sf-5"),
+                f.add(checking, 2_400, "2026-11-10", "sf-1", market, synced = true),
+                f.add(checking, 2_600, "2026-11-11", "sf-2", market, synced = true),
+                f.add(checking, 3_600, "2026-11-12", "sf-3", bistro, synced = true),
+                f.add(checking, 100, "2026-11-13", "sf-4", synced = true),
+                f.add(checking, 200, "2026-11-14", "sf-5", synced = true),
             )
         val finding = f.check.check(checking, isCard = false)!!
         assertEquals(SignFlipReason.OPPOSITE_TO_HISTORY, finding.verdict.reason)
@@ -220,5 +222,19 @@ class ActualSignCheckTest {
         assertEquals(SignFlipResult(5, true), f.edits.flipImportedSigns(checking, imported, autoFlip = true))
         assertNull(f.pref("sync-flip-amount-$checking"))
         assertNull(f.pref("flip-amount-$checking-csv"))
+    }
+
+    @Test
+    fun aFileWithoutIdsOnALinkedAccountIsCheckedAndNeverFlipsBankSync() {
+        val f = fixture()
+        val card = f.edits.createAccount("Linked card", false, null)
+        f.edits.linkBankAccount(card, "simpleFin", "ACT-1", "sfin-bank", "Credit Union")
+        val rows = (1..5).map { ImportRow("2026-11-1$it", it * 1_000L, "Shop $it", cleared = true) }
+        val ids = f.edits.importTransactions(card, rows, reviewed = true).added
+
+        val finding = f.check.check(card, isCard = true)!!
+        assertEquals(ids.toSet(), finding.transactionIds.toSet())
+        assertEquals(SignFlipResult(5, false), f.edits.flipImportedSigns(card, ids, autoFlip = true))
+        assertEquals("true", f.pref("flip-amount-$card-csv"))
     }
 }

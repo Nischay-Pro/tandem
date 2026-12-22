@@ -291,17 +291,13 @@ class ActualImport(
         val date = ActualDates.toInt(row.date)
         return db
             .query(
-                "SELECT * FROM v_transactions WHERE ${if (strictIdChecking) "(imported_id IS NULL OR imported_id GLOB '$TANDEM_ID_GLOB' OR ? IS NULL) AND " else ""}date >= ? AND date <= ? AND amount = ? AND account = ?",
-                *(
-                    (if (strictIdChecking) listOf<Any?>(importedId) else emptyList()) +
-                        listOf(
-                            ActualDates.toInt(ActualDates.addDays(row.date, -MATCH_WINDOW_DAYS)),
-                            ActualDates.toInt(ActualDates.addDays(row.date, MATCH_WINDOW_DAYS)),
-                            trans["amount"] as Long,
-                            accountId,
-                        )
-                ).toTypedArray(),
-            ).sortedWith(
+                "SELECT * FROM v_transactions WHERE date >= ? AND date <= ? AND amount = ? AND account = ?",
+                ActualDates.toInt(ActualDates.addDays(row.date, -MATCH_WINDOW_DAYS)),
+                ActualDates.toInt(ActualDates.addDays(row.date, MATCH_WINDOW_DAYS)),
+                trans["amount"] as Long,
+                accountId,
+            ).filter { !strictIdChecking || importedId == null || bankId(it["imported_id"]) == null }
+            .sortedWith(
                 compareBy<Row> {
                     kotlin.math.abs(
                         (it["date"] as Number).toLong().let(ActualDates::dayNumber) - ActualDates.dayNumber(date),
@@ -427,5 +423,4 @@ class ActualImport(
 
 private const val MATCH_WINDOW_DAYS = 7
 
-/** A transaction's `imported_id` when a bank or a file gave it, not an earlier version of Tandem. */
-private fun bankId(importedId: Any?): String? = (importedId as String?)?.takeUnless(::isTandemId)
+private fun bankId(importedId: Any?): String? = bankImportedId(importedId as String?)

@@ -51,7 +51,8 @@ data class StatementImportItem(
     val amountMinor: Long,
     val payeeName: String,
     val notes: String?,
-    val importedId: String,
+    /** The bank's own id for the row, or null when its file has none. */
+    val importedId: String?,
     val matchId: String? = null,
 )
 

@@ -68,7 +68,7 @@ internal suspend fun BudgetEdits.importStatementTransactions(
                             put(AMOUNT_MINOR_FIELD, transaction.amountMinor)
                             put(PAYEE_NAME_FIELD, transaction.payeeName)
                             transaction.notes?.let { put(NOTES_FIELD, it) }
-                            put(IMPORTED_ID_FIELD, transaction.importedId)
+                            transaction.importedId?.let { put(IMPORTED_ID_FIELD, it) }
                             transaction.matchId?.let { put(MATCH_ID_FIELD, it) }
                         }
                     },

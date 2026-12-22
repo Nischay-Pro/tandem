@@ -33,8 +33,10 @@ const checks = [
   ["a transfer", account("Checking"), -72002],
   ["a transfer's other side", account("Savings"), 72002],
   ["a split", account("Checking"), -73003],
+  ["an OFX row Tandem imported", account("Checking"), -74004, "bank--74004"],
+  ["a CSV row Tandem imported", account("Checking"), -75005],
 ];
-for (const [name, accountId, amount] of checks) {
+for (const [name, accountId, amount, savedId = null] of checks) {
   const matching = async () =>
     (await added(accountId)).filter((t) => t.amount === amount);
   const before = await matching();
@@ -42,8 +44,8 @@ for (const [name, accountId, amount] of checks) {
   const written = [before[0], ...(before[0].subtransactions ?? [])];
   assert.deepEqual(
     written.map((t) => t.imported_id ?? null),
-    written.map(() => null),
-    `${name} should have no imported id`,
+    written.map(() => savedId),
+    `${name} should have ${savedId ?? "no"} imported id`,
   );
   const bankId = `bank-${amount}`;
   const row = {

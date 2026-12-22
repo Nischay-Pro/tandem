@@ -70,11 +70,11 @@ internal fun StatementReview.applyItems(actions: Map<Int, StatementRowAction>): 
         val row = review.row
         when (val action = actions[review.index] ?: review.defaultAction()) {
             is StatementRowAction.Match -> {
-                StatementImportItem(row.date, row.amountMinor, row.payeeName, row.notes, row.importedId, action.transactionId)
+                StatementImportItem(row.date, row.amountMinor, row.payeeName, row.notes, row.savedId, action.transactionId)
             }
 
             StatementRowAction.Create -> {
-                StatementImportItem(row.date, row.amountMinor, row.payeeName, row.notes, row.importedId)
+                StatementImportItem(row.date, row.amountMinor, row.payeeName, row.notes, row.savedId)
             }
 
             StatementRowAction.Duplicate, StatementRowAction.Later -> {

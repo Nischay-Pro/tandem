@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.importing
 
 import app.tandemforactual.api.client.StatementImportItem
+import app.tandemforactual.data.actual.TANDEM_FILE_ID_PREFIX
 import app.tandemforactual.ui.core.HEX_RADIX
 import app.tandemforactual.ui.core.MAX_CURRENCY_FRACTION_DIGITS
 import app.tandemforactual.ui.core.MAX_STATEMENT_IMPORT_CHARS
@@ -27,9 +28,12 @@ internal data class StatementImportDraft(
     val amountMinor: Long,
     val payeeName: String,
     val notes: String?,
-    val importedId: String,
+    /** The hash earlier versions saved in Actual, kept only to recognise the rows they imported. */
+    val hashId: String,
     val bankId: String? = null,
     val rowNumber: Int = 0,
+    /** What Actual saves as this row's `imported_id`: the FITID of an OFX or QFX row, and nothing for other files. */
+    val savedId: String? = null,
 )
 
 internal data class StatementParseResult(
@@ -45,7 +49,7 @@ internal fun StatementParseResult.toStatementImportItems(): List<StatementImport
             amountMinor = row.amountMinor,
             payeeName = row.payeeName,
             notes = row.notes,
-            importedId = row.importedId,
+            importedId = row.savedId,
         )
     }
 
@@ -56,7 +60,7 @@ internal fun StatementParseResult.withFlippedSigns(): StatementParseResult {
         transactions =
             transactions.map { row ->
                 val amount = -row.amountMinor
-                row.copy(amountMinor = amount, importedId = ids.next(row.date, amount, row.payeeName))
+                row.copy(amountMinor = amount, hashId = ids.next(row.date, amount, row.payeeName))
             },
     )
 }
@@ -145,7 +149,7 @@ private const val FNV_OFFSET_BASIS = 0xcbf29ce484222325UL
 private const val FNV_PRIME = 0x100000001b3UL
 private const val IMPORT_HASH_HEX_DIGITS = 16
 
-/** Actual `imported_id`s derived from each row, so the same statement gives the same ids however often it's read. */
+/** Hashes derived from each row, so the same statement gives the same ones however often it's read. */
 internal class StatementImportIds {
     private val occurrences = mutableMapOf<String, Int>()
     private val used = mutableSetOf<String>()
@@ -175,5 +179,5 @@ private fun stableImportId(
     identity.forEach { character ->
         hash = (hash xor character.code.toULong()) * FNV_PRIME
     }
-    return "tandem-import-${hash.toString(HEX_RADIX).padStart(IMPORT_HASH_HEX_DIGITS, '0')}-$occurrence"
+    return "$TANDEM_FILE_ID_PREFIX${hash.toString(HEX_RADIX).padStart(IMPORT_HASH_HEX_DIGITS, '0')}-$occurrence"
 }

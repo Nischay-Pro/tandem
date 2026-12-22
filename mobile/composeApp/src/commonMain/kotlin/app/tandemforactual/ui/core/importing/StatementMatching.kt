@@ -77,16 +77,21 @@ internal fun reviewStatement(
     rows: List<StatementImportDraft>,
     ledger: List<StatementLedgerTransaction>,
 ): StatementReview {
-    val existing = alreadyImported(rows, ledger)
-    val claimed = existing.values.map { it.id }.toSet()
+    val recognised = RecognisedRows(rows, ledger)
+    val existing = recognised.byRow - recognised.missingId.keys
+    val claimed =
+        recognised.byRow.values
+            .map { it.id }
+            .toSet()
     val duplicates = statementDuplicates(rows)
     val words = rows.map { meaningfulWords("${it.payeeName} ${it.notes.orEmpty()}") }
     val candidates =
         rows.mapIndexed { index, row ->
-            if (index in existing || duplicates[index]?.second == true) {
-                emptyList()
-            } else {
-                candidatesFor(row, words[index], ledger.filter { it.id !in claimed })
+            val unsaved = recognised.missingId[index]
+            when {
+                unsaved != null -> listOfNotNull(candidateFor(row, words[index], unsaved))
+                index in existing || duplicates[index]?.second == true -> emptyList()
+                else -> candidatesFor(row, words[index], ledger.filter { it.id !in claimed })
             }
         }
     val claims = candidates.flatten().groupingBy { it.transaction.id }.eachCount()
@@ -94,39 +99,11 @@ internal fun reviewStatement(
     val reviewed =
         rows.mapIndexed { index, row ->
             val own = candidates[index]
-            val duplicate = duplicates[index]
-            when {
-                index in existing -> {
-                    StatementRowReview(index, row, StatementRowStatus.IMPORTED, existing = existing[index])
-                }
-
-                duplicate?.second == true -> {
-                    StatementRowReview(index, row, StatementRowStatus.DUPLICATE, duplicateOf = duplicate.first, provenDuplicate = true)
-                }
-
-                own.size == 1 && claims[own.single().transaction.id] == 1 -> {
-                    StatementRowReview(index, row, StatementRowStatus.MATCHED, own, duplicateOf = duplicate?.first)
-                }
-
-                own.isNotEmpty() -> {
-                    StatementRowReview(
-                        index,
-                        row,
-                        if (groups[index] != null) StatementRowStatus.GROUP else StatementRowStatus.CHOOSE,
-                        own,
-                        group = groups[index],
-                        duplicateOf = duplicate?.first,
-                    )
-                }
-
-                duplicate != null -> {
-                    StatementRowReview(index, row, StatementRowStatus.DUPLICATE, duplicateOf = duplicate.first)
-                }
-
-                else -> {
-                    StatementRowReview(index, row, StatementRowStatus.NEW, reason = noMatchReason(row, ledger, claimed))
-                }
-            }
+            val only = own.singleOrNull()?.transaction
+            val pairs = only != null && claims[only.id] == 1 && (index in recognised.missingId || !recognised.fromAnotherImport(only))
+            existing[index]?.let { StatementRowReview(index, row, StatementRowStatus.IMPORTED, existing = it) }
+                ?: reviewedRow(index, row, own, pairs, groups[index], duplicates[index])
+                ?: StatementRowReview(index, row, StatementRowStatus.NEW, reason = noMatchReason(row, ledger, claimed))
         }
     val unmatched = reviewed.filter { it.status == StatementRowStatus.NEW }
     val oppositeSign = unmatched.count { it.reason is StatementNoMatchReason.OppositeSign }
@@ -137,18 +114,32 @@ internal fun reviewStatement(
     )
 }
 
-/** Rows Actual already has: its `imported_id` is the row's own id, or the bank id an earlier import stored there. */
-private fun alreadyImported(
-    rows: List<StatementImportDraft>,
-    ledger: List<StatementLedgerTransaction>,
-): Map<Int, StatementLedgerTransaction> {
-    val byImportedId = ledger.filter { it.importedId != null }.associateBy { it.importedId!! }
-    val taken = mutableSetOf<String>()
-    return buildMap {
-        rows.forEachIndexed { index, row ->
-            val match = byImportedId[row.importedId] ?: row.bankId?.let(byImportedId::get)
-            if (match != null && taken.add(match.id)) put(index, match)
+/** A row that pairs with, may pair with, or repeats something, or null when it's new. */
+private fun reviewedRow(
+    index: Int,
+    row: StatementImportDraft,
+    own: List<StatementCandidate>,
+    pairs: Boolean,
+    group: Int?,
+    duplicate: Pair<Int, Boolean>?,
+): StatementRowReview? {
+    val status =
+        when {
+            pairs -> StatementRowStatus.MATCHED
+            own.isEmpty() -> StatementRowStatus.DUPLICATE.takeIf { duplicate != null }
+            group != null -> StatementRowStatus.GROUP
+            else -> StatementRowStatus.CHOOSE
         }
+    return status?.let {
+        StatementRowReview(
+            index,
+            row,
+            it,
+            own,
+            group = group.takeUnless { pairs },
+            duplicateOf = duplicate?.first,
+            provenDuplicate = duplicate?.second == true,
+        )
     }
 }
 
@@ -178,21 +169,30 @@ private fun candidatesFor(
     row: StatementImportDraft,
     rowWords: Set<String>,
     ledger: List<StatementLedgerTransaction>,
-): List<StatementCandidate> {
-    val day = isoDayNumber(row.date) ?: return emptyList()
-    return ledger
+): List<StatementCandidate> =
+    ledger
         .asSequence()
         .filter { it.amountMinor == row.amountMinor }
-        .mapNotNull { transaction ->
-            val days = (isoDayNumber(transaction.date) ?: return@mapNotNull null) - day
-            if (kotlin.math.abs(days) > MATCH_WINDOW_DAYS) return@mapNotNull null
-            StatementCandidate(transaction, days, sharedWordCount(rowWords, ledgerWords(transaction)))
-        }.sortedWith(
+        .mapNotNull { transaction -> candidateFor(row, rowWords, transaction)?.takeIf { kotlin.math.abs(it.days) <= MATCH_WINDOW_DAYS } }
+        .sortedWith(
             compareByDescending<StatementCandidate> { it.sharedWords }
                 .thenBy { kotlin.math.abs(it.days) }
                 .thenBy { if (it.transaction.importedId != null) 1 else 0 }
                 .thenBy { it.transaction.id },
         ).toList()
+
+private fun candidateFor(
+    row: StatementImportDraft,
+    rowWords: Set<String>,
+    transaction: StatementLedgerTransaction,
+): StatementCandidate? {
+    val day = isoDayNumber(row.date)
+    val other = isoDayNumber(transaction.date)
+    return if (day == null || other == null) {
+        null
+    } else {
+        StatementCandidate(transaction, other - day, sharedWordCount(rowWords, ledgerWords(transaction)))
+    }
 }
 
 /** Rows on one day from one merchant that compete for the same transactions, keyed to the group's first row. */
