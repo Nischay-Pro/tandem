@@ -14,10 +14,12 @@ import kotlin.time.toDuration
 
 /**
  * What an open detail holds, such as a sheet and the text typed in it, while a rotation or fold moves the detail between
- * its own page and the pane beside the list. A value nothing shows any more is forgotten after [HANDOVER].
+ * its own page and the pane beside the list. It is only handed over within one budget, and a value nothing shows any more
+ * is forgotten after [HANDOVER].
  */
 internal class PaneMemory(
     private val clock: TimeSource = TimeSource.Monotonic,
+    val budgetId: () -> String = { "" },
 ) {
     private class Held(
         val inputs: List<Any?>,
@@ -55,6 +57,8 @@ internal class PaneMemory(
         if (entry.users == 0) entry.expiry = clock.markNow() + HANDOVER
     }
 
+    fun clear() = held.clear()
+
     /** Lets go of a form that was closed, so opening it again starts afresh. */
     fun forget(id: String) {
         held.remove(id)
@@ -76,7 +80,7 @@ internal inline fun <reified T : Any> PaneMemory.rememberAcrossPanes(
     saver: Saver<T, out Any>? = null,
     crossinline init: () -> T,
 ): T {
-    val key = inputs.toList()
+    val key = listOf<Any?>(budgetId()) + inputs
     val make = { find(id, key) as? T ?: init() }
     val content = if (saver == null) remember(key) { make() } else rememberSaveable(key, saver = saver) { make() }
     DisposableEffect(this, id, content) {

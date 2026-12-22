@@ -304,9 +304,51 @@ class ActualPostingTest {
         assertEquals("2027-01-02", f.schedules.nextDate(id))
         assertEquals(posted, f.schedules.post(id, "2026-12-02", 0, "posted-today", f.today))
 
-        f.schedules.unpost(id, "2026-12-02", posted, f.today)
+        f.schedules.unpost(id, "2026-12-02", posted)
         assertEquals("2026-12-02", f.schedules.nextDate(id))
         assertNull(f.db.first("SELECT id FROM v_transactions WHERE id = ?", posted))
+    }
+
+    private fun dueYesterday(): Pair<Fixture, String> {
+        val f = fixture("parity-envelope")
+        f.today = "2026-12-03"
+        return f to f.db.first("SELECT id FROM schedules WHERE tombstone = 0")!!["id"] as String
+    }
+
+    @Test
+    fun aBillPostedOnItsDateElsewhereIsNotPostedAgainWithTodaysDate() {
+        val (f, id) = dueYesterday()
+        val theirs = f.schedules.post(id, "2026-12-02", 0, "theirs")
+
+        assertEquals(theirs, f.schedules.post(id, "2026-12-02", 0, "mine", f.today))
+        assertNull(f.db.first("SELECT id FROM v_transactions WHERE id = 'mine'"))
+        assertEquals("mine", f.schedules.post(id, "2026-12-02", 1, "mine", f.today))
+    }
+
+    @Test
+    fun aBillPostedWithTodaysDateElsewhereIsNotPostedAgainOnItsDate() {
+        val (f, id) = dueYesterday()
+        val theirs = f.schedules.post(id, "2026-12-02", 0, "theirs", f.today)
+
+        assertEquals(theirs, f.schedules.post(id, "2026-12-02", 0, "mine"))
+        assertNull(f.db.first("SELECT id FROM v_transactions WHERE id = 'mine'"))
+        assertEquals("mine", f.schedules.post(id, "2026-12-02", 1, "mine"))
+    }
+
+    @Test
+    fun aBillPostedAutomaticallyIsNotPostedAgainWithTodaysDate() {
+        val (f, id) = dueYesterday()
+        f.db.execute("UPDATE schedules SET posts_transaction = 1 WHERE id = ?", id)
+        f.today = "2026-12-02"
+        f.schedules.runService(syncSuccess = true)
+        assertEquals("2026-12-02", f.schedules.nextDate(id))
+        val linked = { f.db.first("SELECT count(*) AS n FROM v_transactions_internal_alive WHERE schedule = ?", id)!!["n"] }
+        val posted = linked()
+        f.today = "2026-12-03"
+
+        f.schedules.post(id, "2026-12-02", 0, "mine", f.today)
+
+        assertEquals(posted, linked())
     }
 
     @Test

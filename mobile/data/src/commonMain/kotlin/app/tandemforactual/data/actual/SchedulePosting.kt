@@ -8,9 +8,9 @@ import kotlinx.serialization.json.jsonObject
  * `schedule/post-transaction`: adds the scheduled transaction on its next date, running the budget's rules so the
  * schedule's category and other actions apply, then moves a schedule posted ahead of its date on to the next one.
  * The new transaction gets [transactionId] when given, so Undo can remove exactly it, and a retry that finds it, even
- * after the schedule moved on, returns it. [expectedPosted] is how many transactions already linked on that date the
- * person saw; finding more means this post already went through, so it isn't added twice. [postDate] dates the
- * transaction instead, as Actual's "Post transaction today" does.
+ * after the schedule moved on, returns it. [expectedPosted] is how many transactions the person saw already paying that
+ * date, whatever day they were made; finding more means it was posted meanwhile, so it isn't added twice. [postDate]
+ * dates the transaction instead, as Actual's "Post transaction today" does.
  */
 fun ActualScheduleEdits.post(
     id: String,
@@ -20,26 +20,25 @@ fun ActualScheduleEdits.post(
     postDate: String = expectedNextDate,
 ): String =
     writer.batch {
-        if (transactionId != null && transactionId in linkedOn(id, postDate)) return@batch transactionId
+        if (transactionId != null && transactionId in linkedFrom(id, EARLIEST_DATE)) return@batch transactionId
         val schedule = schedules().active(id) ?: changed()
         if (schedule.value("next_date") != expectedNextDate) changed()
-        val linked = linkedOn(id, postDate)
-        if (linked.size > expectedPosted) return@batch linked.first()
+        val paying = linkedFrom(id, paidFrom(schedule, expectedNextDate))
+        if (paying.size > expectedPosted) return@batch paying.first()
         postNext(schedule, transactionId, postDate).also { advanceEarlyPost(schedule) }
     }
 
 /**
- * Takes back a post: removes the transaction it added on [postDate], [transactionId], and returns the schedule to [postedDate]. A
+ * Takes back a post: removes the transaction it added, [transactionId], and returns the schedule to [postedDate]. A
  * post that matched a transaction already there added none, so nothing is deleted then.
  */
 fun ActualScheduleEdits.unpost(
     id: String,
     postedDate: String,
     transactionId: String?,
-    postDate: String = postedDate,
 ) = writer.batch {
     val schedule = schedules().firstOrNull { it.value("id") == id } ?: fail(SCHEDULE_MISSING)
-    val posted = transactionId?.takeIf { it in linkedOn(id, postDate) }
+    val posted = transactionId?.takeIf { it in linkedFrom(id, EARLIEST_DATE) }
     if (posted != null) transactions.batchUpdate(deleted = listOf(posted))
     if (schedule.value("completed") == true) writer.update("schedules", id, mapOf("completed" to 0L))
     if (schedule.value("next_date") != postedDate) setNextDateTo(id, Day.parse(postedDate))
@@ -84,16 +83,28 @@ private fun ActualScheduleEdits.ruleConditions(schedule: JsonObject): List<JsonO
         .jsonArray
         .map { it.jsonObject }
 
-private fun ActualScheduleEdits.linkedOn(
+/** The first day a linked transaction pays [schedule]'s date [due], as Actual's own service works it out. */
+private fun ActualScheduleEdits.paidFrom(
+    schedule: JsonObject,
+    due: String,
+): String {
+    val dateOp = ruleConditions(schedule).firstOrNull(::isDateCondition)?.value("op") as String?
+    return scheduleMatchStartDate(due, schedule["date"].toString(), dateOp, schedule.value("posts_transaction") == true)
+}
+
+/** The transactions linked to schedule [id] dated [from] or later, the newest first. */
+private fun ActualScheduleEdits.linkedFrom(
     id: String,
-    date: String,
+    from: String,
 ): List<String> =
     db
         .query(
-            "SELECT id FROM v_transactions WHERE schedule = ? AND date = ? AND is_child = 0 ORDER BY sort_order DESC",
+            "SELECT id FROM v_transactions WHERE schedule = ? AND date >= ? AND is_child = 0 ORDER BY date DESC, sort_order DESC",
             id,
-            ActualDates.toInt(date),
+            ActualDates.toInt(from),
         ).map { it["id"] as String }
+
+private const val EARLIEST_DATE = "0001-01-01"
 
 /** Actual 26.12: a schedule posted before its date skips to the next one, or completes when it has none. */
 private fun ActualScheduleEdits.advanceEarlyPost(schedule: JsonObject) {

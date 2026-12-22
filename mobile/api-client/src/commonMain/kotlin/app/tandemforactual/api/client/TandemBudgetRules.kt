@@ -58,13 +58,13 @@ suspend fun TandemApiClient.manageBudgetSchedule(
             }
 
             "post" -> {
-                val posting = SchedulePosting(fields, expectedNextDate!!)
-                edits.schedules.post(scheduleId, expectedNextDate, expectedPosted, posting.transactionId, posting.date)
+                val postDate = fields.text(SCHEDULE_POST_DATE_FIELD) ?: expectedNextDate!!
+                val transactionId = fields.text(SCHEDULE_POST_TRANSACTION_ID_FIELD)
+                edits.schedules.post(scheduleId, expectedNextDate!!, expectedPosted, transactionId, postDate)
             }
 
             "unpost" -> {
-                val posting = SchedulePosting(fields, expectedNextDate!!)
-                edits.schedules.unpost(scheduleId, expectedNextDate, posting.transactionId, posting.date)
+                edits.schedules.unpost(scheduleId, expectedNextDate!!, fields.text(SCHEDULE_POST_TRANSACTION_ID_FIELD))
             }
 
             "complete", "restart" -> {
@@ -90,16 +90,7 @@ suspend fun TandemApiClient.manageBudgetSchedule(
     }
 }
 
-/** The transaction a post adds or an unpost removes, dated the schedule's next date unless [fields] say otherwise. */
-private class SchedulePosting(
-    private val fields: JsonObject?,
-    nextDate: String,
-) {
-    val transactionId = text(SCHEDULE_POST_TRANSACTION_ID_FIELD)
-    val date = text(SCHEDULE_POST_DATE_FIELD) ?: nextDate
-
-    private fun text(field: String): String? = (fields?.get(field) as? JsonPrimitive)?.contentOrNull
-}
+private fun JsonObject?.text(field: String): String? = (this?.get(field) as? JsonPrimitive)?.contentOrNull
 
 private fun withName(
     fields: JsonObject?,

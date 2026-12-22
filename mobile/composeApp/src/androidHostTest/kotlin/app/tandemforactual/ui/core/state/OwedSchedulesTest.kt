@@ -47,6 +47,16 @@ class OwedSchedulesTest {
     }
 
     @Test
+    fun everyPaymentOfTheNextDateCountsWhateverDayItWasMade() {
+        assertEquals(2, rent.copy(dateOp = "is").paymentsIn(listOf("2026-12-14", "2026-12-15", "2026-12-16")))
+        assertEquals(
+            3,
+            rent.copy(dateOp = "isapprox").paymentsIn(listOf("2026-12-13", "2026-12-15", "2026-12-16")),
+        )
+        assertEquals(0, rent.copy(nextDate = "").paymentsIn(listOf("2026-12-15")))
+    }
+
+    @Test
     fun completedAndPaidOneTimeSchedulesAreStillListed() =
         runBlocking {
             val repository = LocalBudgetRepository(databases.open()) { 1_000L }

@@ -12,14 +12,19 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.ui.core.INCOME
 import app.tandemforactual.ui.core.SPENDING
+import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.transactions.signedEditAmount
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatAmount
+import app.tandemforactual.ui.core.state.transactionTypeForSelection
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
+import app.tandemforactual.ui.feature.transactions.components.EditTransactionBaseline
 import app.tandemforactual.ui.feature.transactions.components.EditTransactionForm
 import app.tandemforactual.ui.feature.transactions.components.TransactionFormPickerState
 import kotlin.test.assertEquals
@@ -118,8 +123,55 @@ class EditTransactionActionsTest {
         }
 
         composeTestRule.runOnIdle { state.transactionAmount = state.formatAmount(0) }
+        composeTestRule.onNodeWithText("Enter an amount greater than zero.").assertDoesNotExist()
         composeTestRule.onNodeWithContentDescription("Save transaction").assertIsEnabled().performClick()
 
         assertEquals(1, saves)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun aTransferCannotBeSavedAtZeroAndSaysWhy() {
+        val state =
+            AppState().apply {
+                selectedTransactionRecordId = "moved"
+                selectedTransactionAccountId = "checking"
+                selectedTransactionAmountMinor = -4_000L
+                selectedTransactionIsTransfer = true
+                newTransactionAccountId = "checking"
+                transactionType = TRANSFER
+                transactionAmount = formatAmount(4_000)
+                selectedTransactionDate = transactionDate
+            }
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                EditTransactionForm(
+                    state,
+                    AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {}),
+                    TandemMobileSession(TandemApiClient(), null, { 0L }),
+                    emptyList(),
+                    TransactionFormPickerState(),
+                    onSaveTransaction = { _, _ -> },
+                    onDeleteTransaction = {},
+                )
+            }
+        }
+
+        composeTestRule.runOnIdle { state.transactionAmount = state.formatAmount(0) }
+
+        composeTestRule.onNodeWithContentDescription("Save transaction").assertIsNotEnabled()
+        composeTestRule.onNodeWithText("Enter an amount greater than zero.").assertExists()
+    }
+
+    @Test
+    fun aPaymentSetToZeroAndBackStaysAPayment() {
+        val type = transactionTypeForSelection(isTransfer = false, amountMinor = 0L)
+
+        assertEquals(SPENDING, type)
+        assertEquals(-4_000L, signedEditAmount(type, 4_000L, originalAmountMinor = 0L, wasTransfer = false))
+        assertEquals(INCOME, transactionTypeForSelection(isTransfer = false, amountMinor = 1L))
+        assertEquals(TRANSFER, transactionTypeForSelection(isTransfer = true, amountMinor = 0L))
+        val state = AppState().apply { selectedTransactionAmountMinor = 0L }
+        assertEquals(SPENDING, EditTransactionBaseline(state).originalTransactionType)
     }
 }

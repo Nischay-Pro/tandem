@@ -12,13 +12,13 @@ import app.tandemforactual.ui.core.REJECTED_STATUS
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.TransactionDateLabels
 import app.tandemforactual.ui.core.format.amountLabel
-import app.tandemforactual.ui.core.format.formatLiveDate
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.bringsMoneyIn
+import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.ui.ScheduleLeftToActualNotice
 import app.tandemforactual.ui.core.ui.scheduleRowBadge
 import app.tandemforactual.ui.core.ui.scheduleRowSubtitle

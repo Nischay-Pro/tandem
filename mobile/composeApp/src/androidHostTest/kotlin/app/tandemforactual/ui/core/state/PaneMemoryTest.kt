@@ -86,6 +86,23 @@ class PaneMemoryTest {
     }
 
     @Test
+    fun nothingIsHandedToAnotherBudgetOrKeptAfterSigningOut() {
+        val state = AppState().apply { selectedBudgetId = "home" }
+        lateinit var typed: MutableState<String>
+        composeTestRule.setContent { typed = state.paneMemory.rememberAcrossPanes("draft", "checking") { mutableStateOf("") } }
+        composeTestRule.runOnIdle {
+            typed.value = "12.50"
+            assertEquals(typed, state.paneMemory.find("draft", listOf("home", "checking")))
+            state.selectedBudgetId = "work"
+        }
+        composeTestRule.runOnIdle {
+            assertEquals("", typed.value)
+            state.clearBudgetSession()
+            assertNull(state.paneMemory.find("draft", listOf("work", "checking")))
+        }
+    }
+
+    @Test
     fun aSavedValueOutlivesTheAppsProcess() {
         val restoration = StateRestorationTester(composeTestRule)
         var memory = panes

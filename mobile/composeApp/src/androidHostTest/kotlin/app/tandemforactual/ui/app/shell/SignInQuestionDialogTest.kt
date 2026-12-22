@@ -164,8 +164,27 @@ class SignInQuestionDialogTest {
             composeTestRule.mainClock.advanceTimeBy(1_000)
             composeTestRule.waitForIdle()
         }
-        assertEquals(10, busyRequests)
+        assertEquals(17, busyRequests)
         assertNull(landedOn)
+    }
+
+    @Test
+    fun openingAnotherPageMeanwhileStopsAskingForTheSignInScreen() {
+        route = AppRoute.HOME
+        askAs(ANA)
+        rig.server.signInsWork = false
+        busyRequests = 20
+        composeTestRule.onNodeWithText("Delete and sign in").performClick()
+        waitFor { busyRequests == 19 }
+
+        composeTestRule.runOnIdle { route = AppRoute.ACCOUNTS }
+        repeat(5) {
+            composeTestRule.mainClock.advanceTimeBy(1_000)
+            composeTestRule.waitForIdle()
+        }
+
+        assertEquals(19, busyRequests)
+        assertEquals(AppRoute.ACCOUNTS, route)
     }
 
     @Test

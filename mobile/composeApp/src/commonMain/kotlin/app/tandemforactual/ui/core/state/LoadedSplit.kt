@@ -7,12 +7,10 @@ import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.ui.core.AMOUNT_FIELD
 import app.tandemforactual.ui.core.CATEGORY_FIELD
 import app.tandemforactual.ui.core.ID_FIELD
-import app.tandemforactual.ui.core.INCOME
 import app.tandemforactual.ui.core.NOTES_FIELD
 import app.tandemforactual.ui.core.PARENT_ID_COLUMN
 import app.tandemforactual.ui.core.PARENT_ID_FIELD
 import app.tandemforactual.ui.core.PAYEE_FIELD
-import app.tandemforactual.ui.core.SPENDING
 import app.tandemforactual.ui.core.SUBTRANSACTIONS_FIELD
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import kotlinx.serialization.json.JsonArray
@@ -93,7 +91,7 @@ internal fun loadSplitForEdit(
     state.selectedTransactionRecordId = parent.recordId
     state.selectedTransactionAmountMinor = amount
     state.transactionAmount = formatAmount(kotlin.math.abs(amount))
-    state.transactionType = if (amount < 0) SPENDING else INCOME
+    state.transactionType = transactionTypeForSelection(isTransfer = false, amount)
     state.transactionNotes = notes
     state.selectedTransactionNotes = notes
     state.newTransactionPayeeId = parent.payeeId.orEmpty()

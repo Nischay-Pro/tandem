@@ -39,6 +39,7 @@ import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.isPaidBy
 import app.tandemforactual.ui.core.state.linkedScheduleDates
+import app.tandemforactual.ui.core.state.paymentsIn
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
@@ -126,7 +127,7 @@ internal fun ScheduleDeleteHint() {
 }
 
 /**
- * Queues [schedule]'s post on [postDate], [alreadyPosted] being how many transactions that date already has, and offers
+ * Queues [schedule]'s post on [postDate], [alreadyPosted] being how many transactions already pay its next date, and offers
  * Undo.
  */
 internal suspend fun TandemMobileSession.postScheduleWithUndo(
@@ -176,7 +177,7 @@ private fun SchedulePostButtons(
     var confirming by remember(schedule.id) { mutableStateOf<String?>(null) }
     val post: (String) -> Unit = { date ->
         confirming = null
-        val alreadyPosted = linked.count { it == date }
+        val alreadyPosted = schedule.paymentsIn(linked)
         scope.launch {
             val password = state.encryptedPassword.takeIf { it.isNotBlank() }
             if (mobileSession.postScheduleWithUndo(state.selectedBudgetId, schedule, alreadyPosted, password, date)) onPosted()

@@ -71,17 +71,17 @@ private suspend fun showOnSignInScreen(
     if (!left() && mobileSession.signInError == null) mobileSession.reportSignInError(failure)
 }
 
-/** Asks for the sign-in screen again while another page change still turns the request away, giving up after a while. */
+/** Asks for the sign-in screen again while another page change still turns the request away, until any page has opened. */
 private suspend fun openUntilShown(
     navigation: AppNavigation,
     route: () -> AppRoute,
 ) {
+    val from = route()
     repeat(OPEN_ATTEMPTS) {
         navigation.open(AppRoute.SIGN_IN)
-        val shown = withTimeoutOrNull(OPEN_RETRY_MILLIS) { snapshotFlow { route() == AppRoute.SIGN_IN }.first { it } }
-        if (shown == true) return
+        if (withTimeoutOrNull(OPEN_RETRY_MILLIS) { snapshotFlow(route).first { it != from } } != null) return
     }
 }
 
-private const val OPEN_ATTEMPTS = 10
+private const val OPEN_ATTEMPTS = 3
 private const val OPEN_RETRY_MILLIS = 600L

@@ -61,6 +61,7 @@ internal fun TandemActionButton(
     Row(
         modifier =
             modifier
+                .busyInRow(loading)
                 .heightIn(min = 50.dp)
                 .tandemPressable(interactions)
                 .clip(shape)

@@ -3,6 +3,9 @@ package app.tandemforactual.ui.design.buttons
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -75,5 +78,46 @@ class ActionButtonRowTest {
     fun largeTextStacksThePair() {
         show("Overwrite amounts", "Fill empty", fontScale = 2f)
         assertStacked("Overwrite amounts", "Fill empty")
+    }
+
+    @Test
+    fun buttonsOfTwoKindsSideBySideAreEquallyTall() {
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                Box(Modifier.width(371.dp)) {
+                    ActionButtonRow {
+                        SecondaryButton("Not now") {}
+                        TandemActionButton("Apply", TandemActionButtonTone.PRIMARY) {}
+                    }
+                }
+            }
+        }
+
+        val heights = listOf("Not now", "Apply").map { (bounds(it).bottom - bounds(it).top).value }
+        assertTrue(abs(heights[0] - heights[1]) < 1f, "$heights")
+    }
+
+    @Test
+    fun aLongerLabelWhileSavingLeavesTheButtonsWhereTheyAre() {
+        var saving by mutableStateOf(false)
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                Box(Modifier.width(260.dp)) {
+                    ActionButtonRow {
+                        TandemActionButton("Cancel", TandemActionButtonTone.NEUTRAL) {}
+                        TandemActionButton(if (saving) LONG else "Save", TandemActionButtonTone.PRIMARY, loading = saving) {}
+                    }
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        saving = true
+        composeTestRule.waitForIdle()
+        assertTrue(abs((bounds("Cancel").top - bounds(LONG).top).value) < 1f)
+    }
+
+    private companion object {
+        const val LONG = "Saving this and everything after it"
     }
 }

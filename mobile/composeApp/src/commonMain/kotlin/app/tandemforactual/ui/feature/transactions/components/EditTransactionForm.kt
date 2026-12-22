@@ -65,7 +65,10 @@ private fun EditTransactionDetails(
     if (splittable) TransactionSplitCard(state, navigation, amountMinorUnits, onDismissKeypad)
 }
 
-/** An amount, zero included as in Actual, and a split, if there is one, that adds up to it; or a missing rate, which Save asks for. */
+/**
+ * An amount and a split, if there is one, that adds up to it; or a missing rate, which Save asks for. Zero is fine, as in
+ * Actual, except in a transfer, which would forget which way its money goes.
+ */
 private fun editAmountIsValid(
     state: AppState,
     parsedAmount: Long?,
@@ -73,8 +76,9 @@ private fun editAmountIsValid(
     foreign: ForeignAmountForm,
 ): Boolean {
     if (foreign.needsRate) return true
+    val lowest = if (state.transactionType == TRANSFER) 1L else 0L
     return parsedAmount != null &&
-        parsedAmount in 0..MAX_TRANSACTION_AMOUNT_MINOR_UNITS &&
+        parsedAmount in lowest..MAX_TRANSACTION_AMOUNT_MINOR_UNITS &&
         state.transactionSplit?.isReady(amountMinorUnits, state::parseAmountMinorUnits) != false
 }
 
@@ -151,7 +155,7 @@ private fun EditTransactionFormContent(
         keypad = foreign.keypad(state, layout, editing = true, dismissKeypad),
     ) {
         TransactionFormPage(amountEntry.keypadVisible || notesFocused, dismissKeypad) {
-            TransactionAmountHeader(state, mobileSession, amountEntry, foreign, amountMinorUnits, parsedAmount, dismissKeypad)
+            TransactionAmountHeader(state, mobileSession, amountEntry, foreign, amountMinorUnits, parsedAmount, dismissKeypad, true)
             val offBudget = liveAccounts.isOffBudget(state.newTransactionAccountId)
             EditTransactionDetails(
                 state,
