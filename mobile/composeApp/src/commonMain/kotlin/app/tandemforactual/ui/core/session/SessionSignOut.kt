@@ -36,7 +36,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.StringResource
 
-internal suspend fun TandemMobileSession.signOutAndClearLocalData(): Boolean {
+/** Signs out and erases what this session keeps, then runs [finish] for the rest, all of it as one sign-out under way. */
+internal suspend fun TandemMobileSession.signOutAndClearLocalData(finish: suspend () -> Unit = {}): Boolean {
     if (isSigningOut) return false
     isSigningOut = true
     signOutError = null
@@ -45,7 +46,9 @@ internal suspend fun TandemMobileSession.signOutAndClearLocalData(): Boolean {
     return try {
         val blocker = signOutBlocker()
         if (blocker != null) signOutError = blocker
-        blocker == null && forgetOtherServers() && signOutAndPurge(progress)
+        val signedOut = blocker == null && forgetOtherServers() && signOutAndPurge(progress)
+        if (signedOut) finish()
+        signedOut
     } catch (error: CancellationException) {
         throw error
     } catch (_: Exception) {

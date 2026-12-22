@@ -177,12 +177,13 @@ internal fun ServerDeviceScreen(
         onSignOut = {
             scope.launch {
                 withContext(NonCancellable) {
-                    if (mobileSession.signOutAndClearLocalData()) {
-                        eraseDeviceSecrets(encryptedBudgetVault, authenticator, backgroundKeyStore, backupSecrets)
-                        state.clearErasedBudgets()
-                        mobileSession.finishErasing(state.persistentSettings())
-                        navigation.reset(AppRoute.WELCOME)
-                    }
+                    val signedOut =
+                        mobileSession.signOutAndClearLocalData {
+                            eraseDeviceSecrets(encryptedBudgetVault, authenticator, backgroundKeyStore, backupSecrets)
+                            state.clearErasedBudgets()
+                            mobileSession.finishErasing(state.persistentSettings())
+                        }
+                    if (signedOut) navigation.reset(AppRoute.WELCOME)
                 }
             }
         },
