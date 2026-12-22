@@ -194,6 +194,9 @@ internal const val CURRENCY_CODES = "USD|EUR|GBP|INR|CAD|AUD|NZD|JPY|CHF|SEK|NOK
 
 internal const val OPEN_ID_PROOF_TTL_MILLIS = 6 * MILLIS_PER_MINUTE + 30 * MILLIS_PER_SECOND
 
+/** How long after its page closes a browser sign-in may still be answered. */
+internal const val OPEN_ID_LATE_ANSWER_MILLIS = 2 * MILLIS_PER_SECOND
+
 internal const val IDENTITY_MISMATCH_ERROR_CODE = "identity_mismatch"
 
 internal const val BUDGET_GROUP_ORDER_SCOPE = "category-groups"

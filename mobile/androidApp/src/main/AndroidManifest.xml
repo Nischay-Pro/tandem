@@ -27,10 +27,6 @@
       <action android:name="android.intent.action.MAIN" />
       <category android:name="android.intent.category.LAUNCHER" />
     </intent>
-    <intent>
-      <action android:name="android.intent.action.VIEW" />
-      <data android:scheme="app.tandemforactual" />
-    </intent>
   </queries>
   <application
     android:name=".TandemApplication"
@@ -57,7 +53,7 @@
         <action android:name="android.intent.action.VIEW" />
         <category android:name="android.intent.category.DEFAULT" />
         <category android:name="android.intent.category.BROWSABLE" />
-        <data android:scheme="app.tandemforactual" android:host="localhost" android:pathPrefix="/signin/complete" />
+        <data android:scheme="app.tandemforactual" android:host="signin" android:pathPrefix="/complete" />
       </intent-filter>
       <intent-filter>
         <action android:name="android.intent.action.VIEW" />
@@ -116,6 +112,11 @@
       android:name=".watch.WatchLinkService"
       android:exported="false"
       android:foregroundServiceType="connectedDevice" />
+    <service
+      android:name=".SignInWaitService"
+      android:exported="false"
+      android:foregroundServiceType="shortService"
+      tools:targetApi="34" />
     <provider
       android:name="androidx.core.content.FileProvider"
       android:authorities="${applicationId}.receipts"

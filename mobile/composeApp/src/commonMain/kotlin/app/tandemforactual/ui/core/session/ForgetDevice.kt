@@ -42,7 +42,7 @@ internal fun TandemApiException.deviceAlreadyForgotten(): Boolean =
     httpStatus == HttpStatus.UNAUTHORIZED || httpStatus == HttpStatus.NOT_FOUND
 
 internal suspend fun TandemMobileSession.clearDeviceSession() {
-    openIdLoginProofState.clear()
+    cancelActualOpenIdSignIn()
     apiClient.forgetSession()
     authenticatedDevice = null
     budgets = emptyList()

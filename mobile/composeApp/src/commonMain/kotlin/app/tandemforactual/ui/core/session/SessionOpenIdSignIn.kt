@@ -4,12 +4,17 @@ import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.api.client.startActualOpenIdSignIn
 import app.tandemforactual.ui.core.INVALID_CREDENTIALS_ERROR_CODE
 import app.tandemforactual.ui.core.NETWORK_ERROR_CODE
+import app.tandemforactual.ui.core.OPEN_ID_LATE_ANSWER_MILLIS
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.serverAddressHost
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_openid_no_owner
+import app.tandemforactual.ui.generated.resources.session_openid_not_ready
 import app.tandemforactual.ui.generated.resources.session_openid_provider_failed
+import app.tandemforactual.ui.generated.resources.session_openid_return_refused
+import app.tandemforactual.ui.generated.resources.session_sign_in_expired
+import app.tandemforactual.ui.generated.resources.session_sign_in_not_finished
 import app.tandemforactual.ui.generated.resources.session_sign_in_start_failed
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -23,20 +28,17 @@ internal suspend fun TandemMobileSession.startActualOpenIdSignIn(
     signInError = null
     signOutNotice = null
     isSigningIn = true
-    openIdLoginProofState.clear()
-    var redirectReady = false
+    cancelActualOpenIdSignIn()
+    var page: String? = null
     try {
         val requestProof = openIdLoginProofState.begin(serverUrl, addsServer = addingServer)
         scheduleOpenIdProofExpiry()
-        val client = if (addingServer) addServerClient() else apiClient
-        val redirect =
-            try {
-                client.startActualOpenIdSignIn(serverUrl, deviceName, requestProof.codeChallenge, requestProof.callbackState)
-            } finally {
-                if (client !== apiClient) client.close()
-            }
-        redirectReady = true
-        return redirect
+        val returnUrl = OpenIdReturns.listen(requestProof.callbackState)
+        if (returnUrl == null) {
+            signInError = uiText(Res.string.session_openid_not_ready)
+        } else {
+            page = openIdPage(serverUrl, deviceName, requestProof.codeChallenge, returnUrl)
+        }
     } catch (error: CancellationException) {
         throw error
     } catch (error: TandemApiException) {
@@ -59,21 +61,37 @@ internal suspend fun TandemMobileSession.startActualOpenIdSignIn(
             )
     } finally {
         isSigningIn = false
-        if (!redirectReady) openIdLoginProofState.clear()
+        if (page == null) cancelActualOpenIdSignIn()
     }
-    return null
+    return page
+}
+
+private suspend fun TandemMobileSession.openIdPage(
+    serverUrl: String,
+    deviceName: String,
+    codeChallenge: String,
+    returnUrl: String,
+): String {
+    val client = if (addingServer) addServerClient() else apiClient
+    return try {
+        client.startActualOpenIdSignIn(serverUrl, deviceName, codeChallenge, returnUrl)
+    } finally {
+        if (client !== apiClient) client.close()
+    }
 }
 
 /** Actual asks the first person to sign in with OpenID for the server's password, which only its web page can do. */
 private fun openIdStartFailure(errorCode: String): UiText? =
     when (errorCode) {
         INVALID_CREDENTIALS_ERROR_CODE -> uiText(Res.string.session_openid_no_owner)
-        "openid_setup_failed" -> uiText(Res.string.session_openid_provider_failed)
+        "openid_setup_failed", "openid_provider_unreachable" -> uiText(Res.string.session_openid_provider_failed)
+        "invalid_return_url" -> uiText(Res.string.session_openid_return_refused)
         else -> null
     }
 
 internal fun TandemMobileSession.cancelActualOpenIdSignIn() {
     openIdLoginProofState.clear()
+    OpenIdReturns.stop()
 }
 
 /** Ends a browser sign-in that won't come back, saying [why]; an answer that still arrives is refused. */
@@ -82,12 +100,24 @@ internal fun TandemMobileSession.stopActualOpenIdSignIn(why: StringResource) {
     reportSignInError(uiText(why))
 }
 
+/** The sign-in page was closed. An answer still on its way, held up while the system had the app asleep, counts. */
+internal fun TandemMobileSession.openIdPageClosed() {
+    val state = openIdLoginProofState.waitingState ?: return
+    sessionScope.launch {
+        val answered = OpenIdReturns.answersWithin(state, OPEN_ID_LATE_ANSWER_MILLIS)
+        if (!answered && openIdLoginProofState.waitingState == state) stopActualOpenIdSignIn(Res.string.session_sign_in_not_finished)
+    }
+}
+
+/** Whether a browser sign-in was waiting when the system closed the app, so that nothing listens for its answer anymore. */
+internal fun TandemMobileSession.lostOpenIdSignIn(): Boolean = openIdLoginProofState.waitingState?.let { !OpenIdReturns.knows(it) } ?: false
+
 internal fun TandemMobileSession.scheduleOpenIdProofExpiry() {
     val remainingTtlMillis = openIdLoginProofState.remainingTtlMillis()
     if (remainingTtlMillis > 0) {
         sessionScope.launch {
             delay(remainingTtlMillis)
-            openIdLoginProofState.expireIfNeeded()
+            if (openIdLoginProofState.expireIfNeeded()) reportSignInError(uiText(Res.string.session_sign_in_expired))
         }
     }
 }

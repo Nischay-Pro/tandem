@@ -267,7 +267,7 @@ private suspend fun TandemMobileSession.reportLocalPurgeFailure(
 }
 
 private suspend fun TandemMobileSession.clearSignedOutState() {
-    openIdLoginProofState.clear()
+    cancelActualOpenIdSignIn()
     apiClient.forgetSession()
     apiClient.customHeaders = emptyMap()
     connectedServerHeaders = emptyMap()

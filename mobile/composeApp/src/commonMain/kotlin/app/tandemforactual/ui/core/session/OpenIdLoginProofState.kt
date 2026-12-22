@@ -22,6 +22,9 @@ internal class OpenIdLoginProofState(
     /** Whether a browser sign-in for "Add another server" is still waiting for its answer. */
     val addsServer: Boolean get() = pendingAddsServer
 
+    /** The state of the browser sign-in still waiting for its answer. */
+    val waitingState: String? get() = pendingCallbackState
+
     fun begin(
         serverUrl: String,
         addsServer: Boolean = false,
@@ -63,11 +66,11 @@ internal class OpenIdLoginProofState(
         return pendingServerUrl.takeIf { pendingAddsServer && pendingCallbackState == callbackState }
     }
 
-    fun expireIfNeeded() {
-        if (pendingVerifier != null) {
-            val now = nowEpochMillis()
-            if (now >= expiresAtEpochMillis || expiresAtEpochMillis - now > OPEN_ID_PROOF_TTL_MILLIS) clear()
-        }
+    /** Drops a sign-in that has waited too long, and says whether it did. */
+    fun expireIfNeeded(): Boolean {
+        val now = nowEpochMillis()
+        val expired = now >= expiresAtEpochMillis || expiresAtEpochMillis - now > OPEN_ID_PROOF_TTL_MILLIS
+        return (pendingVerifier != null && expired).also { if (it) clear() }
     }
 
     fun remainingTtlMillis(): Long {

@@ -7,16 +7,22 @@ import io.ktor.http.HttpStatusCode
 import java.net.URI
 import java.net.URISyntaxException
 
-/** Why Actual 26.11 and 26.12 refuse a sign-in whose return address they don't accept. */
-internal const val INVALID_RETURN = "Invalid redirect URL"
+private val LEGACY_RETURN_RULE = setOf("26.11", "26.12")
+private val WEB_SCHEMES = setOf("http", "https")
+
+/** Why Actual refuses a return address: in 26.11 and 26.12, and since 27.1. */
+internal const val LEGACY_INVALID_RETURN = "Invalid redirect URL"
+internal const val INVALID_RETURN = "invalid-return-url"
 
 /**
- * Actual's rule for the address a browser sign-in returns to, the same in 26.11 and 26.12: its host name must be the
- * server's own or exactly `localhost`. Scheme, port and path are free, and only web addresses ignore the host's case.
+ * Whether Actual [version] at [serverUrl] sends a browser sign-in back to [returnUrl]. Through 26.12 the host name must
+ * be the server's own or exactly `localhost`, whatever the scheme and port. Since 27.1 it must be the server's own
+ * address, or `localhost` over plain HTTP or with the scheme of Actual's own app.
  */
 internal fun actualAcceptsReturn(
+    version: String,
     returnUrl: String,
-    serverHost: String,
+    serverUrl: String,
 ): Boolean {
     val address =
         try {
@@ -24,8 +30,11 @@ internal fun actualAcceptsReturn(
         } catch (_: URISyntaxException) {
             return false
         }
-    val host = if (address.scheme in setOf("http", "https")) address.host?.lowercase() else address.host
-    return host == serverHost || host == "localhost"
+    val server = URI(serverUrl)
+    val host = if (address.scheme in WEB_SCHEMES) address.host?.lowercase() else address.host
+    if (version.substringBeforeLast('.') in LEGACY_RETURN_RULE) return host == server.host || host == "localhost"
+    val ownAddress = host == server.host && address.port == server.port && address.scheme in setOf(server.scheme, "https")
+    return ownAddress || (host == "localhost" && address.scheme in setOf("http", "actualbudget"))
 }
 
 internal fun returnUrlIn(loginBody: String): String? = Regex(""""returnUrl":"([^"]+)"""").find(loginBody)?.groupValues?.get(1)
@@ -33,11 +42,12 @@ internal fun returnUrlIn(loginBody: String): String? = Regex(""""returnUrl":"([^
 internal fun FakeActualServer.respondOpenIdLogin(
     scope: MockRequestHandleScope,
     loginBody: String,
-    serverHost: String,
+    serverUrl: String,
 ): HttpResponseData {
     val returnUrl = returnUrlIn(loginBody)
-    if (returnUrl == null || !actualAcceptsReturn(returnUrl, serverHost)) {
-        return scope.respond("""{"status":"error","reason":"$INVALID_RETURN"}""", HttpStatusCode.BadRequest)
+    if (returnUrl == null || !actualAcceptsReturn(actualVersion, returnUrl, serverUrl)) {
+        val reason = if (actualVersion.substringBeforeLast('.') in LEGACY_RETURN_RULE) LEGACY_INVALID_RETURN else INVALID_RETURN
+        return scope.respond("""{"status":"error","reason":"$reason"}""", HttpStatusCode.BadRequest)
     }
     openIdReturnUrl = returnUrl
     return scope.respond("""{"status":"ok","data":{"returnUrl":"https://idp.example/authorize"}}""")

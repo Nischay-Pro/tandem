@@ -38,14 +38,14 @@ Tandem sends these headers with every request to your Actual server, background 
 
 ## OpenID sign-in
 
-You sign in on your provider's page in your own browser, so Tandem never sees that password. Nothing needs changing on the server: Tandem uses a return address Actual already accepts.
+You sign in on your provider's page in your own browser, so Tandem never sees that password. Nothing needs changing on the server.
 
-- **iPhone and iPad**: the page opens in a system sign-in sheet, which hands the answer only to Tandem.
-- **Android**: the page opens in your default browser. Chrome 137 or newer, and other browsers with the same sign-in tab, hand the answer only to Tandem. In other browsers the answer comes back as a link. Tandem first checks that no other app on the device opens those links, and stops if one does.
+While you sign in, Tandem waits for the answer at a web address that exists only on your device (`http://localhost` with a random port). It can't be reached from the network. The address holds a long random code, works for one answer and closes after it, after a few minutes, or when you cancel. Tandem then sends the browser on to a link without the sign-in in it, which brings you back.
 
-Each sign-in works once, only on the device that started it, and for a few minutes. If you close the browser, take too long or see an error there, go back to Tandem and tap **Continue with OpenID** again. If your server uses a self-signed certificate, the browser asks about it separately from Tandem.
+- **iPhone and iPad**: the page opens in a system sign-in sheet. You can switch to another app, for a code say, and come back.
+- **Android**: the page opens in your default browser. Since Android 14, Tandem shows a quiet **Waiting for you to sign in** notification for up to three minutes, so the system doesn't pause it behind the browser. If you take longer and the browser keeps loading at the end, go back to Tandem and the sign-in finishes.
 
-If Tandem says that another app can also open its sign-in links, make Chrome your default browser or remove the other app. Having two versions of Tandem installed, such as a nightly build, counts too.
+Finish within five minutes, or Actual ends the sign-in. If you close the browser, take too long or see an error there, go back to Tandem and tap **Continue with OpenID** again. If your server uses a self-signed certificate, the browser asks about it separately from Tandem.
 
 ## Local / LAN server address fallback
 

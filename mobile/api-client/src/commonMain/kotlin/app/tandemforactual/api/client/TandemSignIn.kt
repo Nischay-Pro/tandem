@@ -28,19 +28,19 @@ suspend fun TandemApiClient.signInWithPassword(
     }
 
 /**
- * Asks Actual for the provider's sign-in page. Actual sends the browser back to the return address with `/openid-cb?token=`
- * appended; the address carries [callbackState] so only a sign-in this device started can complete.
+ * Asks Actual for the provider's sign-in page. Actual sends the browser back to [returnUrl] with `/openid-cb?token=`
+ * appended. It takes only an address on its own host name or, over plain HTTP, on `localhost`.
  */
 @Suppress("UNUSED_PARAMETER")
 suspend fun TandemApiClient.startActualOpenIdSignIn(
     serverUrl: String,
     deviceName: String,
     codeChallenge: String,
-    callbackState: String,
+    returnUrl: String,
 ): String =
     sessionMutex.withLock {
         val client = ActualServerClient(serverHttp, parse(serverUrl).toString())
-        this.call(serverUrl) { client.startOpenId("$OPEN_ID_RETURN/$callbackState") }
+        this.call(serverUrl) { client.startOpenId(returnUrl) }
     }
 
 /**

@@ -3,6 +3,7 @@ rules:
   # setup action from the commit each job checks out.
   self-repository:
     ignore:
+      - actual-edge.yml
       - android-emulator.yml
       - baseline-profile-build.yml
       - baseline-profile.yml

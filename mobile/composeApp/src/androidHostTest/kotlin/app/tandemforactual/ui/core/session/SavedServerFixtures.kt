@@ -83,10 +83,11 @@ internal fun fakeServer(
     },
 )
 
-/** Actual sends a browser sign-in back only to `localhost` or to its own host name. */
+/** Actual sends a browser sign-in back only to its own address or to `localhost` over plain HTTP. */
 private suspend fun HttpRequestData.asksForARefusedReturn(): Boolean {
     val asked = Regex(""""returnUrl":"([^"]+)"""").find(body.toByteArray().decodeToString())?.groupValues?.get(1) ?: return false
-    return URI(asked).host !in setOf("localhost", url.host)
+    val address = URI(asked)
+    return address.host != url.host && !(address.host == "localhost" && address.scheme == "http")
 }
 
 /** A store that fails every write once [failing] is set, as a full or locked keychain does. */

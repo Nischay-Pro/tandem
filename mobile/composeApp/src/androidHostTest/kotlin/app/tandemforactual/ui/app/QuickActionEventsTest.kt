@@ -144,7 +144,7 @@ class QuickActionEventsTest {
         assertEquals(QuickAction.BUDGET_CHECKUP, QuickAction.fromLink("APP.TANDEMFORACTUAL://open/Checkup"))
         assertEquals(QuickAction.ACCOUNTS, QuickAction.fromSlug(" Accounts "))
         assertEquals(QuickAction.ADD_TRANSACTION, QuickAction.fromSlug("new_transaction"))
-        assertNull(QuickAction.fromLink("app.tandemforactual://localhost/signin/complete?code=1"))
+        assertNull(QuickAction.fromLink("app.tandemforactual://signin/complete?code=1"))
         assertNull(QuickAction.fromLink("app.tandemforactual://open/settings"))
         assertNull(QuickAction.fromLink(null))
         assertNull(QuickAction.fromSlug(null))
@@ -180,7 +180,7 @@ class QuickActionEventsTest {
 
     @Test
     fun ignoresOtherLinks() {
-        assertFalse(QuickActionEvents.openLink("app.tandemforactual://localhost/signin/complete?code=1"))
+        assertFalse(QuickActionEvents.openLink("app.tandemforactual://signin/complete?code=1"))
         assertNull(QuickActionEvents.destinationRequested.value)
     }
 }

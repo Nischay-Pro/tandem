@@ -143,6 +143,7 @@ private fun serverErrorCode(reason: String): String =
         "encrypted-budget" -> "encrypted_budget"
         "file-has-reset" -> "file_has_reset"
         "file-has-new-key" -> "file_has_new_key"
+        "Invalid redirect URL" -> "invalid_return_url"
         "not-found", "network-failure" -> "address_unreachable"
         else -> if (reason.startsWith("bank-sync-")) "bank_sync_failed" else reason.replace('-', '_')
     }

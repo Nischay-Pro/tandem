@@ -2,6 +2,7 @@
 # Runs Tandem's direct-sync round trips against the pinned Actual server: budgets are seeded and encrypted with
 # Actual's own client, then the Kotlin client edits them and checks Actual reads the same results back. OpenID sign-in
 # runs against a fresh server of each supported release, since turning it on turns password sign-in off.
+# With --edge, everything runs against Actual's current development build instead, to see upstream changes early.
 set -Eeuo pipefail
 
 repository_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -10,11 +11,21 @@ cd "$repository_root"
 actual_image="ghcr.io/actualbudget/actual:26.12.0@sha256:8d54b6672b0f006b24280899baa16feb84f68b4e79b14040aaaed4227ebe3316"
 previous_actual_image="ghcr.io/actualbudget/actual:26.11.0@sha256:06cf186569cf58d93e12659ff1a517b65b5b0ebee7050a3991d4bd8a1d398da6"
 node_image="node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818"
+openid_images=("$actual_image" "$previous_actual_image")
+if [ "${1:-}" = "--edge" ]; then
+  actual_image="ghcr.io/actualbudget/actual:edge"
+  openid_images=("$actual_image")
+  docker pull --quiet "$actual_image"
+  docker image inspect --format 'Testing {{index .RepoDigests 0}}, built {{.Created}}' "$actual_image"
+fi
 container="tandem-actual-compat-$$"
 port="${ACTUAL_COMPAT_HOST_PORT:-55006}"
-openid_containers=("$container-openid-1" "$container-openid-2")
-openid_images=("$actual_image" "$previous_actual_image")
-openid_urls=("http://127.0.0.1:$((port + 1))" "http://127.0.0.1:$((port + 2))")
+openid_containers=()
+openid_urls=()
+for i in "${!openid_images[@]}"; do
+  openid_containers+=("$container-openid-$i")
+  openid_urls+=("http://127.0.0.1:$((port + 1 + i))")
+done
 password="compatibility-test-only-password"
 
 dump_container_state() {

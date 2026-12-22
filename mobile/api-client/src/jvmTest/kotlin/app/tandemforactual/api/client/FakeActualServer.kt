@@ -141,7 +141,7 @@ internal class FakeActualServer {
                     "/account/login" -> {
                         val body = (request.body as TextContent).text
                         if (""""loginMethod":"openid"""" in body) {
-                            respondOpenIdLogin(this, body, request.url.host)
+                            respondOpenIdLogin(this, body, "${request.url.protocol.name}://${request.url.host}")
                         } else if (""""password":"$password"""" in body) {
                             respond("""{"status":"ok","data":{"token":"session"}}""")
                         } else {

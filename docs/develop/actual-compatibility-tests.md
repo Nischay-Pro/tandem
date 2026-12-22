@@ -8,12 +8,20 @@ pinned Actual server release:
    budget, all with Actual's own client.
 3. Runs the Kotlin round trips: every budget edit applied through Actual and read
    back by Actual's client, and an encrypted budget opened, edited and read back.
+4. Turns on OpenID at a fresh server of each supported release, with a small
+   provider the test runs itself, and signs in: the old kind of return address
+   must be refused, the one Tandem listens on accepted, and the token must work.
 
 CI runs it in the API client job. Run it locally with Docker and the Android SDK:
 
 ```sh title="Run compatibility tests"
 ./scripts/test-actual-compatibility.sh
 ```
+
+`./scripts/test-actual-compatibility.sh --edge` runs the same tests against
+Actual's current development build. The `actual-edge.yml` workflow does that
+every day. It doesn't block pull requests: a failure means the next Actual
+release may break Tandem.
 
 When Actual releases a new version, update the image digest in the script and
 the fixtures, then rerun.

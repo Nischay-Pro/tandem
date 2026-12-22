@@ -43,7 +43,7 @@ class ActualServerClientTest {
                     ),
                     status.loginMethods,
                 )
-                assertEquals("https://identity.example/login", client.startOpenId("$OPEN_ID_RETURN/state"))
+                assertEquals("https://identity.example/login", client.startOpenId("http://localhost:49152/state"))
                 assertEquals("session", client.signIn("test-password"))
                 assertTrue(client.validate())
                 val files = client.listFiles()
@@ -323,7 +323,7 @@ private fun MockRequestHandleScope.accountResponse(
         "/actual/account/login" -> {
             val body = (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString()
             if ("openid" in body) {
-                assertTrue(actualAcceptsReturn(checkNotNull(returnUrlIn(body)), request.url.host))
+                assertEquals("http://localhost:49152/state", returnUrlIn(body))
                 respond("""{"data":{"returnUrl":"https://identity.example/login"}}""")
             } else {
                 assertTrue("test-password" in body)

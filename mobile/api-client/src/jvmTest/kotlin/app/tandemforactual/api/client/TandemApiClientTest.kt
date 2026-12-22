@@ -110,8 +110,8 @@ class TandemApiClientTest {
         restored.useExternalServerAfterLocalFailure()
         assertFalse(restored.isUsingLocalServer)
         assertEquals(1, restored.withExclusiveSession { 1 })
-        assertEquals("https://idp.example/authorize", restored.startActualOpenIdSignIn(url, "d", "c", "state"))
-        assertEquals("$OPEN_ID_RETURN/state", openIdServer.openIdReturnUrl)
+        assertEquals("https://idp.example/authorize", restored.startActualOpenIdSignIn(url, "d", "c", "http://localhost:49152/state"))
+        assertEquals("http://localhost:49152/state", openIdServer.openIdReturnUrl)
         assertEquals("actual:${java.net.URI(url).host}", restored.signInWithToken(url, "session").principalId)
         assertEquals(
             "invalid_credentials",

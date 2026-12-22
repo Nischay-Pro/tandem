@@ -22,7 +22,6 @@ import app.tandemforactual.android.capture.AndroidNotificationAccess
 import app.tandemforactual.android.tasker.TaskerApps
 import app.tandemforactual.android.watch.AndroidWatchLinking
 import app.tandemforactual.data.planning.DevicePlanningFolder
-import app.tandemforactual.ui.app.AuthReturnEvents
 import app.tandemforactual.ui.app.QuickActionEvents
 import app.tandemforactual.ui.app.ScreenshotScript
 import app.tandemforactual.ui.app.receiveSharedFile
@@ -141,12 +140,7 @@ internal fun ComponentActivity.handleQuickAction(intent: Intent?) {
         }
 
         intent?.action == Intent.ACTION_VIEW -> {
-            intent.dataString?.let { link ->
-                if (!QuickActionEvents.openLink(link)) {
-                    intent.data = null
-                    AuthReturnEvents.publish(link)
-                }
-            }
+            intent.dataString?.let(QuickActionEvents::openLink)
         }
 
         intent?.action == ACTION_ADD_TRANSACTION -> {
