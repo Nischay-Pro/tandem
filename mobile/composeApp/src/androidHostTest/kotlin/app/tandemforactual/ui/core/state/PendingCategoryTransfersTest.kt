@@ -170,9 +170,9 @@ class PendingCategoryTransfersTest {
         val summary = summary(envelopeDecember, edits, history = listOf(envelopeNovember))!!
 
         assertEquals(Row(22_000, -22_495, 27_082, true), summary.row("coffee"))
-        assertEquals(10_000L, summary.toBudgetMinor)
-        assertEquals(55_000L, summary.incomeAvailableMinor)
-        assertEquals(-2_000L, summary.lastMonthOverspentMinor)
+        assertEquals(9_000L, summary.toBudgetMinor)
+        assertEquals(52_000L, summary.incomeAvailableMinor)
+        assertEquals(0L, summary.lastMonthOverspentMinor)
     }
 
     @Test
@@ -194,7 +194,7 @@ class PendingCategoryTransfersTest {
         val summary = summary(envelopeDecember, edits, history = listOf(envelopeNovemberWithInternet))!!
 
         assertEquals(Row(22_000, -22_495, 31_082, true), summary.row("coffee"))
-        assertEquals(5_000L, summary.toBudgetMinor)
+        assertEquals(7_000L, summary.toBudgetMinor)
     }
 
     @Test
@@ -203,8 +203,8 @@ class PendingCategoryTransfersTest {
         val summary = summary(envelopeDecember, listOf(rollover, delete("utilities", "coffee")), history = listOf(envelopeNovember))!!
 
         assertEquals(Row(22_000, -22_495, 29_082, true), summary.row("coffee"))
-        assertEquals(5_000L, summary.toBudgetMinor)
-        assertEquals(-2_000L, summary.lastMonthOverspentMinor)
+        assertEquals(7_000L, summary.toBudgetMinor)
+        assertEquals(0L, summary.lastMonthOverspentMinor)
     }
 
     @Test

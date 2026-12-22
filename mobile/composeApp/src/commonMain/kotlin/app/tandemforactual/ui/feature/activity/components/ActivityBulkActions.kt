@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.actual.extractTagsFromText
 import app.tandemforactual.data.store.BulkTransactionEdit
+import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.search.ActivitySearchRecord
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -81,12 +82,14 @@ internal fun ActivityBulkActions(
             picker,
             items,
             mobileSession.categoryRecords,
+            mobileSession.categoryGroupRecords,
             mobileSession.payeeRecords,
             mobileSession.accountRecords,
             none,
             unnamedSchedule,
+            state.budgetDisplaySettings,
         ) {
-            picker?.let { activityBulkOptions(it, activityBulkSources(mobileSession, unnamedSchedule), items, none) }.orEmpty()
+            picker?.let { activityBulkOptions(it, activityBulkSources(state, mobileSession, unnamedSchedule), items, none) }.orEmpty()
         }
     ActivityBulkPickerSheet(picker, options, onDismiss = { selection.bulkPicker = null }) { picked, option ->
         selection.bulkPicker = null
@@ -132,10 +135,12 @@ internal fun activitySelectionMenuActions(selection: ActivitySelectionState): Li
 }
 
 private fun activityBulkSources(
+    state: AppState,
     mobileSession: TandemMobileSession,
     unnamedSchedule: String,
 ) = ActivityBulkSources(
     categories = mobileSession.categoryRecords,
+    categoryGroups = mobileSession.categoryGroupRecords,
     payees = mobileSession.payeeRecords,
     accounts = mobileSession.accountRecords,
     schedules =
@@ -147,6 +152,7 @@ private fun activityBulkSources(
             unnamed = unnamedSchedule,
         ),
     knownTags = mobileSession.activity.activityTransactionRecords.flatMap { extractTagsFromText(it.notes.orEmpty()) },
+    formatAmount = { formatAmount(it, state.budgetDisplaySettings) },
 )
 
 /**

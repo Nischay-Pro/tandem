@@ -10,7 +10,7 @@ At the top are the category's icon, the month and a pencil to [edit the category
 - Tracking spending category: **Remaining**, with what was budgeted.
 - Income category: **Received**. A tracking budget also shows what was expected.
 
-Below it, in order: [**Insights**](#insights), [**This month**](#this-month), [**Templates**](goal-templates.md), [**Category note**](#notes), **Where is this used?** and [**Add to Essentials**](#essentials).
+Below it, in order: [**Insights**](#insights), [**This month**](#this-month), [**Templates**](goal-templates.md), [**Category note**](#notes), **Where is this used?** and [**Add to Essentials**](#essentials). Income categories have no **Insights**, since those are about spending. As in Actual, an envelope budget's income categories have no **Templates** either: templates only apply to income in a tracking budget.
 
 If the category isn't part of the selected month's budget, the page says **Not in this month's plan**.
 
@@ -38,10 +38,10 @@ Refunds count against spending, so a category's spending never goes below zero.
 
 - **Assigned** (envelope), **Budgeted** (tracking) or **Expected** (tracking income): tap to change the amount. See [Assign money](budgeting.md#assign-money). Envelope income categories have no amount to set.
 - **Activity**: the month's net spending or income. Tap to see the transactions in Activity.
-- **Roll overspending into next month** (envelope), **Hold for next month** (envelope income) or **Roll the balance into next month** (tracking). See [Rollover](budgeting.md#rollover).
+- **Roll overspending into next month** (envelope), **Hold for next month** (envelope income) or **Roll the balance into next month** (tracking). As in Actual, a tracking budget's income categories have no rollover. Turning on **Hold for next month** first releases any amount already held for that month, as Actual does. See [Rollover](budgeting.md#rollover).
 - **Move money**: envelope spending categories only. See [Move money](budgeting.md#move-money).
 - **Icon**: the category's icon, or **Automatic**.
-- **Available** (envelope) or **Remaining** (tracking): the category's balance. Available is what carried over from last month, plus what was assigned, plus this month's activity.
+- **Available** (envelope) or **Remaining** (tracking): the category's balance, for spending categories only. Available is what carried over from last month, plus what was assigned, plus this month's activity.
 
 ## Notes
 
@@ -51,7 +51,7 @@ Tap **Edit**, or anywhere on the note, to change it. Links in a note open in the
 
 ## Essentials
 
-Essentials are the categories you want in view first, such as rent, groceries and bills. Tap **Add to Essentials** at the bottom of a category's page, and it shows in the **Essentials** section at the top of Budget. Tap **Remove from Essentials** to take it out.
+Essentials are the categories you want in view first, such as rent, groceries and bills. Tap **Add to Essentials** at the bottom of a category's page, and it shows in the **Essentials** section at the top of Budget. Tap **Remove from Essentials** to take it out. Each shows its balance, or for an income category what was received, as its row on Budget does.
 
 The watch shows your Essentials too, unless you pick its categories under **Settings → Watch**. With no Essentials, it shows the categories with money budgeted this month.
 
@@ -77,7 +77,7 @@ To delete it:
 
 The notice then offers **Undo**. A delete that hasn't been sent yet is simply dropped. Otherwise Tandem sends an undo after the delete, which brings the category back as it was, with its budget amounts, its transactions and its icon, and takes the moved budget amounts back out of the other category. If you tap **Undo** while the delete is still being sent, the category and the amounts it moved show as they were right away, without waiting for the undo to sync. If anything the delete changed was edited since, even by another device whose change arrives later, or Tandem restarted before sending the undo, Undo changes nothing and the category stays deleted. **Pending changes** then lists the undo as rejected and says why.
 
-Before the delete syncs, even offline, the category you picked already shows what Actual will show after it: the budget amounts in every month, the transactions in its spending and in Activity, and its balance, rolled over by its own rollover setting. Budget and rollover changes still waiting to sync for earlier months are included. As in Actual, an income category's budget amounts don't move, only its transactions. Group totals, **To Budget** and the month summary follow. In a tracking budget the month totals count only shown categories, as in Actual, so moving a hidden category into a shown one adds its figures, and the reverse takes them out. Hiding or showing a category or group before it syncs changes the totals the same way.
+Before the delete syncs, even offline, the category you picked already shows what Actual will show after it: the budget amounts in every month, the transactions in its spending and in Activity, and its balance, rolled over by its own rollover setting. Budget and rollover changes still waiting to sync for earlier months are included, and the budget amounts move there even in a month saved on this device before that category existed. A category deleted with nothing to move drops out of every total, as in Actual. As in Actual, an income category's budget amounts don't move, only its transactions. Group totals, **To Budget** and the month summary follow. In a tracking budget the month totals count only shown categories, as in Actual, so moving a hidden category into a shown one adds its figures, and the reverse takes them out. Hiding or showing a category or group before it syncs changes the totals the same way.
 
 ## Category groups
 

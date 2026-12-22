@@ -149,11 +149,10 @@ internal fun lastMonthSpendingDetail(
     }
 }
 
-/** Offer to plan last month's spending for a spending category that has no plan yet this month or later. */
+/** Offer to plan last month's spending for a category that has no plan yet this month or later. */
 internal fun canQuickAssign(
-    isIncome: Boolean,
     readOnly: Boolean,
     assignedMinor: Long,
     lastMonthSpentMinor: Long,
     monthIsCurrentOrLater: Boolean,
-): Boolean = !isIncome && !readOnly && assignedMinor == 0L && lastMonthSpentMinor > 0 && monthIsCurrentOrLater
+): Boolean = !readOnly && assignedMinor == 0L && lastMonthSpentMinor > 0 && monthIsCurrentOrLater

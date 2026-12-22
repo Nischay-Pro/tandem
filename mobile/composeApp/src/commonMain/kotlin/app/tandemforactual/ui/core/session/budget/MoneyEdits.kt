@@ -50,14 +50,17 @@ internal suspend fun BudgetEdits.setBudgetCategoryAmount(
     )
 }
 
+/** Sets a category's rollover; [resetsHold] first releases the month's hold when turning it on, as Actual's income menu does. */
 internal suspend fun BudgetEdits.setBudgetCategoryCarryover(
     budgetId: String,
     categoryId: String,
     month: String,
     enabled: Boolean,
     encryptionPassword: String?,
-): Boolean =
-    queue.enqueueOfflineBudgetMutation(
+    resetsHold: Boolean = false,
+): Boolean {
+    if (enabled && resetsHold && !resetBudgetHold(budgetId, month, encryptionPassword)) return false
+    return queue.enqueueOfflineBudgetMutation(
         budgetId,
         BudgetReorderKind.SET_CATEGORY_CARRYOVER,
         categoryId,
@@ -68,6 +71,7 @@ internal suspend fun BudgetEdits.setBudgetCategoryCarryover(
         },
         encryptionPassword,
     )
+}
 
 internal suspend fun BudgetEdits.copyBudgetMonth(
     budgetId: String,
