@@ -20,6 +20,7 @@ import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -75,6 +76,35 @@ class TransactionDetailSplitTest {
         composeTestRule.onAllNodesWithText("Split", useUnmergedTree = true).assertCountEquals(2)
         composeTestRule.onNodeWithText(state.formatCurrency(-3_000), useUnmergedTree = true).assertExists()
         composeTestRule.onNodeWithText(state.formatCurrency(-2_000), useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun openingOnePartShowsTheWholeSplit() {
+        val state =
+            AppState().apply {
+                selectedBudgetId = "budget"
+                selectedTransactionRecordId = "c1"
+                selectedTransactionIsLive = true
+                selectedTransactionAmountMinor = -3_000L
+                selectedTransactionCategoryId = "food"
+                selectedTransactionIsTransfer = true
+            }
+        val session = TandemMobileSession(TandemApiClient(), null, { 0L }).apply { transactionRecords = listOf(parent) }
+        val navigation =
+            AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {})
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                TransactionDetailScreen(state, session, navigation, merchantIconMatcher = null)
+            }
+        }
+
+        composeTestRule.onNodeWithText(state.formatCurrency(-5_000), useUnmergedTree = true).assertExists()
+        composeTestRule.onAllNodesWithText("Split", useUnmergedTree = true).assertCountEquals(2)
+        assertEquals("parent", state.selectedTransactionRecordId)
+        assertEquals("", state.selectedTransactionCategoryId)
+        assertEquals(false, state.selectedTransactionIsTransfer)
+        assertNull(state.transactionSplit)
     }
 
     @Test

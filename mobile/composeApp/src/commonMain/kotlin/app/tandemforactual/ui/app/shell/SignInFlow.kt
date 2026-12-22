@@ -39,17 +39,10 @@ internal fun ServerSwitchEffect(
  */
 @Composable
 internal fun HiddenSelectionEffect(ctx: ShellContext) {
-    val onBudgetOwnerChanged = ctx.env.onBudgetOwnerChanged
     val state = ctx.state
     val shell = ctx.shell
     val mobileSession = ctx.mobileSession
-    DisposableEffect(mobileSession, onBudgetOwnerChanged) {
-        mobileSession.onOwnerChanged = {
-            state.automationBudgets = ""
-            onBudgetOwnerChanged?.invoke()
-        }
-        onDispose { mobileSession.onOwnerChanged = {} }
-    }
+    OwnerChangeEffect(state, mobileSession, ctx.env.onBudgetOwnerChanged)
     LaunchedEffect(shell.sessionRestoreComplete, state.settingsStorageReady, state.selectedBudgetId, mobileSession.otherServerBudgetIds) {
         val ready = shell.sessionRestoreComplete && state.settingsStorageReady
         if (ready && state.selectedBudgetId in mobileSession.budgetsFromOtherServers()) {
@@ -64,6 +57,23 @@ internal fun HiddenSelectionEffect(ctx: ShellContext) {
         if (mobileSession.hiddenSignOuts == 0) return@LaunchedEffect
         clearSelection(state)
         leaveHiddenBudget(ctx.route, mobileSession, ctx.navigation)
+    }
+}
+
+/** Drops the last person's planning inputs and the budgets named to Shortcuts once the budgets are someone else's, open or not. */
+@Composable
+internal fun OwnerChangeEffect(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    onBudgetOwnerChanged: (() -> Unit)?,
+) {
+    DisposableEffect(state, mobileSession, onBudgetOwnerChanged) {
+        mobileSession.onOwnerChanged = {
+            state.planningInputsByBudget = emptyMap()
+            state.automationBudgets = ""
+            onBudgetOwnerChanged?.invoke()
+        }
+        onDispose { mobileSession.onOwnerChanged = {} }
     }
 }
 
@@ -93,6 +103,7 @@ internal fun useSwitchedServer(
 }
 
 private fun clearSelection(state: AppState) {
+    state.planningInputsByBudget = emptyMap()
     state.pendingBudgetSelectionOrigin = null
     state.selectedBudget = ""
     state.selectedBudgetId = ""

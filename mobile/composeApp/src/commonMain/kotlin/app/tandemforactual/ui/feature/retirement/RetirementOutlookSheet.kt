@@ -32,6 +32,7 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.retirement_outlook_contribution
+import app.tandemforactual.ui.generated.resources.retirement_outlook_error_age_passed
 import app.tandemforactual.ui.generated.resources.retirement_outlook_error_ages
 import app.tandemforactual.ui.generated.resources.retirement_outlook_error_rates
 import app.tandemforactual.ui.generated.resources.retirement_outlook_error_spending
@@ -55,11 +56,11 @@ private const val AGE_DIGITS = 3
 /** The fields of the assumptions sheet as typed. */
 internal class OutlookFields(
     outlook: RetirementOutlook?,
-    currentAge: Int,
+    val currentAge: Int,
     settings: BudgetDisplaySettings?,
 ) {
     var retirementAge by mutableStateOf(
-        (outlook?.retirementAge ?: RetirementOutlook.DEFAULT_RETIREMENT_AGE.coerceAtLeast(currentAge)).toString(),
+        (outlook?.retirementAge ?: RetirementOutlook.DEFAULT_RETIREMENT_AGE).coerceAtLeast(currentAge).toString(),
     )
     var targetAge by mutableStateOf((outlook?.targetAge ?: RetirementOutlook.DEFAULT_TARGET_AGE).toString())
     var spending by mutableStateOf(outlook?.yearlySpendingMinor?.let { formatAmount(it, settings) }.orEmpty())
@@ -83,6 +84,18 @@ internal class SaveState(
 
 private fun rateText(basisPoints: Int) = formatRateBasisPoints(basisPoints).removeSuffix("%")
 
+private fun agesProblem(
+    retirementAge: Int?,
+    targetAge: Int?,
+    currentAge: Int,
+): StringResource? =
+    when {
+        retirementAge == null || targetAge == null -> Res.string.retirement_outlook_error_ages
+        targetAge !in retirementAge + 1..OLDEST_AGE -> Res.string.retirement_outlook_error_ages
+        retirementAge < currentAge -> Res.string.retirement_outlook_error_age_passed
+        else -> null
+    }
+
 /** The assumptions [fields] describe, or the first thing to fix. */
 internal fun outlookOrProblem(
     fields: OutlookFields,
@@ -93,9 +106,10 @@ internal fun outlookOrProblem(
     val spending = fields.spending.takeIf(String::isNotBlank)?.let { parseAmountMinorUnits(it, settings) }
     val contribution = fields.contribution.takeIf(String::isNotBlank)?.let { parseAmountMinorUnits(it, settings) ?: -1 } ?: 0
     val rates = listOf(fields.returnRate, fields.volatility, fields.inflation).map(::parseRateBasisPoints)
+    val ages = agesProblem(retirementAge, targetAge, fields.currentAge)
     return when {
-        retirementAge == null || targetAge == null || targetAge <= retirementAge || targetAge > OLDEST_AGE -> {
-            null to Res.string.retirement_outlook_error_ages
+        retirementAge == null || targetAge == null || ages != null -> {
+            null to (ages ?: Res.string.retirement_outlook_error_ages)
         }
 
         spending == null || spending <= 0 || contribution < 0 -> {

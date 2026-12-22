@@ -81,6 +81,7 @@ internal val appStateSaver: Saver<AppState, Any> =
                     "backgroundStyle" to state.backgroundStyle,
                     "workspace" to state.workspace.encode(),
                     "homeLayout" to state.homeLayout,
+                    PLANNING_INPUTS_KEY to encodePlanningInputs(state.planningInputsByBudget),
                     BUDGET_CATEGORY_STYLE_KEY to state.budgetCategoryStyle.name,
                     PRIVACY_MODE_ENABLED_KEY to state.privacyModeEnabled,
                     "collapsedBudgetSections" to state.collapsedBudgetSections,
@@ -168,6 +169,7 @@ internal val appStateSaver: Saver<AppState, Any> =
                 backgroundStyle = saved["backgroundStyle"] as? String ?: backgroundStyle
                 workspace = (saved["workspace"] as? String)?.let(Workspace::decode) ?: workspace
                 homeLayout = saved["homeLayout"] as? String ?: homeLayout
+                planningInputsByBudget = decodePlanningInputs(saved[PLANNING_INPUTS_KEY] as? String)
                 budgetCategoryStyle = budgetCategoryStyleNamed(saved[BUDGET_CATEGORY_STYLE_KEY], budgetCategoryStyle)
                 privacyModeEnabled = saved[PRIVACY_MODE_ENABLED_KEY] as? Boolean ?: privacyModeEnabled
                 collapsedBudgetSections = saved["collapsedBudgetSections"] as? String ?: collapsedBudgetSections

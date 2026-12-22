@@ -3,7 +3,9 @@ package app.tandemforactual.ui.core.importing
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.platform.decodeStatementBytes
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_import_damaged
 import app.tandemforactual.ui.generated.resources.accounts_import_pdf
+import app.tandemforactual.ui.generated.resources.accounts_import_unknown_format
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
@@ -171,7 +173,16 @@ class StatementFixtureTest {
     fun pdfsAndBinaryFilesAreRefusedWithAWayForward() {
         val pdf = assertThrows(StatementImportParseException::class.java) { detectStatementFormat("%PDF-1.7\n...") }
         assertEquals(uiText(Res.string.accounts_import_pdf), pdf.text)
-        assertThrows(StatementImportParseException::class.java) { detectStatementFormat("PK\u0003\u0004binary") }
+        val binary = assertThrows(StatementImportParseException::class.java) { detectStatementFormat("PK\u0003\u0004binary", "photo.zip") }
+        assertEquals(uiText(Res.string.accounts_import_unknown_format), binary.text)
+    }
+
+    @Test
+    fun aGarbledStatementSaysItCouldNotBeRead() {
+        listOf("bank.csv", "BANK.CSV", "bank.qif", "bank.ofx").forEach { name ->
+            val garbled = assertThrows(StatementImportParseException::class.java) { parseStatementImport(name, "Date,\u0000\u0007Amount") }
+            assertEquals(name, uiText(Res.string.accounts_import_damaged), garbled.text)
+        }
     }
 
     private fun parse(

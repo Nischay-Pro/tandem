@@ -81,7 +81,7 @@ Contributions are counted the same way as in [Contribution room](#what-counts-as
 
 **Savings by age** shows the balances of the accounts linked to your plans as a multiple of your yearly salary, such as **2.4× your salary**, with a bar toward a rough rule of thumb for your age: about 1× your salary saved by 30, 3× by 40, 6× by 50, 8× by 60 and 10× by 67. Between those ages the target rises in a straight line (from nothing at 22), so the card shows, for example, **About 3.0× by age 40**. From 67 on it stays at 10×. Your own needs may differ.
 
-It needs your birth year and a salary, and shows from age 23. Without them, it says **Add your birth year and yearly salary to compare your savings with your age.** Tap that to add what's missing. It uses the same currency as [Savings rate](#savings-rate), with each account in its own currency, or its plan's when none is set. Balances in another currency are converted with your [exchange rates](currencies.md). Any account with no rate is left out, and the savings rate card says which currency needs one.
+It needs your birth year and a salary, and shows from age 23. Without them, it says **Add your birth year and yearly salary to compare your savings with your age.**, or names only the one that's missing. Tap that to add it. It uses the same currency as [Savings rate](#savings-rate), with each account in its own currency, or its plan's when none is set. Balances in another currency are converted with your [exchange rates](currencies.md). Any account with no rate is left out, and the savings rate card says which currency needs one.
 
 Tap **Hide savings by age** to hide the card, and **Show savings by age** to bring it back.
 
@@ -468,7 +468,7 @@ The card needs your birth year. Without it, it says **Add your birth year in ret
 
 **Retirement assumptions** has these fields:
 
-- **Retire at age**: when contributions stop and spending starts. Starts at 65, or your age if you're older.
+- **Retire at age**: when contributions stop and spending starts. Starts at 65, or your age if you're older. It can't be an age you've already passed: if you've retired, enter your age now.
 - **Plan to age**: how long the money should last. Starts at 95. It must be after you retire, up to 120.
 - **Yearly spending in retirement**: what you'll take out each year, in today's money. Required.
 - **Yearly savings until you retire**: what you'll add each year until you retire. Optional.

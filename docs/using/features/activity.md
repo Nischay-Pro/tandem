@@ -7,7 +7,7 @@ The **Activity** tab lists every transaction in your budget. Search it, filter i
 ## The Activity list
 
 - Transactions are grouped under date headers. The account name shows when the list has more than one account.
-- Each part of a split shows as its own row.
+- Each part of a split shows as its own row. Tapping one opens the whole transaction, as in Actual.
 - A transaction in an off-budget account shows no category, as in Actual.
 - A row shows its sync status, such as **Waiting** or **Unconfirmed**, until Actual has it. See [Sync status names](../sync-status.md). A receipt icon means it has a receipt photo.
 - When changes are waiting, a card at the top says how many. Tap it to see them. If any need review, it says so and opens [Sync Center](../sync-center.md).

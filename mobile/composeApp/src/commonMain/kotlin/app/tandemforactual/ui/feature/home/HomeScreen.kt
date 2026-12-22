@@ -79,6 +79,7 @@ internal fun HomeScreen(
     navigation: AppNavigation,
     accounts: List<LiveAccountSummary>,
     month: LiveBudgetMonthSummary?,
+    thisMonth: LiveBudgetMonthSummary?,
     schedules: List<LiveScheduleSummary>,
     transactions: List<TransactionItem>,
     uncategorized: List<TransactionItem> = emptyList(),
@@ -113,6 +114,7 @@ internal fun HomeScreen(
                 navigation,
                 accounts,
                 month,
+                thisMonth,
                 schedules,
                 transactions,
                 uncategorized,
@@ -294,6 +296,7 @@ private fun HomeEntryCard(
     navigation: AppNavigation,
     accounts: List<LiveAccountSummary>,
     month: LiveBudgetMonthSummary?,
+    thisMonth: LiveBudgetMonthSummary?,
     schedules: List<LiveScheduleSummary>,
     transactions: List<TransactionItem>,
     uncategorized: List<TransactionItem>,
@@ -324,7 +327,7 @@ private fun HomeEntryCard(
         }
 
         HomeModule.DEBT_OVERVIEW, HomeModule.CARD_READINESS -> {
-            HomeDebtEntry(module, state, mobileSession, editors, navigation, open, month, money)
+            HomeDebtEntry(module, state, mobileSession, editors, navigation, open, thisMonth, money)
         }
 
         HomeModule.NET_WORTH -> {
@@ -350,7 +353,7 @@ private fun HomeEntryCard(
         HomeModule.SAVINGS_GOALS -> {
             SavingsGoalsCard(
                 mobileSession.planning.savingsGoals,
-                month,
+                thisMonth,
                 accounts,
                 settings,
                 rememberTodayIsoDate(),

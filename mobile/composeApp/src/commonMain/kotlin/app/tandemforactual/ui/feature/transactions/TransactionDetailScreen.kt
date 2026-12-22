@@ -150,15 +150,18 @@ internal fun TransactionDetailScreen(
         AnimatedVisibility(syncOperation != null) {
             syncOperation?.let { TransactionSyncNotice(it, state, navigation) }
         }
-        val records = rememberShownTransactionRecords(state, mobileSession)
+        val saved = rememberSavedTransactionRecords(state, mobileSession)
+        val records = remember(saved, mobileSession.transactionRecords) { saved.orEmpty() + mobileSession.transactionRecords }
         val split = rememberTransactionSplit(state, mobileSession, records)
+        WholeSplitEffect(state, mobileSession, split)
         TransactionDetailFields(state, mobileSession, isSplitParent = split?.parent?.recordId == state.selectedTransactionRecordId)
         OriginalPayeeText(state, mobileSession)
         val wholeTransactionId = split?.parent?.recordId ?: state.selectedTransactionRecordId
         split?.let { TransactionSplitParts(state, it) }
-        ReimbursementCard(state, mobileSession, navigation)
+        ReimbursementCard(state, mobileSession, navigation, split?.lines.orEmpty().mapNotNull { it.id })
         TransactionReceiptCard(state, mobileSession, wholeTransactionId)
-        EditTransactionButton(state, mobileSession, navigation, split, transactionIsReconciled(records, state.selectedTransactionRecordId))
+        val reconciled = transactionIsReconciled(records, state.selectedTransactionRecordId)
+        EditTransactionButton(state, mobileSession, navigation, split, reconciled, loaded = saved != null)
         TransactionFollowUpActions(state, mobileSession, navigation, split)
         DeleteTransactionButton(state, mobileSession, wholeTransactionId, transactionIsReconciled(records, wholeTransactionId)) {
             navigation.back()
@@ -361,6 +364,7 @@ private fun EditTransactionButton(
     navigation: AppNavigation,
     split: LoadedSplit?,
     reconciled: Boolean,
+    loaded: Boolean,
 ) {
     var confirming by remember(state.selectedTransactionRecordId) { mutableStateOf(false) }
 
@@ -373,7 +377,7 @@ private fun EditTransactionButton(
     }
     PrimaryButton(
         stringResource(if (split != null) Res.string.transactions_edit_split else Res.string.route_edit_transaction),
-        enabled = !state.readOnlyMode,
+        enabled = loaded && !state.readOnlyMode,
     ) {
         if (reconciled) confirming = true else edit()
     }
@@ -383,18 +387,18 @@ private fun EditTransactionButton(
     }
 }
 
-/** The shown transaction and its split parent, read by id so any age is found, ahead of the recent records. */
+/** The shown transaction and its split parent, read by id so any age is found; null until they have been read. */
 @Composable
-private fun rememberShownTransactionRecords(
+private fun rememberSavedTransactionRecords(
     state: AppState,
     mobileSession: TandemMobileSession,
-): List<BudgetRecordEntity> {
+): List<BudgetRecordEntity>? {
     val budgetId = state.selectedBudgetId
     val recordId = state.selectedTransactionRecordId
-    val shown by produceState(emptyList<BudgetRecordEntity>(), budgetId, recordId, mobileSession.transactionRecords) {
+    val saved by produceState<List<BudgetRecordEntity>?>(null, budgetId, recordId, mobileSession.transactionRecords) {
         value = mobileSession.repository?.transactionWithParent(budgetId, recordId).orEmpty()
     }
-    return remember(shown, mobileSession.transactionRecords) { shown + mobileSession.transactionRecords }
+    return saved
 }
 
 /** The whole split the shown transaction belongs to, if it belongs to one. */

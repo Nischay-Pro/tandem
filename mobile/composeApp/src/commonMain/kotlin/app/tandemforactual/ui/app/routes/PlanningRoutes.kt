@@ -37,13 +37,13 @@ internal val planningScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
         AppRoute.WHAT_IF to
             @Composable { ctx ->
                 with(ctx) {
-                    WhatIfScreen(state, mobileSession, liveAccounts, liveBudgetMonth, navigation.open)
+                    WhatIfScreen(state, mobileSession, liveAccounts, liveBudgetMonth, currentBudgetMonth, navigation.open)
                 }
             },
         AppRoute.EXTRA_MONEY to
             @Composable { ctx ->
                 with(ctx) {
-                    ExtraMoneyScreen(state, mobileSession, navigation, liveAccounts, liveBudgetMonth)
+                    ExtraMoneyScreen(state, mobileSession, navigation, liveAccounts, liveBudgetMonth, currentBudgetMonth)
                 }
             },
         AppRoute.DEBT_PAYOFF to
@@ -61,7 +61,7 @@ internal val planningScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
         AppRoute.GOAL_TIMELINE to
             @Composable { ctx ->
                 with(ctx) {
-                    GoalTimelineScreen(state, mobileSession, liveAccounts, liveBudgetMonth)
+                    GoalTimelineScreen(state, mobileSession, liveAccounts, currentBudgetMonth)
                 }
             },
     )
