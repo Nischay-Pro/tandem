@@ -46,10 +46,12 @@ class CategoryDeleteTransferTest {
 
     private val categories =
         listOf(
-            record("category", "phone", "Phone", """{"cat_group":"bills"}"""),
-            record("category", "rent", "Rent", """{"cat_group":"bills"}"""),
-            record("category", "bonus", "Bonus", """{"cat_group":"income"}"""),
-            record("category", "salary", "Salary", """{"cat_group":"income"}"""),
+            record("category", "phone", "Phone", """{"is_income":false,"group_id":"bills"}"""),
+            record("category", "rent", "Rent", """{"is_income":false,"group_id":"bills"}"""),
+            record("category", "bonus", "Bonus", """{"is_income":true,"group_id":"income"}"""),
+            record("category", "salary", "Salary", """{"is_income":true,"group_id":"income"}"""),
+            record("category", "refund", "Refund", """{"is_income":false,"group_id":"income"}"""),
+            record("category", "bonds", "Bonds", """{"is_income":true,"group_id":"bills"}"""),
         )
     private val groups =
         listOf(
@@ -124,8 +126,24 @@ class CategoryDeleteTransferTest {
     fun onlyDeletesNameATransfer() {
         val move = delete(BudgetReorderKind.MOVE_CATEGORY_TO_GROUP, "phone", "income")
         assertEquals(null, deleteTransferResource(move, income = false))
-        assertTrue(isIncomeCategory("bonus", categories, groups))
-        assertFalse(isIncomeCategory("phone", categories, groups))
-        assertFalse(isIncomeCategory("missing", categories, groups))
+        assertTrue(isIncomeCategory("bonus", categories))
+        assertFalse(isIncomeCategory("phone", categories))
+        assertFalse(isIncomeCategory("missing", categories))
+    }
+
+    @Test
+    fun theCategorysOwnIncomeFlagDecidesNotItsGroups() {
+        val described =
+            describe(
+                listOf(
+                    delete(BudgetReorderKind.DELETE_CATEGORY, "refund", "rent"),
+                    delete(BudgetReorderKind.DELETE_CATEGORY, "bonds", "salary"),
+                ),
+            )
+
+        assertEquals(
+            listOf("Delete · moves its transactions and budget to Rent", "Delete · moves its transactions to Salary"),
+            described.map { it.second },
+        )
     }
 }

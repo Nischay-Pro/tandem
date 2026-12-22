@@ -45,12 +45,20 @@ private val refreshKinds =
         BudgetReorderKind.REFRESH_CATEGORY_RENAME,
     )
 
-private val recordCreateKinds =
+internal val recordCreateKinds =
     setOf(
         BudgetReorderKind.CREATE_CATEGORY_GROUP,
         BudgetReorderKind.CREATE_CATEGORY,
         BudgetReorderKind.CREATE_PAYEE,
         BudgetReorderKind.CREATE_ACCOUNT,
+    )
+
+/** Kinds whose order only lists every group as shown when they were queued; it's never sent. */
+private val groupListKinds =
+    setOf(
+        BudgetReorderKind.CREATE_CATEGORY_GROUP,
+        BudgetReorderKind.RENAME_CATEGORY_GROUP,
+        BudgetReorderKind.DELETE_CATEGORY_GROUP,
     )
 
 private val dependentRecordTypes = setOf(TRANSACTION_RECORD, SCHEDULE_ACTION_RECORD)
@@ -72,7 +80,7 @@ internal fun BudgetEditQueue.waitingDiscardBlock(
     return when {
         operation.status != QUEUED_STATUS || isSendingBudgetMutation(operation.operationId) -> WaitingDiscardBlock.SENDING
         !budgetQueueLoaded || move == null -> WaitingDiscardBlock.UNVERIFIED
-        operation.attemptCount > 0 || move.isRefresh() -> WaitingDiscardBlock.MAYBE_IN_ACTUAL
+        operation.attemptCount > 0 || takesAStartedChange(move, pendingWrites) -> WaitingDiscardBlock.MAYBE_IN_ACTUAL
         addsRecordUsedElsewhere(move, pendingWrites) -> WaitingDiscardBlock.IN_USE
         else -> null
     }
@@ -97,6 +105,17 @@ internal suspend fun BudgetEditQueue.discardWaitingBudgetMutation(
 
 private fun QueuedBudgetReorder.isRefresh(): Boolean = refreshOnly || kind in refreshKinds
 
+/** Whether [move], or a change that would go with it, was sent before or only waits to refresh. */
+private fun BudgetEditQueue.takesAStartedChange(
+    move: QueuedBudgetReorder,
+    pendingWrites: List<OutboxOperationEntity>,
+): Boolean {
+    val started = pendingWrites.filter { it.status != QUEUED_STATUS || it.attemptCount > 0 }.map { it.operationId }
+    return discardedWith(move.operationId).any {
+        it.isRefresh() || it.operationId in started || isSendingBudgetMutation(it.operationId)
+    }
+}
+
 private fun BudgetEditQueue.addsRecordUsedElsewhere(
     move: QueuedBudgetReorder,
     pendingWrites: List<OutboxOperationEntity>,
@@ -115,4 +134,7 @@ private fun BudgetEditQueue.addsRecordUsedElsewhere(
 }
 
 private fun QueuedBudgetReorder.references(): String =
-    (listOfNotNull(itemId, targetId, parentGroupId, scopeId, payloadJson) + desiredOrder + baseOrder).joinToString(" ")
+    (
+        listOfNotNull(itemId, targetId, parentGroupId, scopeId, payloadJson) +
+            desiredOrder.takeUnless { kind in groupListKinds }.orEmpty() + baseOrder
+    ).joinToString(" ")
