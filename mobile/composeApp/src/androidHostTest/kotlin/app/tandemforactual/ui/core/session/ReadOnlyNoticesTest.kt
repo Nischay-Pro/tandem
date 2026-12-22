@@ -17,6 +17,7 @@ import app.tandemforactual.ui.generated.resources.read_only_alert_held
 import app.tandemforactual.ui.generated.resources.read_only_alert_open
 import app.tandemforactual.ui.generated.resources.read_only_alert_refused
 import app.tandemforactual.ui.generated.resources.read_only_change_not_saved
+import app.tandemforactual.ui.generated.resources.read_only_confirm_automation_apps
 import app.tandemforactual.ui.generated.resources.read_only_confirm_automations
 import app.tandemforactual.ui.generated.resources.read_only_confirm_background
 import app.tandemforactual.ui.generated.resources.read_only_confirm_bank_history
@@ -31,7 +32,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.getString
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
@@ -85,13 +88,25 @@ class ReadOnlyNoticesTest {
             listOf(
                 uiText(Res.string.read_only_confirm_schedules),
                 uiText(Res.string.read_only_confirm_background),
-                uiText(Res.string.read_only_confirm_automations),
+                uiText(Res.string.read_only_confirm_automation_apps),
             )
         assertEquals(always, readOnlyConfirmationLines(pendingWrites = 0, hasBankLinks = false))
         assertEquals(
             listOf(pluralUiText(Res.plurals.read_only_confirm_pending, 3, 3)) + always + uiText(Res.string.read_only_confirm_bank_history),
             readOnlyConfirmationLines(pendingWrites = 3, hasBankLinks = true),
         )
+    }
+
+    @Test
+    fun theConfirmationNamesSiriOnlyWhereItExists() {
+        val android = readOnlyConfirmationLines(pendingWrites = 0, hasBankLinks = false, viaShortcuts = false)
+        val ios = readOnlyConfirmationLines(pendingWrites = 0, hasBankLinks = false, viaShortcuts = true)
+        assertEquals(uiText(Res.string.read_only_confirm_automation_apps), android.last())
+        assertEquals(uiText(Res.string.read_only_confirm_automations), ios.last())
+        runBlocking {
+            assertFalse("Siri" in getString(Res.string.read_only_confirm_automation_apps))
+            assertTrue("Siri" in getString(Res.string.read_only_confirm_automations))
+        }
     }
 
     @Test

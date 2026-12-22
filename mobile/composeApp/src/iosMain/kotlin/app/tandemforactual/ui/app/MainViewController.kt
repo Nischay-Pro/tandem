@@ -17,6 +17,7 @@ import androidx.compose.ui.uikit.LocalUIViewController
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeUIViewController
+import app.tandemforactual.data.database.ApplicationSupportUnavailableException
 import app.tandemforactual.ui.core.BACKUP_PASSPHRASE_KEYCHAIN
 import app.tandemforactual.ui.core.BACKUP_WEBDAV_KEYCHAIN
 import app.tandemforactual.ui.core.PLANNING_KEYS_KEYCHAIN
@@ -64,15 +65,22 @@ fun mainViewController(
     onRequestNotificationPermission: (() -> Unit)? = null,
     onOpenNotificationSettings: (() -> Unit)? = null,
     windowControlsInset: ((UIView) -> Double)? = null,
-): UIViewController =
-    createTandemViewController(
-        iosTandemDatabase,
+): UIViewController {
+    val database =
+        try {
+            iosTandemDatabase
+        } catch (_: ApplicationSupportUnavailableException) {
+            return storageUnavailableViewController()
+        }
+    return createTandemViewController(
+        database,
         onBackgroundSyncSettingsChanged,
         onSystemAppearanceChanged,
         onRequestNotificationPermission,
         onOpenNotificationSettings,
         windowControlsInset,
     )
+}
 
 private fun createTandemViewController(
     database: app.tandemforactual.data.database.TandemDatabase,

@@ -176,6 +176,43 @@ class LocalWriteEditsTest : LocalBudgetRepositoryFixtures() {
         }
 
     @Test
+    fun aNewTransactionRejectedForItsWholeRecordCanBeSentAgain() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                repository.applySnapshot(BUDGET, GENERATION, "c1", listOf(transaction()))
+                val created = repository.enqueueWrite(createRequest()).operation
+                assertFailsWith<InvalidLocalWriteException> { repository.retryRejectedCreate(created.operationId) }
+                repository.claimNextWrite(BUDGET)
+                repository.markWriteUncertain(created.operationId, "process-restarted-during-send")
+                repository.retryUncertainWrite(created.operationId)
+                repository.claimNextWrite(BUDGET)
+                val rejected = repository.markWriteRejected(created.operationId, INVALID_REQUEST)
+                assertEquals(created.operationId, rejected.serverOperationId)
+                assertTrue(rejected.isRetryableRejectedCreate())
+                assertFalse(rejected.copy(lastErrorCode = "account-closed").isRetryableRejectedCreate())
+                assertFalse(rejected.copy(action = LocalWriteAction.UPDATE.name).isRetryableRejectedCreate())
+                assertFalse(rejected.copy(patchJson = """{"amount":1200}""").isRetryableRejectedCreate())
+                assertNull(repository.findRecord(BUDGET, "transaction", "txn-local")?.localJson)
+
+                val queued = repository.retryRejectedCreate(created.operationId)
+
+                assertEquals("queued", queued.status)
+                assertNull(queued.lastErrorCode)
+                assertNull(queued.serverOperationId)
+                assertEquals("""{"amount":1200}""", queued.patchJson)
+                val record = assertNotNull(repository.findRecord(BUDGET, "transaction", "txn-local"))
+                assertEquals(created.optimisticJson, record.localJson)
+                assertEquals(1200L, record.amountMinor)
+                assertFailsWith<NoSuchElementException> { repository.retryRejectedCreate("missing") }
+                assertEquals(created.operationId, repository.claimNextWrite(BUDGET)?.operationId)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
     fun editAfterRemotePullRebasesTheQueuedWriteOnTheNewRevision() =
         runBlocking {
             val database = newDatabase()

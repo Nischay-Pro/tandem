@@ -1,11 +1,6 @@
 package app.tandemforactual.ui.core.format
 
 import app.tandemforactual.data.store.BudgetDisplaySettings
-import app.tandemforactual.ui.core.APOSTROPHE_DOT_NUMBER_FORMAT
-import app.tandemforactual.ui.core.COMMA_DOT_IN_NUMBER_FORMAT
-import app.tandemforactual.ui.core.COMMA_DOT_NUMBER_FORMAT
-import app.tandemforactual.ui.core.DOT_COMMA_NUMBER_FORMAT
-import app.tandemforactual.ui.core.SPACE_COMMA_NUMBER_FORMAT
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.transactions_amount_format_hint
 import app.tandemforactual.ui.generated.resources.transactions_amount_too_many_decimals
@@ -23,37 +18,30 @@ internal fun transactionAmountInputError(
         return uiText(Res.string.transactions_amount_whole_only)
     }
 
-    return tooManyDecimalsError(input, fractionDigits, displaySettings?.numberFormat)
-        ?: wrongDecimalSeparatorError(input, fractionDigits, displaySettings?.numberFormat)
+    if (displaySettings == null) return uiText(Res.string.transactions_amount_format_hint)
+    val decimalSeparator = budgetSeparators(displaySettings.numberFormat).decimal
+    return tooManyDecimalsError(input, fractionDigits, decimalSeparator)
+        ?: wrongDecimalSeparatorError(input, fractionDigits, decimalSeparator)
         ?: uiText(Res.string.transactions_amount_format_hint)
 }
-
-private fun budgetDecimalSeparator(numberFormat: String?): Char? =
-    when (numberFormat) {
-        DOT_COMMA_NUMBER_FORMAT, SPACE_COMMA_NUMBER_FORMAT -> ','
-        COMMA_DOT_NUMBER_FORMAT, APOSTROPHE_DOT_NUMBER_FORMAT, COMMA_DOT_IN_NUMBER_FORMAT -> '.'
-        else -> null
-    }
 
 private fun tooManyDecimalsError(
     input: String,
     fractionDigits: Int,
-    numberFormat: String?,
+    decimalSeparator: Char,
 ): UiText? {
-    val separator = budgetDecimalSeparator(numberFormat) ?: return null
-    val fraction = input.substringAfterLast(separator, "")
+    val fraction = input.substringAfterLast(decimalSeparator, "")
     if (fraction.length <= fractionDigits || !fraction.all(Char::isDigit)) return null
-    return uiText(Res.string.transactions_amount_too_many_decimals, "12$separator${"0".repeat(fractionDigits)}")
+    return uiText(Res.string.transactions_amount_too_many_decimals, "12$decimalSeparator${"0".repeat(fractionDigits)}")
 }
 
 private fun wrongDecimalSeparatorError(
     input: String,
     fractionDigits: Int,
-    numberFormat: String?,
+    decimalSeparator: Char,
 ): UiText? {
-    val decimalSeparator = budgetDecimalSeparator(numberFormat)
-    val wrongDecimalSeparator = decimalSeparator?.let { if (it == '.') ',' else '.' }
-    if (wrongDecimalSeparator == null || fractionDigits <= 0 || decimalSeparator in input) return null
+    val wrongDecimalSeparator = if (decimalSeparator == '.') ',' else '.'
+    if (fractionDigits <= 0 || decimalSeparator in input) return null
     val possibleFraction = input.substringAfterLast(wrongDecimalSeparator, "")
     if (possibleFraction.length !in 1..fractionDigits || !possibleFraction.all(Char::isDigit)) return null
     val example = "12$decimalSeparator${"0".repeat(fractionDigits)}"

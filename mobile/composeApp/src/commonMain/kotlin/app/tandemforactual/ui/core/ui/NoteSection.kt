@@ -8,8 +8,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -31,8 +34,10 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.NoteText
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
+import app.tandemforactual.ui.design.sheets.rememberDiscardChangesGuard
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -40,6 +45,11 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.debt_terms_save
+import app.tandemforactual.ui.generated.resources.discard_changes_dismiss
+import app.tandemforactual.ui.generated.resources.note_changed_confirm
+import app.tandemforactual.ui.generated.resources.note_changed_message
+import app.tandemforactual.ui.generated.resources.note_changed_removed
+import app.tandemforactual.ui.generated.resources.note_changed_title
 import app.tandemforactual.ui.generated.resources.note_edit
 import app.tandemforactual.ui.generated.resources.note_empty_removes
 import app.tandemforactual.ui.generated.resources.note_title
@@ -86,6 +96,47 @@ internal fun TaggedNoteText(
     NoteText(note, modifier, rememberNoteTagLooks(mobileSession, budgetId))
 }
 
+/** A note being edited: the [text] typed so far, and the note it [started] from. */
+private class NoteDraft(
+    editing: MutableState<Boolean>,
+    text: MutableState<String>,
+    started: MutableState<String>,
+) {
+    var editing by editing
+    var text by text
+    private var started by started
+
+    fun open(note: String) {
+        text = note
+        started = note
+        editing = true
+    }
+
+    /** Takes over a [note] that changed elsewhere, unless something was typed; Actual's open editor does so too. */
+    fun follow(note: String) {
+        if (editing && matches(started)) {
+            text = note
+            started = note
+        }
+    }
+
+    fun matches(note: String): Boolean = text.trim() == note.trim()
+
+    /** Whether closing would lose typed text that [note] doesn't hold. */
+    fun hasChanges(note: String): Boolean = !matches(started) && !matches(note)
+
+    /** Whether saving would replace a [note] that isn't the one this draft started from. */
+    fun replacesNewer(note: String): Boolean = !matches(note) && started.trim() != note.trim()
+}
+
+@Composable
+private fun rememberNoteDraft(stateKey: String): NoteDraft {
+    val editing = rememberSaveable(stateKey) { mutableStateOf(false) }
+    val text = rememberSaveable(stateKey) { mutableStateOf("") }
+    val started = rememberSaveable(stateKey) { mutableStateOf("") }
+    return remember(editing, text, started) { NoteDraft(editing, text, started) }
+}
+
 /** A note from Actual with tappable links and tags; an empty note offers "Add a note" unless the budget is read-only. */
 @Composable
 internal fun NoteSection(
@@ -96,12 +147,11 @@ internal fun NoteSection(
     budgetId: String,
     stateKey: String,
 ) {
-    var editing by rememberSaveable(stateKey) { mutableStateOf(false) }
-    var draft by rememberSaveable(stateKey) { mutableStateOf("") }
+    val draft = rememberNoteDraft(stateKey)
+    LaunchedEffect(draft, note) { draft.follow(note) }
     val open = {
-        draft = note
         mobileSession.feedback.clearBudgetActionMessage()
-        editing = true
+        draft.open(note)
     }
     when {
         note.isNotBlank() -> {
@@ -130,64 +180,97 @@ internal fun NoteSection(
             }
         }
     }
-    NoteEditSheet(
-        visible = editing,
-        editor = editor,
-        mobileSession = mobileSession,
-        draft = draft,
-        unchanged = draft.trim() == note.trim(),
-        onDraftChange = { draft = it },
-        onClose = { editing = false },
-    )
+    NoteEditSheet(note, draft, editor, mobileSession) {
+        TaggedNoteText(noteForDisplay(note, hideAmounts), mobileSession, budgetId)
+    }
 }
 
 @Composable
 private fun NoteEditSheet(
-    visible: Boolean,
+    note: String,
+    draft: NoteDraft,
     editor: NoteEditor,
     mobileSession: TandemMobileSession,
-    draft: String,
-    unchanged: Boolean,
-    onDraftChange: (String) -> Unit,
-    onClose: () -> Unit,
+    newerNote: @Composable () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val busy = mobileSession.isPerformingBudgetAction
-    TandemTaskSheet(visible = visible, onDismissRequest = { if (!busy) onClose() }, onDismissed = {}) {
+    val replacesNewer = draft.replacesNewer(note)
+    var confirming by remember(draft.editing, replacesNewer) { mutableStateOf(false) }
+    val close = rememberDiscardChangesGuard(draft.hasChanges(note)) { draft.editing = false }
+    val save: () -> Unit = { scope.launch { if (editor.save(draft.text)) draft.editing = false } }
+    TandemTaskSheet(visible = draft.editing, onDismissRequest = { if (!busy) close() }, onDismissed = {}) {
         SheetCard(
             maxWidth = 520.dp,
-            header = { TandemModalHeader(editor.title, onClose, enabled = !busy, leadingIcon = Lucide.NotebookPen) },
+            header = { TandemModalHeader(editor.title, close, enabled = !busy, leadingIcon = Lucide.NotebookPen) },
             actions = {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-                    TandemActionButton(
-                        stringResource(Res.string.setup_cancel),
-                        TandemActionButtonTone.NEUTRAL,
-                        Modifier.weight(1f),
-                        enabled = !busy,
-                    ) { onClose() }
-                    TandemActionButton(
-                        stringResource(Res.string.debt_terms_save),
-                        TandemActionButtonTone.PRIMARY,
-                        Modifier.weight(1f),
-                        icon = Lucide.Check,
-                        enabled = !editor.readOnly && !busy && !unchanged,
-                    ) {
-                        scope.launch { if (editor.save(draft)) onClose() }
-                    }
+                NoteEditActions(busy, canSave = !editor.readOnly && !busy && !draft.matches(note), onCancel = close) {
+                    if (replacesNewer) confirming = true else save()
                 }
             },
         ) {
             Text(editor.subject, color = tandemPalette.muted, fontSize = TandemTypography.caption)
             TextFieldCard(
                 stringResource(Res.string.note_title),
-                draft,
-                onDraftChange,
+                draft.text,
+                { draft.text = it },
                 TextFieldOptions(placeholder = editor.placeholder, singleLine = false),
             )
-            if (draft.isBlank() && !unchanged) {
+            if (draft.text.isBlank() && !draft.matches(note)) {
                 Text(stringResource(Res.string.note_empty_removes), color = tandemPalette.muted, fontSize = TandemTypography.caption)
             }
             budgetActionFeedbackMessage(mobileSession)
         }
     }
+    if (confirming) {
+        ReplaceNewerNoteDialog(note.isBlank(), newerNote, onKeepEditing = { confirming = false }) {
+            confirming = false
+            save()
+        }
+    }
+}
+
+@Composable
+private fun NoteEditActions(
+    busy: Boolean,
+    canSave: Boolean,
+    onCancel: () -> Unit,
+    onSave: () -> Unit,
+) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+        TandemActionButton(
+            stringResource(Res.string.setup_cancel),
+            TandemActionButtonTone.NEUTRAL,
+            Modifier.weight(1f),
+            enabled = !busy,
+            onClick = onCancel,
+        )
+        TandemActionButton(
+            stringResource(Res.string.debt_terms_save),
+            TandemActionButtonTone.PRIMARY,
+            Modifier.weight(1f),
+            icon = Lucide.Check,
+            enabled = canSave,
+            onClick = onSave,
+        )
+    }
+}
+
+/** Shows the note that changed while it was edited here, and asks before the draft replaces it. */
+@Composable
+private fun ReplaceNewerNoteDialog(
+    removed: Boolean,
+    newerNote: @Composable () -> Unit,
+    onKeepEditing: () -> Unit,
+    onReplace: () -> Unit,
+) {
+    DestructiveConfirmationDialog(
+        title = stringResource(Res.string.note_changed_title),
+        message = stringResource(if (removed) Res.string.note_changed_removed else Res.string.note_changed_message),
+        confirmLabel = stringResource(Res.string.note_changed_confirm),
+        dismissLabel = stringResource(Res.string.discard_changes_dismiss),
+        content = if (removed) null else newerNote,
+        onDismissRequest = onKeepEditing,
+        onConfirm = onReplace,
+    )
 }

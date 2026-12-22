@@ -1,8 +1,11 @@
 package app.tandemforactual.data.store
 
 import androidx.room3.withWriteTransaction
+import app.tandemforactual.data.actual.createInput
 import app.tandemforactual.data.database.OutboxDao
 import app.tandemforactual.data.database.OutboxOperationEntity
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 
 /** Null while the budget is read-only, so queued writes wait on this device until it's unlocked. */
 suspend fun LocalBudgetRepository.claimNextWrite(budgetId: String): OutboxOperationEntity? {
@@ -66,14 +69,18 @@ suspend fun LocalBudgetRepository.retryUncertainWrite(operationId: String): Outb
     }
 }
 
-suspend fun LocalBudgetRepository.discardWrite(operationId: String): OutboxOperationEntity =
+/** Discards a write. [evenIfApplied] also drops one this device's copy already holds, for a copy that can never upload it. */
+suspend fun LocalBudgetRepository.discardWrite(
+    operationId: String,
+    evenIfApplied: Boolean = false,
+): OutboxOperationEntity =
     database.withWriteTransaction {
         val outbox = database.outboxDao()
         val operation = outbox.find(operationId) ?: throw NoSuchElementException("Local write not found")
         if (operation.status !in setOf("queued", "uncertain", "conflict", "rejected")) {
             throw InvalidLocalWriteException("This write is not in a discardable state")
         }
-        if (operation.status == "queued" && operation.serverOperationId != null) {
+        if (!evenIfApplied && operation.status == "queued" && operation.serverOperationId != null) {
             throw InvalidLocalWriteException("This write is already in the budget and only waiting to upload")
         }
         val discarded =
@@ -136,6 +143,34 @@ suspend fun LocalBudgetRepository.restoreDiscardedCreate(operationId: String): O
         outbox.put(restored)
         applyLocalOverlay(records, current, request)
         restored
+    }
+}
+
+/**
+ * Queues a rejected new transaction again, as a create Actual takes, and shows it again. The refusal wrote nothing, so
+ * it can be changed or removed like any unsent one.
+ */
+suspend fun LocalBudgetRepository.retryRejectedCreate(operationId: String): OutboxOperationEntity {
+    requireWritableOperation(operationId)
+    return database.withWriteTransaction {
+        val outbox = database.outboxDao()
+        val operation = outbox.find(operationId) ?: throw NoSuchElementException("Local write not found")
+        if (!operation.isRetryableRejectedCreate()) {
+            throw InvalidLocalWriteException("Only a new transaction refused for its extra fields can be sent again")
+        }
+        val queued =
+            operation.copy(
+                patchJson = createInput(Json.parseToJsonElement(operation.patchJson).jsonObject).toString(),
+                status = LocalWriteStatus.QUEUED.name.lowercase(),
+                serverOperationId = null,
+                lastErrorCode = null,
+                updatedAtEpochMs = now(),
+            )
+        outbox.put(queued)
+        val records = database.budgetRecordDao()
+        val current = records.find(operation.budgetId, operation.recordType, operation.recordId)
+        applyLocalOverlay(records, current, queued.toWriteRequest())
+        queued
     }
 }
 

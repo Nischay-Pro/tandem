@@ -23,7 +23,6 @@ import kotlinx.serialization.json.contentOrNull
  * schedule or the id a post gives its transaction, and [expectedPosted] how many transactions a post found already
  * linked on its date.
  */
-@Suppress("UNUSED_PARAMETER")
 suspend fun TandemApiClient.manageBudgetSchedule(
     budgetId: String,
     scheduleId: String,
@@ -38,7 +37,7 @@ suspend fun TandemApiClient.manageBudgetSchedule(
     require(action !in setOf("post", "skip", "unpost", "unskip") || !expectedNextDate.isNullOrBlank()) {
         "Posting or skipping a schedule requires its displayed next date"
     }
-    edit(budgetId, encryptionPassword) { edits ->
+    editOnce(budgetId, encryptionPassword, idempotencyKeyOverride) { edits ->
         when (action) {
             "rename" -> edits.schedules.rename(scheduleId, name.orEmpty())
             "edit" -> edits.schedules.edit(scheduleId, withName(fields, name))
@@ -62,17 +61,15 @@ private fun withName(
     name: String?,
 ) = JsonObject(fields.orEmpty() + (name?.let { mapOf("name" to JsonPrimitive(it)) } ?: emptyMap()))
 
-@Suppress("UNUSED_PARAMETER")
 suspend fun TandemApiClient.createBudgetRule(
     budgetId: String,
     rule: JsonObject,
     encryptionPassword: String?,
     idempotencyKeyOverride: String? = null,
 ) {
-    edit(budgetId, encryptionPassword) { it.createRule(rule) }
+    editOnce(budgetId, encryptionPassword, idempotencyKeyOverride) { it.createRule(rule) }
 }
 
-@Suppress("UNUSED_PARAMETER")
 suspend fun TandemApiClient.manageBudgetRule(
     budgetId: String,
     ruleId: String,
@@ -81,7 +78,7 @@ suspend fun TandemApiClient.manageBudgetRule(
     encryptionPassword: String?,
     idempotencyKeyOverride: String? = null,
 ) {
-    edit(budgetId, encryptionPassword) { edits ->
+    editOnce(budgetId, encryptionPassword, idempotencyKeyOverride) { edits ->
         val refusal =
             when (action) {
                 "edit" -> {
@@ -102,7 +99,6 @@ suspend fun TandemApiClient.manageBudgetRule(
 }
 
 /** [action] is rename, merge, delete or default-category, as the gateway accepted. */
-@Suppress("UNUSED_PARAMETER")
 suspend fun TandemApiClient.manageBudgetPayee(
     budgetId: String,
     payeeId: String,
@@ -113,7 +109,7 @@ suspend fun TandemApiClient.manageBudgetPayee(
     categoryId: String? = null,
     idempotencyKeyOverride: String? = null,
 ) {
-    edit(budgetId, encryptionPassword) { edits ->
+    editOnce(budgetId, encryptionPassword, idempotencyKeyOverride) { edits ->
         when (action) {
             "rename" -> edits.renamePayee(payeeId, name.orEmpty())
             "merge" -> edits.mergePayee(payeeId, targetPayeeId ?: throw ActualEditException("Choose a payee to merge into"))

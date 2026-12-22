@@ -65,7 +65,7 @@ Any launcher, NFC tag, widget, or automation tool on Android or iOS can open Tan
 app.tandemforactual://open/add-transaction?amount=12.50&payee=Corner%20Cafe&account=<accountId>
 ```
 
-- `amount`: plain decimal with a dot and no grouping (e.g. `12.50`)
+- `amount`: plain decimal with a dot and no grouping (e.g. `12.50`). In a currency without decimals it's whole units, so `1500` is ¥1,500
 - `payee`: URL-encoded payee name (e.g. `Corner%20Cafe`)
 - `account`: the Actual account ID (opens the form with that account preselected)
 

@@ -4,6 +4,8 @@
 
 Actual keeps each budget in one currency. In Tandem you can mark accounts that hold another currency and add exchange rates. Tandem then shows those balances in their own currency and an approximate total in the budget's currency. Actual's balances never change, and converted values are estimates.
 
+If the budget itself is in yen, won or rial, update Actual to 26.12 before using Tandem with it. See [Budgets in yen, won or rial](../../concepts/actual-compatibility.md#budgets-in-yen-won-or-rial).
+
 ## Open Currencies
 
 - From the App Menu, open **Currencies** ("Accounts in other currencies").

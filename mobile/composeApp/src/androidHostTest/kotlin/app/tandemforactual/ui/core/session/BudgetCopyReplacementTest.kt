@@ -95,7 +95,7 @@ class BudgetCopyReplacementTest {
                 assertFalse(repository.hasCachedSnapshot("budget-1"))
                 val kept = repository.budgetWrites("budget-1")
                 assertEquals(setOf("edit-1", "operation-1"), kept.map { it.operationId }.toSet())
-                assertTrue(kept.all { it.status == "queued" && it.serverOperationId == null && it.attemptCount == 0 })
+                assertEquals(mapOf("edit-1" to "queued", "operation-1" to "uncertain"), kept.associate { it.operationId to it.status })
             } finally {
                 database.close()
             }

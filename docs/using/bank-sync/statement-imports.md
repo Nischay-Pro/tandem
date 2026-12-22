@@ -31,7 +31,7 @@ You can bring a statement file into Tandem in several ways:
 4. **iOS Files, Mail**: open a statement attachment from Mail or the Files app and share it to Tandem.
 5. **Drag and drop**: drop the file onto Tandem, for example on iPad or a tablet.
 
-For a shared or dropped file, Tandem opens Accounts and says "Choose the account to import statement.csv into." (with your file's name). Open the account, and the import starts. Close the message to cancel.
+For a shared or dropped file, Tandem opens Accounts and says "Choose the account to import statement.csv into." (with your file's name). On iOS, it shows "Reading statement…" while it reads the file. If you open another file while one is still being read, Tandem uses the newer one. Open the account, and the import starts. Close the message to cancel.
 
 Importing isn't available for a closed account or in [read-only mode](../security/app-lock.md#lock-editing-read-only-mode).
 

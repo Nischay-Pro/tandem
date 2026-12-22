@@ -14,6 +14,7 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.menu_add_transaction
 import app.tandemforactual.ui.generated.resources.menu_bill_calendar
+import app.tandemforactual.ui.generated.resources.security_lock_editing
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pin
 import kotlin.test.Test
@@ -66,6 +67,13 @@ class MenuPinsTest {
     }
 
     @Test
+    fun anItemWithSearchWordsIsListedOnlyOncePinned() {
+        val lock = item("Lock editing").copy(searchWords = "read-only".asUiText())
+        assertFalse(menuSections(items + lock, "").others.any { it.id == "Lock editing" })
+        assertTrue(menuSections(items + lock, toggleMenuPin("", "Lock editing")).pinned.any { it.id == "Lock editing" })
+    }
+
+    @Test
     fun exportAndBackupIsNoLongerAMenuFeature() {
         val opened = mutableListOf<AppRoute>()
         val menu =
@@ -89,5 +97,7 @@ class MenuPinsTest {
         assertFalse(menu.any { it.id == "menu_export_backup" })
         assertTrue(menu.any { it.id == Res.string.menu_bill_calendar.key })
         assertFalse(AppRoute.EXPORT in opened)
+        assertTrue(menu.any { it.id == Res.string.security_lock_editing.key && it.searchWords != null })
+        assertTrue(AppRoute.SECURITY_PRIVACY in opened)
     }
 }

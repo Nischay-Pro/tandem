@@ -41,6 +41,7 @@ import app.tandemforactual.ui.core.SKIP_ACTION
 import app.tandemforactual.ui.core.UNPOST_ACTION
 import app.tandemforactual.ui.core.UNSKIP_ACTION
 import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.navigation.openScheduleChange
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetMutationStatusLabel
 import app.tandemforactual.ui.core.session.decodeBudgetReorderQueue
@@ -157,8 +158,7 @@ internal fun SyncNeedsReviewSection(
                 attention = true,
                 showDivider = transactionsNeedingReview.isNotEmpty() || index > 0,
                 onClick = {
-                    state.pendingScheduleToOpenId = operation.recordId
-                    navigation.open(AppRoute.SCHEDULES)
+                    openScheduleChange(state, navigation, operation, operation.budgetId in mobileSession.replacedBudgets)
                 },
             )
         }
@@ -319,7 +319,7 @@ private fun patchChanges(
     }
 
 @Composable
-private fun scheduleActionTitle(
+internal fun scheduleActionTitle(
     action: String,
     scheduleName: String?,
 ): String {

@@ -55,7 +55,10 @@ internal suspend fun TandemMobileSession.synchronizeSerialized(
     presentSync(background, syncPresentation.begin())
     return try {
         recoverExpected({ runSync(boundStorage, run, sendQueuedWrites, reconcileUncertainOperationId) }) { error ->
-            reportSyncFailure(background, error)
+            replacedBudgets.reportSyncFailure(budgetId, error)
+            // A background failure stays quiet unless it brings an older error for the open budget up to date.
+            val quiet = background && (syncPresentation.error == null || !isObservedBudget(budgetId))
+            reportSyncFailure(quiet, error)
             null
         }
     } finally {
@@ -160,6 +163,7 @@ private suspend fun TandemMobileSession.finishSuccessfulSync(
     val budgetId = run.budgetId
     val background = run.background
     isServerReachable = true
+    replacedBudgets.found(budgetId)
     refreshServerCapabilities()
     schedules.retryQueuedScheduleActions()
     lastSyncSummary = summary

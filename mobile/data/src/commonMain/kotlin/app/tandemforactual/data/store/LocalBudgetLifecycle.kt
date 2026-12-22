@@ -11,13 +11,32 @@ suspend fun LocalBudgetRepository.importBudgetWrites(writes: List<OutboxOperatio
     }
 }
 
-/** Edits that never reached Actual, queued again so they replay against a fresh download of the budget. */
+/**
+ * Edits Actual doesn't have yet, kept for a fresh download of the budget. Only queued edits send again by themselves:
+ * rejected and conflicting ones wait for review as before, and one that may have reached Actual, including one the old copy
+ * applied before a restart, is left for the user to check, since the fresh copy can't tell whether it was applied.
+ */
 suspend fun LocalBudgetRepository.unsentWrites(budgetId: String): List<OutboxOperationEntity> =
-    budgetWrites(budgetId).filter { it.status in UNSENT_STATUSES }.map {
-        it.copy(status = "queued", attemptCount = 0, serverOperationId = null, lastErrorCode = null, updatedAtEpochMs = now())
+    budgetWrites(budgetId).filter { it.status in UNSENT_STATUSES }.map { write ->
+        when {
+            write.status !in INTERRUPTED_STATUSES && write.lastErrorCode != APPLIED_BEFORE_RESTART -> {
+                write.copy(updatedAtEpochMs = now())
+            }
+
+            write.recordType == TRANSACTION_RECORD_TYPE -> {
+                write.copy(status = "uncertain", lastErrorCode = write.lastErrorCode ?: SEND_INTERRUPTED, updatedAtEpochMs = now())
+            }
+
+            else -> {
+                write.copy(status = "uncertain", lastErrorCode = OPERATION_UNCERTAIN, updatedAtEpochMs = now())
+            }
+        }
     }
 
 private val UNSENT_STATUSES = setOf("queued", "sending", "uncertain", "conflict", "rejected")
+private val INTERRUPTED_STATUSES = setOf("sending", "uncertain")
+private const val SEND_INTERRUPTED = "process-restarted-during-send"
+private const val OPERATION_UNCERTAIN = "operation_uncertain"
 
 /** Removes everything cached for [budgetId], then queues [keeping] again in the same transaction so they're never lost. */
 suspend fun LocalBudgetRepository.removeBudget(

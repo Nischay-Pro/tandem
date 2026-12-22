@@ -180,7 +180,7 @@ private fun HoldAmountEntry(
         TransactionAmountKeypad(
             AmountKeypadActions(
                 onDigit = { hold.enterDigit(state, it) },
-                onDelete = { hold.deleteDigit() },
+                onDelete = { hold.deleteDigit(state) },
                 onOperator = { hold.chooseOperator(state, it) },
                 onEquals = { hold.calculate(state) },
                 onDone = onHideKeypad,

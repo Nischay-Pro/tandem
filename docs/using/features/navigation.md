@@ -23,7 +23,7 @@ Tap the menu button in the header to open the **App Menu**:
 
 - **Settings** and **Switch budget**: always at the top, next to the close button.
 - **Budget card**: the budget's name, which also opens **Settings**, and its sync state, which opens the **Sync Center**.
-- **Find a feature**: type a word such as `reports`, `bills` or `retirement` to jump straight to a screen.
+- **Find a feature**: type a word such as `reports`, `bills` or `retirement` to jump straight to a screen. `lock` or `read-only` finds **Lock editing**, which shows only when you search for it or pin it.
 - **Pinned**: tap **Edit**, or the pin next to a search result, to keep the tools you use most at the top. Tap **Done** when you're finished.
 - **All features**: expand it to browse every other feature in one list.
 - **Advanced**: switch between Minimal and Advanced mode.
@@ -45,6 +45,7 @@ Rows of choices and filters, such as the account types in **Accounts**, the filt
 ## Sheets and notices
 
 - **Close a sheet with a swipe**: drag a sheet that rises from the bottom, such as **Move money**, down to close it. It follows your finger and the page behind it brightens as it goes. Let go past about a third of the way, or flick down, and it closes. A shorter drag springs back. A list inside the sheet scrolls first, and pulling down at its top moves the sheet. Back, tapping outside the sheet and the close button still work, and screen readers keep their dismiss action. Full-screen forms don't close this way.
+- **Discard changes?**: closing or canceling a form you've changed, such as a rule, note, new account, category, savings goal, debt terms, deposit, holding, payday or payment format, asks first. **Keep editing** goes back to the form. A form you haven't changed closes straight away.
 - **Swipe a notice away**: swipe a notice at the bottom of the screen left or right to clear it. A short swipe springs back.
 - **Stacked notices**: when a new notice arrives while others are still showing, it goes on top and up to two older ones peek out behind it, like a pack of cards. Each clears on its own time, and when the front one goes, the next comes forward. Only the front one has buttons.
 - **Undo**: after you delete transactions, schedules or categories, change many at once or move money, the notice offers **Undo**. A notice stays for 2.5 seconds, or 3 seconds when it offers **Undo**, longer when your device asks apps for more time to act. With a screen reader on, a notice stays at least 10 seconds when it has a button such as **Undo**, and at least 5 seconds otherwise. A thin bar along its bottom edge shows the time left. Notices wait while you point at them or move focus into them. While the budget is read-only, **Undo** isn't saved and Tandem says why.

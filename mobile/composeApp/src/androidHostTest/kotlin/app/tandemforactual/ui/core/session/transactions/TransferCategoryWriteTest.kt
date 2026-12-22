@@ -182,7 +182,9 @@ class TransferCategoryWriteTest {
                     selectedTransactionAmountMinor = 25_000L
                     selectedTransactionDate = "2026-11-10"
                 }
-            assertTrue(state.selectedIsIncomingTransfer())
+            assertTrue(state.selectedIsIncomingTransfer(session))
+            state.selectedTransactionIsTransfer = false
+            assertTrue(state.selectedIsIncomingTransfer(session), "an unsent transfer is told by its payee")
             assertEquals(listOf(CategoryEntry("investing", "2026-11", 25_000L)), state.savedCategoryEntries(session))
             state.selectedTransactionPayeeId = "to-savings"
             assertEquals(emptyList(), state.savedCategoryEntries(session))

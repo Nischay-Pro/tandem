@@ -6,6 +6,7 @@ import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
 import app.tandemforactual.ui.core.INCOME
 import app.tandemforactual.ui.core.IS_INCOME_COLUMN
 import app.tandemforactual.ui.core.TRANSFER
+import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatMonth
 import app.tandemforactual.ui.core.format.monthIdOf
@@ -26,6 +27,7 @@ import app.tandemforactual.ui.core.state.longValue
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
+import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.core.state.transactionTakesCategory
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.generated.resources.Res
@@ -38,7 +40,15 @@ internal fun AppState.formTakesCategory(mobileSession: TandemMobileSession): Boo
     transactionTakesCategory(newTransactionAccountId, newTransactionPayeeId, mobileSession.accountRecords, mobileSession.payeeRecords)
 
 /** Whether the transaction being edited is a transfer that brought money into its account. */
-internal fun AppState.selectedIsIncomingTransfer(): Boolean = selectedTransactionIsTransfer && (selectedTransactionAmountMinor ?: 0L) >= 0
+internal fun AppState.selectedIsIncomingTransfer(mobileSession: TandemMobileSession): Boolean =
+    selectedWasTransfer(mobileSession) && (selectedTransactionAmountMinor ?: 0L) >= 0
+
+/** Whether the transaction being edited is a transfer already. An unsent one has no other side yet, so its payee tells. */
+internal fun AppState.selectedWasTransfer(mobileSession: TandemMobileSession): Boolean =
+    selectedTransactionIsTransfer ||
+        mobileSession.payeeRecords.any {
+            it.recordId == selectedTransactionPayeeId && it.recordBody()?.stringValue(TRANSFER_ACCT_COLUMN) != null
+        }
 
 /**
  * What the form will save into categories; transfers between budget accounts and off-budget accounts touch none. An

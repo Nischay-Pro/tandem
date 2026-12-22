@@ -49,6 +49,9 @@ internal interface SessionHost :
     val budgetMutationQueuePersistence: BudgetMutationQueuePersistence?
     val writeLock: WriteLock
 
+    /** Budgets on this device the server no longer has; their queued edits wait here instead of being sent. */
+    val replacedBudgets: ReplacedBudgets
+
     fun missingServerFeature(kind: BudgetReorderKind): String?
 
     fun markServerReachable(reachable: Boolean) {

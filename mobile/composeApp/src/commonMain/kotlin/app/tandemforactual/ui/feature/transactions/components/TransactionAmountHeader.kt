@@ -12,11 +12,13 @@ import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.core.AMOUNT_FIELD
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.format.storedHundredths
 import app.tandemforactual.ui.core.format.transactionAmountInputError
 import app.tandemforactual.ui.core.format.transactionAmountNeedsFormatConfirmation
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.amountFractionDigits
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
@@ -64,15 +66,19 @@ internal fun TransactionAmountHeader(
     val transactionFieldError = (transactionAmountInputErrorMessage(state, parsedAmount) ?: amountEntry.amountEntryMessage)?.resolve()
     val entry = foreign.entry.takeIf { foreign.foreign != null }
     val format: (Long) -> String = { minor -> entry?.let { state.formatForeignAmount(minor, it.digits) } ?: state.formatAmount(minor) }
+    val digits = entry?.digits ?: state.amountFractionDigits
     TransactionAmountField(
         amount = format(entry?.amountMinor ?: amountMinorUnits),
         amountMinorUnits = entry?.amountMinor ?: amountMinorUnits,
         transactionType = state.transactionType,
         showCursor = amountEntry.keypadVisible,
-        fractionDigits = entry?.digits ?: state.amountFractionDigits,
+        fractionDigits = digits,
         onShowKeypad = { amountEntry.showKeypad(entry?.amountMinor ?: amountMinorUnits) },
         selected = amountEntry.amountSelected,
-        expression = amountEntry.pendingExpression(entry?.digits ?: state.amountFractionDigits, format),
+        expression =
+            amountEntry.pendingExpression(digits) { typed ->
+                format(if (entry == null) storedHundredths(typed, digits) ?: 0L else typed)
+            },
         errorMessage = transactionFieldError,
     )
     budgetAmountPreview?.takeIf { entry == null }?.let { BodyText(stringResource(Res.string.transactions_budget_format, it)) }

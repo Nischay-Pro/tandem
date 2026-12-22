@@ -22,7 +22,6 @@ import app.tandemforactual.ui.core.SENDING_STATUS
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
-import app.tandemforactual.ui.core.TRANSFER_ID_FIELD
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.TransactionDateValidationStatus
 import app.tandemforactual.ui.core.format.formatCurrency
@@ -35,6 +34,8 @@ import app.tandemforactual.ui.core.format.validateTransactionDate
 import app.tandemforactual.ui.core.session.TransactionEditDetails
 import app.tandemforactual.ui.core.session.blockedTransactionEditMessage
 import app.tandemforactual.ui.core.session.buildTransactionEditPatch
+import app.tandemforactual.ui.core.session.editedCreatePatch
+import app.tandemforactual.ui.core.session.isTransferRecord
 import app.tandemforactual.ui.core.session.localStorageFailureMessage
 import app.tandemforactual.ui.core.session.pendingTransactionEditMessage
 import app.tandemforactual.ui.core.session.queuedTransactionCreateToEdit
@@ -68,7 +69,6 @@ import kotlin.uuid.Uuid
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 
 internal suspend fun TransactionController.updateTransaction(
@@ -111,8 +111,8 @@ internal suspend fun TransactionController.updateTransaction(
     val requestedCategoryId =
         categoryId.takeIf { transactionTakesCategory(requestedAccountId, payeeId, host.accountRecords, host.payeeRecords) }
     if (!validateEditedTransactionCategory(updateDetails, requestedCategoryId)) return false
-    val wasTransfer = (editBase.base[TRANSFER_ID_FIELD] as? JsonPrimitive)?.contentOrNull != null
-    val signedAmount = signedEditAmount(transactionType, enteredAmount, originalAmountMinor, wasTransfer)
+    val wasTransfer = isTransferRecord(editBase.base, editBase.queuedCreate, host.payeeRecords)
+    val signedAmount = signedEditAmount(transactionType, enteredAmount, editBase.savedAmount(originalAmountMinor), wasTransfer)
     val details = editDetails(updateDetails, requestedAccountId, payeeId, requestedCategoryId, dateValidation?.date)
     val patch = buildTransactionEditPatch(editBase.base, signedAmount, editBase.current.amountMinor, notes, details, removeSplit)
     if (patch.isEmpty()) return resolveNoOpTransactionEdit(localRepository, budgetId, editBase)
@@ -122,11 +122,16 @@ internal suspend fun TransactionController.updateTransaction(
 private class TransactionEditBase(
     val pendingForRecord: List<OutboxOperationEntity>,
     val current: BudgetRecordEntity,
-    val editingLocalCreate: Boolean,
+    val queuedCreate: OutboxOperationEntity?,
     val revision: String?,
     val baseJson: String,
     val base: JsonObject,
-)
+) {
+    val editingLocalCreate get() = queuedCreate != null
+
+    /** An unsent transaction's direction is the one saved, whatever the screen still shows. */
+    fun savedAmount(shown: Long): Long = if (editingLocalCreate) current.amountMinor ?: shown else shown
+}
 
 private suspend fun TransactionController.readTransactionEditBase(
     localRepository: LocalBudgetRepository,
@@ -143,7 +148,8 @@ private suspend fun TransactionController.readTransactionEditBase(
         return null
     }
     val current = localRepository.findRecord(budgetId, TRANSACTION_RECORD, transactionId)
-    val editingLocalCreate = queuedTransactionCreateToEdit(pendingForRecord) != null
+    val queuedCreate = queuedTransactionCreateToEdit(pendingForRecord)
+    val editingLocalCreate = queuedCreate != null
     val baseJson = if (editingLocalCreate) current?.localJson else current?.remoteJson
     val revision = if (editingLocalCreate) null else current?.remoteRevision
     if (current == null || baseJson == null || current.isStaleEditBase(editingLocalCreate, revision)) {
@@ -155,7 +161,7 @@ private suspend fun TransactionController.readTransactionEditBase(
         host.reportTransactionWriteMessage(uiText(Res.string.session_transaction_open_failed))
         return null
     }
-    return TransactionEditBase(pendingForRecord, current, editingLocalCreate, revision, baseJson, base)
+    return TransactionEditBase(pendingForRecord, current, queuedCreate, revision, baseJson, base)
 }
 
 private fun TransactionController.parseEditedTransactionAmount(
@@ -309,7 +315,7 @@ private suspend fun TransactionController.saveTransactionEdit(
                         action = if (editingLocalCreate) LocalWriteAction.CREATE else LocalWriteAction.UPDATE,
                         baseRevision = editBase.revision,
                         baseSnapshotJson = if (editingLocalCreate) null else editBase.baseJson,
-                        patchJson = if (editingLocalCreate) optimistic.toString() else patch.toString(),
+                        patchJson = (editBase.queuedCreate?.editedCreatePatch(patch) ?: patch).toString(),
                         optimisticJson = optimistic.toString(),
                         createdAtEpochMs = host.nowEpochMillis(),
                         optimisticProjection = optimistic.toProjection(),

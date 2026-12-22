@@ -10,6 +10,7 @@ import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.formatDate
 import app.tandemforactual.ui.core.format.formatSignedCurrency
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
+import app.tandemforactual.ui.core.format.typedAmountDigits
 
 internal fun AppState.formatCurrency(minorUnits: Long): String = formatCurrency(minorUnits, budgetDisplaySettings)
 
@@ -24,6 +25,9 @@ internal val AppState.currencyFractionDigitsForDisplay: Int
         budgetDisplaySettings?.let { settings ->
             if (settings.hideFraction) 0 else settings.currencyFractionDigits
         } ?: 2
+
+/** How many decimals the keypad types in the budget's currency. */
+internal val AppState.amountFractionDigits: Int get() = typedAmountDigits(budgetDisplaySettings?.currencyFractionDigits ?: 2)
 
 internal fun AppState.formatAmount(minorUnits: Long): String = formatAmount(minorUnits, budgetDisplaySettings)
 

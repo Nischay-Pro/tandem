@@ -124,6 +124,16 @@ class AppMenuTest {
     }
 
     @Test
+    fun aSearchFindsAnItemByItsRelatedWords() {
+        items = items + item("Lock editing").copy(searchWords = "read-only mode".asUiText())
+        show()
+
+        composeTestRule.onNode(hasSetTextAction()).performTextInput("read")
+        composeTestRule.onNodeWithText("Lock editing").performClick()
+        assertEquals(listOf("Lock editing"), opened)
+    }
+
+    @Test
     fun theAdvancedRowSwitchesTheInterface() {
         show()
 

@@ -12,12 +12,14 @@ import app.tandemforactual.data.store.RemoteOperationStatus
 import app.tandemforactual.data.store.discardWrite
 import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.data.store.retryRejectedCreate
 import app.tandemforactual.data.store.retryUncertainWrite
 import app.tandemforactual.ui.core.BUDGET_MUTATION_RECORD
 import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.DISCARDED_BY_USER_ERROR_CODE
 import app.tandemforactual.ui.core.OPERATION_NOT_FOUND_ERROR_CODE
 import app.tandemforactual.ui.core.QUEUED_STATUS
+import app.tandemforactual.ui.core.REJECTED_STATUS
 import app.tandemforactual.ui.core.RESTORE_ACTION
 import app.tandemforactual.ui.core.SCHEDULE_ACTION_RECORD
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
@@ -31,6 +33,7 @@ import app.tandemforactual.ui.core.session.SessionHost
 import app.tandemforactual.ui.core.session.apiFailureHttpStatus
 import app.tandemforactual.ui.core.session.apiFailureMessage
 import app.tandemforactual.ui.core.session.budget.discardWaitingBudgetMutation
+import app.tandemforactual.ui.core.session.budget.mayBeInActual
 import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
 import app.tandemforactual.ui.core.session.budget.retryQueuedBudgetReorders
 import app.tandemforactual.ui.core.session.budget.updateBudgetReorderQueue
@@ -175,7 +178,9 @@ internal class ConflictController(
         if (host.refuseWriteInReadOnlyMode()) return
         val localRepository = host.repository ?: return
         val operation = localRepository.findWrite(operationId)
-        val uncertain = operation?.status == UNCERTAIN_STATUS && operation.recordType != BUDGET_MUTATION_RECORD
+        // The server can't confirm anything about a budget it no longer has.
+        val confirmable = budgetId !in host.replacedBudgets && operation?.recordType != BUDGET_MUTATION_RECORD
+        val uncertain = confirmable && operation?.status == UNCERTAIN_STATUS
         when {
             operation != null && uncertain && operation.recordType == TRANSACTION_RECORD -> {
                 discardUncertainTransactionWrite(budgetId, operationId, encryptionPassword, localRepository, operation)
@@ -260,7 +265,8 @@ internal class ConflictController(
         val localRepository = host.repository ?: return
         val waiting =
             when (localRepository.findWrite(operationId)?.status) {
-                UNCERTAIN_STATUS -> localRepository.requeueUncertainWrite(operationId)
+                UNCERTAIN_STATUS -> requeued { localRepository.retryUncertainWrite(operationId) }
+                REJECTED_STATUS -> requeued { localRepository.retryRejectedCreate(operationId) }
                 QUEUED_STATUS -> true
                 else -> false
             }
@@ -366,6 +372,7 @@ private suspend fun SessionHost.discardWaitingWrite(
     operation: OutboxOperationEntity?,
 ) {
     val budgetMutation = operation?.recordType == BUDGET_MUTATION_RECORD
+    val removedMessage = removedMessage(operation, localRepository.readPendingWrites(budgetId))
     when {
         budgetMutation && !budgetQueue.restoreBudgetReorderQueue() -> {
             reportTransactionWriteMessage(uiText(Res.string.session_discard_verify_failed))
@@ -375,7 +382,7 @@ private suspend fun SessionHost.discardWaitingWrite(
             discardQueuedBudgetMutation(budgetId, operation, encryptionPassword, localRepository)
         }
 
-        !localRepository.discardIfWaiting(operationId) -> {
+        !localRepository.discardIfWaiting(operationId, evenIfApplied = budgetId in replacedBudgets) -> {
             loadLocalRecords(budgetId)
             reportTransactionWriteMessage(DISCARD_STARTED_SYNCING_MESSAGE)
         }
@@ -390,7 +397,7 @@ private suspend fun SessionHost.discardWaitingWrite(
                 synchronize(budgetId, encryptionPassword, retryQueuedBudgetMutations = false, background = true)
             }
             loadLocalRecords(budgetId)
-            reportTransactionWriteMessage(discardedPendingWriteMessage(operation?.status))
+            reportTransactionWriteMessage(removedMessage)
         }
     }
 }
@@ -402,13 +409,23 @@ private suspend fun SessionHost.discardQueuedBudgetMutation(
     encryptionPassword: String?,
     localRepository: LocalBudgetRepository,
 ) {
+    val removedMessage = removedMessage(operation, localRepository.readPendingWrites(budgetId))
     val block = budgetQueue.discardWaitingBudgetMutation(localRepository, operation.operationId)
     if (block == null) {
         budgetQueue.retryQueuedBudgetReorders()
         if (operation.isRestore()) synchronize(budgetId, encryptionPassword, retryQueuedBudgetMutations = false, background = true)
     }
     loadLocalRecords(budgetId)
-    reportTransactionWriteMessage(block?.let { uiText(it.message) } ?: discardedPendingWriteMessage(QUEUED_STATUS))
+    reportTransactionWriteMessage(block?.let { uiText(it.message) } ?: removedMessage)
+}
+
+/** What to say once [operation] is removed; read before removing it, while the queue still knows how far it got. */
+private fun SessionHost.removedMessage(
+    operation: OutboxOperationEntity?,
+    writes: List<OutboxOperationEntity>,
+): UiText {
+    val mayBeInActual = operation != null && budgetQueue.mayBeInActual(operation, writes)
+    return discardedPendingWriteMessage(if (mayBeInActual) UNCERTAIN_STATUS else operation?.status)
 }
 
 /**
@@ -419,9 +436,12 @@ private fun OutboxOperationEntity.isRestore(): Boolean =
     (recordType == BUDGET_MUTATION_RECORD && action == BudgetReorderKind.RESTORE_CATEGORY.name) ||
         (recordType == SCHEDULE_ACTION_RECORD && action == RESTORE_ACTION)
 
-private suspend fun LocalBudgetRepository.discardIfWaiting(operationId: String): Boolean =
+private suspend fun LocalBudgetRepository.discardIfWaiting(
+    operationId: String,
+    evenIfApplied: Boolean,
+): Boolean =
     try {
-        discardWrite(operationId)
+        discardWrite(operationId, evenIfApplied)
         true
     } catch (_: NoSuchElementException) {
         false
@@ -429,9 +449,9 @@ private suspend fun LocalBudgetRepository.discardIfWaiting(operationId: String):
         false
     }
 
-private suspend fun LocalBudgetRepository.requeueUncertainWrite(operationId: String): Boolean =
+private suspend fun requeued(retry: suspend () -> Unit): Boolean =
     try {
-        retryUncertainWrite(operationId)
+        retry()
         true
     } catch (_: NoSuchElementException) {
         false

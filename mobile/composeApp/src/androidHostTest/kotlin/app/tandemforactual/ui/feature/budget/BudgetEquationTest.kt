@@ -91,10 +91,39 @@ class BudgetEquationTest {
         assertEquals(
             listOf(
                 EquationTerm(Res.string.budget_equation_available, 400_000),
-                EquationTerm(Res.string.budget_equation_budgeted, -20_000, subtract = true),
+                EquationTerm(Res.string.budget_equation_budgeted, 20_000),
             ),
             equation.terms,
         )
+    }
+
+    @Test
+    fun negativeHeldMoneyAddsBackInsteadOfShowingTwoMinuses() {
+        val equation =
+            budgetEquation(
+                month(toBudget = 330_000, available = 400_000, budgeted = -100_000, overspent = 0, held = 0),
+                tracking = false,
+            )!!
+
+        assertEquals(
+            listOf(
+                EquationTerm(Res.string.budget_equation_available, 400_000),
+                EquationTerm(Res.string.budget_equation_budgeted, 100_000, subtract = true),
+                EquationTerm(Res.string.budget_equation_held, 30_000),
+            ),
+            equation.terms,
+        )
+    }
+
+    @Test
+    fun nothingBudgetedKeepsActualsMinus() {
+        val equation =
+            budgetEquation(
+                month(toBudget = 400_000, available = 400_000, budgeted = 0, overspent = 0, held = 0),
+                tracking = false,
+            )!!
+
+        assertEquals(EquationTerm(Res.string.budget_equation_budgeted, 0, subtract = true), equation.terms.last())
     }
 
     @Test

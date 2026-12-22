@@ -4,21 +4,32 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.beginBudgetMutation
 import app.tandemforactual.data.store.findWrite
+import app.tandemforactual.data.store.markBudgetMutationRejected
 import app.tandemforactual.data.store.readBudgetMutationQueue
+import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.replaceBudgetMutationQueue
+import app.tandemforactual.data.store.returnBudgetMutationToQueue
+import app.tandemforactual.ui.core.BUDGET_UNAVAILABLE_ERROR_CODE
+import app.tandemforactual.ui.core.FILE_HAS_RESET_ERROR_CODE
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.SENDING_STATUS
 import app.tandemforactual.ui.core.TO_BUDGET_ID
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.budget.WaitingDiscardBlock
 import app.tandemforactual.ui.core.session.budget.discardedWith
+import app.tandemforactual.ui.core.session.budget.mayBeInActual
 import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
 import app.tandemforactual.ui.core.session.budget.waitingDiscardBlock
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.feature.sync.budgetMutationChangeTitle
 import app.tandemforactual.ui.feature.sync.budgetMutationItemName
 import app.tandemforactual.ui.feature.sync.budgetMutationPendingSummary
+import app.tandemforactual.ui.feature.sync.categoryName
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_pending_change_removed_uncertain
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
@@ -187,6 +198,45 @@ class NewGroupDiscardTest {
             queue.sendingBudgetMutationOperationId = budgeted.operationId
             assertEquals(WaitingDiscardBlock.MAYBE_IN_ACTUAL, block(edit))
             queue.sendingBudgetMutationOperationId = null
+        }
+
+    @Test
+    fun inAReplacedBudgetTheGroupTakesEvenItsTriedChangesForGood() =
+        runQueued(listOf(group, flights, budgeted, unrelated)) { session, repository ->
+            val queue = session.budgetQueue
+            assertTrue(repository.beginBudgetMutation(budgeted.operationId))
+            repository.returnBudgetMutationToQueue(budgeted.operationId, "sign-in-required")
+            val queued = checkNotNull(repository.findWrite(group.operationId))
+            val writes = repository.readPendingWrites("budget-1")
+            assertEquals(WaitingDiscardBlock.MAYBE_IN_ACTUAL, queue.waitingDiscardBlock(queued, writes))
+            assertFalse(queue.mayBeInActual(queued))
+            assertTrue(queue.mayBeInActual(queued, writes), "a change that goes with the group was tried")
+
+            session.replacedBudgets.report("budget-1", FILE_HAS_RESET_ERROR_CODE)
+            assertNull(queue.waitingDiscardBlock(queued, writes))
+            assertEquals(listOf(group, flights, budgeted).map { it.operationId }, session.discardedIds())
+            queue.sendingBudgetMutationOperationId = budgeted.operationId
+            assertEquals(WaitingDiscardBlock.MAYBE_IN_ACTUAL, queue.waitingDiscardBlock(queued, writes))
+            queue.sendingBudgetMutationOperationId = null
+
+            session.conflicts.discardWrite("budget-1", group.operationId)
+
+            assertEquals(uiText(Res.string.session_pending_change_removed_uncertain), session.transactionWriteMessage)
+            assertEquals(listOf(unrelated.operationId), repository.readBudgetMutationQueue().items.map { it.operationId })
+            assertEquals(1, session.unsentChangeCount("budget-1"))
+        }
+
+    @Test
+    fun anAmountInARejectedNewCategoryKeepsTheCategorysName() =
+        runQueued(listOf(flights, budgeted)) { session, repository ->
+            listOf(flights, budgeted).forEach {
+                assertTrue(repository.beginBudgetMutation(it.operationId))
+                repository.markBudgetMutationRejected(it.operationId, BUDGET_UNAVAILABLE_ERROR_CODE)
+            }
+            session.budgetQueue.budgetReorderQueueState = BudgetReorderQueueState()
+            session.pendingWrites = repository.readPendingWrites("budget-1")
+
+            assertEquals("Flights", session.categoryName("local-flights"))
         }
 
     @Test

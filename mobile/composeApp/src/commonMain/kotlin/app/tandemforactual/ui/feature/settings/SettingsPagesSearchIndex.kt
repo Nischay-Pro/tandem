@@ -61,6 +61,7 @@ import app.tandemforactual.ui.generated.resources.security_biometric_unlock
 import app.tandemforactual.ui.generated.resources.security_hide_amounts
 import app.tandemforactual.ui.generated.resources.security_hide_names
 import app.tandemforactual.ui.generated.resources.security_lock_editing
+import app.tandemforactual.ui.generated.resources.security_lock_editing_detail
 import app.tandemforactual.ui.generated.resources.security_privacy
 import app.tandemforactual.ui.generated.resources.security_shake_to_hide
 import app.tandemforactual.ui.generated.resources.security_two_finger_tap
@@ -76,6 +77,7 @@ import app.tandemforactual.ui.generated.resources.settings_receipts_backups
 import app.tandemforactual.ui.generated.resources.settings_receipts_keep
 import app.tandemforactual.ui.generated.resources.settings_receipts_keeping
 import app.tandemforactual.ui.generated.resources.settings_receipts_title
+import app.tandemforactual.ui.generated.resources.settings_search_keywords_lock_editing
 import app.tandemforactual.ui.generated.resources.settings_search_keywords_what_counts
 import app.tandemforactual.ui.generated.resources.settings_security
 import app.tandemforactual.ui.generated.resources.settings_server_device
@@ -237,7 +239,6 @@ private fun privacyAndDataPages(): List<SettingsEntry> =
             Res.string.security_two_finger_tap,
             Res.string.security_shake_to_hide,
             Res.string.security_app_access,
-            Res.string.security_lock_editing,
             Res.string.security_biometric_unlock,
         ),
         page(
@@ -259,7 +260,16 @@ private fun privacyAndDataPages(): List<SettingsEntry> =
             Res.string.local_data_storage,
             Res.string.local_data_on_device,
         ),
-    ).flatten()
+    ).flatten() +
+        SettingsEntry(
+            Res.string.security_lock_editing,
+            Res.string.settings_security,
+            Lucide.ShieldCheck,
+            AppRoute.SECURITY_PRIVACY,
+            Res.string.security_lock_editing_detail,
+            Res.string.settings_search_keywords_lock_editing,
+            kind = SettingsResultKind.ROW,
+        )
 
 private fun connectionAndSupportPages(): List<SettingsEntry> =
     listOf(

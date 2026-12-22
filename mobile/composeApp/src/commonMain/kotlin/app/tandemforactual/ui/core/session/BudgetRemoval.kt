@@ -14,7 +14,7 @@ import app.tandemforactual.data.store.removeBudget
 import app.tandemforactual.data.store.unsentWrites
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
-import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationCount
+import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationsFor
 import app.tandemforactual.ui.core.state.UNSYNCED_TRANSACTION_WRITE_STATUSES
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_delete_budget_failed
@@ -97,9 +97,11 @@ private suspend fun TandemMobileSession.forgetDeletedBudget(
 }
 
 /** Edits to [budgetId] on this device that Actual doesn't have yet. */
-internal suspend fun TandemMobileSession.unsentChangeCount(budgetId: String): Int =
-    budgetQueue.pendingBudgetMutationCount(budgetId) +
-        repository?.readPendingWrites(budgetId).orEmpty().count { it.status in UNSYNCED_TRANSACTION_WRITE_STATUSES }
+internal suspend fun TandemMobileSession.unsentChangeCount(budgetId: String): Int {
+    val saved = repository?.readPendingWrites(budgetId).orEmpty().filter { it.status in UNSYNCED_TRANSACTION_WRITE_STATUSES }
+    val queued = budgetQueue.pendingBudgetMutationsFor(budgetId)
+    return (saved.map { it.operationId } + queued.map { it.operationId }).distinct().size
+}
 
 /**
  * Why [budgetId] can't be downloaded again without losing edits Actual doesn't have yet, or null when it can. An
@@ -125,11 +127,6 @@ internal suspend fun TandemMobileSession.downloadAgainBlocker(
         }
     }
 
-private fun TandemMobileSession.replayPassword(
-    budgetId: String,
-    password: String?,
-): String? = scheduleActionEncryptionPasswords[budgetId]?.takeIf { it.isNotBlank() } ?: password?.takeIf { it.isNotBlank() }
-
 /**
  * Recovers from a reset in Actual: the device's copy is set aside, the budget is downloaded fresh, and edits it could not
  * send are queued again to replay against the new copy. Returns how many unsent edits there were, or null when
@@ -142,6 +139,7 @@ internal suspend fun TandemMobileSession.downloadBudgetAgain(
 ): Int? {
     if (downloadAgainBlocker(budgetId, password) != null) return null
     if (boundEncryptedBudgetId == budgetId) applySealedInbox(budgetId, replayPassword(budgetId, password))
+    copyOnlyChangeCount(budgetId, password, sendFirst = true)
     val unsent = unsentChangeCount(budgetId)
     val replay = repository?.unsentWrites(budgetId).orEmpty()
     val encrypted = boundEncryptedBudgetId == budgetId

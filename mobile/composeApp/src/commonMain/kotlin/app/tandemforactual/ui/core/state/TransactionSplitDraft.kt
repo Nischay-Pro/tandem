@@ -85,7 +85,14 @@ internal data class TransactionSplitDraft(
         income: Boolean,
     ): List<SplitEditLine> =
         lines.zip(signedLines(parse, income)).map { (line, signed) ->
-            SplitEditLine(line.id, signed.first, signed.second.takeUnless { line.budgetTransfer })
+            val unsent = line.takeIf { it.id == null }
+            SplitEditLine(
+                line.id,
+                signed.first,
+                signed.second.takeUnless { line.budgetTransfer },
+                unsent?.notes.orEmpty(),
+                unsent?.payeeId,
+            )
         }
 
     /** The lines as signed amounts and categories for saving; spending lines are negative like the transaction. */
@@ -168,9 +175,14 @@ internal fun TransactionSplitDraft.finishAmount(
     return setAmount(key, format(typed))
 }
 
-/** One line of an edited split as it is sent: the existing line it replaces, if any, its signed amount and any category. */
+/**
+ * One line of an edited split as it is sent: the existing line it replaces, if any, its signed amount and any category. A
+ * line Actual doesn't have yet also carries its notes and own payee.
+ */
 internal data class SplitEditLine(
     val id: String?,
     val amountMinor: Long,
     val categoryId: String?,
+    val notes: String = "",
+    val payeeId: String? = null,
 )

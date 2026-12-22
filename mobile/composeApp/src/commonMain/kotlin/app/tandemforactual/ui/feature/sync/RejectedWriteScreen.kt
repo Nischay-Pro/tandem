@@ -9,6 +9,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.data.store.isRetryableRejectedCreate
 import app.tandemforactual.ui.core.REJECTED_STATUS
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -41,6 +42,7 @@ import app.tandemforactual.ui.generated.resources.sync_rejected_this_transaction
 import app.tandemforactual.ui.generated.resources.sync_rejected_title
 import app.tandemforactual.ui.generated.resources.sync_rejected_why
 import app.tandemforactual.ui.generated.resources.sync_remove_edit
+import app.tandemforactual.ui.generated.resources.sync_try_again
 import app.tandemforactual.ui.generated.resources.sync_value_unavailable
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.PencilLine
@@ -51,6 +53,7 @@ internal fun RejectedWriteScreen(
     state: AppState,
     mobileSession: TandemMobileSession,
     navigation: AppNavigation,
+    onRetry: (String) -> Unit,
     onDiscard: (String) -> Unit,
     liveTransactions: List<TransactionItem>,
 ) {
@@ -69,7 +72,14 @@ internal fun RejectedWriteScreen(
                 Heading(stringResource(Res.string.sync_rejected_title))
                 BodyText(stringResource(Res.string.sync_rejected_none))
             } else {
-                RejectedEditDetails(operation, transaction, operationAmountText, !state.readOnlyMode) { confirmDismiss = true }
+                RejectedEditDetails(
+                    operation,
+                    transaction,
+                    operationAmountText,
+                    !state.readOnlyMode,
+                    onRetry = { onRetry(operation.operationId) },
+                    onRemove = { confirmDismiss = true },
+                )
             }
         }
         if (confirmDismiss && operation != null) {
@@ -104,6 +114,7 @@ private fun RejectedEditDetails(
     transaction: TransactionItem?,
     operationAmountText: String,
     editable: Boolean,
+    onRetry: () -> Unit,
     onRemove: () -> Unit,
 ) {
     ReviewOutcomeCard(
@@ -125,6 +136,15 @@ private fun RejectedEditDetails(
         title = stringResource(Res.string.sync_rejected_why),
         explanation = rejectedTransactionReferenceMessage(operation.lastErrorCode),
     )
+    if (operation.isRetryableRejectedCreate()) {
+        TandemActionButton(
+            stringResource(Res.string.sync_try_again),
+            TandemActionButtonTone.PRIMARY,
+            Modifier.fillMaxWidth(),
+            enabled = editable,
+            onClick = onRetry,
+        )
+    }
     TandemActionButton(
         stringResource(Res.string.sync_remove_edit),
         TandemActionButtonTone.DESTRUCTIVE,

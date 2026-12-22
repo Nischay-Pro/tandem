@@ -60,7 +60,7 @@ internal suspend fun BudgetEditQueue.processQueuedBudgetReorders() {
             else -> {
                 persistCurrentBudgetReorderQueue()
                 observedRetrySignal =
-                    if (request.isWaitingForPassword()) {
+                    if (request.isWaitingForPassword() || request.budgetId in host.replacedBudgets) {
                         awaitSendableBudget(request, observedRetrySignal)
                     } else {
                         sendWhenReady(request, observedRetrySignal)
@@ -77,7 +77,7 @@ private suspend fun BudgetEditQueue.awaitSendableBudget(
     snapshotFlow {
         budgetReorderRetrySignal != observedRetrySignal ||
             budgetReorderQueue.moves.firstOrNull() != request ||
-            budgetReorderQueue.withSendableBudgetFirst() != null
+            budgetReorderQueue.withSendableBudgetFirst(host.replacedBudgets::contains) != null
     }.first { it }
     val observed = budgetReorderRetrySignal
     moveSendableBudgetFirst()
@@ -122,7 +122,7 @@ private suspend fun BudgetEditQueue.sendWhenReady(
 private suspend fun BudgetEditQueue.moveSendableBudgetFirst() {
     val moved =
         budgetQueuePersistenceMutex.withLock {
-            val next = budgetReorderQueueState.withSendableBudgetFirst() ?: return@withLock false
+            val next = budgetReorderQueueState.withSendableBudgetFirst(host.replacedBudgets::contains) ?: return@withLock false
             budgetReorderQueueState = next
             true
         }

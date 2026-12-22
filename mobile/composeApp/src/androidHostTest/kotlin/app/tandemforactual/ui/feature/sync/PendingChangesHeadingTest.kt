@@ -63,6 +63,22 @@ class PendingChangesHeadingTest {
     }
 
     @Test
+    fun changesOfAReplacedBudgetAreNeverSaidToSyncLater() {
+        var texts = emptyList<String>()
+        composeTestRule.setContent {
+            texts =
+                listOf(true, false).map { offline ->
+                    pendingChangesDetail(pendingCount = 2, reviewCount = 0, offline = offline, budgetReplaced = true)
+                }
+        }
+        composeTestRule.waitForIdle()
+
+        val expected =
+            "2 changes are saved on this device. They can’t sync, because this server no longer has their budget or you can’t open it there."
+        assertEquals(listOf(expected, expected), texts)
+    }
+
+    @Test
     fun waitingChangesSyncOnReconnectingWhileTheDeviceIsOffline() {
         var texts = emptyList<String>()
         composeTestRule.setContent {
