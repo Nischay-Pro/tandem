@@ -75,7 +75,7 @@ class CardStatementsTest {
                 "2026-03-10" to -50_000L,
                 "2026-03-25" to 50_000L,
             )
-        val latest = cardStatements(withFutureAutopay, -50_000L, 15, 25, "2026-03-20", 1).single()
+        val latest = cardStatements(withFutureAutopay, 0L, 15, 25, "2026-03-20", 1).single()
         assertEquals(50_000L, latest.owedMinor)
         assertEquals(50_000L, latest.stillOwedMinor)
     }

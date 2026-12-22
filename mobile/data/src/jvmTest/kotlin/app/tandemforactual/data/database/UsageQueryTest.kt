@@ -177,7 +177,7 @@ class UsageQueryTest {
         }
 
     @Test
-    fun accountCountsTransactionsRulesAndBalanceThroughTheDate() =
+    fun accountCountsTransactionsRulesAndBalanceAcrossEveryDate() =
         withRepository { database, repository ->
             database.budgetRecordDao().putAll(
                 listOf(
@@ -192,8 +192,8 @@ class UsageQueryTest {
             )
 
             assertEquals(
-                RecordUsage(transactions = 4, rules = 1, balanceMinor = -3_000),
-                repository.accountUsage(BUDGET, "card", "2026-03-31"),
+                RecordUsage(transactions = 4, rules = 1, balanceMinor = -8_000),
+                repository.accountUsage(BUDGET, "card"),
             )
         }
 

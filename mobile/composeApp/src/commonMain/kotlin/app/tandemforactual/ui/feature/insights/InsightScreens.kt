@@ -122,7 +122,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Projects the on-budget balance forward from today using the budget's schedules, and warns before it dips below zero.
- * Today's balance is the counting module's on-budget total, the same one Home shows.
+ * It starts, as Actual's forecast does, from the on-budget money at the end of today and adds transactions already
+ * entered for later days on their dates.
  */
 @Composable
 internal fun CashFlowScreen(
@@ -138,12 +139,12 @@ internal fun CashFlowScreen(
     val converter = mobileSession.budgetCurrencyConverter(state)
     val onBudget = liveAccounts.filter { !it.offBudget && !it.closed }
     val accounts = remember(onBudget, converter) { converter.inBudgetCurrency(onBudget) }
-    val balance = rememberBuiltCounting(state, mobileSession)?.todayBalances?.onBudget
-    if (balance == null) {
+    val forecast = rememberBuiltCounting(state, mobileSession)?.forecastStart
+    if (forecast == null) {
         PageColumn(verticalSpacing = TandemSpacing.large) { SkeletonRows() }
         return
     }
-    val start = balance.totalMinor
+    val start = forecast.balance.totalMinor
     val end = ActualDates.addDays(today, horizon)
     val events =
         remember(schedules, accounts, today, end, converter) {
@@ -151,7 +152,8 @@ internal fun CashFlowScreen(
                 if (accountId == null) amount else converter.convert(accountId, amount)
             }
         }
-    val projection = remember(start, events, horizon) { CashFlow.project(start, today, horizon, events.map { it.date to it.amountMinor }) }
+    val dated = remember(forecast, events) { events.map { it.date to it.amountMinor } + forecast.posted }
+    val projection = remember(start, dated, horizon) { CashFlow.project(start, today, horizon, dated) }
     val sheet = rememberScheduleActionsSheetState(state.selectedBudgetId)
     PageColumns(
         primary = {
@@ -182,8 +184,8 @@ internal fun CashFlowScreen(
                     InlineMessageKind.WARNING,
                 )
             }
-            MissingRatesMessage(balance.missingRateCurrencies)
-            BalanceProjectionSection(state, mobileSession, ProjectionStart(accounts, start), schedules, converter)
+            MissingRatesMessage(forecast.balance.missingRateCurrencies)
+            BalanceProjectionSection(state, mobileSession, ProjectionStart(accounts, start, forecast.posted), schedules, converter)
         },
         secondary = { CashFlowEvents(state, events, horizon, sheet::open) },
     )

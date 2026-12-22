@@ -103,7 +103,7 @@ The top shows the projected balance at the end of the period, or on the day you 
 
 How it's worked out:
 
-- It starts from the total balance of your open on-budget accounts today, the same total Home shows.
+- As in Actual's forecast, it starts from the total balance of your open on-budget accounts at the end of today, and adds transactions already entered for later days on their dates. Home's total already counts those, so the two can differ.
 - Each scheduled transaction is added on the days it falls, using Actual's repeat rules.
 - A schedule with an amount range uses the middle of the range.
 - A transfer between two on-budget accounts doesn't change the total, so it's left out. A transfer to or from an off-budget account counts as money out or in.

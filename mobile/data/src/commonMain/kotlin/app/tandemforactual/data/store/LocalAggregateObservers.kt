@@ -24,11 +24,11 @@ fun LocalBudgetRepository.observeAccountBalanceThrough(
         days.filter { it.accountId == accountId }.sumOf { it.amountMinor }
     }
 
-/** Each account's balance through [throughDate] on this device, counting unsent edits; accounts without transactions are left out. */
-fun LocalBudgetRepository.observeAccountBalances(
-    budgetId: String,
-    throughDate: String,
-): Flow<Map<String, Long>> =
-    observeAccountDailyActivity(budgetId, throughDate).map { days ->
+/**
+ * Each account's balance on this device across every date, counting unsent edits, as Actual's account list shows it: a
+ * payment dated next week already comes off. Accounts without transactions are left out.
+ */
+fun LocalBudgetRepository.observeAccountBalances(budgetId: String): Flow<Map<String, Long>> =
+    observeAccountDailyActivity(budgetId, EVERY_DATE).map { days ->
         days.groupBy { it.accountId }.mapValues { (_, accountDays) -> accountDays.sumOf { it.amountMinor } }
     }

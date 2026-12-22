@@ -52,16 +52,14 @@ class AccountBalancesWidgetSummaryTest {
                         ),
                 )
                 val open = mapOf("selectedBudgetId" to "budget", "selectedBudget" to "Home")
-                val summary = accountBalancesWidgetSummary(repository, open, TODAY, listOf("card", "old", "gone", "checking", "card"))!!
+                val summary = accountBalancesWidgetSummary(repository, open, listOf("card", "old", "gone", "checking", "card"))!!
                 assertEquals(listOf("Card", "Checking"), summary.accounts.map { it.name })
-                assertEquals(-4_050L, summary.accounts.first().balanceMinor)
-                val hidden = accountBalancesWidgetSummary(repository, open + ("privacyModeEnabled" to "true"), TODAY, listOf("card"))!!
+                assertEquals(-14_050L, summary.accounts.first().balanceMinor)
+                val hidden = accountBalancesWidgetSummary(repository, open + ("privacyModeEnabled" to "true"), listOf("card"))!!
                 assertTrue(hidden.amountsHidden)
-                assertNull(accountBalancesWidgetSummary(repository, emptyMap(), TODAY, listOf("card")))
+                assertNull(accountBalancesWidgetSummary(repository, emptyMap(), listOf("card")))
             } finally {
                 database.close()
             }
         }
 }
-
-private const val TODAY = "2026-11-30"

@@ -286,13 +286,10 @@ private fun ColumnScope.ActivitySearchResultList(
     val todayIso = rememberTodayIsoDate()
     val dateLabels = transactionDateLabels()
     val balances =
-        remember(sortedResultIndices, searchableRecords, balanceNow, todayIso) {
+        remember(sortedResultIndices, searchableRecords, balanceNow) {
             balanceNow?.let { now ->
-                val rows =
-                    sortedResultIndices.mapNotNull { index ->
-                        searchableRecords.getOrNull(index)?.let { it.dateIso to it.amountMinorUnits }
-                    }
-                runningBalances(rows, now, todayIso)
+                val amounts = sortedResultIndices.mapNotNull { index -> searchableRecords.getOrNull(index)?.amountMinorUnits }
+                runningBalances(amounts, now)
             }
         }
     val isLiveBudget = state.selectedBudgetId.isNotBlank()

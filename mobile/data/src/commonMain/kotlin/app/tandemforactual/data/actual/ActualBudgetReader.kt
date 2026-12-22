@@ -25,7 +25,7 @@ class ActualBudgetReader(
     internal val db: ActualDatabase,
     internal val release: () -> ActualRelease = { ActualRelease.entries.last() },
 ) {
-    /** [today] is the device's local date as `YYYY-MM-DD`; it sets the current month and the account-balance cutoff. */
+    /** [today] is the device's local date as `YYYY-MM-DD`; it sets the current month. */
     fun read(today: String): ActualSnapshot {
         val preferences = preferences()
         val lists = ActualListRecords(db)
@@ -34,7 +34,7 @@ class ActualBudgetReader(
         val records = mutableListOf<ActualRecord>()
         records += lists.accountGroups()
         val notes = budget.notes()
-        records += lists.accounts(today, notes)
+        records += lists.accounts(notes)
         val categories = budget.categories()
         val groups = budget.groups(categories)
         groups.forEach { records += budgetRecord("category-group", withNote(it.external(), notes[it.id])) }

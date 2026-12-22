@@ -40,8 +40,8 @@ class StoredCounting(
         today: String,
     ): TrendReport = SpendingInsights.countedTrends(book, currency, plan.options, plan.monthStart, monthId, baseline, today)
 
-    /** Net worth at the end of [today], split into what the counted accounts hold and owe. */
-    fun netWorth(today: String): CountedNetWorth = Counting.netWorthHistory(book, listOf(today), today, currency, plan.options).single()
+    /** Net worth as Actual's account balances count it, every row whatever its date, split into what the counted accounts hold and owe. */
+    fun netWorth(today: String): CountedNetWorth = Counting.netWorth(book, today, currency, plan.options)
 }
 
 /** [budgetId] as this device holds it, with edits not yet synced, read for counting under [plan]. */

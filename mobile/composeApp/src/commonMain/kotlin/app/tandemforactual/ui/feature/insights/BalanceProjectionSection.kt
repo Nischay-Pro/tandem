@@ -68,10 +68,11 @@ private class ProjectionModel(
     val flow: UnscheduledFlow,
 )
 
-/** The on-budget [accounts] in the budget's currency, for their schedules and history, and today's counted total of them. */
+/** The on-budget [accounts] in the budget's currency, for their schedules and history, their total at the end of today, and later-dated [posted] rows by date. */
 internal class ProjectionStart(
     val accounts: List<LiveAccountSummary>,
     val balanceMinor: Long,
+    val posted: List<Pair<String, Long>>,
 )
 
 /**
@@ -163,12 +164,13 @@ private fun rememberProjectionModel(
             cashFlowEvents(schedules, accounts, today, end) { id, amount -> if (id == null) amount else converter.convert(id, amount) }
         }
     val balance = start.balanceMinor
-    return remember(history, events, balance, months, today) {
+    val posted = start.posted
+    return remember(history, events, balance, posted, months, today) {
         history?.let { nets ->
             val yearAhead = ActualDates.addDays(today, 365)
             val scheduled = events.filter { it.overdueSince == null && it.date < yearAhead }.sumOf { it.amountMinor } / 12
             val flow = BalanceProjections.unscheduled(nets, scheduled)
-            val dated = events.map { it.date to it.amountMinor }
+            val dated = events.map { it.date to it.amountMinor } + posted
             ProjectionModel(BalanceProjections.project(balance, today, BalanceProjections.daysIn(months), dated, flow), flow)
         }
     }
