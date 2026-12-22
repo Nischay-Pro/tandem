@@ -219,7 +219,8 @@ class EraseDataConfirmationTest {
         )
 
     private companion object {
-        const val BLOCKED = "Some changes haven’t reached Actual yet."
+        const val BLOCKED =
+            "Some changes haven’t reached Actual yet: Saved budget. Open that budget, then sync or resolve its changes before signing out."
         const val MAYBE_UNSENT = "Some changes may be saved only on this device and would be deleted for good."
     }
 }
