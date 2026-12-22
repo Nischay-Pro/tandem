@@ -80,7 +80,8 @@ internal fun AccountDetailScreen(
     AccountDetailScrollRestoreEffect(scrollRestore, isForegroundRoute, accountName, activity.activity.size, routeScrollState)
     val review = rememberToApprove(state, mobileSession, liveAccount?.id)
     val shownAccountActivity = activity.activity.filter { it.recordId !in review.waiting }
-    val reconciliationCandidates = shownAccountActivity.filter { !it.isSplitParent && it.reconciled != true && it.recordId != null }
+    val reconciliationCandidates =
+        activity.reconcilable.filter { it.recordId !in review.waiting && it.reconciled != true && it.recordId != null }
     PageColumn {
         if (liveAccount == null) {
             Heading(stringResource(Res.string.accounts_details), stringResource(Res.string.accounts_not_on_device))

@@ -314,7 +314,7 @@ class SignInPlansTest {
 
             val loss = session.planLossFor("budget-1")
 
-            assertTrue(loss.plans && loss.locked)
+            assertTrue(loss.plans && loss.locked && loss.changes)
             assertTrue(session.planLossForAll("budget-1").locked)
         }
 

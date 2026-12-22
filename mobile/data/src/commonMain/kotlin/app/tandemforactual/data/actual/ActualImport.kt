@@ -13,6 +13,8 @@ data class ImportRow(
     val cleared: Boolean? = null,
     val rawSyncedData: String? = null,
     val matchId: String? = null,
+    /** The amount as the file wrote it, before any reversal of its signs. */
+    val fileAmount: Long = amount,
 )
 
 /** An account transaction a statement row can be paired with. */
@@ -26,6 +28,11 @@ data class LedgerTransaction(
     val importedId: String?,
     val cleared: Boolean,
     val reconciled: Boolean,
+    val bankSynced: Boolean,
+    /** The row this device last read it from, or null when there was none or the import was undone, which unclears it. */
+    val fileDate: String?,
+    val fileAmount: Long?,
+    val filePayee: String?,
 )
 
 enum class ImportOutcome { ADD, UPDATE, UNCHANGED, RECONCILED }
@@ -35,6 +42,8 @@ data class ImportResult(
     val updated: List<String>,
     /** What happens to each row, in input order. */
     val outcomes: List<ImportOutcome>,
+    /** The transaction each row became or matched, reconciled ones included. */
+    val rows: List<FileRow>,
 )
 
 /**
@@ -78,9 +87,15 @@ class ActualImport(
         matchFuzzy(steps, matched, exactParents)
         val changes = ImportChanges(ImportOptions(defaultCleared, updateDates, reviewed, tagNewForReview))
         val outcomes = steps.map(changes::outcome)
+        val added = changes.addedIds.iterator()
+        val read =
+            rows.indices.mapNotNull { index ->
+                val id = if (outcomes[index] == ImportOutcome.ADD) added.next() else steps[index].match?.get("id") as String?
+                id?.let { FileRow(it, rows[index].date, rows[index].fileAmount, rows[index].payeeName) }
+            }
         val sorted = changes.sortedAdded(writer.nowMillis())
         if (!preview) save(sorted, changes.updated, payees.toCreate)
-        return ImportResult(changes.addedIds, changes.updated.map { it["id"] as String }, outcomes)
+        return ImportResult(changes.addedIds, changes.updated.map { it["id"] as String }, outcomes, read)
     }
 
     private fun save(
@@ -214,11 +229,14 @@ class ActualImport(
         accountId: String,
         from: String,
         to: String,
-    ): List<LedgerTransaction> =
-        db
+    ): List<LedgerTransaction> {
+        TandemFileImports(db)
+        return db
             .query(
-                "SELECT t.id, t.date, t.amount, t.imported_id, t.imported_payee, t.notes, t.cleared, t.reconciled, p.name AS payee_name " +
-                    "FROM v_transactions t LEFT JOIN payees p ON p.id = t.payee " +
+                "SELECT t.*, p.name AS payee_name, f.date AS file_date, f.amount AS file_amount, f.payee AS file_payee " +
+                    "FROM v_transactions t " +
+                    "LEFT JOIN payees p ON p.id = t.payee " +
+                    "LEFT JOIN tandem_file_imports f ON f.id = t.id AND (t.cleared = 1 OR t.reconciled = 1) " +
                     "WHERE t.account = ? AND t.is_child = 0 AND t.date >= ? AND t.date <= ? ORDER BY t.date, t.id",
                 accountId,
                 ActualDates.toInt(from),
@@ -234,8 +252,13 @@ class ActualImport(
                     importedId = row["imported_id"] as String?,
                     cleared = truthy(row["cleared"]),
                     reconciled = truthy(row["reconciled"]),
+                    bankSynced = row["raw_synced_data"] != null,
+                    fileDate = row["file_date"] as String?,
+                    fileAmount = (row["file_amount"] as Number?)?.toLong(),
+                    filePayee = row["file_payee"] as String?,
                 )
             }
+    }
 
     /** Runs the budget's rules on [row] and finds its exact match by imported id, or the fuzzy candidates. */
     private fun importStep(
@@ -291,17 +314,13 @@ class ActualImport(
         val date = ActualDates.toInt(row.date)
         return db
             .query(
-                "SELECT * FROM v_transactions WHERE ${if (strictIdChecking) "(imported_id IS NULL OR imported_id GLOB '$TANDEM_ID_GLOB' OR ? IS NULL) AND " else ""}date >= ? AND date <= ? AND amount = ? AND account = ?",
-                *(
-                    (if (strictIdChecking) listOf<Any?>(importedId) else emptyList()) +
-                        listOf(
-                            ActualDates.toInt(ActualDates.addDays(row.date, -MATCH_WINDOW_DAYS)),
-                            ActualDates.toInt(ActualDates.addDays(row.date, MATCH_WINDOW_DAYS)),
-                            trans["amount"] as Long,
-                            accountId,
-                        )
-                ).toTypedArray(),
-            ).sortedWith(
+                "SELECT * FROM v_transactions WHERE date >= ? AND date <= ? AND amount = ? AND account = ?",
+                ActualDates.toInt(ActualDates.addDays(row.date, -MATCH_WINDOW_DAYS)),
+                ActualDates.toInt(ActualDates.addDays(row.date, MATCH_WINDOW_DAYS)),
+                trans["amount"] as Long,
+                accountId,
+            ).filter { !strictIdChecking || importedId == null || bankId(it["imported_id"]) == null }
+            .sortedWith(
                 compareBy<Row> {
                     kotlin.math.abs(
                         (it["date"] as Number).toLong().let(ActualDates::dayNumber) - ActualDates.dayNumber(date),
@@ -427,5 +446,4 @@ class ActualImport(
 
 private const val MATCH_WINDOW_DAYS = 7
 
-/** A transaction's `imported_id` when a bank or a file gave it, not an earlier version of Tandem. */
-private fun bankId(importedId: Any?): String? = (importedId as String?)?.takeUnless(::isTandemId)
+private fun bankId(importedId: Any?): String? = bankImportedId(importedId as String?)

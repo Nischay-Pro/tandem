@@ -1,7 +1,7 @@
 package app.tandemforactual.ui.feature.sync
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import app.tandemforactual.ui.core.session.CopyOnlyChanges
+import app.tandemforactual.api.client.DeviceCopyChanges
 import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -46,11 +46,12 @@ class DownloadAgainMessageTest {
         composeTestRule.setContent {
             warnings =
                 listOf(
-                    copyOnlyWarning(CopyOnlyChanges(0, exact = false)),
-                    copyOnlyWarning(CopyOnlyChanges(2, exact = true)),
-                    copyOnlyWarning(CopyOnlyChanges(9_000, exact = false)),
+                    copyOnlyWarning(DeviceCopyChanges(0, exact = false)),
+                    copyOnlyWarning(DeviceCopyChanges(2, exact = true)),
+                    copyOnlyWarning(DeviceCopyChanges(9_000, exact = false)),
+                    copyOnlyWarning(null),
                 )
-            message = downloadAgainMessage(0, blocked = false, copyOnlyCount = 2)
+            message = downloadAgainMessage(0, blocked = false, onlyInCopy = true)
         }
         composeTestRule.waitForIdle()
 
@@ -59,6 +60,7 @@ class DownloadAgainMessageTest {
             listOf(
                 null,
                 "2 changes are saved only on this device. ${fate}the changes stay in the copy it sets aside.",
+                "Some changes may be saved only on this device. ${fate}they stay in the copy it sets aside.",
                 "Some changes may be saved only on this device. ${fate}they stay in the copy it sets aside.",
             ),
             warnings,

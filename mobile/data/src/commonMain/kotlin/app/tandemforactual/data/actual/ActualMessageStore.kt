@@ -197,6 +197,13 @@ class ActualMessageStore(
 /** The newest row of the message log, in the order messages were saved here rather than by their timestamps. */
 internal fun ActualDatabase.lastLogged(): Long = first("SELECT max(id) AS id FROM messages_crdt")?.get("id") as Long? ?: 0L
 
+/** The id this copy signs its own messages with, or null when it can't be read, so they can't be told from others'. */
+fun ActualDatabase.savedNode(): String? {
+    val clock = first("SELECT clock FROM messages_clock WHERE id = 1")?.get("clock") as String? ?: return null
+    val saved = runCatching { Json.parseToJsonElement(clock).jsonObject.getValue("timestamp") }.getOrNull() as? JsonPrimitive
+    return saved?.content?.let(ActualTimestamp::parse)?.node
+}
+
 /** How many messages the device [node] saved here after row [logged]. */
 fun ActualDatabase.loggedAfter(
     logged: Long,

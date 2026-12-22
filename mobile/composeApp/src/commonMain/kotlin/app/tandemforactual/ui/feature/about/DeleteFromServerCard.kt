@@ -19,6 +19,7 @@ import app.tandemforactual.ui.core.security.LocalEncryptedBudgetVault
 import app.tandemforactual.ui.core.session.PlanLoss
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.deleteBudgetFromServer
+import app.tandemforactual.ui.core.session.mayLoseChanges
 import app.tandemforactual.ui.core.session.planLossFor
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -37,6 +38,7 @@ import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.local_data_delete_changes
 import app.tandemforactual.ui.generated.resources.local_data_delete_confirm
 import app.tandemforactual.ui.generated.resources.local_data_delete_from_server
 import app.tandemforactual.ui.generated.resources.local_data_delete_from_server_detail
@@ -45,6 +47,7 @@ import app.tandemforactual.ui.generated.resources.local_data_delete_plans
 import app.tandemforactual.ui.generated.resources.local_data_delete_title
 import app.tandemforactual.ui.generated.resources.local_data_delete_type_name
 import app.tandemforactual.ui.generated.resources.local_data_deleting
+import app.tandemforactual.ui.generated.resources.plans_at_risk_earlier_copy
 import app.tandemforactual.ui.generated.resources.plans_at_risk_old_copy
 import app.tandemforactual.ui.generated.resources.server_back_up_first
 import app.tandemforactual.ui.generated.resources.setup_cancel
@@ -98,21 +101,19 @@ private fun DeleteFromServerDialog(
     var typed by rememberSaveable { mutableStateOf("") }
     var deleting by remember { mutableStateOf(false) }
     val loss by produceState<PlanLoss?>(null, state.selectedBudgetId) { value = mobileSession.planLossFor(state.selectedBudgetId) }
+    val losesChanges by produceState<Boolean?>(null, state.selectedBudgetId) {
+        value = mobileSession.mayLoseChanges(state.selectedBudgetId)
+    }
     DestructiveConfirmationDialog(
         title = stringResource(Res.string.local_data_delete_title, name),
         message = stringResource(Res.string.local_data_delete_message),
         confirmLabel = stringResource(if (deleting) Res.string.local_data_deleting else Res.string.local_data_delete_confirm),
         dismissLabel = stringResource(Res.string.setup_cancel),
-        enabled = !deleting && loss != null && deleteNameMatches(typed, name),
+        enabled = !deleting && loss != null && losesChanges != null && deleteNameMatches(typed, name),
         dismissEnabled = !deleting,
         content = {
             Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-                if (loss?.plans == true) InlineMessage(stringResource(Res.string.local_data_delete_plans), InlineMessageKind.WARNING)
-                if (loss?.setAside ==
-                    true
-                ) {
-                    InlineMessage(stringResource(Res.string.plans_at_risk_old_copy, name), InlineMessageKind.WARNING)
-                }
+                DeletionWarnings(loss, losesChanges == true, name)
                 TandemActionButton(
                     stringResource(Res.string.server_back_up_first),
                     TandemActionButtonTone.NEUTRAL,
@@ -147,6 +148,22 @@ private fun DeleteFromServerDialog(
             }
         },
     )
+}
+
+@Composable
+private fun DeletionWarnings(
+    loss: PlanLoss?,
+    losesChanges: Boolean,
+    budgetName: String,
+) {
+    if (loss?.plans == true) InlineMessage(stringResource(Res.string.local_data_delete_plans), InlineMessageKind.WARNING)
+    if (losesChanges) InlineMessage(stringResource(Res.string.local_data_delete_changes), InlineMessageKind.WARNING)
+    if (loss?.setAside == true) {
+        InlineMessage(stringResource(Res.string.plans_at_risk_old_copy, budgetName), InlineMessageKind.WARNING)
+    }
+    if (loss?.earlierCopies == true) {
+        InlineMessage(stringResource(Res.string.plans_at_risk_earlier_copy, budgetName), InlineMessageKind.WARNING)
+    }
 }
 
 /** The typed confirmation must be the budget's name, ignoring case and surrounding spaces. */

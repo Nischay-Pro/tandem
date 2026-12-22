@@ -59,8 +59,8 @@ Before any transaction is saved to your budget, Tandem compares every row with t
 
 ### How rows are matched
 
-- **Already in Actual**: a row imported before, by this or another statement, is recognized by its import id and skipped. If most of the file was imported before, Tandem says "You've imported this statement before. Rows already in Actual are skipped."
-- **Matched**: a row pairs with a transaction in Actual only when the signed amount is exactly the same and the dates are within 7 days of each other. It is matched on its own only when there is exactly one such transaction and no other row could take it. Similar payee or note words rank the choices but never create a match.
+- **Already in Actual**: a row imported before, by this or another statement, is recognized and skipped. An OFX or QFX row is recognized by the bank's id with the same amount. A CSV or QIF row has no id, so Tandem uses the date, amount and payee, and counts repeats. The device that imported a row remembers the date, amount and payee its file gave, so the same file is recognized even when you matched its rows to transactions with other dates or corrected an amount later. One case can't be told apart: a second purchase with the same date, amount and payee, when the first one isn't in this file. It is listed under **Skipped**. Tap it, then **New**, to add it. If most of the file was imported before, Tandem says "You've imported this statement before. Rows already in Actual are skipped."
+- **Matched**: a row pairs with a transaction in Actual only when the signed amount is exactly the same and the dates are within 7 days of each other. It is matched on its own only when there is exactly one such transaction and no other row could take it. A transaction that may be a different purchase is left for you to pair: the bank gave it another id, it has the bank's id with another amount, or it came from another import and its own row may not be in this file. Similar payee or note words rank the choices but never create a match.
 - **Choose**: when several transactions in Actual fit, the row is left for **Later** until you pick one. When several rows from the same merchant on the same day have the same amount, Tandem asks you to pair each one with its transaction.
 - **Duplicate**: a row that repeats an earlier row in the same file. If both have the same bank reference, it is skipped as a duplicate. If they only look the same, it is left for later: "Looks the same as row 4. Import it only if you made both."
 - **New**: everything else. Tandem explains why it found no match, for example "Nothing in Actual has this exact amount within 7 days." or "The closest $12.50 in Actual is Mar 3, more than 7 days away."
@@ -87,7 +87,7 @@ If wrong-signed rows were imported anyway, the account screen offers to fix them
 
 What Apply does:
 
-- A matched row links to its transaction in Actual. The transaction keeps its payee, category and notes, filling any that are blank from the statement, and records the row's import id so the same row is recognized next time. Reconciled transactions are never changed.
+- A matched row links to its transaction in Actual. The transaction keeps its payee, category and notes, filling any that are blank from the statement, and saves the bank's id from an OFX or QFX row, as Actual does. CSV and QIF rows have no id to save. Reconciled transactions are never changed, so they never get an id.
 - A new row is added after running your budget's rules on it, as Actual's import does.
 - Duplicates and rows left for later write nothing.
 

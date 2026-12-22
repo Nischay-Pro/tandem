@@ -14,6 +14,7 @@ import app.tandemforactual.data.store.WatchSettings
 import app.tandemforactual.ui.core.ACTUAL_UNSUPPORTED_KEY
 import app.tandemforactual.ui.core.BIOMETRIC_LOCK_ENABLED_KEY
 import app.tandemforactual.ui.core.BUDGET_CATEGORY_STYLE_KEY
+import app.tandemforactual.ui.core.CACHED_BUDGET_CATALOG_KEY
 import app.tandemforactual.ui.core.COMFORTABLE_HOME_LAYOUT
 import app.tandemforactual.ui.core.EMPTY_JSON_OBJECT
 import app.tandemforactual.ui.core.LAST_TRANSACTION_ACCOUNT_ID_KEY
@@ -75,7 +76,7 @@ private fun AppState.budgetSessionSettings(): Map<String, String> =
         SELECTED_BUDGET_ID_KEY to selectedBudgetId,
         SELECTED_BUDGET_ENCRYPTED_KEY to selectedBudgetEncrypted.toString(),
         SERVER_URL_KEY to serverUrl,
-        "cachedBudgetCatalogJson" to cachedBudgetCatalogJson,
+        CACHED_BUDGET_CATALOG_KEY to cachedBudgetCatalogJson,
         "reportsMonthId" to reportsMonthId,
         "selectedReportKindName" to selectedReportKindName,
         "reportsBudgetId" to reportsBudgetId,
@@ -96,7 +97,7 @@ private fun AppState.restoreBudgetSession(saved: Map<String, String>) {
         saved[SERVER_URL_KEY]
             ?.takeUnless { it.trim().equals("https://budget.example.com", ignoreCase = true) }
             ?: serverUrl
-    cachedBudgetCatalogJson = saved.restoredString("cachedBudgetCatalogJson", cachedBudgetCatalogJson)
+    cachedBudgetCatalogJson = saved.restoredString(CACHED_BUDGET_CATALOG_KEY, cachedBudgetCatalogJson)
     reportsMonthId = saved.restoredString("reportsMonthId", reportsMonthId)
     selectedReportKindName = saved.restoredString("selectedReportKindName", selectedReportKindName)
     reportsBudgetId = saved.restoredString("reportsBudgetId", reportsBudgetId)

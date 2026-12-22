@@ -4,6 +4,7 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import app.tandemforactual.data.actual.ActualBudgetEdits
 import app.tandemforactual.data.actual.ActualDatabase
 import app.tandemforactual.data.actual.ActualSnapshot
+import app.tandemforactual.data.actual.ImportRow
 import app.tandemforactual.data.actual.applyBudgetTemplate
 import app.tandemforactual.data.actual.closeAccount
 import app.tandemforactual.data.actual.copyBudgetMonth
@@ -276,7 +277,7 @@ private suspend fun addForFileImport(
         put("date", today)
         put("payee", payee)
         put("category", null as String?)
-        put("notes", "file import check")
+        put("notes", FILE_IMPORT_NOTES)
         put("cleared", false)
     }
 
@@ -296,9 +297,16 @@ private suspend fun addForFileImport(
         val created = budget.submit(UUID.randomUUID().toString(), ids.getValue(name), "create", patch, null)
         check(created.status == app.tandemforactual.data.actual.OperationStatus.COMMITTED)
     }
-    budget.sync()
-    return ids
+    val rows =
+        listOf(
+            ImportRow(today, -74_004, "Statement row", FILE_IMPORT_NOTES, importedId = "bank--74004", cleared = true),
+            ImportRow(today, -75_005, "Statement row", FILE_IMPORT_NOTES, cleared = true),
+        )
+    val imported = budget.edit(today, null) { it.importTransactions(checking, rows, reviewed = true).added }
+    return ids + mapOf("import-ofx" to imported[0], "import-csv" to imported[1])
 }
+
+private const val FILE_IMPORT_NOTES = "file import check"
 
 private fun writeEdits(
     out: File,

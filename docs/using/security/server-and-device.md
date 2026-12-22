@@ -46,11 +46,13 @@ If a sign-out can't reach the server, a **Couldn't sign out** banner explains wh
 Tandem checks what erasing would lose before **Erase** is enabled:
 
 - **Wait for the current sync or change to finish before signing out.**
-- **Sync or resolve pending changes before signing out.** Edits must reach Actual first.
+- **Some changes haven't reached Actual yet**, with the budget they're in. Open it, then sync or resolve its changes before signing out. This counts edits waiting to be sent and changes already saved in a budget's copy that couldn't be uploaded. The second kind isn't listed under **Pending changes**, and a sync sends it once [read-only](app-lock.md#lock-editing-read-only-mode) is off.
 - **A locked encrypted budget has changes Actual doesn't have yet. Unlock it and sync before signing out.**
 - **Budgets saved here under another sign-in have changes Actual doesn't have yet. Whoever made them needs to sign in and sync or remove them before you can erase this device.**
 - **Couldn't verify pending changes. Try again before signing out.**
 
 Tandem warns you, but lets you erase, when a saved budget has changes Actual never got and no current sign-in owns it, because nobody can send them any more.
 
-If some Tandem extras, such as goals, deposits, retirement plans or payment formats, haven't synced anywhere else, including any you keep private, Tandem lists them and warns that erasing deletes them for good. Tap **Back up first** to open **Export and backup**. Extras from other budgets need each budget opened and backed up. If an encrypted budget is locked, Tandem says it can't tell whether that one has any.
+It also warns, but lets you erase, when some changes may be saved only on this device: a budget's copy can't be read, hasn't synced since an update, or belongs to a budget that's gone from the server.
+
+If some Tandem extras, such as goals, deposits, retirement plans or payment formats, haven't synced anywhere else, including any you keep private, Tandem lists them and warns that erasing deletes them for good. Tap **Back up first** to open **Export and backup**. Extras from other budgets need each budget opened and backed up. If an encrypted budget is locked, Tandem says it can't tell whether that one has any, or changes that weren't sent.

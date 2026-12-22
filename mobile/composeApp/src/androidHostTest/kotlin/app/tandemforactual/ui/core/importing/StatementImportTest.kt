@@ -282,7 +282,7 @@ class StatementImportTest {
         assertEquals(-1_234L, parsed.transactions[0].amountMinor)
         assertEquals("Market, Main St.", parsed.transactions[0].payeeName)
         assertEquals("row-1", parsed.transactions[0].bankId)
-        assertTrue(parsed.transactions.all { it.importedId.startsWith("tandem-import-") })
+        assertTrue(parsed.transactions.all { it.hashId.startsWith("tandem-import-") })
         assertEquals("2026-11-02", parsed.transactions[1].date)
         assertEquals(250_000L, parsed.transactions[1].amountMinor)
     }
@@ -326,7 +326,7 @@ class StatementImportTest {
         assertEquals(listOf("2026-11-04", "2026-11-05"), mapped.transactions.map { it.date })
         assertEquals(listOf(-1_850L, 250_000L), mapped.transactions.map { it.amountMinor })
         assertEquals(listOf("ref-1", "ref-2"), mapped.transactions.map { it.bankId })
-        assertTrue(mapped.transactions.none { it.importedId.startsWith("ref-") })
+        assertTrue(mapped.transactions.none { it.hashId.startsWith("ref-") })
         assertEquals(listOf("Corner Market", "Payroll"), mapped.transactions.map { it.payeeName })
         assertEquals(listOf("Groceries", "Paycheck"), mapped.transactions.map { it.notes })
         assertEquals(mapped.transactions.map { it.amountMinor }, mapped.toStatementImportItems().map { it.amountMinor })
@@ -462,8 +462,8 @@ class StatementImportTest {
             11/01/2026,Market,12.00,statement_1
             11/01/2026,Market,12.00,statement_1
             """.trimIndent() + "\n"
-        val first = parseStatementImport("references.csv", statement).transactions.map { it.importedId }
-        val retry = parseStatementImport("references.csv", statement).transactions.map { it.importedId }
+        val first = parseStatementImport("references.csv", statement).transactions.map { it.hashId }
+        val retry = parseStatementImport("references.csv", statement).transactions.map { it.hashId }
 
         assertEquals(2, first.distinct().size)
         assertNotEquals("statement_1", first[0])
@@ -551,7 +551,9 @@ class StatementImportTest {
         assertEquals("2026-11-04", ofx.transactions.single().date)
         assertEquals(-1_850L, ofx.transactions.single().amountMinor)
         assertEquals("ofx-1", ofx.transactions.single().bankId)
-        assertNotEquals("ofx-1", ofx.transactions.single().importedId)
+        assertNotEquals("ofx-1", ofx.transactions.single().hashId)
+        assertEquals(listOf("ofx-1"), ofx.toStatementImportItems().map { it.importedId })
+        assertEquals(listOf(null), qif.toStatementImportItems().map { it.importedId })
         assertEquals("Medication", ofx.transactions.single().notes)
 
         val qfx =
@@ -588,27 +590,27 @@ class StatementImportTest {
                 """.trimIndent() + "\n",
             )
 
-        val firstIds = first.transactions.associate { it.payeeName to it.importedId }
-        val overlappingIds = overlapping.transactions.associate { it.payeeName to it.importedId }
+        val firstIds = first.transactions.associate { it.payeeName to it.hashId }
+        val overlappingIds = overlapping.transactions.associate { it.payeeName to it.hashId }
         assertEquals(firstIds["Target"], overlappingIds["Target"])
         assertEquals(firstIds["Market"], overlappingIds["Market"])
         assertEquals(
             3,
             first.transactions
-                .map { it.importedId }
+                .map { it.hashId }
                 .distinct()
                 .size,
         )
         assertEquals(
             4,
             overlapping.transactions
-                .map { it.importedId }
+                .map { it.hashId }
                 .distinct()
                 .size,
         )
         assertEquals(
-            first.transactions.filter { it.payeeName == "Market" }.map { it.importedId },
-            overlapping.transactions.filter { it.payeeName == "Market" }.map { it.importedId },
+            first.transactions.filter { it.payeeName == "Market" }.map { it.hashId },
+            overlapping.transactions.filter { it.payeeName == "Market" }.map { it.hashId },
         )
     }
 

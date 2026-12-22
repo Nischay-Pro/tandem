@@ -1,30 +1,21 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.api.client.DeviceCopyChanges
 import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.api.client.budgetCopyReachedActual
 import app.tandemforactual.api.client.budgetEditApplied
-import app.tandemforactual.api.client.unsentBudgetChanges
-import app.tandemforactual.api.client.unsentChangesAreExact
+import app.tandemforactual.api.client.deviceCopyChanges
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.beginScheduleAction
 import app.tandemforactual.data.store.completeScheduleAction
 import app.tandemforactual.data.store.unsentWrites
 import app.tandemforactual.ui.core.SCHEDULE_ACTION_RECORD
 
-/**
- * Changes saved in the device's copy of [budgetId] that haven't reached Actual. Setting the copy aside keeps them only
- * in that backup. None when the copy can't be opened.
- */
+/** Changes saved in the device's copy of [budgetId] that haven't reached Actual, or null when it can't be read to tell. */
 internal suspend fun TandemMobileSession.copyOnlyChanges(
     budgetId: String,
     password: String?,
-): CopyOnlyChanges =
-    try {
-        val key = replayPassword(budgetId, password)
-        CopyOnlyChanges(apiClient.unsentBudgetChanges(budgetId, key), apiClient.unsentChangesAreExact(budgetId, key))
-    } catch (_: TandemApiException) {
-        CopyOnlyChanges(count = 0, exact = true)
-    }
+): DeviceCopyChanges? = expectedResult { apiClient.deviceCopyChanges(budgetId, replayPassword(budgetId, password)) }.getOrNull()
 
 /** Sends what the device's copy of [budgetId] still holds; whether Actual then has all of it, false when that's unknown. */
 internal suspend fun TandemMobileSession.copyReachedActual(

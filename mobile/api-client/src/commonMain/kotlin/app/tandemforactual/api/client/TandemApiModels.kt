@@ -51,8 +51,11 @@ data class StatementImportItem(
     val amountMinor: Long,
     val payeeName: String,
     val notes: String?,
-    val importedId: String,
+    /** The bank's own id for the row, or null when its file has none. */
+    val importedId: String?,
     val matchId: String? = null,
+    /** The amount as the file wrote it, before any reversal of its signs. */
+    val fileAmountMinor: Long = amountMinor,
 )
 
 data class StatementLedgerTransaction(
@@ -65,6 +68,10 @@ data class StatementLedgerTransaction(
     val importedId: String?,
     val cleared: Boolean,
     val reconciled: Boolean,
+    val bankSynced: Boolean,
+    val fileDate: String?,
+    val fileAmountMinor: Long?,
+    val filePayee: String?,
 )
 
 data class StatementImportSummary(

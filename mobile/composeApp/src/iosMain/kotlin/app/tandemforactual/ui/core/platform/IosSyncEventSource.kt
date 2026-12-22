@@ -3,7 +3,6 @@ package app.tandemforactual.ui.core.platform
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.asStateFlow
 import platform.Foundation.NSNotificationCenter
 import platform.Network.nw_path_get_status
 import platform.Network.nw_path_monitor_cancel
@@ -25,8 +24,10 @@ internal class IosSyncEventSource {
     private val mutableAppResumeEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private val mutableNetworkRestoredEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private val appActive = MutableStateFlow(true)
-    private val foreground =
-        MutableStateFlow(UIApplication.sharedApplication.applicationState != UIApplicationState.UIApplicationStateBackground)
+
+    /** Off screen while the app is in the background, as Android's stopped state is, so the app lock re-engages on return. */
+    val presence =
+        AppPresence(UIApplication.sharedApplication.applicationState != UIApplicationState.UIApplicationStateBackground)
     private var pathAvailable: Boolean? = null
     private val pathMonitor = nw_path_monitor_create()
     private val becameActiveObserver =
@@ -50,18 +51,15 @@ internal class IosSyncEventSource {
             name = UIApplicationDidEnterBackgroundNotification,
             `object` = null,
             queue = null,
-        ) { _ -> foreground.value = false }
+        ) { _ -> presence.update(onScreen = false) }
     private val willEnterForegroundObserver =
         NSNotificationCenter.defaultCenter.addObserverForName(
             name = UIApplicationWillEnterForegroundNotification,
             `object` = null,
             queue = null,
-        ) { _ -> foreground.value = true }
+        ) { _ -> presence.update(onScreen = true) }
 
     val appResumeEvents = mutableAppResumeEvents.asSharedFlow()
-
-    /** False while the app is in the background, as Android's started state is, so the app lock re-engages on return. */
-    val appInForeground = foreground.asStateFlow()
     val networkRestoredEvents = mutableNetworkRestoredEvents.asSharedFlow()
 
     fun close() {

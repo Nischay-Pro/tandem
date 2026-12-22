@@ -103,11 +103,13 @@ internal fun SignInScreen(
     }
     val loginMethods = mobileSession.actualLoginMethods
     val modes = signInModes(loginMethods, state.signInWithApiKey)
+    var addingServer by remember { mutableStateOf(mobileSession.addingServer) }
+    if (!mobileSession.isFinishingSignIn) addingServer = mobileSession.addingServer
     val recovery = SignInRecovery(refusedCertificate(state.serverUrl), firstCheckPending, retryLoginMethods)
     OnboardingLayout(
         verticalSpacing = TandemSpacing.medium,
         content = {
-            SetupStepHeader(step = 2, navigation = navigation, showProgress = mobileSession.addingServer || !signsInAgain(state))
+            SetupStepHeader(step = 2, navigation = navigation, showProgress = addingServer || !signsInAgain(state))
             SetupHeadline(
                 stringResource(if (hasOwnBudget(state)) Res.string.setup_welcome_back else Res.string.setup_sign_in_to_actual),
                 stringResource(Res.string.setup_sign_in_with_your_existing),
@@ -116,7 +118,7 @@ internal fun SignInScreen(
             if (serverAddressIsValid(state.serverUrl)) SignInTransportWarning(state.serverUrl)
             if (loginMethods != null && mobileSession.signInError == null) ServerReachableNote()
             SignInOptions(state, mobileSession, modes.password, modes.openId, recovery) {
-                if (!mobileSession.isSigningIn && state.actualPassword.isNotBlank()) onSignIn()
+                if (!mobileSession.isSignInBusy && state.actualPassword.isNotBlank()) onSignIn()
             }
         },
         actions = {
@@ -250,6 +252,7 @@ private fun SignInActions(
     recovery: SignInRecovery,
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
+    val signingIn = mobileSession.isSignInBusy
     if (!serverAddressIsValid(state.serverUrl)) {
         SetupPrimaryButton(stringResource(Res.string.setup_set_server_address), modifier = Modifier.fillMaxWidth()) {
             navigation.open(AppRoute.SERVER_ADDRESS)
@@ -257,7 +260,7 @@ private fun SignInActions(
     }
     if (serverAddressIsValid(state.serverUrl) && passwordActive) {
         SetupPrimaryButton(
-            if (mobileSession.isSigningIn) {
+            if (signingIn) {
                 stringResource(
                     Res.string.setup_signing_in,
                 )
@@ -265,8 +268,8 @@ private fun SignInActions(
                 stringResource(Res.string.setup_sign_in)
             },
             modifier = Modifier.fillMaxWidth(),
-            enabled = !mobileSession.isSigningIn && state.actualPassword.isNotBlank(),
-            loading = mobileSession.isSigningIn,
+            enabled = !signingIn && state.actualPassword.isNotBlank(),
+            loading = signingIn,
             onClick = {
                 keyboard?.hide()
                 onSignIn()
@@ -274,7 +277,7 @@ private fun SignInActions(
         )
     }
     if (serverAddressIsValid(state.serverUrl) && openIdActive) {
-        OpenIdSignInButton(mobileSession.isSigningIn, primary = !passwordActive, onStartOpenIdSignIn)
+        OpenIdSignInButton(signingIn, mobileSession.isFinishingSignIn, primary = !passwordActive, onStartOpenIdSignIn)
     }
     val loginMethodsMissing = mobileSession.actualLoginMethods == null && !signInOptionsChecking(mobileSession, recovery)
     val loginMethodsUnsupported = mobileSession.actualLoginMethods != null && !passwordActive && !openIdActive
@@ -286,10 +289,18 @@ private fun SignInActions(
 @Composable
 private fun OpenIdSignInButton(
     signingIn: Boolean,
+    finishing: Boolean,
     primary: Boolean,
     onClick: () -> Unit,
 ) {
-    val label = stringResource(if (signingIn) Res.string.setup_opening_sign_in else Res.string.setup_continue_with_openid)
+    val label =
+        stringResource(
+            when {
+                finishing -> Res.string.setup_signing_in
+                signingIn -> Res.string.setup_opening_sign_in
+                else -> Res.string.setup_continue_with_openid
+            },
+        )
     if (primary) {
         SetupPrimaryButton(label, modifier = Modifier.fillMaxWidth(), enabled = !signingIn, loading = signingIn, onClick = onClick)
     } else {
