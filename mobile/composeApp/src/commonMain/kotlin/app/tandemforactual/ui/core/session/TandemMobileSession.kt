@@ -237,6 +237,10 @@ internal class TandemMobileSession(
     var serverSwitchError by mutableStateOf<UiText?>(null)
         internal set
 
+    /** The budget whose unsent changes [serverSwitchError] is about, when there is one. */
+    var serverSwitchHeldUpBy by mutableStateOf<String?>(null)
+        internal set
+
     /** Budgets on this device from another server than the signed-in one, which stay out of its list. */
     var otherServerBudgetIds by mutableStateOf<Set<String>>(emptySet())
         internal set

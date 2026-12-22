@@ -24,24 +24,22 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.plans_at_risk_locked_copy
 import app.tandemforactual.ui.generated.resources.plans_at_risk_some_old_copy
-import app.tandemforactual.ui.generated.resources.setup_encrypted
 import app.tandemforactual.ui.generated.resources.setup_no_budgets_available
-import app.tandemforactual.ui.generated.resources.setup_on_this_server
+import app.tandemforactual.ui.generated.resources.switch_budget_other_server
 import app.tandemforactual.ui.generated.resources.switch_budget_remove_server
 import app.tandemforactual.ui.generated.resources.switch_budget_remove_server_confirm
 import app.tandemforactual.ui.generated.resources.switch_budget_remove_server_dismiss
 import app.tandemforactual.ui.generated.resources.switch_budget_remove_server_message
 import app.tandemforactual.ui.generated.resources.switch_budget_remove_server_plans
 import app.tandemforactual.ui.generated.resources.switch_budget_remove_server_title
-import com.composables.icons.lucide.LockKeyhole
+import com.composables.icons.lucide.LogOut
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Trash2
-import com.composables.icons.lucide.WalletCards
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -49,34 +47,41 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun SavedServerSections(
     mobileSession: TandemMobileSession,
+    states: BudgetRowStates,
+    opening: String?,
     onOpen: (SavedServer, BudgetCatalogItem) -> Unit,
 ) {
     val busy = mobileSession.isSigningIn || mobileSession.isSwitchingServer
     var removing by remember { mutableStateOf<SavedServer?>(null) }
     mobileSession.savedServers.forEach { server ->
-        SectionCard(serverAddressHost(server.serverUrl)) {
+        SectionCard(serverAddressHost(server.serverUrl), stringResource(Res.string.switch_budget_other_server)) {
             if (server.budgets.isEmpty()) {
-                BodyText(stringResource(Res.string.setup_no_budgets_available))
+                SectionCardBody { BodyText(stringResource(Res.string.setup_no_budgets_available)) }
             }
             server.budgets.forEach { budget ->
-                ListRow(
-                    budget.name,
-                    stringResource(if (budget.isEncrypted) Res.string.setup_encrypted else Res.string.setup_on_this_server),
-                    leading = RowLeading.Icon(if (budget.isEncrypted) Lucide.LockKeyhole else Lucide.WalletCards),
-                    options = ListRowOptions(muted = busy),
-                    onClick = { if (!busy) onOpen(server, budget) },
-                )
+                BudgetRow(budget, states, opening = budget.budgetId == opening, busy = busy) { if (!busy) onOpen(server, budget) }
                 DividerLine()
             }
-            ListRow(
-                stringResource(Res.string.switch_budget_remove_server),
-                leading = RowLeading.Icon(Lucide.Trash2),
-                options = ListRowOptions(muted = busy, titleColor = tandemPalette.negative, showChevron = false),
-                onClick = { if (!busy) removing = server },
-            )
+            LeaveServerRow(stringResource(Res.string.switch_budget_remove_server), busy) { removing = server }
         }
     }
     removing?.let { server -> RemoveServerDialog(mobileSession, server) { removing = null } }
+}
+
+/** The way out of a server, at the end of its budgets. */
+@Composable
+internal fun LeaveServerRow(
+    label: String,
+    busy: Boolean,
+    onClick: () -> Unit,
+) {
+    val palette = tandemPalette
+    ListRow(
+        label,
+        leading = RowLeading.Icon(Lucide.LogOut, tint = palette.negative),
+        options = ListRowOptions(muted = busy, titleColor = palette.negative, showChevron = false),
+        onClick = { if (!busy) onClick() },
+    )
 }
 
 @Composable

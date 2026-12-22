@@ -1,0 +1,63 @@
+package app.tandemforactual.ui.core.session
+
+import app.tandemforactual.api.client.BudgetCatalogItem
+import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.ui.core.FILE_HAS_RESET_ERROR_CODE
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class BudgetCopyStateTest {
+    private val database: TandemDatabase = newDatabase()
+    private val shown = listOf(BudgetCatalogItem("budget-1", "Household", false), BudgetCatalogItem("budget-2", "Travel", false))
+
+    @After
+    fun closeDatabase() = database.close()
+
+    @Test
+    fun aSyncedCopyIsDownloadedAndAnotherBudgetIsnt() =
+        runBlocking {
+            val states = states(session(withPendingWrite = false)) { it["budget-1"]?.downloaded == true }
+
+            assertEquals(BudgetCopyState(downloaded = true, lastSyncedAtEpochMs = 1_000L), states["budget-1"])
+            assertEquals(BudgetCopyState(downloaded = false), states["budget-2"])
+        }
+
+    @Test
+    fun anUnsentEditCountsAsWaiting() =
+        runBlocking {
+            val states = states(session(withPendingWrite = true)) { it["budget-1"]?.hasUnsent == true }
+
+            assertEquals(1, states["budget-1"]?.waiting)
+            assertEquals(false, states["budget-1"]?.needsReview)
+        }
+
+    @Test
+    fun unsentEditsOfABudgetTheServerReplacedNeedReview() =
+        runBlocking {
+            val session = session(withPendingWrite = true)
+            session.replacedBudgets.report("budget-1", FILE_HAS_RESET_ERROR_CODE)
+
+            assertEquals(true, states(session) { true }["budget-1"]?.needsReview)
+        }
+
+    private suspend fun states(
+        session: TandemMobileSession,
+        until: (Map<String, BudgetCopyState>) -> Boolean,
+    ) = withTimeout(5_000) { session.observeBudgetCopies(shown, vault = null).first(until) }
+
+    private suspend fun session(withPendingWrite: Boolean): TandemMobileSession {
+        val repository = LocalBudgetRepository(database) { 1_000L }
+        seedCachedBudget(repository, AppPreferencesStore(database), withPendingWrite, saveOwner = false)
+        return TandemMobileSession(TandemApiClient(), database, { 1_000L })
+    }
+}

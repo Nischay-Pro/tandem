@@ -219,7 +219,6 @@
     <string name="setup_add_your_actual_budget_server">Voer het adres van je Actual Budget-server in om door te gaan.</string>
     <string name="setup_ask_the_budget_owner_to">Vraag de eigenaar van het budget om toegang te geven.</string>
     <string name="setup_available_budgets">BESCHIKBARE BUDGETTEN</string>
-    <string name="setup_available_on_this_server">Beschikbaar op deze server</string>
     <string name="setup_back">Terug</string>
     <string name="setup_back_to_previous_setup_step">Terug naar de vorige stap</string>
     <string name="setup_budget_encryption_password">Versleutelingswachtwoord van budget</string>
@@ -247,9 +246,6 @@
     <string name="setup_done">Klaar</string>
     <string name="setup_downloading_a_local_copy_so">Lokale kopie downloaden zodat je budget ook offline beschikbaar is.</string>
     <string name="setup_encrypted">Versleuteld</string>
-    <string name="setup_encrypted_actual_budget">Versleuteld Actual-budget</string>
-    <string name="setup_encrypted_budget_saved_on_this">Versleuteld budget · opgeslagen op dit apparaat</string>
-    <string name="setup_encrypted_saved_on_this_device">Versleuteld · opgeslagen op dit apparaat</string>
     <string name="setup_enter_the_address_you_use">Voer het adres in dat je gebruikt voor je Actual Budget-server.</string>
     <string name="setup_first_sync">Eerste synchronisatie</string>
     <string name="setup_first_sync_complete">Eerste synchronisatie voltooid</string>
@@ -268,7 +264,6 @@
     <string name="setup_no_budgets_available">Geen budgetten beschikbaar</string>
     <string name="setup_not_secure">Niet beveiligd</string>
     <string name="setup_not_set">Niet ingesteld</string>
-    <string name="setup_on_this_server">Op deze server</string>
     <string name="setup_open">Openen</string>
     <string name="setup_open_budget">Budget openen</string>
     <string name="setup_open_saved_copy">Opgeslagen kopie openen</string>
@@ -279,7 +274,6 @@
     <string name="setup_password_saved_with_biometrics">Dit is niet je inlogwachtwoord voor Actual. Tandem bewaart het op dit apparaat, beveiligd met je biometrie.</string>
     <string name="setup_preparing_your_offline_copy">Je offline kopie voorbereiden.</string>
     <string name="setup_progress_step">Installatievoortgang. Stap %1$d van 4: %2$s.</string>
-    <string name="setup_saved_on_this_device">Opgeslagen op dit apparaat</string>
     <string name="setup_secure_connection">Beveiligde verbinding</string>
     <string name="setup_see_how_tandem_works">Ontdek hoe Tandem werkt</string>
     <string name="setup_select_the_actual_budget_to">Kies het Actual-budget dat je op dit apparaat wilt gebruiken.</string>

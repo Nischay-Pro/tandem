@@ -93,6 +93,7 @@ class ServerSwitchTest {
             assertFalse(rig.session.switchToSavedServer(rig.session.savedServers.single()))
 
             assertEquals(uiText(Res.string.session_server_switch_blocked_pending), rig.session.serverSwitchError)
+            assertEquals("budget-1", rig.session.serverSwitchHeldUpBy)
             assertEquals(FIRST_SERVER, rig.session.apiClient.currentServerUrl)
             assertEquals(listOf(SECOND_SERVER), rig.session.savedServers.map { it.serverUrl })
         }

@@ -1,0 +1,183 @@
+package app.tandemforactual.ui.feature.onboarding
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.height
+import app.tandemforactual.api.client.BudgetCatalogItem
+import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.ui.app.shell.headerShowsBack
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.BudgetCopyState
+import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.state.AppNavigation
+import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.InterfaceMode
+import app.tandemforactual.ui.design.theme.AccentChoice
+import app.tandemforactual.ui.design.theme.TandemTheme
+import app.tandemforactual.ui.design.theme.ThemeMode
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_server_switch_blocked_pending
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class BudgetRowTest {
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    private val navigation =
+        AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {})
+
+    @Test
+    fun everyRowSaysOneThingAndReadsOutWhatItsIconsShow() {
+        show { allRows(BudgetRowStates(copies, offline = false, nowEpochMs = NOW)) }
+
+        listOf("Synced 5 min ago", "Not downloaded", "2 changes waiting", "Needs review", "Changes waiting")
+            .forEach { composeTestRule.onNodeWithText(it).assertExists() }
+        listOf(
+            "Home, Current, Synced 5 min ago",
+            "Travel, Encrypted, Not downloaded",
+            "Shop, 2 changes waiting",
+            "Garden, Needs review",
+            "Family, Encrypted, Changes waiting",
+            "Locked, Encrypted",
+        ).forEach { composeTestRule.onNodeWithContentDescription(it).assertExists() }
+    }
+
+    @Test
+    fun rowsWithTheSameAmountToSayAreTheSameHeight() {
+        show { allRows(BudgetRowStates(copies, offline = false, nowEpochMs = NOW)) }
+
+        val heights =
+            listOf(
+                "Home, Current, Synced 5 min ago",
+                "Travel, Encrypted, Not downloaded",
+                "Shop, 2 changes waiting",
+                "Garden, Needs review",
+            ).map { composeTestRule.onNodeWithContentDescription(it).getUnclippedBoundsInRoot().height }
+        assertEquals(1, heights.distinct().size)
+    }
+
+    @Test
+    fun aRowGrowsWithTheTextInsteadOfCuttingItOff() {
+        show {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
+                allRows(BudgetRowStates(copies, offline = false, nowEpochMs = NOW))
+            }
+        }
+
+        composeTestRule.onNodeWithContentDescription("Travel, Encrypted, Not downloaded").assertExists()
+        composeTestRule.onNodeWithText("Not downloaded").assertExists()
+    }
+
+    @Test
+    fun aBudgetThatIsntHereCantOpenOffline() {
+        val offline = BudgetRowStates(copies, offline = true, nowEpochMs = NOW)
+
+        assertTrue(offline.cannotOpen(budgets.first { it.name == "Travel" }))
+        assertFalse(offline.cannotOpen(budgets.first { it.name == "Home" }))
+        assertFalse(BudgetRowStates(copies, offline = false, nowEpochMs = NOW).cannotOpen(budgets.first { it.name == "Travel" }))
+    }
+
+    @Test
+    fun theChosenBudgetIsSelectedInAChooser() {
+        show { BudgetRow(budgets.first(), BudgetRowStates(copies, offline = false, nowEpochMs = NOW), chosen = true) {} }
+
+        composeTestRule.onNodeWithContentDescription("Home, Synced 5 min ago").assertIsSelected()
+    }
+
+    @Test
+    fun aRefusedSwitchLeadsToTheBudgetHoldingItUp() {
+        val session = TandemMobileSession(TandemApiClient(), null, { NOW })
+        session.cachedBudgets = budgets
+        var opened: String? = null
+        show { SwitchBudgetScreen(AppState(), session, navigation, {}, { opened = it.name }) { opened = it.name } }
+        composeTestRule.runOnIdle {
+            session.serverSwitchError = uiText(Res.string.session_server_switch_blocked_pending)
+            session.serverSwitchHeldUpBy = "shop"
+        }
+
+        composeTestRule.onNodeWithText("Nothing changed").assertExists()
+        composeTestRule.onNodeWithText("Open Shop").performClick()
+        composeTestRule.waitForIdle()
+
+        assertEquals("Shop", opened)
+        assertNull(session.serverSwitchError)
+    }
+
+    @Test
+    fun tappingTheCurrentBudgetOpensIt() {
+        val session = TandemMobileSession(TandemApiClient(), null, { NOW })
+        session.cachedBudgets = budgets
+        val state = AppState().apply { selectedBudgetId = "home" }
+        var opened: String? = null
+        show { SwitchBudgetScreen(state, session, navigation, {}, {}) { opened = it.budgetId } }
+
+        composeTestRule.onNodeWithText("Home").performClick()
+        composeTestRule.waitForIdle()
+
+        assertEquals("home", opened)
+    }
+
+    @Test
+    fun switchBudgetShowsABackButtonOnlyWithAPageBehindIt() {
+        assertFalse(headerShowsBack(AppRoute.SWITCH_BUDGET, pages = 1, InterfaceMode.MINIMAL))
+        assertTrue(headerShowsBack(AppRoute.SWITCH_BUDGET, pages = 2, InterfaceMode.MINIMAL))
+        assertFalse(headerShowsBack(AppRoute.HOME, pages = 1, InterfaceMode.MINIMAL))
+    }
+
+    @Composable
+    private fun allRows(states: BudgetRowStates) {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            budgets.forEach { BudgetRow(it, states, current = it.budgetId == "home") {} }
+        }
+    }
+
+    private fun show(content: @Composable () -> Unit) =
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) { content() }
+        }
+
+    private companion object {
+        const val NOW = 1_000_000_000L
+        const val FIVE_MINUTES = 5 * 60_000L
+
+        val budgets =
+            listOf(
+                BudgetCatalogItem("home", "Home", false),
+                BudgetCatalogItem("travel", "Travel", true),
+                BudgetCatalogItem("shop", "Shop", false),
+                BudgetCatalogItem("garden", "Garden", false),
+                BudgetCatalogItem("family", "Family", true),
+                BudgetCatalogItem("locked", "Locked", true),
+            )
+        val copies =
+            mapOf(
+                "home" to BudgetCopyState(downloaded = true, lastSyncedAtEpochMs = NOW - FIVE_MINUTES),
+                "travel" to BudgetCopyState(downloaded = false),
+                "shop" to BudgetCopyState(downloaded = true, lastSyncedAtEpochMs = NOW, waiting = 2),
+                "garden" to BudgetCopyState(downloaded = true, waiting = 1, needsReview = true),
+                "family" to BudgetCopyState(downloaded = true, waitingUncounted = true),
+                "locked" to BudgetCopyState(downloaded = true),
+            )
+    }
+}

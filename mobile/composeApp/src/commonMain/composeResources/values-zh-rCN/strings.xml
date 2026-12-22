@@ -225,7 +225,6 @@
     <string name="setup_add_your_actual_budget_server">输入 Actual Budget 服务器地址以继续。</string>
     <string name="setup_ask_the_budget_owner_to">请联系预算所有者授予访问权限。</string>
     <string name="setup_available_budgets">可用预算</string>
-    <string name="setup_available_on_this_server">当前服务器可用</string>
     <string name="setup_back">返回</string>
     <string name="setup_back_to_previous_setup_step">返回上一步</string>
     <string name="setup_budget_encryption_password">预算加密密码</string>
@@ -253,9 +252,6 @@
     <string name="setup_done">完成</string>
     <string name="setup_downloading_a_local_copy_so">正在下载本地副本，离线时也能随时查看和记账。</string>
     <string name="setup_encrypted">已加密</string>
-    <string name="setup_encrypted_actual_budget">加密的 Actual 预算</string>
-    <string name="setup_encrypted_budget_saved_on_this">加密预算 · 已存至本设备</string>
-    <string name="setup_encrypted_saved_on_this_device">已加密 · 已存至本设备</string>
     <string name="setup_enter_the_address_you_use">输入访问 Actual Budget 服务器所用的地址。</string>
     <string name="setup_first_sync">首次同步</string>
     <string name="setup_first_sync_complete">首次同步完成</string>
@@ -274,7 +270,6 @@
     <string name="setup_no_budgets_available">暂无可用预算</string>
     <string name="setup_not_secure">不安全</string>
     <string name="setup_not_set">未设置</string>
-    <string name="setup_on_this_server">当前服务器</string>
     <string name="setup_open">打开</string>
     <string name="setup_open_budget">打开预算</string>
     <string name="setup_open_saved_copy">打开本地副本</string>
@@ -285,7 +280,6 @@
     <string name="setup_password_saved_with_biometrics">这不是 Actual 登录密码。Tandem 会将其保存在本设备，并通过生物识别加以保护。</string>
     <string name="setup_preparing_your_offline_copy">正在准备离线副本。</string>
     <string name="setup_progress_step">设置进度：第 %1$d 步（共 4 步），%2$s。</string>
-    <string name="setup_saved_on_this_device">已存至本设备</string>
     <string name="setup_secure_connection">安全连接</string>
     <string name="setup_see_how_tandem_works">了解 Tandem 的工作方式</string>
     <string name="setup_select_the_actual_budget_to">选择要在本设备上使用的 Actual 预算。</string>

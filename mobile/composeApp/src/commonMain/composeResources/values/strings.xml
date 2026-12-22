@@ -1398,6 +1398,11 @@
     <string name="budget_rollover_income_detail">Income in this category is held for next month instead of adding to money to budget now</string>
     <string name="budget_rollover_overspending">Roll overspending into next month</string>
     <string name="budget_rollover_overspending_detail">When this category goes over, the shortfall carries into next month’s balance instead of coming out of money to budget</string>
+    <plurals name="budget_row_changes_waiting">
+        <item quantity="one">%1$d change waiting</item>
+        <item quantity="other">%1$d changes waiting</item>
+    </plurals>
+    <string name="budget_row_not_downloaded">Not downloaded</string>
     <string name="budget_row_received">Received %1$s</string>
     <string name="budget_row_received_of_expected">Received %1$s of %2$s expected</string>
     <string name="budget_row_spent_available">Spent %1$s · %2$s available</string>
@@ -5507,7 +5512,6 @@
     <string name="setup_api_key_placeholder">Key from Actual</string>
     <string name="setup_ask_the_budget_owner_to">Ask the budget owner to grant access.</string>
     <string name="setup_available_budgets">AVAILABLE BUDGETS</string>
-    <string name="setup_available_on_this_server">Available on this server</string>
     <string name="setup_back">Back</string>
     <string name="setup_back_to_previous_setup_step">Back to previous setup step</string>
     <string name="setup_budget_current">Current</string>
@@ -5544,9 +5548,6 @@
     <string name="setup_downloading_budget">Downloading your budget…</string>
     <string name="setup_edit_address">Edit address</string>
     <string name="setup_encrypted">Encrypted</string>
-    <string name="setup_encrypted_actual_budget">Encrypted Actual budget</string>
-    <string name="setup_encrypted_budget_saved_on_this">Encrypted budget · saved on this device</string>
-    <string name="setup_encrypted_saved_on_this_device">Encrypted · saved on this device</string>
     <string name="setup_enter_the_address_you_use">Enter the address you use to access your Actual Budget server.</string>
     <string name="setup_first_sync">First sync</string>
     <string name="setup_first_sync_complete">First sync complete</string>
@@ -5567,7 +5568,6 @@
     <string name="setup_no_budgets_available">No budgets available</string>
     <string name="setup_not_secure">Not secure</string>
     <string name="setup_not_set">Not set</string>
-    <string name="setup_on_this_server">On this server</string>
     <string name="setup_open">Open</string>
     <string name="setup_open_budget">Open budget</string>
     <string name="setup_open_saved_copy">Open saved copy</string>
@@ -5588,8 +5588,6 @@
     <string name="setup_sample_title">Try with sample data</string>
     <string name="setup_sample_tracking">Tracking budget</string>
     <string name="setup_sample_tracking_detail">Plan spending and see it against what came in</string>
-    <string name="setup_saved_on_this_device">Saved on this device</string>
-    <string name="setup_saved_with_unsent_changes">Saved on this device · has changes that didn’t sync</string>
     <plurals name="setup_saving_transactions">
         <item quantity="one">Saving %1$s transaction on this device…</item>
         <item quantity="other">Saving %1$s transactions on this device…</item>
@@ -5807,6 +5805,13 @@
     <string name="swipe_delete">Delete</string>
     <string name="switch_budget_add_server">Add another server</string>
     <string name="switch_budget_add_server_detail">Sign in to another Actual server and stay signed in to this one.</string>
+    <string name="switch_budget_current_server">Current server</string>
+    <string name="switch_budget_not_downloaded_message">%1$s has to be downloaded before it opens. Connect to the internet and try again.</string>
+    <string name="switch_budget_not_downloaded_title">Not on this device yet</string>
+    <string name="switch_budget_only_here">Only on this device</string>
+    <string name="switch_budget_open_named">Open %1$s</string>
+    <string name="switch_budget_other_server">Also signed in</string>
+    <string name="switch_budget_refused_title">Nothing changed</string>
     <string name="switch_budget_remove_server">Remove server</string>
     <string name="switch_budget_remove_server_confirm">Remove</string>
     <string name="switch_budget_remove_server_dismiss">Cancel</string>

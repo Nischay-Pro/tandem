@@ -57,7 +57,7 @@ If your sign-in expires, waiting changes stay on this device. Sign in to the sam
 
 If the budget itself was reset, replaced or deleted on the server, your waiting changes have nowhere to go. Tandem never sends them to another budget. It keeps them, unsent, in this device's saved copy:
 
-1. **Switch budget**, and the budget list after you sign in, say that some of your changes didn't finish syncing. The copy that holds them keeps the budget's last known name and says **Saved on this device · has changes that didn't sync**.
+1. **Switch budget**, and the budget list after you sign in, say that some of your changes didn't finish syncing. The copy that holds them keeps the budget's last known name and says **Needs review** with an orange dot.
 2. Open that copy, then **Sync Center**. **Pending changes** and **Needs review** list what you changed.
 3. Open the new budget. If a change is missing there, enter it again. A change that was being sent when the budget was replaced may already be in it.
 4. Remove the changes you no longer need from the old copy: open one and tap **Discard change** for a budget change, which also takes everything in a new category group, or **Remove edit** for a transaction or schedule change. Tandem warns you when Actual may already have it.

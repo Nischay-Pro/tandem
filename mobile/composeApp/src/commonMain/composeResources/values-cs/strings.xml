@@ -227,7 +227,6 @@
     <string name="setup_add_your_actual_budget_server">Pro pokračování zadejte adresu serveru Actual Budget.</string>
     <string name="setup_ask_the_budget_owner_to">Požádejte vlastníka rozpočtu o udělení přístupu.</string>
     <string name="setup_available_budgets">DOSTUPNÉ ROZPOČTY</string>
-    <string name="setup_available_on_this_server">Dostupné na tomto serveru</string>
     <string name="setup_back">Zpět</string>
     <string name="setup_back_to_previous_setup_step">Zpět na předchozí krok nastavení</string>
     <string name="setup_budget_encryption_password">Šifrovací heslo rozpočtu</string>
@@ -255,9 +254,6 @@
     <string name="setup_done">Hotovo</string>
     <string name="setup_downloading_a_local_copy_so">Stahování místní kopie, aby byl rozpočet dostupný i offline.</string>
     <string name="setup_encrypted">Šifrovaný</string>
-    <string name="setup_encrypted_actual_budget">Šifrovaný rozpočet Actual</string>
-    <string name="setup_encrypted_budget_saved_on_this">Šifrovaný rozpočet · uloženo v tomto zařízení</string>
-    <string name="setup_encrypted_saved_on_this_device">Šifrovaný · uloženo v tomto zařízení</string>
     <string name="setup_enter_the_address_you_use">Zadejte adresu, přes kterou se připojujete k serveru Actual Budget.</string>
     <string name="setup_first_sync">První synchronizace</string>
     <string name="setup_first_sync_complete">První synchronizace dokončena</string>
@@ -276,7 +272,6 @@
     <string name="setup_no_budgets_available">Žádné dostupné rozpočty</string>
     <string name="setup_not_secure">Nezabezpečené</string>
     <string name="setup_not_set">Nenastaveno</string>
-    <string name="setup_on_this_server">Na tomto serveru</string>
     <string name="setup_open">Otevřít</string>
     <string name="setup_open_budget">Otevřít rozpočet</string>
     <string name="setup_open_saved_copy">Otevřít uloženou kopii</string>
@@ -287,7 +282,6 @@
     <string name="setup_password_saved_with_biometrics">Nejde o přihlašovací heslo do Actual. Tandem ho uloží v tomto zařízení a ochrání biometrií.</string>
     <string name="setup_preparing_your_offline_copy">Příprava offline kopie.</string>
     <string name="setup_progress_step">Postup nastavení. Krok %1$d ze 4: %2$s.</string>
-    <string name="setup_saved_on_this_device">Uloženo v tomto zařízení</string>
     <string name="setup_secure_connection">Zabezpečené připojení</string>
     <string name="setup_see_how_tandem_works">Podívejte se, jak Tandem funguje</string>
     <string name="setup_select_the_actual_budget_to">Vyberte rozpočet Actual pro toto zařízení.</string>

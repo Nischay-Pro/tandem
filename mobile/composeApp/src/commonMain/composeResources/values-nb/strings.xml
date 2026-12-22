@@ -229,7 +229,6 @@
     <string name="setup_add_your_actual_budget_server">Legg inn adressen til Actual Budget-serveren din for å fortsette.</string>
     <string name="setup_ask_the_budget_owner_to">Be budsjetteieren om å gi deg tilgang.</string>
     <string name="setup_available_budgets">TILGJENGELIGE BUDSJETTER</string>
-    <string name="setup_available_on_this_server">Tilgjengelig på denne serveren</string>
     <string name="setup_back">Tilbake</string>
     <string name="setup_back_to_previous_setup_step">Tilbake til forrige oppsettstrinn</string>
     <string name="setup_budget_encryption_password">Krypteringspassord for budsjett</string>
@@ -257,9 +256,6 @@
     <string name="setup_done">Ferdig</string>
     <string name="setup_downloading_a_local_copy_so">Laster ned en lokal kopi, slik at budsjettet ditt også fungerer uten nett.</string>
     <string name="setup_encrypted">Kryptert</string>
-    <string name="setup_encrypted_actual_budget">Kryptert Actual-budsjett</string>
-    <string name="setup_encrypted_budget_saved_on_this">Kryptert budsjett · lagret på denne enheten</string>
-    <string name="setup_encrypted_saved_on_this_device">Kryptert · lagret på denne enheten</string>
     <string name="setup_enter_the_address_you_use">Skriv inn adressen du bruker til Actual Budget-serveren din.</string>
     <string name="setup_first_sync">Første synkronisering</string>
     <string name="setup_first_sync_complete">Første synkronisering fullført</string>
@@ -277,7 +273,6 @@
     <string name="setup_no_budgets_available">Ingen tilgjengelige budsjetter</string>
     <string name="setup_not_secure">Ikke sikker</string>
     <string name="setup_not_set">Ikke angitt</string>
-    <string name="setup_on_this_server">På denne serveren</string>
     <string name="setup_open">Åpne</string>
     <string name="setup_open_budget">Åpne budsjett</string>
     <string name="setup_open_saved_copy">Åpne lagret kopi</string>
@@ -288,7 +283,6 @@
     <string name="setup_password_saved_with_biometrics">Dette er ikke innloggingspassordet ditt for Actual. Tandem lagrer det på denne enheten, beskyttet med biometri.</string>
     <string name="setup_preparing_your_offline_copy">Klargjør den lokale kopien din.</string>
     <string name="setup_progress_step">Oppsett. Trinn %1$d av 4: %2$s.</string>
-    <string name="setup_saved_on_this_device">Lagret på denne enheten</string>
     <string name="setup_secure_connection">Sikker tilkobling</string>
     <string name="setup_see_how_tandem_works">Se hvordan Tandem fungerer</string>
     <string name="setup_select_the_actual_budget_to">Velg hvilket Actual-budsjett du vil bruke på denne enheten.</string>

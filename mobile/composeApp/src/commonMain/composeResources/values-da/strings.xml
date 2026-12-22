@@ -218,7 +218,6 @@
     <string name="setup_add_your_actual_budget_server">Indtast adressen på din Actual Budget-server for at fortsætte.</string>
     <string name="setup_ask_the_budget_owner_to">Bed ejeren af budgettet om at give dig adgang.</string>
     <string name="setup_available_budgets">TILGÆNGELIGE BUDGETTER</string>
-    <string name="setup_available_on_this_server">Tilgængelig på denne server</string>
     <string name="setup_back">Tilbage</string>
     <string name="setup_back_to_previous_setup_step">Tilbage til forrige opsætningstrin</string>
     <string name="setup_budget_encryption_password">Adgangskode til budgetkryptering</string>
@@ -246,9 +245,6 @@
     <string name="setup_done">Færdig</string>
     <string name="setup_downloading_a_local_copy_so">Henter en lokal kopi, så dit budget også virker offline.</string>
     <string name="setup_encrypted">Krypteret</string>
-    <string name="setup_encrypted_actual_budget">Krypteret Actual-budget</string>
-    <string name="setup_encrypted_budget_saved_on_this">Krypteret budget · gemt på denne enhed</string>
-    <string name="setup_encrypted_saved_on_this_device">Krypteret · gemt på denne enhed</string>
     <string name="setup_enter_the_address_you_use">Indtast den adresse, du bruger til din Actual Budget-server.</string>
     <string name="setup_first_sync">Første synkronisering</string>
     <string name="setup_first_sync_complete">Første synkronisering gennemført</string>
@@ -267,7 +263,6 @@
     <string name="setup_no_budgets_available">Ingen tilgængelige budgetter</string>
     <string name="setup_not_secure">Ikke sikker</string>
     <string name="setup_not_set">Ikke angivet</string>
-    <string name="setup_on_this_server">På denne server</string>
     <string name="setup_open">Åbn</string>
     <string name="setup_open_budget">Åbn budget</string>
     <string name="setup_open_saved_copy">Åbn gemt kopi</string>
@@ -278,7 +273,6 @@
     <string name="setup_password_saved_with_biometrics">Det er ikke din login-adgangskode til Actual. Tandem gemmer den på denne enhed, beskyttet med biometri.</string>
     <string name="setup_preparing_your_offline_copy">Klargør din offlinekopi.</string>
     <string name="setup_progress_step">Opsætning. Trin %1$d af 4: %2$s.</string>
-    <string name="setup_saved_on_this_device">Gemt på denne enhed</string>
     <string name="setup_secure_connection">Sikker forbindelse</string>
     <string name="setup_see_how_tandem_works">Se, hvordan Tandem fungerer</string>
     <string name="setup_select_the_actual_budget_to">Vælg det Actual-budget, du vil bruge på denne enhed.</string>

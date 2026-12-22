@@ -37,6 +37,7 @@ import app.tandemforactual.ui.core.session.budget.budgetMutationsWaitingForConne
 import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationCount
 import app.tandemforactual.ui.core.session.shouldShowBudgetCreateAction
 import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.core.state.InterfaceMode
 import app.tandemforactual.ui.core.state.MainCloudStatus
 import app.tandemforactual.ui.core.state.headerSyncCaption
 import app.tandemforactual.ui.core.state.isTab
@@ -203,6 +204,13 @@ internal fun mainCloudStatus(
     ).offlineWhen(deviceOffline)
 }
 
+/** Switch budget can be the only page, with nothing behind it for a back button to lead to. */
+internal fun headerShowsBack(
+    route: AppRoute,
+    pages: Int,
+    mode: InterfaceMode,
+): Boolean = !route.isTab(mode) && (pages > 1 || route != AppRoute.SWITCH_BUDGET)
+
 /** The app header for [headerRoute], with the sync status, budget switcher and short-window add action. */
 @Composable
 internal fun ShellHeader(
@@ -228,7 +236,7 @@ internal fun ShellHeader(
         AppHeader(
             route = headerRoute,
             state = state,
-            showBack = !headerRoute.isTab(state.interfaceMode),
+            showBack = headerShowsBack(headerRoute, ctx.backStack.size, state.interfaceMode),
             onBack = ctx.navigator::handleCurrentRouteBack,
             onSync = { navigation.open(AppRoute.SYNC_CENTER) },
             syncStatus = chrome.mainCloudStatus,

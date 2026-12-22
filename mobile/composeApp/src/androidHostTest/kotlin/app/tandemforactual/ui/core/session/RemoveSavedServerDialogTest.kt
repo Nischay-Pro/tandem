@@ -15,6 +15,7 @@ import app.tandemforactual.data.store.claimBudgets
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
+import app.tandemforactual.ui.feature.onboarding.BudgetRowStates
 import app.tandemforactual.ui.feature.onboarding.SavedServerSections
 import kotlin.test.assertEquals
 import kotlinx.coroutines.runBlocking
@@ -66,7 +67,7 @@ class RemoveSavedServerDialogTest {
         assertEquals(listOf(SECOND_SERVER), rig.session.savedServers.map { it.serverUrl })
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                SavedServerSections(rig.session) { _, _ -> }
+                SavedServerSections(rig.session, BudgetRowStates(emptyMap(), offline = false, nowEpochMs = 0L), opening = null) { _, _ -> }
             }
         }
         composeTestRule.onNodeWithText("Remove server").performClick()

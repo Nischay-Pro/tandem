@@ -36,13 +36,11 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import app.tandemforactual.ui.core.LIST_ROW_CHEVRON_TAG
 import app.tandemforactual.ui.core.MUTED_LOGO_ALPHA
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.feedback.AnimatedStatusText
@@ -50,6 +48,7 @@ import app.tandemforactual.ui.design.feedback.Badge
 import app.tandemforactual.ui.design.feedback.HapticEvent
 import app.tandemforactual.ui.design.feedback.ProgressRing
 import app.tandemforactual.ui.design.feedback.TandemHaptics
+import app.tandemforactual.ui.design.feedback.TandemLoadingIndicator
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.icons.LogoPainter
 import app.tandemforactual.ui.design.icons.rememberMerchantArtwork
@@ -102,7 +101,14 @@ internal fun ListRow(
                 .rowJumpTarget(title, onClick)
                 .then(if (options.selected) Modifier.background(palette.accentSurface).semantics { selected = true } else Modifier)
                 .then(
-                    listRowClicks(ListRowClickLabels(title, selectLabel), palette.text, tandemReduceMotion, haptics, onClick, onLongClick),
+                    listRowClicks(
+                        ListRowClickLabels(title, selectLabel, options.choice),
+                        palette.text,
+                        tandemReduceMotion,
+                        haptics,
+                        onClick,
+                        onLongClick,
+                    ),
                 ).padding(
                     horizontal = TandemLayout.listRowHorizontalInset,
                     vertical =
@@ -159,6 +165,7 @@ private fun ListRowTitle(
 private class ListRowClickLabels(
     val click: String,
     val longClick: String,
+    val choice: Boolean?,
 )
 
 private fun listRowClicks(
@@ -171,9 +178,10 @@ private fun listRowClicks(
 ): Modifier =
     if (onClick != null || onLongClick != null) {
         Modifier
+            .then(labels.choice?.let { chosen -> Modifier.semantics { selected = chosen } } ?: Modifier)
             .pointerHighlight(highlight, reduceMotion = reduceMotion)
             .combinedClickable(
-                role = Role.Button,
+                role = if (labels.choice == null) Role.Button else Role.RadioButton,
                 onClickLabel = labels.click,
                 onLongClickLabel = labels.longClick,
                 hapticFeedbackEnabled = false,
@@ -451,17 +459,6 @@ private fun ListRowTrailingText(
     }
 }
 
-/** The chevron of a row that opens something, for custom trailing content to end with. */
-@Composable
-internal fun RowChevron() {
-    Icon(
-        Lucide.ChevronRight,
-        contentDescription = null,
-        modifier = Modifier.size(TandemIconSize.medium).clearAndSetSemantics { testTag = LIST_ROW_CHEVRON_TAG },
-        tint = tandemPalette.muted,
-    )
-}
-
 /** Chevron and trailing action of a list row. */
 @Composable
 private fun ListRowTrailing(
@@ -470,7 +467,12 @@ private fun ListRowTrailing(
     trailingContent: (@Composable () -> Unit)?,
 ) {
     val palette = tandemPalette
-    if (trailingContent == null && showChevron) RowChevron()
+    when {
+        trailingContent != null || !showChevron -> Unit
+        options.choice != null -> RowChoice(options.choice, options.openIcon)
+        options.opening -> TandemLoadingIndicator(Modifier.size(TandemIconSize.medium), palette.muted, TandemSpacing.xxSmall)
+        else -> RowChevron(options.openIcon ?: Lucide.ChevronRight)
+    }
     options.trailingAction?.let { action ->
         TandemIconButton(
             icon = action.icon,

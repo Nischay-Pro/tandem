@@ -169,6 +169,8 @@ class OnboardingWordingTest {
         }
 
         composeTestRule.onNodeWithText("home.example.test").assertExists()
+        composeTestRule.onNodeWithText("Current server").assertExists()
+        composeTestRule.onNodeWithText("Also signed in").assertExists()
         composeTestRule.onNodeWithText("work.example.test").assertExists()
         composeTestRule.onNodeWithText("Household fund").assertExists()
         composeTestRule.onNodeWithText("Travel fund").assertExists()
@@ -180,6 +182,11 @@ class OnboardingWordingTest {
         assertEquals(AppRoute.SERVER_ADDRESS, openedRoute)
         assertTrue(session.addingServer)
         assertEquals("", state.serverUrl)
+        composeTestRule
+            .onNodeWithText("Sign out")
+            .performScrollTo()
+            .performClick()
+        assertEquals(AppRoute.SERVER_DEVICE, openedRoute)
         composeTestRule
             .onNodeWithText("Remove server")
             .performScrollTo()

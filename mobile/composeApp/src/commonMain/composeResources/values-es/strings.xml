@@ -223,7 +223,6 @@
     <string name="setup_add_your_actual_budget_server">Introduce la dirección de tu servidor de Actual Budget para continuar.</string>
     <string name="setup_ask_the_budget_owner_to">Pide al propietario del presupuesto que te dé acceso.</string>
     <string name="setup_available_budgets">PRESUPUESTOS DISPONIBLES</string>
-    <string name="setup_available_on_this_server">Disponible en este servidor</string>
     <string name="setup_back">Atrás</string>
     <string name="setup_back_to_previous_setup_step">Volver al paso anterior</string>
     <string name="setup_budget_encryption_password">Contraseña de cifrado del presupuesto</string>
@@ -251,9 +250,6 @@
     <string name="setup_done">Listo</string>
     <string name="setup_downloading_a_local_copy_so">Descargando una copia local para que tengas el presupuesto disponible sin conexión.</string>
     <string name="setup_encrypted">Cifrado</string>
-    <string name="setup_encrypted_actual_budget">Presupuesto cifrado de Actual</string>
-    <string name="setup_encrypted_budget_saved_on_this">Presupuesto cifrado · guardado en este dispositivo</string>
-    <string name="setup_encrypted_saved_on_this_device">Cifrado · guardado en este dispositivo</string>
     <string name="setup_enter_the_address_you_use">Introduce la dirección con la que accedes a tu servidor de Actual Budget.</string>
     <string name="setup_first_sync">Primera sincronización</string>
     <string name="setup_first_sync_complete">Primera sincronización completada</string>
@@ -272,7 +268,6 @@
     <string name="setup_no_budgets_available">No hay presupuestos disponibles</string>
     <string name="setup_not_secure">No segura</string>
     <string name="setup_not_set">Sin configurar</string>
-    <string name="setup_on_this_server">En este servidor</string>
     <string name="setup_open">Abrir</string>
     <string name="setup_open_budget">Abrir presupuesto</string>
     <string name="setup_open_saved_copy">Abrir copia guardada</string>
@@ -283,7 +278,6 @@
     <string name="setup_password_saved_with_biometrics">No es tu contraseña de inicio de sesión de Actual. Tandem la guarda en este dispositivo protegida por biometría.</string>
     <string name="setup_preparing_your_offline_copy">Preparando tu copia sin conexión.</string>
     <string name="setup_progress_step">Progreso de configuración. Paso %1$d de 4: %2$s.</string>
-    <string name="setup_saved_on_this_device">Guardado en este dispositivo</string>
     <string name="setup_secure_connection">Conexión segura</string>
     <string name="setup_see_how_tandem_works">Descubre cómo funciona Tandem</string>
     <string name="setup_select_the_actual_budget_to">Elige el presupuesto de Actual que quieres usar en este dispositivo.</string>

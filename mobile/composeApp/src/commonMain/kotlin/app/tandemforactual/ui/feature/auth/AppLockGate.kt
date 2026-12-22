@@ -9,12 +9,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,6 +35,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
@@ -208,14 +210,16 @@ internal fun LockScaffold(
     content: @Composable () -> Unit,
 ) {
     val palette = tandemPalette
-    Box(
+    BoxWithConstraints(
         Modifier
             .fillMaxSize()
             .background(palette.background)
             .pointerInput(Unit) { detectTapGestures { } }
-            .imePadding(),
+            .safeDrawingPadding(),
         contentAlignment = Alignment.Center,
     ) {
+        // With the keyboard open or in a short window, the form needs the room more than the picture does.
+        val showsPicture = maxHeight >= LOCK_PICTURE_MIN_HEIGHT * LocalDensity.current.fontScale
         Column(
             Modifier
                 .widthIn(max = 420.dp)
@@ -226,13 +230,15 @@ internal fun LockScaffold(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(TandemSpacing.large),
         ) {
-            SyncStatusRing(icon, palette.accent, active = false, caption = null)
+            if (showsPicture) SyncStatusRing(icon, palette.accent, active = false, caption = null)
             DisplayHeadline(title, textAlign = TextAlign.Center)
             HeadlineDetail(detail, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, TextAlign.Center)
             content()
         }
     }
 }
+
+private val LOCK_PICTURE_MIN_HEIGHT = 600.dp
 
 /** Whether the device turned the unlock down, as opposed to it being cancelled or biometrics being unavailable. */
 internal fun DeviceAuthResult.rejectsUnlock(): Boolean = this == DeviceAuthResult.NOT_RECOGNIZED || this == DeviceAuthResult.LOCKED_OUT

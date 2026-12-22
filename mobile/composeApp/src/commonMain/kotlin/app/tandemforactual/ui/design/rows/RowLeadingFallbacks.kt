@@ -49,7 +49,7 @@ private fun payeeVector(leading: RowLeading.Payee): ImageVector = leading.fallba
 
 /** Whether the row's icon carries meaning, so it stays even at the font sizes that hide decorative icons. */
 internal fun ListRowOptions.keepsLeading(leading: RowLeading): Boolean =
-    badge != null || leadingRing != null || (leading as? RowLeading.Icon)?.showsSelection == true
+    badge != null || leadingRing != null || (leading as? RowLeading.Icon)?.let { it.showsSelection || it.meaningful } == true
 
 /** Selected state when the leading tile is a rounded-square checkbox, or null for any other leading tile. */
 internal fun boxCheckboxState(shown: RowLeading): Boolean? {

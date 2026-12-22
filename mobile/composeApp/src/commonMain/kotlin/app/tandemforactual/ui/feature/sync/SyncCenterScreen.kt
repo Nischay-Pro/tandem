@@ -16,6 +16,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.data.actual.LinkedAccount
 import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
@@ -75,6 +76,7 @@ internal fun SyncCenterScreen(
     liveBudgetMonth: LiveBudgetMonthSummary?,
     liveSchedules: List<LiveScheduleSummary>,
     onSyncNow: () -> Unit,
+    onOpenBudget: (BudgetCatalogItem) -> Unit,
 ) {
     if (state.selectedBudgetId.isBlank()) {
         NoBudgetChosen(navigation)
@@ -131,7 +133,7 @@ internal fun SyncCenterScreen(
         }
         syncCenterDetailItems(budgetOverview, bankLinks, mobileSession, navigation, state) { confirmingDownload = true }
     }
-    if (confirmingDownload) DownloadAgainConfirmation(state, mobileSession, navigation, scope) { confirmingDownload = false }
+    if (confirmingDownload) DownloadAgainConfirmation(state, mobileSession, navigation, scope, onOpenBudget) { confirmingDownload = false }
 }
 
 @Composable
@@ -152,6 +154,7 @@ private fun DownloadAgainConfirmation(
     mobileSession: TandemMobileSession,
     navigation: AppNavigation,
     scope: CoroutineScope,
+    onOpenBudget: (BudgetCatalogItem) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val vault = LocalEncryptedBudgetVault.current
@@ -166,8 +169,9 @@ private fun DownloadAgainConfirmation(
     DownloadAgainDialog(mobileSession, state.selectedBudgetId, password, onDismiss = onDismiss) {
         onDismiss()
         scope.launch {
-            if (mobileSession.downloadBudgetAgainOrKeepChanges(state.selectedBudgetId, vault, password) != null) {
-                navigation.reset(AppRoute.SWITCH_BUDGET)
+            val budget = BudgetCatalogItem(state.selectedBudgetId, state.selectedBudget, state.selectedBudgetEncrypted)
+            if (mobileSession.downloadBudgetAgainOrKeepChanges(budget.budgetId, vault, password) != null) {
+                if (budget.budgetId in mobileSession.replacedBudgets) navigation.open(AppRoute.SWITCH_BUDGET) else onOpenBudget(budget)
             }
         }
     }

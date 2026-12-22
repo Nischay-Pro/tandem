@@ -88,8 +88,8 @@ See [Server connections](../security/server-connections.md#self-signed-certifica
 
 **Choose a budget.** lists the budgets under **AVAILABLE BUDGETS**. Each one says where it is:
 
-- **Available on this server** or **Encrypted Actual budget**: on your server.
-- **Saved on this device** or **Encrypted budget · saved on this device**: a copy on this device that the server list doesn't include, for example while you're offline. It also says when that copy last synced, so you can tell copies with the same name apart. An encrypted copy says so only while it's unlocked.
+- **Not downloaded**, with a download icon: on your server but not on this device yet. It needs a connection the first time.
+- **Synced** and when: a copy is on this device and opens offline. See [what each budget says](#switch-budgets).
 
 If Tandem can't reach the server but has saved copies, the screen becomes **Choose a saved budget.** and lists only those.
 
@@ -159,10 +159,19 @@ No Actual server yet? On the welcome screen, tap **Try with sample data** and pi
 Tandem saves a copy of each budget you open on this device, so you can move between several.
 
 1. Tap **Switch budget** in the App Menu, or in the menu on the Budget or Accounts header.
-2. Pick a budget under **Budgets**. The open one is marked **Current**. Each one says **On this server**, **Encrypted**, **Saved on this device** or **Encrypted · saved on this device**. A copy only saved here also says when it last synced, unless it's a locked encrypted one. Tap **Refresh budgets** in the header to update the list.
+2. Pick a budget. The open one is marked **Current**, and tapping it takes you back to it. Tap **Refresh budgets** in the header to update the list.
 3. An encrypted budget asks for its budget encryption password before it opens, unless [biometric unlock](../security/app-lock.md#biometric-unlock-android-and-ios) has saved it.
 
-When this device isn't signed in, **Connect to Actual** appears under the list. If the server list can't load, the error shows with **Try again**.
+Under its name, each budget says the most useful thing about its copy on this device:
+
+- **Synced** and when: the copy is complete and opens offline. An encrypted budget you haven't unlocked says nothing here, because Tandem can't tell.
+- **Not downloaded**, with a download icon: tapping it downloads the budget first. Offline it's dimmed, and tapping it says why it can't open.
+- **2 changes waiting** or **Changes waiting**, with an orange dot: changes made here that Actual doesn't have yet. They go with the next sync.
+- **Needs review**, with an orange dot: a change needs you. Open the budget, then [Sync Center](../sync-center.md).
+
+A lock marks an encrypted budget. Budgets are grouped by server, and ones your server doesn't list are under **Only on this device**. **Sign out** under your server's budgets opens **Server and device**.
+
+When this device isn't signed in, **Connect to Actual** appears under the list. If the server list can't load, the error shows above the budgets with **Try again**.
 
 To remove a budget's copy from this device, open it and use **Settings → Local data and storage → Remove from this device**. Your budget in Actual isn't changed.
 
@@ -176,7 +185,7 @@ You can stay signed in to more than one Actual server and switch between their b
 
 Each server's budgets stay saved on this device, so switching back doesn't download them again. A budget only ever syncs with the server it came from. Budgets from the other servers stay read-only until you switch to their server, and widgets, notification capture and automation apps can't add to them either.
 
-Tandem switches only once the current server has every change made on this device. If changes are still waiting, sync or resolve them first. If the app closes during a switch, it opens signed in to one of the two servers, with both still saved and nothing erased. Each server keeps its own [local address](#local-server-address), and Tandem only ever uses the one set for the server you're on. If you sign out and sign back in to the same server without closing the app, the address is kept.
+Tandem switches only once the current server has every change made on this device. If changes are still waiting, a message says so and opens the budget they're in, so you can sync or resolve them first. If the app closes during a switch, it opens signed in to one of the two servers, with both still saved and nothing erased. Each server keeps its own [local address](#local-server-address), and Tandem only ever uses the one set for the server you're on. If you sign out and sign back in to the same server without closing the app, the address is kept.
 
 Tandem refuses to add a server that lists a budget this device already has from another server. That's usually the same server at a second address, such as a home network address and a public one. Use the server you already have, and set the second address as its [local address](#local-server-address) instead.
 

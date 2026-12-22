@@ -74,6 +74,12 @@ internal data class ListRowOptions(
     val trailingAction: ListRowAction? = null,
     val showChevron: Boolean = true,
     val badge: RowBadge? = null,
+    /** What stands in the chevron's place when tapping does more than open, such as a download. */
+    val openIcon: ImageVector? = null,
+    /** Shows progress in the chevron's place while what was tapped gets ready. */
+    val opening: Boolean = false,
+    /** Whether this row is the one chosen of its list, shown as a radio button; null when tapping it opens something. */
+    val choice: Boolean? = null,
     val selected: Boolean = false,
     val titleBadge: String? = null,
     /** The title or subtitle is an amount on its own, drawn with figures of equal width. */
@@ -92,11 +98,12 @@ internal data class RowLeadingRing(
     val style: ProgressRingStyle,
 )
 
-/** A small status mark on the corner of the row's icon. */
+/** A small status mark on the corner of the row's icon; a [dot] is plain and smaller, for a state the row's words give. */
 internal data class RowBadge(
     val icon: ImageVector?,
     val color: Color,
     val description: String,
+    val dot: Boolean = false,
 )
 
 internal data class ListRowAction(
@@ -120,19 +127,19 @@ internal fun BoxScope.RowBadgeMark(badge: RowBadge) {
         Modifier
             .align(Alignment.BottomEnd)
             .offset(TandemSpacing.extraSmall, TandemSpacing.extraSmall)
-            .size(TandemLayout.rowBadgeSize)
+            .size(if (badge.dot) TandemLayout.rowDotSize else TandemLayout.rowBadgeSize)
             .clip(CircleShape)
             .background(palette.surface)
             .padding(TandemSpacing.xxSmall)
             .clip(CircleShape)
             .background(badge.color)
-            .semantics { contentDescription = badge.description },
+            .then(if (badge.dot) Modifier else Modifier.semantics { contentDescription = badge.description }),
         contentAlignment = Alignment.Center,
     ) {
-        if (badge.icon != null) {
-            Icon(badge.icon, contentDescription = null, Modifier.fillMaxSize(BADGE_GLYPH_FRACTION), tint = palette.surface)
-        } else {
-            ExclamationMark(palette.surface)
+        when {
+            badge.dot -> Unit
+            badge.icon == null -> ExclamationMark(palette.surface)
+            else -> Icon(badge.icon, contentDescription = null, Modifier.fillMaxSize(BADGE_GLYPH_FRACTION), tint = palette.surface)
         }
     }
 }
@@ -196,6 +203,8 @@ internal sealed interface RowLeading {
         val imageVector: ImageVector?,
         val tint: Color? = null,
         val showsSelection: Boolean = false,
+        /** Says something the row's words don't, so it stays at the font sizes that hide decorative icons. */
+        val meaningful: Boolean = false,
     ) : RowLeading
 
     data class Merchant(

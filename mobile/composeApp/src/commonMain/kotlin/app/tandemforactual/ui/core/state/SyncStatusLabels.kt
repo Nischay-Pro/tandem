@@ -8,8 +8,6 @@ import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.CURRENCY_CODE_LENGTH
 import app.tandemforactual.ui.core.DISCARDED_BY_USER_ERROR_CODE
 import app.tandemforactual.ui.core.DISCARDED_STATUS
-import app.tandemforactual.ui.core.MILLIS_PER_HOUR
-import app.tandemforactual.ui.core.MILLIS_PER_MINUTE
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.REJECTED_STATUS
 import app.tandemforactual.ui.core.SENDING_STATUS
@@ -22,13 +20,10 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.activity_sync_needs_review
 import app.tandemforactual.ui.generated.resources.activity_sync_waiting
-import app.tandemforactual.ui.generated.resources.bank_synced_at
 import app.tandemforactual.ui.generated.resources.budget_category_count
 import app.tandemforactual.ui.generated.resources.budget_waiting_to_sync
 import app.tandemforactual.ui.generated.resources.session_list_comma
 import app.tandemforactual.ui.generated.resources.sync_caption_failed
-import app.tandemforactual.ui.generated.resources.sync_caption_just_now
-import app.tandemforactual.ui.generated.resources.sync_caption_minutes_ago
 import app.tandemforactual.ui.generated.resources.sync_caption_waiting_changes
 import app.tandemforactual.ui.generated.resources.sync_cloud_attention
 import app.tandemforactual.ui.generated.resources.sync_cloud_conflicts
@@ -254,23 +249,11 @@ internal fun headerSyncCaption(
             null
         }
 
-        nowEpochMs - lastSyncedAtEpochMs < MILLIS_PER_MINUTE -> {
-            uiText(Res.string.sync_caption_just_now)
-        }
-
-        nowEpochMs - lastSyncedAtEpochMs < MILLIS_PER_HOUR -> {
-            minutesAgoCaption(
-                ((nowEpochMs - lastSyncedAtEpochMs) / MILLIS_PER_MINUTE).toInt(),
-            )
-        }
-
         else -> {
-            uiText(Res.string.bank_synced_at, formatMoment(lastSyncedAtEpochMs, nowEpochMs))
+            syncedCaption(lastSyncedAtEpochMs, nowEpochMs, formatMoment)
         }
     }
 }
-
-private fun minutesAgoCaption(minutes: Int): UiText = pluralUiText(Res.plurals.sync_caption_minutes_ago, minutes, minutes)
 
 internal val UNSYNCED_TRANSACTION_WRITE_STATUSES = setOf(QUEUED_STATUS, SENDING_STATUS, UNCERTAIN_STATUS, CONFLICT_STATUS, REJECTED_STATUS)
 

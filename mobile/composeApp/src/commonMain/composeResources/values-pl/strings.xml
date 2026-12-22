@@ -232,7 +232,6 @@
     <string name="setup_add_your_actual_budget_server">Podaj adres serwera Actual Budget, aby kontynuować.</string>
     <string name="setup_ask_the_budget_owner_to">Poproś właściciela budżetu o dostęp.</string>
     <string name="setup_available_budgets">DOSTĘPNE BUDŻETY</string>
-    <string name="setup_available_on_this_server">Dostępne na tym serwerze</string>
     <string name="setup_back">Wstecz</string>
     <string name="setup_back_to_previous_setup_step">Wróć do poprzedniego kroku konfiguracji</string>
     <string name="setup_budget_encryption_password">Hasło szyfrowania budżetu</string>
@@ -260,9 +259,6 @@
     <string name="setup_done">Gotowe</string>
     <string name="setup_downloading_a_local_copy_so">Pobieranie lokalnej kopii, aby budżet działał także offline.</string>
     <string name="setup_encrypted">Zaszyfrowany</string>
-    <string name="setup_encrypted_actual_budget">Zaszyfrowany budżet Actual</string>
-    <string name="setup_encrypted_budget_saved_on_this">Zaszyfrowany budżet · zapisany na tym urządzeniu</string>
-    <string name="setup_encrypted_saved_on_this_device">Zaszyfrowany · zapisany na tym urządzeniu</string>
     <string name="setup_enter_the_address_you_use">Wpisz adres swojego serwera Actual Budget.</string>
     <string name="setup_first_sync">Pierwsza synchronizacja</string>
     <string name="setup_first_sync_complete">Pierwsza synchronizacja zakończona</string>
@@ -281,7 +277,6 @@
     <string name="setup_no_budgets_available">Brak dostępnych budżetów</string>
     <string name="setup_not_secure">Niezabezpieczone</string>
     <string name="setup_not_set">Nie ustawiono</string>
-    <string name="setup_on_this_server">Na tym serwerze</string>
     <string name="setup_open">Otwórz</string>
     <string name="setup_open_budget">Otwórz budżet</string>
     <string name="setup_open_saved_copy">Otwórz zapisaną kopię</string>
@@ -292,7 +287,6 @@
     <string name="setup_password_saved_with_biometrics">To nie jest hasło logowania do Actual. Tandem zapisuje je na tym urządzeniu i chroni biometrią.</string>
     <string name="setup_preparing_your_offline_copy">Przygotowywanie kopii offline.</string>
     <string name="setup_progress_step">Postęp konfiguracji. Krok %1$d z 4: %2$s.</string>
-    <string name="setup_saved_on_this_device">Zapisany na tym urządzeniu</string>
     <string name="setup_secure_connection">Bezpieczne połączenie</string>
     <string name="setup_see_how_tandem_works">Zobacz, jak działa Tandem</string>
     <string name="setup_select_the_actual_budget_to">Wybierz budżet Actual, z którego chcesz korzystać na tym urządzeniu.</string>
