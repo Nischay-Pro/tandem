@@ -80,7 +80,8 @@ that mode off.
 Update Tandem on every device before you import a bank file in Actual. A device still on
 an earlier version keeps adding the old id, which an updated device clears on its next
 sync. An unsent edit on the older device can come up for review as deleted in Actual.
-Update that device and make the edit again.
+A delete made there may not go through, so the transaction comes back. Update that device,
+then make the edit or delete again.
 
 ## How it's checked
 

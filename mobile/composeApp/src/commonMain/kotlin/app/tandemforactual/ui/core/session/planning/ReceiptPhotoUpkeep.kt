@@ -89,8 +89,9 @@ internal suspend fun SessionHost.tidyReceiptPhotos(
         val photos = receiptPhotos(budgetId) ?: return@receiptPhotoAction none
         val expired = removeExpired(photos, photos.settings().first())
         if (repository.countVisibleRecords(budgetId, TRANSACTION_RECORD) == 0L) return@receiptPhotoAction expired
-        photos.adoptActualIds { apiClient.addedTransactionIds(budgetId, it) }
-        photos.removeOrphans(RECEIPT_PHOTO_GRACE_MILLIS) { repository.knownTransactionKeys(budgetId, it) }
+        var earlierIds = emptySet<String>()
+        photos.adoptActualIds { keys -> apiClient.addedTransactionIds(budgetId, keys).also { earlierIds = it.keys } }
+        photos.removeOrphans(RECEIPT_PHOTO_GRACE_MILLIS) { repository.knownTransactionKeys(budgetId, it) + earlierIds }
         expired
     }
 }

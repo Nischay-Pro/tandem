@@ -4,8 +4,8 @@ import androidx.room3.Query
 
 /** Moves queued transaction changes from an id an earlier version of Tandem made to the transaction's own. */
 interface OutboxTransactionRenames {
-    @Query("SELECT DISTINCT recordId FROM sync_outbox WHERE budgetId = :budgetId AND recordType = 'transaction' AND recordId LIKE :pattern")
-    suspend fun findTransactionIdsLike(
+    @Query("SELECT DISTINCT recordId FROM sync_outbox WHERE budgetId = :budgetId AND recordType = 'transaction' AND recordId GLOB :pattern")
+    suspend fun findTransactionIdsMatching(
         budgetId: String,
         pattern: String,
     ): List<String>

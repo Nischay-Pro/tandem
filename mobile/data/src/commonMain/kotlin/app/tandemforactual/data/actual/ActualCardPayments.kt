@@ -155,7 +155,7 @@ class ActualCardPayments(
                 ActualDates.toInt(ActualDates.addDays(date, -MATCH_DAYS)),
                 ActualDates.toInt(ActualDates.addDays(date, MATCH_DAYS)),
             ).map { row ->
-                val imported = (row["imported_id"] as String?)?.startsWith(TANDEM_ID_PREFIX) == false
+                val imported = (row["imported_id"] as String?)?.let(::isTandemId) == false
                 CardPaymentCandidate(
                     row["id"] as String,
                     accountId,

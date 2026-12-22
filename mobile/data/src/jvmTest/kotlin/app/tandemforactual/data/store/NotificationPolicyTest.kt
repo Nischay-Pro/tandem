@@ -364,6 +364,9 @@ class NotificationPolicyTest {
             assertEquals("A transaction at Costco needs a category.", alert(hide = true)?.message)
             preferences.putValue(key, "fresh,paid")
             assertEquals("$7 needs a category.", alert()?.message)
+            preferences.putValue(key, "tandem:00000000-0000-4000-8000-000000000001")
+            assertNull(alert(), "a list an earlier version stored starts over")
+            assertEquals("nopayee,fresh,paid", preferences.read()[key])
             preferences.putValue(key, "paid")
             val both = alert()!!
             assertEquals("New transactions to categorize", both.title)

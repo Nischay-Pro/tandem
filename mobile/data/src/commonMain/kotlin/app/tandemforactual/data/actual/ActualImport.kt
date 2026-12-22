@@ -291,7 +291,7 @@ class ActualImport(
         val date = ActualDates.toInt(row.date)
         return db
             .query(
-                "SELECT * FROM v_transactions WHERE ${if (strictIdChecking) "(imported_id IS NULL OR imported_id LIKE '$TANDEM_ID_PREFIX%' OR ? IS NULL) AND " else ""}date >= ? AND date <= ? AND amount = ? AND account = ?",
+                "SELECT * FROM v_transactions WHERE ${if (strictIdChecking) "(imported_id IS NULL OR imported_id GLOB '$TANDEM_ID_GLOB' OR ? IS NULL) AND " else ""}date >= ? AND date <= ? AND amount = ? AND account = ?",
                 *(
                     (if (strictIdChecking) listOf<Any?>(importedId) else emptyList()) +
                         listOf(
@@ -428,4 +428,4 @@ class ActualImport(
 private const val MATCH_WINDOW_DAYS = 7
 
 /** A transaction's `imported_id` when a bank or a file gave it, not an earlier version of Tandem. */
-private fun bankId(importedId: Any?): String? = (importedId as String?)?.takeUnless { it.startsWith(TANDEM_ID_PREFIX) }
+private fun bankId(importedId: Any?): String? = (importedId as String?)?.takeUnless(::isTandemId)

@@ -155,7 +155,7 @@ class TandemTransactionIdsTest {
             val id = uuid()
             assertEquals(OperationStatus.COMMITTED, submit(TANDEM_ID_PREFIX + id, "create", create).status)
             assertEquals(listOf(id to null), rows().map { it["id"] to it["financial_id"] })
-            assertEquals(mapOf(TANDEM_ID_PREFIX + id to id), ids.rows(listOf(TANDEM_ID_PREFIX + id, "tandem:never")))
+            assertEquals(mapOf(TANDEM_ID_PREFIX + id to id), ids.rows(listOf(TANDEM_ID_PREFIX + id, TANDEM_ID_PREFIX + uuid(), "bank-1")))
         }
 
     @Test
@@ -181,6 +181,20 @@ class TandemTransactionIdsTest {
             assertEquals("later", reader.transaction(row)?.value("notes"))
             assertEquals(OperationStatus.COMMITTED, submit(tandemId, "create", JsonObject(create + patch)).status)
             assertEquals(2, rows().size)
+        }
+
+    @Test
+    fun onlyIdsTandemMadeAreCleared() =
+        withBudget {
+            val uuid = uuid()
+            val banks = listOf("TANDEM:12345", "tandem:abc", "TANDEM:$uuid", "tandem:${uuid}x", "tandem:$uuid-1", uuid)
+            banks.forEach { addEarlier(it) }
+            val earlier = addEarlier(TANDEM_ID_PREFIX + uuid)
+
+            assertEquals(listOf(earlier), ids.uncleared())
+            assertEquals(emptyMap(), ids.rows(banks))
+            assertEquals(listOf(true) + banks.map { false }, (listOf(TANDEM_ID_PREFIX + uuid) + banks).map(::isTandemId))
+            assertEquals("tandem:abc", ids.rowId("tandem:abc"))
         }
 
     @Test

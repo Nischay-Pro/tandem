@@ -114,7 +114,8 @@ internal fun ActualScheduleEdits.linkTransactions(
     ids: JsonElement?,
 ) {
     val list = (ids as? JsonArray)?.map { scalar(it) as? String ?: fail("Choose transactions in this budget") }.orEmpty()
-    list.distinct().forEach { transactionId ->
+    val earlier = TandemTransactionIds(db)
+    list.map(earlier::rowId).distinct().forEach { transactionId ->
         db.first("SELECT id FROM transactions WHERE id = ? AND tombstone = 0", transactionId)
             ?: fail("Choose transactions in this budget")
         writer.update("transactions", transactionId, mapOf("schedule" to scheduleId))

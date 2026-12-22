@@ -1,7 +1,7 @@
 package app.tandemforactual.data.store
 
 import androidx.room3.withWriteTransaction
-import app.tandemforactual.data.actual.TANDEM_ID_PREFIX
+import app.tandemforactual.data.actual.TANDEM_ID_GLOB
 
 /**
  * Gives changes an earlier version of Tandem queued under a `tandem:` id their transaction's own id, along with what
@@ -11,7 +11,7 @@ internal suspend fun LocalBudgetRepository.adoptTransactionIds(
     budgetId: String,
     actualIds: suspend (Set<String>) -> Map<String, String>,
 ) {
-    val waiting = database.outboxDao().findTransactionIdsLike(budgetId, "$TANDEM_ID_PREFIX%")
+    val waiting = database.outboxDao().findTransactionIdsMatching(budgetId, TANDEM_ID_GLOB)
     if (waiting.isEmpty()) return
     val ids = actualIds(waiting.toSet())
     database.withWriteTransaction {

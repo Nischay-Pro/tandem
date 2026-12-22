@@ -24,20 +24,24 @@ interface OutboxRecovery {
         updatedAtEpochMs: Long,
     ): Int
 
+    /** An edit under an id matching [earlierIds] waits for its transaction's own id instead of counting as deleted. */
     @Query(
-        "UPDATE sync_outbox SET status = 'conflict', lastErrorCode = 'remote-deleted', updatedAtEpochMs = :updatedAtEpochMs WHERE budgetId = :budgetId AND recordType = 'transaction' AND recordId = :recordId AND action = 'UPDATE' AND status = 'queued' AND attemptCount = 0",
+        "UPDATE sync_outbox SET status = 'conflict', lastErrorCode = 'remote-deleted', updatedAtEpochMs = :updatedAtEpochMs WHERE budgetId = :budgetId AND recordType = 'transaction' AND recordId = :recordId AND action = 'UPDATE' AND status = 'queued' AND attemptCount = 0 AND recordId NOT GLOB :earlierIds",
     )
     suspend fun markEditsForDeletedRecord(
         budgetId: String,
         recordId: String,
         updatedAtEpochMs: Long,
+        earlierIds: String,
     ): Int
 
+    /** An edit under an id matching [earlierIds] waits for its transaction's own id instead of counting as deleted. */
     @Query(
-        "UPDATE sync_outbox SET status = 'conflict', lastErrorCode = 'remote-deleted', updatedAtEpochMs = :updatedAtEpochMs WHERE budgetId = :budgetId AND recordType = 'transaction' AND action = 'UPDATE' AND status = 'queued' AND attemptCount = 0 AND EXISTS (SELECT 1 FROM budget_records WHERE budget_records.budgetId = sync_outbox.budgetId AND budget_records.recordType = sync_outbox.recordType AND budget_records.recordId = sync_outbox.recordId AND budget_records.remoteDeleted = 1)",
+        "UPDATE sync_outbox SET status = 'conflict', lastErrorCode = 'remote-deleted', updatedAtEpochMs = :updatedAtEpochMs WHERE budgetId = :budgetId AND recordType = 'transaction' AND action = 'UPDATE' AND status = 'queued' AND attemptCount = 0 AND recordId NOT GLOB :earlierIds AND EXISTS (SELECT 1 FROM budget_records WHERE budget_records.budgetId = sync_outbox.budgetId AND budget_records.recordType = sync_outbox.recordType AND budget_records.recordId = sync_outbox.recordId AND budget_records.remoteDeleted = 1)",
     )
     suspend fun markEditsForDeletedRecords(
         budgetId: String,
         updatedAtEpochMs: Long,
+        earlierIds: String,
     ): Int
 }

@@ -37,18 +37,18 @@ class TransactionIdAdoptionTest : LocalBudgetRepositoryFixtures() {
     fun anUnsentSplitMovesWithItsPartsAndCanStillBeRemoved() =
         withRepository { repository, database ->
             val optimistic =
-                """{"id":"tandem:new","amount":-1000,"isParent":true,"subtransactions":[{"amount":-600},{"amount":-400}]}"""
-            repository.enqueueWrite(createRequest(recordId = "tandem:new", optimistic = optimistic, amountMinor = -1_000L))
+                """{"id":"$NEW","amount":-1000,"isParent":true,"subtransactions":[{"amount":-600},{"amount":-400}]}"""
+            repository.enqueueWrite(createRequest(recordId = NEW, optimistic = optimistic, amountMinor = -1_000L))
 
             repository.adoptTransactionIds(BUDGET) { asked ->
-                assertEquals(setOf("tandem:new"), asked)
-                mapOf("tandem:new" to "new")
+                assertEquals(setOf(NEW), asked)
+                mapOf(NEW to "new")
             }
 
             val queued = repository.readPendingWrites(BUDGET).single()
             assertEquals("new", queued.recordId)
             assertEquals("new", bodyField(queued.optimisticJson, "id"))
-            assertNull(repository.findRecord(BUDGET, "transaction", "tandem:new"))
+            assertNull(repository.findRecord(BUDGET, "transaction", NEW))
             assertEquals("new", bodyField(repository.findRecord(BUDGET, "transaction", "new")?.localJson, "id"))
             val parts = database.budgetRecordDao().findSplitChildren(BUDGET, "new").sortedBy { it.recordId }
             assertEquals(listOf("new:split:0", "new:split:1"), parts.map { it.recordId })
@@ -61,19 +61,25 @@ class TransactionIdAdoptionTest : LocalBudgetRepositoryFixtures() {
     @Test
     fun anUnsentEditFollowsATransactionThisDeviceAlreadyHasUnderItsOwnId() =
         withRepository { repository, database ->
-            repository.applySnapshot(BUDGET, GENERATION, "c1", listOf(transaction("tandem:old"), transaction("tandem:done")))
-            repository.enqueueWrite(updateRequest(recordId = "tandem:old"))
+            repository.applySnapshot(BUDGET, GENERATION, "c1", listOf(transaction(OLD), transaction(DONE)))
+            repository.enqueueWrite(updateRequest(recordId = OLD))
             repository.applySnapshot(BUDGET, GENERATION, "c2", listOf(transaction("row"), transaction("done")))
-            database.outboxDao().put(outboxOperation("op-2", "key-2", "tandem:done", "committed", 1))
+            database.outboxDao().put(outboxOperation("op-2", "key-2", DONE, "committed", 1))
 
-            repository.adoptTransactionIds(BUDGET) { mapOf("tandem:old" to "row", "tandem:done" to "done") }
+            repository.adoptTransactionIds(BUDGET) { mapOf(OLD to "row", DONE to "done") }
 
             val shown = repository.findRecord(BUDGET, "transaction", "row")
             assertEquals("row", bodyField(shown?.localJson, "id"))
             assertEquals("1200", bodyField(shown?.localJson, "amount"))
             assertEquals("""{"id":"row","amount":1000}""", shown?.remoteJson)
-            assertNull(repository.findRecord(BUDGET, "transaction", "tandem:old")?.localJson)
+            assertNull(repository.findRecord(BUDGET, "transaction", OLD)?.localJson)
             assertNull(repository.findRecord(BUDGET, "transaction", "done")?.localJson)
             assertEquals(2L, repository.countVisibleRecords(BUDGET, "transaction"))
         }
+
+    private companion object {
+        const val NEW = "tandem:00000000-0000-4000-8000-000000000001"
+        const val OLD = "tandem:00000000-0000-4000-8000-000000000002"
+        const val DONE = "tandem:00000000-0000-4000-8000-000000000003"
+    }
 }

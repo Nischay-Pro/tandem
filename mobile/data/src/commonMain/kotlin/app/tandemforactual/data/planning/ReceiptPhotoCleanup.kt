@@ -1,6 +1,6 @@
 package app.tandemforactual.data.planning
 
-import app.tandemforactual.data.actual.TANDEM_ID_PREFIX
+import app.tandemforactual.data.actual.isTandemId
 import kotlinx.coroutines.flow.first
 
 /** The first of [keys] that has a photo, so a transaction is found by its Actual id or the Tandem id it was added with. */
@@ -15,7 +15,7 @@ suspend fun ReceiptPhotos.keyFor(keys: List<String>): String? {
  * Returns how many were moved.
  */
 suspend fun ReceiptPhotos.adoptActualIds(actualIds: suspend (Set<String>) -> Map<String, String>): Int {
-    val waiting = photos().filter { it.key.startsWith(TANDEM_ID_PREFIX) }
+    val waiting = photos().filter { isTandemId(it.key) }
     if (waiting.isEmpty()) return 0
     val ids = actualIds(waiting.mapTo(mutableSetOf()) { it.key })
     var moved = 0

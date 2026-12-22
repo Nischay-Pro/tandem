@@ -1,6 +1,6 @@
 package app.tandemforactual.ui.core.session.planning
 
-import app.tandemforactual.data.actual.TANDEM_ID_PREFIX
+import app.tandemforactual.data.actual.isTandemId
 import app.tandemforactual.data.planning.ReceiptPhotoSettings
 import app.tandemforactual.data.planning.ReceiptPhotos
 import app.tandemforactual.data.planning.keyFor
@@ -19,7 +19,7 @@ internal fun receiptPhotoKeys(
 ): List<String> =
     listOfNotNull(
         transactionId.takeIf(String::isNotBlank),
-        importedId?.takeIf { it.startsWith(TANDEM_ID_PREFIX) && it != transactionId },
+        importedId?.takeIf { isTandemId(it) && it != transactionId },
     )
 
 internal fun SessionHost.receiptPhotos(budgetId: String): ReceiptPhotos? =

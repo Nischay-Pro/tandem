@@ -18,6 +18,7 @@ import app.tandemforactual.ui.core.session.budget.hasPendingTransactionDependenc
 import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
 import app.tandemforactual.ui.core.session.budget.retryQueuedBudgetReorders
 import app.tandemforactual.ui.core.session.budget.updateBudgetReorderQueue
+import app.tandemforactual.ui.core.session.planning.adoptTransactionIds
 import app.tandemforactual.ui.core.session.planning.tidyReceiptPhotos
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_sync_failed
@@ -185,6 +186,7 @@ private suspend fun TandemMobileSession.finishSuccessfulSync(
     }
     receiptPhotoRemovalMessage(tidyReceiptPhotos(budgetId, readOnlyMode))?.let(::reportBudgetActionMessage)
     planning.sync(budgetId)
+    if (adoptTransactionIds(budgetId)) planning.sync(budgetId)
     return summary
 }
 

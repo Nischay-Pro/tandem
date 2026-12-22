@@ -52,7 +52,7 @@ class EarlierTransactionIdsTest {
     }
 
     private suspend fun ActualDirectBudget.earlierIds() =
-        locked { db.query("SELECT id FROM transactions WHERE financial_id LIKE 'tandem:%'").size }
+        locked { db.query("SELECT id FROM transactions WHERE financial_id GLOB 'tandem:*'").size }
 
     private fun tandemId() = "tandem:${UUID.randomUUID()}"
 
