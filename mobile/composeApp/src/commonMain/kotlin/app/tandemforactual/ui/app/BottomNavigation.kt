@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -49,6 +50,7 @@ import app.tandemforactual.ui.design.feedback.HapticEvent
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.feedback.reservesNoticeSpace
 import app.tandemforactual.ui.design.inputs.pointerHighlight
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -83,26 +85,31 @@ internal fun BottomNavigation(
         val availableWidth = maxWidth
         val tabWidth = (availableWidth - gap * (items.size - 1)) / items.size
         val labelStyle = LocalTextStyle.current.merge(TextStyle(fontSize = TandemTypography.label, fontWeight = FontWeight.SemiBold))
-        val singleRow = tabWidth >= MIN_TOUCH_TARGET && labelsFit(items.map { it.second }, labelStyle, tabWidth)
+        val labelWidth = widestLabel(items.map { it.second }, labelStyle)
+        val singleRow = tabWidth >= MIN_TOUCH_TARGET && labelWidth <= tabWidth
         // Reflow the destinations so long translations and scaled labels stay visible.
         val maxColumns = ((availableWidth + gap) / (MIN_TOUCH_TARGET + gap)).toInt().coerceAtLeast(1)
+        val threeFit = labelWidth <= (availableWidth - gap * (WIDE_COLUMNS - 1)) / WIDE_COLUMNS
         val columns =
             if (singleRow) {
                 items.size
-            } else if (LocalDensity.current.fontScale >= LARGE_LABEL_FONT_SCALE) {
+            } else if (!threeFit && LocalDensity.current.fontScale >= LARGE_LABEL_FONT_SCALE) {
                 2.coerceAtMost(maxColumns)
             } else {
-                maxColumns.coerceAtMost(3)
+                maxColumns.coerceAtMost(WIDE_COLUMNS)
             }
+        // Two columns take three rows, so a label that fits beside its glyph goes there to keep the bar short.
+        val beside = columns == 2 && labelWidth + TandemIconSize.large + TandemSpacing.small <= (availableWidth - gap) / 2
         Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(gap)) {
             items.chunked(columns).forEach { row ->
-                BottomNavigationRow(row, selected, selectTab, visible, tabShape, availableWidth, gap)
+                BottomNavigationRow(row, selected, selectTab, visible, tabShape, availableWidth, gap, beside)
             }
         }
     }
 }
 
 private const val LARGE_LABEL_FONT_SCALE = 1.5f
+private const val WIDE_COLUMNS = 3
 
 @Composable
 private fun BottomNavigationRow(
@@ -113,6 +120,7 @@ private fun BottomNavigationRow(
     tabShape: RoundedCornerShape,
     width: Dp,
     gap: Dp,
+    beside: Boolean,
 ) {
     val palette = tandemPalette
     val tabWidth = (width - gap * (items.size - 1)) / items.size
@@ -147,28 +155,26 @@ private fun BottomNavigationRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             items.forEach { (route, label) ->
-                BottomNavigationTab(route, label, route == selected, visible, tabShape, selectTab)
+                BottomNavigationTab(route, label, route == selected, visible, tabShape, beside, selectTab)
             }
         }
     }
 }
 
-/** Whether every label fits its tab on one line at the current font scale. */
+/** How wide the longest label is on one line at the current font scale. */
 @Composable
-private fun labelsFit(
+private fun widestLabel(
     labels: List<String>,
     style: TextStyle,
-    tabWidth: Dp,
-): Boolean {
+): Dp {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    return remember(labels, style, tabWidth, density) {
-        val room = with(density) { tabWidth.roundToPx() }
-        labels.all { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width <= room }
+    return remember(labels, style, density) {
+        with(density) { labels.maxOf { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width }.toDp() }
     }
 }
 
-/** One tab in the bottom bar: its glyph and label, tinted and scaled when selected. */
+/** One tab in the bottom bar: its glyph and label, stacked or [beside] each other, tinted and scaled when selected. */
 @Composable
 private fun RowScope.BottomNavigationTab(
     route: AppRoute,
@@ -176,6 +182,7 @@ private fun RowScope.BottomNavigationTab(
     active: Boolean,
     visible: Boolean,
     tabShape: RoundedCornerShape,
+    beside: Boolean,
     selectTab: (AppRoute) -> Unit,
 ) {
     val palette = tandemPalette
@@ -192,44 +199,66 @@ private fun RowScope.BottomNavigationTab(
             animationSpec = tandemMotionSpec(tandemReduceMotion, TandemMotion.CONTROL_MILLIS),
             label = "tab-icon-scale-${route.name.lowercase()}",
         )
-    Column(
-        modifier =
-            Modifier
-                .weight(1f)
-                .defaultMinSize(minHeight = 52.dp)
-                .clip(tabShape)
-                .pointerHighlight(tandemPalette.text, tabShape, tandemReduceMotion, visible)
-                .selectable(
-                    selected = active,
-                    enabled = visible,
-                    role = Role.Tab,
-                    onClick = {
-                        haptics.perform(HapticEvent.SELECTION)
-                        selectTab(route)
-                    },
-                ).semantics(mergeDescendants = true) {
-                    if (visible) {
-                        contentDescription = label
-                        this.selected = active
-                    }
-                }.then(if (visible) Modifier else Modifier.clearAndSetSemantics {})
-                .padding(vertical = TandemSpacing.small),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall, Alignment.CenterVertically),
-    ) {
-        NavigationGlyph(route, tabColor, iconScale)
-        BasicText(
-            label,
-            modifier = Modifier.fillMaxWidth(),
-            style =
-                LocalTextStyle.current.merge(
-                    TextStyle(
-                        fontSize = TandemTypography.label,
-                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-                        textAlign = TextAlign.Center,
-                    ),
-                ),
-            color = { tabColor },
-        )
+    val tab =
+        Modifier
+            .weight(1f)
+            .defaultMinSize(minHeight = 52.dp)
+            .clip(tabShape)
+            .pointerHighlight(tandemPalette.text, tabShape, tandemReduceMotion, visible)
+            .selectable(
+                selected = active,
+                enabled = visible,
+                role = Role.Tab,
+                onClick = {
+                    haptics.perform(HapticEvent.SELECTION)
+                    selectTab(route)
+                },
+            ).semantics(mergeDescendants = true) {
+                if (visible) {
+                    contentDescription = label
+                    this.selected = active
+                }
+            }.then(if (visible) Modifier else Modifier.clearAndSetSemantics {})
+            .padding(vertical = TandemSpacing.small)
+    if (beside) {
+        Row(
+            tab,
+            horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            NavigationGlyph(route, tabColor, iconScale)
+            BottomNavigationLabel(label, active, Modifier) { tabColor }
+        }
+    } else {
+        Column(
+            tab,
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall, Alignment.CenterVertically),
+        ) {
+            NavigationGlyph(route, tabColor, iconScale)
+            BottomNavigationLabel(label, active, Modifier.fillMaxWidth()) { tabColor }
+        }
     }
+}
+
+@Composable
+private fun BottomNavigationLabel(
+    label: String,
+    active: Boolean,
+    modifier: Modifier,
+    color: ColorProducer,
+) {
+    BasicText(
+        label,
+        modifier = modifier,
+        style =
+            LocalTextStyle.current.merge(
+                TextStyle(
+                    fontSize = TandemTypography.label,
+                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                    textAlign = TextAlign.Center,
+                ),
+            ),
+        color = color,
+    )
 }

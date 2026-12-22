@@ -112,6 +112,20 @@ class ReimbursementTrackingTest {
     }
 
     @Test
+    fun oneTrackedOnAPartShowsOnTheWholeSplit() {
+        runBlocking { session.planning.saveReimbursement(BUDGET, tracked.copy(transactionId = "part")) }
+        with(session.planning) { databases.scope().observe(BUDGET) }
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                ReimbursementCard(state, session, navigation, splitPartIds = listOf("other", "part"))
+            }
+        }
+
+        composeTestRule.waitUntil(5_000) { session.planning.reimbursements.isNotEmpty() }
+        composeTestRule.onNodeWithText("Reimbursement pending").assertExists()
+    }
+
+    @Test
     fun trackingFinishesWhenThePurchaseClosesRightAway() {
         show()
         trackFromTheCard()

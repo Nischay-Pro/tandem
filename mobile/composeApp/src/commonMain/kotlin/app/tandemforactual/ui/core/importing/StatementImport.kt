@@ -78,7 +78,6 @@ internal fun statementImportRowFailure(
     return uiText(Res.string.accounts_import_row_issue, rowNumber, message)
 }
 
-@Suppress("UNUSED_PARAMETER")
 internal fun parseStatementImport(
     filename: String,
     contents: String,
@@ -92,7 +91,7 @@ internal fun parseStatementImport(
     }
     val content = statementContent(contents)
     val parsed =
-        when (detectStatementFormat(content)) {
+        when (detectStatementFormat(content, filename)) {
             StatementFormat.QIF -> parseQif(content, dateOrder, currencyFractionDigits, numberFormat)
             StatementFormat.OFX -> parseOfx(content, currencyFractionDigits)
             StatementFormat.DELIMITED -> parseCsv(content, dateOrder, currencyFractionDigits, numberFormat, csvMapping)

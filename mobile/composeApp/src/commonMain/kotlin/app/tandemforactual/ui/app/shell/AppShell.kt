@@ -62,7 +62,7 @@ internal fun AppShell(env: ShellEnvironment) {
         PeriodicSyncEffects(ctx, isAppInForeground)
         UnsentWorkRetryEffect(ctx, isAppInForeground)
         LiveDataEffects(ctx)
-        LiveBudgetMonthEffect(ctx)
+        LiveBudgetMonthEffect(state, shell, mobileSession)
         OpenIdReturnEffect(state, ctx.shell, mobileSession, ctx.navigation)
         env.screenshotScript?.let { ScreenshotScriptEffect(ctx, it) }
         TandemTheme(

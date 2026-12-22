@@ -266,6 +266,7 @@
     <string name="accounts_import_csv_unfinished_quote">The CSV contains an unfinished quoted value.</string>
     <string name="accounts_import_csv_unreadable">Couldn’t read this CSV.</string>
     <string name="accounts_import_currency_unsupported">This budget’s currency format isn’t supported for statement imports.</string>
+    <string name="accounts_import_damaged">Couldn’t read this file. It may be damaged or saved in another format. Export it from your bank again.</string>
     <string name="accounts_import_date_format">Date format</string>
     <string name="accounts_import_date_invalid">Couldn’t read this date. Check the selected date format.</string>
     <string name="accounts_import_date_unreadable">Couldn’t read the date “%1$s”. Check the selected date format.</string>
@@ -3810,6 +3811,8 @@
     <string name="retirement_milestone_hide">Hide savings by age</string>
     <string name="retirement_milestone_multiple">%1$s× your salary</string>
     <string name="retirement_milestone_needs">Add your birth year and yearly salary to compare your savings with your age.</string>
+    <string name="retirement_milestone_needs_birth_year">Add your birth year to compare your savings with your age.</string>
+    <string name="retirement_milestone_needs_salary">Add your yearly salary to compare your savings with your age.</string>
     <string name="retirement_milestone_rule">A rough rule of thumb: about 1× your salary saved by 30, 3× by 40, 6× by 50, 8× by 60 and 10× by 67. Your own needs may differ.</string>
     <string name="retirement_milestone_saved">%1$s saved in the accounts linked to your plans</string>
     <string name="retirement_milestone_show">Show savings by age</string>
@@ -3834,6 +3837,7 @@
     <string name="retirement_outlook_contribution">Yearly savings until you retire</string>
     <string name="retirement_outlook_detail">%1$d simulated market paths, in today’s money</string>
     <string name="retirement_outlook_edit">Edit</string>
+    <string name="retirement_outlook_error_age_passed">You’ve already passed that retirement age. If you’ve retired, enter your age now.</string>
     <string name="retirement_outlook_error_ages">Plan to an age after you retire, up to 120.</string>
     <string name="retirement_outlook_error_rates">Enter rates as percentages, like 6.5.</string>
     <string name="retirement_outlook_error_spending">Enter how much you’ll spend each year.</string>
@@ -4472,7 +4476,9 @@
     <string name="schedules_amount_approx">About this amount</string>
     <string name="schedules_amount_between">Between two amounts</string>
     <string name="schedules_amount_exact">Exact amount</string>
+    <string name="schedules_amount_range">%1$s to %2$s</string>
     <string name="schedules_amount_rule">Amount rule</string>
+    <string name="schedules_amount_varies">Variable</string>
     <string name="schedules_choose_bill">Choose a schedule</string>
     <string name="schedules_choose_bill_detail">Post it, skip it or change it here.</string>
     <string name="schedules_choose_end_date">Choose end date</string>

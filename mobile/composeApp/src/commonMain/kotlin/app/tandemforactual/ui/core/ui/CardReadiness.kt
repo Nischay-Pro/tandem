@@ -8,7 +8,6 @@ import app.tandemforactual.data.planning.DebtKind
 import app.tandemforactual.data.planning.DebtTerms
 import app.tandemforactual.ui.core.format.BudgetCurrencyConverter
 import app.tandemforactual.ui.core.format.budgetCurrencyConverter
-import app.tandemforactual.ui.core.format.currentMonthId
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
@@ -27,14 +26,9 @@ import org.jetbrains.compose.resources.stringResource
 internal fun LiveAccountSummary.isCreditCard(terms: List<DebtTerms>): Boolean =
     kind == AccountKind.CREDIT_CARD || terms.any { it.accountId == id && it.kind == DebtKind.CARD }
 
-/** Category balances for this month, only when the month on screen is this month. */
-internal fun currentCategoryBalances(
-    selectedMonthId: String,
-    month: LiveBudgetMonthSummary?,
-    thisMonth: String = currentMonthId(),
-): Map<String, Long>? =
-    month
-        ?.takeIf { selectedMonthId == thisMonth }
+/** Category balances in [thisMonth], the calendar month's own summary whichever month Budget shows. */
+internal fun currentCategoryBalances(thisMonth: LiveBudgetMonthSummary?): Map<String, Long>? =
+    thisMonth
         ?.groups
         ?.flatMap { it.categories }
         ?.associate { it.id to it.balanceMinor }
@@ -64,14 +58,14 @@ internal fun cardReadinessRows(
 internal fun TandemMobileSession.cardReadinessRows(
     state: AppState,
     accounts: List<LiveAccountSummary>,
-    month: LiveBudgetMonthSummary?,
+    thisMonth: LiveBudgetMonthSummary?,
 ): List<CardReadinessRow> =
     cardReadinessRows(
         accounts,
         planning.debtTerms,
         budgetCurrencyConverter(state),
         state.isTrackingBudget,
-        currentCategoryBalances(state.selectedMonthId, month),
+        currentCategoryBalances(thisMonth),
         platformTodayIsoDate(),
     )
 

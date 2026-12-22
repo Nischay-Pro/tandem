@@ -79,19 +79,23 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The reimbursement row on a purchase's detail screen, with a dialog to say who owes what. Saves run in the session's
- * scope, so they finish after the screen closes.
+ * The reimbursement row on a purchase's detail screen, with a dialog to say who owes what. One tracked on a single part of
+ * a split, among [splitPartIds], shows on the whole. Saves run in the session's scope, so they finish after the screen closes.
  */
 @Composable
 internal fun ReimbursementCard(
     state: AppState,
     mobileSession: TandemMobileSession,
     navigation: AppNavigation,
+    splitPartIds: List<String> = emptyList(),
 ) {
     val amount = state.selectedTransactionAmountMinor ?: return
     if (amount >= 0 || state.selectedTransactionIsTransfer) return
     val budgetId = state.selectedBudgetId
-    val existing = mobileSession.planning.reimbursements.firstOrNull { it.transactionId == state.selectedTransactionRecordId }
+    val existing =
+        (listOf(state.selectedTransactionRecordId) + splitPartIds).firstNotNullOfOrNull { id ->
+            mobileSession.planning.reimbursements.firstOrNull { it.transactionId == id }
+        }
     var editing by remember(state.selectedTransactionRecordId) { mutableStateOf(false) }
     val purchase = stringResource(Res.string.reimbursement_purchase)
     val save: (Reimbursement, StringResource) -> Unit = { item, message ->

@@ -151,11 +151,12 @@ internal fun TransactionDetailScreen(
         }
         val records = rememberShownTransactionRecords(state, mobileSession)
         val split = rememberTransactionSplit(state, mobileSession, records)
+        WholeSplitEffect(state, mobileSession, split)
         TransactionDetailFields(state, mobileSession, isSplitParent = split?.parent?.recordId == state.selectedTransactionRecordId)
         OriginalPayeeText(state, mobileSession)
         val wholeTransactionId = split?.parent?.recordId ?: state.selectedTransactionRecordId
         split?.let { TransactionSplitParts(state, it) }
-        ReimbursementCard(state, mobileSession, navigation)
+        ReimbursementCard(state, mobileSession, navigation, split?.lines.orEmpty().mapNotNull { it.id })
         TransactionReceiptCard(state, mobileSession, wholeTransactionId)
         EditTransactionButton(state, mobileSession, navigation, split, transactionIsReconciled(records, state.selectedTransactionRecordId))
         TransactionFollowUpActions(state, mobileSession, navigation, split)

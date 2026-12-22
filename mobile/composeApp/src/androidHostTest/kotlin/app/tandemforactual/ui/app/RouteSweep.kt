@@ -167,6 +167,7 @@ internal fun sampleScreenContext(
     session: TandemMobileSession,
     navigation: AppNavigation =
         AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {}),
+    currentBudgetMonth: LiveBudgetMonthSummary? = sampleMonth,
 ): ScreenContext =
     ScreenContext(
         route = route,
@@ -195,6 +196,7 @@ internal fun sampleScreenContext(
         liveAccounts = sampleAccounts,
         liveSchedules = sampleSchedules,
         liveBudgetMonth = sampleMonth,
+        currentBudgetMonth = currentBudgetMonth,
         onSyncNow = {},
         onBudgetGroupReorderModeChange = {},
         onSaveTransaction = { _, _ -> },

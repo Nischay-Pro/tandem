@@ -362,6 +362,8 @@ internal class AppState :
         if (mode != interfaceMode && modeSwitchTarget == null) modeSwitchTarget = mode
     }
 
+    /** What was typed on the planning screens, by budget; see [PlanningInputs]. */
+    var planningInputsByBudget by mutableStateOf<Map<String, PlanningInputs>>(emptyMap())
     var experienceSettingsJson by mutableStateOf(EMPTY_JSON_OBJECT)
     var backupLogJson by mutableStateOf(EMPTY_JSON_OBJECT)
 
@@ -410,6 +412,7 @@ internal class AppState :
         selectedBudgetEncrypted = false
         cachedBudgetCatalogJson = ""
         budgetDisplaySettings = null
+        planningInputsByBudget = emptyMap()
         reportsBudgetId = ""
         reportsMonthId = currentMonthId()
         selectedReportKindName = ReportKind.SPENDING_BY_CATEGORY.name
@@ -632,6 +635,7 @@ internal class AppState :
                             "backgroundStyle" to state.backgroundStyle,
                             "workspace" to state.workspace.encode(),
                             "homeLayout" to state.homeLayout,
+                            PLANNING_INPUTS_KEY to encodePlanningInputs(state.planningInputsByBudget),
                             BUDGET_CATEGORY_STYLE_KEY to state.budgetCategoryStyle.name,
                             PRIVACY_MODE_ENABLED_KEY to state.privacyModeEnabled,
                             "collapsedBudgetSections" to state.collapsedBudgetSections,
@@ -719,6 +723,7 @@ internal class AppState :
                         backgroundStyle = saved["backgroundStyle"] as? String ?: backgroundStyle
                         workspace = (saved["workspace"] as? String)?.let(Workspace::decode) ?: workspace
                         homeLayout = saved["homeLayout"] as? String ?: homeLayout
+                        planningInputsByBudget = decodePlanningInputs(saved[PLANNING_INPUTS_KEY] as? String)
                         budgetCategoryStyle = budgetCategoryStyleNamed(saved[BUDGET_CATEGORY_STYLE_KEY], budgetCategoryStyle)
                         privacyModeEnabled = saved[PRIVACY_MODE_ENABLED_KEY] as? Boolean ?: privacyModeEnabled
                         collapsedBudgetSections = saved["collapsedBudgetSections"] as? String ?: collapsedBudgetSections

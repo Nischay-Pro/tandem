@@ -1,5 +1,6 @@
 package app.tandemforactual.ui
 
+import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.feature.activity.components.ActivitySelectionState
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -9,6 +10,18 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 
 class ActivitySingleDeleteTest {
+    @Test
+    fun aSplitPartStaysTheOpenRowWhileItsWholeSplitIsShown() {
+        val rows = listOf("part", "other").map { TransactionItem("Market", "Food", "Today", -1, "M", recordId = it) }
+        val selection = ActivitySelectionState().apply { openedRowId = "part" }
+        assertTrue(selection.isOpen("part", "whole", rows))
+        assertFalse(selection.isOpen("other", "whole", rows))
+        assertTrue(selection.isOpen("other", "other", rows))
+        assertFalse(selection.isOpen("part", "other", rows))
+        assertFalse(selection.isOpen("part", "", rows))
+        assertFalse(selection.isOpen(null, "whole", rows))
+    }
+
     @Test
     fun aReconciledRowAsksBeforeDeletingAndOthersDeleteRightAway() {
         val selection = ActivitySelectionState()

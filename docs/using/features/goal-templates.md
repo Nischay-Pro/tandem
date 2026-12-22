@@ -16,7 +16,7 @@ Most types also take an optional **Priority**. See [Priority](#priority).
 
 ## The Templates section
 
-A category's **Templates** section lists each template in plain words, such as "Save $1,200 by 2027-06" or "Share of what's left ×2". A line Actual can't read shows as "Can't read" and the line. Template kinds that Tandem's editor doesn't build, such as a repeating amount or a copy of an earlier month, still show and apply.
+A category's **Templates** section lists each template in plain words, such as "Save $1,200 by June 2027" or "Share of what's left ×2". A line Actual can't read shows as "Can't read" and the line. Template kinds that Tandem's editor doesn't build, such as a repeating amount or a copy of an earlier month, still show and apply.
 
 Above the list, Tandem says how the category stands this month, as Actual colours it:
 

@@ -9,7 +9,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.planning.AccountMovement
@@ -34,6 +33,8 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.state.planningInputs
+import app.tandemforactual.ui.core.state.updatePlanningInputs
 import app.tandemforactual.ui.core.ui.MissingRatesMessage
 import app.tandemforactual.ui.core.ui.amountOptions
 import app.tandemforactual.ui.core.ui.saved
@@ -63,6 +64,7 @@ internal fun ExtraMoneyScreen(
     navigation: AppNavigation,
     liveAccounts: List<LiveAccountSummary>,
     month: LiveBudgetMonthSummary?,
+    thisMonth: LiveBudgetMonthSummary?,
 ) {
     if (month == null) {
         PageColumn {
@@ -75,7 +77,7 @@ internal fun ExtraMoneyScreen(
         PageColumn(verticalSpacing = TandemSpacing.large) { SkeletonRows() }
         return
     }
-    ExtraMoneyContent(state, mobileSession, navigation, liveAccounts, month, typical)
+    ExtraMoneyContent(state, mobileSession, navigation, liveAccounts, thisMonth, typical)
 }
 
 @Composable
@@ -84,14 +86,12 @@ private fun ExtraMoneyContent(
     mobileSession: TandemMobileSession,
     navigation: AppNavigation,
     liveAccounts: List<LiveAccountSummary>,
-    month: LiveBudgetMonthSummary,
+    thisMonth: LiveBudgetMonthSummary?,
     typical: TypicalMonth,
 ) {
     val settings = state.budgetDisplaySettings
     val spending = typical.money.spendingMinor
-    var draft by rememberSaveable(state.selectedBudgetId) {
-        mutableStateOf(formatAmount(WhatIfStart.of(spending), settings))
-    }
+    val draft = state.planningInputs.extraMoney ?: formatAmount(WhatIfStart.of(spending), settings)
     val converter = mobileSession.budgetCurrencyConverter(state)
     val accounts = remember(liveAccounts, converter) { converter.inBudgetCurrency(liveAccounts) }
     val extra = parseAmountMinorUnits(draft, settings)?.coerceAtLeast(0) ?: 0
@@ -108,7 +108,7 @@ private fun ExtraMoneyContent(
                     GoalGap(
                         it.id,
                         it.name,
-                        it.targetMinor - (it.saved(month, accounts) ?: 0),
+                        it.targetMinor - (it.saved(thisMonth, accounts) ?: 0),
                     )
                 },
         )
@@ -119,7 +119,7 @@ private fun ExtraMoneyContent(
                     TextFieldCard(
                         stringResource(Res.string.budget_amount),
                         draft,
-                        { draft = it },
+                        { state.updatePlanningInputs { copy(extraMoney = it) } },
                         settings.amountOptions(),
                     )
                 }

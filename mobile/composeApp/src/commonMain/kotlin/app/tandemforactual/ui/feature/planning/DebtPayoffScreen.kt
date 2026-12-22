@@ -8,7 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -28,6 +27,8 @@ import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.state.planningInputs
+import app.tandemforactual.ui.core.state.updatePlanningInputs
 import app.tandemforactual.ui.core.ui.MissingRatesMessage
 import app.tandemforactual.ui.core.ui.formatRateBasisPoints
 import app.tandemforactual.ui.core.ui.rememberPlanningEditors
@@ -96,8 +97,7 @@ internal fun DebtPayoffScreen(
     month: LiveBudgetMonthSummary?,
 ) {
     val editors = rememberPlanningEditors(state, mobileSession, month)
-    var strategy by rememberSaveable { mutableStateOf(PayoffStrategy.AVALANCHE) }
-    var chosenExtra by rememberSaveable { mutableStateOf<Long?>(null) }
+    val strategy = state.planningInputs.debtStrategy
     var scrub by remember { mutableStateOf<Int?>(null) }
     val terms = mobileSession.planning.debtTerms
     val converter = mobileSession.budgetCurrencyConverter(state)
@@ -109,7 +109,7 @@ internal fun DebtPayoffScreen(
     val paidInFull = debts.filter { termsFor(it)?.paysInFull == true }
     val ready = debtInputs(debts.filterNot { it in paidInFull }, ::termsFor)
     val extraSteps = remember(ready) { debtPayoffExtraSteps(ready.sumOf(DebtInput::minimumMinor)) }
-    val extra = debtPayoffExtra(chosenExtra, extraSteps)
+    val extra = debtPayoffExtra(state.planningInputs.debtExtraMinor, extraSteps)
     val plan = remember(ready, extra, strategy) { PlanningMath.plan(ready, extra, strategy) }
     val other =
         remember(ready, extra, strategy) {
@@ -130,7 +130,14 @@ internal fun DebtPayoffScreen(
                 DebtsNotCounted(debtsWithoutDetails(debts, ::termsFor))
             }
             plan?.let { DebtPayoffChart(state, today, currentBalance, it, scrub) { index -> scrub = index } }
-            DebtPayoffControls(state, strategy, extraSteps, extra, { strategy = it }, { chosenExtra = it })
+            DebtPayoffControls(
+                state,
+                strategy,
+                extraSteps,
+                extra,
+                { state.updatePlanningInputs { copy(debtStrategy = it) } },
+                { state.updatePlanningInputs { copy(debtExtraMinor = it) } },
+            )
             if (plan != null) DebtPayoffComparison(state, plan, other, minimumsOnly, ready.size, strategy)
         },
         secondary = {

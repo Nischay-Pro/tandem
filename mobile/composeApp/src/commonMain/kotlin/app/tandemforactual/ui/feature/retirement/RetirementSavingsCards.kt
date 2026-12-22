@@ -58,6 +58,8 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.retirement_milestone_hide
 import app.tandemforactual.ui.generated.resources.retirement_milestone_multiple
 import app.tandemforactual.ui.generated.resources.retirement_milestone_needs
+import app.tandemforactual.ui.generated.resources.retirement_milestone_needs_birth_year
+import app.tandemforactual.ui.generated.resources.retirement_milestone_needs_salary
 import app.tandemforactual.ui.generated.resources.retirement_milestone_rule
 import app.tandemforactual.ui.generated.resources.retirement_milestone_saved
 import app.tandemforactual.ui.generated.resources.retirement_milestone_show
@@ -71,6 +73,7 @@ import app.tandemforactual.ui.generated.resources.retirement_rate_of_salary
 import app.tandemforactual.ui.generated.resources.retirement_rate_rule
 import app.tandemforactual.ui.generated.resources.retirement_rate_target
 import app.tandemforactual.ui.generated.resources.retirement_rate_title
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val BASIS_POINTS_PER_TENTH_PERCENT = BASIS_POINTS_PER_PERCENT / TENTHS_PER_UNIT
@@ -141,6 +144,7 @@ internal fun RetirementSavingsCards(
 
         !progress.ageKnown || !progress.salaryKnown -> {
             MilestoneNeedsData(
+                milestoneNeeds(progress.ageKnown, progress.salaryKnown),
                 onAdd = {
                     if (progress.ageKnown) {
                         editing = true
@@ -315,14 +319,26 @@ internal fun MilestoneCard(
     }
 }
 
+/** Asks only for what savings by age still lacks. */
+internal fun milestoneNeeds(
+    ageKnown: Boolean,
+    salaryKnown: Boolean,
+): StringResource =
+    when {
+        ageKnown -> Res.string.retirement_milestone_needs_salary
+        salaryKnown -> Res.string.retirement_milestone_needs_birth_year
+        else -> Res.string.retirement_milestone_needs
+    }
+
 @Composable
 private fun MilestoneNeedsData(
+    needs: StringResource,
     onAdd: () -> Unit,
     onHide: () -> Unit,
 ) {
     SectionCard(stringResource(Res.string.retirement_milestone_title)) {
         SectionCardBody {
-            TextLink(stringResource(Res.string.retirement_milestone_needs), onAdd)
+            TextLink(stringResource(needs), onAdd)
             TextLink(stringResource(Res.string.retirement_milestone_hide), onHide)
         }
     }

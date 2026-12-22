@@ -8,7 +8,7 @@ Schedules are Actual's scheduled transactions: bills, subscriptions, pay and oth
 
 Open the menu and tap **Schedules**. The menu shows how many are upcoming.
 
-Each schedule shows its name, its next date and account, and its amount. Income shows with a + in green, the way Activity shows it. The list is sorted by next date. A schedule whose next date has passed shows **Overdue** with **Overdue · due** and the date. An amount range shows as two amounts.
+Each schedule shows its name, its next date and account, and its amount. Income shows with a + in green, the way Activity shows it. The list is sorted by next date. A schedule whose next date has passed shows **Overdue** with **Overdue · due** and the date. An amount range shows both amounts, the smaller payment first, such as `-$15.00 to -$30.00`.
 
 - Tap **Find recurring payments** to find bills already in your transactions.
 - Tap **Add schedule** to add one.

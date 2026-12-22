@@ -6,20 +6,24 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import app.tandemforactual.ui.core.format.AppLanguageController
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.InterfaceMode
@@ -59,7 +63,7 @@ class BottomNavigationLabelsTest {
                     interfaceMode = InterfaceMode.ADVANCED,
                     language = AppLanguageController(language) {},
                 ) {
-                    Box(Modifier.width(width)) { BottomNavigation(selected.value, selectTab = { selected.value = it }) }
+                    Box(Modifier.width(width).testTag(BAR)) { BottomNavigation(selected.value, selectTab = { selected.value = it }) }
                 }
             }
         }
@@ -86,6 +90,25 @@ class BottomNavigationLabelsTest {
 
     @Test
     fun translatedLabelsFitANarrowPhoneAt200Percent() = verifySpanishLabels(2f)
+
+    @Test
+    fun theBarStaysShortAt200Percent() {
+        show(411.dp, 2f)
+        assertLabelsReadable(listOf("Home", "Accounts", "Activity", "Budget", "Reports"), 2f)
+        assertBarIsNoTallerThan(200.dp)
+    }
+
+    @Test
+    fun aNarrowBarPutsLabelsBesideTheirIconsAt200Percent() {
+        show(360.dp, 2f)
+        assertLabelsReadable(listOf("Home", "Accounts", "Activity", "Budget", "Reports"), 2f)
+        assertBarIsNoTallerThan(200.dp)
+    }
+
+    private fun assertBarIsNoTallerThan(limit: Dp) {
+        val height = composeTestRule.onNodeWithTag(BAR).getUnclippedBoundsInRoot().height
+        assertTrue(height <= limit, "The bar is $height tall")
+    }
 
     private fun verifySpanishLabels(fontScale: Float) {
         show(320.dp, fontScale, "es")
@@ -118,5 +141,9 @@ class BottomNavigationLabelsTest {
                 .performClick()
                 .assertIsSelected()
         }
+    }
+
+    private companion object {
+        const val BAR = "bar"
     }
 }
