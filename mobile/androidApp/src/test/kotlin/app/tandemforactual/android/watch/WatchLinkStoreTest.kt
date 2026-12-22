@@ -206,7 +206,12 @@ class WatchLinkStoreTest {
 
     @Test
     fun aDamagedValueSurfacesAsIllegalState() {
-        listOf("not json", "[{}]", """[{"id":"a","key":"*","name":"W","created":"1"}]""").forEach { damaged ->
+        listOf(
+            "not json",
+            "[{}]",
+            """[{"id":"a","key":"*","name":"W","created":"1"}]""",
+            """[{"id":"a","key":"AAAA","name":"W","created":"1","connected":"\"8"}]""",
+        ).forEach { damaged ->
             secrets.value = damaged
 
             assertThrows(IllegalStateException::class.java) { runBlocking { store().watches() } }

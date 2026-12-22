@@ -1,5 +1,6 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.json.longOrNull
 import kotlin.math.roundToLong
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -7,7 +8,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.longOrNull
 
 /** One expense category in a budget month; [spentMinor] is positive and refunds make it smaller. */
 data class PeriodCategory(

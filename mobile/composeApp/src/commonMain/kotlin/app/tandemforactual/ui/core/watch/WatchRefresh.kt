@@ -13,8 +13,8 @@ import app.tandemforactual.watch.WatchSummary
 /**
  * Sends the watch what it should show while Tandem isn't open, through [publish]. With app lock set to update the watch
  * only after an unlock, only a refresh right after an unlocked session ([afterUnlock]) sends numbers, and an encrypted
- * budget then shows Locked; a watch whose budget is no longer open here is cleared at once. Otherwise an encrypted budget that can't be read in the background leaves the watch on the
- * numbers it last got for that budget.
+ * budget then shows Locked; a watch whose budget is no longer open here is cleared at once. Otherwise an encrypted budget
+ * that can't be read in the background leaves the watch on the numbers it last got for that budget.
  */
 suspend fun refreshWatch(
     database: TandemDatabase,

@@ -284,6 +284,18 @@ class LiveScheduleSummariesTest {
     }
 
     @Test
+    fun onlyAnAutomaticScheduleWithAnUnreadableRuleIsLeftToActual() {
+        val schedules =
+            listOf("auto" to true, "manual" to false).map { (id, posts) ->
+                val json = """{"id":"$id","next_date":"2026-12-05","posts_transaction":$posts,"rule_unreadable":true}"""
+                record(type = "schedule", id = id, json = json)
+            } + record(type = "schedule", id = "fine", json = """{"id":"fine","next_date":"2026-12-05","posts_transaction":true}""")
+
+        val summaries = liveScheduleSummaries(schedules, emptyList(), emptyList(), emptyList(), unnamed = UNNAMED_SCHEDULE)
+        assertEquals(mapOf("auto" to true, "manual" to false, "fine" to false), summaries.associate { it.id to it.leftToActual })
+    }
+
+    @Test
     fun aScheduleToATransferPayeeKnowsTheAccountItMovesMoneyTo() {
         val schedules =
             listOf(

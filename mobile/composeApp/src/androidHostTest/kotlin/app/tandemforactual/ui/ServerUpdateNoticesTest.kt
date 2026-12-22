@@ -2,10 +2,13 @@ package app.tandemforactual.ui
 
 import app.tandemforactual.api.client.ServerVersions
 import app.tandemforactual.ui.core.session.MINIMUM_ACTUAL_VERSION
+import app.tandemforactual.ui.core.session.NewerActual
 import app.tandemforactual.ui.core.session.ReleaseVersion
+import app.tandemforactual.ui.core.session.SUPPORTED_ACTUAL_RELEASES
 import app.tandemforactual.ui.core.session.ServerUpdateNotice
 import app.tandemforactual.ui.core.session.TandemBuild
 import app.tandemforactual.ui.core.session.actualUnsupported
+import app.tandemforactual.ui.core.session.newerActual
 import app.tandemforactual.ui.core.session.parseActualVersion
 import app.tandemforactual.ui.core.session.parseReleaseVersion
 import app.tandemforactual.ui.core.session.parseTandemBuild
@@ -131,6 +134,20 @@ class ServerUpdateNoticesTest {
         assertEquals(listOf(ServerUpdateNotice.Actual("26.10.0", "26.11.0")), notices("26.10.0"))
         assertEquals(emptyList(), notices("26.12.0"))
         assertEquals(emptyList(), notices("26.11.4", window.take(2)))
+    }
+
+    @Test
+    fun onlyAReleaseAfterEveryCheckedOneIsNewer() {
+        fun newer(actual: String?) = newerActual(ServerVersions(actual, null), "26.12.0")
+        assertEquals(NewerActual("27.1.0", "26.12"), newer("27.1.0"))
+        assertEquals(NewerActual("26.13.2", "26.12"), newer(" v26.13.2 "))
+        assertEquals(NewerActual("27.1.0", "26.12"), newer("27.1.0-nightly.20261222+abc"))
+        for (actual in listOf(null, "", "edge", "27.1", "26.12.0", "26.12.4", "26.12.0-nightly", "26.11.0", "25.13.0")) {
+            assertNull(newer(actual), actual)
+        }
+        assertNull(newerActual(null))
+        assertNull(newerActual(ServerVersions(SUPPORTED_ACTUAL_RELEASES.last(), null)))
+        assertTrue(!actualUnsupported(ServerVersions("99.1.0", null)))
     }
 
     @Test

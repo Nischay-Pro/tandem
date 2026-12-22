@@ -409,6 +409,10 @@
     <string name="accounts_quick_import">Import</string>
     <string name="accounts_reconcile">Reconcile</string>
     <string name="accounts_reconcile_account">Reconcile account</string>
+    <string name="accounts_reconcile_adjustment_confirm">Create and reconcile</string>
+    <string name="accounts_reconcile_adjustment_message">Your cleared balance %1$s needs %2$s to match your statement balance of %3$s. Tandem adds one cleared transaction of %2$s dated today with the note “%4$s”, then marks it and the ticked transactions reconciled.</string>
+    <string name="accounts_reconcile_adjustment_note">Reconciliation balance adjustment</string>
+    <string name="accounts_reconcile_adjustment_title">Create reconciliation transaction?</string>
     <string name="accounts_reconcile_cleared_balance">Cleared balance</string>
     <string name="accounts_reconcile_difference">Difference</string>
     <string name="accounts_reconcile_enter_balance">Enter your statement balance</string>
@@ -1436,6 +1440,7 @@
     </plurals>
     <string name="budget_template_describe_error">Can’t read “%1$s”</string>
     <string name="budget_template_describe_goal">Keep a balance of %1$s</string>
+    <string name="budget_template_describe_limit">Hold no more than %1$s</string>
     <string name="budget_template_describe_minus">%1$s minus %2$s</string>
     <string name="budget_template_describe_other">Set in Actual</string>
     <string name="budget_template_describe_percent">%1$s% of %2$s</string>
@@ -1462,6 +1467,7 @@
     </plurals>
     <string name="budget_template_describe_plus">%1$s plus %2$s</string>
     <string name="budget_template_describe_priority">%1$s · priority %2$d</string>
+    <string name="budget_template_describe_refill">Top up to the limit</string>
     <string name="budget_template_describe_remainder">Share of what’s left</string>
     <string name="budget_template_describe_remainder_weight">Share of what’s left ×%1$d</string>
     <string name="budget_template_describe_repeat_month">%1$s · repeats every month</string>
@@ -1479,6 +1485,10 @@
     <string name="budget_template_describe_simple_monthly_cap">%1$s a month, up to %2$s</string>
     <string name="budget_template_describe_simple_top_up">Top up to %1$s</string>
     <string name="budget_template_describe_spend">Save %1$s by %2$s, spending from %3$s</string>
+    <plurals name="budget_template_describe_weekly_average">
+        <item quantity="one">Average weekly spending over the last %1$d week</item>
+        <item quantity="other">Average weekly spending over the last %1$d weeks</item>
+    </plurals>
     <string name="budget_template_each_month">Each month</string>
     <string name="budget_template_full_when_due">Budget the full amount when it’s due</string>
     <string name="budget_template_goal">Goal %1$s</string>
@@ -1537,11 +1547,13 @@
         <item quantity="one">%1$d category already has an amount this month. Applying “%2$s” replaces them.</item>
         <item quantity="other">%1$d categories already have amounts this month. Applying “%2$s” replaces them.</item>
     </plurals>
+    <string name="budget_templates_set_in_actual">These templates are set with budget automations in Actual, not in the category’s note. Tandem applies them, but you can only add, change or remove them in Actual.</string>
     <plurals name="budget_templates_still_empty">
         <item quantity="one">%1$d category with templates · %2$d still empty</item>
         <item quantity="other">%1$d categories with templates · %2$d still empty</item>
     </plurals>
     <string name="budget_templates_too_many">This plan has more than 500 categories and cannot be saved as a template.</string>
+    <string name="budget_templates_unreadable">Tandem couldn’t check where this category’s templates are kept, so you can’t change them right now.</string>
     <string name="budget_this_month">This month</string>
     <string name="budget_title_amount">%1$s amount</string>
     <string name="budget_to_budget">To budget</string>
@@ -2706,6 +2718,9 @@
     <string name="notifications_allowed_on">On · Turn off in notification settings</string>
     <string name="notifications_app_icon_badge">Count on the app icon</string>
     <string name="notifications_app_icon_badge_detail">How many transactions need a category or approval</string>
+    <string name="notifications_background_blocked">Your device stops Tandem from running in the background, so these alerts can’t arrive while it’s closed. Allow background use in Settings.</string>
+    <string name="notifications_background_off">Background sync is off, so Tandem checks only schedules, new transactions to categorize and bank sync, and only while it’s open. Turn it on here to use the other alerts and get them while it’s closed.</string>
+    <string name="notifications_background_unavailable">Background sync isn’t available on this device, so only alerts Tandem can check while it’s open are offered.</string>
     <string name="notifications_bank_sync">Bank sync failures</string>
     <string name="notifications_bank_sync_detail">When a linked account can’t sync with its bank</string>
     <string name="notifications_bills_detail">From your schedules, %1$s</string>
@@ -4450,6 +4465,7 @@
     <string name="schedule_deleting">Deleting…</string>
     <string name="schedule_discovery_approx_amount">About %1$s</string>
     <string name="schedule_keep">Keep schedule</string>
+    <string name="schedule_left_to_actual">Tandem can’t add this automatically, because its rule is missing or uses something this version doesn’t support. Open Actual to post it, or use Post now once it’s due, without the rule’s changes.</string>
     <string name="schedule_menu_edit">Edit schedule</string>
     <string name="schedule_menu_post_now">Post now</string>
     <string name="schedule_menu_skip_next">Skip next date</string>
@@ -4470,6 +4486,7 @@
     </plurals>
     <string name="scheduled_missed_on">Missed · %1$s</string>
     <string name="scheduled_next_count">Next %1$d</string>
+    <string name="scheduled_not_added_automatically">%1$s · Tandem can’t add it automatically</string>
     <string name="scheduled_paid_on">Paid · %1$s</string>
     <string name="schedules_add_another_day">Add another day</string>
     <string name="schedules_add_automatically">Add automatically</string>
@@ -4792,6 +4809,7 @@
     <string name="session_api_address_unreachable">Actual isn’t responding at this address. Check the server address.</string>
     <string name="session_api_bank_sync_busy">Bank sync is already running. Wait a moment.</string>
     <string name="session_api_bank_sync_failed">Actual couldn’t sync bank transactions. Check the bank connection.</string>
+    <string name="session_api_budget_key_unsupported">Tandem can’t read this budget’s encryption key. Update Tandem, then try again.</string>
     <string name="session_api_budget_password_attempts_exceeded">Too many incorrect budget encryption passwords. Try again in a few minutes.</string>
     <string name="session_api_budget_password_required">This budget is encrypted. Unlock it with its budget encryption password.</string>
     <string name="session_api_budget_sync_failed">Tandem couldn’t refresh this budget from Actual. Check the Actual connection.</string>
@@ -5147,6 +5165,7 @@
         <item quantity="other">Deleted %1$d old receipt photos to keep within your receipt photo settings. Their transactions are unchanged.</item>
     </plurals>
     <string name="session_receipts_removed_title">Receipt photos deleted</string>
+    <string name="session_reconcile_balance_changed">The cleared balance just changed. Check the difference and try again.</string>
     <string name="session_reconcile_no_changes">No transaction changes to save.</string>
     <string name="session_reconcile_nothing">There are no unreconciled transactions to review.</string>
     <string name="session_reconcile_queue_failed">Couldn’t queue reconciliation changes. Try again.</string>
@@ -5209,6 +5228,7 @@
     <string name="session_server_switch_blocked_unverified">Couldn’t verify pending changes. Try again before switching servers.</string>
     <string name="session_server_switch_failed">Couldn’t switch to this server. Try again.</string>
     <string name="session_server_switch_not_saved">This server isn’t saved on this device anymore. Add it again to switch to it.</string>
+    <string name="session_settings_unavailable">Tandem couldn’t read or save its settings on this device, so nothing was changed. Try again.</string>
     <string name="session_sign_flip_failed">Couldn’t reverse these amounts. Try again.</string>
     <string name="session_sign_in_access_gate">A login page in front of your Actual server, such as Cloudflare Access or Authelia, stopped Tandem. Tap Edit address, add the headers it needs under Custom headers, then try again.</string>
     <string name="session_sign_in_expired">This sign-in is no longer active. Start sign-in again.</string>
@@ -5454,6 +5474,7 @@
     <string name="setup_budget_encryption_password">Budget encryption password</string>
     <string name="setup_budget_is_encrypted">%1$s is encrypted. Enter the separate password you use to open it in Actual.</string>
     <string name="setup_budget_is_ready">%1$s is ready. Your first offline copy is saved on this device.</string>
+    <string name="setup_budget_new_key">If this budget got a new encryption key in Actual, enter the password chosen for that key.</string>
     <string name="setup_budget_password_help">Whoever turned on encryption for this budget in Actual chose it, and neither Tandem nor your server can reset it. If Actual on another device still has the budget open, create a new key in its encryption settings, then enter the new password here.</string>
     <string name="setup_budget_password_question">Don’t have this password?</string>
     <string name="setup_budgets">Budgets</string>
@@ -5765,6 +5786,7 @@
     </plurals>
     <string name="sync_center_actual_ending_detail">The next Tandem update that adds a newer Actual release drops support for this one. Update Actual to %1$s or newer to keep editing from Tandem.</string>
     <string name="sync_center_actual_ending_title">Support for Actual %1$s ends soon</string>
+    <string name="sync_center_actual_newer">Your server runs Actual %1$s, which is newer than the version Tandem was checked with (%2$s). Some things may differ from Actual.</string>
     <string name="sync_center_actual_outdated_detail">Tandem supports Actual %1$s and newer, so this budget is read-only for now. Update your Actual server and editing unlocks by itself.</string>
     <string name="sync_center_actual_outdated_title">Actual server %1$s is older than Tandem supports</string>
     <string name="sync_center_bank_failed">Failed: %1$s</string>
@@ -6700,6 +6722,7 @@
     <string name="transaction_date_undated">Undated</string>
     <string name="transaction_date_yesterday">Yesterday</string>
     <string name="transaction_discard_amount_at_payee">%1$s at %2$s</string>
+    <string name="transaction_discard_amount_to_account">%1$s to %2$s</string>
     <string name="transaction_discard_changes_message">Discard your changes to %1$s? The current transaction will stay as it is.</string>
     <string name="transaction_discard_changes_message_amount">Discard your changes to %1$s (%2$s)? The current transaction will stay as it is.</string>
     <string name="transaction_discard_changes_title">Discard changes?</string>
@@ -6709,7 +6732,9 @@
     <string name="transaction_discard_new_message">Discard %1$s? The transaction and its notes will be lost.</string>
     <string name="transaction_discard_new_title">Discard this transaction?</string>
     <string name="transaction_discard_this_transaction">this transaction</string>
+    <string name="transaction_discard_this_transfer">this transfer</string>
     <string name="transaction_discard_transaction_at_payee">the transaction at %1$s</string>
+    <string name="transaction_discard_transfer_to_account">the transfer to %1$s</string>
     <string name="transaction_no_account">No account</string>
     <string name="transaction_no_payee">No payee</string>
     <string name="transaction_row_amount_income">Income, %1$s</string>
@@ -6763,6 +6788,7 @@
     <string name="transactions_fx_look_up">Look up the rate</string>
     <string name="transactions_fx_looking_up">Looking up the rate for %1$s…</string>
     <string name="transactions_fx_market_about">This is the mid-market rate from %1$s, the midpoint between buying and selling. Banks and card networks usually charge a little more, so change it to match your statement.</string>
+    <string name="transactions_fx_no_currency_description">Budget without a currency. Choose this amount’s currency</string>
     <string name="transactions_fx_off">Fetching exchange rates is off, so Tandem doesn’t look rates up. You can turn it on in Settings → Connected services.</string>
     <string name="transactions_fx_offline">You’re offline, so Tandem can’t look the rate up.</string>
     <string name="transactions_fx_prompt_later">Not now</string>

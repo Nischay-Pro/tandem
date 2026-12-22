@@ -34,13 +34,14 @@ internal class ScheduleService(
         for (start in open) edits.transactions.batchRules { advance(start, syncSuccess) }
     }
 
+    /** Moves one schedule on. One whose rule Tandem can't read isn't posted, as its rule's actions would be missing. */
     private fun advance(
         start: JsonObject,
         syncSuccess: Boolean,
     ) {
         val conditions = lazy { conditionsOf(start) }
         val status = status(start, conditions)
-        val posts = start.value("posts_transaction") == true && start.value("account") != null
+        val posts = start.value("posts_transaction") == true && start.value("account") != null && RULE_UNREADABLE_FIELD !in start
         val postable = posts && status in OPEN_STATUSES
         when {
             postable && (status != "paid" || isRecurring(start)) -> postDue(start, status, conditions, syncSuccess)

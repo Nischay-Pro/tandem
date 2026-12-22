@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.state
 
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.data.json.longOrNull
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.ui.core.AMOUNT_FIELD
@@ -18,7 +19,6 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.longOrNull
 
 /** A split as the edit form loads it: the parent transaction and a line for each part. */
 internal data class LoadedSplit(
@@ -36,6 +36,7 @@ internal fun findSplit(
     recordId: String,
     categoryName: (String) -> String?,
     formatAmount: (Long) -> String,
+    isBudgetTransfer: (payeeId: String?) -> Boolean = { false },
 ): LoadedSplit? {
     fun parts(record: BudgetRecordEntity): List<JsonObject> =
         (record.recordBody()?.get(SUBTRANSACTIONS_FIELD) as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
@@ -56,6 +57,7 @@ internal fun findSplit(
                 id = part.id(),
                 notes = part.text(NOTES_FIELD).orEmpty(),
                 payeeId = part.text(PAYEE_FIELD)?.takeIf { it != parent.payeeId },
+                budgetTransfer = isBudgetTransfer(if (PAYEE_FIELD in part) part.text(PAYEE_FIELD) else parent.payeeId),
             )
         }
     return LoadedSplit(parent, lines).takeIf { lines.isNotEmpty() }

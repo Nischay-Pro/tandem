@@ -5,7 +5,7 @@ import app.tandemforactual.data.actual.UnsupportedRuleException
 import app.tandemforactual.data.calendar.CivilCalendar
 import app.tandemforactual.data.formula.FormulaBudget
 import app.tandemforactual.data.formula.ReportConditions
-import app.tandemforactual.data.formula.UnsupportedFormulaException
+import app.tandemforactual.data.formula.UnsupportedFilterException
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 
@@ -84,7 +84,7 @@ class BalanceForecastCards(
         val forecasts =
             try {
                 requests.map { if (tracking) run.tracking() else run.schedules(it) }
-            } catch (_: UnsupportedFormulaException) {
+            } catch (_: UnsupportedFilterException) {
                 null
             } catch (_: UnsupportedRuleException) {
                 null

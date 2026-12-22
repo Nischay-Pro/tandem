@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.data.json.longOrNull
 import app.tandemforactual.ui.core.AMOUNT_FIELD
 import app.tandemforactual.ui.core.EMPTY_JSON_OBJECT
 import app.tandemforactual.ui.core.PAYEE_FIELD
@@ -39,7 +40,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.longOrNull
 import org.jetbrains.compose.resources.stringResource
 
 private const val DEVICE_HISTORY_PREVIEW = 8

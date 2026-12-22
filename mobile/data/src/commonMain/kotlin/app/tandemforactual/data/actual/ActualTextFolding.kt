@@ -1,5 +1,8 @@
 package app.tandemforactual.data.actual
 
+/** Characters before this fold to themselves, apart from `^` and `` ` ``, which are diacritics. */
+private const val ASCII_END = '\u0080'
+
 private const val HANGUL_FIRST = 0xAC00
 private const val HANGUL_COUNT = 11172
 private const val HANGUL_LEAD_FIRST = 0x1100
@@ -83,9 +86,16 @@ internal fun fzfPlainLetter(char: Char): Char = FZF_FOLDS[char] ?: char
  * Actual's `getNormalisedString`: lower case, with accents and other diacritics taken off after canonical decomposition,
  * so `Café` reads as `cafe`. Characters outside the Basic Multilingual Plane are kept as they are.
  */
-fun normalisedText(text: String): String = buildString { text.lowercase().forEach { appendNormalised(it) } }
+fun normalisedText(text: String): String = buildString(text.length) { text.lowercase().forEach { appendNormalised(it) } }
+
+/** Whether this holds [needle], a search already put through [normalisedText], so `cafe` finds `Café`. */
+fun String.containsText(needle: String): Boolean = normalisedText(this).contains(needle)
 
 private fun StringBuilder.appendNormalised(char: Char) {
+    if (char < ASCII_END && char != '^' && char != '`') {
+        append(char)
+        return
+    }
     val syllable = char.code - HANGUL_FIRST
     if (syllable in 0 until HANGUL_COUNT) {
         append((HANGUL_LEAD_FIRST + syllable / HANGUL_VOWELS_AND_TRAILS).toChar())

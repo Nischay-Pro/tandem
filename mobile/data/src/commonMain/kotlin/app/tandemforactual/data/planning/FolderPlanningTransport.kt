@@ -4,6 +4,7 @@ import app.tandemforactual.data.actual.ActualMessageStore
 import app.tandemforactual.data.actual.ActualTimestamp
 import app.tandemforactual.data.actual.MerkleTrie
 import app.tandemforactual.data.inbox.toHex
+import app.tandemforactual.data.json.long
 import kotlin.io.encoding.Base64
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -15,7 +16,6 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.long
 import kotlinx.serialization.json.put
 
 /** A folder every device can reach, such as one on a WebDAV server or in iCloud Drive, holding plain files. */

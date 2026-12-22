@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.text.format.DateFormat
 import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
@@ -15,6 +16,7 @@ import app.tandemforactual.data.store.UpcomingBillsWidgetSummary
 import app.tandemforactual.ui.core.format.formatBudgetCurrency
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /** The bills due soon, one row each with its date and amount, or why there's nothing to show. */
 internal fun upcomingBillsWidgetViews(
@@ -65,9 +67,13 @@ internal fun billsMessage(summary: UpcomingBillsWidgetSummary?): Int? =
         else -> null
     }
 
-/** "28 Nov · Rent": when it's due, then what it is. */
-internal fun billLabel(bill: DueSchedule): String {
-    val date = runCatching { LocalDate.parse(bill.date).format(DateTimeFormatter.ofPattern("d MMM")) }.getOrDefault(bill.date)
+/** "Nov 28 · Rent": when it's due, with day and month in the device's order as in the app, then what it is. */
+internal fun billLabel(
+    bill: DueSchedule,
+    locale: Locale = Locale.getDefault(),
+): String {
+    val pattern = DateFormat.getBestDateTimePattern(locale, "MMMd")
+    val date = runCatching { LocalDate.parse(bill.date).format(DateTimeFormatter.ofPattern(pattern, locale)) }.getOrDefault(bill.date)
     return "$date · ${bill.name}"
 }
 

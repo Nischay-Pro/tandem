@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.feature.rules
 
+import app.tandemforactual.data.json.longOrNull
 import app.tandemforactual.ui.core.ACTIONS_FIELD
 import app.tandemforactual.ui.core.AMOUNT_FIELD
 import app.tandemforactual.ui.core.AND_CONDITIONS_OP
@@ -26,7 +27,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.longOrNull
 
 /** Returns null when the rule uses anything the editor can't show faithfully. */
 internal fun JsonObject.toRuleDraftOrNull(formatAmount: (Long) -> String): RuleDraft? {

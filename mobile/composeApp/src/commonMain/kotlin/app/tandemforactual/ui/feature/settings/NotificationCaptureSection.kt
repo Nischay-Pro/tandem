@@ -15,6 +15,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.data.actual.containsText
+import app.tandemforactual.data.actual.normalisedText
 import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.ui.core.automation.NotificationAccess
 import app.tandemforactual.ui.core.automation.NotificationCapture
@@ -203,9 +205,10 @@ private fun NotificationAppPicker(
 ) {
     var query by remember { mutableStateOf("") }
     val firstChosen = remember { chosen }
+    val needle = normalisedText(query.trim())
     val shown =
         apps
-            .filter { query.isBlank() || it.label.contains(query.trim(), ignoreCase = true) }
+            .filter { it.label.containsText(needle) }
             .sortedByDescending { it.packageName in firstChosen }
     TandemTaskSheet(visible = true, onDismissRequest = onClose, onDismissed = {}) {
         SheetCard(

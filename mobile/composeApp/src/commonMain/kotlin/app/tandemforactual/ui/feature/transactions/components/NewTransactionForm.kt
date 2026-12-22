@@ -80,6 +80,7 @@ private fun NewTransactionFormContent(
 ) {
     val amountEntry = rememberTransactionAmountEntryState(keypadVisible = !layout.keypadStartsClosed)
     val offBudget = liveAccounts.isOffBudget(state.newTransactionAccountId)
+    val takesCategory = rememberFormTakesCategory(state, mobileSession, offBudget)
     val foreign = rememberForeignAmountForm(state, mobileSession, amountEntry, state.transactionsAddedInARow, splitsFee = !offBudget)
     val feeSave = rememberForeignFeeSave(state, mobileSession, foreign, offBudget) { feeCategories(receiptCategories()) }
     NewTransactionKeypadEffects(state, layout, amountEntry)
@@ -92,8 +93,8 @@ private fun NewTransactionFormContent(
     val receiptScan = rememberTransactionReceiptScan(state, mobileSession, isForeground) { amountEntry.keypadVisible = false }
     LaunchedEffect(state.transactionsAddedInARow) { receiptScan.receiptLines = null }
     val dismissKeypad = dismissKeypadAction(amountEntry) { foreign.finishSum(state, editing = false) }
-    val save = rememberNewTransactionSave(state, offBudget, budgetAmountPreview, dismissKeypad, onCreateTransaction)
-    val canSave = { foreign.needsRate || newTransactionCanSave(state, offBudget, transferDestination) }
+    val save = rememberNewTransactionSave(state, takesCategory, budgetAmountPreview, dismissKeypad, onCreateTransaction)
+    val canSave = { foreign.needsRate || newTransactionCanSave(state, offBudget, takesCategory, transferDestination) }
     val saveEnabled = !mobileSession.isSavingTransaction && (amountEntry.sumWaiting || canSave())
     TransactionFormScaffold(
         layout,
@@ -105,7 +106,7 @@ private fun NewTransactionFormContent(
             NewTransactionTools(state, mobileSession, offBudget, receiptScan, dismissKeypad)
             val splitting = state.transactionSplit != null && state.transactionType != TRANSFER && !offBudget
             val category = save.categoryField(state)
-            TransactionFormDetailsCard(state, navigation, pickers, offBudget, dismissKeypad, showCategory = !splitting, category = category)
+            TransactionFormDetailsCard(state, navigation, pickers, takesCategory && !splitting, dismissKeypad, category)
             if (state.transactionType != TRANSFER && !offBudget) {
                 ReceiptItemsSplit(state, receiptScan.receiptLines, receiptCategories)
                 TransactionSplitCard(state, navigation, amountMinorUnits, dismissKeypad)
@@ -202,11 +203,12 @@ private fun NewTransactionActionBar(
 private fun newTransactionCanSave(
     state: AppState,
     offBudget: Boolean,
+    takesCategory: Boolean,
     transferDestinationAccountId: String?,
 ): Boolean {
     val parsed = state.parseAmountMinorUnits(state.transactionAmount)
     val targetReady =
-        newTransactionTargetIsValid(state, offBudget, transferDestinationAccountId) || needsCategoryBeforeSave(state, offBudget)
+        newTransactionTargetIsValid(state, offBudget, transferDestinationAccountId) || needsCategoryBeforeSave(state, takesCategory)
     return state.newTransactionAccountId.isNotBlank() && targetReady && transactionAmountInputMagnitude(parsed) > 0 && (parsed ?: 0L) > 0
 }
 

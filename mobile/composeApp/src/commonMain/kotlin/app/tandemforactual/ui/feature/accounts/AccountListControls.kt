@@ -38,6 +38,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.data.actual.containsText
+import app.tandemforactual.data.actual.normalisedText
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.TandemIconButton
@@ -111,14 +113,11 @@ internal fun accountMatchesFilter(
     filter: String,
     query: String,
 ): Boolean {
-    val search = query.trim()
+    val search = normalisedText(query.trim())
     val matchesType = filter == "All" || accountFilterFor(account.kind) == filter
     val matchesSearch =
         search.isEmpty() ||
-            account.name.contains(search, ignoreCase = true) ||
-            account.kind.label.contains(search, ignoreCase = true) ||
-            account.status.contains(search, ignoreCase = true) ||
-            groupName.contains(search, ignoreCase = true)
+            listOf(account.name, account.kind.label, account.status, groupName).any { it.containsText(search) }
     return matchesType && matchesSearch
 }
 

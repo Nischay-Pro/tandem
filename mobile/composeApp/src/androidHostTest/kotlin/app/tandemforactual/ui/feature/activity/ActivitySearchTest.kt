@@ -89,13 +89,38 @@ class ActivitySearchTest {
             activityTransactionSubtitle(transfer.copy(category = "Investments", categoryId = "cat-1"), showAccount = false, TRANSFER),
         )
         assertEquals("Uncategorized", activityTransactionSubtitle(transfer.copy(isTransfer = false), showAccount = false, TRANSFER))
+        assertEquals("Uncategorized", activityTransactionSubtitle(transfer.copy(takesCategory = true), showAccount = false, TRANSFER))
+    }
+
+    @Test
+    fun aSearchResultSaysWhenATransferStillNeedsACategory() {
+        val leaving =
+            ActivitySearchRecord(
+                payee = "Brokerage",
+                payeeId = "to-brokerage",
+                account = "Checking",
+                accountId = "checking",
+                category = "Uncategorized",
+                categoryId = null,
+                notes = "",
+                dateIso = "2026-12-20",
+                amountMinorUnits = -25_000,
+                transfer = true,
+                needsCategory = true,
+            )
+
+        fun label(record: ActivitySearchRecord) =
+            activityTransactionSubtitle(record.toTransactionItem(null, null, todayIso = "2026-12-21"), showAccount = false, TRANSFER)
+
+        assertEquals("Uncategorized", label(leaving))
+        assertEquals(TRANSFER, label(leaving.copy(needsCategory = false)))
     }
 
     @Test
     fun transactionDetailsLabelBudgetTransfersWithoutACategoryAsTransfers() {
-        assertEquals(TRANSFER, transactionCategoryLabel("Uncategorized", "", isTransfer = true, TRANSFER))
-        assertEquals("Investments", transactionCategoryLabel("Investments", "cat-1", isTransfer = true, TRANSFER))
-        assertEquals("Uncategorized", transactionCategoryLabel("Uncategorized", "", isTransfer = false, TRANSFER))
+        assertEquals(TRANSFER, transactionCategoryLabel("Uncategorized", "", betweenBudgetAccounts = true, TRANSFER))
+        assertEquals("Investments", transactionCategoryLabel("Investments", "cat-1", betweenBudgetAccounts = true, TRANSFER))
+        assertEquals("Uncategorized", transactionCategoryLabel("Uncategorized", "", betweenBudgetAccounts = false, TRANSFER))
     }
 
     @Test
@@ -545,6 +570,25 @@ class ActivitySearchTest {
         assertTrue(uiText(Res.string.activity_search_notes_contain, "12") in labels)
         assertTrue(labels.any { (it as? UiText.Resource)?.resource == Res.string.activity_search_spending_is })
         assertTrue(labels.any { (it as? UiText.Resource)?.resource == Res.string.activity_search_income_at_least })
+    }
+
+    @Test
+    fun searchIgnoresAccentsInPayeesNotesAndCategoriesAsActualDoes() {
+        val cafe = record(payee = "Café Ñandú")
+        val bakery = record(payee = "Straße Bäckerei")
+        listOf("cafe", "NANDU", "café").forEach { query ->
+            assertTrue(matchesActivitySearch(cafe, query, emptyList()), query)
+            listOf(ActivitySearchField.ANY_CONTAINS, ActivitySearchField.PAYEE_CONTAINS).forEach { field ->
+                val contains = ActivitySearchFilter(field, query, query.asUiText())
+                assertTrue(matchesActivitySearch(cafe, "", listOf(contains)), "$field $query")
+                assertFalse(matchesActivitySearch(bakery, "", listOf(contains)), "$field $query")
+            }
+        }
+        assertTrue(matchesActivitySearch(bakery, "strasse", emptyList()))
+        val noted = cafe.copy(notes = "Crème brûlée", category = "Épicerie")
+        val notes = ActivitySearchFilter(ActivitySearchField.NOTES_CONTAIN, "creme brulee", "creme brulee".asUiText())
+        assertTrue(matchesActivitySearch(noted, "", listOf(notes)))
+        assertTrue(matchesActivitySearch(noted, "epicerie", emptyList()))
     }
 
     @Test

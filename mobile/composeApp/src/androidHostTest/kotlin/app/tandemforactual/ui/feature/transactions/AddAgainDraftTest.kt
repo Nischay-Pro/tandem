@@ -92,10 +92,11 @@ class AddAgainDraftTest {
         val split = findSplit(listOf(parent), "c1", names::get, format)!!
         assertNull(shown("c1").addAgainDraft(split, transferPayee = { it == "market" }))
         assertEquals("store", shown("c1").addAgainDraft(split, transferPayee = { it == "store" })!!.payeeId)
+        assertNull(shown("c1").apply { selectedTransactionIsTransfer = true }.addAgainDraft(split))
     }
 
     @Test
-    fun aPlainTransactionKeepsItsCategoryAndATransferIsNotAddedAgain() {
+    fun aPlainTransactionKeepsItsCategory() {
         val state = shown("plain")
         val draft = state.addAgainDraft()!!
         assertEquals("groceries", draft.categoryId)
@@ -106,7 +107,6 @@ class AddAgainDraftTest {
         assertNull(state.transactionSplit)
         assertEquals("Groceries", state.transactionCategory)
 
-        assertNull(shown("plain").apply { selectedTransactionIsTransfer = true }.addAgainDraft())
         assertNull(shown("").addAgainDraft())
         assertNull(shown("plain").apply { selectedTransactionAmountMinor = null }.addAgainDraft())
     }

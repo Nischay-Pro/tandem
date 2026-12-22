@@ -17,12 +17,15 @@ import app.tandemforactual.ui.core.session.BudgetReorderStatus
 import app.tandemforactual.ui.core.session.ServerUpdateNotice
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.retryQueuedBudgetReorders
+import app.tandemforactual.ui.core.session.newerActual
 import app.tandemforactual.ui.core.session.serverUpdateNotices
 import app.tandemforactual.ui.core.session.syncComplete
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
+import app.tandemforactual.ui.core.ui.NewerActualNotice
+import app.tandemforactual.ui.core.ui.undismissed
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -83,6 +86,9 @@ internal fun LazyListScope.budgetOverviewItems(
             }
         }
         actualSupportBannerItems(mobileSession, navigation)
+        state.undismissed(newerActual(mobileSession.serverVersions))?.let { newer ->
+            item(key = "budget-actual-newer") { NewerActualNotice(newer, state) }
+        }
         budgetPendingChangeBannerItems(state, navigation, mobileSession.pendingWrites)
     }
     item(key = "budget-overview-title") {

@@ -105,7 +105,7 @@ Tandem then shows what's in it: the **Budget** name and **Budget size**, when th
 
 Then choose where it goes:
 
-- **Restore as a new budget**: uploads a copy to your Actual server as a new budget named after the original with "(restored)" added, brings in its Tandem extras, and opens it here. The budget you have open stays as it is. An end-to-end encrypted budget asks for its **Budget encryption password**. Tap **Restore as new budget**.
+- **Restore as a new budget**: uploads a copy to your Actual server as a new budget named after the original with "(restored)" added, brings in its Tandem extras, and opens it here. The budget you have open stays as it is. An end-to-end encrypted budget asks for its **Budget encryption password** and keeps the same encryption key. Tap **Restore as new budget**.
 - **Restore only the Tandem extras**: brings the extras into the budget you have open and replaces the matching ones on every device that shares it. The budget itself isn't changed. Tap **Restore extras**.
 
 A file with only Tandem extras offers only the second choice. Tandem doesn't replace a budget on this device only, because the next sync with Actual would undo it.

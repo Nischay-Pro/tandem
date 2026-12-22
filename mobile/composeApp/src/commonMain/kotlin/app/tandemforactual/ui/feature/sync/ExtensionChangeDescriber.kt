@@ -5,6 +5,7 @@ import app.tandemforactual.data.actual.ChangeSet
 import app.tandemforactual.data.actual.CrdtValue
 import app.tandemforactual.data.actual.FieldChange
 import app.tandemforactual.data.actual.RowChange
+import app.tandemforactual.data.json.longOrNull
 import app.tandemforactual.data.planning.PRIVATE
 import app.tandemforactual.data.planning.TargetSnooze
 import app.tandemforactual.ui.core.ACCOUNT_ID_FIELD
@@ -48,7 +49,6 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.longOrNull
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 

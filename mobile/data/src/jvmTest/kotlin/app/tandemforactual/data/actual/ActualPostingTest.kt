@@ -405,6 +405,31 @@ class ActualPostingTest {
     }
 
     @Test
+    fun aScheduleWhoseRuleTandemCannotReadIsNotPosted() {
+        val f = fixture("parity-envelope")
+        val id = f.db.first("SELECT id FROM schedules WHERE tombstone = 0")!!["id"] as String
+        assertEquals("2026-12-02", f.schedules.nextDate(id))
+        val ruleId = f.db.first("SELECT rule FROM schedules WHERE id = ?", id)!!["rule"] as String
+        val conditions = f.db.first("SELECT conditions FROM rules WHERE id = ?", ruleId)!!["conditions"] as String
+        val withUnknown = conditions.removeSuffix("]") + """,{"op":"is","field":"account_group","value":"g1"}]"""
+        f.db.execute("UPDATE rules SET conditions = ? WHERE id = ?", withUnknown, ruleId)
+        f.db.execute("UPDATE schedules SET posts_transaction = 1 WHERE id = ?", id)
+        f.today = "2026-12-02"
+        val marks = {
+            val edited = f.schedules.schedules().first { it.value("id") == id }
+            val shown = ActualBudgetReader(f.db).read(f.today).records.first { it.type == "schedule" && it.id == id }
+            listOf(edited, shown.body).map { it.value(RULE_UNREADABLE_FIELD) }
+        }
+        assertEquals(listOf<Any?>(true, true), marks())
+        f.schedules.runService(syncSuccess = true)
+        assertEquals(0L, f.db.first("SELECT count(*) AS n FROM v_transactions_internal_alive WHERE schedule = ?", id)!!["n"])
+        f.db.execute("UPDATE rules SET conditions = ? WHERE id = ?", conditions, ruleId)
+        assertEquals(listOf<Any?>(null, null), marks())
+        f.schedules.runService(syncSuccess = true)
+        assertEquals(1L, f.db.first("SELECT count(*) AS n FROM v_transactions_internal_alive WHERE schedule = ?", id)!!["n"])
+    }
+
+    @Test
     fun schedulesWithoutAnAccountStillAdvance() {
         val f = fixture("parity-envelope")
         val id = f.db.first("SELECT id FROM schedules WHERE tombstone = 0")!!["id"] as String

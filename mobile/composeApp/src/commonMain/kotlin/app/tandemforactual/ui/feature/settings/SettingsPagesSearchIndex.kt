@@ -29,6 +29,7 @@ import app.tandemforactual.ui.generated.resources.budget_pref_planning
 import app.tandemforactual.ui.generated.resources.budget_pref_sync_on_open
 import app.tandemforactual.ui.generated.resources.budget_pref_sync_over
 import app.tandemforactual.ui.generated.resources.budget_pref_when_to_sync
+import app.tandemforactual.ui.generated.resources.budget_read_locked_title
 import app.tandemforactual.ui.generated.resources.budget_sync_locked_title
 import app.tandemforactual.ui.generated.resources.budget_type
 import app.tandemforactual.ui.generated.resources.budget_widget_amounts_title
@@ -127,7 +128,19 @@ internal fun settingsPageEntries(scope: SettingsSearchScope): List<SettingsEntry
         privacyAndDataPages() +
         connectionAndSupportPages() +
         optionalPages(scope) +
-        settingsRowEntries(scope)
+        settingsRowEntries(scope) +
+        encryptionEntries(scope)
+
+/** The background sync switch, which is titled for what an encrypted budget allows, and the rows only one adds. */
+private fun encryptionEntries(scope: SettingsSearchScope): List<SettingsEntry> {
+    val sync = if (scope.encrypted && scope.platform.shortcuts) Res.string.budget_read_locked_title else Res.string.budget_sync_locked_title
+    val syncRows = listOfNotNull(sync, Res.string.budget_widget_amounts_title.takeIf { scope.encrypted }).toTypedArray()
+    val alerts = Res.string.notifications_encrypted_details
+    return page(AppRoute.SYNC_PREFERENCES, Res.string.settings_sync_preferences, Lucide.CloudSync, *syncRows)
+        .takeIf { scope.budget }
+        .orEmpty() +
+        page(AppRoute.NOTIFICATIONS, Res.string.settings_notifications, Lucide.Bell, alerts).takeIf { scope.encrypted }.orEmpty()
+}
 
 private fun generalPages(): List<SettingsEntry> =
     listOf(
@@ -160,7 +173,6 @@ private fun generalPages(): List<SettingsEntry> =
             Res.string.notifications_price_rise,
             Res.string.setup_alerts_uncategorized,
             Res.string.notifications_large_transactions,
-            Res.string.notifications_encrypted_details,
             Res.string.setup_alerts_bills,
             Res.string.notifications_card_payments,
             Res.string.notifications_receipt_photos,
@@ -203,8 +215,6 @@ private fun budgetPages(): List<SettingsEntry> =
             Lucide.CloudSync,
             Res.string.budget_pref_when_to_sync,
             Res.string.budget_pref_sync_on_open,
-            Res.string.budget_sync_locked_title,
-            Res.string.budget_widget_amounts_title,
             Res.string.budget_pref_sync_over,
             Res.string.planning_sync_backend_title,
         ),

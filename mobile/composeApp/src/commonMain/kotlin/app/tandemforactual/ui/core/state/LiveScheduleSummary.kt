@@ -50,7 +50,12 @@ internal data class LiveScheduleSummary(
     val dateOp: String? = null,
     /** The schedule's own upcoming length, which Actual uses in place of the budget's. */
     val customUpcomingLength: String? = null,
-)
+    /** Tandem can't read the schedule's rule, so it never adds the schedule automatically. */
+    val ruleUnreadable: Boolean = false,
+) {
+    /** Set to be added automatically, but only Actual will do it. */
+    val leftToActual get() = postsTransaction && ruleUnreadable
+}
 
 /** Whether the schedule brings money in once its amount is multiplied by [sign]: a range only when both ends do. */
 internal fun LiveScheduleSummary.bringsMoneyIn(sign: Long = 1): Boolean =

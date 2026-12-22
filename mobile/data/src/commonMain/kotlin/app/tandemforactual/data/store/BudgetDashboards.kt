@@ -2,11 +2,11 @@ package app.tandemforactual.data.store
 
 import app.tandemforactual.data.flow.SankeyCardMeta
 import app.tandemforactual.data.flow.sankeyCardMeta
+import app.tandemforactual.data.json.longOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.longOrNull
 
 /**
  * A card on a dashboard set up in Actual, with its name and, for text, formula, Sankey, summary, calendar, Age of Money,

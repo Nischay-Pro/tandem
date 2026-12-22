@@ -82,8 +82,10 @@ class UnsentTransactionEditTest {
         private val edits = ActualBudgetEdits(writer, { TODAY })
         val checking = edits.createAccount("Checking", false, null)
         val savings = edits.createAccount("Savings", false, null)
+        val brokerage = edits.createAccount("Brokerage", true, null)
         val shop = edits.createPayee("Corner shop")
         val toSavings = text("SELECT id AS value FROM payees WHERE transfer_acct = ?", savings)
+        val toBrokerage = text("SELECT id AS value FROM payees WHERE transfer_acct = ?", brokerage)
         val food = text("SELECT id AS value FROM categories WHERE name = ?", "Food")
         val bills = text("SELECT id AS value FROM categories WHERE name = ?", "Bills")
 
@@ -108,8 +110,10 @@ class UnsentTransactionEditTest {
             listOf(
                 cachedRecord("account", checking, "a1", """{"id":"$checking","name":"Checking","offbudget":false}"""),
                 cachedRecord("account", savings, "a2", """{"id":"$savings","name":"Savings","offbudget":false}"""),
+                cachedRecord("account", brokerage, "a3", """{"id":"$brokerage","name":"Brokerage","offbudget":true}"""),
                 cachedRecord("payee", shop, "p1", """{"id":"$shop","name":"Corner shop"}"""),
                 cachedRecord("payee", toSavings, "p2", """{"id":"$toSavings","name":"Savings","transfer_acct":"$savings"}"""),
+                cachedRecord("payee", toBrokerage, "p3", """{"id":"$toBrokerage","name":"Brokerage","transfer_acct":"$brokerage"}"""),
                 cachedRecord("category", food, "c1", """{"id":"$food","name":"Food"}"""),
                 cachedRecord("category", bills, "c2", """{"id":"$bills","name":"Bills"}"""),
                 cachedRecord(
@@ -118,6 +122,13 @@ class UnsentTransactionEditTest {
                     "t1",
                     """{"id":"received","account":"$checking","amount":3000,"date":"$TODAY","payee":"$toSavings","category":null,""" +
                         """"notes":null,"cleared":true,"transferId":"sent","subtransactions":[]}""",
+                ),
+                cachedRecord(
+                    "transaction",
+                    "withdrawn",
+                    "t2",
+                    """{"id":"withdrawn","account":"$checking","amount":3000,"date":"$TODAY","payee":"$toBrokerage","category":"$food",""" +
+                        """"notes":null,"cleared":true,"transferId":"sold","subtransactions":[]}""",
                 ),
             )
     }
@@ -332,6 +343,32 @@ class UnsentTransactionEditTest {
             val received = send()
             assertEquals(JsonPrimitive(3_500), received["amount"])
             assertEquals(JsonPrimitive(-3_500), actual.transaction(received.text("transferId"))["amount"])
+        }
+
+    @Test
+    fun editedNewTransfersThatCrossTheBudgetKeepTheirCategoryAndDirection() =
+        withPhone {
+            add(amount = "-20.00", payeeId = actual.toBrokerage, isTransfer = true)
+            edit("25.00", "out", type = TRANSFER, payeeId = actual.toBrokerage)
+            edit("25.00", "out twice", type = TRANSFER, payeeId = actual.toBrokerage, categoryId = actual.bills)
+            val out = send()
+            assertEquals(JsonPrimitive(-2_500), out["amount"])
+            assertEquals(JsonPrimitive(actual.bills), out["category"])
+            val bought = actual.transaction(out.text("transferId"))
+            assertEquals(JsonPrimitive(2_500), bought["amount"])
+            assertEquals(JsonNull, bought["category"])
+
+            assertTrue(session.transactions.duplicateTransactions(BUDGET, listOf("withdrawn")))
+            edit("35.00", "in", type = TRANSFER, payeeId = actual.toBrokerage)
+            val received = send()
+            assertEquals(JsonPrimitive(3_500), received["amount"])
+            assertEquals(JsonPrimitive(actual.food), received["category"])
+            assertEquals(JsonPrimitive(-3_500), actual.transaction(received.text("transferId"))["amount"])
+
+            add(amount = "-20.00", payeeId = actual.toBrokerage, isTransfer = true)
+            edit("20.00", "saved instead", type = TRANSFER, payeeId = actual.toSavings)
+            assertEquals(JsonNull, queued().patchJson.toJson()["category"])
+            assertEquals(JsonNull, send()["category"])
         }
 
     @Test

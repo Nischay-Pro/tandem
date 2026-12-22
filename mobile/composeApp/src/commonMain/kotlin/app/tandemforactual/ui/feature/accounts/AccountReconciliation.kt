@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.feature.accounts
 
+import app.tandemforactual.ui.core.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.formatAmount
@@ -32,11 +33,16 @@ internal fun reconciliationDifferenceMinor(
 /** A parsed statement balance written as other amounts are, with its thousands separators; text that doesn't parse stays as typed. */
 internal fun AppState.formattedStatementBalance(text: String): String = parseAmountMinorUnits(text)?.let { formatAmount(it) } ?: text
 
+/** A matching balance can be marked reconciled, and any other difference offered as one adjustment, up to the largest amount. */
 internal fun canFinishReconciliation(
     statementBalanceMinor: Long?,
     differenceMinor: Long?,
     busy: Boolean,
-): Boolean = !busy && statementBalanceMinor != null && differenceMinor == 0L
+): Boolean =
+    !busy &&
+        statementBalanceMinor != null &&
+        differenceMinor != null &&
+        differenceMinor in -MAX_TRANSACTION_AMOUNT_MINOR_UNITS..MAX_TRANSACTION_AMOUNT_MINOR_UNITS
 
 internal fun statementBalanceIsNegative(text: String): Boolean = text.trimStart().firstOrNull()?.let { it == '-' || it == '−' } == true
 

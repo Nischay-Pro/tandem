@@ -26,6 +26,7 @@ import app.tandemforactual.ui.core.platform.appIconBadgeSupported
 import app.tandemforactual.ui.core.platform.timeSensitiveAlertsSupported
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.ui.BackgroundAlertsNotice
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.inputs.WrappingFilterPills
@@ -97,6 +98,7 @@ internal fun NotificationsScreen(
     onOpenNotificationSettings: (() -> Unit)?,
     notificationPermissionEnabled: Boolean?,
     onToggleNotificationPermission: ((Boolean) -> Unit)?,
+    backgroundSyncSupported: Boolean,
 ) {
     PageColumn {
         NotificationPermissionCard(
@@ -110,69 +112,82 @@ internal fun NotificationsScreen(
         }
         val alertsEnabled = notificationPermissionEnabled != false
         if (!alertsEnabled) InfoBubble(stringResource(Res.string.notifications_off_note))
-        SyncAndSafetySection(state, alertsEnabled, askOnEnable)
-        MoneyAlertsSection(state, alertsEnabled, askOnEnable)
+        BackgroundAlertsNotice(state, backgroundSyncSupported)
+        val switches = AlertSwitches(alertsEnabled, alertsEnabled && backgroundSyncSupported && state.backgroundSyncEnabled, askOnEnable)
+        SyncAndSafetySection(state, switches)
+        MoneyAlertsSection(state, switches)
         QuietHoursSection(state)
         if (state.privacyModeEnabled) InfoBubble(stringResource(Res.string.notifications_hide_amounts_note))
     }
+}
+
+/**
+ * Which alert switches work now: [enabled] ones reach the person while Tandem is open, [background] ones only after a
+ * background sync. One that is already on can always be turned off.
+ */
+private class AlertSwitches(
+    val enabled: Boolean,
+    private val background: Boolean,
+    val askOnEnable: (Boolean) -> Unit,
+) {
+    fun backgroundEnabled(on: Boolean): Boolean = background || (enabled && on)
 }
 
 /** Sync reminders and alerts about edits that need attention. */
 @Composable
 private fun SyncAndSafetySection(
     state: AppState,
-    enabled: Boolean,
-    askOnEnable: (Boolean) -> Unit,
+    switches: AlertSwitches,
 ) {
     SectionCard(stringResource(Res.string.notifications_sync_and_safety)) {
         ToggleRow(
             stringResource(Res.string.notifications_sync_reminders),
             stringResource(Res.string.notifications_sync_reminders_detail),
             state.syncReminders,
-            enabled = enabled,
+            enabled = switches.backgroundEnabled(state.syncReminders),
         ) {
             state.syncReminders = it
-            askOnEnable(it)
+            switches.askOnEnable(it)
         }
         DividerLine()
         ToggleRow(
             stringResource(Res.string.notifications_needs_review),
             stringResource(Res.string.notifications_needs_review_detail),
             state.conflictReviewAlerts,
-            enabled = enabled,
+            enabled = switches.backgroundEnabled(state.conflictReviewAlerts),
         ) {
             state.conflictReviewAlerts = it
-            askOnEnable(it)
+            switches.askOnEnable(it)
         }
         DividerLine()
         ToggleRow(
             stringResource(Res.string.notifications_rejected_edits),
             stringResource(Res.string.notifications_rejected_edits_detail),
             state.rejectedEditAlerts,
-            enabled = enabled,
+            enabled = switches.backgroundEnabled(state.rejectedEditAlerts),
         ) {
             state.rejectedEditAlerts = it
-            askOnEnable(it)
+            switches.askOnEnable(it)
         }
         DividerLine()
         ToggleRow(
             stringResource(Res.string.notifications_other_devices),
             stringResource(Res.string.notifications_other_devices_detail),
             state.otherDeviceChangeAlerts,
-            enabled = enabled,
+            enabled = switches.backgroundEnabled(state.otherDeviceChangeAlerts),
         ) {
             state.otherDeviceChangeAlerts = it
-            askOnEnable(it)
+            switches.askOnEnable(it)
         }
         DividerLine()
         ToggleRow(
             stringResource(Res.string.notifications_bank_sync),
             stringResource(Res.string.notifications_bank_sync_detail),
             state.bankSyncAlerts,
-            enabled = enabled,
+            enabled = switches.enabled,
         ) {
             state.bankSyncAlerts = it
-            askOnEnable(it)
+            switches.askOnEnable(it)
         }
     }
 }
@@ -228,40 +243,39 @@ private fun NotificationPermissionCard(
 @Composable
 private fun MoneyAlertsSection(
     state: AppState,
-    enabled: Boolean,
-    askOnEnable: (Boolean) -> Unit,
+    switches: AlertSwitches,
 ) {
     SectionCard(stringResource(Res.string.notifications_money)) {
-        BillAlertOptions(state, enabled, askOnEnable)
+        BillAlertOptions(state, switches)
         DividerLine()
         ToggleRow(
             stringResource(Res.string.notifications_overspending),
             stringResource(Res.string.setup_alerts_overspending_detail),
             state.overspendingAlerts,
-            enabled = enabled,
+            enabled = switches.backgroundEnabled(state.overspendingAlerts),
         ) {
             state.overspendingAlerts = it
-            askOnEnable(it)
+            switches.askOnEnable(it)
         }
         DividerLine()
         ToggleRow(
             stringResource(Res.string.notifications_price_rise),
             stringResource(Res.string.notifications_price_rise_detail),
             state.priceRiseAlerts,
-            enabled = enabled,
+            enabled = switches.backgroundEnabled(state.priceRiseAlerts),
         ) {
             state.priceRiseAlerts = it
-            askOnEnable(it)
+            switches.askOnEnable(it)
         }
         DividerLine()
         ToggleRow(
             stringResource(Res.string.setup_alerts_uncategorized),
             stringResource(Res.string.setup_alerts_uncategorized_detail),
             state.uncategorizedAlerts,
-            enabled = enabled,
+            enabled = switches.enabled,
         ) {
             state.uncategorizedAlerts = it
-            askOnEnable(it)
+            switches.askOnEnable(it)
         }
         if (appIconBadgeSupported) {
             DividerLine()
@@ -269,13 +283,13 @@ private fun MoneyAlertsSection(
                 stringResource(Res.string.notifications_app_icon_badge),
                 stringResource(Res.string.notifications_app_icon_badge_detail),
                 state.appIconBadge,
-                enabled = enabled,
+                enabled = switches.enabled,
             ) {
                 state.appIconBadge = it
-                askOnEnable(it)
+                switches.askOnEnable(it)
             }
         }
-        LargeTransactionAlerts(state, enabled, askOnEnable)
+        LargeTransactionAlerts(state, switches)
     }
 }
 
@@ -283,18 +297,17 @@ private fun MoneyAlertsSection(
 @Composable
 private fun LargeTransactionAlerts(
     state: AppState,
-    enabled: Boolean,
-    askOnEnable: (Boolean) -> Unit,
+    switches: AlertSwitches,
 ) {
     DividerLine()
     ToggleRow(
         stringResource(Res.string.notifications_large_transactions),
         stringResource(Res.string.notifications_large_transactions_detail, state.formatCurrency(state.largeTransactionMinor)),
         state.largeTransactionAlerts,
-        enabled = enabled,
+        enabled = switches.backgroundEnabled(state.largeTransactionAlerts),
     ) {
         state.largeTransactionAlerts = it
-        askOnEnable(it)
+        switches.askOnEnable(it)
     }
     RevealedOption(state.largeTransactionAlerts) {
         WrappingFilterPills(
@@ -314,7 +327,7 @@ private fun LargeTransactionAlerts(
                 stringResource(Res.string.notifications_encrypted_details_off)
             },
             state.encryptedAlertDetails,
-            enabled = enabled,
+            enabled = switches.enabled,
         ) { state.encryptedAlertDetails = it }
     }
 }
@@ -323,17 +336,16 @@ private fun LargeTransactionAlerts(
 @Composable
 private fun BillAlertOptions(
     state: AppState,
-    enabled: Boolean,
-    askOnEnable: (Boolean) -> Unit,
+    switches: AlertSwitches,
 ) {
     ToggleRow(
         stringResource(Res.string.setup_alerts_bills),
         stringResource(Res.string.notifications_bills_detail, billLeadLabel(state.billLeadDays)),
         state.upcomingBillAlerts,
-        enabled = enabled,
+        enabled = switches.enabled,
     ) {
         state.upcomingBillAlerts = it
-        askOnEnable(it)
+        switches.askOnEnable(it)
     }
     RevealedOption(state.upcomingBillAlerts) {
         WrappingFilterPills(BILL_LEAD_DAY_CHOICES.map { it to billLeadLabel(it) }, state.billLeadDays, { state.billLeadDays = it })
@@ -345,7 +357,7 @@ private fun BillAlertOptions(
                 stringResource(Res.string.notifications_break_through_focus),
                 stringResource(Res.string.notifications_break_through_focus_detail),
                 state.timeSensitiveBillAlerts,
-                enabled = enabled,
+                enabled = switches.enabled,
             ) { state.timeSensitiveBillAlerts = it }
         }
     }
@@ -354,20 +366,20 @@ private fun BillAlertOptions(
         stringResource(Res.string.notifications_card_payments),
         stringResource(Res.string.notifications_card_payments_detail, billLeadLabel(state.billLeadDays)),
         state.cardDueAlerts,
-        enabled = enabled,
+        enabled = switches.backgroundEnabled(state.cardDueAlerts),
     ) {
         state.cardDueAlerts = it
-        askOnEnable(it)
+        switches.askOnEnable(it)
     }
     DividerLine()
     ToggleRow(
         stringResource(Res.string.notifications_receipt_photos),
         stringResource(Res.string.notifications_receipt_photos_detail),
         state.receiptPhotoAlerts,
-        enabled = enabled,
+        enabled = switches.backgroundEnabled(state.receiptPhotoAlerts),
     ) {
         state.receiptPhotoAlerts = it
-        askOnEnable(it)
+        switches.askOnEnable(it)
     }
 }
 

@@ -159,6 +159,28 @@ class GoalTemplateEngineTest {
     }
 
     @Test
+    fun templatesSetInActualAreListedByNameAndNotFromTheNote() {
+        val f = parity.fixture("editor")
+        f.edits.setCategoryNote(f.id("Pct"), "#template 25")
+        val percent = f.engine().status("2026-11", f.id("Pct"))
+        assertTrue(percent.setInActual)
+        assertEquals(listOf("percentage" to "Salary"), percent.templates.map { it.type to it.category })
+        val bill = f.db.first("SELECT id FROM schedules WHERE name = 'Phone bill'")!!["id"]
+        f.db.execute(
+            "UPDATE categories SET goal_def = ? WHERE id = ?",
+            """[{"type":"schedule","scheduleId":"$bill","priority":0,"directive":"template"}]""",
+            f.id("Phone"),
+        )
+        val phone = f.engine().status("2026-11", f.id("Phone"))
+        assertEquals(listOf<String?>("Phone bill"), phone.templates.map { it.name })
+        val limited = f.engine().status("2026-11", f.id("Rent"))
+        assertEquals(listOf("refill", "limit"), limited.templates.map { it.type })
+        val inNote = f.engine().status("2026-11", f.id("Late"))
+        assertEquals(listOf("average"), inNote.templates.map { it.type })
+        assertTrue(!inNote.setInActual)
+    }
+
+    @Test
     fun aScheduleWithoutADateAddsNothing() {
         val f = parity.fixture("editor")
         val rule = f.db.first("SELECT rule FROM schedules WHERE name = 'Phone bill'")!!["rule"]

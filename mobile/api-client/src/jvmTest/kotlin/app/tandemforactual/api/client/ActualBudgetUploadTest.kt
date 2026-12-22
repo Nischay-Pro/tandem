@@ -1,6 +1,7 @@
 package app.tandemforactual.api.client
 
 import app.tandemforactual.data.actual.ActualBudgetKey
+import app.tandemforactual.data.actual.ActualKeyCheck
 import app.tandemforactual.data.actual.ZipArchive
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -26,7 +27,7 @@ import kotlinx.serialization.json.jsonObject
 
 class ActualBudgetUploadTest {
     private val database = ByteArray(4096) { (it % 251).toByte() }
-    private val key = ActualBudgetKey.derive("key-1", "budget-secret", "c2FsdC1mb3ItdGFuZGVt")
+    private val key = ActualBudgetKey.derive("key-1", "budget-secret", "c2FsdC1mb3ItdGFuZGVt", ActualKeyCheck.LEGACY_ITERATIONS)
     private val uploadKey = ActualUploadKey(key, "c2FsdC1mb3ItdGFuZGVt", "test-message")
 
     private class Seen(

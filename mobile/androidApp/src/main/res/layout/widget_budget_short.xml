@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools"
+  android:id="@android:id/background"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/widget_background"
+  android:clipToOutline="true"
+  android:gravity="center_vertical"
+  android:orientation="horizontal"
+  android:paddingStart="18dp"
+  android:paddingTop="14dp"
+  android:paddingEnd="12dp"
+  android:paddingBottom="16dp"
+  tools:targetApi="31">
+
+  <TextView
+    android:id="@+id/widget_locked"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_weight="1"
+    android:gravity="center_vertical"
+    android:text="@string/widget_see_budget"
+    android:textColor="@color/widget_text"
+    android:textSize="15sp"
+    android:visibility="gone" />
+
+  <LinearLayout
+    android:id="@+id/widget_amounts"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_weight="1"
+    android:baselineAligned="false"
+    android:orientation="horizontal">
+
+    <LinearLayout
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:orientation="vertical"
+      tools:ignore="NestedWeights">
+
+      <TextView
+        android:id="@+id/widget_ready"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/widget_placeholder"
+        android:textColor="@color/widget_text"
+        android:textSize="24sp"
+        android:textStyle="bold" />
+
+      <TextView
+        android:id="@+id/widget_ready_negative"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/widget_placeholder"
+        android:textColor="@color/widget_negative"
+        android:textSize="24sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
+      <TextView
+        android:id="@+id/widget_ready_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/widget_ready_to_assign"
+        android:textColor="@color/widget_muted"
+        android:textSize="12sp" />
+    </LinearLayout>
+
+    <LinearLayout
+      android:id="@+id/widget_spent_column"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="12dp"
+      android:layout_weight="1"
+      android:orientation="vertical"
+      tools:ignore="NestedWeights">
+
+      <TextView
+        android:id="@+id/widget_spent"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/widget_placeholder"
+        android:textColor="@color/widget_text"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
+      <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/widget_spent_this_month"
+        android:textColor="@color/widget_muted"
+        android:textSize="12sp" />
+    </LinearLayout>
+  </LinearLayout>
+
+  <ImageView
+    android:id="@+id/widget_add"
+    android:layout_width="40dp"
+    android:layout_height="40dp"
+    android:layout_marginStart="12dp"
+    android:background="@drawable/widget_add_background"
+    android:contentDescription="@string/widget_add_transaction"
+    android:padding="9dp"
+    android:src="@drawable/widget_add" />
+</LinearLayout>

@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import app.tandemforactual.data.actual.normalisedText
 import app.tandemforactual.ui.core.automation.automationViaShortcuts
 import app.tandemforactual.ui.core.platform.appIconBadgeSupported
 import app.tandemforactual.ui.core.platform.timeSensitiveAlertsSupported
@@ -65,6 +66,7 @@ internal class SettingsSearchScope(
     val recoveryKey: Boolean,
     val receipts: Boolean,
     val resetPersonalization: Boolean,
+    val encrypted: Boolean = false,
     val platform: SettingsSearchPlatform = SettingsSearchPlatform(),
 )
 
@@ -75,6 +77,7 @@ internal class SettingsSearchPlatform(
     val shortcuts: Boolean = automationViaShortcuts,
     val automationApps: Boolean = false,
     val notificationCapture: Boolean = false,
+    val watchLinking: Boolean = false,
 )
 
 /** The entries whose title, section or keywords hold every word of [query]: titles that start with it, then titles that hold it. */
@@ -102,8 +105,7 @@ private fun matchRank(
     }
 
 private fun normalizeSearch(text: String): String =
-    text
-        .lowercase()
+    normalisedText(text)
         .replace('’', '\'')
         .replace(Regex("[\\s,]+"), " ")
         .trim()

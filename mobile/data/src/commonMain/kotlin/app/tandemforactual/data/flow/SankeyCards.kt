@@ -5,7 +5,7 @@ import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.formula.FormulaBudget
 import app.tandemforactual.data.formula.ReportConditions
 import app.tandemforactual.data.formula.ReportTransaction
-import app.tandemforactual.data.formula.UnsupportedFormulaException
+import app.tandemforactual.data.formula.UnsupportedFilterException
 import app.tandemforactual.data.formula.amount
 import app.tandemforactual.data.formula.field
 import app.tandemforactual.data.formula.flag
@@ -44,7 +44,7 @@ fun sankeyCard(
     val built =
         try {
             if (meta.mode == SankeyMode.SPENT) spentGraph(meta, budget, range, release) else budgetedGraph(meta, budget, range) to false
-        } catch (_: UnsupportedFormulaException) {
+        } catch (_: UnsupportedFilterException) {
             null
         }
     val flow =

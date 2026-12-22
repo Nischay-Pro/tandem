@@ -10,6 +10,7 @@ import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.database.openTandemDatabase
 import app.tandemforactual.data.flow.sankeyCard
 import app.tandemforactual.data.flow.sankeyCardMeta
+import app.tandemforactual.data.formula.FormulaBudget
 import app.tandemforactual.data.formula.FormulaErrorType
 import app.tandemforactual.data.formula.FormulaNumberFormat
 import app.tandemforactual.data.formula.FormulaOutcome
@@ -51,6 +52,18 @@ class FormulaCardsTest {
         assertEquals(32.0, size("\"big\""))
         assertEquals(8.0, size("0.5"))
         assertEquals(128.0, size("1e9"))
+    }
+
+    @Test
+    fun aQueryFilterTandemDoesNotKnowShowsNoResultAndPicksNoColour() {
+        val budget = FormulaBudget(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), "2026-03-20")
+        for (condition in listOf(""""field":"account_group","op":"is"""", """"field":"account","op":"soundsLike"""")) {
+            val queries = """"queries":{"q":{"conditions":[{$condition,"value":"x"}]}}"""
+            val used = evaluateFormulaCard(meta("""{"formula":"=IFERROR(QUERY(\"q\"),0)",$queries}"""), budget, format)
+            assertEquals(FormulaCardResult(FormulaOutcome.UnsupportedFilter, null), used, condition)
+            val coloured = evaluateFormulaCard(meta("""{"formula":"=1","colorFormula":"=QUERY(\"q\")",$queries}"""), budget, format)
+            assertEquals(FormulaCardResult(FormulaOutcome.Value(FormulaValue.Number(1.0)), null), coloured, condition)
+        }
     }
 
     @Test

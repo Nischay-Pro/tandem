@@ -45,12 +45,12 @@ class WidgetPreviewActivity : Activity() {
     private fun home(board: LinearLayout) {
         board.addView(
             row(
-                widget(widthDp = 200, heightDp = 120) { budgetViews(this, budget, BudgetWidgetSize.SMALL) },
+                widget(widthDp = 200, heightDp = 120) { budgetViews(this, budget, it) },
                 widget(widthDp = 96, heightDp = 96) { QuickAddWidget.quickAddViews(this, 0) },
             ),
         )
-        board.addView(widget(widthDp = 340, heightDp = 120) { budgetViews(this, budget, BudgetWidgetSize.MEDIUM) })
-        board.addView(widget(widthDp = 340, heightDp = 220) { budgetViews(this, budget, BudgetWidgetSize.LARGE) })
+        board.addView(widget(widthDp = 340, heightDp = 120) { budgetViews(this, budget, it) })
+        board.addView(widget(widthDp = 340, heightDp = 220) { budgetViews(this, budget, it) })
         board.addView(
             row(
                 widget(widthDp = 120, heightDp = 120) { categoryViews(this, 0, categories, it) },
@@ -67,7 +67,7 @@ class WidgetPreviewActivity : Activity() {
     }
 
     private fun cover(board: LinearLayout) {
-        board.addView(widget(widthDp = 352, heightDp = 339) { budgetViews(this, budget, BudgetWidgetSize.LARGE) })
+        board.addView(widget(widthDp = 352, heightDp = 339) { budgetViews(this, budget, it) })
         board.addView(widget(widthDp = 352, heightDp = 339) { categoryViews(this, 0, categories, it) })
     }
 
@@ -94,11 +94,11 @@ class WidgetPreviewActivity : Activity() {
         )
         board.addView(
             row(
-                widget(widthDp = 180, heightDp = 120) { budgetViews(this, bigBudget, BudgetWidgetSize.SMALL) },
+                widget(widthDp = 180, heightDp = 120) { budgetViews(this, bigBudget, it) },
                 widget(widthDp = 180, heightDp = 110, context = large) { netWorthViews(large, netWorth.copy(netWorthMinor = huge), it) },
             ),
         )
-        board.addView(widget(widthDp = 250, heightDp = 120) { budgetViews(this, bigBudget, BudgetWidgetSize.MEDIUM) })
+        board.addView(widget(widthDp = 250, heightDp = 120) { budgetViews(this, bigBudget, it) })
         board.addView(
             row(
                 widget(widthDp = 180, heightDp = 110, context = large) { accountBalancesViews(large, 0, longAccounts, it) },

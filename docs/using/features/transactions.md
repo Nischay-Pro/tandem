@@ -54,11 +54,11 @@ Pickers search the way Actual's do, and accents never count, so `cafe` finds **C
 
 ### Category
 
-**Choose category** lists this month's categories by group. The five used most recently are under **Recent**, and any outside a group are under **Other**. Spending shows expense categories with their balances. Income shows income categories. Hidden categories aren't listed. Pick **Uncategorized** to leave it empty.
+**Choose category** lists this month's categories by group. The five used most recently are under **Recent**, and any outside a group are under **Other**. Spending shows expense categories with their balances. Income shows income categories. A transfer shows both. Hidden categories aren't listed. Pick **Uncategorized** to leave it empty.
 
 If what you type matches nothing, **Create category** appears. Pick the **Category group**, then tap **Create** with the name. Names can be up to 100 characters.
 
-A spending or income transaction in an on-budget account needs a category before it saves. If it has none, Tandem says "Choose a category to save this transaction." and scrolls to the category row. Transactions in off-budget accounts have no category row.
+A spending or income transaction in an on-budget account needs a category before it saves. If it has none, Tandem says "Choose a category to save this transaction." and scrolls to the category row. So does a transfer to an off-budget account. Transactions in off-budget accounts have no category row.
 
 ### Account and date
 
@@ -80,7 +80,7 @@ In a budget without decimals, such as yen, an imported amount can still have a s
 
 Amounts are always positive. The type decides whether money goes out or comes in. If you go over the largest amount Tandem accepts, it tells you what that is.
 
-To type an amount in another currency, such as €42.50 on a dollar card, tap the currency next to the type. See [Enter an amount in another currency](currencies.md#enter-an-amount-in-another-currency).
+To type an amount in another currency, such as €42.50 on a dollar card, tap the currency next to the type. It reads **Currency** when your budget and the account have no currency set, until you pick one. See [Enter an amount in another currency](currencies.md#enter-an-amount-in-another-currency).
 
 ### Budget number format
 
@@ -88,9 +88,15 @@ Tandem reads amounts in your budget's number format. If what you typed doesn't f
 
 ## Transfers
 
-Choose **Transfer** as the type. The rows change to **Choose source account** and **Choose destination account**, labelled **From** and **To** once chosen. The destination list, titled **Transfer to**, shows only your other accounts. A transfer has no payee, category or split.
+Choose **Transfer** as the type. The rows change to **Choose source account** and **Choose destination account**, labelled **From** and **To** once chosen. The destination list, titled **Transfer to**, shows only your other accounts. A transfer has no payee or split.
 
-Switching to **Transfer** clears the payee, category and any split. Switching back clears the destination.
+As in Actual, whether a transfer has a category depends on its accounts:
+
+- **From a budget account to an off-budget one**, the money leaves the budget, so **Choose category** appears once you choose the destination, and a new transfer needs one before it saves.
+- **Between two budget accounts**, there is no category. If you change a transfer that has one so that both accounts are in the budget, saving clears it.
+- **From an off-budget account**, there is no category on that side. If the money goes to a budget account, open the transaction in that account and edit it to set one.
+
+Switching to **Transfer** clears the payee and any split, and keeps the category for a transfer that has one. Switching back clears the destination.
 
 ## Split a transaction
 
@@ -103,7 +109,7 @@ When you leave a part's amount, it shows in your budget's format, such as `18.00
 
 The card shows how much is left to assign, how much the parts go over the total, or **Every part is assigned**. Its last row, **Left to split**, shows the amount not yet given to a part, as in Actual. It turns red when the parts go over the total. A split saves only when it has at least two parts, every part has a category and a non-zero amount, and the parts add up to the total exactly. A part with a negative amount runs the other way, such as a refund inside a purchase.
 
-Tap **Remove split** to go back to one category. The first part's category is kept. Transfers and transactions in off-budget accounts can't be split.
+Tap **Remove split** to go back to one category. The first part's category is kept. Transfers and transactions in off-budget accounts can't be split. In a split made in Actual, a part that is a transfer to a budget account reads **Transfer** and needs no category.
 
 After you scan a receipt or share an order, **Split by item** can build the split for you. See [Receipt scanning](../bank-sync/receipt-scanning.md#split-by-item).
 
@@ -121,7 +127,7 @@ Transfers and splits can't be saved as templates. Templates are kept with your e
 
 Before saving, Tandem checks:
 
-- **Category**: needed for spending and income in an on-budget account, unless the transaction is split.
+- **Category**: needed for spending and income in an on-budget account, unless the transaction is split, and for a transfer from an on-budget account to an off-budget one.
 - **Date**: dates before 1 January 1995 aren't accepted. A date more than 10 years from today asks **Confirm future date** first. Tap **Save date** to keep it or **Change date** to pick another.
 - **Amount format**: see [Budget number format](#budget-number-format).
 
@@ -139,7 +145,7 @@ Tap a transaction to see its details:
 At the bottom:
 
 - **Edit transaction**, or **Edit split** for a split.
-- **Add again** opens a new transaction with the same account, payee, category, amount, type and notes, dated today and not cleared. A split comes with every part, each with its amount, category, notes and own payee, as Actual's duplicate copies it. Closing the form, whether you save or discard it, returns to these details. Not shown for transfers, or for a split with a transfer part.
+- **Add again** opens a new transaction with the same account, payee, category, amount, type and notes, dated today and not cleared. A split comes with every part, each with its amount, category, notes and own payee, as Actual's duplicate copies it. Closing the form, whether you save or discard it, returns to these details. A transfer keeps its destination, and its category if it has one. Not shown for a transfer that brought money in, which you can add again from the other account, or for a split with a transfer part.
 - **Make this a schedule** opens Schedules with a new schedule based on this transaction. Not shown for splits. See [Schedules and rules](schedules-and-rules.md).
 - **Delete** asks **Are you sure you want to delete the transaction?** first, as Actual does, then removes the transaction, or the whole split, and goes back. A reconciled transaction asks **Delete a reconciled transaction?** instead. A notice offers **Undo** while the delete is still waiting on this device. Once it has been sent, Undo can’t take back a change Actual already has, so the notice offers **Change history** instead, where you can undo it in Actual. The notice stays for its full time either way.
 
