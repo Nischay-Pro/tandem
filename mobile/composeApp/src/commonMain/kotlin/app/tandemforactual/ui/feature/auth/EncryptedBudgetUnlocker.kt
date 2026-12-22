@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import app.tandemforactual.api.client.BUDGET_KEY_UNSUPPORTED_ERROR
 import app.tandemforactual.ui.core.BUDGET_PASSWORD_INCORRECT_ERROR_CODE
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
@@ -24,6 +25,7 @@ import app.tandemforactual.ui.generated.resources.auth_password_kept_for_unsent_
 import app.tandemforactual.ui.generated.resources.auth_saved_password_stopped_working
 import app.tandemforactual.ui.generated.resources.auth_too_many_attempts
 import app.tandemforactual.ui.generated.resources.auth_unlock_needs_connection
+import app.tandemforactual.ui.generated.resources.session_api_budget_key_unsupported
 import app.tandemforactual.ui.generated.resources.unlock_budget_password_rejected
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -169,6 +171,10 @@ internal class EncryptedBudgetUnlocker(
     ) {
         val reachable = mobileSession.isServerReachable
         when {
+            mobileSession.budgetPasswordRejection == BUDGET_KEY_UNSUPPORTED_ERROR -> {
+                form.error = vaultUnlockError(EncryptedBudgetUnlockResult.NEEDS_TANDEM_UPDATE, fromBiometrics)
+            }
+
             !reachable && offlineCheck == null -> {
                 form.error = vaultUnlockError(EncryptedBudgetUnlockResult.NEEDS_CONNECTION, fromBiometrics)
             }
@@ -294,6 +300,10 @@ internal fun vaultUnlockError(
 
         EncryptedBudgetUnlockResult.NEEDS_CONNECTION -> {
             uiText(Res.string.auth_unlock_needs_connection)
+        }
+
+        EncryptedBudgetUnlockResult.NEEDS_TANDEM_UPDATE -> {
+            uiText(Res.string.session_api_budget_key_unsupported)
         }
 
         EncryptedBudgetUnlockResult.FAILED -> {

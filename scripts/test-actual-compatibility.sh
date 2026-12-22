@@ -53,6 +53,8 @@ docker run --rm --network host --volume "$repository_root:/workspace" --workdir 
     fi
     node scripts/actual-fixtures/seed-parity.mjs
     cd services/api && node scripts/encrypt-budget.ts
+    node scripts/encrypt-budget.ts "Encrypted household, newer key"
+    node scripts/rekey-budget.ts "Encrypted household, newer key"
   '
 
 cd mobile
