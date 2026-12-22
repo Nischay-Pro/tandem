@@ -17,6 +17,9 @@ internal class OtherOwners(
     /** The server's user directory names nobody else. */
     val onlyPerson = access?.people?.all { it == personId(person.principalId) } == true
 
+    /** Signed in with Actual's own password account, which its user directory leaves out, while OpenID is set up. */
+    val passwordAccount = personId(person.principalId)?.let { access?.people?.contains(it) } == false
+
     /** Nobody was recorded for [budgetId], or the person who was is no longer on the server, as after OpenID is set up again. */
     fun ownerUnknown(budgetId: String): Boolean {
         val owner = ownerPerson(others.getValue(budgetId))

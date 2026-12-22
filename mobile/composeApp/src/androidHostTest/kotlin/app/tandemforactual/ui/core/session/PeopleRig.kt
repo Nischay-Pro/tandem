@@ -25,7 +25,10 @@ internal fun ownerOf(person: String): String = serverIdentity(PEOPLE_SERVER, per
 /** Actual's own account from before OpenID, which its user directory leaves out. */
 internal const val PASSWORD_ACCOUNT = "shared"
 
-/** An Actual server with several people, each budget owned by the first in its [access]. The token `token-ana` signs in Ana, and `saved-token` whoever [savedTokenOf] is. */
+/**
+ * An Actual server with several people, each budget owned by the first in its [access]. The token `token-ana` signs in Ana,
+ * and `saved-token` whoever [savedTokenOf] is.
+ */
 internal class PeopleServer {
     var people = setOf(ANA, BEN)
     var admins = emptySet<String>()
@@ -48,7 +51,7 @@ internal class PeopleServer {
                 val body = if (answers) answer(path, token) else null
                 when {
                     !answers -> respond("", HttpStatusCode.ServiceUnavailable)
-                    !signInsWork -> respond("""{"status":"error","reason":"token-expired"}""", HttpStatusCode.Unauthorized)
+                    !signInsWork && token.isNotEmpty() -> respond(EXPIRED, HttpStatusCode.Unauthorized)
                     body == null -> respond("", HttpStatusCode.NotFound)
                     else -> respond(body)
                 }
@@ -63,7 +66,7 @@ internal class PeopleServer {
         val method =
             when {
                 token.startsWith("actual_") -> "api-key"
-                openId -> "openid"
+                openId && person != PASSWORD_ACCOUNT -> "openid"
                 else -> "password"
             }
         return when (path) {
@@ -150,3 +153,5 @@ internal object LockedVault : EncryptedBudgetVault {
 
     override fun deleteAll() = Unit
 }
+
+private const val EXPIRED = """{"status":"error","reason":"token-expired"}"""

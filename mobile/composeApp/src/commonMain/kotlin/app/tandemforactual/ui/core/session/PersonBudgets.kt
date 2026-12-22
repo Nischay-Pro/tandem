@@ -4,6 +4,7 @@ import app.tandemforactual.api.client.AuthenticatedDevice
 import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.api.client.isSignedInAs
+import app.tandemforactual.api.client.keepsPeopleApart
 import app.tandemforactual.api.client.listBudgets
 import app.tandemforactual.api.client.readSignedInPerson
 import app.tandemforactual.api.client.usePerson
@@ -113,9 +114,17 @@ internal val TandemMobileSession.signOutHidesBudgets: Boolean
 
 /** Whose budgets signing out hides, asked for before the sign-in goes; null where signing out leaves them open. */
 internal suspend fun TandemMobileSession.ownerToHide(): String? {
-    withTimeoutOrNull(PERSON_CHECK_MILLIS) { recoverExpected({ confirmPerson() }) {} }
-    return signedInBudgetCacheOwner()?.takeIf { signOutHidesBudgets && preferencesStore != null }
+    val apart =
+        withTimeoutOrNull(PERSON_CHECK_MILLIS) {
+            recoverExpected({ confirmPerson() }) {}
+            signOutHidesBudgets || recoverExpected({ unconfirmedPersonIsApart() }) { false }
+        } ?: signOutHidesBudgets
+    return signedInBudgetCacheOwner()?.takeIf { apart && preferencesStore != null }
 }
+
+/** Whether a sign-in the server no longer accepts, so it can't say whose it was, is still one of several people's. */
+private suspend fun TandemMobileSession.unconfirmedPersonIsApart(): Boolean =
+    authenticatedDevice?.personConfirmed == false && apiClient.keepsPeopleApart()
 
 /** Leaves [owner]'s budgets on this device to them, so none shows until they sign in again. */
 internal suspend fun TandemMobileSession.hideBudgetsOf(owner: String) {
@@ -124,6 +133,15 @@ internal suspend fun TandemMobileSession.hideBudgetsOf(owner: String) {
         preferencesStore?.putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, signedOutOwner(owner))
         authenticatedDevice = null
     }
+}
+
+/** Takes back [hideBudgetsOf] when [device] couldn't be signed out after all. */
+internal suspend fun TandemMobileSession.showBudgetsOf(
+    owner: String,
+    device: AuthenticatedDevice?,
+) = ownerMutex.withLock {
+    preferencesStore?.putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, owner)
+    authenticatedDevice = device
 }
 
 private const val PERSON_CHECK_MILLIS = 5L * MILLIS_PER_SECOND
