@@ -29,7 +29,7 @@ class PageColumnLayoutTest {
     fun aWeightedPageColumnLeavesItsFixedHeightSiblingItsHeight() {
         composeTestRule.setContent {
             TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                Column(Modifier.height(600.dp)) {
+                Column(Modifier.height(400.dp)) {
                     PageColumn(modifier = Modifier.weight(1f).testTag("page")) { Text("Form") }
                     Box(Modifier.fillMaxWidth().height(200.dp).testTag("keypad"))
                 }
@@ -38,6 +38,6 @@ class PageColumnLayoutTest {
         val page = composeTestRule.onNodeWithTag("page").getUnclippedBoundsInRoot()
         val keypad = composeTestRule.onNodeWithTag("keypad").getUnclippedBoundsInRoot()
         assertEquals(200.dp, keypad.bottom - keypad.top)
-        assertEquals(400.dp, page.bottom - page.top)
+        assertEquals(200.dp, page.bottom - page.top)
     }
 }

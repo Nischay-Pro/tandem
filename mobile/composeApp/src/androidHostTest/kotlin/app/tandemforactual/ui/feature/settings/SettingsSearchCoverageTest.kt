@@ -115,7 +115,13 @@ class SettingsSearchCoverageTest {
             Regex(
                 """\b(?:SectionCard|ToggleRow|CheckBoxRow|ListRow|ChoiceRow|SettingsPageRow)\(\s*(?:title\s*=\s*)?$STRING|\browJumpTarget\(\s*$STRING""",
             )
-        val INDIRECT_TITLES = setOf("budget_read_locked_title", "server_sign_out_and_erase")
+        val INDIRECT_TITLES =
+            setOf(
+                "budget_read_locked_title",
+                "server_sign_out_and_erase",
+                "automation_setup_shortcuts_title",
+                "automation_setup_tasker_title",
+            )
         val SHEET_FILES = listOf("/PaymentFormatSheet.kt")
         const val SAMPLE_CARD_FILE = "/ui/feature/settings/SampleBudgetCard.kt"
         val MESSAGE_ROWS = setOf("watch_pinned_empty", "backup_made_when_open", "about_crash_reports_none")

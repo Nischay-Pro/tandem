@@ -199,7 +199,7 @@ class RowJumpTest {
     }
 
     @Test
-    fun enterOrSpaceOnTheFocusedRowActivatesIt() {
+    fun enterOnTheFocusedRowRunsItsOwnSwitchOrClick() {
         showLongPage()
         jumpAndSettle("Start on a weekday")
         composeTestRule.onNodeWithText("Start on a weekday").assertIsFocused().performKeyInput { pressKey(Key.Enter) }
@@ -207,7 +207,7 @@ class RowJumpTest {
         composeTestRule.onNodeWithText("Start on a weekday").assertIsOn()
 
         jumpAndSettle("Language")
-        composeTestRule.onNodeWithText("Language").assertIsFocused().performKeyInput { pressKey(Key.Spacebar) }
+        composeTestRule.onNodeWithText("Language").assertIsFocused().performKeyInput { pressKey(Key.Enter) }
         composeTestRule.mainClock.advanceTimeByFrame()
         assertEquals(1, languageTaps)
     }

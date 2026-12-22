@@ -24,16 +24,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEvent
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onPlaced
@@ -139,8 +134,10 @@ internal fun ProvideRowJumpScroll(
 }
 
 /**
- * Lets a search result take the user to this row, titled [title]; [activate] is what the row does when tapped, and what
- * Enter or Space does while the jump’s focus is on it. The row keeps that focus until the user moves it.
+ * Lets a search result take the user to this row, titled [title]. [activate] is what the row does when tapped; a row
+ * with one must put this modifier just before its own clickable or switch, which then takes the jump’s focus even in
+ * touch mode, so Enter, Space and screen readers act on the row itself. A row without one takes the focus here. The
+ * row keeps that focus until the user moves it.
  */
 @Composable
 internal fun Modifier.rowJumpTarget(
@@ -166,7 +163,6 @@ private class RowJumpTarget(
 
 internal class RowPlacement {
     var coordinates: LayoutCoordinates? = null
-    var focused = false
 }
 
 @Composable
@@ -206,22 +202,9 @@ private fun rowJumpGlow(
         .bringIntoViewRequester(relocation)
         .onPlaced { placement.coordinates = it }
         .drawBehind { drawRect(color, alpha = glow.value) }
-        .onFocusChanged {
-            placement.focused = it.isFocused
-            onFocus(it.hasFocus)
-        }.onKeyEvent { event -> placement.focused && activatesRow(event, target.activate) }
+        .onFocusChanged { onFocus(it.hasFocus) }
         .focusRequester(focus)
-        .focusable()
-}
-
-/** Runs [activate] for Enter, Space or a D-pad center press let go, as the row’s own click or switch would. */
-private fun activatesRow(
-    event: KeyEvent,
-    activate: (() -> Unit)?,
-): Boolean {
-    if (activate == null || event.type != KeyEventType.KeyUp || event.key !in ACTIVATE_KEYS) return false
-    activate()
-    return true
+        .then(if (target.activate != null) Modifier.focusProperties { canFocus = true } else Modifier.focusable())
 }
 
 private fun LayoutCoordinates.withMargin(margin: Float): Rect = Rect(0f, -margin, size.width.toFloat(), size.height + margin)
@@ -281,7 +264,6 @@ private suspend fun glowOnce(
 }
 
 private val JUMP_MARGIN = 96.dp
-private val ACTIVATE_KEYS = setOf(Key.Enter, Key.NumPadEnter, Key.Spacebar, Key.DirectionCenter)
 private const val JUMP_WINDOW_MILLIS = 3_000L
 private const val SETTLED_FRAMES = 2
 private const val GLOW_HOLD_MILLIS = 900L
