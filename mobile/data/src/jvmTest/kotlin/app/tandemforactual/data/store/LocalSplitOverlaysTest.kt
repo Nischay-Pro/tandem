@@ -204,6 +204,74 @@ class LocalSplitOverlaysTest : LocalBudgetRepositoryFixtures() {
             }
         }
 
+    @Test
+    fun deletingEveryPartLeavesOneTransactionUntilAPartIsBack() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                seedSyncedSplit(repository)
+
+                suspend fun isSplit() = database.budgetRecordDao().find(BUDGET, "transaction", "parent-1")?.isParent
+                repository.enqueueWrite(deletePart("child-1"))
+                assertEquals(true, isSplit())
+                assertEquals(-4_000L, repository.readAccountBalance(BUDGET, "checking"))
+
+                repository.enqueueWrite(deletePart("child-2"))
+                assertEquals(false, isSplit())
+                assertEquals(-10_000L, repository.readAccountBalance(BUDGET, "checking"))
+
+                repository.discardWrite("op-child-1")
+                assertEquals(true, isSplit())
+                assertEquals(-6_000L, repository.readAccountBalance(BUDGET, "checking"))
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun searchableSplitsNameTheirPartsBeforeAndAfterActualHasThem() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                val synced = """{"id":"tx-1","amount":-500,"isParent":true,"subtransactions":[{"id":"a"},{"id":"b"}]}"""
+                repository.applySnapshot(
+                    BUDGET,
+                    GENERATION,
+                    "c1",
+                    listOf(transaction(recordId = "tx-1", revision = "rev-1", bodyJson = synced), transaction(recordId = "plain")),
+                )
+                val waiting = """{"id":"tx-1","amount":-500,"isParent":true,"subtransactions":[{"id":"a"},{"amount":-1}]}"""
+
+                suspend fun parts() =
+                    repository.observeSearchableTransactions(BUDGET).first().associate { it.recordId to it.splitPartIds() }
+                assertEquals(mapOf("tx-1" to listOf("a", "b"), "plain" to null), parts())
+
+                val projection = LocalRecordProjection("2026-11-20", "checking", null, null, -500L, null)
+                repository.enqueueWrite(updateWrite("op-parts", "tx-1", waiting, projection))
+                assertEquals(listOf("a", "tx-1:split:1"), parts()["tx-1"])
+            } finally {
+                database.close()
+            }
+        }
+
+    private fun deletePart(recordId: String) =
+        LocalWriteRequest(
+            operationId = "op-$recordId",
+            idempotencyKey = "idem-$recordId",
+            budgetId = BUDGET,
+            recordType = "transaction",
+            recordId = recordId,
+            action = LocalWriteAction.DELETE,
+            baseRevision = "rev-1",
+            baseSnapshotJson = """{"id":"$recordId","parentId":"parent-1"}""",
+            patchJson = "{}",
+            optimisticJson = null,
+            createdAtEpochMs = 104L,
+            optimisticProjection = null,
+        )
+
     private suspend fun seedSyncedSplit(repository: LocalBudgetRepository) {
         repository.applySnapshot(
             BUDGET,

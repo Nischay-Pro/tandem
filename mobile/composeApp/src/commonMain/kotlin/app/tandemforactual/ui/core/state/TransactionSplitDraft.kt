@@ -18,7 +18,7 @@ import kotlinx.serialization.json.put
 
 /**
  * One line of a split: part of the amount as typed, in its own category, with the notes and own payee a copied line keeps.
- * A [budgetTransfer] line moves money to another budget account, so it has no category.
+ * A [budgetTransfer] line moves money to another budget account, so it has that account's name and no category.
  */
 internal data class SplitLine(
     val key: Int,
@@ -47,12 +47,12 @@ internal data class TransactionSplitDraft(
         parse: (String) -> Long?,
     ): Long = totalMinor - amounts(parse).sumOf { it ?: 0L }
 
-    /** Ready to save: at least two lines, each with a non-zero amount and any category it needs, adding up to the total exactly. */
+    /** Ready to save: one line or more, as in Actual, each with a non-zero amount and any category it needs, adding up to the total exactly. */
     fun isReady(
         totalMinor: Long,
         parse: (String) -> Long?,
     ): Boolean =
-        lines.size >= 2 &&
+        lines.isNotEmpty() &&
             lines.all { it.budgetTransfer || it.categoryId.isNotBlank() } &&
             amounts(parse).all { it != null && it != 0L } &&
             remaining(totalMinor, parse) == 0L
@@ -60,7 +60,8 @@ internal data class TransactionSplitDraft(
     /** Adds an empty line at zero, as Actual does. */
     fun addLine(): TransactionSplitDraft = copy(lines = lines + SplitLine((lines.maxOfOrNull { it.key } ?: 0) + 1))
 
-    fun removeLine(key: Int): TransactionSplitDraft = copy(lines = lines.filterNot { it.key == key })
+    /** Drops a line and leaves the others as they are, or null once none is left, when Actual stops splitting. */
+    fun removeLine(key: Int): TransactionSplitDraft? = copy(lines = lines.filterNot { it.key == key }).takeIf { it.lines.isNotEmpty() }
 
     fun setAmount(
         key: Int,
@@ -162,6 +163,18 @@ internal data class TransactionSplitDraft(
             categoryName: String,
         ) = TransactionSplitDraft(listOf(SplitLine(1, totalText, categoryId, categoryName), SplitLine(2)))
     }
+}
+
+/**
+ * The line whose category the whole [totalMinor] can keep when it stops being split: the first, if it has the whole
+ * amount or no amount is given out yet. Otherwise money of other lines, or of none, would move into that category.
+ */
+internal fun TransactionSplitDraft.wholeLine(
+    totalMinor: Long,
+    parse: (String) -> Long?,
+): SplitLine? {
+    val amounts = amounts(parse).map { it ?: 0L }
+    return lines.firstOrNull()?.takeIf { amounts.first() in setOf(0L, totalMinor) && amounts.drop(1).all { it == 0L } }
 }
 
 /** Shows the amount typed into [key] in the budget's format; an empty or unreadable amount is left as it is. */

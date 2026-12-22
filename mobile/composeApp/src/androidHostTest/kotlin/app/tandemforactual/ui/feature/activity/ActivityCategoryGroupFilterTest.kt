@@ -17,7 +17,8 @@ import app.tandemforactual.ui.core.format.MissingNames
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
-import app.tandemforactual.ui.core.search.matchesActivitySearch
+import app.tandemforactual.ui.core.search.findActivitySearchMatches
+import app.tandemforactual.ui.core.search.prepareActivitySearch
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.CountingRecordSet
 import app.tandemforactual.ui.core.state.forSearch
@@ -100,6 +101,7 @@ class ActivityCategoryGroupFilterTest {
         matched = null,
         transfer = transfer,
         isParent = isParent,
+        splitJson = """{"subtransactions":[{"id":"split-rent"},{"id":"split-power"}]}""".takeIf { isParent },
     )
 
     private val transactions =
@@ -136,7 +138,7 @@ class ActivityCategoryGroupFilterTest {
     )
 
     private fun matching(vararg filters: ActivitySearchFilter): List<String?> =
-        records.filter { matchesActivitySearch(it, "", filters.toList()) }.map { it.recordId }
+        findActivitySearchMatches(records, prepareActivitySearch("", filters.toList())).map { records[it].recordId }
 
     private fun filter(
         field: ActivitySearchField,

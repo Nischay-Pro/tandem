@@ -74,7 +74,7 @@ private fun nonEmptyString(primitive: JsonPrimitive): String? = primitive.takeIf
 /**
  * A split's lines, each with an amount and a category and optional notes, or null when the transaction isn't split. A
  * new split's lines may also name their own payee, as Actual's do.
- * The lines must add up to the transaction, as Actual requires. An edit may name the existing lines it keeps by
+ * The lines must add up to the transaction, as Actual requires, and there may be only one. An edit may name the existing lines it keeps by
  * [allowIds], and may pass no lines to turn the split back into one transaction.
  */
 internal fun parseSplit(
@@ -87,7 +87,7 @@ internal fun parseSplit(
     val parsed = (lines as? JsonArray)?.map { parseSplitLine(it, keys) } ?: invalidRequest("subtransactions must be a list")
     return when {
         allowIds && parsed.isEmpty() -> parsed
-        parsed.size < 2 -> invalidRequest("a split needs at least two lines")
+        parsed.isEmpty() -> invalidRequest("a split needs at least one line")
         parsed.sumOf { it["amount"] as Long } != amount -> invalidRequest("split lines must add up to the transaction amount")
         else -> parsed
     }

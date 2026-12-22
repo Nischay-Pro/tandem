@@ -21,3 +21,15 @@ internal fun transactionTakesCategory(
     val transferTo = payees.firstOrNull { it.recordId == payeeId }?.recordBody()?.stringValue(TRANSFER_ACCT_COLUMN)
     return transactionTakesCategory(offBudget(accountId), transferTo?.let(::offBudget))
 }
+
+/** The other budget account [payeeId] moves money to, by name, or null when it pays anyone else. */
+internal fun budgetTransferName(
+    payeeId: String?,
+    accounts: List<BudgetRecordEntity>,
+    payees: List<BudgetRecordEntity>,
+): String? {
+    val payee = payees.firstOrNull { it.recordId == payeeId }
+    if (payee == null || transactionTakesCategory(null, payeeId, accounts, payees)) return null
+    val accountId = payee.recordBody()?.stringValue(TRANSFER_ACCT_COLUMN)
+    return accounts.firstOrNull { it.recordId == accountId }?.recordName().orEmpty()
+}

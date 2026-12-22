@@ -27,6 +27,7 @@ private suspend fun LocalBudgetRepository.enqueueWriteInTransaction(request: Loc
     val records = database.budgetRecordDao()
     val current = records.find(request.budgetId, request.recordType, request.recordId)
     validateWriteBase(request, current)
+    settlePartDeletes(request)
     val mergeableQueued = database.outboxDao().findMergeableQueuedForRecord(request.budgetId, request.recordType, request.recordId)
     val resolvedConflict = resolvedConflictFor(request, mergeableQueued)
     val enqueued = if (mergeableQueued != null) consolidateWrite(request, mergeableQueued) else insertWrite(request, resolvedConflict)

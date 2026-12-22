@@ -106,6 +106,8 @@ data class SearchableBudgetTransaction(
     val matched: Boolean?,
     val transfer: Boolean?,
     val isParent: Boolean = false,
+    /** A split's own body, for the parts it lists; null for anything else. */
+    val splitJson: String? = null,
 )
 
 data class AccountBalanceAggregate(

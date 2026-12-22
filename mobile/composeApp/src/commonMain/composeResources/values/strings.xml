@@ -146,6 +146,8 @@
     <string name="accounts_clear_search">Clear account search</string>
     <string name="accounts_close_account">Close account</string>
     <string name="accounts_close_category">Budget category (optional)</string>
+    <string name="accounts_close_category_info">This account is off budget, so moving the balance there needs a category.</string>
+    <string name="accounts_close_category_required">Budget category</string>
     <string name="accounts_close_future_dated">This account has %1$s in future-dated transactions, so its balance needs to go somewhere before it closes.</string>
     <string name="accounts_close_message">Actual will close this account and unlink its bank connection.</string>
     <string name="accounts_close_message_delete">This account has no transactions, so it will be deleted.</string>
@@ -6002,6 +6004,7 @@
         <item quantity="one">%1$d change is saved only on this device. Tandem tries to send it to Actual first. If it can’t, the change stays in the copy it sets aside.</item>
         <item quantity="other">%1$d changes are saved only on this device. Tandem tries to send them to Actual first. If it can’t, the changes stay in the copy it sets aside.</item>
     </plurals>
+    <string name="sync_download_again_copy_only_unknown">Some changes may be saved only on this device. Tandem tries to send them to Actual first. If it can’t, they stay in the copy it sets aside.</string>
     <string name="sync_download_again_dismiss">Keep this copy</string>
     <string name="sync_download_again_lead">Tandem sets this device’s copy aside and downloads a fresh one from Actual.</string>
     <string name="sync_download_again_nothing_unsent">Everything here is already in Actual.</string>

@@ -85,13 +85,14 @@ internal suspend fun TransactionController.duplicateTransactions(
     if (!canWriteBulk()) return false
     val selection = readBulkSelection(budgetId, ids) ?: return false
     val now = host.nowEpochMillis()
+    val (waiting, sources) = bulkDuplicateSources(selection.targets).partition { selection.hasWaitingPart(it.id) }
     val writes =
-        bulkDuplicateSources(selection.targets).map { source ->
+        sources.map { source ->
             val id = Uuid.random().toString()
             val patch = bulkDuplicatePatch(source.body)
             BulkWrite(selection.bulkRequest(budgetId, id, LocalWriteAction.CREATE, null, null, patch, duplicateOptimistic(id, patch), now))
         }
-    return enqueueBulk(budgetId, writes, bulkMessage(uiText(Res.string.session_bulk_duplicated), writes.size, 0))
+    return enqueueBulk(budgetId, writes, bulkMessage(uiText(Res.string.session_bulk_duplicated), writes.size, waiting.size))
 }
 
 private fun duplicateOptimistic(
