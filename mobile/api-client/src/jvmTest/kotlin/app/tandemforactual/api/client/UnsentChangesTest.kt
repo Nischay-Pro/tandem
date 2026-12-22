@@ -176,7 +176,7 @@ class UnsentChangesTest {
             assertFalse(signedOut().setAsideCopyMayHoldChanges("group"))
             assertFalse(TandemApiClient().setAsideCopyMayHoldChanges("group"))
             val phone = signedIn()
-            phone.addPayee("Sent")
+            phone.addPayee("Sent earlier")
             phone.retireBudget("group")
             assertFalse(phone.setAsideCopyMayHoldChanges("group"))
 
