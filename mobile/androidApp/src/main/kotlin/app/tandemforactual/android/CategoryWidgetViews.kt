@@ -35,7 +35,10 @@ internal fun categoryViews(
         }
     views.setOnClickPendingIntent(R.id.widget_add, openApp(context, ACTION_ADD_TRANSACTION, ADD_REQUEST))
     views.setViewVisibility(R.id.widget_add, if (layout.compact) View.GONE else View.VISIBLE)
-    views.setOnClickPendingIntent(android.R.id.background, categoryTap(context, id, needsSetup, layout.compact && message == null))
+    val tapAdds = layout.compact && message == null
+    val title = if (tapAdds) R.string.widget_category_title_tap_adds else R.string.widget_category_title
+    views.setContentDescription(R.id.widget_title, context.getString(title))
+    views.setOnClickPendingIntent(android.R.id.background, categoryTap(context, id, needsSetup, tapAdds))
     views.setViewVisibility(R.id.widget_locked, if (message != null) View.VISIBLE else View.GONE)
     message?.let { views.setTextViewText(R.id.widget_locked, context.getString(it)) }
     views.setViewVisibility(R.id.widget_single, View.GONE)

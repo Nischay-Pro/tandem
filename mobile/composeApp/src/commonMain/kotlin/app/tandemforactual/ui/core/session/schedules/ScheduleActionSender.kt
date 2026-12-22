@@ -42,6 +42,7 @@ import app.tandemforactual.ui.core.RESTORE_ACTION
 import app.tandemforactual.ui.core.SCHEDULE_CHANGED_ERROR_CODE
 import app.tandemforactual.ui.core.SIGN_IN_EXPIRED_ERROR_CODE
 import app.tandemforactual.ui.core.SIGN_IN_REQUIRED_ERROR_CODE
+import app.tandemforactual.ui.core.WHOLE_SCHEDULE_ACTIONS
 import app.tandemforactual.ui.core.session.expectedResult
 import app.tandemforactual.ui.core.session.indicatesTandemReachable
 import app.tandemforactual.ui.core.session.recordWhileSending
@@ -167,7 +168,7 @@ internal class ScheduleActionSender(
             when (request.action) {
                 in DATED_SCHEDULE_ACTIONS -> !expectedNextDate.isNullOrBlank()
                 EDIT_ACTION, CREATE_ACTION -> fields != null
-                DELETE_ACTION, RESTORE_ACTION -> true
+                in WHOLE_SCHEDULE_ACTIONS -> true
                 else -> false
             }
         if (!validAction) {

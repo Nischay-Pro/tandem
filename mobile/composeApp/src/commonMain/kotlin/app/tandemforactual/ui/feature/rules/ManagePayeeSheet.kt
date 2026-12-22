@@ -286,7 +286,14 @@ private fun MergePayeeSection(
 ) {
     Text(stringResource(Res.string.rules_choose_payee_to_keep), color = tandemPalette.muted, fontSize = TandemTypography.body)
     budgetActionFeedbackMessage(mobileSession)
-    payees.filterNot { it.first == selectedPayee.first }.forEach { target ->
+    var query by rememberSaveable { mutableStateOf("") }
+    val targets = remember(payees, selectedPayee.first) { payees.filterNot { it.first == selectedPayee.first } }
+    if (targets.size > PICKER_SEARCH_THRESHOLD) {
+        ActivitySearchInput(query, onValueChange = { query = it }, placeholder = stringResource(Res.string.rules_find_payee))
+    }
+    val shown = remember(targets, query) { ActualPickerSearch.NAMES.matches(targets, query, { it.second }) }
+    if (shown.isEmpty()) EmptyState(stringResource(Res.string.rules_no_matching_payees))
+    shown.forEach { target ->
         SurfaceCard {
             ListRow(
                 target.second,

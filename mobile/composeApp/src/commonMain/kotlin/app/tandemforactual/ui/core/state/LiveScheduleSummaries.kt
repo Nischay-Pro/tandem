@@ -10,6 +10,8 @@ import app.tandemforactual.ui.core.AMOUNT_FIELD
 import app.tandemforactual.ui.core.AMOUNT_MINOR_FIELD
 import app.tandemforactual.ui.core.AMOUNT_OP_FIELD
 import app.tandemforactual.ui.core.AMOUNT_RANGE_MINOR_FIELD
+import app.tandemforactual.ui.core.COMPLETED_COLUMN
+import app.tandemforactual.ui.core.COMPLETE_ACTION
 import app.tandemforactual.ui.core.CONDITIONS_FIELD
 import app.tandemforactual.ui.core.CREATE_ACTION
 import app.tandemforactual.ui.core.DATE_FIELD
@@ -27,6 +29,7 @@ import app.tandemforactual.ui.core.PAYEE_FIELD
 import app.tandemforactual.ui.core.PAYEE_ID_FIELD
 import app.tandemforactual.ui.core.POSTS_TRANSACTION_FIELD
 import app.tandemforactual.ui.core.QUEUED_STATUS
+import app.tandemforactual.ui.core.RESTART_ACTION
 import app.tandemforactual.ui.core.RESTORE_ACTION
 import app.tandemforactual.ui.core.RULE_FIELD_KEY
 import app.tandemforactual.ui.core.SENDING_STATUS
@@ -47,6 +50,18 @@ internal fun liveScheduleSummaries(
     accountRecords: List<BudgetRecordEntity>,
     ruleRecords: List<BudgetRecordEntity>,
     pendingActions: List<OutboxOperationEntity> = emptyList(),
+    unnamed: String,
+): List<LiveScheduleSummary> =
+    allScheduleSummaries(scheduleRecords, payeeRecords, accountRecords, ruleRecords, pendingActions, unnamed)
+        .filterNot(LiveScheduleSummary::completed)
+
+/** [liveScheduleSummaries] with the completed ones too. */
+internal fun allScheduleSummaries(
+    scheduleRecords: List<BudgetRecordEntity>,
+    payeeRecords: List<BudgetRecordEntity>,
+    accountRecords: List<BudgetRecordEntity>,
+    ruleRecords: List<BudgetRecordEntity>,
+    pendingActions: List<OutboxOperationEntity>,
     unnamed: String,
 ): List<LiveScheduleSummary> {
     val payees = payeeRecords.mapNotNull { it.recordName()?.let { name -> it.recordId to name } }.toMap()
@@ -80,10 +95,16 @@ internal fun liveScheduleSummaries(
             projectedSchedules[action.recordId] = previous.withQueuedEdit(fields, accounts)
         }
     val locallyDeletedScheduleIds = locallyDeletedScheduleIds(pendingActions)
+    val completion = pendingActions.lastOnTheWay(COMPLETE_ACTION, RESTART_ACTION)
     return projectedSchedules.values
         .filterNot { it.id in locallyDeletedScheduleIds }
-        .map { it.copy(transferAccountId = it.payeeId?.let(transferAccounts::get), dateOp = it.ruleId?.let(dateOps::get) ?: it.dateOp) }
-        .sortedBy(LiveScheduleSummary::nextDate)
+        .map {
+            it.copy(
+                transferAccountId = it.payeeId?.let(transferAccounts::get),
+                dateOp = it.ruleId?.let(dateOps::get) ?: it.dateOp,
+                completed = completion[it.id]?.let { action -> action == COMPLETE_ACTION } ?: it.completed,
+            )
+        }.sortedBy(LiveScheduleSummary::nextDate)
 }
 
 /**
@@ -92,10 +113,14 @@ internal fun liveScheduleSummaries(
  */
 private fun locallyDeletedScheduleIds(pendingActions: List<OutboxOperationEntity>): Set<String> =
     pendingActions
-        .filter { it.action in setOf(DELETE_ACTION, RESTORE_ACTION) && it.status in setOf(QUEUED_STATUS, SENDING_STATUS, UNCERTAIN_STATUS) }
-        .associateBy(OutboxOperationEntity::recordId)
-        .filterValues { it.action == DELETE_ACTION }
+        .lastOnTheWay(DELETE_ACTION, RESTORE_ACTION)
+        .filterValues { it == DELETE_ACTION }
         .keys
+
+/** The last of [actions] still on its way to Actual for each schedule, by schedule id. */
+private fun List<OutboxOperationEntity>.lastOnTheWay(vararg actions: String): Map<String, String> =
+    filter { it.action in actions && it.status in setOf(QUEUED_STATUS, SENDING_STATUS, UNCERTAIN_STATUS) }
+        .associate { it.recordId to it.action }
 
 /** The comparison each rule's date condition uses, by rule id. */
 private fun ruleDateOps(ruleRecords: List<BudgetRecordEntity>): Map<String, String> =
@@ -113,7 +138,6 @@ private fun baseScheduleSummary(
     unnamed: String,
 ): LiveScheduleSummary? {
     val body = record.recordBody() ?: return null
-    if (body.booleanValue("completed") == true) return null
     val nextDate = body.stringValue("next_date") ?: return null
     val payeeId = body.stringValue(PAYEE_FIELD)
     val accountId = body.stringValue(ACCOUNT_FIELD)
@@ -137,6 +161,7 @@ private fun baseScheduleSummary(
         postsTransaction = body.booleanValue("posts_transaction") == true,
         customUpcomingLength = body.stringValue(CUSTOM_UPCOMING_LENGTH_FIELD),
         ruleUnreadable = body.booleanValue(RULE_UNREADABLE_FIELD) == true,
+        completed = body.booleanValue(COMPLETED_COLUMN) == true,
     )
 }
 

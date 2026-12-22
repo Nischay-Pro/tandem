@@ -22,6 +22,7 @@ import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.RENAME_ACTION
 import app.tandemforactual.ui.core.RESTORE_ACTION
 import app.tandemforactual.ui.core.SENDING_STATUS
+import app.tandemforactual.ui.core.WHOLE_SCHEDULE_ACTIONS
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.localStorageFailureMessage
 import app.tandemforactual.ui.core.session.notOwnerMessage
@@ -67,7 +68,7 @@ internal suspend fun ScheduleActionController.manageBudgetSchedule(
         host.reportBudgetActionMessage(uiText(Res.string.session_schedule_refresh_first))
         return false
     }
-    if (action !in DATED_SCHEDULE_ACTIONS + setOf(EDIT_ACTION, CREATE_ACTION, DELETE_ACTION, RESTORE_ACTION)) {
+    if (action !in DATED_SCHEDULE_ACTIONS + WHOLE_SCHEDULE_ACTIONS + setOf(EDIT_ACTION, CREATE_ACTION)) {
         host.reportBudgetActionMessage(uiText(Res.string.session_schedule_action_unsupported))
         return false
     }

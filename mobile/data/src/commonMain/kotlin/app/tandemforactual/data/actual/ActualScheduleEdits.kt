@@ -111,10 +111,11 @@ class ActualScheduleEdits(
         setNextDate(id, rule.getValue("conditions").jsonArray.map { it.jsonObject }, NextDate.ADVANCE)
     }
 
-    /** `postTransactionForSchedule`'s transaction: the schedule's payee, account and amount on its next date, linked to it. */
+    /** `postTransactionForSchedule`'s transaction: the schedule's payee, account and amount on its next date or on [postDate], linked to it. */
     internal fun postNext(
         schedule: JsonObject,
         transactionId: String? = null,
+        postDate: String? = null,
     ): String {
         val account = schedule.value("account") as String? ?: fail("Choose an account before posting this schedule")
         val transaction =
@@ -122,7 +123,7 @@ class ActualScheduleEdits(
                 "payee" to schedule.value("payee"),
                 "account" to account,
                 "amount" to scheduledAmount(schedule["amount"]),
-                "date" to schedule.value("next_date"),
+                "date" to (postDate ?: schedule.value("next_date")),
                 "schedule" to schedule.value("id"),
                 "cleared" to false,
             )

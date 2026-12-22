@@ -65,7 +65,7 @@ private fun EditTransactionDetails(
     if (splittable) TransactionSplitCard(state, navigation, amountMinorUnits, onDismissKeypad)
 }
 
-/** A positive amount, and a split, if there is one, that adds up to it; or a missing rate, which Save asks for. */
+/** An amount, zero included as in Actual, and a split, if there is one, that adds up to it; or a missing rate, which Save asks for. */
 private fun editAmountIsValid(
     state: AppState,
     parsedAmount: Long?,
@@ -74,7 +74,7 @@ private fun editAmountIsValid(
 ): Boolean {
     if (foreign.needsRate) return true
     return parsedAmount != null &&
-        parsedAmount in 1..MAX_TRANSACTION_AMOUNT_MINOR_UNITS &&
+        parsedAmount in 0..MAX_TRANSACTION_AMOUNT_MINOR_UNITS &&
         state.transactionSplit?.isReady(amountMinorUnits, state::parseAmountMinorUnits) != false
 }
 

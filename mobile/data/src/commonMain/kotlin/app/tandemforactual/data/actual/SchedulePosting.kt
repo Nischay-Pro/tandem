@@ -9,33 +9,37 @@ import kotlinx.serialization.json.jsonObject
  * schedule's category and other actions apply, then moves a schedule posted ahead of its date on to the next one.
  * The new transaction gets [transactionId] when given, so Undo can remove exactly it, and a retry that finds it, even
  * after the schedule moved on, returns it. [expectedPosted] is how many transactions already linked on that date the
- * person saw; finding more means this post already went through, so it isn't added twice.
+ * person saw; finding more means this post already went through, so it isn't added twice. [postDate] dates the
+ * transaction instead, as Actual's "Post transaction today" does.
  */
 fun ActualScheduleEdits.post(
     id: String,
     expectedNextDate: String,
     expectedPosted: Int,
     transactionId: String?,
+    postDate: String = expectedNextDate,
 ): String =
     writer.batch {
-        if (transactionId != null && transactionId in linkedOn(id, expectedNextDate)) return@batch transactionId
+        if (transactionId != null && transactionId in linkedOn(id, postDate)) return@batch transactionId
         val schedule = schedules().active(id) ?: changed()
         if (schedule.value("next_date") != expectedNextDate) changed()
-        val linked = linkedOn(id, expectedNextDate)
-        if (linked.size > expectedPosted) linked.first() else postNext(schedule, transactionId).also { advanceEarlyPost(schedule) }
+        val linked = linkedOn(id, postDate)
+        if (linked.size > expectedPosted) return@batch linked.first()
+        postNext(schedule, transactionId, postDate).also { advanceEarlyPost(schedule) }
     }
 
 /**
- * Takes back a post: removes the transaction it added, [transactionId], and returns the schedule to [postedDate]. A
+ * Takes back a post: removes the transaction it added on [postDate], [transactionId], and returns the schedule to [postedDate]. A
  * post that matched a transaction already there added none, so nothing is deleted then.
  */
 fun ActualScheduleEdits.unpost(
     id: String,
     postedDate: String,
     transactionId: String?,
+    postDate: String = postedDate,
 ) = writer.batch {
     val schedule = schedules().firstOrNull { it.value("id") == id } ?: fail(SCHEDULE_MISSING)
-    val posted = transactionId?.takeIf { it in linkedOn(id, postedDate) }
+    val posted = transactionId?.takeIf { it in linkedOn(id, postDate) }
     if (posted != null) transactions.batchUpdate(deleted = listOf(posted))
     if (schedule.value("completed") == true) writer.update("schedules", id, mapOf("completed" to 0L))
     if (schedule.value("next_date") != postedDate) setNextDateTo(id, Day.parse(postedDate))
@@ -57,6 +61,18 @@ fun ActualScheduleEdits.unskip(
     val skippedTo = ActualRecurrence.nextDateAfter(dateValue, Day.parse(skippedDate))?.toString()
     if (current != skippedTo) changed()
     setNextDateTo(id, Day.parse(skippedDate))
+}
+
+/** `schedule/update` with only `completed`, as Actual's Complete and Restart send it. The next date stays as it was. */
+fun ActualScheduleEdits.setCompleted(
+    id: String,
+    completed: Boolean,
+) = writer.batch {
+    val schedule = schedules().firstOrNull { it.value("id") == id } ?: fail(SCHEDULE_MISSING)
+    if ((schedule.value("completed") == true) != completed) {
+        writer.update("schedules", id, mapOf("completed" to if (completed) 1L else 0L))
+    }
+    if (schedule.value("posts_transaction") == true) allowAutoPostingToRunAgainToday()
 }
 
 /** The conditions of [schedule]'s own rule, where its date pattern lives. */

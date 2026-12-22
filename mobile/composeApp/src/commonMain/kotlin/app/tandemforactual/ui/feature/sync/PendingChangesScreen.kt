@@ -33,6 +33,7 @@ import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.ui.core.AMOUNT_FIELD
 import app.tandemforactual.ui.core.CATEGORY_FIELD
 import app.tandemforactual.ui.core.CATEGORY_ID_FIELD
+import app.tandemforactual.ui.core.COMPLETE_ACTION
 import app.tandemforactual.ui.core.CREATE_ACTION
 import app.tandemforactual.ui.core.DATE_FIELD
 import app.tandemforactual.ui.core.DELETE_ACTION
@@ -41,6 +42,7 @@ import app.tandemforactual.ui.core.NOTES_FIELD
 import app.tandemforactual.ui.core.PAYEE_FIELD
 import app.tandemforactual.ui.core.PAYEE_ID_FIELD
 import app.tandemforactual.ui.core.POST_ACTION
+import app.tandemforactual.ui.core.RESTART_ACTION
 import app.tandemforactual.ui.core.SKIP_ACTION
 import app.tandemforactual.ui.core.UNPOST_ACTION
 import app.tandemforactual.ui.core.UNSKIP_ACTION
@@ -91,9 +93,11 @@ import app.tandemforactual.ui.generated.resources.sync_pending_title_nothing_wai
 import app.tandemforactual.ui.generated.resources.sync_pending_title_pending
 import app.tandemforactual.ui.generated.resources.sync_pending_waiting_count
 import app.tandemforactual.ui.generated.resources.sync_review_item
+import app.tandemforactual.ui.generated.resources.sync_schedule_action_complete
 import app.tandemforactual.ui.generated.resources.sync_schedule_action_create
 import app.tandemforactual.ui.generated.resources.sync_schedule_action_edit
 import app.tandemforactual.ui.generated.resources.sync_schedule_action_post
+import app.tandemforactual.ui.generated.resources.sync_schedule_action_restart
 import app.tandemforactual.ui.generated.resources.sync_schedule_action_skip
 import app.tandemforactual.ui.generated.resources.sync_schedule_action_unpost
 import app.tandemforactual.ui.generated.resources.sync_schedule_action_unskip
@@ -440,6 +444,8 @@ private fun pendingScheduleSummary(
             EDIT_ACTION -> stringResource(Res.string.sync_schedule_action_edit)
             CREATE_ACTION -> stringResource(Res.string.sync_schedule_action_create)
             DELETE_ACTION -> stringResource(Res.string.sync_value_delete)
+            COMPLETE_ACTION -> stringResource(Res.string.sync_schedule_action_complete)
+            RESTART_ACTION -> stringResource(Res.string.sync_schedule_action_restart)
             else -> null
         },
         schedule?.amountMinor?.let(state::maskedCurrency),
