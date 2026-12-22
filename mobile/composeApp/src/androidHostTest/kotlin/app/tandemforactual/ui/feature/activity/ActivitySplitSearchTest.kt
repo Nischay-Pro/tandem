@@ -1,0 +1,100 @@
+package app.tandemforactual.ui.feature.activity
+
+import app.tandemforactual.data.database.SearchableBudgetTransaction
+import app.tandemforactual.ui.core.format.MissingNames
+import app.tandemforactual.ui.core.format.asUiText
+import app.tandemforactual.ui.core.search.ActivitySearchField
+import app.tandemforactual.ui.core.search.ActivitySearchFilter
+import app.tandemforactual.ui.core.search.findActivitySearchMatches
+import app.tandemforactual.ui.core.search.prepareActivitySearch
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class ActivitySplitSearchTest {
+    private val records =
+        buildSearchActivityRecords(
+            records =
+                listOf(
+                    transaction(
+                        "split",
+                        -1_100,
+                        "holiday shop",
+                        splitJson = """{"id":"split","subtransactions":[{"id":"part-1","amount":-600},{"id":"part-2","amount":-500}]}""",
+                    ),
+                    transaction("part-1", -600, "milk", category = "food"),
+                    transaction("part-2", -500, null, category = "home"),
+                    transaction("plain", -250, "holiday snack", category = "food"),
+                ),
+            accounts = mapOf("checking" to "Checking"),
+            payees = mapOf("market" to "Corner Market"),
+            categories = mapOf("food" to "Food", "home" to "Home"),
+            categoryGroups = emptyMap(),
+            missing = MissingNames("No payee", "No account"),
+            counted = SearchCounting(emptySet(), emptyMap()),
+        )
+
+    @Test
+    fun aSplitsOwnNoteAndTotalFindIt() {
+        assertEquals(listOf("split", "plain"), find("holiday"))
+        assertEquals(listOf("split"), find("11.00"))
+        assertEquals(listOf("split"), find("", ActivitySearchField.OUTFLOW_AT_LEAST to "1000"))
+
+        val row = records.first().toTransactionItem(null, null, todayIso = "2026-11-14")
+        assertEquals("Split", row.category)
+        assertTrue(row.isSplitParent)
+        assertEquals(-1_100, row.amountMinorUnits)
+    }
+
+    @Test
+    fun aSplitWhosePartsAreFoundIsNotListedOnTopOfThem() {
+        assertEquals(listOf("part-1"), find("milk"))
+        assertEquals(listOf("part-1", "part-2", "plain"), find("corner"))
+        assertEquals(listOf("part-1", "part-2", "plain"), find("", ActivitySearchField.ACCOUNT to "checking"))
+        assertEquals(listOf("part-1", "part-2", "plain"), findActivitySearchMatches(records, null).map { records[it].recordId })
+    }
+
+    @Test
+    fun aSplitHasNoCategoryToFindItBy() {
+        assertEquals(emptyList(), find("split"))
+        assertEquals(emptyList(), find("uncategorized"))
+    }
+
+    @Test
+    fun reportFiltersCountPartsOnly() {
+        assertEquals(listOf("part-2"), find("", ActivitySearchField.CATEGORY_NOT_IN to "food"))
+        assertEquals(emptyList(), find("11.00", ActivitySearchField.CATEGORY_NOT_IN to "food"))
+        assertEquals(emptyList(), find("11.00", ActivitySearchField.PAYEE_IN to "market"))
+    }
+
+    private fun find(
+        query: String,
+        vararg filters: Pair<ActivitySearchField, String>,
+    ): List<String?> {
+        val prepared = prepareActivitySearch(query, filters.map { (field, value) -> ActivitySearchFilter(field, value, value.asUiText()) })
+        return findActivitySearchMatches(records, prepared).map { records[it].recordId }
+    }
+
+    private fun transaction(
+        id: String,
+        amount: Long,
+        notes: String?,
+        category: String? = null,
+        splitJson: String? = null,
+    ) = SearchableBudgetTransaction(
+        recordId = id,
+        recordDate = "2026-11-14",
+        accountId = "checking",
+        categoryId = category,
+        payeeId = "market",
+        amountMinor = amount,
+        notes = notes,
+        cleared = true,
+        reconciled = false,
+        approved = null,
+        matched = null,
+        transfer = false,
+        isParent = splitJson != null,
+        splitJson = splitJson,
+    )
+}

@@ -75,10 +75,8 @@ internal suspend fun TransactionController.updateSplit(
         host.reportTransactionWriteMessage(uiText(Res.string.session_split_stale))
         return false
     }
-    val pendingForRecord =
-        localRepository
-            .readPendingWrites(budgetId)
-            .filter { it.recordType == TRANSACTION_RECORD && it.recordId == edit.parentId }
+    val pendingTransactions = localRepository.readPendingWrites(budgetId).filter { it.recordType == TRANSACTION_RECORD }
+    val pendingForRecord = pendingTransactions.filter { it.recordId == edit.parentId }
     val blockingWrite = pendingForRecord.firstOrNull { it.status in setOf(SENDING_STATUS, UNCERTAIN_STATUS, CONFLICT_STATUS) }
     if (blockingWrite != null) {
         host.reportTransactionWriteMessage(blockedTransactionEditMessage(blockingWrite.status))
@@ -98,6 +96,10 @@ internal suspend fun TransactionController.updateSplit(
         return false
     }
     val base = runCatching { Json.parseToJsonElement(baseJson).jsonObject }.getOrNull() ?: return false
+    if (pendingTransactions.unsentWrites().any { it.recordId in base.splitPartIds() }) {
+        host.reportTransactionWriteMessage(pendingTransactionEditMessage())
+        return false
+    }
     if (splitsTransfer(base, edit)) {
         host.reportTransactionWriteMessage(uiText(Res.string.session_split_transfer))
         return false
@@ -105,6 +107,10 @@ internal suspend fun TransactionController.updateSplit(
     val request = SplitEditRequest(budgetId, edit, base, queuedCreate, revision, baseJson)
     return saveSplitEdit(localRepository, request)
 }
+
+/** The parts Actual knows of, whose own waiting changes a new edit of the split would undo. */
+private fun JsonObject.splitPartIds(): Set<String> =
+    (this[SUBTRANSACTIONS_FIELD] as? JsonArray).orEmpty().mapNotNullTo(mutableSetOf()) { (it as? JsonObject)?.stringValue(ID_FIELD) }
 
 /** Whether [edit] would split a transfer, which would turn every part into a transfer of its own. A split made that way in Actual stays editable. */
 private fun TransactionController.splitsTransfer(

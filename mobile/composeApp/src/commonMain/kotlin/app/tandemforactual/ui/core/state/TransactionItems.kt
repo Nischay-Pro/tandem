@@ -4,6 +4,7 @@ package app.tandemforactual.ui.core.state
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.transactionTakesCategory
+import app.tandemforactual.ui.core.SPLIT_CATEGORY
 import app.tandemforactual.ui.core.SUBTRANSACTIONS_FIELD
 import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
 import app.tandemforactual.ui.core.format.MissingNames
@@ -83,7 +84,7 @@ internal fun buildLiveTransactionItems(
         val categoryId = record.categoryId?.let { categoryTransfers[it] ?: it }
         val categoryName =
             when {
-                pendingSplit -> "Split"
+                pendingSplit -> SPLIT_CATEGORY
                 else -> transactionCategoryName(categoryId, record.accountId, categories, offBudget)
             }
         val displayedPayee = payeeName ?: record.payeeId ?: missing.payee

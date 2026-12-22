@@ -41,6 +41,8 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LoadedSplit
 import app.tandemforactual.ui.core.state.MerchantIconMatcherPack
+import app.tandemforactual.ui.core.state.TransactionSplitDraft
+import app.tandemforactual.ui.core.state.budgetTransferName
 import app.tandemforactual.ui.core.state.categoryIconChoice
 import app.tandemforactual.ui.core.state.categoryIconFor
 import app.tandemforactual.ui.core.state.findSplit
@@ -90,15 +92,18 @@ import app.tandemforactual.ui.generated.resources.transactions_make_schedule
 import app.tandemforactual.ui.generated.resources.transactions_not_synced_to_actual
 import app.tandemforactual.ui.generated.resources.transactions_split
 import app.tandemforactual.ui.generated.resources.transactions_split_categories
+import app.tandemforactual.ui.generated.resources.transactions_split_left_to_split
 import app.tandemforactual.ui.generated.resources.transactions_synced_to_actual
 import app.tandemforactual.ui.generated.resources.transactions_type_transfer
 import app.tandemforactual.ui.generated.resources.transactions_unavailable
 import app.tandemforactual.ui.generated.resources.transactions_unavailable_detail
+import com.composables.icons.lucide.ArrowLeftRight
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.CloudCheck
 import com.composables.icons.lucide.CloudOff
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.NotepadText
+import com.composables.icons.lucide.Scale
 import com.composables.icons.lucide.Tags
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -425,29 +430,46 @@ private fun rememberTransactionSplit(
             state.selectedTransactionRecordId,
             categoryName = { categories[it] },
             formatAmount = { formatAmount(it, state.budgetDisplaySettings) },
-            isBudgetTransfer = { !transactionTakesCategory(null, it, mobileSession.accountRecords, mobileSession.payeeRecords) },
+            budgetTransferName = { budgetTransferName(it, mobileSession.accountRecords, mobileSession.payeeRecords) },
         )
     }
 
-/** Each part of the split with its category and amount. */
+/** Each part of the split with its category, or the account it moves money to, and amount, then any amount left to assign. */
 @Composable
 private fun TransactionSplitParts(
     state: AppState,
     split: LoadedSplit,
 ) {
     val spending = (split.parent.amountMinor ?: 0L) < 0
+
+    fun signed(minor: Long) = if (spending) -minor else minor
     SectionCard(
         stringResource(Res.string.transactions_split),
         pluralStringResource(Res.plurals.transactions_split_categories, split.lines.size, split.lines.size),
     ) {
         split.lines.forEachIndexed { index, line ->
             if (index > 0) DividerLine()
+            val transfer = stringResource(Res.string.transactions_type_transfer)
             ListRow(
-                line.categoryName.ifBlank {
-                    stringResource(if (line.budgetTransfer) Res.string.transactions_type_transfer else Res.string.sync_value_uncategorized)
-                },
-                trailing = state.maskedCurrency((state.parseAmountMinorUnits(line.amountText) ?: 0L).let { if (spending) -it else it }),
-                leading = state.categoryLeading(line.categoryId, line.categoryName),
+                line.categoryName.ifBlank { if (line.budgetTransfer) transfer else stringResource(Res.string.sync_value_uncategorized) },
+                subtitle = transfer.takeIf { line.budgetTransfer && line.categoryName.isNotBlank() },
+                trailing = state.maskedCurrency(signed(state.parseAmountMinorUnits(line.amountText) ?: 0L)),
+                leading =
+                    if (line.budgetTransfer) {
+                        RowLeading.Icon(Lucide.ArrowLeftRight)
+                    } else {
+                        state.categoryLeading(line.categoryId, line.categoryName)
+                    },
+            )
+        }
+        val total = kotlin.math.abs(split.parent.amountMinor ?: 0L)
+        val left = TransactionSplitDraft(split.lines).remaining(total, state::parseAmountMinorUnits)
+        if (left != 0L) {
+            DividerLine()
+            ListRow(
+                stringResource(Res.string.transactions_split_left_to_split),
+                trailing = state.maskedCurrency(signed(left)),
+                leading = RowLeading.Icon(Lucide.Scale),
             )
         }
     }
