@@ -12,7 +12,11 @@ import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -20,6 +24,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.api.client.ActualLoginMethods
+import app.tandemforactual.api.client.PresentedCertificate
 import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.ui.core.format.parseServerHeaders
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -73,19 +78,31 @@ internal fun SignInScreen(
     navigation: AppNavigation,
     onSignIn: () -> Unit,
     onStartOpenIdSignIn: () -> Unit,
+    refusedCertificate: (String) -> PresentedCertificate? = ::refusedCertificateFor,
 ) {
     val scope = rememberCoroutineScope()
+    val retryLoginMethods: () -> Unit = {
+        scope.launch {
+            mobileSession.loadActualLoginMethods(state.serverUrl, parseServerHeaders(state.serverHeaders).getOrDefault(emptyMap()))
+        }
+    }
+    var firstCheckPending by remember(state.serverUrl) { mutableStateOf(true) }
     LaunchedEffect(state.serverUrl) {
         state.actualPassword = ""
         state.signInWithApiKey = false
         mobileSession.clearActualLoginMethodState()
-        if (shouldCheckActualLoginMethods(state.serverUrl, serverUrlFocused = false)) {
-            delay(LOGIN_METHODS_CHECK_DELAY_MILLIS)
-            mobileSession.loadActualLoginMethods(state.serverUrl, parseServerHeaders(state.serverHeaders).getOrDefault(emptyMap()))
+        try {
+            if (shouldCheckActualLoginMethods(state.serverUrl, serverUrlFocused = false)) {
+                delay(LOGIN_METHODS_CHECK_DELAY_MILLIS)
+                mobileSession.loadActualLoginMethods(state.serverUrl, parseServerHeaders(state.serverHeaders).getOrDefault(emptyMap()))
+            }
+        } finally {
+            firstCheckPending = false
         }
     }
     val loginMethods = mobileSession.actualLoginMethods
     val modes = signInModes(loginMethods, state.signInWithApiKey)
+    val recovery = SignInRecovery(refusedCertificate(state.serverUrl), firstCheckPending, retryLoginMethods)
     OnboardingLayout(
         verticalSpacing = TandemSpacing.medium,
         content = {
@@ -97,7 +114,7 @@ internal fun SignInScreen(
             SignInServerRow(state, navigation)
             if (serverAddressIsValid(state.serverUrl)) SignInTransportWarning(state.serverUrl)
             if (loginMethods != null && mobileSession.signInError == null) ServerReachableNote()
-            SignInOptions(state, mobileSession, modes.password, modes.openId) {
+            SignInOptions(state, mobileSession, modes.password, modes.openId, recovery) {
                 if (!mobileSession.isSigningIn && state.actualPassword.isNotBlank()) onSignIn()
             }
         },
@@ -110,17 +127,24 @@ internal fun SignInScreen(
                 modes.openId,
                 onSignIn,
                 onStartOpenIdSignIn,
-            ) {
-                scope.launch {
-                    mobileSession.loadActualLoginMethods(
-                        state.serverUrl,
-                        parseServerHeaders(state.serverHeaders).getOrDefault(emptyMap()),
-                    )
-                }
-            }
+                recovery,
+            )
         },
     )
 }
+
+/** What [SignInOptions] offers besides the password field: the certificate the server was refused for, and retrying. */
+internal class SignInRecovery(
+    val refusedCertificate: PresentedCertificate?,
+    val firstCheckPending: Boolean,
+    val onRetry: () -> Unit,
+)
+
+/** Whether the server's sign-in options are still being checked, the first check included before it starts. */
+internal fun signInOptionsChecking(
+    mobileSession: TandemMobileSession,
+    recovery: SignInRecovery,
+): Boolean = mobileSession.isLoadingLoginMethods || recovery.firstCheckPending
 
 private class SignInModes(
     val password: Boolean,
@@ -222,7 +246,7 @@ private fun SignInActions(
     openIdActive: Boolean,
     onSignIn: () -> Unit,
     onStartOpenIdSignIn: () -> Unit,
-    onRetryLoginMethods: () -> Unit,
+    recovery: SignInRecovery,
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
     if (!serverAddressIsValid(state.serverUrl)) {
@@ -251,10 +275,10 @@ private fun SignInActions(
     if (serverAddressIsValid(state.serverUrl) && openIdActive) {
         OpenIdSignInButton(mobileSession.isSigningIn, primary = !passwordActive, onStartOpenIdSignIn)
     }
-    val loginMethodsMissing = mobileSession.actualLoginMethods == null && mobileSession.signInError != null
+    val loginMethodsMissing = mobileSession.actualLoginMethods == null && !signInOptionsChecking(mobileSession, recovery)
     val loginMethodsUnsupported = mobileSession.actualLoginMethods != null && !passwordActive && !openIdActive
     if (serverAddressIsValid(state.serverUrl) && (loginMethodsMissing || loginMethodsUnsupported)) {
-        SignInRecoveryActions(navigation, retrying = mobileSession.isLoadingLoginMethods, onRetryLoginMethods)
+        SignInRecoveryActions(navigation, retrying = mobileSession.isLoadingLoginMethods, recovery.onRetry)
     }
 }
 

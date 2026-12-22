@@ -23,6 +23,7 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_sign_in_options_failed
 import app.tandemforactual.ui.generated.resources.setup_actual_password
 import app.tandemforactual.ui.generated.resources.setup_add_your_actual_budget_server
 import app.tandemforactual.ui.generated.resources.setup_api_key
@@ -42,22 +43,22 @@ import app.tandemforactual.ui.generated.resources.setup_tandem_can_t_use_this
 import app.tandemforactual.ui.generated.resources.setup_your_password_is_only_used
 import org.jetbrains.compose.resources.stringResource
 
-/** The password field or a note about how this server signs people in. */
+/** The password field or a note about how this server signs people in, or why its options aren't known. */
 @Composable
 internal fun SignInOptions(
     state: AppState,
     mobileSession: TandemMobileSession,
     passwordActive: Boolean,
     openIdActive: Boolean,
+    recovery: SignInRecovery,
     onSubmitPassword: () -> Unit,
 ) {
-    val palette = tandemPalette
     when {
         !serverAddressIsValid(state.serverUrl) -> {
             InlineMessage(stringResource(Res.string.setup_add_your_actual_budget_server), InlineMessageKind.INFO)
         }
 
-        mobileSession.isLoadingLoginMethods || (mobileSession.actualLoginMethods == null && mobileSession.signInError == null) -> {
+        signInOptionsChecking(mobileSession, recovery) -> {
             CheckingSignInOptions()
         }
 
@@ -69,16 +70,10 @@ internal fun SignInOptions(
             KnownSignInOptions(state, mobileSession, passwordActive, openIdActive, onSubmitPassword)
         }
 
-        mobileSession.signInError != null -> {
-            InlineMessage(mobileSession.signInError?.resolve().orEmpty(), InlineMessageKind.ERROR)
-            UntrustedCertificateCard(state, mobileSession)
-        }
-
         else -> {
-            InlineMessage(
-                stringResource(Res.string.setup_tandem_can_t_use_this),
-                InlineMessageKind.INFO,
-            )
+            val error = mobileSession.signInError
+            InlineMessage(error?.resolve() ?: stringResource(Res.string.session_sign_in_options_failed), InlineMessageKind.ERROR)
+            recovery.refusedCertificate?.takeIf { error != null }?.let { UntrustedCertificateCard(state, it, recovery.onRetry) }
         }
     }
 }
