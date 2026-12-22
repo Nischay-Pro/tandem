@@ -219,6 +219,23 @@ class NotificationPolicyTest {
         }
 
     @Test
+    fun aCheckSavesNothingUntilItIsRecorded() =
+        withRepository { repository, preferences ->
+            repository.load(listOf(record("schedule", "rent", """{"name":"Rent","next_date":"2026-11-22","amount":-1}""")))
+            val key = "internal:announced-bills:budget"
+            val policy = NotificationPolicy.read(allAlertsOn)
+            val checked = checkUpcomingBills(repository, preferences, "budget", "2026-11-22", policy) { "$$it" }
+            assertEquals("Rent is due today for $1.", checked.alert?.message)
+            assertNull(preferences.read()[key])
+            assertEquals(checked.alert, checked.record(preferences))
+            assertEquals("rent@2026-11-22", preferences.read()[key])
+
+            val due = dueSchedules(repository, "budget", "2026-11-22", "2026-11-22")
+            assertEquals(due, unannouncedSchedules(preferences, "other", due))
+            assertEquals(emptyList(), unannouncedSchedules(preferences, "other", due))
+        }
+
+    @Test
     fun billsDueTodayOrTomorrowSaySo() =
         withRepository { repository, preferences ->
             repository.load(

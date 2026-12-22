@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import android.util.SizeF
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import androidx.annotation.StringRes
@@ -40,14 +41,15 @@ internal fun budgetViews(
             message = message,
         )
     val plan = planBudget(PaintMeasure(context), text, sizeDp.width, sizeDp.height)
-    val layout = if (plan.short) R.layout.widget_budget_short else BudgetWidgetSize.of(sizeDp.width, sizeDp.height).layout
-    val views = RemoteViews(context.packageName, layout)
+    val views = RemoteViews(context.packageName, plan.size?.layout ?: R.layout.widget_budget_short)
     views.setOnClickPendingIntent(android.R.id.background, openApp(context, null, 0))
     views.setOnClickPendingIntent(R.id.widget_add, openApp(context, ACTION_ADD_TRANSACTION, 1))
-    if (!plan.short) views.setTextViewText(R.id.widget_budget_name, name)
+    if (plan.size != null) views.setTextViewText(R.id.widget_budget_name, name)
+    views.setViewVisibility(R.id.widget_add, if (plan.addButton) View.VISIBLE else View.GONE)
     views.setViewVisibility(R.id.widget_locked, if (message != null) View.VISIBLE else View.GONE)
     views.setViewVisibility(R.id.widget_amounts, if (message != null) View.GONE else View.VISIBLE)
     message?.let { views.setTextViewText(R.id.widget_locked, it) }
+    views.setTextViewTextSize(R.id.widget_locked, TypedValue.COMPLEX_UNIT_SP, plan.messageSp)
     if (message == null) views.showBudget(text, plan, negative = (summary?.readyToAssignMinor ?: 0) < 0)
     return views
 }
@@ -72,7 +74,7 @@ private fun RemoteViews.showBudget(
     showAmount(shown, hidden, plan.ready)
     setTextViewText(R.id.widget_ready_label, text.readyLabel)
     plan.spent?.let { setAmount(R.id.widget_spent, it) }
-    if (!plan.short) return
+    if (plan.size != null) return
     setViewVisibility(R.id.widget_ready_label, if (plan.labels) View.VISIBLE else View.GONE)
     setViewVisibility(R.id.widget_spent_column, if (plan.spent == null) View.GONE else View.VISIBLE)
     val left =

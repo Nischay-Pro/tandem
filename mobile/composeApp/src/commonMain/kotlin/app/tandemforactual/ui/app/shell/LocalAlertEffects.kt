@@ -10,10 +10,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import app.tandemforactual.data.store.AlertKind
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalAlert
+import app.tandemforactual.data.store.NotificationPolicy
 import app.tandemforactual.data.store.bankSyncFailureAlert
+import app.tandemforactual.data.store.checkUncategorized
+import app.tandemforactual.data.store.checkUpcomingBills
 import app.tandemforactual.data.store.forBudget
-import app.tandemforactual.data.store.uncategorizedAlert
-import app.tandemforactual.data.store.upcomingBillsAlert
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.platformMinuteOfDay
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
@@ -40,22 +41,23 @@ internal fun LocalAlertEffects(
     val bankLinks = mobileSession.banking.linkedAccountsForBudget(budgetId)
     LaunchedEffect(budgetId, bankLinks, store) {
         if (bankLinks.isEmpty() || store == null) return@LaunchedEffect
-        turn.check(post) {
+        turn.withLock {
             val failing = bankLinks.filter { it.failure != null }.map { it.name }
             val policy = state.notificationPolicy
-            val alert = bankSyncFailureAlert(store, budgetId, failing, policy, platformMinuteOfDay())
-            alert?.let { policy.forBudget(it, state.selectedBudgetEncrypted) }
+            announce(post, policy, state.selectedBudgetEncrypted) {
+                bankSyncFailureAlert(store, budgetId, failing, policy, platformMinuteOfDay())
+            }
         }
     }
     val synced = mobileSession.showsSyncedCopy(budgetId)
     LaunchedEffect(budgetId, synced, mobileSession.transactionRecords, store) {
         if (!synced || store == null || mobileSession.transactionRecords.isEmpty()) return@LaunchedEffect
-        turn.check(post) { newUncategorizedAlert(state, mobileSession, store) }
+        turn.withLock { announceUncategorized(post, state, mobileSession, store) }
     }
     val syncedAt = mobileSession.localSyncState?.lastSyncedAtEpochMs
     LaunchedEffect(budgetId, synced, syncedAt, store) {
         if (!synced || store == null) return@LaunchedEffect
-        turn.check(post) { dueBillsAlert(state, mobileSession, store) }
+        turn.withLock { announceBills(post, state, mobileSession, store) }
     }
 }
 
@@ -66,43 +68,50 @@ internal fun LocalAlertEffects(
 private fun TandemMobileSession.showsSyncedCopy(budgetId: String): Boolean =
     syncComplete(budgetId) && hasLoadedBudget(budgetId) && budgetDisplaySettingsBudgetId == budgetId
 
-/** Runs one check at a time, and through to posting its alert: one cut off in between would count as given without being shown. */
-private suspend fun Mutex.check(
+/**
+ * Saves what [record] announces and shows it, without stopping in between: cut off there, an alert would count as given
+ * without being shown. The reads before it can stop, such as when locking closes the budget they read.
+ */
+private suspend fun announce(
     post: ((LocalAlert) -> Unit)?,
-    alert: suspend () -> LocalAlert?,
+    policy: NotificationPolicy,
+    encrypted: Boolean,
+    record: suspend () -> LocalAlert?,
 ) {
     if (post == null) return
-    withLock { withContext(NonCancellable) { alert()?.let(post) } }
+    withContext(NonCancellable) { record()?.let { post(policy.forBudget(it, encrypted)) } }
 }
 
-private suspend fun newUncategorizedAlert(
+private suspend fun announceUncategorized(
+    post: ((LocalAlert) -> Unit)?,
     state: AppState,
     mobileSession: TandemMobileSession,
     store: AppPreferencesStore,
-): LocalAlert? {
+) {
     val budgetId = state.selectedBudgetId
-    val repository = mobileSession.repository?.takeIf { mobileSession.showsSyncedCopy(budgetId) } ?: return null
+    val repository = mobileSession.repository?.takeIf { mobileSession.showsSyncedCopy(budgetId) } ?: return
     val policy = state.notificationPolicy
     val encrypted = state.selectedBudgetEncrypted
     val settings = mobileSession.budgetDisplaySettings
-    val alert =
-        uncategorizedAlert(repository, store, budgetId, platformTodayIsoDate(), policy, platformMinuteOfDay()) {
+    val checked =
+        checkUncategorized(repository, store, budgetId, platformTodayIsoDate(), policy, platformMinuteOfDay()) {
             formatCurrency(it, settings)
         }
-    return alert?.let { policy.forBudget(it, encrypted) }
+    announce(post, policy, encrypted) { checked.record(store) }
 }
 
-private suspend fun dueBillsAlert(
+private suspend fun announceBills(
+    post: ((LocalAlert) -> Unit)?,
     state: AppState,
     mobileSession: TandemMobileSession,
     store: AppPreferencesStore,
-): LocalAlert? {
+) {
     val budgetId = state.selectedBudgetId
     val repository = mobileSession.repository?.takeIf { mobileSession.showsSyncedCopy(budgetId) }
     val policy = state.notificationPolicy
-    if (repository == null || !policy.allows(AlertKind.UPCOMING_BILLS, platformMinuteOfDay())) return null
+    if (repository == null || !policy.allows(AlertKind.UPCOMING_BILLS, platformMinuteOfDay())) return
     val encrypted = state.selectedBudgetEncrypted
     val settings = mobileSession.budgetDisplaySettings
-    val alert = upcomingBillsAlert(repository, store, budgetId, platformTodayIsoDate(), policy) { formatCurrency(it, settings) }
-    return alert?.let { policy.forBudget(it, encrypted) }
+    val checked = checkUpcomingBills(repository, store, budgetId, platformTodayIsoDate(), policy) { formatCurrency(it, settings) }
+    announce(post, policy, encrypted) { checked.record(store) }
 }

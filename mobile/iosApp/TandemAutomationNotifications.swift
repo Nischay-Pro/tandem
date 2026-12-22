@@ -24,7 +24,7 @@ final class TandemAutomationNotifications: NSObject, UNUserNotificationCenterDel
         "tandem-price_rise",
         "tandem-other_device_changes",
         "tandem-receipt_photos",
-        "tandem-overspending"
+        "tandem-overspending",
     ]
     static let categorizeAction = "categorize"
     static let reviewLink = "app.tandemforactual://open/review-transactions"

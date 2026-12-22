@@ -1,6 +1,5 @@
 package app.tandemforactual.data.store
 
-import app.tandemforactual.data.actual.ActualDates
 import app.tandemforactual.data.database.BudgetRecordEntity
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -132,65 +131,6 @@ data class LocalAlert(
     val urgent: Boolean = false,
     val dueToday: Boolean = false,
 )
-
-/** The schedules in [due] not yet announced under [key]; remembers [due] as announced. */
-suspend fun unannouncedSchedules(
-    preferences: AppPreferencesStore,
-    key: String,
-    due: List<DueSchedule>,
-): List<DueSchedule> {
-    val announced = preferences.announcedIds(key).orEmpty()
-    preferences.putValue(key, due.joinToString(",") { it.key })
-    return due.filterNot { it.key in announced }
-}
-
-/**
- * Schedules due from today through [NotificationPolicy.billLeadDays] days ahead that haven't been announced for that
- * date yet. A skipped or moved schedule announces again for its new date.
- */
-suspend fun upcomingBillsAlert(
-    repository: LocalBudgetRepository,
-    preferences: AppPreferencesStore,
-    budgetId: String,
-    today: String,
-    policy: NotificationPolicy,
-    formatAmount: (Long) -> String,
-): LocalAlert? {
-    val due = dueBills(repository, budgetId, today, ActualDates.addDays(today, policy.billLeadDays))
-    val fresh = unannouncedSchedules(preferences, "internal:announced-bills:$budgetId", due)
-    if (fresh.isEmpty()) return null
-    val dueToday = fresh.all { it.date == today }
-    val message =
-        if (fresh.size == 1) {
-            val only = fresh.single()
-            val money =
-                only.amountMinor
-                    ?.takeUnless { policy.hideAmounts }
-                    ?.let { " for ${formatAmount(kotlin.math.abs(it))}" }
-                    .orEmpty()
-            "${only.name} is due ${if (dueToday) "today" else "soon"}$money."
-        } else {
-            "${fresh[0].name} and ${fresh.size - 1} more are due ${dueWhen(dueToday, policy.billLeadDays)}."
-        }
-    return LocalAlert(
-        AlertKind.UPCOMING_BILLS,
-        "Upcoming schedules",
-        message,
-        urgent =
-            policy.timeSensitiveBills && fresh.any { it.date == today },
-        dueToday = dueToday,
-    )
-}
-
-private fun dueWhen(
-    today: Boolean,
-    leadDays: Int,
-): String =
-    when {
-        today -> "today"
-        leadDays == 1 -> "by tomorrow"
-        else -> "in the next $leadDays days"
-    }
 
 internal suspend fun AppPreferencesStore.announcedIds(key: String): Set<String>? =
     read()[key]
