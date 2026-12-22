@@ -165,8 +165,7 @@ class ActualDirectBudget private constructor(
      */
     internal suspend fun unsentChanges(): Int =
         locked {
-            val confirmed = db.first("SELECT confirmed FROM tandem_direct_sync WHERE id = 1")?.get("confirmed") as Long?
-            db.loggedAfter(confirmed ?: 0L, deviceNode)
+            db.loggedAfter(confirmedThrough() ?: 0L, deviceNode)
         }
 
     /**
@@ -313,6 +312,10 @@ class ActualDirectBudget private constructor(
 
 private val processLock = Mutex()
 
+/** The last row of the message log a sync confirmed Actual has, or null when none has since the copy or this check was new. */
+internal fun ActualDirectBudget.confirmedThrough(): Long? =
+    db.first("SELECT confirmed FROM tandem_direct_sync WHERE id = 1")?.get("confirmed") as Long?
+
 internal class DirectProjection(
     val snapshot: RemoteBudgetSnapshot,
     val state: String,
@@ -332,9 +335,9 @@ private fun checkedGroupId(
 }
 
 /** Copies saved before this column existed start without a value, so all their own changes count until a sync confirms them. */
-private fun addConfirmedColumn(db: ActualDatabase) =
-    db.transaction {
-        if (db.query("PRAGMA table_info(tandem_direct_sync)").none { it["name"] == "confirmed" }) {
-            db.execute("ALTER TABLE tandem_direct_sync ADD COLUMN confirmed INTEGER")
-        }
-    }
+private fun addConfirmedColumn(db: ActualDatabase) {
+    if (db.hasConfirmedColumn()) return
+    db.transaction { if (!db.hasConfirmedColumn()) db.execute("ALTER TABLE tandem_direct_sync ADD COLUMN confirmed INTEGER") }
+}
+
+private fun ActualDatabase.hasConfirmedColumn() = query("PRAGMA table_info(tandem_direct_sync)").any { it["name"] == "confirmed" }

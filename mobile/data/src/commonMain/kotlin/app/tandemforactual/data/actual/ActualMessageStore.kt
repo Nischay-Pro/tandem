@@ -201,7 +201,11 @@ internal fun ActualDatabase.lastLogged(): Long = first("SELECT max(id) AS id FRO
 fun ActualDatabase.loggedAfter(
     logged: Long,
     node: String,
-): Int = query("SELECT id FROM messages_crdt WHERE id > ?1 AND substr(timestamp, -length(?2)) = ?2", logged, node).size
+): Int =
+    query("SELECT count(*) AS n FROM messages_crdt WHERE id > ?1 AND substr(timestamp, -length(?2)) = ?2", logged, node)
+        .single()
+        .getValue("n")
+        .let { (it as Long).toInt() }
 
 class ActualSchemaException(
     message: String,

@@ -5,6 +5,7 @@ import app.tandemforactual.data.store.ReadOnlyReason
 import app.tandemforactual.data.store.WriteLock
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 
@@ -26,9 +27,9 @@ class UnsentChangesTest {
     private suspend fun TandemApiClient.leaveOneWaiting(): Int {
         addPayee("Sent")
         assertEquals(0, unsent())
-        server.failUploads = true
+        this@UnsentChangesTest.server.failUploads = true
         addPayee("Waiting")
-        server.failUploads = false
+        this@UnsentChangesTest.server.failUploads = false
         return unsent().also { assertTrue(it > 0) }
     }
 
@@ -93,10 +94,12 @@ class UnsentChangesTest {
 
             val updated = signedIn()
             assertTrue(updated.unsent() >= waiting)
+            assertFalse(updated.unsentChangesAreExact("group", null))
             updated.budget("group").closeNow()
 
             val restarted = signedIn()
             assertTrue(restarted.unsent() >= waiting)
             assertEquals(0, restarted.unsentBudgetChanges("group", null, sendFirst = true))
+            assertTrue(restarted.unsentChangesAreExact("group", null))
         }
 }

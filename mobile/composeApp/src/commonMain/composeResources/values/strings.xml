@@ -5986,6 +5986,7 @@
         <item quantity="one">%1$d change is saved only on this device. Tandem tries to send it to Actual first. If it can’t, the change stays in the copy it sets aside.</item>
         <item quantity="other">%1$d changes are saved only on this device. Tandem tries to send them to Actual first. If it can’t, the changes stay in the copy it sets aside.</item>
     </plurals>
+    <string name="sync_download_again_copy_only_unknown">Some changes may be saved only on this device. Tandem tries to send them to Actual first. If it can’t, they stay in the copy it sets aside.</string>
     <string name="sync_download_again_dismiss">Keep this copy</string>
     <string name="sync_download_again_lead">Tandem sets this device’s copy aside and downloads a fresh one from Actual.</string>
     <string name="sync_download_again_nothing_unsent">Everything here is already in Actual.</string>
