@@ -9,6 +9,15 @@ When Actual changes how it calculates something Tandem also calculates, such as 
 templates, Tandem follows the release your server reports, so both apps budget the
 same amounts.
 
+On a server newer than any release Tandem knows, it follows the newest one it does and
+[tells you once](../using/sync-center.md#server-update-notices) that some things may
+differ. A pre-release counts as the release it leads to, and a version Tandem can't read
+gets no notice.
+
+Data from a newer Actual can hold things Tandem doesn't know yet. A dashboard card with an
+unknown filter shows no figure and says so. A rule with an unknown condition never runs in
+Tandem, and a schedule whose rule has one isn't added automatically.
+
 ## Budgets in yen, won or rial
 
 :::warning[Update Actual to 26.12 first]

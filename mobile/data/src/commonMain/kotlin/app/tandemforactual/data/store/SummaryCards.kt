@@ -8,7 +8,7 @@ import app.tandemforactual.data.counting.CountingCurrency
 import app.tandemforactual.data.formula.FormulaBudget
 import app.tandemforactual.data.formula.ReportConditions
 import app.tandemforactual.data.formula.ReportTransaction
-import app.tandemforactual.data.formula.UnsupportedFormulaException
+import app.tandemforactual.data.formula.UnsupportedFilterException
 import app.tandemforactual.data.planning.WHOLE_BASIS_POINTS
 import app.tandemforactual.data.planning.WHOLE_PERCENT
 import kotlinx.serialization.json.JsonArray
@@ -46,7 +46,7 @@ fun summaryCard(
     val value =
         try {
             meta.kind?.let { kind -> if (first > last) Double.NaN else totals.value(kind, meta) }
-        } catch (_: UnsupportedFormulaException) {
+        } catch (_: UnsupportedFilterException) {
             null
         }
     return SummaryCard(meta, start, end, value, totals.missingRates)

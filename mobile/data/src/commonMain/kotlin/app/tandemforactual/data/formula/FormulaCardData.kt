@@ -66,11 +66,13 @@ private class FormulaCategorySelection(
     private val budget: FormulaBudget,
 ) {
     fun categories(query: JsonObject): List<String> {
-        val conditions =
+        val saved =
             (query["conditions"] as? JsonArray)
                 .orEmpty()
                 .mapNotNull { it as? JsonObject }
-                .filter { it.field("customName").isNullOrEmpty() && it.field("field") in setOf("category", "category_group") }
+                .filter { it.field("customName").isNullOrEmpty() }
+        ReportConditions.requireSupported(saved)
+        val conditions = saved.filter { it.field("field") in setOf("category", "category_group") }
         if (conditions.isEmpty()) {
             return budget.categories.filter { it.flag("is_income") != true && it.flag("hidden") != true }.mapNotNull { it.field("id") }
         }
@@ -99,8 +101,7 @@ private class FormulaCategorySelection(
             "notOneOf" -> key !in list
             "contains" -> label.contains(text.orEmpty().lowercase())
             "doesNotContain" -> !label.contains(text.orEmpty().lowercase())
-            "matches" -> runCatching { Regex(text.orEmpty(), RegexOption.IGNORE_CASE) }.getOrNull()?.containsMatchIn(label) == true
-            else -> false
+            else -> runCatching { Regex(text.orEmpty(), RegexOption.IGNORE_CASE) }.getOrNull()?.containsMatchIn(label) == true
         }
     }
 }

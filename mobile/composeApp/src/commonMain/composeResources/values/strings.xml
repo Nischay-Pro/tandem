@@ -1436,6 +1436,7 @@
     </plurals>
     <string name="budget_template_describe_error">Can’t read “%1$s”</string>
     <string name="budget_template_describe_goal">Keep a balance of %1$s</string>
+    <string name="budget_template_describe_limit">Hold no more than %1$s</string>
     <string name="budget_template_describe_minus">%1$s minus %2$s</string>
     <string name="budget_template_describe_other">Set in Actual</string>
     <string name="budget_template_describe_percent">%1$s% of %2$s</string>
@@ -1462,6 +1463,7 @@
     </plurals>
     <string name="budget_template_describe_plus">%1$s plus %2$s</string>
     <string name="budget_template_describe_priority">%1$s · priority %2$d</string>
+    <string name="budget_template_describe_refill">Top up to the limit</string>
     <string name="budget_template_describe_remainder">Share of what’s left</string>
     <string name="budget_template_describe_remainder_weight">Share of what’s left ×%1$d</string>
     <string name="budget_template_describe_repeat_month">%1$s · repeats every month</string>
@@ -1479,6 +1481,10 @@
     <string name="budget_template_describe_simple_monthly_cap">%1$s a month, up to %2$s</string>
     <string name="budget_template_describe_simple_top_up">Top up to %1$s</string>
     <string name="budget_template_describe_spend">Save %1$s by %2$s, spending from %3$s</string>
+    <plurals name="budget_template_describe_weekly_average">
+        <item quantity="one">Average weekly spending over the last %1$d week</item>
+        <item quantity="other">Average weekly spending over the last %1$d weeks</item>
+    </plurals>
     <string name="budget_template_each_month">Each month</string>
     <string name="budget_template_full_when_due">Budget the full amount when it’s due</string>
     <string name="budget_template_goal">Goal %1$s</string>
@@ -1537,11 +1543,13 @@
         <item quantity="one">%1$d category already has an amount this month. Applying “%2$s” replaces them.</item>
         <item quantity="other">%1$d categories already have amounts this month. Applying “%2$s” replaces them.</item>
     </plurals>
+    <string name="budget_templates_set_in_actual">These templates are set with budget automations in Actual, not in the category’s note. Tandem applies them, but you can only add, change or remove them in Actual.</string>
     <plurals name="budget_templates_still_empty">
         <item quantity="one">%1$d category with templates · %2$d still empty</item>
         <item quantity="other">%1$d categories with templates · %2$d still empty</item>
     </plurals>
     <string name="budget_templates_too_many">This plan has more than 500 categories and cannot be saved as a template.</string>
+    <string name="budget_templates_unreadable">Tandem couldn’t check where this category’s templates are kept, so you can’t change them right now.</string>
     <string name="budget_this_month">This month</string>
     <string name="budget_title_amount">%1$s amount</string>
     <string name="budget_to_budget">To budget</string>
@@ -5765,6 +5773,7 @@
     </plurals>
     <string name="sync_center_actual_ending_detail">The next Tandem update that adds a newer Actual release drops support for this one. Update Actual to %1$s or newer to keep editing from Tandem.</string>
     <string name="sync_center_actual_ending_title">Support for Actual %1$s ends soon</string>
+    <string name="sync_center_actual_newer">Your server runs Actual %1$s, which is newer than the version Tandem was checked with (%2$s). Some things may differ from Actual.</string>
     <string name="sync_center_actual_outdated_detail">Tandem supports Actual %1$s and newer, so this budget is read-only for now. Update your Actual server and editing unlocks by itself.</string>
     <string name="sync_center_actual_outdated_title">Actual server %1$s is older than Tandem supports</string>
     <string name="sync_center_bank_failed">Failed: %1$s</string>

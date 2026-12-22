@@ -119,6 +119,26 @@ internal fun serverUpdateNotices(
     )
 }
 
+/** A server on Actual [version], from a release after [checked], the newest one Tandem was checked with. */
+internal data class NewerActual(
+    val version: String,
+    val checked: String,
+)
+
+/**
+ * The server's Actual version when its release is newer than every one Tandem follows, pre-releases of it included.
+ * Later patches of a known release aren't, and an unreadable version isn't known to be.
+ */
+internal fun newerActual(
+    versions: ServerVersions?,
+    newestChecked: String = SUPPORTED_ACTUAL_RELEASES.last(),
+): NewerActual? {
+    val actual = parseActualVersion(versions?.actual) ?: return null
+    val checked = parseReleaseVersion(newestChecked) ?: return null
+    if (compareValuesBy(actual, checked, { it.major }, { it.minor }) <= 0) return null
+    return NewerActual("${actual.major}.${actual.minor}.${actual.patch}", "${checked.major}.${checked.minor}")
+}
+
 /** Whether Tandem no longer supports the server's Actual release, which makes the budget read-only. */
 internal fun actualUnsupported(versions: ServerVersions?): Boolean =
     serverUpdateNotices(versions, null).any { it is ServerUpdateNotice.Actual }

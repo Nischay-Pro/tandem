@@ -92,7 +92,7 @@ class GoalTemplateDraftTest {
     @Test
     fun statusSaysOnTrackOrHowMuchIsMissing() {
         val money: (Long) -> String = { "$" + (it / 100) }
-        val month = GoalTemplateStatus(listOf(GoalTemplate("simple", monthly = 100.0)), 10_000, 10_000, false, emptyList())
+        val month = GoalTemplateStatus(listOf(GoalTemplate("simple", monthly = 100.0)), 10_000, 10_000, false, emptyList(), false)
         assertEquals(
             true to uiText(Res.string.budget_template_on_track, uiText(Res.string.budget_template_this_month, "$100")),
             goalTemplateStatusText(month, 10_000, 0, money),
@@ -101,7 +101,7 @@ class GoalTemplateDraftTest {
             false to uiText(Res.string.budget_template_underfunded, "$40", uiText(Res.string.budget_template_this_month, "$100")),
             goalTemplateStatusText(month, 6_000, 0, money),
         )
-        val goal = GoalTemplateStatus(listOf(GoalTemplate("goal", directive = "goal", amount = 500.0)), 0, 50_000, true, emptyList())
+        val goal = GoalTemplateStatus(listOf(GoalTemplate("goal", directive = "goal", amount = 500.0)), 0, 50_000, true, emptyList(), false)
         assertEquals(
             false to uiText(Res.string.budget_template_underfunded, "$200", uiText(Res.string.budget_template_goal, "$500")),
             goalTemplateStatusText(goal, 0, 30_000, money),

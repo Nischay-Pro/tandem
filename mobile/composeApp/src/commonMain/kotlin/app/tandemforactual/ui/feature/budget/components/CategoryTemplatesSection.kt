@@ -51,6 +51,8 @@ import app.tandemforactual.ui.generated.resources.budget_template_on_track
 import app.tandemforactual.ui.generated.resources.budget_template_this_month
 import app.tandemforactual.ui.generated.resources.budget_template_underfunded
 import app.tandemforactual.ui.generated.resources.budget_templates
+import app.tandemforactual.ui.generated.resources.budget_templates_set_in_actual
+import app.tandemforactual.ui.generated.resources.budget_templates_unreadable
 import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Repeat
@@ -60,6 +62,7 @@ import com.composables.icons.lucide.X
 import kotlin.math.roundToLong
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Whether the category has what its templates ask for this month, in words. */
@@ -80,7 +83,34 @@ internal fun goalTemplateStatusText(
     }
 }
 
-/** The category's `#template` and `#goal` lines, its standing against them, and ways to add, remove and apply them. */
+/**
+ * The templates a category's section lists, whether Tandem can add or remove them, and what to say about them. Only
+ * templates kept in the category's note can change here, and only once that's known to be where Actual reads them.
+ */
+internal class ShownTemplates(
+    val templates: List<GoalTemplate>,
+    val editable: Boolean,
+    val message: StringResource?,
+)
+
+/** What to list for a category whose note is [note], from its [status], which is null until [checked] and if it can't be read. */
+internal fun shownTemplates(
+    note: String,
+    status: GoalTemplateStatus?,
+    checked: Boolean,
+): ShownTemplates {
+    if (status?.setInActual == true) return ShownTemplates(status.templates, false, Res.string.budget_templates_set_in_actual)
+    val templates = goalTemplatesFromNote(note)
+    val message =
+        when {
+            status != null -> Res.string.budget_category_templates_none.takeIf { templates.isEmpty() }
+            checked -> Res.string.budget_templates_unreadable
+            else -> null
+        }
+    return ShownTemplates(templates, status != null, message)
+}
+
+/** The category's templates, its standing against them, and ways to add, remove and apply them. */
 @Composable
 internal fun CategoryTemplatesSection(
     state: AppState,
@@ -96,19 +126,24 @@ internal fun CategoryTemplatesSection(
         )
     val password = state.encryptedPassword.takeIf { it.isNotBlank() }
     var status by remember(state.selectedBudgetId, category.id) { mutableStateOf<GoalTemplateStatus?>(null) }
+    var checked by remember(state.selectedBudgetId, category.id) { mutableStateOf(false) }
     var adding by rememberSaveable(state.selectedBudgetId, category.id) { mutableStateOf(false) }
-    LaunchedEffect(state.selectedBudgetId, state.selectedMonthId, category.id, note, category.assignedMinor) {
+    val synced = mobileSession.lastSyncSummary
+    LaunchedEffect(state.selectedBudgetId, state.selectedMonthId, category.id, note, category.assignedMinor, synced) {
         status = mobileSession.budgetEdits.goalTemplateStatus(state.selectedBudgetId, state.selectedMonthId, category.id, password)
+        checked = true
     }
+    val shown = remember(note, status, checked) { shownTemplates(note, status, checked) }
     val canEdit = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction
+    val canAdd = canEdit && shown.editable
     SectionCard(
         stringResource(Res.string.budget_templates),
-        action = if (canEdit) stringResource(Res.string.budget_add) else null,
-        onClick = if (canEdit) ({ adding = true }) else null,
+        action = if (canAdd) stringResource(Res.string.budget_add) else null,
+        onClick = if (canAdd) ({ adding = true }) else null,
     ) {
-        TemplatesBody(state, mobileSession, category, status, note, canEdit, scope)
+        TemplatesBody(state, mobileSession, category, status, note, shown, scope)
     }
-    GoalTemplateEditorSheet(adding, state, mobileSession, category, note, scope) { adding = false }
+    GoalTemplateEditorSheet(adding && shown.editable, state, mobileSession, category, note, scope) { adding = false }
 }
 
 @Composable
@@ -118,16 +153,12 @@ private fun TemplatesBody(
     category: LiveCategorySummary,
     status: GoalTemplateStatus?,
     note: String,
-    canEdit: Boolean,
+    shown: ShownTemplates,
     scope: CoroutineScope,
 ) {
-    val templates = remember(note) { goalTemplatesFromNote(note) }
-    if (templates.isEmpty()) {
-        SectionCardBody {
-            InlineMessage(stringResource(Res.string.budget_category_templates_none), InlineMessageKind.INFO)
-        }
-        return
-    }
+    val canEdit = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction
+    shown.message?.let { SectionCardBody { InlineMessage(stringResource(it), InlineMessageKind.INFO) } }
+    if (shown.templates.isEmpty()) return
     val snoozed = mobileSession.planning.snoozedTargets(state.selectedMonthId)
     val isSnoozed = category.id in snoozed
     val target = BudgetMonthTarget(state.selectedBudgetId, state.selectedMonthId, state.encryptedPassword.takeIf { it.isNotBlank() })
@@ -138,7 +169,7 @@ private fun TemplatesBody(
             StatusRow(good, text.resolve())
             DividerLine()
         }
-    TemplateRows(state, templates, canEdit) { index, description ->
+    TemplateRows(state, shown.templates, canEdit && shown.editable) { index, description ->
         scope.launch { mobileSession.removeGoalTemplateWithUndo(target, category.id, note, index, description) }
     }
     SectionCardBody {

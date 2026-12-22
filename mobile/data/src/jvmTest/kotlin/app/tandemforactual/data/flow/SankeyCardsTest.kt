@@ -255,6 +255,16 @@ class SankeyCardsTest {
     }
 
     @Test
+    fun aFilterTandemDoesNotKnowLeavesEitherViewWithoutFigures() {
+        for (mode in listOf("spent", "budgeted")) {
+            for (condition in listOf(""""field":"account_group","op":"is"""", """"field":"category","op":"soundsLike"""")) {
+                val card = sankeyCard(meta("""{"mode":"$mode","conditions":[{$condition,"value":"x"}]}"""), spentBudget, 20, LATEST)
+                assertNull(card.flow, "$mode $condition")
+            }
+        }
+    }
+
+    @Test
     fun monthsPastTheLatestTransactionShowItsMonthAsActualDoes() {
         val card =
             sankeyCard(

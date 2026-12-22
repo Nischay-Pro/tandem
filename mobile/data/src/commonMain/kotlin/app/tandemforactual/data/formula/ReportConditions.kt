@@ -3,8 +3,11 @@ package app.tandemforactual.data.formula
 import app.tandemforactual.data.actual.ActualDates
 import app.tandemforactual.data.actual.normalisedText
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /** One transaction as a report query sees it, with the names its conditions can match on. */
 internal data class ReportTransaction(
@@ -36,7 +39,6 @@ internal object ReportConditions {
         mapOf(
             "imported_payee" to "string",
             "payee" to "id",
-            "payee_name" to "string",
             "date" to "date",
             "notes" to "string",
             "amount" to "number",
@@ -45,7 +47,6 @@ internal object ReportConditions {
             "account" to "id",
             "cleared" to "boolean",
             "reconciled" to "boolean",
-            "saved" to "saved",
             "transfer" to "boolean",
             "parent" to "boolean",
         )
@@ -67,12 +68,16 @@ internal object ReportConditions {
         )
     private val DAY = Regex("""\d{4}-\d{2}-\d{2}""")
 
-    /** Every condition joined by [op]; conditions Actual would reject are left out, as it leaves them out. */
+    /**
+     * Every condition joined by [op]; one whose value Actual rejects is left out, as it leaves it out. A condition Tandem
+     * doesn't know fails instead, since leaving it out would count what the filter excludes.
+     */
     fun matcher(
         conditions: JsonArray?,
         op: String?,
     ): ReportMatch {
-        val tests = conditions.orEmpty().mapNotNull { (it as? JsonObject)?.let(::condition) }
+        requireSupported(conditions.orEmpty())
+        val tests = conditions.orEmpty().mapNotNull { condition(it.jsonObject) }
         return when {
             tests.isEmpty() -> { _ -> true }
             op == "or" -> { t -> tests.any { it(t) } }
@@ -80,15 +85,22 @@ internal object ReportConditions {
         }
     }
 
+    /** Fails when any of [conditions] has a field or operator Tandem doesn't know, such as one a newer Actual added. */
+    fun requireSupported(conditions: List<JsonElement>) {
+        if (!conditions.all { it is JsonObject && supported(it) }) throw UnsupportedFilterException()
+    }
+
+    private fun supported(json: JsonObject): Boolean {
+        val field = json.field("field")
+        val op = json.field("op")
+        return op in TYPE_OPS[FIELD_TYPES[field]].orEmpty() && op !in DISALLOWED[field].orEmpty()
+    }
+
     private fun condition(json: JsonObject): ReportMatch? {
-        val field = json.field("field") ?: return null
-        val op = json.field("op") ?: return null
-        val type = FIELD_TYPES[field] ?: return null
-        if (field == "payee_name") throw UnsupportedFormulaException("payee_name")
-        if (op !in TYPE_OPS[type].orEmpty() || op in DISALLOWED[field].orEmpty()) return null
+        val (field, op) = listOf("field", "op").map { json.getValue(it).jsonPrimitive.content }
         val value = json["value"] ?: JsonNull
         val options = json["options"] as? JsonObject
-        return when (type) {
+        return when (FIELD_TYPES[field]) {
             "id" -> ReportTextConditions.id(field, op, value)
             "string" -> ReportTextConditions.string(field, op, value)
             "number" -> ReportValueConditions.number(op, value, options)
