@@ -25,6 +25,9 @@ internal class ForeignAmountForm(
 ) {
     val foreign: String? get() = entry.foreignTo(account)
 
+    /** The currency to show for the amount; null while a budget without one hasn't had one picked. */
+    val shownCurrency: String? get() = foreign ?: account.code.takeIf { account.named || entry.accountCurrencyChosen }
+
     /** True while the amount is in another currency and there's no rate to convert it with. */
     val needsRate: Boolean get() = foreign != null && exchangeRate(entry.rateText) == null
 

@@ -38,6 +38,8 @@ Open **Settings → Notifications** to choose which alerts you want. Every alert
 - **Bank sync failures**
 - **Count on the app icon** (iPhone and iPad)
 
+Tandem checks schedules and new transactions once your budget has synced.
+
 The other switches are dimmed until you turn background sync on. An alert that was already on can still be turned off. If your device stops Tandem from running in the background, a note says so, with a button to open the system settings: battery use set to **Restricted** on Android, or **Background App Refresh** turned off on iPhone and iPad.
 
 ### Sync and safety

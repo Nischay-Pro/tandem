@@ -81,7 +81,7 @@ internal fun AmountCurrencyChip(
     onBeforeOpen: () -> Unit,
 ) {
     val palette = tandemPalette
-    val code = form.foreign ?: form.account.code.takeIf { form.account.named }
+    val code = form.shownCurrency
     val description =
         code?.let { stringResource(Res.string.transactions_fx_currency_description, it) }
             ?: stringResource(Res.string.transactions_fx_no_currency_description)

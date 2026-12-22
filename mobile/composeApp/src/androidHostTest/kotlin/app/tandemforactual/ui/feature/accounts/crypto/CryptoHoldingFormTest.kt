@@ -62,6 +62,7 @@ class CryptoHoldingFormTest {
                 CryptoCoin("4", "XYZ", "Not it", 3),
             )
         assertEquals(coins, coinChoices(coins, emptyList(), " "))
+        assertEquals(listOf("6"), coinChoices(listOf(CryptoCoin("6", "MOC", "Móneda", 9)), emptyList(), "moneda").map { it.id })
         assertEquals(listOf("90", "3", "2"), coinChoices(coins, emptyList(), "btc").map { it.id })
         val found = listOf(CryptoCoin("5", "BTCX", "Bitcoin X", null), bitcoin)
         assertEquals(listOf("90", "3", "5", "2"), coinChoices(coins, found, "btc").map { it.id })

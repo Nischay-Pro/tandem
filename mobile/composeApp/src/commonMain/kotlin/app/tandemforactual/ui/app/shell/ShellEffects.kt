@@ -85,7 +85,7 @@ internal fun SessionQueueEffects(
     LaunchedEffect(serverVersions) {
         if (serverVersions?.actual != null) state.actualUnsupported = actualUnsupported(serverVersions)
     }
-    LocalAlertEffects(env, state, mobileSession, appPreferencesStore)
+    LocalAlertEffects(env.postLocalAlert, state, mobileSession, appPreferencesStore)
 }
 
 /** Runs deferred back presses and opens the screens that quick actions and shortcuts ask for. */

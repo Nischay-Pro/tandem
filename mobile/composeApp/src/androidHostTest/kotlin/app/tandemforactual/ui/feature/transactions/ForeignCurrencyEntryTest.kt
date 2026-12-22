@@ -65,6 +65,7 @@ import app.tandemforactual.ui.feature.transactions.components.typeRate
 import app.tandemforactual.ui.feature.transactions.components.useRate
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -172,8 +173,12 @@ class ForeignCurrencyEntryTest {
         composeTestRule.onNodeWithContentDescription("Budget without a currency. Choose this amount’s currency").performClick()
         assertTrue(entry.pickerOpen)
 
-        composeTestRule.runOnIdle { entry.currency = "EUR" }
+        composeTestRule.runOnIdle { entry.choose("EUR", none, account) }
         composeTestRule.onNodeWithText("EUR").assertExists()
+
+        composeTestRule.runOnIdle { entry.choose("USD", none, account) }
+        composeTestRule.onNodeWithText("USD").assertExists()
+        assertNull(form.foreign)
     }
 
     @Test

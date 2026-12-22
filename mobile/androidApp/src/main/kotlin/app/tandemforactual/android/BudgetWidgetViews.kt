@@ -4,86 +4,85 @@ import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
+import androidx.annotation.StringRes
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.BudgetWidgetSummary
 import app.tandemforactual.ui.core.format.formatBudgetCurrency
 
-/** One widget's views: a size map the launcher picks from on Android 12+, or the layout its reported size fits before that. */
+/** One widget's views at each size it may show at. */
 internal fun budgetWidgetViews(
     context: Context,
     manager: AppWidgetManager,
     id: Int,
     summary: BudgetWidgetSummary?,
-): RemoteViews {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        return RemoteViews(BudgetWidgetSize.entries.associate { SizeF(it.minWidthDp, it.minHeightDp) to budgetViews(context, summary, it) })
-    }
-    val options = manager.getAppWidgetOptions(id)
-    val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
-    val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
-    val size = if (width == 0 || height == 0) BudgetWidgetSize.MEDIUM else BudgetWidgetSize.of(width.toFloat(), height.toFloat())
-    return budgetViews(context, summary, size)
-}
+): RemoteViews = sizedWidgetViews(manager, id, fallbackWidthDp = 250f, fallbackHeightDp = 110f) { budgetViews(context, summary, it) }
 
 internal fun budgetViews(
     context: Context,
     summary: BudgetWidgetSummary?,
-    size: BudgetWidgetSize,
+    sizeDp: SizeF,
 ): RemoteViews {
-    val views = RemoteViews(context.packageName, size.layout)
+    val name = if (summary == null) "Tandem" else summary.budgetName ?: context.getString(R.string.widget_budget_fallback)
+    val message = budgetMessage(summary)?.let { context.getString(it) }
+    val text =
+        BudgetWidgetText(
+            name = name,
+            ready = formatAmount(summary?.readyToAssignMinor, summary?.displaySettings),
+            readyLabel =
+                context.getString(
+                    if (summary?.tracking == true) R.string.widget_saved_this_month else R.string.widget_ready_to_assign,
+                ),
+            spent = formatAmount(summary?.spentMinor, summary?.displaySettings),
+            spentLabel = context.getString(R.string.widget_spent_this_month),
+            message = message,
+        )
+    val plan = planBudget(PaintMeasure(context), text, sizeDp.width, sizeDp.height)
+    val layout = if (plan.short) R.layout.widget_budget_short else BudgetWidgetSize.of(sizeDp.width, sizeDp.height).layout
+    val views = RemoteViews(context.packageName, layout)
     views.setOnClickPendingIntent(android.R.id.background, openApp(context, null, 0))
     views.setOnClickPendingIntent(R.id.widget_add, openApp(context, ACTION_ADD_TRANSACTION, 1))
-    val name = summary?.let { it.budgetName ?: context.getString(R.string.widget_budget_fallback) }
-    views.setTextViewText(R.id.widget_budget_name, name ?: "Tandem")
-    val locked = summary == null || summary.amountsHidden
-    views.setViewVisibility(R.id.widget_locked, if (locked) View.VISIBLE else View.GONE)
-    views.setViewVisibility(R.id.widget_amounts, if (locked) View.GONE else View.VISIBLE)
-    views.setTextViewText(
-        R.id.widget_locked,
-        context.getString(
-            when {
-                summary == null -> R.string.widget_choose_budget
-                summary.locked -> R.string.widget_locked
-                else -> R.string.widget_see_budget
-            },
-        ),
-    )
-    if (!locked) showAmounts(views, context, summary, size)
+    if (!plan.short) views.setTextViewText(R.id.widget_budget_name, name)
+    views.setViewVisibility(R.id.widget_locked, if (message != null) View.VISIBLE else View.GONE)
+    views.setViewVisibility(R.id.widget_amounts, if (message != null) View.GONE else View.VISIBLE)
+    message?.let { views.setTextViewText(R.id.widget_locked, it) }
+    if (message == null) views.showBudget(text, plan, negative = (summary?.readyToAssignMinor ?: 0) < 0)
     return views
 }
 
-private fun showAmounts(
-    views: RemoteViews,
-    context: Context,
-    summary: BudgetWidgetSummary,
-    size: BudgetWidgetSize,
-) {
-    val ready = summary.readyToAssignMinor
-    val negative = ready != null && ready < 0
-    val columnWidth = budgetColumnDp(size)
-    val readyText = fitAmount(context, formatAmount(ready, summary.displaySettings), size.readySp, columnWidth)
-    views.setTextViewText(
-        R.id.widget_ready_label,
-        context.getString(if (summary.tracking) R.string.widget_saved_this_month else R.string.widget_ready_to_assign),
-    )
-    if (negative) {
-        views.showAmount(R.id.widget_ready_negative, R.id.widget_ready, readyText)
-    } else {
-        views.showAmount(R.id.widget_ready, R.id.widget_ready_negative, readyText)
+/** Why the widget shows no amounts, or null when it has some to show. */
+@StringRes
+private fun budgetMessage(summary: BudgetWidgetSummary?): Int? =
+    when {
+        summary == null -> R.string.widget_choose_budget
+        summary.locked && summary.amountsHidden -> R.string.widget_locked
+        summary.amountsHidden -> R.string.widget_see_budget
+        else -> null
     }
-    if (size != BudgetWidgetSize.SMALL) {
-        val spent = formatAmount(summary.spentMinor, summary.displaySettings)
-        views.setAmount(R.id.widget_spent, fitAmount(context, spent, size.spentSp, columnWidth))
-    }
-}
 
-/** The width, in dp, each amount column of [size] has, less the gap between columns. */
-internal fun budgetColumnDp(size: BudgetWidgetSize): Float =
-    (size.minWidthDp - BUDGET_SIDES_DP - BUDGET_COLUMN_GAP_DP * (size.columns - 1)) / size.columns
+private fun RemoteViews.showBudget(
+    text: BudgetWidgetText,
+    plan: BudgetWidgetPlan,
+    negative: Boolean,
+) {
+    val (shown, hidden) =
+        if (negative) R.id.widget_ready_negative to R.id.widget_ready else R.id.widget_ready to R.id.widget_ready_negative
+    showAmount(shown, hidden, plan.ready)
+    setTextViewText(R.id.widget_ready_label, text.readyLabel)
+    plan.spent?.let { setAmount(R.id.widget_spent, it) }
+    if (!plan.short) return
+    setViewVisibility(R.id.widget_ready_label, if (plan.labels) View.VISIBLE else View.GONE)
+    setViewVisibility(R.id.widget_spent_column, if (plan.spent == null) View.GONE else View.VISIBLE)
+    val left =
+        listOfNotNull(
+            text.name,
+            text.readyLabel.takeUnless { plan.labels },
+            "${text.spentLabel} ${text.spent}".takeIf { plan.spent == null },
+        )
+    setContentDescription(shown, spokenWith(plan.ready.spoken, left))
+}
 
 /** Opens Tandem, or runs [action] in it; [accountId] starts a new transaction in that account. */
 internal fun openApp(
@@ -109,6 +108,3 @@ private fun formatAmount(
     minor: Long?,
     settings: BudgetDisplaySettings?,
 ): String = minor?.let { formatBudgetCurrency(it, settings) } ?: "—"
-
-private const val BUDGET_SIDES_DP = 30f
-internal const val BUDGET_COLUMN_GAP_DP = 12f
