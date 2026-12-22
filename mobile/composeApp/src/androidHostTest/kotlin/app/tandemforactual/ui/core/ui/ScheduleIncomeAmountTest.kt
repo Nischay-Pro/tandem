@@ -60,8 +60,8 @@ class ScheduleIncomeAmountTest {
 
         composeTestRule.onNodeWithText("+$1,650.00").assertExists()
         composeTestRule.onNodeWithText("-$1,000.00").assertExists()
-        composeTestRule.onNodeWithText("+$200.00–$500.00").assertExists()
-        composeTestRule.onNodeWithText("-$200.00–$500.00").assertExists()
+        composeTestRule.onNodeWithText("+$200.00 to +$500.00").assertExists()
+        composeTestRule.onNodeWithText("-$200.00 to $500.00").assertExists()
     }
 
     @Test

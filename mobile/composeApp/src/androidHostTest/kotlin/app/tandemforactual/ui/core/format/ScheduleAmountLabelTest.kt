@@ -35,4 +35,13 @@ class ScheduleAmountLabelTest {
         assertEquals("${money(-500)} to ${money(1_000)}", labels[-500L to 1_000L])
         assertEquals("Variable", labels[null])
     }
+
+    @Test
+    fun chartBandsReadInTheSameWords() {
+        var labels = emptyList<String>()
+        composeTestRule.setContent { labels = amountRangeLabels(state, listOf(-3_000L, 1_500L), listOf(-1_500L, 3_000L)) }
+        composeTestRule.waitForIdle()
+
+        assertEquals(listOf("${money(-3_000)} to ${money(-1_500)}", "${money(1_500)} to ${money(3_000)}"), labels)
+    }
 }

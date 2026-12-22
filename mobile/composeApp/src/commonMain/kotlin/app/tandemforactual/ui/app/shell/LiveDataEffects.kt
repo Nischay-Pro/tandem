@@ -287,7 +287,13 @@ internal fun LiveBudgetMonthEffect(
     if (selected != thisMonth) {
         val repository = mobileSession.repository
         val record by
-            remember(repository, budgetId, thisMonth, mobileSession.authenticatedDevice?.principalId) {
+            remember(
+                repository,
+                budgetId,
+                thisMonth,
+                mobileSession.databaseGeneration,
+                mobileSession.authenticatedDevice?.principalId,
+            ) {
                 flow {
                     val owned = repository?.takeIf { mobileSession.isCurrentIdentityCacheOwner() }
                     emitAll(owned?.observeRecord(budgetId, BUDGET_MONTH_RECORD, thisMonth) ?: flowOf(null))

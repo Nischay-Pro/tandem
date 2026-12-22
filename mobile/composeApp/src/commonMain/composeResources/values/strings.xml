@@ -554,6 +554,7 @@
     <string name="activity_sync_waiting_detail">Saved on this device. Sent on the next sync.</string>
     <string name="amount_pill_available">%1$s available</string>
     <string name="amount_pill_overspent">Overspent, %1$s available</string>
+    <string name="amount_range">%1$s to %2$s</string>
     <string name="appearance_background_and_motion">Background and motion</string>
     <string name="appearance_background_low_motion_glow">Low-motion glow</string>
     <string name="appearance_background_soft_gradient">Soft gradient</string>
@@ -4486,7 +4487,6 @@
     <string name="schedules_amount_approx">About this amount</string>
     <string name="schedules_amount_between">Between two amounts</string>
     <string name="schedules_amount_exact">Exact amount</string>
-    <string name="schedules_amount_range">%1$s to %2$s</string>
     <string name="schedules_amount_rule">Amount rule</string>
     <string name="schedules_amount_varies">Variable</string>
     <string name="schedules_choose_bill">Choose a schedule</string>

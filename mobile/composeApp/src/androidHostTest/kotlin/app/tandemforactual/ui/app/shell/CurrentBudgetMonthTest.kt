@@ -5,7 +5,10 @@ import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.core.format.currentMonthId
+import app.tandemforactual.ui.core.session.ANA
+import app.tandemforactual.ui.core.session.PeopleRig
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.restoreStoredSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.record
@@ -51,7 +54,7 @@ class CurrentBudgetMonthTest {
             database.budgetRecordDao().put(nextRecord)
         }
 
-    private fun show() =
+    private fun show(session: TandemMobileSession = this.session) =
         composeTestRule.setContent {
             shell = rememberAppShellState()
             LiveBudgetMonthEffect(state, shell, session)
@@ -64,15 +67,22 @@ class CurrentBudgetMonthTest {
             ?.firstOrNull { it.id == "gifts" }
             ?.balanceMinor
 
+    /** Waits with the app idle, so a change the test made reaches the composition first. */
+    private fun waitFor(condition: () -> Boolean) =
+        composeTestRule.waitUntil(WAIT_MILLIS) {
+            composeTestRule.waitForIdle()
+            condition()
+        }
+
     @Test
     fun thisMonthStaysThisMonthWhileBudgetShowsAnother() {
         session.selectedBudgetMonthRecord = thisRecord
         show()
-        composeTestRule.waitUntil(WAIT_MILLIS) { shell.currentBudgetMonth.gifts() == 156_000L }
+        waitFor { shell.currentBudgetMonth.gifts() == 156_000L }
 
         state.selectedMonthId = nextMonth
         session.selectedBudgetMonthRecord = nextRecord
-        composeTestRule.waitUntil(WAIT_MILLIS) { shell.liveBudgetMonth.gifts() == 170_000L }
+        waitFor { shell.liveBudgetMonth.gifts() == 170_000L }
         composeTestRule.waitForIdle()
         assertEquals(156_000L, shell.currentBudgetMonth.gifts())
     }
@@ -82,8 +92,25 @@ class CurrentBudgetMonthTest {
         state.selectedMonthId = nextMonth
         session.selectedBudgetMonthRecord = nextRecord
         show()
-        composeTestRule.waitUntil(WAIT_MILLIS) { shell.currentBudgetMonth.gifts() == 156_000L }
-        composeTestRule.waitUntil(WAIT_MILLIS) { shell.liveBudgetMonth.gifts() == 170_000L }
+        waitFor { shell.currentBudgetMonth.gifts() == 156_000L }
+        waitFor { shell.liveBudgetMonth.gifts() == 170_000L }
+    }
+
+    @Test
+    fun thisMonthIsReadForASavedSignInWithTheServerOutOfReach() {
+        val rig = PeopleRig(databases.open().also(::store))
+        val reopened =
+            runBlocking {
+                rig.signIn(ANA)
+                PeopleRig(rig.database, savedSession = assertNotNull(rig.credentials.read())).apply {
+                    server.answers = false
+                    session.restoreStoredSession()
+                }
+            }
+        state.selectedMonthId = nextMonth
+        show(reopened.session)
+
+        waitFor { shell.currentBudgetMonth.gifts() == 156_000L }
     }
 
     private companion object {
