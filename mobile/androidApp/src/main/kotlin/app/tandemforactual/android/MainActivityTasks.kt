@@ -141,7 +141,12 @@ internal fun ComponentActivity.handleQuickAction(intent: Intent?) {
         }
 
         intent?.action == Intent.ACTION_VIEW -> {
-            intent.dataString?.let { link -> if (!QuickActionEvents.openLink(link)) AuthReturnEvents.publish(link) }
+            intent.dataString?.let { link ->
+                if (!QuickActionEvents.openLink(link)) {
+                    intent.data = null
+                    AuthReturnEvents.publish(link)
+                }
+            }
         }
 
         intent?.action == ACTION_ADD_TRANSACTION -> {

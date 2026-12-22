@@ -2,20 +2,20 @@ package app.tandemforactual.ui.app.shell
 
 import androidx.compose.ui.platform.UriHandler
 import app.tandemforactual.api.client.BudgetCatalogItem
+import app.tandemforactual.ui.app.SignInPageException
+import app.tandemforactual.ui.app.SignInPageFailure
 import app.tandemforactual.ui.core.format.parseServerHeaders
-import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.addServerWithApiKey
 import app.tandemforactual.ui.core.session.addServerWithPassword
-import app.tandemforactual.ui.core.session.cancelActualOpenIdSignIn
 import app.tandemforactual.ui.core.session.expectedResult
 import app.tandemforactual.ui.core.session.hasCachedBudgetSnapshot
 import app.tandemforactual.ui.core.session.loadBudgets
 import app.tandemforactual.ui.core.session.loadCachedBudgets
-import app.tandemforactual.ui.core.session.reportSignInError
 import app.tandemforactual.ui.core.session.signInWithApiKey
 import app.tandemforactual.ui.core.session.signInWithPassword
 import app.tandemforactual.ui.core.session.startActualOpenIdSignIn
+import app.tandemforactual.ui.core.session.stopActualOpenIdSignIn
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -23,6 +23,9 @@ import app.tandemforactual.ui.core.state.BudgetSelectionSnapshot
 import app.tandemforactual.ui.core.state.isTab
 import app.tandemforactual.ui.feature.onboarding.nextSetupRoute
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_sign_in_link_claimed
+import app.tandemforactual.ui.generated.resources.session_sign_in_no_browser
+import app.tandemforactual.ui.generated.resources.session_sign_in_not_finished
 import app.tandemforactual.ui.generated.resources.session_sign_in_page_open_failed
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -69,17 +72,24 @@ internal class SignInActions(
     fun startOpenIdSignIn() {
         if (!mobileSession.isSigningIn) {
             coroutineScope.launch {
-                val redirectUrl = mobileSession.startActualOpenIdSignIn(state.serverUrl, env.deviceName)
-                if (redirectUrl != null) {
-                    try {
-                        env.openSignInPage?.invoke(redirectUrl) { mobileSession.cancelActualOpenIdSignIn() }
-                            ?: uriHandler.openUri(redirectUrl)
-                    } catch (_: Exception) {
-                        mobileSession.cancelActualOpenIdSignIn()
-                        mobileSession.reportSignInError(uiText(Res.string.session_sign_in_page_open_failed))
-                    }
-                }
+                mobileSession.startActualOpenIdSignIn(state.serverUrl, env.deviceName)?.let(::openSignInPage)
             }
+        }
+    }
+
+    private fun openSignInPage(url: String) {
+        try {
+            env.openSignInPage?.invoke(url) { mobileSession.stopActualOpenIdSignIn(Res.string.session_sign_in_not_finished) }
+                ?: uriHandler.openUri(url)
+        } catch (error: SignInPageException) {
+            mobileSession.stopActualOpenIdSignIn(
+                when (error.failure) {
+                    SignInPageFailure.NO_BROWSER -> Res.string.session_sign_in_no_browser
+                    SignInPageFailure.LINK_CLAIMED -> Res.string.session_sign_in_link_claimed
+                },
+            )
+        } catch (_: Exception) {
+            mobileSession.stopActualOpenIdSignIn(Res.string.session_sign_in_page_open_failed)
         }
     }
 

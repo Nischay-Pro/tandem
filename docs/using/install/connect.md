@@ -59,12 +59,15 @@ The sign-in screen shows the **SERVER** you're connecting to, with **Change** to
 What you see next depends on your server:
 
 - **Password sign-in**: enter your **Actual password** and tap **Sign in**. It's the password you type when Actual asks you to sign in on the web. Tandem uses it only to sign in and doesn't save it. **Which password is this?** explains how it differs from a login page's password and a budget's encryption password.
-- **OpenID sign-in**: tap **Continue with OpenID**. Tandem opens your browser at the same sign-in page you use for Actual on the web, then returns to the app. When the server offers both, **Continue with OpenID** appears under **Sign in**.
+- **OpenID sign-in**: tap **Continue with OpenID**. Tandem opens your browser at the same sign-in page you use for Actual on the web, then returns to the app. When the server offers both, **Continue with OpenID** appears under **Sign in**. Finish within five minutes, or Actual ends the sign-in and you start again. See [OpenID sign-in](../security/server-connections.md#openid-sign-in).
 - **API key**: with Actual 26.12 or newer, a switch above the field offers **Password** (or **OpenID**) and **API key**. Choose **API key** and paste a key made in Actual under **Settings → Security**. Tandem opens only the budgets the key was made for, and revoking the key in Actual signs Tandem out. A key can't unlock an encrypted budget. Creating, uploading or deleting budgets and changing server settings still need your password or OpenID.
 
 Other messages you might see:
 
 - **This Actual server has no Actual password yet.** Open the server in a browser, set a password there, then come back.
+- **Nobody has signed in to this server with OpenID yet.** Actual asks the first person for the server password too, which only its web page can do. Sign in there once, then try again in Tandem.
+- **Your Actual server couldn’t reach its OpenID provider.** Try again in a moment, or ask whoever runs the server.
+- **Sign-in didn’t finish.** The browser was closed before you were signed in. Tap **Continue with OpenID** again.
 - **Tandem can't use this sign-in method.** The server uses a method other than password or OpenID. Change it in Actual.
 - A login page stopped Tandem, or Tandem reached a page that isn't Actual. Tap **Edit address**, add the headers under [Custom headers](#custom-headers), then **Try again**.
 - If the server didn't answer, tap **Edit address** to fix the address or **Try again** to ask it again.

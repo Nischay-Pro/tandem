@@ -585,7 +585,7 @@ surfaces:
     docs: using/automations/gemini.md#deep-links-apptandemforactual-and-android-quick-settings-tile
   url-scheme:app.tandemforactual://open:
     docs: using/automations/gemini.md#deep-links-apptandemforactual-and-android-quick-settings-tile
-  url-scheme:app.tandemforactual://signin/complete:
+  url-scheme:app.tandemforactual://localhost/signin/complete:
     internal: OpenID sign-in returns to the app here; not for people to open.
   watch-complication:*:
     docs: using/widgets/apple-watch.md#apple-watch-complications-and-smart-stack

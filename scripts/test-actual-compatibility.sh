@@ -1,21 +1,26 @@
 #!/usr/bin/env bash
 # Runs Tandem's direct-sync round trips against the pinned Actual server: budgets are seeded and encrypted with
-# Actual's own client, then the Kotlin client edits them and checks Actual reads the same results back.
+# Actual's own client, then the Kotlin client edits them and checks Actual reads the same results back. OpenID sign-in
+# runs against a fresh server of each supported release, since turning it on turns password sign-in off.
 set -Eeuo pipefail
 
 repository_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repository_root"
 
 actual_image="ghcr.io/actualbudget/actual:26.12.0@sha256:8d54b6672b0f006b24280899baa16feb84f68b4e79b14040aaaed4227ebe3316"
+previous_actual_image="ghcr.io/actualbudget/actual:26.11.0@sha256:06cf186569cf58d93e12659ff1a517b65b5b0ebee7050a3991d4bd8a1d398da6"
 node_image="node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818"
 container="tandem-actual-compat-$$"
 port="${ACTUAL_COMPAT_HOST_PORT:-55006}"
+openid_containers=("$container-openid-1" "$container-openid-2")
+openid_images=("$actual_image" "$previous_actual_image")
+openid_urls=("http://127.0.0.1:$((port + 1))" "http://127.0.0.1:$((port + 2))")
 password="compatibility-test-only-password"
 
 dump_container_state() {
-  local stop_token
+  local container="$1" stop_token
   stop_token="$(od -An -N16 -tx1 /dev/urandom | tr -d " \n")"
-  echo "::group::Actual container state and logs"
+  echo "::group::Actual container state and logs: $container"
   echo "::stop-commands::$stop_token"
   docker inspect --format \
     'status={{.State.Status}} exit_code={{.State.ExitCode}} oom_killed={{.State.OOMKilled}} restarts={{.RestartCount}} error={{.State.Error}}' \
@@ -29,20 +34,28 @@ dump_container_state() {
 cleanup() {
   local status=$?
   if [ "$status" -ne 0 ]; then
-    dump_container_state
+    for name in "$container" "${openid_containers[@]}"; do
+      dump_container_state "$name"
+    done
   fi
-  docker rm --force "$container" >/dev/null 2>&1 || true
+  docker rm --force "$container" "${openid_containers[@]}" >/dev/null 2>&1 || true
   exit "$status"
 }
 trap cleanup EXIT
 
 docker run --detach --name "$container" --publish "127.0.0.1:$port:5006" "$actual_image" >/dev/null
-for _ in $(seq 1 60); do
-  curl --silent --fail "http://127.0.0.1:$port/" >/dev/null && break
-  sleep 2
+for i in "${!openid_containers[@]}"; do
+  docker run --detach --name "${openid_containers[$i]}" --network host \
+    --env ACTUAL_HOSTNAME=127.0.0.1 --env ACTUAL_PORT="${openid_urls[$i]##*:}" "${openid_images[$i]}" >/dev/null
 done
-curl --silent --fail --header "Content-Type: application/json" \
-  --data "{\"password\":\"$password\"}" "http://127.0.0.1:$port/account/bootstrap" >/dev/null
+for url in "http://127.0.0.1:$port" "${openid_urls[@]}"; do
+  for _ in $(seq 1 60); do
+    curl --silent --fail "$url/" >/dev/null && break
+    sleep 2
+  done
+  curl --silent --fail --header "Content-Type: application/json" \
+    --data "{\"password\":\"$password\"}" "$url/account/bootstrap" >/dev/null
+done
 
 docker run --rm --network host --volume "$repository_root:/workspace" --workdir /workspace \
   --env ACTUAL_URL="http://127.0.0.1:$port" --env ACTUAL_PASSWORD="$password" \
@@ -56,6 +69,8 @@ docker run --rm --network host --volume "$repository_root:/workspace" --workdir 
   '
 
 cd mobile
-ACTUAL_TEST_URL="http://127.0.0.1:$port" ACTUAL_TEST_PASSWORD="$password" ./gradlew \
+ACTUAL_TEST_URL="http://127.0.0.1:$port" ACTUAL_TEST_PASSWORD="$password" \
+  ACTUAL_OPENID_TEST_URLS="${openid_urls[*]}" ./gradlew \
   :api-client:jvmTest --rerun \
-  --tests "*ActualEditsRoundTripTest" --tests "*ActualEncryptedRoundTripTest"
+  --tests "*ActualEditsRoundTripTest" --tests "*ActualEncryptedRoundTripTest" \
+  --tests "*ActualOpenIdRoundTripTest"

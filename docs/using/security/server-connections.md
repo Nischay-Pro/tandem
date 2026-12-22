@@ -36,6 +36,17 @@ Tandem sends these headers with every request to your Actual server, background 
 - a value has control characters or characters outside plain ASCII
 - the header is one Tandem manages itself: `Host`, `Content-Length`, `Transfer-Encoding` or `X-Actual-Token`.
 
+## OpenID sign-in
+
+You sign in on your provider's page in your own browser, so Tandem never sees that password. Nothing needs changing on the server: Tandem uses a return address Actual already accepts.
+
+- **iPhone and iPad**: the page opens in a system sign-in sheet, which hands the answer only to Tandem.
+- **Android**: the page opens in your default browser. Chrome 137 or newer, and other browsers with the same sign-in tab, hand the answer only to Tandem. In other browsers the answer comes back as a link. Tandem first checks that no other app on the device opens those links, and stops if one does.
+
+Each sign-in works once, only on the device that started it, and for a few minutes. If you close the browser, take too long or see an error there, go back to Tandem and tap **Continue with OpenID** again. If your server uses a self-signed certificate, the browser asks about it separately from Tandem.
+
+If Tandem says that another app can also open its sign-in links, make Chrome your default browser or remove the other app. Having two versions of Tandem installed, such as a nightly build, counts too.
+
 ## Local / LAN server address fallback
 
 **Settings → Server and device → Local address** takes a second address for your Actual server on your home network or VPN, such as `http://192.168.1.10:5006` or `https://actual.home.arpa`.

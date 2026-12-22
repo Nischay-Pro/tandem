@@ -42,12 +42,12 @@ internal class OpenIdLoginProofState(
     ): String? {
         expireIfNeeded()
         return when {
-            pendingServerUrl != serverUrl.trim() -> {
-                clear()
+            pendingCallbackState != callbackState -> {
                 null
             }
 
-            pendingCallbackState != callbackState -> {
+            pendingServerUrl != serverUrl.trim() -> {
+                clear()
                 null
             }
 

@@ -9,9 +9,11 @@ import app.tandemforactual.ui.core.SERVER_SWITCH_WAIT_MILLIS
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
 import io.ktor.client.request.HttpRequestData
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import java.net.URI
 import java.util.Collections
 import kotlinx.coroutines.runBlocking
 
@@ -60,6 +62,9 @@ internal fun fakeServer(
 ) = HttpClient(
     MockEngine { request ->
         requests += request
+        if (request.asksForARefusedReturn()) {
+            return@MockEngine respond("""{"status":"error","reason":"Invalid redirect URL"}""", HttpStatusCode.BadRequest)
+        }
         val path = request.url.encodedPath
         val files = budgetIds.joinToString(",") { """{"fileId":"f-$it","groupId":"$it","name":"Trip","encryptKeyId":null}""" }
         val body =
@@ -77,6 +82,12 @@ internal fun fakeServer(
         respond(body, HttpStatusCode.OK, headersOf("Content-Type", "application/json"))
     },
 )
+
+/** Actual sends a browser sign-in back only to `localhost` or to its own host name. */
+private suspend fun HttpRequestData.asksForARefusedReturn(): Boolean {
+    val asked = Regex(""""returnUrl":"([^"]+)"""").find(body.toByteArray().decodeToString())?.groupValues?.get(1) ?: return false
+    return URI(asked).host !in setOf("localhost", url.host)
+}
 
 /** A store that fails every write once [failing] is set, as a full or locked keychain does. */
 internal class FlakyStore(

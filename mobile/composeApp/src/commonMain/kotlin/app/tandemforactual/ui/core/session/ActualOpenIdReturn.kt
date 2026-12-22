@@ -1,6 +1,6 @@
 package app.tandemforactual.ui.core.session
 
-private const val OPEN_ID_CALLBACK_URI = "app.tandemforactual://signin/complete"
+import app.tandemforactual.api.client.OPEN_ID_RETURN
 
 internal data class ActualOpenIdReturn(
     val code: String,
@@ -15,4 +15,4 @@ internal fun actualOpenIdReturn(uri: String): ActualOpenIdReturn? {
 }
 
 private val openIdReturnPattern =
-    Regex("${Regex.escape(OPEN_ID_CALLBACK_URI)}/([A-Za-z0-9_-]{43})/openid-cb\\?token=([A-Za-z0-9_.-]{8,256})")
+    Regex("${Regex.escape(OPEN_ID_RETURN)}/([A-Za-z0-9_-]{43})/openid-cb\\?token=([A-Za-z0-9_.-]{8,256})")

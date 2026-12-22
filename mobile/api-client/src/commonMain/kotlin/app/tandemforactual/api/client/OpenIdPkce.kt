@@ -29,4 +29,5 @@ internal expect fun sha256(input: ByteArray): ByteArray
 
 internal fun encodeBase64Url(input: ByteArray): String = Base64.UrlSafe.encode(input).trimEnd('=')
 
-const val OPEN_ID_RETURN = "app.tandemforactual://signin/complete"
+/** Where Actual sends the browser after sign-in. It accepts only its own host name or `localhost`, whatever the scheme. */
+const val OPEN_ID_RETURN = "app.tandemforactual://localhost/signin/complete"

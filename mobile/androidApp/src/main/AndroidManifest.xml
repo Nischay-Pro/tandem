@@ -27,6 +27,10 @@
       <action android:name="android.intent.action.MAIN" />
       <category android:name="android.intent.category.LAUNCHER" />
     </intent>
+    <intent>
+      <action android:name="android.intent.action.VIEW" />
+      <data android:scheme="app.tandemforactual" />
+    </intent>
   </queries>
   <application
     android:name=".TandemApplication"
@@ -53,7 +57,7 @@
         <action android:name="android.intent.action.VIEW" />
         <category android:name="android.intent.category.DEFAULT" />
         <category android:name="android.intent.category.BROWSABLE" />
-        <data android:scheme="app.tandemforactual" android:host="signin" android:pathPrefix="/complete" />
+        <data android:scheme="app.tandemforactual" android:host="localhost" android:pathPrefix="/signin/complete" />
       </intent-filter>
       <intent-filter>
         <action android:name="android.intent.action.VIEW" />
