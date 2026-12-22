@@ -106,7 +106,7 @@ internal fun SignInScreen(
     OnboardingLayout(
         verticalSpacing = TandemSpacing.medium,
         content = {
-            SetupStepHeader(step = 2, navigation = navigation)
+            SetupStepHeader(step = 2, navigation = navigation, showProgress = mobileSession.addingServer || !signsInAgain(state))
             SetupHeadline(
                 stringResource(if (hasOwnBudget(state)) Res.string.setup_welcome_back else Res.string.setup_sign_in_to_actual),
                 stringResource(Res.string.setup_sign_in_with_your_existing),
@@ -321,6 +321,9 @@ private fun SignInRecoveryActions(
         )
     }
 }
+
+/** Signing in again once setup is done isn't a setup step. */
+private fun signsInAgain(state: AppState): Boolean = state.hasCompletedSyncOnboarding && hasOwnBudget(state)
 
 /** Someone who already opened one of their own budgets is coming back; anyone else is signing in for the first time. */
 internal fun hasOwnBudget(state: AppState): Boolean = state.selectedBudgetId.isNotBlank() && !isDemoBudgetId(state.selectedBudgetId)

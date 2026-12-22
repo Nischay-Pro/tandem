@@ -1,6 +1,7 @@
 package app.tandemforactual.data.database
 
 import androidx.room3.Query
+import kotlinx.coroutines.flow.Flow
 
 interface BudgetRecordLookups {
     @Query("SELECT recordType, recordId FROM budget_records WHERE budgetId = :budgetId AND remoteJson IS NOT NULL")
@@ -109,6 +110,15 @@ interface BudgetRecordLookups {
         recordType: String,
         recordId: String,
     ): BudgetRecordEntity?
+
+    @Query(
+        "SELECT * FROM budget_records WHERE budgetId = :budgetId AND recordType = :recordType AND recordId = :recordId",
+    )
+    fun observeStored(
+        budgetId: String,
+        recordType: String,
+        recordId: String,
+    ): Flow<BudgetRecordEntity?>
 
     @Query(
         """

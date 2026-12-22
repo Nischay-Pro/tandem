@@ -140,7 +140,7 @@ internal fun OpenIdReturnEffect(
     }
 }
 
-/** Goes on to choose a budget after signing in, or back to Switch budget after [added] another server. */
+/** Goes on to [AppNavigation.afterSignIn] after signing in, or back to Switch budget after [added] another server. */
 internal fun finishSignIn(
     state: AppState,
     navigation: AppNavigation,
@@ -150,6 +150,6 @@ internal fun finishSignIn(
     if (added) {
         navigation.backToList()
     } else {
-        navigation.reset(AppRoute.BUDGET_CHOOSER)
+        navigation.afterSignIn()
     }
 }

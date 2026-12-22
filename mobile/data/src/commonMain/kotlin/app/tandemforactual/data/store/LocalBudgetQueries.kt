@@ -1,6 +1,7 @@
 package app.tandemforactual.data.store
 
 import app.tandemforactual.data.database.BudgetRecordEntity
+import kotlinx.coroutines.flow.Flow
 
 private const val MAX_TRANSACTION_PAGE = 200
 private const val MAX_CURSOR_DATE_LENGTH = 32
@@ -115,3 +116,10 @@ suspend fun LocalBudgetRepository.findRecord(
     recordType: String,
     recordId: String,
 ): BudgetRecordEntity? = database.budgetRecordDao().find(budgetId, recordType, recordId)
+
+/** A record's row as stored, one deleted here or in Actual included. */
+fun LocalBudgetRepository.observeStoredRecord(
+    budgetId: String,
+    recordType: String,
+    recordId: String,
+): Flow<BudgetRecordEntity?> = database.budgetRecordDao().observeStored(budgetId, recordType, recordId).stabilized()

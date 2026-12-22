@@ -50,7 +50,7 @@ The main button changes with the state:
 
 Some failures need another step first, and the button offers it:
 
-- **Sign in again**: your sign-in expired or was refused. Opens sign-in.
+- **Sign in again**: your sign-in expired or was refused. Opens sign-in, then returns to this page.
 - **Check server address**: the address doesn't lead to a usable Actual server. Opens the server address screen.
 - **Choose another budget**: the budget is gone from the server, or you can't open it. It shows as soon as Tandem knows, even before a sync fails. It also shows instead of **Download again** when the budget was reset while changes here still wait. Opens **Switch budget**, which says where [those changes are kept](offline-sync-and-conflicts.md#after-signing-in-again-or-when-a-budget-was-reset).
 - **Download again**: the budget was reset in Actual, got a new encryption key, or is out of step. See [Start over](#start-over).
@@ -76,7 +76,7 @@ When something failed or needs a decision, **Fix sync problems** appears with a 
 - **Synced** with when, plus how many changes are waiting or need review.
 - **Not on this device yet**: never opened here.
 - **Encrypted · Open it to sync**: locked until you open it.
-- A **Needs attention** or **Changes waiting** badge when it has work to do.
+- A **Needs attention** badge when its last sync failed or changes need review, or **Changes waiting** when some wait to sync.
 
 The open budget is marked **Open**. Tap another to open **Switch budget**.
 

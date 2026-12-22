@@ -46,7 +46,7 @@ internal suspend fun TandemMobileSession.budgetSyncOverview(openBudgetId: String
             open = open,
             locked = budget.isEncrypted && !open,
             lastSyncedAtEpochMs = sync?.lastSyncedAtEpochMs,
-            failed = sync?.lastErrorCode != null,
+            failed = sync?.lastErrorCode != null || budget.budgetId in hiddenSyncFailures,
             waiting = writes.count { it.status == QUEUED_STATUS || it.status == SENDING_STATUS },
             needsReview = writes.count { it.status == UNCERTAIN_STATUS || it.status == CONFLICT_STATUS || it.status == REJECTED_STATUS },
         )

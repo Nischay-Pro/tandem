@@ -4,6 +4,7 @@ import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.ui.platform.UriHandler
 import app.tandemforactual.ui.app.isTransactionForm
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.hasBudget
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.feedback.TandemHaptics
 import app.tandemforactual.ui.feature.auth.appContentLocked
@@ -22,7 +23,7 @@ internal class ShellContext(
 ) {
     val coroutineScope = navigator.coroutineScope
     val reduceMotion = navigator.reduceMotion
-    val navigation = navigator.appNavigation()
+    val navigation = navigator.appNavigation(mobileSession::hasBudget)
     val signInActions = SignInActions(env, state, shell, mobileSession, navigation, coroutineScope, uriHandler)
     val budgetActions = BudgetActions(state, mobileSession, navigation, coroutineScope, haptics)
     val pendingWriteActions = PendingWriteActions(state, mobileSession, coroutineScope)

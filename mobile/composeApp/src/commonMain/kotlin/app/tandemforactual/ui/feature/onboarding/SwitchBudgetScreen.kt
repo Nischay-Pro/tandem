@@ -134,13 +134,14 @@ private fun SignedInServerBudgets(
 ) {
     val keepingChanges = rememberBudgetsKeepingChanges(mobileSession)
     val vaultAvailable = LocalEncryptedBudgetVault.current != null
+    val savedCopyTimes = rememberSavedCopyTimes(mobileSession, budgets)
     KeptChangesNotice(keepingChanges)
     SectionCard(signedInServerTitle(mobileSession)) {
         budgets.forEachIndexed { index, budget ->
             if (index > 0) DividerLine()
             val current = budget.budgetId == state.selectedBudgetId
             val onServer = mobileSession.budgets.any { it.budgetId == budget.budgetId }
-            SwitchBudgetRow(budget, current, onServer, budget.budgetId in keepingChanges) {
+            SwitchBudgetRow(budget, current, onServer, budget.budgetId in keepingChanges, savedCopyTimes[budget.budgetId]) {
                 onChoose(budget, switchAction(budget, current, state.encryptedPassword, vaultAvailable))
             }
         }
@@ -167,17 +168,21 @@ private fun SwitchBudgetRow(
     current: Boolean,
     onServer: Boolean,
     keepsChanges: Boolean,
+    lastSynced: String?,
     onClick: () -> Unit,
 ) {
     ListRow(
         budget.name,
-        when {
-            keepsChanges -> stringResource(Res.string.setup_saved_with_unsent_changes)
-            budget.isEncrypted && !onServer -> stringResource(Res.string.setup_encrypted_saved_on_this_device)
-            budget.isEncrypted -> stringResource(Res.string.setup_encrypted)
-            !onServer -> stringResource(Res.string.setup_saved_on_this_device)
-            else -> stringResource(Res.string.setup_on_this_server)
-        },
+        savedCopyDetail(
+            when {
+                keepsChanges -> stringResource(Res.string.setup_saved_with_unsent_changes)
+                budget.isEncrypted && !onServer -> stringResource(Res.string.setup_encrypted_saved_on_this_device)
+                budget.isEncrypted -> stringResource(Res.string.setup_encrypted)
+                !onServer -> stringResource(Res.string.setup_saved_on_this_device)
+                else -> stringResource(Res.string.setup_on_this_server)
+            },
+            lastSynced,
+        ),
         if (current) stringResource(Res.string.setup_budget_current) else null,
         leading = RowLeading.Icon(if (budget.isEncrypted) Lucide.LockKeyhole else Lucide.WalletCards),
         options = ListRowOptions(trailingColor = tandemPalette.accent),
