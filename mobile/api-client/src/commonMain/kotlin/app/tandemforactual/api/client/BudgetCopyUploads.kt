@@ -1,6 +1,16 @@
 package app.tandemforactual.api.client
 
+import app.tandemforactual.data.actual.ActualBudgetKey
+import app.tandemforactual.data.actual.ActualDatabase
+import app.tandemforactual.data.actual.loggedAfter
+import app.tandemforactual.data.actual.savedNode
+import app.tandemforactual.data.database.ActualBudgetFiles
+import app.tandemforactual.data.database.SetAsideCopy
 import app.tandemforactual.data.store.reasonFor
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /**
  * Whether Actual has everything the device's copy holds, once a sync sent the rest; fails when it can't sync. Always false
@@ -17,17 +27,76 @@ suspend fun TandemApiClient.budgetCopyReachedActual(
         writable && budget.isWritable() && budget.unsentChanges() == 0
     }
 
+/** [count] changes a device copy hasn't sent; unless [exact], Actual can already have some or all of them. */
+data class DeviceCopyChanges(
+    val count: Int,
+    val exact: Boolean,
+)
+
 /**
- * Whether [unsentBudgetChanges] counts only changes Actual lacks. A copy saved by an earlier version counts all of its own
- * until a sync confirms them, and one of a budget reset on the server never gets that far.
+ * The changes only the device's copy of a budget may hold, none when there's no copy. Read without a sign-in or a
+ * connection. Fails when the copy is locked or can't be read. A copy saved by an earlier version counts all of its own
+ * changes until a sync confirms them, and one of a budget reset on the server never gets that far.
  */
-suspend fun TandemApiClient.unsentChangesAreExact(
+suspend fun TandemApiClient.deviceCopyChanges(
     budgetId: String,
     password: String?,
-): Boolean =
-    call {
-        val budget = budget(budgetId, password, download = false)
-        budget.locked { budget.confirmedThrough() } != null
+): DeviceCopyChanges =
+    withContext(Dispatchers.IO) {
+        withBudgetKey(budgetId, password) { unlock ->
+            val open = openBudgets[budgetId]
+            if (open != null) return@withBudgetKey open.locked { open.db.ownChanges() }
+            val db = budgetFiles?.let { openClosedCopy(it, budgetId, unlock) } ?: return@withBudgetKey DeviceCopyChanges(0, exact = true)
+            try {
+                db.ownChanges()
+            } finally {
+                db.close()
+            }
+        }
     }
+
+/**
+ * Whether a copy of this budget that was set aside may hold changes Actual never got. True for an encrypted one whose key
+ * isn't known here.
+ */
+suspend fun TandemApiClient.setAsideCopyMayHoldChanges(budgetId: String): Boolean =
+    withContext(Dispatchers.IO) {
+        budgetMutex.withLock { budgetFiles?.setAsideCopies(budgetId).orEmpty().any { mayHoldChanges(budgetId, it) } }
+    }
+
+private fun TandemApiClient.mayHoldChanges(
+    budgetId: String,
+    copy: SetAsideCopy,
+): Boolean {
+    val info = copy.keyInfo?.let(ActualDirectBudget::decodeKeyInfo)
+    val key = budgetUnlocks[budgetId]?.takeIf { it.info == info }?.key
+    if (copy.keyInfo != null && key == null) return true
+    val db = copy.open(key?.let { ActualDirectBudget.copyKey(it, budgetId) })
+    return try {
+        db.ownChanges().count > 0
+    } finally {
+        db.close()
+    }
+}
+
+private fun openClosedCopy(
+    files: ActualBudgetFiles,
+    budgetId: String,
+    unlock: (ActualKeyInfo) -> ActualBudgetKey,
+): ActualDatabase? {
+    val sealed = files.sealedKeyInfo(budgetId) ?: return files.open(budgetId)
+    val info = ActualDirectBudget.decodeKeyInfo(sealed) ?: throw TandemApiException("encrypted_budget")
+    val key = ActualDirectBudget.copyKey(unlock(info), budgetId)
+    return files.openSealed(budgetId, key) ?: throw TandemApiException("no_device_copy")
+}
+
+/** A download that never finished has no sync table yet, so nothing was ever saved to it. */
+private fun ActualDatabase.ownChanges(): DeviceCopyChanges {
+    val downloaded = first("SELECT 1 AS found FROM sqlite_master WHERE name = 'tandem_direct_sync'") != null
+    if (!downloaded) return DeviceCopyChanges(0, exact = true)
+    val confirmed = confirmedThrough()
+    val node = savedNode() ?: throw TandemApiException("no_device_copy")
+    return DeviceCopyChanges(loggedAfter(confirmed ?: 0L, node), exact = confirmed != null)
+}
 
 private suspend fun ActualDirectBudget.isWritable(): Boolean = writeLock.reasonFor(groupId) == null

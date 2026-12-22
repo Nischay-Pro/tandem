@@ -16,6 +16,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.api.client.DeviceCopyChanges
 import app.tandemforactual.data.actual.LinkedAccount
 import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
@@ -24,12 +25,12 @@ import app.tandemforactual.ui.core.format.platformAppVersionName
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.security.LocalEncryptedBudgetVault
 import app.tandemforactual.ui.core.session.BudgetSyncOverview
-import app.tandemforactual.ui.core.session.CopyOnlyChanges
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetSyncOverview
 import app.tandemforactual.ui.core.session.copyOnlyChanges
 import app.tandemforactual.ui.core.session.downloadAgainBlocker
 import app.tandemforactual.ui.core.session.downloadBudgetAgainOrKeepChanges
+import app.tandemforactual.ui.core.session.earlierCopiesWithChanges
 import app.tandemforactual.ui.core.session.mustKeepCopyOf
 import app.tandemforactual.ui.core.session.newerActual
 import app.tandemforactual.ui.core.session.retryFailedWork
@@ -59,6 +60,7 @@ import app.tandemforactual.ui.generated.resources.sync_download_again_copy_only_
 import app.tandemforactual.ui.generated.resources.sync_download_again_dismiss
 import app.tandemforactual.ui.generated.resources.sync_download_again_lead
 import app.tandemforactual.ui.generated.resources.sync_download_again_nothing_unsent
+import app.tandemforactual.ui.generated.resources.sync_download_again_replaces_set_aside
 import app.tandemforactual.ui.generated.resources.sync_download_again_title
 import app.tandemforactual.ui.generated.resources.sync_download_again_unsent
 import kotlinx.coroutines.CoroutineScope
@@ -256,6 +258,13 @@ private suspend fun retryFailedSyncWork(
     }
 }
 
+private data class DownloadAgainCheck(
+    val unsent: Int,
+    val blocker: UiText?,
+    val copyOnly: DeviceCopyChanges?,
+    val replacesEarlierCopy: Boolean,
+)
+
 /** Asks before replacing this device's copy of the budget, saying what happens to edits Actual doesn't have yet. */
 @Composable
 private fun DownloadAgainDialog(
@@ -265,34 +274,42 @@ private fun DownloadAgainDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
-    val check by produceState<Triple<Int, UiText?, CopyOnlyChanges>?>(null, budgetId, password) {
+    val check by produceState<DownloadAgainCheck?>(null, budgetId, password) {
         value =
-            Triple(
+            DownloadAgainCheck(
                 mobileSession.unsentChangeCount(budgetId),
                 mobileSession.downloadAgainBlocker(budgetId, password),
                 mobileSession.copyOnlyChanges(budgetId, password),
+                mobileSession.earlierCopiesWithChanges(setOf(budgetId)).isNotEmpty(),
             )
     }
-    val (count, blocker, copyOnly) = check ?: return
-    val warning = blocker?.resolve() ?: copyOnlyWarning(copyOnly)
+    val (count, blocker, copyOnly, replacesEarlierCopy) = check ?: return
+    val warnings =
+        listOfNotNull(
+            blocker?.resolve() ?: copyOnlyWarning(copyOnly),
+            stringResource(Res.string.sync_download_again_replaces_set_aside).takeIf { blocker == null && replacesEarlierCopy },
+        )
     DestructiveConfirmationDialog(
         title = stringResource(Res.string.sync_download_again_title),
-        message = downloadAgainMessage(count, blocked = blocker != null, copyOnly.count),
+        message = downloadAgainMessage(count, blocked = blocker != null, onlyInCopy = copyOnly?.count != 0),
         confirmLabel = stringResource(Res.string.sync_download_again_confirm),
         dismissLabel = stringResource(Res.string.sync_download_again_dismiss),
         enabled = blocker == null,
-        content = warning?.let { message -> { InlineMessage(message, InlineMessageKind.WARNING) } },
+        content = { warnings.forEach { InlineMessage(it, InlineMessageKind.WARNING) } },
         onDismissRequest = onDismiss,
         onConfirm = onConfirm,
     )
 }
 
-/** Says that setting the copy aside can leave changes only there, with how many once that's certain; null when it can't. */
+/**
+ * Says that setting the copy aside can leave changes only there, with how many once that's certain; null when it can't.
+ * No [changes] means the copy couldn't be read to tell.
+ */
 @Composable
-internal fun copyOnlyWarning(changes: CopyOnlyChanges): String? =
+internal fun copyOnlyWarning(changes: DeviceCopyChanges?): String? =
     when {
-        changes.count == 0 -> null
-        changes.exact -> pluralStringResource(Res.plurals.sync_download_again_copy_only, changes.count, changes.count)
+        changes?.count == 0 -> null
+        changes?.exact == true -> pluralStringResource(Res.plurals.sync_download_again_copy_only, changes.count, changes.count)
         else -> stringResource(Res.string.sync_download_again_copy_only_unknown)
     }
 
@@ -300,12 +317,12 @@ internal fun copyOnlyWarning(changes: CopyOnlyChanges): String? =
 internal fun downloadAgainMessage(
     count: Int,
     blocked: Boolean,
-    copyOnlyCount: Int = 0,
+    onlyInCopy: Boolean = false,
 ): String =
     listOfNotNull(
         stringResource(Res.string.sync_download_again_lead),
         when {
-            blocked || (count == 0 && copyOnlyCount > 0) -> null
+            blocked || (count == 0 && onlyInCopy) -> null
             count == 0 -> stringResource(Res.string.sync_download_again_nothing_unsent)
             else -> pluralStringResource(Res.plurals.sync_download_again_unsent, count, count)
         },

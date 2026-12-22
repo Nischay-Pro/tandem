@@ -15,6 +15,7 @@ import app.tandemforactual.ui.core.session.EncryptedBudgetUnlockResult
 import app.tandemforactual.ui.core.session.EncryptedBudgetVault
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.UnlockSecret
+import app.tandemforactual.ui.core.session.dropUnlock
 import app.tandemforactual.ui.core.session.reopenReplacedVault
 import app.tandemforactual.ui.core.session.unlockEncryptedBudget
 import app.tandemforactual.ui.core.state.AppState
@@ -46,6 +47,7 @@ internal class ReplacedVaultUnlocker(
     private val session: TandemMobileSession,
     private val authenticator: DeviceAuthenticator?,
     private val vault: EncryptedBudgetVault,
+    private val lockState: AppLockState,
     private val form: EncryptedBudgetUnlockForm,
     private val progress: EncryptedBudgetUnlockProgress,
     private val scope: CoroutineScope,
@@ -69,8 +71,10 @@ internal class ReplacedVaultUnlocker(
     fun trySaved() {
         if (authenticator == null || progress.prompting || progress.checking) return
         progress.prompting = true
+        val lock = lockState.timeoutLocks
         authenticator.readSecret(secretId, promptTitle) { secret ->
             progress.prompting = false
+            if (lockState.lockedSince(lock)) return@readSecret
             if (secret == null) {
                 form.savedMayOpenVault = authenticator.hasStoredSecret(secretId)
             } else {
@@ -93,11 +97,13 @@ internal class ReplacedVaultUnlocker(
         val proven = form.provenPassword
         if (proven == null || progress.checking || session.nowEpochMillis() < state.unlockRetryAtEpochMillis) return
         progress.checking = true
+        val lock = lockState.timeoutLocks
         form.error = null
         progress.check =
             scope.launch(start = CoroutineStart.UNDISPATCHED) {
                 try {
                     val result = check(proven)
+                    if (lockState.lockedSince(lock)) return@launch session.dropUnlock(budgetId)
                     if (result == EncryptedBudgetUnlockResult.UNLOCKED) {
                         form.provenPassword = null
                         onUnlocked(proven)

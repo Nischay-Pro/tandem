@@ -62,14 +62,15 @@ class EarlierTransactionIdsTest {
             val server = FakeActualServer()
             val phone = signedIn(server)
             val budget = phone.budget("group").also { it.refreshProjection(TODAY) }
-            val tandemIds = List(501) { tandemId() }
+            val tandemIds = List(500) { tandemId() }
             val rows = budget.addWithImportedIds(tandemIds)
+            val fromFile = budget.addWithImportedIds(listOf("tandem-import-0123456789abcdef-1"))
             val bank = budget.addWithImportedIds(listOf("bank-1")).single()
             val before = budget.transactions()
 
             budget.refreshProjection(TODAY)
 
-            val emptied = rows.associateWith { JsonObject(before.getValue(it) + ("importedId" to JsonNull)) }
+            val emptied = (rows + fromFile).associateWith { JsonObject(before.getValue(it) + ("importedId" to JsonNull)) }
             val after = budget.transactions()
             assertEquals(0, budget.earlierIds())
             assertEquals(before + emptied, after)

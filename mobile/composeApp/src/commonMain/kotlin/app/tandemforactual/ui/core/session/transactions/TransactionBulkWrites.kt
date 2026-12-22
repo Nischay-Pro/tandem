@@ -113,7 +113,7 @@ internal suspend fun TransactionController.readBulkSelection(
 }
 
 /** The split a line belongs to. A split Tandem added keeps Tandem's id while its lines name Actual's, so it is found by its lines. */
-private suspend fun LocalBudgetRepository.splitParentOf(
+internal suspend fun LocalBudgetRepository.splitParentOf(
     budgetId: String,
     record: BudgetRecordEntity,
     body: JsonObject,

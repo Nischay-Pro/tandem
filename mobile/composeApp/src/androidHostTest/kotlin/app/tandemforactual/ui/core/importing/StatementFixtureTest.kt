@@ -75,11 +75,11 @@ class StatementFixtureTest {
         val parsed = parse("tab-separated.tsv")
 
         assertEquals(listOf("TX-88120", "TX-88121", "TX-88130", "TX-88140"), parsed.transactions.map { it.bankId })
-        assertTrue(parsed.transactions.all { it.importedId.startsWith("tandem-import-") })
+        assertTrue(parsed.transactions.all { it.hashId.startsWith("tandem-import-") })
         assertEquals(
             4,
             parsed.transactions
-                .map { it.importedId }
+                .map { it.hashId }
                 .distinct()
                 .size,
         )
@@ -135,18 +135,19 @@ class StatementFixtureTest {
     }
 
     @Test
-    fun sgmlOfxKeepsFitIdsOutOfImportedIds() {
+    fun sgmlOfxSavesFitIdsAndKeepsThemOutOfHashes() {
         val parsed = parse("sgml-checking.ofx")
 
         assertEquals(6, parsed.transactions.size)
         assertEquals("AT&T WIRELESS", parsed.transactions.last().payeeName)
         assertEquals("202611010001", parsed.transactions.last().bankId)
         assertEquals(parsed.transactions[4].bankId, parsed.transactions[5].bankId)
-        assertTrue(parsed.transactions.none { it.importedId == it.bankId })
+        assertTrue(parsed.transactions.none { it.hashId == it.bankId })
+        assertEquals(parsed.transactions.map { it.bankId }, parsed.transactions.map { it.savedId })
         assertEquals(
             6,
             parsed.transactions
-                .map { it.importedId }
+                .map { it.hashId }
                 .distinct()
                 .size,
         )
@@ -165,7 +166,7 @@ class StatementFixtureTest {
     @Test
     fun theSameStatementAlwaysGivesTheSameImportedIds() {
         listOf("us-checking-signed.csv", "bank.qif", "sgml-checking.ofx").forEach { name ->
-            assertEquals(parse(name).transactions.map { it.importedId }, parse(name).transactions.map { it.importedId })
+            assertEquals(parse(name).transactions.map { it.hashId }, parse(name).transactions.map { it.hashId })
         }
     }
 

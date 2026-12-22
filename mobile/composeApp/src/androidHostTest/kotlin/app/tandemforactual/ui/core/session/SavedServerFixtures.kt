@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.api.client.restoreStoredSession
+import app.tandemforactual.data.database.ActualBudgetFiles
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.serverIdentity
@@ -32,12 +33,14 @@ internal class SavedServerRig(
     var addedBudgets: List<String> = listOf("trip"),
     proof: OpenIdLoginProofState = OpenIdLoginProofState { 1_000L },
     serverSwitchWaitMillis: Long = SERVER_SWITCH_WAIT_MILLIS,
+    budgetFiles: ActualBudgetFiles? = null,
+    var gone: Boolean = false,
 ) {
     val requests: MutableList<HttpRequestData> = Collections.synchronizedList(mutableListOf())
     val session: TandemMobileSession
 
     init {
-        val apiClient = TandemApiClient(http = fakeServer(emptyList(), requests))
+        val apiClient = TandemApiClient(http = fakeServer(emptyList(), requests), budgetFiles = budgetFiles)
         val device = runBlocking { apiClient.restoreStoredSession(storedSession(FIRST_SERVER, FIRST_PRINCIPAL)) }
         session =
             TandemMobileSession(
@@ -48,13 +51,15 @@ internal class SavedServerRig(
                 savedServerStore = savedStore,
                 openIdLoginProofState = proof,
                 serverSwitchWaitMillis = serverSwitchWaitMillis,
-                newServerClient = { TandemApiClient(http = fakeServer(addedBudgets, requests)) },
+                newServerClient = { TandemApiClient(http = if (gone) unreachableServer() else fakeServer(addedBudgets, requests)) },
             ).also { it.authenticatedDevice = device }
         if (database != null) runBlocking { AppPreferencesStore(database).putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, firstOwner) }
     }
 
     fun preferences(): AppPreferencesStore = AppPreferencesStore(checkNotNull(database))
 }
+
+internal fun unreachableServer() = HttpClient(MockEngine { respond("", HttpStatusCode.BadGateway) })
 
 internal fun fakeServer(
     budgetIds: List<String>,

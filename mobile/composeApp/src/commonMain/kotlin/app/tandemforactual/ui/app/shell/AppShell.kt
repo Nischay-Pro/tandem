@@ -4,8 +4,6 @@ package app.tandemforactual.ui.app.shell
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -20,6 +18,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.feedback.TandemHaptics
 import app.tandemforactual.ui.design.theme.SystemReduceMotionEnabled
 import app.tandemforactual.ui.design.theme.TandemTheme
+import app.tandemforactual.ui.feature.auth.LockOnReturn
 
 /** The app shell: shell state, the start-up, session and sync effects, then the themed chrome and overlays. */
 @Composable
@@ -56,7 +55,8 @@ internal fun AppShell(env: ShellEnvironment) {
     val automaticSyncRequest = rememberAutomaticSync(ctx)
     BudgetSessionEffects(ctx)
     RouteSyncEffect(ctx, automaticSyncRequest)
-    val isAppInForeground by env.appInForeground.collectAsState()
+    LockOnReturn(env.presence, state, shell.appLockState)
+    val isAppInForeground = env.presence.onScreen
     ProvideTodayIsoDate(isAppInForeground) {
         ForegroundEffects(ctx, isAppInForeground)
         PeriodicSyncEffects(ctx, isAppInForeground)

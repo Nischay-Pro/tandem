@@ -49,6 +49,13 @@ internal suspend fun TandemMobileSession.unbindEncryptedBudgetDatabase() {
     closeLockedCopy(budgetId)
 }
 
+/** Forgets what a password check for [budgetId] opened, when it ended too late to unlock the budget. */
+internal suspend fun TandemMobileSession.dropUnlock(budgetId: String) {
+    if (boundEncryptedBudgetId == budgetId) unbindEncryptedBudgetDatabase() else closeLockedCopy(budgetId)
+    // Last, as a sync this waited for keeps the password again.
+    scheduleActionEncryptionPasswords.remove(budgetId)
+}
+
 /** Closes the Actual copy of a locked budget. It outlives the screen that locked it, and waits for a sync or edit running. */
 internal fun TandemMobileSession.closeLockedCopy(budgetId: String) {
     sessionScope.launch { apiClient.lockBudget(budgetId) { boundEncryptedBudgetId != budgetId } }

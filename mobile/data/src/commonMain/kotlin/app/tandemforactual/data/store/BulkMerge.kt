@@ -1,6 +1,6 @@
 package app.tandemforactual.data.store
 
-import app.tandemforactual.data.actual.isTandemId
+import app.tandemforactual.data.actual.bankImportedId
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -43,7 +43,7 @@ fun planBulkMerge(selected: List<BulkTarget>): Pair<BulkMergePlan?, BulkMergeIss
     return BulkMergePlan(keep, drop, JsonObject(fields)) to null
 }
 
-private fun JsonObject.hasBankId(): Boolean = bulkText("importedId")?.let(::isTandemId) == false
+private fun JsonObject.hasBankId(): Boolean = bankImportedId(bulkText("importedId")) != null
 
 private fun bulkMergeIssue(selected: List<BulkTarget>): BulkMergeIssue? =
     when {

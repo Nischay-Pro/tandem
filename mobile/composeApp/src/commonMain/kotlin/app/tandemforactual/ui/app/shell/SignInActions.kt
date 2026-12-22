@@ -39,10 +39,10 @@ internal class SignInActions(
     private val uriHandler: UriHandler,
 ) {
     fun signIn() {
-        if (!mobileSession.isSigningIn) {
+        if (!mobileSession.isSignInBusy) {
             coroutineScope.launch {
                 val adding = mobileSession.addingServer
-                val signedIn = if (adding) addServer() else signInToServer()
+                val signedIn = mobileSession.holdSignInPage({ it }) { if (adding) addServer() else signInToServer() }
                 if (signedIn) {
                     state.actualPassword = ""
                     finishSignIn(state, navigation, adding)
@@ -68,7 +68,7 @@ internal class SignInActions(
     }
 
     fun startOpenIdSignIn() {
-        if (!mobileSession.isSigningIn) {
+        if (!mobileSession.isSignInBusy) {
             coroutineScope.launch {
                 mobileSession.startActualOpenIdSignIn(state.serverUrl, env.deviceName)?.let(::openSignInPage)
             }

@@ -289,6 +289,7 @@
     <string name="accounts_import_explain_group">Several rows from this merchant on this day have the same amount. Pair each one with its transaction.</string>
     <string name="accounts_import_explain_imported">Imported before, so it’s skipped.</string>
     <string name="accounts_import_explain_matched">Same amount in Actual, %1$s.</string>
+    <string name="accounts_import_explain_may_be_another">The transaction with this amount may be a different purchase. Match it if it’s the same one, or choose New to add this row.</string>
     <string name="accounts_import_explain_new">Not in Actual yet.</string>
     <plurals name="accounts_import_explain_no_same_amount">
         <item quantity="one">Nothing in Actual has this exact amount within %1$d day.</item>
@@ -299,6 +300,7 @@
         <item quantity="other">This account has no transactions within %1$d days of this date.</item>
     </plurals>
     <string name="accounts_import_explain_opposite_sign">Actual has %1$s on %2$s. This statement may show spending as positive amounts.</string>
+    <string name="accounts_import_explain_other_amount">The transaction with this row’s bank ID has a different amount. Match it if it’s the same one, or choose New to add this row.</string>
     <plurals name="accounts_import_explain_too_far">
         <item quantity="one">The closest %1$s in Actual is %2$s, more than %3$d day away.</item>
         <item quantity="other">The closest %1$s in Actual is %2$s, more than %3$d days away.</item>
@@ -2501,6 +2503,7 @@
     <string name="local_data_cached_records">Cached records</string>
     <string name="local_data_categories_and_groups">Categories and groups</string>
     <string name="local_data_choose_budget">Choose a budget to view the cache.</string>
+    <string name="local_data_delete_changes">Some changes here may not have reached Actual yet. If you need them on your other devices, cancel and sync first.</string>
     <string name="local_data_delete_confirm">Delete</string>
     <string name="local_data_delete_from_server">Delete from server</string>
     <string name="local_data_delete_from_server_detail">Removes the shared copy from Actual. Other devices may keep their offline copies.</string>
@@ -3118,15 +3121,23 @@
     <string name="planning_what_if_put_toward">And put what’s left toward</string>
     <string name="planning_what_if_spent">If I spent each month</string>
     <string name="plans_at_risk_budget">%1$s: %2$s</string>
+    <string name="plans_at_risk_changes">%1$s may have changes that haven’t reached Actual yet. If you can, cancel, then open it and sync.</string>
     <string name="plans_at_risk_confirm">Delete and sign in</string>
+    <string name="plans_at_risk_earlier_copy">%1$s has an earlier copy that Download again set aside. It may hold changes Actual never got, and it’s deleted too.</string>
     <string name="plans_at_risk_keep">To keep them, cancel and back up each budget first. After signing in here, restore the Tandem extras from those backups. Back up now needs the budget’s own server, but automatic backups to a folder don’t.</string>
     <string name="plans_at_risk_locked">%1$s is encrypted and locked, so Tandem can’t tell whether it has any.</string>
-    <string name="plans_at_risk_locked_copy">An encrypted budget is locked, so Tandem can’t tell whether it has plans. Any saved only on this device are deleted too.</string>
-    <string name="plans_at_risk_message">Signing in to %1$s erases the budgets saved here from another server or address. Goals, debts and other plans that haven’t synced anywhere else would be deleted for good.</string>
+    <string name="plans_at_risk_locked_copy">An encrypted budget is locked, so Tandem can’t tell whether it has plans or unsent changes. Any saved only on this device are deleted too.</string>
+    <string name="plans_at_risk_lost">%1$s has changes made on this device that never reached Actual. They’ll be deleted for good.</string>
+    <string name="plans_at_risk_lost_address">the old address</string>
+    <string name="plans_at_risk_lost_keep">Tandem can’t send those changes, because their server can’t be reached or no longer has the budget: %1$s. To keep them, cancel. Once it works again, go back to that address and sync.</string>
+    <string name="plans_at_risk_lost_other_sign_in">Budgets saved here under another sign-in have changes that never reached Actual. They’ll be deleted for good.</string>
+    <string name="plans_at_risk_message">Signing in to %1$s erases the budgets saved here from another server or address. Changes, goals, debts and other plans that haven’t synced anywhere else would be deleted for good.</string>
     <string name="plans_at_risk_old_copy">%1$s has an old copy on this device that Tandem can’t open. It’s deleted too.</string>
-    <string name="plans_at_risk_other_sign_in">Budgets saved here under another sign-in may have plans too. Check with whoever saved them before you continue.</string>
+    <string name="plans_at_risk_other_sign_in">Budgets saved here under another sign-in may have plans or unsent changes too. Check with whoever saved them before you continue.</string>
+    <string name="plans_at_risk_some_changes">Some changes may be saved only on this device and would be deleted for good. If you can, cancel and sync first.</string>
+    <string name="plans_at_risk_some_earlier_copy">A budget has an earlier copy that Download again set aside. It may hold changes Actual never got, and it’s deleted too.</string>
     <string name="plans_at_risk_some_old_copy">An encrypted budget has an old copy on this device that Tandem can’t open. It’s deleted too.</string>
-    <string name="plans_at_risk_title">Delete plans saved only on this device?</string>
+    <string name="plans_at_risk_title">Delete what’s saved only on this device?</string>
     <string name="privacy_action_hide_amount">Hide amount</string>
     <string name="privacy_action_reveal_amount">Reveal amount</string>
     <string name="privacy_amount_hidden">Amount hidden</string>
@@ -5211,7 +5222,7 @@
     <string name="session_reconcile_sign_in_first">Sign in and open a budget before reconciling transactions.</string>
     <string name="session_reconcile_sync_pending_first">Sync pending edits before reconciling this account.</string>
     <string name="session_redo">Redo</string>
-    <string name="session_remove_budget_blocked">Sync or resolve this budget’s changes before removing it from this device.</string>
+    <string name="session_remove_budget_blocked">This budget has changes Actual doesn’t have yet. Sync or resolve them before removing it from this device.</string>
     <string name="session_remove_server_blocked">Some changes to this server’s budgets haven’t been sent yet. Switch to the server to send them, then remove it.</string>
     <string name="session_reorder_failed">Couldn’t reorder this item. The original order was restored.</string>
     <string name="session_reorder_show_controls">Show reorder controls for %1$s</string>
@@ -5261,7 +5272,7 @@
     <string name="session_server_switch_blocked_busy">Wait for the current sync or change to finish before switching servers.</string>
     <string name="session_server_switch_blocked_locked_vault">A locked encrypted budget has changes Actual doesn’t have yet. Unlock it and sync before switching servers.</string>
     <string name="session_server_switch_blocked_other_account">This device has changes for a server it’s no longer signed in to. Sign in to that server again to send them before switching.</string>
-    <string name="session_server_switch_blocked_pending">Sync or resolve pending changes before switching servers.</string>
+    <string name="session_server_switch_blocked_pending">Some changes haven’t reached Actual yet: %1$s. Open that budget, then sync or resolve its changes before switching servers.</string>
     <string name="session_server_switch_blocked_unverified">Couldn’t verify pending changes. Try again before switching servers.</string>
     <string name="session_server_switch_failed">Couldn’t switch to this server. Try again.</string>
     <string name="session_server_switch_not_saved">This server isn’t saved on this device anymore. Add it again to switch to it.</string>
@@ -5283,7 +5294,7 @@
     <string name="session_sign_out_blocked_busy">Wait for the current sync or change to finish before signing out.</string>
     <string name="session_sign_out_blocked_locked_vault">A locked encrypted budget has changes Actual doesn’t have yet. Unlock it and sync before signing out.</string>
     <string name="session_sign_out_blocked_other_person">Budgets saved here under another sign-in have changes Actual doesn’t have yet. Whoever made them needs to sign in and sync or remove them before you can erase this device.</string>
-    <string name="session_sign_out_blocked_pending">Sync or resolve pending changes before signing out.</string>
+    <string name="session_sign_out_blocked_pending">Some changes haven’t reached Actual yet: %1$s. Open that budget, then sync or resolve its changes before signing out.</string>
     <string name="session_sign_out_blocked_unverified">Couldn’t verify pending changes. Try again before signing out.</string>
     <string name="session_sign_out_cache_clear_failed">Couldn’t clear this device’s cached budgets. Try again.</string>
     <string name="session_sign_out_cache_cleared_credential_lost">Cached budgets were cleared, but this device’s saved sign-in couldn’t be restored. Sign in again to continue.</string>
@@ -6006,6 +6017,7 @@
     <string name="sync_download_again_dismiss">Keep this copy</string>
     <string name="sync_download_again_lead">Tandem sets this device’s copy aside and downloads a fresh one from Actual.</string>
     <string name="sync_download_again_nothing_unsent">Everything here is already in Actual.</string>
+    <string name="sync_download_again_replaces_set_aside">An earlier copy is already set aside and may hold changes Actual never got. Tandem keeps only the newest one, so the earlier copy is deleted.</string>
     <string name="sync_download_again_title">Download this budget again?</string>
     <plurals name="sync_download_again_unsent">
         <item quantity="one">The %1$d change Actual doesn’t have yet will be sent again after the download.</item>

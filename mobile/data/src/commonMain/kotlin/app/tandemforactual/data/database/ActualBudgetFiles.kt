@@ -33,6 +33,9 @@ interface ActualBudgetFiles {
         label: String,
     )
 
+    /** The copies [retire] moved aside, which [remove] deletes too. */
+    fun setAsideCopies(budgetId: String): List<SetAsideCopy> = emptyList()
+
     /** Writes [db], this budget's open copy, to [path] as a plaintext database, as a backup needs it. */
     fun exportPlain(
         budgetId: String,
@@ -58,6 +61,12 @@ interface ActualBudgetFiles {
         keyInfo: String,
     ): ActualDatabase = throw UnsupportedOperationException("Encrypted budget copies aren't supported here.")
 }
+
+/** A copy moved aside; [keyInfo] is what was saved beside an encrypted one, which [open] needs the key for. */
+class SetAsideCopy(
+    val keyInfo: String?,
+    val open: (key: ByteArray?) -> ActualDatabase,
+)
 
 /** Budget ids become file names, so only Actual's id characters are accepted. */
 internal fun budgetFileName(budgetId: String): String {

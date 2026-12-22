@@ -17,6 +17,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.UnlockSecret
 import app.tandemforactual.ui.core.session.asksForVaultPassword
 import app.tandemforactual.ui.core.session.closedUnlessUnlocked
+import app.tandemforactual.ui.core.session.dropUnlock
 import app.tandemforactual.ui.core.session.reopenWithKeptPassword
 import app.tandemforactual.ui.core.session.tryUnlock
 import app.tandemforactual.ui.core.session.unlockSecret
@@ -80,6 +81,9 @@ internal class EncryptedBudgetUnlockProgress {
     fun cancel() {
         check?.cancel()
     }
+
+    /** The lock the last check was started for, by [AppLockState.timeoutLocks]. What it finds opens no later one. */
+    var startedForLock = 0
 }
 
 /** Checks a candidate budget password, by the vault when there is one and by syncing otherwise. */
@@ -108,12 +112,14 @@ internal class EncryptedBudgetUnlocker(
     ) {
         if (candidate.isBlank() || progress.checking || waitingToRetry()) return
         progress.checking = true
+        progress.startedForLock = lockState.timeoutLocks
         form.error = null
         progress.check =
             scope.launch(start = CoroutineStart.UNDISPATCHED) {
                 try {
                     if (vault != null) {
                         val result = state.unlockVault(mobileSession, vault, budgetId, candidate, vaultKey, backgroundKeyStore)
+                        if (lockState.lockedSince(progress.startedForLock)) return@launch mobileSession.dropUnlock(budgetId)
                         progress.checking = false
                         applyVaultResult(result, candidate, fromBiometrics)
                         if (result == EncryptedBudgetUnlockResult.UNLOCKED && fromBiometrics && vaultKey == null) keepVaultKey(candidate)
@@ -129,8 +135,10 @@ internal class EncryptedBudgetUnlocker(
     fun unlockWithBiometrics() {
         if (authenticator != null && readyToPrompt()) {
             progress.prompting = true
+            val lock = lockState.timeoutLocks
             authenticator.readSecret(secretId, prompts.unlock) { secret ->
                 progress.prompting = false
+                if (lockState.lockedSince(lock)) return@readSecret
                 if (secret == null) {
                     if (authenticator.hasStoredSecret(secretId).not()) {
                         form.hasStoredPassword = false
@@ -184,6 +192,7 @@ internal class EncryptedBudgetUnlocker(
         fromBiometrics: Boolean,
     ) {
         val synced = mobileSession.synchronize(budgetId = budgetId, encryptionPassword = candidate) != null
+        if (lockState.lockedSince(progress.startedForLock)) return mobileSession.dropUnlock(budgetId)
         val offlineCheck =
             if (!synced && !mobileSession.isServerReachable) {
                 withContext(Dispatchers.Default) { authenticator?.matchesPasswordCheck(secretId, candidate) }
@@ -226,7 +235,11 @@ internal class EncryptedBudgetUnlocker(
         }
     }
 
-    private fun unlockWith(candidate: String) {
+    private fun unlockWith(
+        candidate: String,
+        lock: Int = progress.startedForLock,
+    ) {
+        if (lockState.lockedSince(lock)) return
         state.unlockFailureCount = 0
         state.unlockRetryAtEpochMillis = 0L
         state.encryptedPassword = candidate
@@ -246,6 +259,7 @@ internal class EncryptedBudgetUnlocker(
             }
 
             form.rememberWithBiometrics && canUseBiometrics -> {
+                val lock = progress.startedForLock
                 authenticator.storeSecret(
                     secretId,
                     unlockSecret(vault, budgetId, candidate),
@@ -253,7 +267,7 @@ internal class EncryptedBudgetUnlocker(
                 ) { stored ->
                     if (!stored && form.savedWasRefused) authenticator.deleteSecret(secretId)
                     state.biometricLockEnabled = biometricUnlockAfterUnlock(state.biometricLockEnabled, false, kept = stored.takeIf { it })
-                    unlockWith(candidate)
+                    unlockWith(candidate, lock)
                 }
             }
 

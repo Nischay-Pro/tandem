@@ -3,6 +3,11 @@ package app.tandemforactual.data.database
 import androidx.room3.Query
 import kotlinx.coroutines.flow.Flow
 
+private const val BODY = "COALESCE(localJson, remoteJson)"
+
+private const val NOT_A_SPLIT_PART =
+    "(CASE WHEN json_valid($BODY) = 1 THEN COALESCE(json_extract($BODY, '$.parentId'), json_extract($BODY, '$.parent_id')) END) IS NULL"
+
 interface BudgetRecordReports {
     @Query(
         """
@@ -63,12 +68,13 @@ interface BudgetRecordReports {
         throughDate: String,
     ): Long
 
+    /** The cleared balance a statement is checked against, as Actual counts it: each split by its own total, not by its parts. */
     @Query(
         """
     SELECT COALESCE(SUM(amountMinor), 0)
     FROM budget_records
     WHERE budgetId = :budgetId AND recordType = 'transaction' AND accountId = :accountId
-      AND amountMinor IS NOT NULL AND cleared = 1 AND isParent = 0
+      AND amountMinor IS NOT NULL AND cleared = 1 AND $NOT_A_SPLIT_PART
       AND localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
     """,

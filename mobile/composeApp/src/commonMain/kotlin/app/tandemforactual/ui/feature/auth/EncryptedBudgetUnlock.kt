@@ -19,6 +19,7 @@ import app.tandemforactual.ui.core.security.LocalBackgroundBudgetKeyStore
 import app.tandemforactual.ui.core.security.budgetPasswordSecretId
 import app.tandemforactual.ui.core.session.EncryptedBudgetVault
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.dropUnlock
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.ui.BiometricPasswordCheckbox
 import app.tandemforactual.ui.design.buttons.PrimaryButton
@@ -93,11 +94,10 @@ internal fun EncryptedBudgetUnlock(
             prompts,
             LocalBackgroundBudgetKeyStore.current,
         )
+    DropUnlockAtLock(mobileSession, budgetId, lockState, form, progress)
     LaunchedEffect(budgetId, appInForeground) {
         if (form.hasStoredPassword && !form.usePassword && appInForeground) unlocker.unlockWithBiometrics()
     }
-
-    LaunchedEffect(lockState.timeoutLocks) { form.provenPassword = null }
 
     LockScaffold(
         if (form.usePassword) Lucide.LockKeyhole else Lucide.FingerprintPattern,
@@ -107,7 +107,7 @@ internal fun EncryptedBudgetUnlock(
     ) {
         if (form.provenPassword != null && vault != null) {
             val replaced =
-                ReplacedVaultUnlocker(state, mobileSession, authenticator, vault, form, progress, scope, prompts.unlock) {
+                ReplacedVaultUnlocker(state, mobileSession, authenticator, vault, lockState, form, progress, scope, prompts.unlock) {
                     unlocker.rememberChoice(it, fromBiometrics = false)
                 }
             ReplacedVaultForm(form, progress.checking, waitSeconds, state.selectedBudget, replaced)
@@ -119,6 +119,25 @@ internal fun EncryptedBudgetUnlock(
             BiometricUnlockForm(form, progress.checking, waitSeconds, biometric, onUnlock = unlocker::unlockWithBiometrics)
         }
         LeaveUnlock(progress, onChooseBudget)
+    }
+}
+
+/**
+ * Forgets what's typed, and what an earlier check opened, each time the lock is set. A check still running drops its own
+ * result.
+ */
+@Composable
+internal fun DropUnlockAtLock(
+    mobileSession: TandemMobileSession,
+    budgetId: String,
+    lockState: AppLockState,
+    form: EncryptedBudgetUnlockForm,
+    progress: EncryptedBudgetUnlockProgress,
+) {
+    LaunchedEffect(lockState.timeoutLocks) {
+        form.password = ""
+        form.provenPassword = null
+        if (!progress.checking && mobileSession.boundEncryptedBudgetId == budgetId) mobileSession.dropUnlock(budgetId)
     }
 }
 
