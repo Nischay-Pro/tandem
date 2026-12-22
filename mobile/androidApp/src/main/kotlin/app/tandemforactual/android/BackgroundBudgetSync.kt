@@ -22,7 +22,7 @@ import app.tandemforactual.api.client.TrustedCertificates
 import app.tandemforactual.api.client.claimDueBankSync
 import app.tandemforactual.api.client.forgetSession
 import app.tandemforactual.api.client.listBudgets
-import app.tandemforactual.api.client.restoreStoredSession
+import app.tandemforactual.api.client.restoreBackgroundSession
 import app.tandemforactual.api.client.runBudgetBankSync
 import app.tandemforactual.api.client.storedSessionIsActive
 import app.tandemforactual.api.client.withExclusiveSession
@@ -206,7 +206,7 @@ class BackgroundBudgetSyncWorker(
                 writeLock = writeLock,
             )
         attempt.client = sessionClient
-        val authenticatedDevice = sessionClient.restoreStoredSession(storedSession)
+        val authenticatedDevice = sessionClient.restoreBackgroundSession(storedSession) ?: return
         val budget =
             if (budgetId in authenticatedDevice.budgetIds) sessionClient.listBudgets().firstOrNull { it.budgetId == budgetId } else null
         val access = budget?.let { budgetAccess(database, budgetId, it.isEncrypted) } ?: return

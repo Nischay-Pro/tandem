@@ -17,7 +17,7 @@ Actual decides who can open a budget. Everyone who can sees the same accounts an
 1. **Turn on OpenID in Actual**: shown unless your server already uses OpenID. Actual shares budgets per person only with OpenID.
 2. **Add them in Actual**: in Actual's settings, open the user directory and add the person.
 3. **Give them this budget**: under User access for the budget, add them.
-4. **They sign in with Tandem**: they enter your server address and sign in. The budget then shows up in their list.
+4. **They sign in with Tandem**: they enter your server address and sign in. The budget then shows up in their list. On a device you share, [only the person who saved the budget there can open it](../security/server-connections.md#several-people-on-one-device).
 5. **Share the budget encryption password**: only for encrypted budgets. Tell them in person, never in the invite.
 6. **Share planning details**: only when planning sync is on. Shared goals and debt details reach their device once it has the recovery key from **Settings** > [Planning recovery key](../security/app-lock.md#planning-recovery-key). See [Extension Sync](../tandem-extension.md).
 

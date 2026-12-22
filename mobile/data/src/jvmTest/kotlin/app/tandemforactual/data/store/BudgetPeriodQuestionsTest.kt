@@ -1,5 +1,7 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.counting.CategoryBudgetMove
+import app.tandemforactual.data.counting.PendingCategoryDeletes
 import app.tandemforactual.data.planning.MonthStart
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -152,6 +154,62 @@ class BudgetPeriodQuestionsTest {
                     .categories
                     .first { it.id == "travel" }
                     .spentMinor,
+            )
+        }
+
+    @Test
+    fun aQueuedDeleteMovesItsSpendingAndBudgetToTheTransferCategory() =
+        withStoredBudget(
+            listOf(
+                storedRecord("budget-month", "2026-11", NOVEMBER),
+                storedRecord("account", "checking", """{"id":"checking"}"""),
+                storedRecord("category", "dining", """{"id":"dining"}""", "Dining"),
+                storedRecord("category", "rent", """{"id":"rent"}""", "Rent"),
+                storedRecord("transaction", "meal", """{"date":"2026-11-05","account":"checking","category":"dining","amount":-25000}"""),
+                storedRecord("transaction", "lease", """{"date":"2026-11-01","account":"checking","category":"rent","amount":-30000}"""),
+            ),
+        ) { repository ->
+            val deletes =
+                PendingCategoryDeletes(
+                    transfers = mapOf("rent" to "dining"),
+                    categoryIds = setOf("rent"),
+                    budgetMoves = listOf(CategoryBudgetMove(setOf("rent"), "dining")),
+                )
+            val counting = storedCounting(repository, "budget", ACTUAL_PLAN, deletes)
+            val read = readPeriodMonths(repository, "budget", listOf("2026-11"), listOf("2026-11"), counting, "2026-11-30").single()
+            val dining = read.categories.first { it.id == "dining" }
+            assertEquals(55_000L to 50_000L, dining.spentMinor to dining.budgetedMinor)
+            assertNull(read.categories.firstOrNull { it.id == "rent" })
+            assertEquals(55_000L to 50_000L, read.spentMinor to read.budgetedMinor)
+            assertEquals(mapOf("dining" to "Dining"), counting.categoryNames)
+        }
+
+    @Test
+    fun aQueuedDeleteTakesItsOverspendingToTheTransferCategory() =
+        withStoredBudget(
+            listOf(
+                storedRecord("budget-month", "2026-11", NOVEMBER),
+                storedRecord("category", "dining", """{"id":"dining"}""", "Dining"),
+                storedRecord("category", "rent", """{"id":"rent"}""", "Rent"),
+            ),
+        ) { repository ->
+            val deletes =
+                PendingCategoryDeletes(
+                    transfers = mapOf("dining" to "rent"),
+                    categoryIds = setOf("dining"),
+                    budgetMoves = listOf(CategoryBudgetMove(setOf("dining"), "rent")),
+                )
+            val counting = storedCounting(repository, "budget", ACTUAL_PLAN, deletes)
+            val read = readPeriodMonths(repository, "budget", listOf("2026-11"), listOf("2026-11"), counting, "2026-11-30")
+
+            assertEquals(listOf(PeriodOverBudget("rent", "Rent", 1, 12_000L)), overBudgetCategories(read))
+            assertEquals(
+                50_000L,
+                read
+                    .single()
+                    .categories
+                    .first { it.id == "rent" }
+                    .budgetedMinor,
             )
         }
 

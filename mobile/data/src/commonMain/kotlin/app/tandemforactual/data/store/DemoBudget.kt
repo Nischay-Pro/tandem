@@ -5,6 +5,9 @@ const val DEMO_BUDGET_PREFIX = "demo-"
 
 fun isDemoBudgetId(budgetId: String?): Boolean = budgetId?.startsWith(DEMO_BUDGET_PREFIX) == true
 
-/** The open budget that background work, widgets, watches and other apps may use: never the sample budget. */
+/**
+ * The open budget that background work, widgets, watches and other apps may use: never the sample budget, nor one kept
+ * under another sign-in.
+ */
 fun sharedBudgetId(preferences: Map<String, String>): String? =
-    preferences["selectedBudgetId"]?.takeIf { it.isNotBlank() && !isDemoBudgetId(it) }
+    preferences["selectedBudgetId"]?.takeIf { it.isNotBlank() && !isDemoBudgetId(it) && !ownedByAnotherServer(preferences, it) }

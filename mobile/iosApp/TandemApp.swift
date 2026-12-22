@@ -156,6 +156,13 @@ private struct ComposeRootView: UIViewControllerRepresentable {
             onOpenNotificationSettings: {
                 IosBudgetNotifications.shared.openSettings()
             },
+            onBudgetOwnerChanged: {
+                DispatchQueue.main.async {
+                    IosBudgetNotifications.shared.clearDelivered()
+                    TandemAppShortcuts.updateAppShortcutParameters()
+                    WidgetRefresh.refresh()
+                }
+            },
             windowControlsInset: { view in
                 KotlinDouble(value: Self.windowControlsInset(in: view))
             }

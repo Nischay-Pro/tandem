@@ -14,8 +14,8 @@ fun serverIdentity(
     principalId: String,
 ): String =
     buildJsonObject {
-        put("serverUrl", serverUrl.trim().trimEnd('/'))
-        put("principalId", principalId)
+        put(SERVER_URL_FIELD, serverUrl.trim().trimEnd('/'))
+        put(PRINCIPAL_FIELD, principalId)
     }.toString()
 
 /** Which server each budget on this device came from, by budget id. */
@@ -37,7 +37,7 @@ fun budgetServers(preferences: Map<String, String?>): Map<String, String> {
 private fun encodeBudgetServers(servers: Map<String, String>): String? =
     servers.takeIf { it.isNotEmpty() }?.let { JsonObject(it.mapValues { (_, server) -> JsonPrimitive(server) }).toString() }
 
-/** True when [budgetId] came from a server other than the signed-in one, so it is neither edited nor synced here. */
+/** True when [budgetId] is kept under another sign-in than the active one, so it is neither shown, edited nor synced here. */
 fun ownedByAnotherServer(
     preferences: Map<String, String?>,
     budgetId: String?,
@@ -45,6 +45,22 @@ fun ownedByAnotherServer(
     if (budgetId.isNullOrBlank()) return false
     val server = budgetServers(preferences)[budgetId] ?: return false
     return server != preferences[AppPreferencesStore.ACTIVE_SERVER_KEY].orEmpty()
+}
+
+/** Budgets on this device kept under other sign-ins to the server this device is signed in to, with their owners. */
+fun budgetsOfOtherPeople(preferences: Map<String, String?>): Map<String, String> {
+    val active = preferences[AppPreferencesStore.ACTIVE_SERVER_KEY].orEmpty()
+    return budgetServers(preferences).filterValues { it != active && sameActualServer(it, active) }
+}
+
+/** Signs this device in as [owner] and gives them [budgetIds], both or neither. */
+suspend fun AppPreferencesStore.signInAs(
+    owner: String,
+    budgetIds: Collection<String>,
+) = updateAll { saved ->
+    val servers = encodeBudgetServers(budgetServers(saved) + budgetIds.associateWith { owner })
+    mapOf(AppPreferencesStore.ACTIVE_SERVER_KEY to owner) +
+        listOfNotNull(servers?.let { AppPreferencesStore.BUDGET_SERVERS_KEY to it })
 }
 
 /** Records [server] for each of [budgetIds] that has no server yet. */

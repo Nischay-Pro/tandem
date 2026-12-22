@@ -187,6 +187,7 @@ class MainActivity : FragmentActivity() {
                     openSignInPage = signInBrowser::open,
                     onAppSwitcherPrivacyChanged = ::updateAppSwitcherPrivacy,
                     onSystemAppearanceChanged = ::updateAppNightMode,
+                    onBudgetOwnerChanged = { clearShownBudget(applicationContext) },
                 )
             }
         }

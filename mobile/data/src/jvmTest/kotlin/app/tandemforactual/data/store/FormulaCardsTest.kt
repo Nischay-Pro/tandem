@@ -1,8 +1,17 @@
 package app.tandemforactual.data.store
 
 import androidx.room3.Room
+import app.tandemforactual.data.actual.ActualRelease
+import app.tandemforactual.data.counting.CategoryBudgetMove
+import app.tandemforactual.data.counting.Counting
+import app.tandemforactual.data.counting.CountingCurrency
+import app.tandemforactual.data.counting.CountingOptions
+import app.tandemforactual.data.counting.CountingWindow
+import app.tandemforactual.data.counting.PendingCategoryDeletes
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.database.openTandemDatabase
+import app.tandemforactual.data.flow.sankeyCard
+import app.tandemforactual.data.flow.sankeyCardMeta
 import app.tandemforactual.data.formula.FormulaErrorType
 import app.tandemforactual.data.formula.FormulaNumberFormat
 import app.tandemforactual.data.formula.FormulaOutcome
@@ -14,6 +23,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 class FormulaCardsTest {
     private val format = formulaNumberFormat(null)
@@ -73,6 +83,94 @@ class FormulaCardsTest {
         }
 
     @Test
+    fun cardsReadAQueuedCategoryDeleteAsSynced() =
+        runBlocking {
+            val database = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
+            try {
+                val repository = LocalBudgetRepository(database) { 1L }
+                val records =
+                    listOf(
+                        "transaction" to """{"id":"t1","account":"a1","amount":-1250,"date":"2026-03-10","category":"c1"}""",
+                        "transaction" to """{"id":"t2","account":"a1","amount":-60738,"date":"2026-03-12","category":"c2"}""",
+                        "category" to """{"id":"c1","name":"Holiday travel","group_id":"g1"}""",
+                        "category" to """{"id":"c2","name":"Gifts","group_id":"g2"}""",
+                        "category-group" to """{"id":"g1","name":"Everyday"}""",
+                        "category-group" to """{"id":"g2","name":"Fun"}""",
+                        "account" to """{"id":"a1","name":"Checking"}""",
+                        "budget-month" to
+                            """{"id":"2026-03","month":"2026-03","categoryGroups":[""" +
+                            """{"id":"g1","categories":[{"id":"c1","budgeted":229400}]},{"id":"g2","categories":[{"id":"c2","budgeted":5000}]}]}""",
+                    )
+                repository.applyFullSnapshot(
+                    budgetId = "budget",
+                    generation = "g",
+                    cursor = "1",
+                    expectedCheckpoint = null,
+                    records = records.mapIndexed { i, (type, body) -> RemoteBudgetRecord("budget", type, "r$i", "v$i", body, "g") },
+                )
+                val deletes =
+                    PendingCategoryDeletes(
+                        transfers = mapOf("c2" to "c1"),
+                        categoryIds = setOf("c2"),
+                        groupIds = setOf("g2"),
+                        budgetMoves = listOf(CategoryBudgetMove(setOf("c2"), "c1")),
+                    )
+                val budget = repository.readFormulaBudget("budget", "2026-03-20", deletes)
+                val march = CountingWindow("2026-03-01", "2026-03-31", soFar = false)
+                val flows = Counting.flows(budget.forCounting(emptyMap()), march, CountingCurrency("USD", emptyList()), CountingOptions())
+                assertEquals(mapOf("c1" to 61_988L), flows.spendingByCategory)
+                assertEquals(listOf("c1"), budget.categories.map { (it["id"] as JsonPrimitive).content })
+                assertEquals<Map<String?, String?>>(mapOf("g1" to "Everyday"), budget.groupNames)
+                assertEquals(
+                    """[{"id":"g1","categories":[{"id":"c1","budgeted":234400}]}]""",
+                    budget.monthRecords.single()["categoryGroups"].toString(),
+                )
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun budgetQueriesAndTheBudgetedSankeyReadAQueuedDeleteAsSynced() =
+        runBlocking {
+            val records =
+                listOf(
+                    "category" to """{"id":"c1","name":"Holiday travel","group_id":"g1"}""",
+                    "category" to """{"id":"c2","name":"Gifts","group_id":"g1"}""",
+                    "category" to """{"id":"c3","name":"Salary","group_id":"g3","is_income":true}""",
+                    "category" to """{"id":"c4","name":"Bonus","group_id":"g3","is_income":true}""",
+                    "category-group" to """{"id":"g1","name":"Fun"}""",
+                    "category-group" to """{"id":"g3","name":"Income","is_income":true}""",
+                    "budget-month" to
+                        """{"id":"2026-03","month":"2026-03","toBudget":0,"categoryGroups":[{"id":"g1","categories":[""" +
+                        """{"id":"c1","budgeted":229400,"spent":-18400,"balance":211000},""" +
+                        """{"id":"c2","budgeted":5000,"spent":-60738,"balance":-55738}]},""" +
+                        """{"id":"g3","is_income":true,"categories":[{"id":"c3","received":300000},{"id":"c4","received":50000}]}]}""",
+                )
+            val deletes =
+                PendingCategoryDeletes(
+                    transfers = mapOf("c2" to "c1", "c4" to "c3"),
+                    categoryIds = setOf("c2", "c4"),
+                    budgetMoves = listOf(CategoryBudgetMove(setOf("c2"), "c1")),
+                )
+            withStoredBudget(records.mapIndexed { i, (type, body) -> storedRecord(type, "r$i", body) }) { repository ->
+                val budget = repository.readFormulaBudget("budget", "2026-03-20", deletes)
+
+                fun query(dimension: String): Double {
+                    val card = meta("""{"formula":"=BUDGET_QUERY(\"$dimension\",\"c1\",\"2026-03\",\"2026-03\")"}""")
+                    val outcome = evaluateFormulaCard(card, budget, format).outcome as FormulaOutcome.Value
+                    return (outcome.value as FormulaValue.Number).value
+                }
+                assertEquals(-791.38, query("spent"), CENT)
+                assertEquals(1_552.62, query("balance_end"), CENT)
+                val sankey = sankeyCardMeta(Json.parseToJsonElement(SANKEY) as JsonObject)
+                val links = sankeyCard(sankey, budget, 20, ActualRelease.ACTUAL_26_12).flow!!.links
+                assertEquals(350_000L, links.single { it.from == "category:c3" }.amount)
+                assertEquals(234_400L, links.single { it.to == "category:c1" }.amount)
+            }
+        }
+
+    @Test
     fun colourFormulasReadTheResultAndThemeColours() {
         val budget = app.tandemforactual.data.formula.TEST_BUDGET
 
@@ -118,5 +216,10 @@ class FormulaCardsTest {
         assertEquals("’" to ".", formulaNumberFormat(settings("apostrophe-dot")).let { it.thousandsSeparator to it.decimalSeparator })
         assertEquals("," to ".", formulaNumberFormat(settings("comma-dot-in")).let { it.thousandsSeparator to it.decimalSeparator })
         assertEquals(0, formulaNumberFormat(settings("comma-dot", hideFraction = true)).decimals)
+    }
+
+    private companion object {
+        const val CENT = 0.001
+        const val SANKEY = """{"mode":"budgeted","timeFrame":{"start":"2026-03","end":"2026-03","mode":"static"}}"""
     }
 }

@@ -54,6 +54,13 @@ class AppPreferencesStore(
         }
     }
 
+    /** Saves the values [change] makes from the saved ones, in one transaction. */
+    suspend fun updateAll(change: (Map<String, String>) -> Map<String, String>) {
+        database.withWriteTransaction {
+            dao.putAll(change(read()).map { (name, value) -> AppPreferenceEntity(name, value) })
+        }
+    }
+
     suspend fun remove(name: String) {
         database.withWriteTransaction { dao.delete(name) }
     }

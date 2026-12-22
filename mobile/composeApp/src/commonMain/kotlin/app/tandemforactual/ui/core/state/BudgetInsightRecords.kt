@@ -18,7 +18,10 @@ import app.tandemforactual.ui.generated.resources.reports_deleted_payee
 import app.tandemforactual.ui.generated.resources.reports_no_account
 import org.jetbrains.compose.resources.stringResource
 
-/** The open budget's transactions as stored on the device, or null until they've loaded. */
+/**
+ * The open budget's transactions as stored on the device, or null until they've loaded. Rows in a category whose delete
+ * waits to sync are in its transfer category, as Actual's category mapping will put them.
+ */
 @Composable
 internal fun rememberBudgetTransactions(
     state: AppState,
@@ -28,7 +31,12 @@ internal fun rememberBudgetTransactions(
     LaunchedEffect(budgetId, mobileSession.databaseGeneration) {
         if (budgetId.isNotBlank()) mobileSession.observeActivitySearchRecords(budgetId)
     }
-    return mobileSession.activitySearchRecords.takeIf { mobileSession.activitySearchRecordsBudgetId == budgetId && budgetId.isNotBlank() }
+    val deletes = rememberPendingCategoryDeletes(budgetId, mobileSession)
+    val rows =
+        mobileSession.activitySearchRecords.takeIf {
+            mobileSession.activitySearchRecordsBudgetId == budgetId && budgetId.isNotBlank()
+        }
+    return remember(rows, deletes) { rows?.let(deletes::rows) }
 }
 
 @Composable
