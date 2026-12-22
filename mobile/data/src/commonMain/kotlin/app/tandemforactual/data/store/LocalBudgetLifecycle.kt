@@ -13,13 +13,13 @@ suspend fun LocalBudgetRepository.importBudgetWrites(writes: List<OutboxOperatio
 
 /**
  * Edits Actual doesn't have yet, kept for a fresh download of the budget. Only queued edits send again by themselves:
- * rejected and conflicting ones wait for review as before, and one that may have reached Actual is left for the user to
- * check, since the fresh copy can't tell whether it was applied.
+ * rejected and conflicting ones wait for review as before, and one that may have reached Actual, including one the old copy
+ * applied before a restart, is left for the user to check, since the fresh copy can't tell whether it was applied.
  */
 suspend fun LocalBudgetRepository.unsentWrites(budgetId: String): List<OutboxOperationEntity> =
     budgetWrites(budgetId).filter { it.status in UNSENT_STATUSES }.map { write ->
         when {
-            write.status !in INTERRUPTED_STATUSES -> {
+            write.status !in INTERRUPTED_STATUSES && write.lastErrorCode != APPLIED_BEFORE_RESTART -> {
                 write.copy(updatedAtEpochMs = now())
             }
 

@@ -116,11 +116,13 @@ class LocalBudgetLifecycleTest : LocalBudgetRepositoryFixtures() {
                 val conflict = queued.copy(operationId = "c", idempotencyKey = "c-key", status = "conflict", lastErrorCode = "e")
                 val rejected = queued.copy(operationId = "r", idempotencyKey = "r-key", status = "rejected", lastErrorCode = "e")
                 val edit = queued.copy(operationId = "b", idempotencyKey = "b-key", recordType = BUDGET_MUTATION_RECORD_TYPE)
-                listOf(waiting, uncertain, sending, conflict, rejected, edit.copy(status = "uncertain")).forEach { outbox.put(it) }
+                val requeued = edit.copy(operationId = "a", idempotencyKey = "a-key", lastErrorCode = "applied-before-restart")
+                val stored = listOf(waiting, uncertain, sending, conflict, rejected, edit.copy(status = "uncertain"), requeued)
+                stored.forEach { outbox.put(it) }
                 outbox.put(queued.copy(operationId = "sent", idempotencyKey = "sent-key", status = "committed"))
 
                 val replay = repository.unsentWrites(BUDGET).associateBy { it.operationId }
-                assertEquals(setOf("replay-1", "u", "s", "c", "r", "b"), replay.keys)
+                assertEquals(setOf("replay-1", "u", "s", "c", "r", "b", "a"), replay.keys)
                 assertEquals(waiting.copy(updatedAtEpochMs = 500L), replay["replay-1"])
                 assertEquals(uncertain.copy(updatedAtEpochMs = 500L), replay["u"])
                 assertEquals(
@@ -130,6 +132,10 @@ class LocalBudgetLifecycleTest : LocalBudgetRepositoryFixtures() {
                 assertEquals(conflict.copy(updatedAtEpochMs = 500L), replay["c"])
                 assertEquals(rejected.copy(updatedAtEpochMs = 500L), replay["r"])
                 assertEquals(edit.copy(status = "uncertain", lastErrorCode = "operation_uncertain", updatedAtEpochMs = 500L), replay["b"])
+                assertEquals(
+                    requeued.copy(status = "uncertain", lastErrorCode = "operation_uncertain", updatedAtEpochMs = 500L),
+                    replay["a"],
+                )
             } finally {
                 database.close()
             }

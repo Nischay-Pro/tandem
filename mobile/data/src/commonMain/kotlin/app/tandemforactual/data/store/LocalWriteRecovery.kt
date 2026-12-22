@@ -36,7 +36,7 @@ suspend fun LocalBudgetRepository.recoverInterruptedBudgetMutations(applied: sus
     }
 }
 
-private const val APPLIED_BEFORE_RESTART = "applied-before-restart"
+internal const val APPLIED_BEFORE_RESTART = "applied-before-restart"
 
 suspend fun LocalBudgetRepository.recoverInterruptedScheduleActions(): Int =
     database.withWriteTransaction {
