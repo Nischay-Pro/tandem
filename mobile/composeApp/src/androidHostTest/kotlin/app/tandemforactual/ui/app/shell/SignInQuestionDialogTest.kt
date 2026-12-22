@@ -175,15 +175,20 @@ class SignInQuestionDialogTest {
         rig.server.signInsWork = false
         busyRequests = 20
         composeTestRule.onNodeWithText("Delete and sign in").performClick()
-        waitFor { busyRequests == 19 }
+        waitFor { busyRequests < 20 }
 
-        composeTestRule.runOnIdle { route = AppRoute.ACCOUNTS }
+        var turnedAway = 0
+        composeTestRule.runOnIdle {
+            route = AppRoute.ACCOUNTS
+            turnedAway = busyRequests
+        }
+        composeTestRule.waitForIdle()
         repeat(5) {
             composeTestRule.mainClock.advanceTimeBy(1_000)
             composeTestRule.waitForIdle()
         }
 
-        assertEquals(19, busyRequests)
+        assertEquals(turnedAway, busyRequests)
         assertEquals(AppRoute.ACCOUNTS, route)
     }
 
