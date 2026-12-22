@@ -3,6 +3,7 @@ package app.tandemforactual.ui.core.session
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.hasCachedSnapshot
 import app.tandemforactual.data.store.readBudgetMutationQueue
 import app.tandemforactual.data.store.replaceBudgetMutationQueue
 import app.tandemforactual.ui.core.BUDGET_MUTATION_RECORD
@@ -15,8 +16,11 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.feature.sync.syncCenterWork
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -69,45 +73,78 @@ class UnknownStatusFiguresTest {
 
     @Test
     fun deletingABudgetFromTheServerWaitsForASendAndTakesItsQueuedChanges() =
-        runBlocking {
-            val database = newDatabase()
-            try {
-                val repository = LocalBudgetRepository(database) { 1_000L }
-                val preferences = AppPreferencesStore(database)
-                seedCachedBudget(repository, preferences, withPendingWrite = false, saveOwner = false)
-                preferences.putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, firstOwner)
-                val other = assign.copy(budgetId = "budget-2", operationId = "other")
-                val queue = BudgetReorderQueueState().enqueue(assign).enqueue(other)
-                repository.replaceBudgetMutationQueue(
-                    listOf(assign, other).map(::budgetMutationItem),
-                    encodeBudgetReorderQueueMetadata(queue),
-                )
-                val session =
-                    TandemMobileSession(
-                        TandemApiClient(http = fakeServer(listOf("budget-1", "budget-2"))),
-                        database,
-                        { 1_000L },
-                        memoryCredentialStore(storedSession(FIRST_SERVER, FIRST_PRINCIPAL)),
-                    )
-                session.restoreStoredSession()
-                assertTrue(session.budgetQueue.restoreBudgetReorderQueue())
+        withTwoQueuedBudgets(serverBudgets = listOf("budget-1", "budget-2")) { session, repository ->
+            session.budgetQueue.budgetReorderQueueState = session.budgetQueue.budgetReorderQueueState.copy(waitingForConnection = true)
+            val signal = session.budgetQueue.budgetReorderRetrySignal
+            session.budgetQueue.sendMutex.lock()
+            val deleting = launch(Dispatchers.Default) { assertNull(session.deleteBudgetFromServer("budget-1", null)) }
+            delay(300)
+            assertTrue(deleting.isActive)
+            assertEquals(1, session.budgetQueue.pendingBudgetMutationsFor("budget-1").size)
+            session.budgetQueue.sendMutex.unlock()
+            withTimeout(10_000) { deleting.join() }
 
-                session.budgetQueue.sendMutex.lock()
-                val deleting = launch(Dispatchers.Default) { assertNull(session.deleteBudgetFromServer("budget-1", null)) }
-                delay(300)
-                assertTrue(deleting.isActive)
-                assertEquals(1, session.budgetQueue.pendingBudgetMutationsFor("budget-1").size)
-                session.budgetQueue.sendMutex.unlock()
-                withTimeout(10_000) { deleting.join() }
-
-                assertTrue(session.budgetQueue.pendingBudgetMutationsFor("budget-1").isEmpty())
-                assertEquals(1, session.budgetQueue.pendingBudgetMutationsFor("budget-2").size)
-                withTimeout(5_000) {
-                    while (repository.readBudgetMutationQueue().items.map { it.operationId } != listOf("other")) delay(10)
-                }
-                session.stopWork()
-            } finally {
-                database.close()
+            assertTrue(session.budgetQueue.pendingBudgetMutationsFor("budget-1").isEmpty())
+            assertEquals(1, session.budgetQueue.pendingBudgetMutationsFor("budget-2").size)
+            assertFalse(session.budgetQueue.budgetReorderQueue.waitingForConnection, "the other budget's change can go")
+            assertTrue(session.budgetQueue.budgetReorderRetrySignal > signal)
+            withTimeout(5_000) {
+                while (repository.readBudgetMutationQueue().items.map { it.operationId } != listOf("other")) delay(10)
             }
         }
+
+    @Test
+    fun aBudgetTheServerCouldNotDeleteKeepsItsChangesAndCanStillSendThem() =
+        withTwoQueuedBudgets(serverBudgets = listOf("budget-2")) { session, repository ->
+            assertNotNull(session.deleteBudgetFromServer("budget-1", null))
+
+            assertEquals(
+                listOf("assign", "other"),
+                session.budgetQueue.budgetReorderQueue.moves
+                    .map { it.operationId },
+            )
+            assertEquals(
+                setOf("assign", "other"),
+                repository
+                    .readBudgetMutationQueue()
+                    .items
+                    .map { it.operationId }
+                    .toSet(),
+            )
+            assertTrue(repository.hasCachedSnapshot("budget-1"))
+            assertFalse(session.budgetQueue.sendMutex.isLocked || session.schedules.sendMutex.isLocked)
+        }
+
+    private fun withTwoQueuedBudgets(
+        serverBudgets: List<String>,
+        block: suspend CoroutineScope.(TandemMobileSession, LocalBudgetRepository) -> Unit,
+    ) = runBlocking {
+        val database = newDatabase()
+        try {
+            val repository = LocalBudgetRepository(database) { 1_000L }
+            val preferences = AppPreferencesStore(database)
+            seedCachedBudget(repository, preferences, withPendingWrite = false, saveOwner = false)
+            preferences.putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, firstOwner)
+            val other = assign.copy(budgetId = "budget-2", operationId = "other")
+            val queue = BudgetReorderQueueState().enqueue(assign).enqueue(other)
+            repository.replaceBudgetMutationQueue(
+                listOf(assign, other).map(::budgetMutationItem),
+                encodeBudgetReorderQueueMetadata(queue),
+            )
+            val session =
+                TandemMobileSession(
+                    TandemApiClient(http = fakeServer(serverBudgets)),
+                    database,
+                    { 1_000L },
+                    memoryCredentialStore(storedSession(FIRST_SERVER, FIRST_PRINCIPAL)),
+                )
+            session.restoreStoredSession()
+            assertTrue(session.budgetQueue.restoreBudgetReorderQueue())
+
+            block(session, repository)
+            session.stopWork()
+        } finally {
+            database.close()
+        }
+    }
 }

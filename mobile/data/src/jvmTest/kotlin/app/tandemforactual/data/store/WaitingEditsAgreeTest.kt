@@ -61,6 +61,19 @@ class WaitingEditsAgreeTest {
         }
 
     @Test
+    fun aMoveQueuedBehindAnUnknownAmountCountsFromTheSyncedAmounts() =
+        withStoredBudget(records) { repository ->
+            val (set, move) = waiting
+            repository.queue(move)
+            val moveOnly = repository.queuedBudgetMonth(BUDGET, "2026-12")!!
+            repository.queue(set, move)
+            val unknown = repository.readPendingWrites(BUDGET).single { it.operationId == set.operationId }
+            repository.database.outboxDao().put(unknown.copy(status = "uncertain"))
+
+            assertEquals(moveOnly, repository.queuedBudgetMonth(BUDGET, "2026-12"))
+        }
+
+    @Test
     fun withNothingWaitingTheSyncedOverspendingStillShows() =
         withStoredBudget(records) { repository ->
             val counting = storedCounting(repository, BUDGET, ACTUAL_PLAN)

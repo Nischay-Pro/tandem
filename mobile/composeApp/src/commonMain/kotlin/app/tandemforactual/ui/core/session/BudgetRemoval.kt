@@ -16,6 +16,7 @@ import app.tandemforactual.data.store.unsentWrites
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationsFor
+import app.tandemforactual.ui.core.session.budget.retryQueuedBudgetReorders
 import app.tandemforactual.ui.core.session.budget.settleAppliedEdit
 import app.tandemforactual.ui.core.session.budget.updateBudgetReorderQueue
 import app.tandemforactual.ui.core.state.UNSYNCED_TRANSACTION_WRITE_STATUSES
@@ -84,9 +85,12 @@ internal suspend fun TandemMobileSession.deleteBudgetFromServer(
                 error.userFacingMessage(fallback, ApiFailureContext.GENERAL)
             } catch (_: Exception) {
                 fallback
-            }.also { if (it == null) forgetDeletedBudget(budgetId, vault) }
+            }.also { if (it == null) withContext(NonCancellable) { forgetDeletedBudget(budgetId, vault) } }
         }
-    if (refusal == null) loadBudgets()
+    if (refusal == null) {
+        budgetQueue.retryQueuedBudgetReorders()
+        loadBudgets()
+    }
     return refusal
 }
 
@@ -95,7 +99,7 @@ private suspend fun TandemMobileSession.forgetDeletedBudget(
     vault: EncryptedBudgetVault?,
 ) {
     if (boundEncryptedBudgetId == budgetId) unbindEncryptedBudgetDatabase()
-    budgetQueue.updateBudgetReorderQueue { queue -> queue.withoutUnsent(queue.moves.filter { it.budgetId == budgetId }) }
+    budgetQueue.updateBudgetReorderQueue { it.withoutBudget(budgetId) }
     mainStorage?.repository?.removeBudget(budgetId)
     vault?.delete(budgetId)
     markVaultUnsentEdits(budgetId, unsent = false)

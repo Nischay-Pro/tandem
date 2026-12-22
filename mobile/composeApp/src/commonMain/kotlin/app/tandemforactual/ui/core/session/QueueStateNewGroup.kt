@@ -40,3 +40,8 @@ internal fun BudgetReorderQueueState.withoutUnsent(dropped: List<QueuedBudgetReo
     val withdrawn = failedStatuses(dropped, remainingMoves, null).mapValues { (_, status) -> status.copy(warning = false) }
     return copy(moves = remainingMoves, statuses = statuses + withdrawn).withOverridesReplayed(dropped, remainingMoves)
 }
+
+/** The queue without [budgetId]'s changes, once the budget is gone. One of them waiting first no longer holds up the rest. */
+internal fun BudgetReorderQueueState.withoutBudget(budgetId: String): BudgetReorderQueueState =
+    withoutUnsent(moves.filter { it.budgetId == budgetId })
+        .copy(waitingForConnection = waitingForConnection && moves.firstOrNull()?.budgetId != budgetId)
