@@ -283,6 +283,14 @@ internal class TandemMobileSession(
     var signInError by mutableStateOf<UiText?>(null)
         internal set
 
+    /** A sign-in waiting for a yes, because it would delete plans kept only on this device. Nothing has changed until then. */
+    var signInQuestion by mutableStateOf<SignInQuestion?>(null)
+        internal set
+
+    /** The same for a switch to a saved server. */
+    var switchQuestion by mutableStateOf<SwitchQuestion?>(null)
+        internal set
+
     var actualLoginMethods by mutableStateOf<ActualLoginMethods?>(null)
         internal set
 

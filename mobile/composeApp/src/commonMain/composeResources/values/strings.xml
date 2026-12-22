@@ -3100,6 +3100,13 @@
     <string name="planning_what_if_open_month_detail">What-if uses this month’s income and spending as the starting point.</string>
     <string name="planning_what_if_put_toward">And put what’s left toward</string>
     <string name="planning_what_if_spent">If I spent each month</string>
+    <string name="plans_at_risk_budget">%1$s: %2$s</string>
+    <string name="plans_at_risk_confirm">Delete and sign in</string>
+    <string name="plans_at_risk_keep">To keep them, cancel and back up each budget while Tandem can still reach its server. After signing in here, restore the Tandem extras from those backups.</string>
+    <string name="plans_at_risk_locked">%1$s is encrypted and locked, so Tandem can’t tell whether it has any.</string>
+    <string name="plans_at_risk_message">Signing in to %1$s erases the budgets saved here from another server or address. Goals, debts and other plans that haven’t synced anywhere else would be deleted for good.</string>
+    <string name="plans_at_risk_other_sign_in">Budgets saved here under another sign-in may have plans too. Check with whoever saved them before you continue.</string>
+    <string name="plans_at_risk_title">Delete plans saved only on this device?</string>
     <string name="privacy_action_hide_amount">Hide amount</string>
     <string name="privacy_action_reveal_amount">Reveal amount</string>
     <string name="privacy_amount_hidden">Amount hidden</string>

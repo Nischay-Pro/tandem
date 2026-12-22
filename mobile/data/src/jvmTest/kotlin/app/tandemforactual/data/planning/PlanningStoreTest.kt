@@ -62,6 +62,32 @@ class PlanningStoreTest {
         }
 
     @Test
+    fun countsPrivatePlansAndUnsyncedOnesAsKeptOnlyHere(): Unit =
+        runBlocking {
+            val db = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
+            try {
+                val dao = db.planningRecordDao()
+                val store = PlanningStore(dao, "budget-1", PlanningCipher(PlanningCipher.newKey())) { 1L }
+                store.put("synced", SavingsGoal.TYPE, JsonObject(emptyMap()))
+                dao.pendingMessages("budget-1").forEach { dao.markSent("budget-1", it.cell, it.timestamp) }
+                store.put("private", DebtTerms.TYPE, JsonObject(mapOf(PRIVATE to JsonPrimitive(true))))
+                store.put("waiting", SharedBill.TYPE, JsonObject(emptyMap()))
+                store.put("gone", SharedBill.TYPE, JsonObject(emptyMap()))
+                store.delete("gone", SharedBill.TYPE)
+                store.put("other", "internal.state", JsonObject(emptyMap()))
+                store.put("recent", RecentCurrencies.TYPE, JsonObject(emptyMap()))
+
+                assertEquals(
+                    setOf(UnsyncedPlanningRecord("budget-1", DebtTerms.TYPE), UnsyncedPlanningRecord("budget-1", SharedBill.TYPE)),
+                    dao.deviceOnlyPlanningRecords().toSet(),
+                )
+                assertEquals(2, dao.deviceOnlyPlanningRecords().size)
+            } finally {
+                db.close()
+            }
+        }
+
+    @Test
     fun aSaveRecordsOnlyTheFieldsThatChanged(): Unit =
         runBlocking {
             val db = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))

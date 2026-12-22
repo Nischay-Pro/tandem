@@ -98,6 +98,12 @@ interface PlanningRecordRows {
     )
     suspend fun unsyncedRecords(): List<UnsyncedPlanningRecord>
 
+    @Query(
+        "SELECT r.budgetId AS budgetId, r.recordType AS recordType FROM planning_records r WHERE r.deleted = 0 AND EXISTS " +
+            "(SELECT 1 FROM planning_messages m WHERE m.budgetId = r.budgetId AND m.recordId = r.recordId AND (m.shared = 0 OR m.pending = 1))",
+    )
+    suspend fun deviceOnlyRecords(): List<UnsyncedPlanningRecord>
+
     /** Emits whenever the budget's records change, so lists built from messages pick up the rebuilt record. */
     @Query("SELECT recordId FROM planning_records WHERE budgetId = :budgetId")
     fun observeRecordIds(budgetId: String): Flow<List<String>>
@@ -291,3 +297,9 @@ data class UnsyncedPlanningRecord(
 /** Live planning records with edits that haven't reached extension sync, across every budget in this database. */
 suspend fun PlanningRecordDao.unsyncedPlanningRecords(): List<UnsyncedPlanningRecord> =
     unsyncedRecords().filter { PlanningStore.isBackedUp(it.recordType) }
+
+/** [unsyncedPlanningRecords] and the ones kept private to this device, leaving out what the person never entered as such. */
+suspend fun PlanningRecordDao.deviceOnlyPlanningRecords(): List<UnsyncedPlanningRecord> =
+    deviceOnlyRecords().filter { PlanningStore.isBackedUp(it.recordType) && it.recordType !in BOOKKEEPING_TYPES }
+
+private val BOOKKEEPING_TYPES = setOf(ReceiptPhotos.PART_TYPE, RecentCurrencies.TYPE)

@@ -1,0 +1,107 @@
+package app.tandemforactual.ui.app.shell
+
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import app.tandemforactual.data.planning.PlanningCipher
+import app.tandemforactual.data.planning.PlanningStore
+import app.tandemforactual.data.planning.SavingsGoal
+import app.tandemforactual.ui.core.session.ANA
+import app.tandemforactual.ui.core.session.BEN
+import app.tandemforactual.ui.core.session.PEOPLE_SERVER
+import app.tandemforactual.ui.core.session.PeopleRig
+import app.tandemforactual.ui.core.session.ownerOf
+import app.tandemforactual.ui.core.session.signInWithApiKey
+import app.tandemforactual.ui.core.state.AppNavigation
+import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.design.theme.AccentChoice
+import app.tandemforactual.ui.design.theme.TandemTheme
+import app.tandemforactual.ui.design.theme.ThemeMode
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonObject
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+private const val NEW_ADDRESS = "https://new.example.test"
+
+@RunWith(RobolectricTestRunner::class)
+class SignInQuestionDialogTest {
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    private val rig = PeopleRig()
+    private val state =
+        AppState().apply {
+            selectedBudgetId = "budget-1"
+            selectedBudget = "Home"
+            serverUrl = NEW_ADDRESS
+            actualPassword = "typed"
+        }
+    private var landedOn: AppRoute? = null
+    private val navigation =
+        AppNavigation(
+            open = {},
+            reset = { landedOn = it },
+            replaceTop = {},
+            newTransaction = {},
+            selectTab = {},
+            back = {},
+            backToList = {},
+        )
+
+    private fun askAs(person: String) {
+        runBlocking {
+            rig.signIn(ANA)
+            rig.saveBudget(ownerOf(ANA), withPendingWrite = false)
+            PlanningStore(rig.database.planningRecordDao(), "budget-1", PlanningCipher(PlanningCipher.newKey())) { 1L }
+                .put("goal-1", SavingsGoal.TYPE, JsonObject(emptyMap()))
+            assertFalse(rig.session.signInWithApiKey(NEW_ADDRESS, "token-$person"))
+        }
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                SignInQuestionDialog(state, rig.session, navigation, rememberCoroutineScope())
+            }
+        }
+    }
+
+    @Test
+    fun cancellingKeepsTheOldSignIn() {
+        askAs(ANA)
+        composeTestRule.onNodeWithText("Home: 1 goal").assertExists()
+
+        composeTestRule.onNodeWithText("Cancel").performClick()
+
+        composeTestRule.waitUntil(5_000) { rig.session.signInQuestion == null }
+        assertEquals(PEOPLE_SERVER, rig.session.apiClient.currentServerUrl)
+        assertNull(landedOn)
+    }
+
+    @Test
+    fun continuingFinishesTheSignIn() {
+        askAs(ANA)
+
+        composeTestRule.onNodeWithText("Delete and sign in").performClick()
+
+        composeTestRule.waitUntil(5_000) { landedOn == AppRoute.BUDGET_CHOOSER }
+        assertEquals(NEW_ADDRESS, rig.session.apiClient.currentServerUrl)
+        assertEquals("", state.actualPassword)
+    }
+
+    @Test
+    fun someoneElseSeesNoBudgetNameOrPlan() {
+        askAs(BEN)
+
+        composeTestRule.onNodeWithText("Budgets saved here under another sign-in", substring = true).assertExists()
+        composeTestRule.onAllNodesWithText("Home", substring = true).assertCountEquals(0)
+        composeTestRule.onAllNodesWithText("1 goal", substring = true).assertCountEquals(0)
+    }
+}
