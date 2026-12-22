@@ -111,6 +111,8 @@ A transaction edit marked **Rejected** didn't reach Actual, and Actual kept the 
 
 Edit the transaction again with another account, payee or category. To drop the rejected edit, tap **Remove edit** and confirm.
 
+A new transaction that an earlier version of Tandem rejected because you edited it before it synced also offers **Try again**. It puts the transaction back in your list and sends it. If you already added that transaction again by hand, tap **Remove edit** instead, so it isn’t added twice.
+
 ## Budget changes
 
 Budget changes, such as assigned amounts, moving money, categories, groups, accounts, payees and notes, have their own review screen. It shows the outcome, the change with the old and new amounts, and **WHAT HAPPENED** or **WHY IT WAS REJECTED**.
