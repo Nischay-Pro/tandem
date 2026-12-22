@@ -54,6 +54,12 @@ data class WaitingEdits(
     /** Stored category group [bodies] without the deleted ones. */
     fun groupBodies(bodies: List<JsonObject>): List<JsonObject> = if (none) bodies else bodies.filter { it.raw(ID_FIELD) !in groupIds }
 
+    /**
+     * Only the deletes still standing once the edits sync, all that [book], [rows] and the bodies read, so what counts
+     * transactions changes only when they do.
+     */
+    fun deletes(): WaitingEdits = WaitingEdits(queued.filter { it.kind in deleteKinds }, if (groupIds.isEmpty()) emptyMap() else groupOf)
+
     /** Budget [months], by id, as [queuedMonths] reads them once the edits sync, oldest first. */
     fun months(months: List<Pair<String, JsonObject>>): List<Pair<String, JsonObject>> = queuedMonths(months, edits)
 }
@@ -66,3 +72,22 @@ fun waitingGroupOf(
 
 private val groupedKinds =
     setOf(QueuedEditKind.CREATE_CATEGORY, QueuedEditKind.REFRESH_CATEGORY_CREATE, QueuedEditKind.MOVE_CATEGORY_TO_GROUP)
+
+/**
+ * Whether figures leave out an edit named [action] while it's held for review: one that changes a month's amounts. The
+ * synced amounts may already include it, so counting it could count it twice.
+ */
+fun leftOutWhileHeld(action: String): Boolean = queuedEditKind(action) in amountKinds
+
+private val amountKinds =
+    setOf(
+        QueuedEditKind.SET_CATEGORY_AMOUNT,
+        QueuedEditKind.SET_CATEGORY_CARRYOVER,
+        QueuedEditKind.APPLY_BUDGET_TEMPLATE,
+        QueuedEditKind.APPLY_GOAL_TEMPLATES,
+        QueuedEditKind.COPY_BUDGET_MONTH,
+        QueuedEditKind.MOVE_BUDGET_MONEY,
+        QueuedEditKind.HOLD_BUDGET_NEXT_MONTH,
+        QueuedEditKind.RESET_BUDGET_HOLD,
+        QueuedEditKind.RESET_INCOME_CARRYOVER,
+    )

@@ -60,9 +60,8 @@ internal suspend fun openBackgroundVault(
     budgetId: String,
     password: String,
 ): TandemDatabase? {
-    val vault = AndroidEncryptedBudgetVault(context)
-    val opened = vault.open(budgetId, password)
-    if (opened == null && vault.rejects(budgetId, password)) {
+    val opened = AndroidEncryptedBudgetVault(context).open(budgetId, password)
+    if (opened == null && vaultRejects(context, budgetId, password)) {
         AndroidDeviceCredentialStore(context, BACKGROUND_KEY_STORE).clear()
     }
     return opened

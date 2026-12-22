@@ -36,7 +36,8 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_cancel
 import app.tandemforactual.ui.generated.resources.accounts_choose_account
 import app.tandemforactual.ui.generated.resources.accounts_close_account
-import app.tandemforactual.ui.generated.resources.accounts_close_category
+import app.tandemforactual.ui.generated.resources.accounts_close_category_info
+import app.tandemforactual.ui.generated.resources.accounts_close_category_required
 import app.tandemforactual.ui.generated.resources.accounts_close_future_dated
 import app.tandemforactual.ui.generated.resources.accounts_close_message
 import app.tandemforactual.ui.generated.resources.accounts_close_message_delete
@@ -45,7 +46,7 @@ import app.tandemforactual.ui.generated.resources.accounts_close_title
 import app.tandemforactual.ui.generated.resources.accounts_close_transfer_info
 import app.tandemforactual.ui.generated.resources.accounts_close_transfer_to
 import app.tandemforactual.ui.generated.resources.accounts_closing
-import app.tandemforactual.ui.generated.resources.accounts_uncategorized
+import app.tandemforactual.ui.generated.resources.route_choose_category
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
@@ -76,6 +77,8 @@ internal fun CloseAccountDialog(
             liveAccounts.filter { it.id != liveAccount.id && !it.closed }
         }
     val transferCategories = rememberTransferCategories(mobileSession)
+    val needsCategory = nonZeroBalance && closingNeedsCategory(liveAccount, transferAccounts.firstOrNull { it.id == transferAccountId })
+    val categoryMissing = needsCategory && transferCategories.none { it.id == transferCategoryId }
     val bankLinked = mobileSession.banking.linkedAccountsForBudget(state.selectedBudgetId).any { it.id == liveAccount.id }
     DestructiveConfirmationDialog(
         title = stringResource(Res.string.accounts_close_title, liveAccount.name),
@@ -86,7 +89,8 @@ internal fun CloseAccountDialog(
         enabled =
             !mobileSession.isPerformingBudgetAction &&
                 !usage.isChecking &&
-                (!nonZeroBalance || transferAccountId.isNotBlank()),
+                (!nonZeroBalance || transferAccountId.isNotBlank()) &&
+                !categoryMissing,
         dismissEnabled = !mobileSession.isPerformingBudgetAction,
         content = {
             Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
@@ -99,10 +103,10 @@ internal fun CloseAccountDialog(
                         transferAccounts,
                         transferAccountId,
                         onTransferAccountIdChange,
-                        transferCategories,
-                        transferCategoryId,
-                        onTransferCategoryIdChange,
                     )
+                }
+                if (needsCategory) {
+                    CloseAccountCategoryField(transferCategories, transferCategoryId, onTransferCategoryIdChange)
                 }
                 budgetActionFeedbackMessage(mobileSession)
             }
@@ -110,7 +114,7 @@ internal fun CloseAccountDialog(
         onDismissRequest = { if (!mobileSession.isPerformingBudgetAction) onClose() },
         onConfirm = {
             scope.launch {
-                if (closeAccount(state, mobileSession, liveAccount, transferAccountId, transferCategoryId)) {
+                if (closeAccount(state, mobileSession, liveAccount, transferAccountId, transferCategoryId.takeIf { needsCategory })) {
                     onClose()
                     navigation.selectTab(AppRoute.ACCOUNTS)
                 }
@@ -133,13 +137,13 @@ private suspend fun closeAccount(
     mobileSession: TandemMobileSession,
     liveAccount: LiveAccountSummary,
     transferAccountId: String,
-    transferCategoryId: String,
+    transferCategoryId: String?,
 ): Boolean =
     mobileSession.budgetEdits.closeBudgetAccount(
         state.selectedBudgetId,
         liveAccount.id,
         transferAccountId.takeIf(String::isNotBlank),
-        transferCategoryId.takeIf(String::isNotBlank),
+        transferCategoryId,
         state.encryptedPassword.takeIf { it.isNotBlank() },
     )
 
@@ -166,9 +170,6 @@ private fun CloseAccountTransferFields(
     transferAccounts: List<LiveAccountSummary>,
     transferAccountId: String,
     onTransferAccountIdChange: (String) -> Unit,
-    transferCategories: List<SelectorItem>,
-    transferCategoryId: String,
-    onTransferCategoryIdChange: (String) -> Unit,
 ) {
     if (future != null) {
         InlineMessage(
@@ -187,16 +188,29 @@ private fun CloseAccountTransferFields(
         options = transferAccounts.map { it.name to it.id },
         onSelect = { onTransferAccountIdChange(it.orEmpty()) },
     )
-    if (transferAccountId.isNotBlank()) {
-        val uncategorized = stringResource(Res.string.accounts_uncategorized)
-        AccountActionDropdown(
-            title = stringResource(Res.string.accounts_close_category),
-            selectedLabel = transferCategories.firstOrNull { it.id == transferCategoryId }?.label ?: uncategorized,
-            options = listOf(uncategorized to null) + transferCategories.map { it.label to it.id },
-            onSelect = { onTransferCategoryIdChange(it.orEmpty()) },
-        )
-    }
 }
+
+@Composable
+private fun CloseAccountCategoryField(
+    transferCategories: List<SelectorItem>,
+    transferCategoryId: String,
+    onTransferCategoryIdChange: (String) -> Unit,
+) {
+    InlineMessage(stringResource(Res.string.accounts_close_category_info), InlineMessageKind.INFO)
+    AccountActionDropdown(
+        title = stringResource(Res.string.accounts_close_category_required),
+        selectedLabel =
+            transferCategories.firstOrNull { it.id == transferCategoryId }?.label ?: stringResource(Res.string.route_choose_category),
+        options = transferCategories.map { it.label to it.id },
+        onSelect = { onTransferCategoryIdChange(it.orEmpty()) },
+    )
+}
+
+/** Whether closing [account] into [target] moves money out of the budget, which Actual asks a category for. */
+internal fun closingNeedsCategory(
+    account: LiveAccountSummary,
+    target: LiveAccountSummary?,
+): Boolean = !account.offBudget && target?.offBudget == true
 
 private fun holdsBalance(
     balances: Pair<Long, Long>?,

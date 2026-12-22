@@ -13,7 +13,7 @@ The **Activity** tab lists every transaction in your budget. Search it, filter i
 - When changes are waiting, a card at the top says how many. Tap it to see them. If any need review, it says so and opens [Sync Center](../sync-center.md).
 - Pull down to sync. More transactions load as you scroll. If loading fails, tap **Retry**.
 - Tap a transaction to open its [details](transactions.md#transaction-details).
-- Swipe a transaction to delete it. You can undo until the budget syncs. A reconciled one asks **Delete a reconciled transaction?** first.
+- Swipe a transaction to delete it. Deleting one part of a split keeps the other parts and leaves its amount to assign, as in Actual. Deleting the last part leaves one transaction without a category. You can undo until the budget syncs. A reconciled one asks **Delete a reconciled transaction?** first.
 - With a mouse, right-click a row for **Open**, **Select** and **Delete**.
 
 With no budget open, the tab says **Choose a budget**.
@@ -26,7 +26,7 @@ Tap **Sort** above the list and choose **Newest first**, **Oldest first**, **Hig
 
 Tap **Search transactions** at the top of Activity, or use the [keyboard shortcut](navigation.md#hardware-keyboard-shortcuts-and-ipad-menu-bar). Type in **Payee, account, category or amount**. The keyboard opens only for a new, empty search. A search opened with a filter, such as from a payee, tag or category, shows its results without it, and so does a search you come back to.
 
-Plain text finds transactions whose payee, account, category, notes or date contains it. Capitals and accents don't count, as in Actual, so `cafe` finds "Café" and `strasse` finds "Straße". A typed amount, such as `12.50`, also finds transactions of that size, spending or income. Tandem reads the amount in your budget's number format and ignores currency symbols.
+Plain text finds transactions whose payee, account, category, notes or date contains it. Capitals and accents don't count, as in Actual, so `cafe` finds "Café" and `strasse` finds "Straße". A typed amount, such as `12.50`, also finds transactions of that size, spending or income. Tandem reads the amount in your budget's number format and ignores currency symbols. A split is also found by its own note and total, as in Actual. It shows as one row marked **Split** when none of its parts match.
 
 ### Dates
 
@@ -61,7 +61,7 @@ Before you type, **Quick filters** offers the three most recent months, **Cleare
 
 Reports can open Activity with filters of their own: **Category group**, **Any of** for several payees, categories, groups or accounts, and the **Income** or **Spending** total. Both count as the reports do, in budget accounts only. **Income** is money in income categories plus uncategorized deposits, never starting balances. **Spending** is every transaction in your other categories, refunds included. Categorized transfers to off-budget accounts and hidden categories count unless you turn them off in [What counts in totals](settings.md#what-counts-in-totals). Transfers between budget accounts are in neither. See [Money flow](reports.md#money-flow). A custom report's donut can also add **Category is not** and **Account is not**, which leave out the categories or accounts the report hides and keep transactions without one, and **Tag** for an exact set of tags, which keeps transactions that use those tags and none of the report's others. Tags match with the same capitals. See [Custom reports](reports.md#custom-reports).
 
-The header shows **Results** and how many match, or **All transactions** with no search. Each part of a split counts as one, as in Actual, so the count matches **Transactions** under [Local data and storage](settings.md#local-data-and-storage). When nothing matches, it says **No matching transactions**.
+The header shows **Results** and how many match, or **All transactions** with no search. Each part of a split counts as one, as in Actual, so with no search the count matches **Transactions** under [Local data and storage](settings.md#local-data-and-storage). When nothing matches, it says **No matching transactions**.
 
 ## Saved searches
 
@@ -84,7 +84,7 @@ Long-press a transaction to start selecting, then tap others. The header shows t
 
 - **Select all**, or **Deselect all**. On the Activity tab this loads and selects every transaction. In search it selects the results.
 - The pencil to edit the selection.
-- The bin to delete it. Tandem asks first, with how many you picked and how many are reconciled. Tap **Delete**, or **Keep them**. You can undo until the budget syncs.
+- The bin to delete it. Picking a split, or every part it has left along with another transaction or part, deletes the whole split. Tandem asks first, with how many you picked and how many are reconciled. Tap **Delete**, or **Keep them**. You can undo until the budget syncs.
 
 With a mouse, right-click a selected row for **Edit selected** and **Delete selected**.
 

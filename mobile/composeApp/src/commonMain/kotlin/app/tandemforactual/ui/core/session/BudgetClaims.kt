@@ -71,4 +71,4 @@ private suspend fun TandemMobileSession.holdsPrivateData(budgetId: String): Bool
         listOfNotNull(mainStorage, budgetStorage)
             .flatMap { it.database.planningRecordDao().deviceOnlyRecords() }
             .any { it.budgetId == budgetId } ||
-        withContext(Dispatchers.Default) { budgetVault?.hasStore(budgetId) == true }
+        withContext(Dispatchers.Default) { budgetVault?.let { it.hasStore(budgetId) || budgetId in it.setAsideBudgetIds } == true }

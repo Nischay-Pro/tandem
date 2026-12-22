@@ -28,11 +28,14 @@ import app.tandemforactual.ui.core.session.decodeBudgetReorderQueue
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
+import app.tandemforactual.ui.core.state.record
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -106,6 +109,60 @@ class CloseAccountDialogTest {
                 .jsonObject["transferAccountId"]!!
                 .jsonPrimitive.content,
         )
+    }
+
+    @Test
+    fun aBalanceThatLeavesTheBudgetNeedsACategoryBeforeTheAccountCloses() {
+        val database = databases.open()
+        val repository = LocalBudgetRepository(database) { 100L }
+        seedFutureTransaction(database, repository)
+        val session =
+            TandemMobileSession(TandemApiClient(), database, { 100L }).apply {
+                categoryRecords = listOf(record("category", "investing", "Investing", """{"id":"investing","name":"Investing"}"""))
+            }
+        val state = AppState().apply { selectedBudgetId = BUDGET }
+        val card = LiveAccountSummary("card", "Card", 0L, AccountKind.OTHER, false)
+        val brokerage = LiveAccountSummary("brokerage", "Brokerage", 10_000L, AccountKind.OTHER, true)
+        var categoryId by mutableStateOf("")
+        var closed = false
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                CloseAccountDialog(
+                    liveAccount = card,
+                    liveAccounts = listOf(card, brokerage),
+                    transferAccountId = "brokerage",
+                    onTransferAccountIdChange = {},
+                    transferCategoryId = categoryId,
+                    onTransferCategoryIdChange = { categoryId = it },
+                    onClose = { closed = true },
+                    state = state,
+                    mobileSession = session,
+                    navigation = noNavigation(),
+                    scope = rememberCoroutineScope(),
+                )
+            }
+        }
+
+        composeTestRule.waitUntil(5_000) {
+            composeTestRule.onAllNodes(hasText("Budget category")).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.onNodeWithText("Close account").assertIsNotEnabled()
+        composeTestRule.onNodeWithText("Choose category").performScrollTo().performClick()
+        composeTestRule.onNodeWithText("Uncategorized").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Investing").performClick()
+        composeTestRule.waitUntil(5_000) { categoryId == "investing" }
+        composeTestRule.onNodeWithText("Close account").assertIsEnabled().performClick()
+        composeTestRule.waitUntil(5_000) { closed }
+    }
+
+    @Test
+    fun onlyABalanceThatLeavesTheBudgetNeedsACategory() {
+        val checking = LiveAccountSummary("checking", "Checking", 1L, AccountKind.OTHER, false)
+        val house = LiveAccountSummary("house", "House", 1L, AccountKind.OTHER, true)
+        assertTrue(closingNeedsCategory(checking, house))
+        assertFalse(closingNeedsCategory(checking, checking))
+        assertFalse(closingNeedsCategory(house, checking))
+        assertFalse(closingNeedsCategory(checking, null))
     }
 
     private fun seedFutureTransaction(

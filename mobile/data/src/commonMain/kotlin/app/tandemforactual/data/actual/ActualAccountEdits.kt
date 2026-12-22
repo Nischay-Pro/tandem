@@ -134,6 +134,9 @@ private fun ActualBudgetEdits.closeOpenAccount(
         return
     }
     if (balance != 0L && transferAccountId == null) fail("Choose an account to move this balance before closing it")
+    val offBudget = accounts().associate { it["id"] to truthy(it["offbudget"]) }
+    val leavesBudget = offBudget[id] == false && offBudget[transferAccountId] == true
+    if (balance != 0L && categoryId == null && leavesBudget) fail("Choose a category for the balance you move")
     writer.update("accounts", id, mapOf("closed" to 1L))
     if (balance != 0L && transferAccountId != null) {
         val payee = checkNotNull(db.first("SELECT id FROM payees WHERE transfer_acct = ?", transferAccountId)?.get("id"))

@@ -17,8 +17,9 @@ suspend fun LocalBudgetRepository.hasUnresolvedWrites(): Boolean = database.outb
 suspend fun LocalBudgetRepository.budgetsWithUnresolvedWrites(): Set<String> =
     database.budgetSyncStateDao().budgetsWithUnresolvedWrites().toSet()
 
-/** Every budget with anything on this device: synced records, edits or planning records. */
-suspend fun LocalBudgetRepository.localBudgetIds(): Set<String> = database.budgetSyncStateDao().localBudgetIds().toSet()
+/** Every budget with anything on this device: synced records, edits or planning records. The queue's own entry isn't one. */
+suspend fun LocalBudgetRepository.localBudgetIds(): Set<String> =
+    database.budgetSyncStateDao().localBudgetIds().toSet() - BUDGET_MUTATION_METADATA_BUDGET_ID
 
 suspend fun LocalBudgetRepository.budgetWrites(budgetId: String): List<OutboxOperationEntity> {
     requireIdentifier(budgetId, "budgetId")

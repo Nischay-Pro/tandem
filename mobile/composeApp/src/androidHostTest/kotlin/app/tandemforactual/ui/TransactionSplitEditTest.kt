@@ -141,10 +141,11 @@ class TransactionSplitEditTest {
         val split =
             findSplit(listOf(record("p", json, parent = true)), "p", names::get, format) { payeeId ->
                 asked += payeeId
-                payeeId == "to-savings"
+                "Savings".takeIf { payeeId == "to-savings" }
             }!!
         assertEquals(listOf("store", "to-savings", null), asked)
         assertEquals(listOf(false, true, false), split.lines.map { it.budgetTransfer })
+        assertEquals(listOf("Food", "Savings", "Home"), split.lines.map { it.categoryName })
         val draft = TransactionSplitDraft(split.lines)
         assertTrue(draft.isReady(5000, parse))
         assertEquals(draft, TransactionSplitDraft.decode(draft.encode()))

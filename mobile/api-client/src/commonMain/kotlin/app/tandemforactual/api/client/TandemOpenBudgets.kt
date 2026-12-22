@@ -136,6 +136,6 @@ internal fun ActualKeyInfo.unlock(password: String?): ActualBudgetKey {
 private fun ActualKeyInfo.keyCheck(): Pair<String, ActualKeyCheck> {
     val keyId = id
     val message = test
-    if (keyId == null || message == null) throw TandemApiException("encrypted_budget")
+    if (keyId == null || message == null) throw TandemApiException(BUDGET_KEY_INCOMPLETE_ERROR)
     return keyId to (ActualKeyCheck.parse(message, salt.orEmpty()) ?: throw TandemApiException(BUDGET_KEY_UNSUPPORTED_ERROR))
 }

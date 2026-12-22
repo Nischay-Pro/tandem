@@ -23,12 +23,13 @@ import app.tandemforactual.ui.core.session.BackupSecrets
 import app.tandemforactual.ui.core.session.DeviceCredentialStore
 import app.tandemforactual.ui.core.session.EncryptedBudgetVault
 import app.tandemforactual.ui.core.session.LocalBackupSecrets
+import app.tandemforactual.ui.core.session.PlanLoss
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetsKeptForOthers
 import app.tandemforactual.ui.core.session.eraseLossSummary
-import app.tandemforactual.ui.core.session.hasLockedCopies
 import app.tandemforactual.ui.core.session.hasUnsentChanges
 import app.tandemforactual.ui.core.session.pendingDeviceChangeNotice
+import app.tandemforactual.ui.core.session.planLossForAll
 import app.tandemforactual.ui.core.session.signOutAndClearLocalData
 import app.tandemforactual.ui.core.session.signOutBlocker
 import app.tandemforactual.ui.core.session.signOutHidesBudgets
@@ -56,6 +57,7 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.plans_at_risk_locked_copy
+import app.tandemforactual.ui.generated.resources.plans_at_risk_some_old_copy
 import app.tandemforactual.ui.generated.resources.server_actual_password_not_saved
 import app.tandemforactual.ui.generated.resources.server_back_up_first
 import app.tandemforactual.ui.generated.resources.server_budgets_available
@@ -420,7 +422,7 @@ private fun EraseDataConfirmation(
                 eraseLossSummary(mobileSession.unsyncedPlanningRecords(), openBudgetId),
                 mobileSession.budgetsKeptForOthers().isNotEmpty(),
                 mobileSession.hasUnsentChanges(mobileSession.abandonedBudgetIds),
-                mobileSession.hasLockedCopies(openBudgetId),
+                mobileSession.planLossForAll(openBudgetId),
             )
     }
     val ready = check
@@ -442,8 +444,11 @@ private fun EraseDataConfirmation(
             if (ready?.losesAbandoned == true) {
                 InlineMessage(stringResource(Res.string.server_erase_abandoned), InlineMessageKind.WARNING)
             }
-            if (ready?.hasLocked == true) {
+            if (ready?.copies?.locked == true) {
                 InlineMessage(stringResource(Res.string.plans_at_risk_locked_copy), InlineMessageKind.WARNING)
+            }
+            if (ready?.copies?.setAside == true) {
+                InlineMessage(stringResource(Res.string.plans_at_risk_some_old_copy), InlineMessageKind.WARNING)
             }
             ready?.loss?.let {
                 InlineMessage(
@@ -467,7 +472,7 @@ private data class EraseCheck(
     val loss: UiText?,
     val erasesOthers: Boolean,
     val losesAbandoned: Boolean,
-    val hasLocked: Boolean,
+    val copies: PlanLoss,
 )
 
 @Composable

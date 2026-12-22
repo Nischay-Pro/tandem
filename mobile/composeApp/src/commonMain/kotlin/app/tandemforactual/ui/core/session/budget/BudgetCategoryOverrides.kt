@@ -55,7 +55,7 @@ internal fun BudgetEditQueue.pendingCategoryTransfersFor(
 internal fun BudgetEditQueue.waitingEditsFor(
     budgetId: String,
     categoryRecords: List<BudgetRecordEntity>,
-): WaitingEdits = budgetReorderQueue.waitingEditsFor(budgetId, categoryRecords)
+): WaitingEdits = budgetReorderQueue.copy(moves = countedMutationsFor(budgetId)).waitingEditsFor(budgetId, categoryRecords)
 
 internal fun BudgetEditQueue.pendingCategoryGroupCreatesFor(budgetId: String): List<LiveCategoryGroupSummary> =
     budgetReorderQueue.pendingCategoryGroupCreatesFor(budgetId)

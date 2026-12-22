@@ -1,6 +1,7 @@
 package app.tandemforactual.data.store
 
 import app.tandemforactual.data.actual.formatNumber
+import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.formula.FormulaBudget
 import app.tandemforactual.data.formula.FormulaEvaluator
 import app.tandemforactual.data.formula.FormulaNumberFormat
@@ -8,6 +9,8 @@ import app.tandemforactual.data.formula.FormulaOutcome
 import app.tandemforactual.data.formula.FormulaValue
 import app.tandemforactual.data.queued.BUDGET_MONTH_RECORD
 import app.tandemforactual.data.queued.WaitingEdits
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -57,14 +60,21 @@ private fun staticFontSize(saved: JsonElement?): Double {
     return size.coerceIn(MIN_FONT_SIZE, MAX_FONT_SIZE)
 }
 
-/** The budget data formula cards read, from the records on this device with the [waiting] edits, for [todayIso]. */
+/** [formulaBudget], read off the main thread. */
 suspend fun LocalBudgetRepository.readFormulaBudget(
+    budgetId: String,
+    todayIso: String,
+    waiting: WaitingEdits,
+): FormulaBudget = withContext(Dispatchers.Default) { formulaBudget(budgetId, todayIso, waiting) }
+
+/** The budget data formula cards read, from the records on this device with the [waiting] edits, for [todayIso]. */
+private suspend fun LocalBudgetRepository.formulaBudget(
     budgetId: String,
     todayIso: String,
     waiting: WaitingEdits,
 ): FormulaBudget {
     val records = FORMULA_RECORD_TYPES.associateWith { type -> findRecords(budgetId, type) }
-    val bodies = records.mapValues { (_, found) -> found.mapNotNull { it.body() } }
+    val bodies = records.mapValues { (_, found) -> found.mapNotNull { it.countedBody() } }
     val months = findRecords(budgetId, BUDGET_MONTH_RECORD).mapNotNull { record -> record.body()?.let { record.recordId to it } }
     val unsent = records.getValue("transaction").filter { it.localJson != null }
     return FormulaBudget(
@@ -77,6 +87,13 @@ suspend fun LocalBudgetRepository.readFormulaBudget(
         today = todayIso,
         waitingTransfers = unsent.associate { it.recordId to (it.transfer == true) },
     )
+}
+
+/** This record's body, as one transaction when it is a split whose parts are all waiting to be deleted. */
+private fun BudgetRecordEntity.countedBody(): JsonObject? {
+    val body = body() ?: return null
+    val stoppedSplitting = !isParent && body.displayBoolean(IS_PARENT_FIELD)
+    return if (stoppedSplitting) JsonObject(body + (IS_PARENT_FIELD to JsonPrimitive(false)) - "subtransactions") else body
 }
 
 /** Evaluates a formula card and its colour formula as Actual does, reading `RESULT` and `theme_…` names in the colour. */

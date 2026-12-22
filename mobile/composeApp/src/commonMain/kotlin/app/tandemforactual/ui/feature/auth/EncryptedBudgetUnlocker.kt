@@ -15,16 +15,20 @@ import app.tandemforactual.ui.core.session.EncryptedBudgetUnlockResult
 import app.tandemforactual.ui.core.session.EncryptedBudgetVault
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.UnlockSecret
+import app.tandemforactual.ui.core.session.asksForVaultPassword
+import app.tandemforactual.ui.core.session.reopenWithKeptPassword
 import app.tandemforactual.ui.core.session.unlockEncryptedBudget
 import app.tandemforactual.ui.core.session.unlockSecret
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.forgetChangedBackgroundPassword
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.auth_other_password_wrong
 import app.tandemforactual.ui.generated.resources.auth_password_check_failed
-import app.tandemforactual.ui.generated.resources.auth_password_kept_for_unsent_edits
+import app.tandemforactual.ui.generated.resources.auth_password_rejected_changes_kept
 import app.tandemforactual.ui.generated.resources.auth_saved_password_stopped_working
 import app.tandemforactual.ui.generated.resources.auth_too_many_attempts
 import app.tandemforactual.ui.generated.resources.auth_unlock_needs_connection
+import app.tandemforactual.ui.generated.resources.auth_unlock_needs_sign_in
 import app.tandemforactual.ui.generated.resources.session_api_budget_key_unsupported
 import app.tandemforactual.ui.generated.resources.unlock_budget_password_rejected
 import kotlinx.coroutines.CoroutineScope
@@ -43,6 +47,16 @@ internal class EncryptedBudgetUnlockForm(
     var usePassword by mutableStateOf(!hasStoredPassword)
     var password by mutableStateOf("")
     var error by mutableStateOf(error)
+
+    /** The budget's right password, once proven, while its vault still needs the one it was made with. */
+    var provenPassword by mutableStateOf<String?>(null)
+
+    /** Whether the saved password hasn't been tried on that vault yet. */
+    var savedMayOpenVault by mutableStateOf(false)
+
+    /** Whether the saved password was refused, so nothing but the vault on this device could still need it. */
+    var savedWasRefused = false
+    var vaultHasUnsentEdits by mutableStateOf(false)
     var rejections by mutableIntStateOf(0)
 }
 
@@ -89,7 +103,20 @@ internal class EncryptedBudgetUnlocker(
         scope.launch {
             try {
                 if (vault != null) {
-                    val result = mobileSession.unlockEncryptedBudget(vault, budgetId, candidate, vaultKey)
+                    val checked = mobileSession.unlockEncryptedBudget(vault, budgetId, candidate, vaultKey)
+                    val result =
+                        if (checked.asksForVaultPassword()) {
+                            state.tryKeptPassword(
+                                mobileSession,
+                                vault,
+                                budgetId,
+                                checked,
+                                candidate,
+                                backgroundKeyStore,
+                            )
+                        } else {
+                            checked
+                        }
                     progress.checking = false
                     applyVaultResult(result, candidate, fromBiometrics)
                     if (result == EncryptedBudgetUnlockResult.UNLOCKED && fromBiometrics && vaultKey == null) keepVaultKey(candidate)
@@ -139,9 +166,17 @@ internal class EncryptedBudgetUnlocker(
             rememberChoice(candidate, fromBiometrics)
             return
         }
+        if (result.asksForVaultPassword()) {
+            form.vaultHasUnsentEdits = result == EncryptedBudgetUnlockResult.NEEDS_VAULT_PASSWORD
+            form.password = ""
+            form.savedMayOpenVault = !fromBiometrics && form.hasStoredPassword
+            form.provenPassword = candidate
+            return
+        }
         if (result.rejectsPassword()) {
-            // A vault kept for its unsent edits may open with no other password than the saved one.
-            rejectStoredPassword(fromBiometrics, forget = result == EncryptedBudgetUnlockResult.WRONG_PASSWORD)
+            // The vault on this device may open with no other password than the saved one.
+            val forget = result == EncryptedBudgetUnlockResult.WRONG_PASSWORD && vault?.hasStore(budgetId) != true
+            rejectStoredPassword(fromBiometrics, forget)
         }
         if (result.rejectsPassword() || result == EncryptedBudgetUnlockResult.TOO_MANY_ATTEMPTS) form.rejections++
         form.error = vaultUnlockError(result, fromBiometrics)
@@ -203,7 +238,7 @@ internal class EncryptedBudgetUnlocker(
         onUnlocked()
     }
 
-    private fun rememberChoice(
+    internal fun rememberChoice(
         candidate: String,
         fromBiometrics: Boolean,
     ) {
@@ -219,6 +254,7 @@ internal class EncryptedBudgetUnlocker(
                     unlockSecret(vault, budgetId, candidate),
                     prompts.remember,
                 ) { stored ->
+                    if (!stored && form.savedWasRefused) authenticator.deleteSecret(secretId)
                     state.biometricLockEnabled = biometricUnlockAfterUnlock(state.biometricLockEnabled, false, kept = stored.takeIf { it })
                     unlockWith(candidate)
                 }
@@ -241,11 +277,9 @@ internal class EncryptedBudgetUnlocker(
         fromBiometrics: Boolean,
         forget: Boolean = true,
     ) {
-        state.unlockFailureCount += 1
-        unlockWaitMillis(state.unlockFailureCount).takeIf { it > 0 }?.let {
-            state.unlockRetryAtEpochMillis = mobileSession.nowEpochMillis() + it
-        }
+        state.countUnlockFailure(mobileSession.nowEpochMillis())
         if (fromBiometrics) {
+            form.savedWasRefused = true
             if (forget) {
                 authenticator?.deleteSecret(secretId)
                 form.hasStoredPassword = false
@@ -253,6 +287,26 @@ internal class EncryptedBudgetUnlocker(
             form.usePassword = true
         }
     }
+}
+
+/** Tries the password kept for background work on a vault [proven] doesn't open, and forgets it when it's no use. */
+private suspend fun AppState.tryKeptPassword(
+    session: TandemMobileSession,
+    vault: EncryptedBudgetVault,
+    budgetId: String,
+    asked: EncryptedBudgetUnlockResult,
+    proven: String,
+    keyStore: DeviceCredentialStore?,
+): EncryptedBudgetUnlockResult {
+    val kept = session.reopenWithKeptPassword(vault, budgetId, proven, keyStore)
+    if (kept == EncryptedBudgetUnlockResult.VAULT_PASSWORD_WRONG) forgetChangedBackgroundPassword(keyStore, budgetId, proven)
+    return kept?.takeIf { it == EncryptedBudgetUnlockResult.UNLOCKED } ?: asked
+}
+
+/** Counts a wrong password, which makes the next try wait after every few. */
+internal fun AppState.countUnlockFailure(nowEpochMillis: Long) {
+    unlockFailureCount += 1
+    unlockWaitMillis(unlockFailureCount).takeIf { it > 0 }?.let { unlockRetryAtEpochMillis = nowEpochMillis + it }
 }
 
 /**
@@ -299,7 +353,15 @@ internal fun vaultUnlockError(
         }
 
         EncryptedBudgetUnlockResult.VAULT_KEPT_FOR_UNSENT_EDITS -> {
-            uiText(Res.string.auth_password_kept_for_unsent_edits)
+            uiText(Res.string.auth_password_rejected_changes_kept)
+        }
+
+        EncryptedBudgetUnlockResult.NEEDS_VAULT_PASSWORD, EncryptedBudgetUnlockResult.NEEDS_VAULT_PASSWORD_FOR_PLANS -> {
+            null
+        }
+
+        EncryptedBudgetUnlockResult.VAULT_PASSWORD_WRONG -> {
+            uiText(Res.string.auth_other_password_wrong)
         }
 
         EncryptedBudgetUnlockResult.TOO_MANY_ATTEMPTS -> {
@@ -308,6 +370,10 @@ internal fun vaultUnlockError(
 
         EncryptedBudgetUnlockResult.NEEDS_CONNECTION -> {
             uiText(Res.string.auth_unlock_needs_connection)
+        }
+
+        EncryptedBudgetUnlockResult.NEEDS_SIGN_IN -> {
+            uiText(Res.string.auth_unlock_needs_sign_in)
         }
 
         EncryptedBudgetUnlockResult.NEEDS_TANDEM_UPDATE -> {

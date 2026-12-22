@@ -2,12 +2,14 @@ package app.tandemforactual.ui.core.platform
 
 import java.io.IOException
 import java.net.InetAddress
-import java.net.ServerSocket
+import java.net.InetSocketAddress
 import java.net.Socket
-import java.net.SocketTimeoutException
+import java.nio.channels.ServerSocketChannel
+import java.nio.channels.UnsupportedAddressTypeException
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
@@ -20,7 +22,7 @@ private val IPV6_LOOPBACK = ByteArray(16).also { it[it.lastIndex] = 1 }
 internal actual fun openLoopbackServer(): LoopbackServer? {
     repeat(LOOPBACK_PORT_ATTEMPTS) {
         val six = listenOn(IPV6_LOOPBACK, 0)
-        val four = listenOn(IPV4_LOOPBACK, six?.localPort ?: 0)
+        val four = listenOn(IPV4_LOOPBACK, six?.socket()?.localPort ?: 0)
         if (four != null) return SocketLoopbackServer(listOfNotNull(four, six))
         six?.close()
     }
@@ -30,18 +32,30 @@ internal actual fun openLoopbackServer(): LoopbackServer? {
 private fun listenOn(
     address: ByteArray,
     port: Int,
-): ServerSocket? =
-    try {
-        ServerSocket(port, LOOPBACK_BACKLOG, InetAddress.getByAddress(address)).apply { soTimeout = LOOPBACK_POLL_MILLIS }
+): ServerSocketChannel? {
+    var opened: ServerSocketChannel? = null
+    return try {
+        ServerSocketChannel.open().also { opened = it }.apply {
+            configureBlocking(false)
+            bind(InetSocketAddress(InetAddress.getByAddress(address), port), LOOPBACK_BACKLOG)
+        }
     } catch (_: IOException) {
+        opened?.close()
+        null
+    } catch (_: UnsupportedAddressTypeException) {
+        opened?.close()
         null
     }
+}
 
 private class SocketLoopbackServer(
-    private val listeners: List<ServerSocket>,
+    private val listeners: List<ServerSocketChannel>,
 ) : LoopbackServer {
-    override val port: Int = listeners.first().localPort
+    override val port: Int = listeners.first().socket().localPort
     private val slots = Semaphore(LOOPBACK_CONNECTIONS)
+
+    /** Held to accept and to close: a socket stays open while any thread is still using it, even after its close returns. */
+    private val listenerLock = Any()
 
     override suspend fun serve(reply: (String) -> LoopbackReply) =
         try {
@@ -50,13 +64,15 @@ private class SocketLoopbackServer(
             close()
         }
 
-    private fun CoroutineScope.accept(
-        listener: ServerSocket,
+    private suspend fun CoroutineScope.accept(
+        listener: ServerSocketChannel,
         reply: (String) -> LoopbackReply,
     ) {
-        while (isActive && !listener.isClosed) {
-            val connection = listener.next() ?: continue
-            if (slots.tryAcquire()) {
+        while (isActive && listener.isOpen) {
+            val connection = next(listener)
+            if (connection == null) {
+                delay(LOOPBACK_POLL_MILLIS)
+            } else if (slots.tryAcquire()) {
                 launch {
                     try {
                         connection.use { answer(it, reply) }
@@ -71,14 +87,14 @@ private class SocketLoopbackServer(
     }
 
     /** The next connection, or null when none came yet or the listener closed. */
-    private fun ServerSocket.next(): Socket? =
-        try {
-            accept()
-        } catch (_: SocketTimeoutException) {
-            null
-        } catch (_: IOException) {
-            close()
-            null
+    private fun next(listener: ServerSocketChannel): Socket? =
+        synchronized(listenerLock) {
+            try {
+                if (listener.isOpen) listener.accept()?.socket() else null
+            } catch (_: IOException) {
+                listener.close()
+                null
+            }
         }
 
     private fun answer(
@@ -87,17 +103,16 @@ private class SocketLoopbackServer(
     ) {
         val request = connection.request() ?: return
         val answer = reply(request)
+        if (answer.last) close()
         try {
             connection.getOutputStream().write(answer.response.encodeToByteArray())
             connection.shutdownOutput()
         } catch (_: IOException) {
             return
-        } finally {
-            if (answer.last) close()
         }
     }
 
-    override fun close() = listeners.forEach { it.close() }
+    override fun close() = synchronized(listenerLock) { listeners.forEach { it.close() } }
 }
 
 /** The request line and headers, or null when they don't come whole and in time. */

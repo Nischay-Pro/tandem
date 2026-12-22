@@ -5,6 +5,7 @@ import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.queued.BUDGET_MONTH_RECORD
 import app.tandemforactual.data.queued.QueuedBudgetEdit
 import app.tandemforactual.data.queued.budgetMutationOperationOrder
+import app.tandemforactual.data.queued.leftOutWhileHeld
 import app.tandemforactual.data.queued.monthBody
 import app.tandemforactual.data.queued.monthWalkStart
 import app.tandemforactual.data.queued.orderBudgetMutations
@@ -23,10 +24,13 @@ suspend fun LocalBudgetRepository.readBudgetMutationQueue(): LocalBudgetMutation
     )
 }
 
-/** [budgetId]'s budget edits still waiting to sync, in the order Actual will apply them. Reads only the queue, never changing it. */
+/**
+ * [budgetId]'s budget edits still waiting to sync, in the order Actual will apply them, without those [leftOutWhileHeld].
+ * Reads only the queue, never changing it.
+ */
 suspend fun LocalBudgetRepository.queuedBudgetEdits(budgetId: String): List<QueuedBudgetEdit> {
     val outbox = database.outboxDao()
-    val rows = outbox.findByRecordType(BUDGET_MUTATION_RECORD_TYPE).filter { it.budgetId == budgetId && it.status in WAITING_STATUSES }
+    val rows = outbox.findByRecordType(BUDGET_MUTATION_RECORD_TYPE).filter { it.budgetId == budgetId && it.isCounted() }
     if (rows.isEmpty()) return emptyList()
     val order = budgetMutationOperationOrder(outbox.find(BUDGET_MUTATION_METADATA_OPERATION_ID)?.patchJson)
     return orderBudgetMutations(rows, order, OutboxOperationEntity::operationId, OutboxOperationEntity::createdAtEpochMs)
@@ -69,10 +73,12 @@ suspend fun LocalBudgetRepository.hasPendingRecordCreate(budgetId: String): Bool
     }
 }
 
+private fun OutboxOperationEntity.isCounted(): Boolean =
+    status in SENDING_STATUSES || (status in REVIEW_STATUSES && !leftOutWhileHeld(action))
+
 private val RECORD_CREATE_ACTIONS = setOf("CREATE_CATEGORY", "CREATE_PAYEE", "CREATE_ACCOUNT")
 private val SENDING_STATUSES = setOf("queued", "sending")
 private val REVIEW_STATUSES = setOf("uncertain", "conflict")
-private val WAITING_STATUSES = SENDING_STATUSES + REVIEW_STATUSES
 
 /** While the budget is read-only the queue can still be rewritten or shortened, but never gain a new mutation. */
 suspend fun LocalBudgetRepository.replaceBudgetMutationQueue(

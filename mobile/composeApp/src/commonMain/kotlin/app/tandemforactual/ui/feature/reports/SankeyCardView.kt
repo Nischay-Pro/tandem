@@ -20,17 +20,13 @@ import app.tandemforactual.data.flow.SankeyCard
 import app.tandemforactual.data.flow.SankeyMode
 import app.tandemforactual.data.flow.foldThinNodes
 import app.tandemforactual.data.flow.sankeyCard
+import app.tandemforactual.data.formula.FormulaBudget
 import app.tandemforactual.data.store.BudgetDashboardCard
 import app.tandemforactual.data.store.BudgetDashboardPage
 import app.tandemforactual.data.store.BudgetDisplaySettings
-import app.tandemforactual.data.store.observeRecords
-import app.tandemforactual.data.store.readFormulaBudget
 import app.tandemforactual.ui.core.MONTH_LENGTH
 import app.tandemforactual.ui.core.THIN_NODE_SHARE
-import app.tandemforactual.ui.core.TRANSACTION_RECORD
-import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
-import app.tandemforactual.ui.core.state.rememberWaitingEdits
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.NoteText
@@ -126,26 +122,22 @@ internal fun sankeyCardWindow(card: SankeyCard): ReportWindow {
     return ReportWindow(card.fromDate, card.throughDate, first, last, reportMonthsBetween(first, last), exactDays = true)
 }
 
-/** Every Sankey card on the dashboards worked out from this device's budget, again whenever its transactions change. */
+/** Every Sankey card on the dashboards worked out from the dashboard's [budget]. */
 @Composable
 internal fun rememberSankeyCards(
-    budgetId: String,
     mobileSession: TandemMobileSession,
     pages: List<BudgetDashboardPage>?,
+    budget: FormulaBudget?,
 ): State<Map<String, SankeyCard>> {
     val release = ActualRelease.of(mobileSession.serverVersions?.actual)
-    val waiting = rememberWaitingEdits(budgetId, mobileSession)
-    return produceState(emptyMap(), budgetId, mobileSession.repository, pages, release, waiting) {
-        val repository = mobileSession.repository ?: return@produceState
+    return produceState(emptyMap(), pages, budget, release) {
+        val loaded = budget ?: return@produceState
         val cards = pages.orEmpty().flatMap { it.cards }.filter { it.sankey != null }
         if (cards.isEmpty()) return@produceState
-        repository.observeRecords(budgetId, TRANSACTION_RECORD).collect {
-            val budget = repository.readFormulaBudget(budgetId, platformTodayIsoDate(), waiting)
-            value =
-                withContext(Dispatchers.Default) {
-                    cards.associate { card -> card.id to sankeyCard(checkNotNull(card.sankey), budget, CARD_MAX_NODES, release) }
-                }
-        }
+        value =
+            withContext(Dispatchers.Default) {
+                cards.associate { card -> card.id to sankeyCard(checkNotNull(card.sankey), loaded, CARD_MAX_NODES, release) }
+            }
     }
 }
 

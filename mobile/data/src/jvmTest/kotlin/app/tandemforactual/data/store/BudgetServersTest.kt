@@ -7,6 +7,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 class BudgetServersTest : BudgetSyncCoordinatorFixtures() {
     @Test
@@ -17,6 +19,28 @@ class BudgetServersTest : BudgetSyncCoordinatorFixtures() {
         assertEquals(emptyMap(), budgetServers(mapOf(SERVERS to "[1]")))
         assertEquals(mapOf("a" to "x"), budgetServers(mapOf(SERVERS to """{"a":"x","b":{},"c":null}""")))
     }
+
+    @Test
+    fun theEditQueuesOwnEntryIsNeverABudgetEvenWhenAlreadySaved(): Unit =
+        runBlocking {
+            val ann = serverIdentity("https://a.example", personPrincipal(sharedPrincipal("a.example"), "ann"))
+            val ben = serverIdentity("https://a.example", personPrincipal(sharedPrincipal("a.example"), "ben"))
+            val database = newDatabase()
+            try {
+                val store = AppPreferencesStore(database)
+                val saved = JsonObject(mapOf("tandem-internal" to JsonPrimitive(ann), "a" to JsonPrimitive(ann)))
+                store.putValue(SERVERS, saved.toString())
+                store.putValue(ACTIVE, ben)
+
+                assertEquals(mapOf("a" to ann), budgetServers(store.read()))
+                assertEquals(mapOf("a" to ann), budgetsOfOtherPeople(store.read()))
+
+                store.claimBudgets(ben, listOf("b"))
+                assertFalse("tandem-internal" in store.read()[SERVERS].orEmpty())
+            } finally {
+                database.close()
+            }
+        }
 
     @Test
     fun aServerIsNamedByItsAddressAndAccount() {

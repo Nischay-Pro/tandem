@@ -4,6 +4,7 @@ import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.api.client.budgetCopyReachedActual
 import app.tandemforactual.api.client.budgetEditApplied
 import app.tandemforactual.api.client.unsentBudgetChanges
+import app.tandemforactual.api.client.unsentChangesAreExact
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.beginScheduleAction
 import app.tandemforactual.data.store.completeScheduleAction
@@ -12,16 +13,17 @@ import app.tandemforactual.ui.core.SCHEDULE_ACTION_RECORD
 
 /**
  * Changes saved in the device's copy of [budgetId] that haven't reached Actual. Setting the copy aside keeps them only
- * in that backup. 0 when the copy can't be opened.
+ * in that backup. None when the copy can't be opened.
  */
-internal suspend fun TandemMobileSession.copyOnlyChangeCount(
+internal suspend fun TandemMobileSession.copyOnlyChanges(
     budgetId: String,
     password: String?,
-): Int =
+): CopyOnlyChanges =
     try {
-        apiClient.unsentBudgetChanges(budgetId, replayPassword(budgetId, password))
+        val key = replayPassword(budgetId, password)
+        CopyOnlyChanges(apiClient.unsentBudgetChanges(budgetId, key), apiClient.unsentChangesAreExact(budgetId, key))
     } catch (_: TandemApiException) {
-        0
+        CopyOnlyChanges(count = 0, exact = true)
     }
 
 /** Sends what the device's copy of [budgetId] still holds; whether Actual then has all of it, false when that's unknown. */
