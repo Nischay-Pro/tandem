@@ -102,7 +102,7 @@ private suspend fun TandemMobileSession.signIn(
     deviceRevocationError = null
     isSigningIn = true
     cachedBudgets = emptyList()
-    openIdLoginProofState.clear()
+    cancelActualOpenIdSignIn()
     val previousSession = apiClient.exportStoredSession()
     return try {
         val signedInDevice = attempt()

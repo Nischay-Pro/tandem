@@ -149,8 +149,7 @@ internal class FakeActualServer(
                     "/account/login" -> {
                         val body = (request.body as TextContent).text
                         if (""""loginMethod":"openid"""" in body) {
-                            openIdReturnUrl = Regex(""""returnUrl":"([^"]+)"""").find(body)?.groupValues?.get(1)
-                            respond("""{"status":"ok","data":{"returnUrl":"https://idp.example/authorize"}}""")
+                            respondOpenIdLogin(this, body, "${request.url.protocol.name}://${request.url.host}")
                         } else if (""""password":"$password"""" in body) {
                             respond("""{"status":"ok","data":{"token":"session"}}""")
                         } else {

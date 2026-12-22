@@ -5138,6 +5138,10 @@
     <string name="session_open_budget_before_rename_category">Open a budget before renaming this category.</string>
     <string name="session_open_budget_before_rename_group">Open a budget before renaming this category group.</string>
     <string name="session_open_budget_first">Open a budget before changing it.</string>
+    <string name="session_openid_no_owner">Nobody has signed in to this server with OpenID yet. The first sign-in has to be on Actual’s web page, in your browser. Do that once, then try again.</string>
+    <string name="session_openid_not_ready">Tandem couldn’t get ready to receive your sign-in on this device. Try again.</string>
+    <string name="session_openid_provider_failed">Your Actual server couldn’t connect to its OpenID provider. Try again in a moment. If it keeps happening, ask whoever runs the server.</string>
+    <string name="session_openid_return_refused">This Actual server doesn’t let Tandem finish an OpenID sign-in. Update Tandem and try again. If your server offers API keys, you can sign in with one instead.</string>
     <string name="session_payee_add_failed">Couldn’t add this payee. Try again.</string>
     <string name="session_payee_change_unsupported">This payee change isn’t supported.</string>
     <string name="session_payee_merge_target_required">Choose another payee to merge into.</string>
@@ -5240,7 +5244,9 @@
     <string name="session_sign_in_expired">This sign-in is no longer active. Start sign-in again.</string>
     <string name="session_sign_in_failed">Couldn’t sign in. Check the address and try again.</string>
     <string name="session_sign_in_finish_failed">Tandem couldn’t finish sign-in. Check the server address.</string>
+    <string name="session_sign_in_no_browser">Tandem needs a web browser to sign in with OpenID. Install or turn on a browser, then try again.</string>
     <string name="session_sign_in_not_actual">Tandem reached a page that isn’t Actual. If a login page such as Cloudflare Access or Authelia sits in front of your server, tap Edit address and add its headers under Custom headers. Otherwise, check the address.</string>
+    <string name="session_sign_in_not_finished">Sign-in didn’t finish. Try again. If the browser showed an error, ask whoever runs your Actual server.</string>
     <string name="session_sign_in_options_failed">Couldn’t check sign-in options. Check the address and try again.</string>
     <string name="session_sign_in_page_open_failed">Couldn’t open the sign-in page. Try again.</string>
     <string name="session_sign_in_pending_check_failed">Couldn’t check pending changes. Try again before switching accounts.</string>
