@@ -12,4 +12,5 @@ internal data class AppNavigation(
     val back: () -> Unit,
     val backToList: () -> Unit,
     val selectTabRoot: (AppRoute) -> Unit = selectTab,
+    val afterSignIn: () -> Unit = { reset(AppRoute.BUDGET_CHOOSER) },
 )

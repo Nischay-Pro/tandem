@@ -51,12 +51,12 @@ internal suspend fun TandemMobileSession.synchronizeSerialized(
     val run = SyncRun(budgetId, encryptionPassword, budgetQueueRestored, retryQueuedBudgetMutations, background)
 
     // Keep an earlier error visible while retrying; clear it only when the retry succeeds.
-    presentSync(background, syncPresentation.begin())
+    presentSync(background, syncPresentation.begin(budgetId))
     return try {
         recoverExpected({ runSync(boundStorage, run, sendQueuedWrites, reconcileUncertainOperationId) }) { error ->
             replacedBudgets.reportSyncFailure(budgetId, error)
-            // A background failure stays quiet unless it brings an older error for the open budget up to date.
-            val quiet = background && (syncPresentation.error == null || !isObservedBudget(budgetId))
+            // Another budget's failure stays quiet, and so does a background one unless it brings an older error up to date.
+            val quiet = !isObservedBudget(budgetId) || (background && syncPresentation.error == null)
             reportSyncFailure(quiet, error)
             null
         }
@@ -100,7 +100,7 @@ private suspend fun TandemMobileSession.syncableStorage(
                 }
             }
         }
-    if (refusal != null) presentSync(background, refusal)
+    if (refusal != null) presentSync(background, refusal.copy(budgetId = budgetId))
     return boundStorage.takeIf { refusal == null }
 }
 

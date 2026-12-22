@@ -5,10 +5,11 @@ import app.tandemforactual.ui.app.isReportDetail
 import app.tandemforactual.ui.app.isTransactionForm
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.core.state.isSetupRoute
 import kotlinx.coroutines.launch
 
-/** The [AppNavigation] handed to screens, backed by this navigator's back stack. */
-internal fun ShellNavigator.appNavigation(): AppNavigation {
+/** The [AppNavigation] handed to screens, backed by this navigator's back stack. [hasBudget] says if a budget can still open. */
+internal fun ShellNavigator.appNavigation(hasBudget: (String) -> Boolean = { false }): AppNavigation {
     val backStack = shell.backStack
     return AppNavigation(
         open = this::openRoute,
@@ -56,7 +57,19 @@ internal fun ShellNavigator.appNavigation(): AppNavigation {
             }
         },
         selectTabRoot = this::selectTabRoot,
+        afterSignIn = { leaveSignIn(hasBudget) },
     )
+}
+
+/** Back to the page signing in was opened from when its budget can still open, otherwise on to choose one. */
+private fun ShellNavigator.leaveSignIn(hasBudget: (String) -> Boolean) {
+    val pages = shell.backStack.dropLastWhile { it.route.isSetupRoute() }
+    if (pages.isNotEmpty() && state.hasCompletedSyncOnboarding && hasBudget(state.selectedBudgetId)) {
+        shell.routeTransitionDirection = -1f
+        repeat(shell.backStack.size - pages.size) { shell.backStack.removeAt(shell.backStack.lastIndex) }
+    } else {
+        appNavigation().reset(AppRoute.BUDGET_CHOOSER)
+    }
 }
 
 /** An [AppNavigation] that keeps its identity across shell compositions and always acts through the [current] one. */
@@ -71,6 +84,7 @@ internal fun latestNavigation(current: () -> AppNavigation): AppNavigation =
         back = { current().back() },
         backToList = { current().backToList() },
         selectTabRoot = { current().selectTabRoot(it) },
+        afterSignIn = { current().afterSignIn() },
     )
 
 private fun ShellNavigator.openRoute(next: AppRoute) {

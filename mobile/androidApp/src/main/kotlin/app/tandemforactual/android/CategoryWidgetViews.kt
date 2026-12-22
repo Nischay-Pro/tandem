@@ -12,13 +12,13 @@ import app.tandemforactual.data.store.CategoryWidgetSummary
 import app.tandemforactual.data.store.WidgetCategory
 import app.tandemforactual.ui.core.format.formatBudgetCurrency
 
-/** The most categories each widget size lists, by the smallest size in dp each needs; one row shows as a single large amount. */
+/** The most categories each widget size lists, by the smallest size in dp each needs. */
 internal enum class CategoryWidgetSize(
     val minWidthDp: Float,
     val minHeightDp: Float,
     val rows: Int,
 ) {
-    COMPACT(minWidthDp = 110f, minHeightDp = 110f, rows = 1),
+    COMPACT(minWidthDp = 110f, minHeightDp = 110f, rows = 4),
     SHORT(minWidthDp = 250f, minHeightDp = 110f, rows = 2),
     TALL(minWidthDp = 180f, minHeightDp = 180f, rows = 4),
     TALLER(minWidthDp = 180f, minHeightDp = 250f, rows = 6),
@@ -56,10 +56,9 @@ internal fun categoryViews(
     views.setOnClickPendingIntent(android.R.id.background, categoryTap(context, id, needsSetup, compact && message == null))
     views.setViewVisibility(R.id.widget_locked, if (message != null) View.VISIBLE else View.GONE)
     message?.let { views.setTextViewText(R.id.widget_locked, context.getString(it)) }
-    val single = message == null && (size.rows == 1 || categories.size == 1)
-    views.setViewVisibility(R.id.widget_single, if (single) View.VISIBLE else View.GONE)
-    views.setViewVisibility(R.id.widget_rows, if (message == null && !single) View.VISIBLE else View.GONE)
-    if (message == null) showCategories(context, views, categories, summary?.displaySettings, size, sizeDp, single)
+    views.setViewVisibility(R.id.widget_single, View.GONE)
+    views.setViewVisibility(R.id.widget_rows, View.GONE)
+    if (message == null) showCategories(context, views, categories, summary?.displaySettings, size, sizeDp)
     return views
 }
 
@@ -94,23 +93,37 @@ private fun showCategories(
     settings: BudgetDisplaySettings?,
     size: CategoryWidgetSize,
     sizeDp: SizeF,
-    single: Boolean,
 ) {
     val measure = PaintMeasure(context)
     val compact = size == CategoryWidgetSize.COMPACT
     val header = categoryHeaderDp(measure, context.getString(R.string.widget_category_title), sizeDp.width, compact)
     val items = categories.map { it.name to rowAmount(context, it, settings) }
     val height = sizeDp.height - WIDGET_ENDS_DP - header
-    if (single) {
+    val rows = categoryRows(measure, categories, size, sizeDp.width, height) { it.name to rowAmount(context, it, settings) }
+    if (rows == null) {
+        views.setViewVisibility(R.id.widget_single, View.VISIBLE)
         val more = moreSpoken(items.drop(1)) { moreLead(context, it) }
         showSingle(context, views, categories.first(), more, settings, sizeDp.width, height)
     } else {
-        val rows = rowsThatFit(measure, categories.take(size.rows), sizeDp.width, height) { it.name to rowAmount(context, it, settings) }
         val count = context.resources.getQuantityString(R.plurals.widget_summary_categories, categories.size, categories.size)
         views.showRows(context, rows, R.id.widget_rows to R.id.widget_locked, count, items) { row, more ->
             amountRow(context, row.plan, row.item.balanceMinor < 0, more)
         }
     }
+}
+
+/** The categories a widget lists in [roomDp] under its title, or null when it shows the first as one large amount instead. */
+internal fun categoryRows(
+    measure: WidgetTextMeasure,
+    categories: List<WidgetCategory>,
+    size: CategoryWidgetSize,
+    widthDp: Float,
+    roomDp: Float,
+    text: (WidgetCategory) -> Pair<String, String>,
+): List<FittedRow<WidgetCategory>>? {
+    val rows = rowsThatFit(measure, categories.take(size.rows), widthDp, roomDp, text)
+    val single = categories.size == 1 || (size == CategoryWidgetSize.COMPACT && rows.size < 2)
+    return rows.takeUnless { single }
 }
 
 /**

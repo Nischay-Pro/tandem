@@ -19,6 +19,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -58,6 +62,42 @@ class BackgroundSyncFailureTest {
 
             assertEquals(offline, session.syncPresentation)
         }
+
+    @Test
+    fun aFailureThatArrivesAfterSwitchingBudgetsIsNotShownOnTheNewOne() =
+        withExpiredSession { session ->
+            session.observedBudgetId = "budget-2"
+
+            assertNull(session.synchronize("budget-1", null))
+
+            assertNull(session.syncError)
+        }
+
+    @Test
+    fun switchingBudgetsLeavesTheOldBudgetsErrorBehind() =
+        withExpiredSession { session ->
+            assertNull(session.synchronize("budget-1", null))
+            session.budgetPasswordRejection = "invalid_budget_password"
+
+            session.whileObserving("budget-1") {
+                assertEquals(uiText(Res.string.session_api_invalid_device_credential), session.syncError)
+                assertEquals("invalid_budget_password", session.budgetPasswordRejection)
+            }
+            session.whileObserving("budget-2") {
+                assertNull(session.syncError)
+                assertEquals(SyncRecovery.RETRY, session.syncRecovery)
+                assertNull(session.budgetPasswordRejection)
+            }
+        }
+
+    private suspend fun TandemMobileSession.whileObserving(
+        budgetId: String,
+        check: () -> Unit,
+    ) = coroutineScope {
+        val observing = launch(start = CoroutineStart.UNDISPATCHED) { observeLocalRecords(budgetId) }
+        check()
+        observing.cancelAndJoin()
+    }
 
     private fun withExpiredSession(block: suspend (TandemMobileSession) -> Unit) =
         runBlocking {

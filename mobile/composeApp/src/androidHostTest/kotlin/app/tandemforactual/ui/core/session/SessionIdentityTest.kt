@@ -39,7 +39,7 @@ class SessionIdentityTest {
     fun retryKeepsSyncAttentionVisibleUntilSuccess() {
         val previousFailure = SyncPresentationState().failed("Could not sync this budget.".asUiText())
 
-        val retrying = previousFailure.begin()
+        val retrying = previousFailure.begin("budget-1")
 
         assertTrue(retrying.isSyncing)
         assertEquals("Could not sync this budget.".asUiText(), retrying.error)
@@ -50,7 +50,7 @@ class SessionIdentityTest {
     fun stoppingACancelledRetryKeepsThePreviousSyncAttention() {
         val previousFailure = SyncPresentationState().failed("Could not sync this budget.".asUiText())
 
-        val stopped = previousFailure.begin().stopped()
+        val stopped = previousFailure.begin("budget-1").stopped()
 
         assertFalse(stopped.isSyncing)
         assertEquals(previousFailure.error, stopped.error)

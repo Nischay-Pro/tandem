@@ -49,7 +49,7 @@ The main button changes with the state:
 
 Some failures need another step first, and the button offers it:
 
-- **Sign in again**: your sign-in expired or was refused. Opens sign-in.
+- **Sign in again**: your sign-in expired or was refused. Opens sign-in, then returns to this page.
 - **Check server address**: the address doesn't lead to a usable Actual server. Opens the server address screen.
 - **Choose another budget**: the budget is gone from the server, or you can't open it. It also shows instead of **Download again** when the budget was reset while changes here still wait. Opens **Switch budget**, which says where [those changes are kept](offline-sync-and-conflicts.md#after-signing-in-again-or-when-a-budget-was-reset).
 - **Download again**: the budget was reset in Actual, got a new encryption key, or is out of step. See [Start over](#start-over).
