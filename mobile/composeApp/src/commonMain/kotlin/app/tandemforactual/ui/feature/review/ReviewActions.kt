@@ -24,6 +24,7 @@ import app.tandemforactual.ui.core.session.budget.suggestedCategoryForPayee
 import app.tandemforactual.ui.core.session.transactions.updateTransaction
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
+import app.tandemforactual.ui.core.state.isTransferPayee
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
@@ -58,7 +59,7 @@ internal suspend fun TandemMobileSession.setReviewCategory(
         originalAmountMinor = item.amountMinorUnits,
         transactionType =
             when {
-                item.isTransfer -> TRANSFER
+                item.isTransfer || isTransferPayee(item.payeeId, payeeRecords) -> TRANSFER
                 item.amountMinorUnits > 0 -> INCOME
                 else -> SPENDING
             },

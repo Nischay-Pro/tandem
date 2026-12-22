@@ -6484,6 +6484,7 @@
     <string name="sync_receipts_almost_full_title">Receipt photos almost full</string>
     <string name="sync_receipts_manage">Manage</string>
     <string name="sync_rejected_choose_budget_detail">Open an Actual budget to review rejected changes.</string>
+    <string name="sync_rejected_keep_new">Keep transaction</string>
     <string name="sync_rejected_kept_previous">Actual kept the previous value.</string>
     <string name="sync_rejected_new_transaction">New transaction</string>
     <string name="sync_rejected_none">No rejected edits need review.</string>
@@ -6493,10 +6494,14 @@
     <string name="sync_rejected_reason_category_hidden">This category is hidden in Actual. Choose another category and try again.</string>
     <string name="sync_rejected_reason_category_not_found">This category no longer exists in Actual. Choose another category and try again.</string>
     <string name="sync_rejected_reason_default">Actual kept the previous value. Review the edit and try again.</string>
+    <string name="sync_rejected_reason_new">Check its account, payee and category, then add it again.</string>
     <string name="sync_rejected_reason_payee_not_found">This payee no longer exists in Actual. Choose another payee and try again.</string>
     <string name="sync_rejected_reason_split_child">Actual manages this part through the full transaction. Update the full transaction in Actual.</string>
     <string name="sync_rejected_reason_split_transfer">A part of this split pays another account. Tandem can’t add a transfer inside a split, so choose another payee for that part, or add it in Actual.</string>
     <string name="sync_rejected_remove_message">Remove the rejected edit for %1$s (%2$s) from this device? Actual kept the previous value.</string>
+    <string name="sync_rejected_remove_new">Remove transaction</string>
+    <string name="sync_rejected_remove_new_message">This transaction (%1$s) isn’t in Actual. Removing it deletes it from this device.</string>
+    <string name="sync_rejected_remove_new_title">Remove this transaction?</string>
     <string name="sync_rejected_remove_title">Remove this edit?</string>
     <string name="sync_rejected_this_transaction">this transaction</string>
     <string name="sync_rejected_title">Rejected</string>

@@ -1,7 +1,5 @@
 package app.tandemforactual.ui.core.session
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import app.tandemforactual.data.actual.createInput
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.OutboxOperationEntity
@@ -16,13 +14,12 @@ import app.tandemforactual.ui.core.PAYEE_FIELD
 import app.tandemforactual.ui.core.PAYEE_NAME_COLUMN
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.SUBTRANSACTIONS_FIELD
-import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
 import app.tandemforactual.ui.core.TRANSFER_ID_FIELD
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.signedAmount
 import app.tandemforactual.ui.core.format.uiText
-import app.tandemforactual.ui.core.state.recordBody
+import app.tandemforactual.ui.core.state.isTransferPayee
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_edit_discarded
 import app.tandemforactual.ui.generated.resources.session_pending_change_removed_uncertain
@@ -78,15 +75,11 @@ internal fun OutboxOperationEntity.editedCreatePatch(edit: JsonObject): JsonObje
     return JsonObject(if (unsplit) edited - SUBTRANSACTIONS_FIELD else edited)
 }
 
-/** Whether the transaction is a transfer already. An unsent one has no other side yet, so its payee tells. */
+/** Whether the transaction is a transfer already, linked to its other side or, as an unsent one, only by its payee. */
 internal fun isTransferRecord(
     body: JsonObject,
-    queuedCreate: OutboxOperationEntity?,
     payees: List<BudgetRecordEntity>,
-): Boolean {
-    val payee = payees.firstOrNull { queuedCreate != null && it.recordId == body.stringValue(PAYEE_FIELD) }
-    return body.stringValue(TRANSFER_ID_FIELD) != null || payee?.recordBody()?.stringValue(TRANSFER_ACCT_COLUMN) != null
-}
+): Boolean = body.stringValue(TRANSFER_ID_FIELD) != null || isTransferPayee(body.stringValue(PAYEE_FIELD), payees)
 
 internal fun buildTransactionEditPatch(
     base: JsonObject,

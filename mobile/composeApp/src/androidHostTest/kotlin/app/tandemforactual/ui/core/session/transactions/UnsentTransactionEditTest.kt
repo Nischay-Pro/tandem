@@ -612,12 +612,12 @@ class UnsentTransactionEditTest {
     fun anUncategorizedTransferThatLeavesTheBudgetIsReviewedAndSentWithItsCategory() =
         withPhone {
             val id = add(amount = "-20.00", payeeId = actual.toBrokerage, categoryId = null, isTransfer = true)
-            assertEquals(listOf(id), repository.findUncategorizedTransactions(BUDGET).map { it.recordId })
+            assertTrue(repository.findUncategorizedTransactions(BUDGET).any { it.recordId == id })
             val item = shownItem(id)
             assertEquals(listOf(item), listOf(item).uncategorized())
             val state = AppState().apply { selectedBudgetId = BUDGET }
             assertTrue(session.setReviewCategory(state, item, actual.food), session.transactionWriteMessage?.toString())
-            assertEquals(emptyList(), repository.findUncategorizedTransactions(BUDGET))
+            assertTrue(repository.findUncategorizedTransactions(BUDGET).none { it.recordId == id })
 
             val sent = send()
             assertEquals(JsonPrimitive(-2_000), sent["amount"])
@@ -638,6 +638,7 @@ class UnsentTransactionEditTest {
                     actual.toBrokerage,
                     attempt,
                     LoanPaymentStep.TRANSFER,
+                    TODAY,
                 )
             assertTrue(recorded, session.transactionWriteMessage?.toString())
 

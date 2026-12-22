@@ -62,7 +62,9 @@ suspend fun LocalBudgetRepository.readFormulaBudget(
     todayIso: String,
     deletes: PendingCategoryDeletes = PendingCategoryDeletes(),
 ): FormulaBudget {
-    val bodies = FORMULA_RECORD_TYPES.associateWith { type -> findRecords(budgetId, type).mapNotNull { it.body() } }
+    val records = FORMULA_RECORD_TYPES.associateWith { type -> findRecords(budgetId, type) }
+    val bodies = records.mapValues { (_, found) -> found.mapNotNull { it.body() } }
+    val waiting = records.getValue("transaction").filter { it.localJson != null }
     return FormulaBudget(
         transactions = deletes.transactionBodies(bodies.getValue("transaction")),
         categories = deletes.categoryBodies(bodies.getValue("category")),
@@ -71,6 +73,7 @@ suspend fun LocalBudgetRepository.readFormulaBudget(
         accounts = bodies.getValue("account"),
         budgetMonths = bodies.getValue("budget-month").map(deletes::month),
         today = todayIso,
+        waitingTransfers = waiting.associate { it.recordId to (it.transfer == true) },
     )
 }
 

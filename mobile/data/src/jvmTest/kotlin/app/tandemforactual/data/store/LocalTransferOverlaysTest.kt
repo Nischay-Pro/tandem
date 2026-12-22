@@ -151,11 +151,12 @@ class LocalTransferOverlaysTest : LocalBudgetRepositoryFixtures() {
 
                 fun moved(
                     id: String,
-                    payeeId: String,
+                    payeeId: String?,
                     categoryId: String? = null,
+                    transferId: String? = "\"other\"",
                 ) = transaction(
                     recordId = id,
-                    bodyJson = """{"id":"$id","transferId":"other"}""",
+                    bodyJson = """{"id":"$id","transferId":$transferId}""",
                     payeeId = payeeId,
                     categoryId = categoryId,
                 )
@@ -171,11 +172,17 @@ class LocalTransferOverlaysTest : LocalBudgetRepositoryFixtures() {
                         moved("saved", "to-savings"),
                         moved("invested", "to-brokerage"),
                         moved("sorted", "to-brokerage", "food"),
+                        moved("saved-unlinked", "to-savings", transferId = null),
+                        moved("invested-unlinked", "to-brokerage", transferId = null),
+                        moved("no-payee", null),
                     ),
                 )
 
-                assertEquals(listOf("invested"), repository.findUncategorizedTransactions(BUDGET).map { it.recordId })
-                assertEquals(1, attentionCount(repository, BUDGET))
+                assertEquals(
+                    setOf("invested", "invested-unlinked", "no-payee"),
+                    repository.findUncategorizedTransactions(BUDGET).map { it.recordId }.toSet(),
+                )
+                assertEquals(3, attentionCount(repository, BUDGET))
             } finally {
                 database.close()
             }
@@ -186,6 +193,57 @@ class LocalTransferOverlaysTest : LocalBudgetRepositoryFixtures() {
         id: String,
         json: String,
     ) = RemoteBudgetRecord(BUDGET, type, id, "revision-$id", json, GENERATION)
+
+    @Test
+    fun reportsReadATransferFromItsLinkUntilAChangeIsWaiting() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+
+                fun row(
+                    id: String,
+                    rest: String,
+                ) = transaction(recordId = id, bodyJson = """{"id":"$id","amount":1000,"date":"2026-10-01",$rest}""")
+                repository.applySnapshot(
+                    BUDGET,
+                    GENERATION,
+                    "c1",
+                    listOf(
+                        listRecord("payee", "to-savings", """{"id":"to-savings","transfer_acct":"savings"}"""),
+                        listRecord("payee", "shop", """{"id":"shop"}"""),
+                        row("unlinked", """"payee":"to-savings""""),
+                        row("linked", """"payee":"to-savings","transferId":"other""""),
+                        row("now-transfer", """"payee":"shop""""),
+                        row("now-purchase", """"payee":"to-savings","transferId":"other""""),
+                    ),
+                )
+
+                suspend fun repay(
+                    id: String,
+                    payeeId: String,
+                    rest: String,
+                ) = repository.enqueueWrite(
+                    updateRequest(
+                        "op-$id",
+                        "key-$id",
+                        id,
+                        optimistic = """{"id":"$id","amount":1000,"date":"2026-10-01","payee":"$payeeId"$rest}""",
+                        projection = checkNotNull(updateRequest().optimisticProjection).copy(payeeId = payeeId),
+                    ),
+                )
+                repay("now-transfer", "to-savings", "")
+                repay("now-purchase", "shop", ""","transferId":"other"""")
+
+                val transfers = repository.readFormulaBudget(BUDGET, "2026-10-02").transactions.associate { it.id to it.transfer }
+                assertEquals(
+                    mapOf<String?, Boolean>("unlinked" to false, "linked" to true, "now-transfer" to true, "now-purchase" to false),
+                    transfers,
+                )
+            } finally {
+                database.close()
+            }
+        }
 
     private fun transferPair(): List<RemoteBudgetRecord> =
         listOf(

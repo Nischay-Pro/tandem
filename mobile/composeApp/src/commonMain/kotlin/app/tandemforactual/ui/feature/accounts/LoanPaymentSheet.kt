@@ -271,9 +271,9 @@ internal suspend fun writeLoanPaymentStep(
     transferPayee: String,
     attempt: LoanPaymentAttempt,
     step: LoanPaymentStep,
+    today: String = platformTodayIsoDate(),
 ): Boolean {
     val password = state.encryptedPassword.takeIf { it.isNotBlank() }
-    val today = platformTodayIsoDate()
     val settings = state.budgetDisplaySettings
     val transactions = mobileSession.transactions
     val payment = attempt.payment

@@ -355,7 +355,7 @@ class LocalBudgetQueriesTest : LocalBudgetRepositoryFixtures() {
         }
 
     @Test
-    fun uncategorizedObservationCoversEveryTransactionButTransfersAndSplitParents() =
+    fun uncategorizedObservationCoversEveryTransactionButBudgetTransfersAndSplitParents() =
         runBlocking {
             val database = newDatabase()
             try {
@@ -367,10 +367,13 @@ class LocalBudgetQueriesTest : LocalBudgetRepositoryFixtures() {
                     "c1",
                     waiting +
                         listOf(
+                            RemoteBudgetRecord(BUDGET, "account", "savings", "r", """{"id":"savings"}""", GENERATION),
+                            RemoteBudgetRecord(BUDGET, "payee", "to-savings", "r", """{"transfer_acct":"savings"}""", GENERATION),
                             transaction(recordId = "categorized"),
                             transaction(
                                 recordId = "transfer",
                                 categoryId = null,
+                                payeeId = "to-savings",
                                 bodyJson = """{"id":"transfer","transfer_id":"other"}""",
                             ),
                             transaction(recordId = "parent", categoryId = null, bodyJson = """{"id":"parent","is_parent":true}"""),

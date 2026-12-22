@@ -35,11 +35,15 @@ import app.tandemforactual.ui.generated.resources.sync_conflict_your_edit
 import app.tandemforactual.ui.generated.resources.sync_deleted_transaction
 import app.tandemforactual.ui.generated.resources.sync_keep_edit
 import app.tandemforactual.ui.generated.resources.sync_rejected_choose_budget_detail
+import app.tandemforactual.ui.generated.resources.sync_rejected_keep_new
 import app.tandemforactual.ui.generated.resources.sync_rejected_kept_previous
 import app.tandemforactual.ui.generated.resources.sync_rejected_new_transaction
 import app.tandemforactual.ui.generated.resources.sync_rejected_none
 import app.tandemforactual.ui.generated.resources.sync_rejected_not_added
 import app.tandemforactual.ui.generated.resources.sync_rejected_remove_message
+import app.tandemforactual.ui.generated.resources.sync_rejected_remove_new
+import app.tandemforactual.ui.generated.resources.sync_rejected_remove_new_message
+import app.tandemforactual.ui.generated.resources.sync_rejected_remove_new_title
 import app.tandemforactual.ui.generated.resources.sync_rejected_remove_title
 import app.tandemforactual.ui.generated.resources.sync_rejected_this_transaction
 import app.tandemforactual.ui.generated.resources.sync_rejected_title
@@ -86,18 +90,10 @@ internal fun RejectedWriteScreen(
             }
         }
         if (confirmDismiss && operation != null) {
-            DestructiveConfirmationDialog(
-                title = stringResource(Res.string.sync_rejected_remove_title),
-                message = stringResource(Res.string.sync_rejected_remove_message, operationPayee, operationAmountText),
-                confirmLabel = stringResource(Res.string.sync_remove_edit),
-                dismissLabel = stringResource(Res.string.sync_keep_edit),
-                enabled = !state.readOnlyMode,
-                onDismissRequest = { confirmDismiss = false },
-                onConfirm = {
-                    confirmDismiss = false
-                    onDiscard(operation.operationId)
-                },
-            )
+            RemoveRejectedDialog(operation, operationPayee, operationAmountText, !state.readOnlyMode, { confirmDismiss = false }) {
+                confirmDismiss = false
+                onDiscard(operation.operationId)
+            }
         }
         return
     }
@@ -111,6 +107,35 @@ internal fun RejectedWriteScreen(
     }
 }
 
+private fun OutboxOperationEntity.isNewTransaction() = action == LocalWriteAction.CREATE.name
+
+/** Asks before a rejected change goes; for a new transaction that is the only copy, since Actual never had it. */
+@Composable
+private fun RemoveRejectedDialog(
+    operation: OutboxOperationEntity,
+    payee: String,
+    amount: String,
+    enabled: Boolean,
+    onDismissRequest: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    val neverAdded = operation.isNewTransaction()
+    DestructiveConfirmationDialog(
+        title = stringResource(if (neverAdded) Res.string.sync_rejected_remove_new_title else Res.string.sync_rejected_remove_title),
+        message =
+            if (neverAdded) {
+                stringResource(Res.string.sync_rejected_remove_new_message, amount)
+            } else {
+                stringResource(Res.string.sync_rejected_remove_message, payee, amount)
+            },
+        confirmLabel = stringResource(if (neverAdded) Res.string.sync_rejected_remove_new else Res.string.sync_remove_edit),
+        dismissLabel = stringResource(if (neverAdded) Res.string.sync_rejected_keep_new else Res.string.sync_keep_edit),
+        enabled = enabled,
+        onDismissRequest = onDismissRequest,
+        onConfirm = onConfirm,
+    )
+}
+
 @Composable
 private fun RejectedEditDetails(
     operation: OutboxOperationEntity,
@@ -120,7 +145,7 @@ private fun RejectedEditDetails(
     onRetry: () -> Unit,
     onRemove: () -> Unit,
 ) {
-    val neverAdded = operation.action == LocalWriteAction.CREATE.name
+    val neverAdded = operation.isNewTransaction()
     ReviewOutcomeCard(
         title = stringResource(Res.string.sync_rejected_title),
         explanation = stringResource(if (neverAdded) Res.string.sync_rejected_not_added else Res.string.sync_rejected_kept_previous),
@@ -139,7 +164,7 @@ private fun RejectedEditDetails(
     }
     BudgetMutationReasonCard(
         title = stringResource(Res.string.sync_rejected_why),
-        explanation = rejectedTransactionReferenceMessage(operation.lastErrorCode),
+        explanation = rejectedTransactionReferenceMessage(operation.lastErrorCode, neverAdded),
     )
     if (operation.isRetryableRejectedCreate()) {
         TandemActionButton(
@@ -151,7 +176,7 @@ private fun RejectedEditDetails(
         )
     }
     TandemActionButton(
-        stringResource(Res.string.sync_remove_edit),
+        stringResource(if (neverAdded) Res.string.sync_rejected_remove_new else Res.string.sync_remove_edit),
         TandemActionButtonTone.DESTRUCTIVE,
         Modifier.fillMaxWidth(),
         enabled = editable,

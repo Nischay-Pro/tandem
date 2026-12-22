@@ -71,8 +71,18 @@ class RejectedWriteScreenTest {
         assertOnlyRemove()
     }
 
+    @Test
+    fun removingARejectedNewTransactionSaysItIsTheOnlyCopy() {
+        show("""{"amount":-500}""")
+        composeTestRule.onNodeWithText("Remove transaction").performScrollTo().performClick()
+        composeTestRule.onNodeWithText("Remove this transaction?").assertExists()
+        composeTestRule.onNodeWithText("isn’t in Actual. Removing it deletes it from this device.", substring = true).assertExists()
+        composeTestRule.onNodeWithText("Keep transaction").assertExists()
+        composeTestRule.onNodeWithText("Actual kept the previous value", substring = true).assertDoesNotExist()
+    }
+
     private fun assertOnlyRemove() {
-        composeTestRule.onNodeWithText("Remove edit").assertExists()
+        composeTestRule.onNodeWithText("Remove transaction").assertExists()
         composeTestRule.onNodeWithText("Try again").assertDoesNotExist()
     }
 }
