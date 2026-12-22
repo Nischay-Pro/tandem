@@ -17,9 +17,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.data.counting.spendingDaysIn
+import app.tandemforactual.data.planning.MonthStart
 import app.tandemforactual.ui.core.BUDGET_MONTHS_HEADER_KEY
-import app.tandemforactual.ui.core.format.currentMonthId
-import app.tandemforactual.ui.core.format.daysInMonth
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.keyboard.ShortcutAction
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
@@ -153,15 +153,15 @@ internal fun BudgetGridFollowFocus(
     }
 }
 
-/** On this month's header, how far through the month today is. */
+/** On this month's header, how far through its spending period today is. */
 @Composable
-internal fun BudgetMonthTodayMarker(monthId: String) {
+internal fun BudgetMonthTodayMarker(
+    monthId: String,
+    monthStart: MonthStart,
+) {
     val progress =
-        remember(monthId) {
-            if (monthId != currentMonthId()) return@remember null
-            val day = platformTodayIsoDate().drop(8).take(2).toIntOrNull() ?: return@remember null
-            val days = daysInMonth(monthId) ?: return@remember null
-            day.toFloat() / days
+        remember(monthId, monthStart) {
+            spendingDaysIn(monthId, platformTodayIsoDate(), monthStart)?.let { it.day.toFloat() / it.length }
         } ?: return
     val palette = tandemPalette
     val track = palette.border

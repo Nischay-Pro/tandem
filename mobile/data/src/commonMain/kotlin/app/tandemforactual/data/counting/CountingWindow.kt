@@ -27,6 +27,36 @@ fun periodEnd(
     monthStart: MonthStart,
 ): String = Day.parse(monthStart.startOf(SpendingInsights.shiftMonth(monthId, 1))).plus(-1L).toString()
 
+/** Where today sits in its spending period: [day] counted from the period's first day as 1, of [length] days. */
+data class SpendingDays(
+    val day: Int,
+    val length: Int,
+) {
+    /** The days left in the period, today included. */
+    val left: Int get() = length - day + 1
+}
+
+/**
+ * The spending days behind every per-day, days-left and pace figure: the current budget month counts the period holding
+ * [today] under [monthStart], which for a custom start can end before or after the calendar month does.
+ */
+fun spendingDays(
+    today: String,
+    monthStart: MonthStart,
+): SpendingDays {
+    val period = monthStart.monthOf(today)
+    val start = Day.parse(monthStart.startOf(period)).epoch
+    val end = Day.parse(periodEnd(period, monthStart)).epoch
+    return SpendingDays((Day.parse(today).epoch - start + 1).toInt(), (end - start + 1).toInt())
+}
+
+/** [spendingDays] for Actual's budget month [budgetMonthId], or null unless it is the current one, which alone has figures a day. */
+fun spendingDaysIn(
+    budgetMonthId: String,
+    today: String,
+    monthStart: MonthStart,
+): SpendingDays? = if (budgetMonthId == IsoText.month(today)) spendingDays(today, monthStart) else null
+
 /** The days left in [monthId]'s period seen from [today], today included; none once the period is over. */
 fun daysToGo(
     monthId: String,
