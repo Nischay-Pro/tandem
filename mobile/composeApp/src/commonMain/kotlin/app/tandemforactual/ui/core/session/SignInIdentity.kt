@@ -57,6 +57,8 @@ private suspend fun TandemMobileSession.claimBudgetCache(
 internal suspend fun TandemMobileSession.closeBudgetsOfPreviousOwner() {
     unbindEncryptedBudgetDatabase()
     forgetEncryptionPasswords()
+    replacedBudgets.forget()
+    transactions.undoNotices.forEach { transactions.dismissUndoNotice(it.id) }
     clearCachedBudgetPresentation()
     onOwnerChanged()
 }

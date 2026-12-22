@@ -12,6 +12,7 @@ import app.tandemforactual.data.store.discardWrite
 import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.retryUncertainWrite
+import app.tandemforactual.data.store.serverReasonFor
 import app.tandemforactual.ui.core.BUDGET_MUTATION_RECORD
 import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.DISCARDED_BY_USER_ERROR_CODE
@@ -58,6 +59,7 @@ import app.tandemforactual.ui.generated.resources.session_discard_unconfirmed_ch
 import app.tandemforactual.ui.generated.resources.session_discard_unconfirmed_sign_in
 import app.tandemforactual.ui.generated.resources.session_discard_verify_failed
 import app.tandemforactual.ui.generated.resources.session_read_only_mode_short
+import app.tandemforactual.ui.generated.resources.session_sync_other_account
 
 /** Edits that conflict with Actual or whose result is uncertain: resolving, discarding, retrying and checking their status. */
 internal class ConflictController(
@@ -179,6 +181,10 @@ internal class ConflictController(
         val confirmable = budgetId !in host.replacedBudgets && operation?.recordType != BUDGET_MUTATION_RECORD
         val uncertain = confirmable && operation?.status == UNCERTAIN_STATUS
         when {
+            host.writeLock.serverReasonFor(operation?.budgetId ?: budgetId) != null -> {
+                host.reportTransactionWriteMessage(uiText(Res.string.session_sync_other_account))
+            }
+
             operation != null && uncertain && operation.recordType == TRANSACTION_RECORD -> {
                 discardUncertainTransactionWrite(budgetId, operationId, encryptionPassword, localRepository, operation)
             }

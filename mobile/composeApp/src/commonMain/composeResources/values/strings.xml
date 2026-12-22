@@ -5217,7 +5217,7 @@
     <string name="session_sign_in_verify_failed">Couldn’t verify this sign-in. Try again.</string>
     <string name="session_sign_out_blocked_busy">Wait for the current sync or change to finish before signing out.</string>
     <string name="session_sign_out_blocked_locked_vault">A locked encrypted budget has changes Actual doesn’t have yet. Unlock it and sync before signing out.</string>
-    <string name="session_sign_out_blocked_other_person">Budgets saved here under another sign-in have changes Actual doesn’t have yet. Whoever made them needs to sign in and sync them before you can erase this device.</string>
+    <string name="session_sign_out_blocked_other_person">Budgets saved here under another sign-in have changes Actual doesn’t have yet. Whoever made them needs to sign in and sync or remove them before you can erase this device.</string>
     <string name="session_sign_out_blocked_pending">Sync or resolve pending changes before signing out.</string>
     <string name="session_sign_out_blocked_unverified">Couldn’t verify pending changes. Try again before signing out.</string>
     <string name="session_sign_out_cache_clear_failed">Couldn’t clear this device’s cached budgets. Try again.</string>

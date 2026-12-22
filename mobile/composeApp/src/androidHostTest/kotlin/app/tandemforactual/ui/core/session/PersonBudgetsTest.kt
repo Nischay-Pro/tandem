@@ -10,6 +10,7 @@ import app.tandemforactual.data.store.hasUnresolvedWrites
 import app.tandemforactual.data.store.personPrincipal
 import app.tandemforactual.data.store.reasonFor
 import app.tandemforactual.data.store.sharedBudgetId
+import app.tandemforactual.ui.core.FILE_HAS_RESET_ERROR_CODE
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.budget.passOverBudgetElsewhere
 import app.tandemforactual.ui.generated.resources.Res
@@ -257,6 +258,27 @@ class PersonBudgetsTest {
 
             assertEquals(listOf(mine, theirs, locked), queue.budgetReorderQueue.moves)
             assertFalse(queue.passOverBudgetElsewhere("budget-3"))
+        }
+
+    @Test
+    fun aReplacedBudgetNeverTurnsWithSomeoneElsesInTheQueue() =
+        runBlocking {
+            val rig = PeopleRig()
+            rig.preferences.putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, ownerOf(BEN))
+            rig.saveBudget(ownerOf(ANA), withPendingWrite = false)
+            val queue = rig.session.budgetQueue
+            val theirs = queuedNote("theirs", "budget-1")
+            val replaced = queuedNote("replaced", "budget-2")
+            val mine = queuedNote("mine", "budget-3")
+            assertTrue(rig.session.replacedBudgets.report("budget-2", FILE_HAS_RESET_ERROR_CODE))
+            queue.budgetReorderQueueState = BudgetReorderQueueState(moves = listOf(theirs, replaced))
+
+            assertFalse(queue.passOverBudgetElsewhere("budget-1"))
+            assertEquals(listOf(theirs, replaced), queue.budgetReorderQueue.moves)
+
+            queue.budgetReorderQueueState = BudgetReorderQueueState(moves = listOf(theirs, replaced, mine))
+            assertTrue(queue.passOverBudgetElsewhere("budget-1"))
+            assertEquals(listOf(mine, theirs, replaced), queue.budgetReorderQueue.moves)
         }
 
     @Test

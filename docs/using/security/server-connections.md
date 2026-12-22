@@ -19,7 +19,7 @@ If the server uses another sign-in method, Tandem says **Tandem can't use this s
 When your Actual server uses OpenID, each person who signs in to Tandem on a shared device has their own saved budgets. Tandem goes by the ID your server gives each person, so a changed name makes no difference.
 
 - You see, open and sync only the budgets saved under your own sign-in. That covers **Switch budget**, search, widgets, watches, notifications, shortcuts and background sync.
-- When you [sign out](server-and-device.md#sign-out), your budgets are hidden, as in Actual, and disappear from widgets, watches and notifications at once. They and your waiting changes stay on the device and come back when you sign in again. If your sign-in only expired, or there's no connection, they stay visible.
+- When you [sign out](server-and-device.md#sign-out), your budgets are hidden, as in Actual, and disappear from widgets, watches and notifications at once. They and your waiting changes stay on the device and come back when you sign in again, including a [copy your server no longer has](../offline-sync-and-conflicts.md). If your sign-in only expired, or there's no connection, they stay visible.
 - When someone else signs in, your budgets stay hidden and your changes are never sent under their sign-in.
 - If you can both open a budget, it opens only for the person who saved it here. The other person sees a note with its name on **Switch budget**. To hand it over, the first person signs in, lets it sync, and removes it with **Settings → Local data and storage → Remove from this device**.
 - An API key counts as a sign-in of its own, because the server doesn't say whose it is. If you replace the key, Tandem asks whether the budgets saved with the old one are yours.

@@ -131,7 +131,9 @@ internal suspend fun BudgetEditQueue.passOverBudgetElsewhere(budgetId: String): 
     val ready =
         budgetReorderQueue.moves
             .distinctBy { it.budgetId }
-            .firstOrNull { !it.isWaitingForPassword() && host.writeLock.reasonFor(it.budgetId) == null }
+            .firstOrNull {
+                !it.isWaitingForPassword() && it.budgetId !in host.replacedBudgets && host.writeLock.reasonFor(it.budgetId) == null
+            }
             ?: return false
     budgetQueuePersistenceMutex.withLock {
         val (readyMoves, otherMoves) = budgetReorderQueueState.moves.partition { it.budgetId == ready.budgetId }
