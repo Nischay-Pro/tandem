@@ -130,7 +130,7 @@ class ActualDirectBudget private constructor(
      */
     suspend fun <T> edit(
         today: String,
-        once: EditOnce<T>? = null,
+        once: EditOnce<T>?,
         block: (ActualBudgetEdits) -> T,
     ): T =
         locked {
