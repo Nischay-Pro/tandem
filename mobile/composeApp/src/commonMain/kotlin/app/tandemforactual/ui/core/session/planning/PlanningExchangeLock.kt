@@ -50,11 +50,11 @@ internal suspend fun <T> endedByErase(
  */
 internal suspend fun <T> withoutExchanging(work: suspend (certain: Boolean) -> T): T {
     var held = false
-    withTimeoutOrNull(PLANNING_STOP_MILLIS) {
-        planningExchangeLock.lock()
-        held = true
-    }
     return try {
+        withTimeoutOrNull(PLANNING_STOP_MILLIS) {
+            planningExchangeLock.lock()
+            held = true
+        }
         work(held)
     } finally {
         if (held) planningExchangeLock.unlock()

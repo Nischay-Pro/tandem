@@ -51,9 +51,13 @@ internal class PlanningStartOverState(
         running = true
         result = null
         scope.launch {
-            val outcome = controller.start(budgetId)
+            val outcome =
+                try {
+                    controller.start(budgetId)
+                } finally {
+                    running = false
+                }
             result = outcome
-            running = false
             if (outcome == PlanningStartOver.DONE && controller.asksToSaveKey(budgetId)) showingNewKey = true
         }
     }
