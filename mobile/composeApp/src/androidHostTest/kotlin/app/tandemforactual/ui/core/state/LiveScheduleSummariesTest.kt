@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.state
 
+import app.tandemforactual.data.actual.MAX_UPCOMING_DATES
 import app.tandemforactual.data.database.OutboxOperationEntity
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -18,7 +19,7 @@ class LiveScheduleSummariesTest {
                         """
                         {"id":"rent","name":"Rent","payee":"landlord","account":"checking",
                          "amount":150000,"next_date":"2026-11-15","completed":false,
-                         "date":{"frequency":"monthly","start":"2026-11-15"}}
+                         "date":{"frequency":"monthly","start":"2026-11-15"},"custom_upcoming_length":"2-week"}
                         """.trimIndent(),
                 ),
                 record(
@@ -58,6 +59,7 @@ class LiveScheduleSummariesTest {
         assertEquals(5_000L to 12_000L, upcoming.last().amountRangeMinor)
         assertTrue(upcoming.first().canSkip)
         assertFalse(upcoming.last().canSkip)
+        assertEquals(listOf("2-week", null), upcoming.map { it.customUpcomingLength })
     }
 
     @Test
@@ -165,6 +167,85 @@ class LiveScheduleSummariesTest {
         assertFalse(paid.copy(dateOp = "is").isPaidBy(listOf("2026-11-20")))
         assertTrue(paid.copy(dateOp = "is").isPaidBy(listOf("2026-11-22")))
         assertFalse(paid.copy(nextDate = "soon").isPaidBy(listOf("2026-11-22")))
+    }
+
+    @Test
+    fun theRegisterLooksAheadByTheUpcomingLengthOrTheSchedulesOwn() {
+        fun schedule(
+            id: String,
+            next: String,
+            date: String,
+        ) = LiveScheduleSummary(id, id, next, date, "checking", null, null, -1_000, null, "is", true)
+        val schedules =
+            listOf(
+                schedule("rent", "2026-11-18", """{"frequency":"monthly","start":"2026-08-18"}"""),
+                schedule("gym", "2026-11-21", """{"frequency":"weekly","start":"2026-11-07"}"""),
+                schedule("far", "2026-12-20", "\"2026-12-20\""),
+            )
+
+        fun shown(
+            list: List<LiveScheduleSummary>,
+            length: String,
+        ) = scheduledOccurrences(list, emptyList(), "checking", "2026-11-21", length).map { it.schedule.id to it.date }
+
+        assertEquals(listOf("rent" to "2026-11-18", "gym" to "2026-11-21"), shown(schedules, "1"))
+        assertEquals(
+            listOf(
+                "rent" to "2026-11-18",
+                "gym" to "2026-11-21",
+                "gym" to "2026-11-28",
+                "gym" to "2026-12-05",
+                "gym" to "2026-12-12",
+                "rent" to "2026-12-18",
+                "gym" to "2026-12-19",
+                "far" to "2026-12-20",
+            ),
+            shown(schedules, "1-month"),
+        )
+        val ownLength = schedules.map { if (it.id == "gym") it.copy(customUpcomingLength = "1") else it }
+        assertEquals(
+            listOf("rent" to "2026-11-18", "gym" to "2026-11-21", "rent" to "2026-12-18", "far" to "2026-12-20"),
+            shown(ownLength, "1-month"),
+        )
+    }
+
+    @Test
+    fun theRegisterListsMissedDatesKeepsAPaidSchedulesLaterDatesAndStaysBounded() {
+        fun schedule(
+            id: String,
+            next: String,
+            date: String,
+        ) = LiveScheduleSummary(id, id, next, date, "checking", null, null, -1_000, null, "is", true)
+        val gym = schedule("gym", "2026-11-07", """{"frequency":"weekly","start":"2026-10-31"}""")
+        val club = schedule("club", "2026-11-24", """{"frequency":"weekly","start":"2026-11-03"}""")
+        val coffee = schedule("coffee", "2026-11-21", """{"frequency":"daily","start":"2026-11-01"}""")
+        val paidClub = listOf(record(type = "transaction", id = "t1", json = """{"id":"t1","schedule":"club","date":"2026-11-23"}"""))
+
+        assertEquals(
+            listOf(
+                "2026-11-07" to OccurrenceStatus.MISSED,
+                "2026-11-14" to OccurrenceStatus.MISSED,
+                "2026-11-21" to OccurrenceStatus.UPCOMING,
+                "2026-11-28" to OccurrenceStatus.UPCOMING,
+            ),
+            scheduledOccurrences(listOf(gym), emptyList(), "checking", "2026-11-21").map { it.date to it.status },
+        )
+        val lateClub = club.copy(nextDate = "2026-11-10")
+        val paidLate = listOf(record(type = "transaction", id = "t2", json = """{"id":"t2","schedule":"club","date":"2026-11-10"}"""))
+        assertEquals(
+            listOf("2026-11-17" to OccurrenceStatus.PAID, "2026-11-24" to OccurrenceStatus.UPCOMING),
+            scheduledOccurrences(listOf(lateClub), paidLate, "checking", "2026-11-21").map { it.date to it.status },
+        )
+        val brokenRule = gym.copy(dateValueJson = """{"frequency":"weekly","start":"soon"}""")
+        assertEquals(emptyList(), scheduledOccurrences(listOf(brokenRule), emptyList(), "checking", "2026-11-21"))
+        assertEquals(emptyList(), scheduledOccurrences(listOf(club), paidClub, "checking", "2026-11-21"))
+        assertEquals(
+            listOf("2026-12-01"),
+            scheduledOccurrences(listOf(club), paidClub, "checking", "2026-11-21", "2-week").map { it.date },
+        )
+        val endless = scheduledOccurrences(listOf(coffee), emptyList(), "checking", "2026-11-21", "99999999-day")
+        assertEquals(MAX_UPCOMING_DATES, endless.size)
+        assertEquals("2026-11-21" to "2027-12-25", endless.first().date to endless.last().date)
     }
 
     @Test

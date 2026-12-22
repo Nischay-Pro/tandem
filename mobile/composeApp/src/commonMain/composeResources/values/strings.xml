@@ -4443,6 +4443,7 @@
     </plurals>
     <string name="scheduled_missed_on">Missed · %1$s</string>
     <string name="scheduled_next_count">Next %1$d</string>
+    <string name="scheduled_paid_on">Paid · %1$s</string>
     <string name="schedules_add_another_day">Add another day</string>
     <string name="schedules_add_automatically">Add automatically</string>
     <string name="schedules_add_automatically_detail">Adds the transaction on its date, the next time Tandem syncs.</string>
@@ -4575,6 +4576,38 @@
     <string name="schedules_starts">Starts</string>
     <string name="schedules_transfer_payee">Transfer: %1$s</string>
     <string name="schedules_unnamed">Scheduled transaction</string>
+    <string name="schedules_upcoming_length">Upcoming length</string>
+    <string name="schedules_upcoming_length_cancel">Cancel</string>
+    <string name="schedules_upcoming_length_change">Change upcoming length</string>
+    <string name="schedules_upcoming_length_current_month">End of the current month</string>
+    <string name="schedules_upcoming_length_custom">Custom length</string>
+    <plurals name="schedules_upcoming_length_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="schedules_upcoming_length_detail">Change how many days in advance of the scheduled date a scheduled transaction appears in the account ledger as upcoming. This only affects how schedules are displayed and not how budget data is stored. It can be changed at any time.</string>
+    <plurals name="schedules_upcoming_length_months">
+        <item quantity="one">%1$d month</item>
+        <item quantity="other">%1$d months</item>
+    </plurals>
+    <string name="schedules_upcoming_length_number">Length</string>
+    <string name="schedules_upcoming_length_one_day">1 day</string>
+    <string name="schedules_upcoming_length_one_month">1 month</string>
+    <string name="schedules_upcoming_length_one_week">1 week</string>
+    <string name="schedules_upcoming_length_save">Save</string>
+    <string name="schedules_upcoming_length_two_weeks">2 weeks</string>
+    <string name="schedules_upcoming_length_unit_days">Days</string>
+    <string name="schedules_upcoming_length_unit_months">Months</string>
+    <string name="schedules_upcoming_length_unit_weeks">Weeks</string>
+    <string name="schedules_upcoming_length_unit_years">Years</string>
+    <plurals name="schedules_upcoming_length_weeks">
+        <item quantity="one">%1$d week</item>
+        <item quantity="other">%1$d weeks</item>
+    </plurals>
+    <plurals name="schedules_upcoming_length_years">
+        <item quantity="one">%1$d year</item>
+        <item quantity="other">%1$d years</item>
+    </plurals>
     <string name="schedules_weekday_friday">Friday</string>
     <string name="schedules_weekday_monday">Monday</string>
     <string name="schedules_weekday_saturday">Saturday</string>
@@ -5222,6 +5255,7 @@
     <string name="session_undo_already_synced">Already synced, so it can’t be undone here. Change history can still undo it.</string>
     <string name="session_undo_change_failed">Couldn’t undo this change. Try again.</string>
     <string name="session_unlock_encrypted_first">Unlock this encrypted budget before trying again.</string>
+    <string name="session_upcoming_length_save_failed">Couldn’t change the upcoming length. Try again.</string>
     <string name="settings_about">About, help, and licenses</string>
     <string name="settings_about_detail">Version and open-source licenses</string>
     <string name="settings_appearance">Appearance</string>

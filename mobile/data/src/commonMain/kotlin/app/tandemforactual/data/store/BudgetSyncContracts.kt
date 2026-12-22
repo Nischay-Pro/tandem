@@ -1,5 +1,6 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.actual.DEFAULT_UPCOMING_LENGTH
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.planning.SUNDAY
 import kotlinx.serialization.json.Json
@@ -11,6 +12,9 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
 private const val LOCAL_CONFLICT_DETAILS_PREFIX = "tandem-conflict-v1:"
+
+/** The key stored display settings keep the budget's upcoming length under. */
+internal const val UPCOMING_LENGTH_SETTING = "upcomingLength"
 
 data class BudgetDisplaySettings(
     val currencyCode: String,
@@ -25,6 +29,8 @@ data class BudgetDisplaySettings(
     val enabledFlags: Set<String> = emptySet(),
     /** Actual's first day of the week, 0 for Sunday to 6 for Saturday. */
     val firstDayOfWeekIdx: Int = SUNDAY,
+    /** Actual's `upcomingScheduledTransactionLength`, such as `7`, `2-week` or `currentMonth`. */
+    val upcomingLength: String = DEFAULT_UPCOMING_LENGTH,
 )
 
 data class RemoteBudgetSnapshot(
