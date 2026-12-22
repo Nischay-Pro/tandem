@@ -35,6 +35,8 @@ object LinkText {
                 PairingProblem.UPDATE_PHONE -> R.string.watch_link_update_phone
                 PairingProblem.UPDATE_WATCH -> R.string.watch_link_update_watch
                 PairingProblem.LOST -> R.string.watch_link_lost
+                PairingProblem.BLUETOOTH_OFF -> R.string.watch_link_bluetooth_off
+                PairingProblem.NO_PHONE -> R.string.watch_link_no_phone
             },
         )
 

@@ -38,6 +38,18 @@ class PairingFlowTest {
         }
 
     @Test
+    fun withoutAPhoneToTryTheWatchStopsLookingAndSaysWhy() =
+        runTest {
+            listOf(PairingProblem.BLUETOOTH_OFF, PairingProblem.NO_PHONE).forEach { problem ->
+                val seen = mutableListOf<PairingStep>()
+
+                pairUntilDone({ throw NoPhoneException(problem) }) { seen += it }
+
+                assertEquals(listOf(PairingStep.Looking, PairingStep.Failed(problem)), seen)
+            }
+        }
+
+    @Test
     fun eachFailureSaysWhatToDo() {
         assertEquals(PairingProblem.UPDATE_PHONE, pairingProblem(LinkFailure.UPDATE_PHONE, shown = false))
         assertEquals(PairingProblem.UPDATE_WATCH, pairingProblem(LinkFailure.UPDATE_WATCH, shown = false))

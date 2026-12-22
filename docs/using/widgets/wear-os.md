@@ -13,7 +13,7 @@ The watch and the phone link once, like a linked device in a messaging app. Ever
 3. On your phone, open Tandem, go to **Settings → Watch**, and choose **Link a watch**. [Linked watches](index.md#linked-watches) walks through the phone side, and the same page lists and unlinks your watches.
 4. The watch shows a QR code. Scan it with the phone. If the camera can't see the watch, tap **Show a code instead** and type the 8-character code on the phone. The watch shows it in two groups of four to make it easier to read.
 
-The watch says **Linked** when it's done, and your budget appears a moment later. If something goes wrong, the watch says why and offers **Try again**.
+The watch says **Linked** when it's done, and your budget appears a moment later. If something goes wrong, the watch says why and offers **Try again**. With Bluetooth off on the watch, it says **Turn on Bluetooth on this watch, then try again.** If no phone is paired with the watch in its Bluetooth settings, it says **Pair this watch with your phone in the watch’s Bluetooth settings, then try again.**
 
 **Phone link** at the bottom of the glance shows when the phone last answered and lets you **Unlink** the watch. Unlinking tells the phone to forget the watch, and the watch forgets your budget and any transactions still waiting to send. If the phone answers that it no longer knows the watch, the watch keeps its link and shows **Link again** rather than deleting anything. If you unlink the watch on your phone instead, the phone tells the watch the next time it connects, and the watch forgets your budget and any transactions still waiting to send, just as if you’d unlinked it on the watch. Transactions it sends after you unlink are never added.
 
@@ -22,6 +22,7 @@ The watch says **Linked** when it's done, and your budget appears a moment later
 - While the Tandem app is open on the watch, it stays connected and shows changes as soon as the phone has them.
 - A tile that's more than a quarter of an hour out of date asks the phone for a fresh summary in the background.
 - The watch also asks every half hour, even when nothing is open.
+- While **Send summary only after unlock** holds back new numbers, or Tandem can't read an encrypted budget in the background, the watch keeps what it shows. Quick adds still go through.
 - When the phone hasn't answered for an hour, the glance says **Phone out of reach** and when it last updated.
 
 ## Glance view and Quick Add
@@ -49,3 +50,5 @@ Add Tandem Complications directly to your watch face:
 - **Left to spend** (with category picker): Tracks either your overall budget left to spend or a single category you choose when configuring the complication.
 - **To budget**: Displays how much money is waiting to be assigned.
 - **Next bill**: Displays your next upcoming bill and when it is due.
+
+While amounts are hidden or the budget is locked, a complication shows `•••` or **Locked** in the same shape the watch face asked for. A ring-shaped **Left to spend** with no category to track, or a watch face shape Tandem doesn't offer, stays empty.

@@ -15,6 +15,8 @@ import app.tandemforactual.watch.link.LinkFailure
 import app.tandemforactual.watch.link.PairingMethod
 import app.tandemforactual.wear.data.LinkStatus
 import app.tandemforactual.wear.data.LinkText
+import app.tandemforactual.wear.link.NoPhoneException
+import app.tandemforactual.wear.link.PairingProblem
 import kotlinx.coroutines.awaitCancellation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -94,6 +96,25 @@ class LinkScreensTest {
 
         composeTestRule.onNodeWithText("Couldn’t link").assertExists()
         composeTestRule.onNodeWithText("Try again").assertExists()
+    }
+
+    @Test
+    fun withBluetoothOffOrNoPairedPhoneTheWatchSaysWhatToDoAndOffersToTryAgain() {
+        allowNearby()
+        var attempts = 0
+        showPairing(PairingMethod.QR_CODE) { _, _ ->
+            attempts++
+            throw NoPhoneException(if (attempts == 1) PairingProblem.BLUETOOTH_OFF else PairingProblem.NO_PHONE)
+        }
+
+        composeTestRule.onNodeWithText("Turn on Bluetooth on this watch, then try again.").assertExists()
+        composeTestRule.onNodeWithText("Try again").performClick()
+        composeTestRule.waitForIdle()
+
+        composeTestRule
+            .onNodeWithText("Pair this watch with your phone in the watch’s Bluetooth settings, then try again.")
+            .assertExists()
+        assertEquals(2, attempts)
     }
 
     @Test

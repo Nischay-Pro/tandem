@@ -39,12 +39,14 @@
   <string name="watch_left_this_month">%1$s left this month</string>
   <string name="watch_link_again">Link again</string>
   <string name="watch_link_again_detail">Your phone no longer knows this watch.</string>
+  <string name="watch_link_bluetooth_off">Turn on Bluetooth on this watch, then try again.</string>
   <string name="watch_link_declined">Linking was cancelled on your phone. Try again when you’re ready.</string>
   <string name="watch_link_failed">Couldn’t link</string>
   <string name="watch_link_linked">Linked</string>
   <string name="watch_link_linked_detail">Your budget appears here in a moment.</string>
   <string name="watch_link_lost">Your phone stopped answering. Keep it near and try again.</string>
   <string name="watch_link_needed">Link this watch to Tandem on your phone to see your budget here.</string>
+  <string name="watch_link_no_phone">Pair this watch with your phone in the watch’s Bluetooth settings, then try again.</string>
   <string name="watch_link_open_phone">Install Tandem on your phone and open it. Go to Settings, then Watch, and choose Link a watch.</string>
   <string name="watch_link_permission">Tandem reaches your phone over Bluetooth. Allow Nearby devices to link.</string>
   <string name="watch_link_permission_denied">Allow Nearby devices for Tandem in the watch’s Settings, under Apps.</string>

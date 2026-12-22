@@ -27,9 +27,9 @@ class LeftToSpendComplicationService : SuspendingComplicationDataSourceService()
 
 class ToBudgetComplicationService : SuspendingComplicationDataSourceService() {
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData =
-        WatchComplications.toBudget(resources, WatchStore.load(this).summary.value, openApp(this))
+        WatchComplications.toBudget(resources, WatchStore.load(this).summary.value, request.complicationType, openApp(this))
 
-    override fun getPreviewData(type: ComplicationType): ComplicationData = WatchComplications.toBudget(resources, PREVIEW, null)
+    override fun getPreviewData(type: ComplicationType): ComplicationData = WatchComplications.toBudget(resources, PREVIEW, type, null)
 }
 
 class NextBillComplicationService : SuspendingComplicationDataSourceService() {

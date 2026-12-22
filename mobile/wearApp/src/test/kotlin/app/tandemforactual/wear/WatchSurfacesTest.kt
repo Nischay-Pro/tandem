@@ -145,12 +145,12 @@ class WatchSurfacesTest {
 
     @Test
     fun complicationsHideAmountsTheWayTheAppDoes() {
-        val hidden = WatchComplications.toBudget(res, summary(WatchState.AMOUNTS_HIDDEN), null) as ShortTextComplicationData
-        val locked = WatchComplications.toBudget(res, summary(WatchState.LOCKED), null) as ShortTextComplicationData
+        val hidden = toBudget(summary(WatchState.AMOUNTS_HIDDEN)) as ShortTextComplicationData
+        val locked = toBudget(locked()) as ShortTextComplicationData
 
         assertEquals(HIDDEN_AMOUNT, text(hidden))
         assertEquals("Locked", text(locked))
-        assertTrue(WatchComplications.toBudget(res, null, null) is NoDataComplicationData)
+        assertTrue(toBudget(null) is NoDataComplicationData)
     }
 
     @Test
@@ -158,7 +158,7 @@ class WatchSurfacesTest {
         val short = WatchComplications.nextBill(res, summary(), ComplicationType.SHORT_TEXT, null) as ShortTextComplicationData
         val long = WatchComplications.nextBill(res, summary(), ComplicationType.LONG_TEXT, null) as LongTextComplicationData
         val hidden = WatchComplications.nextBill(res, summary(WatchState.AMOUNTS_HIDDEN), ComplicationType.SHORT_TEXT, null)
-        val locked = WatchComplications.nextBill(res, summary(WatchState.LOCKED), ComplicationType.LONG_TEXT, null)
+        val locked = WatchComplications.nextBill(res, locked(), ComplicationType.SHORT_TEXT, null)
         val none = WatchComplications.nextBill(res, summary().copy(bills = emptyList()), ComplicationType.SHORT_TEXT, null)
 
         assertEquals("$60", text(short))
@@ -166,10 +166,62 @@ class WatchSurfacesTest {
         assertTrue(shown(long.text).startsWith("Internet · $60.00 · "))
         assertEquals(HIDDEN_AMOUNT, text(hidden as ShortTextComplicationData))
         assertEquals("Locked", text(locked as ShortTextComplicationData))
+        assertEquals("Bills", shown(locked.title))
         assertEquals("None", text(none as ShortTextComplicationData))
         assertEquals("Next bill: None", shown(none.contentDescription))
         assertTrue(WatchComplications.nextBill(res, null, ComplicationType.SHORT_TEXT, null) is NoDataComplicationData)
     }
+
+    @Test
+    fun everyComplicationAnswersWithTheRequestedTypeOrNoData() {
+        val summaries =
+            listOf(
+                null,
+                summary(),
+                summary(WatchState.AMOUNTS_HIDDEN),
+                locked(),
+                summary().copy(categories = emptyList(), bills = emptyList()),
+            )
+        for (type in ComplicationType.entries) {
+            for (summary in summaries) {
+                listOf(
+                    WatchComplications.leftToSpend(res, summary, null, type, null),
+                    WatchComplications.leftToSpend(res, summary, "fun", type, null),
+                    WatchComplications.toBudget(res, summary, type, null),
+                    WatchComplications.nextBill(res, summary, type, null),
+                ).forEach { data -> assertTrue("$type for $summary gave ${data.type}", data.type in setOf(type, ComplicationType.NO_DATA)) }
+            }
+        }
+    }
+
+    @Test
+    fun aLockedOrEmptySummaryStillAnswersEachSupportedType() {
+        val ranged = WatchComplications.leftToSpend(res, locked(), null, ComplicationType.RANGED_VALUE, null) as RangedValueComplicationData
+        val hidden = WatchComplications.leftToSpend(res, summary(WatchState.AMOUNTS_HIDDEN), null, ComplicationType.RANGED_VALUE, null)
+        val lockedBill = WatchComplications.nextBill(res, locked(), ComplicationType.LONG_TEXT, null) as LongTextComplicationData
+        val noBill = WatchComplications.nextBill(res, summary().copy(bills = emptyList()), ComplicationType.LONG_TEXT, null)
+        val noCategories = summary().copy(categories = emptyList())
+
+        assertEquals("Locked", shown(ranged.text))
+        assertEquals(0f, ranged.value)
+        assertEquals(HIDDEN_AMOUNT, shown((hidden as RangedValueComplicationData).text))
+        assertEquals(0f, hidden.value)
+        assertEquals("Next bill: Locked", shown(lockedBill.text))
+        assertEquals("Next bill: None", shown((noBill as LongTextComplicationData).text))
+        assertEquals("Next bill: None", shown(noBill.contentDescription))
+        assertTrue(WatchComplications.leftToSpend(res, noCategories, null, ComplicationType.RANGED_VALUE, null) is NoDataComplicationData)
+        assertTrue(WatchComplications.leftToSpend(res, summary(), null, ComplicationType.LONG_TEXT, null) is NoDataComplicationData)
+        assertTrue(WatchComplications.nextBill(res, summary(), ComplicationType.RANGED_VALUE, null) is NoDataComplicationData)
+        assertTrue(toBudget(summary(), ComplicationType.LONG_TEXT) is NoDataComplicationData)
+        assertTrue(WatchComplications.leftToSpend(res, null, null, ComplicationType.RANGED_VALUE, null) is NoDataComplicationData)
+    }
+
+    private fun locked() = summary(WatchState.LOCKED).copy(categories = emptyList(), bills = emptyList())
+
+    private fun toBudget(
+        summary: WatchSummary?,
+        type: ComplicationType = ComplicationType.SHORT_TEXT,
+    ) = WatchComplications.toBudget(res, summary, type, null)
 
     private fun leftToSpend(
         categoryId: String?,
