@@ -6,13 +6,18 @@ import androidx.compose.runtime.Composable
 import app.tandemforactual.ui.core.ACCOUNT_RECONCILIATION_PAGE_SIZE
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.budget.ReconcileAdjustment
 import app.tandemforactual.ui.core.session.budget.markTransactionsReconciled
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.TransactionItem
+import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_reconcile_adjustment_note
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
 
 /** Reconcile dialog for the account, marking the selected cleared transactions as reconciled; the outcome shows as a notice. */
 @Composable
@@ -25,16 +30,25 @@ internal fun AccountReconcileFlow(
     reconciliationCandidates: List<TransactionItem>,
     scope: CoroutineScope,
 ) {
-    val didReconcile: (() -> Unit) -> Unit = { closeAfterSuccess ->
+    val clearedMinor = activity.clearedBalanceMinor
+    val statementMinor = state.parseAmountMinorUnits(reconcile.statementBalance)
+    val didReconcile: (Long, () -> Unit) -> Unit = { differenceMinor, closeAfterSuccess ->
         scope.launch {
+            val adjustment =
+                differenceMinor
+                    .takeIf { it != 0L }
+                    ?.let { ReconcileAdjustment(it, getString(Res.string.accounts_reconcile_adjustment_note), clearedMinor) }
             if (
                 mobileSession.budgetEdits.markTransactionsReconciled(
                     state.selectedBudgetId,
                     liveAccount.id,
                     reconciliationCandidates.mapNotNull { it.recordId }.toSet(),
                     reconcile.clearedChoices,
+                    adjustment,
                 )
             ) {
+                // The stored balance arrives a moment later; until then a reopened sheet would offer the same difference.
+                activity.clearedBalanceMinor = statementMinor
                 mobileSession.transactionWriteMessage?.let {
                     mobileSession.transactions.showNotice(it, state.selectedBudgetId, InlineMessageKind.INFO)
                 }
@@ -47,7 +61,7 @@ internal fun AccountReconcileFlow(
         state = state,
         accountName = liveAccount.name,
         accountCurrency = mobileSession.planning.accountCurrencies[liveAccount.id],
-        clearedBalanceMinor = activity.clearedBalanceMinor,
+        clearedBalanceMinor = clearedMinor,
         transactions = reconciliationCandidates,
         hasMoreTransactions = activity.hasMore,
         loadingMoreTransactions = activity.loadingOlder,
