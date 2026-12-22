@@ -13,6 +13,7 @@ import app.tandemforactual.data.actual.ActualTransactionOperations
 import app.tandemforactual.data.actual.ActualWriter
 import app.tandemforactual.data.actual.EditOnce
 import app.tandemforactual.data.actual.ZipArchive
+import app.tandemforactual.data.actual.loggedAfter
 import app.tandemforactual.data.planning.PlanningKeys
 import app.tandemforactual.data.store.BudgetReadOnlyException
 import app.tandemforactual.data.store.RemoteBudgetSnapshot
@@ -62,7 +63,7 @@ class ActualDirectBudget private constructor(
             db.transaction {
                 db.execute(
                     "CREATE TABLE tandem_direct_sync " +
-                        "(id INTEGER PRIMARY KEY, file_id TEXT NOT NULL, group_id TEXT NOT NULL, timestamp TEXT)",
+                        "(id INTEGER PRIMARY KEY, file_id TEXT NOT NULL, group_id TEXT NOT NULL, timestamp TEXT, confirmed INTEGER)",
                 )
                 db.execute("INSERT INTO tandem_direct_sync (id, file_id, group_id) VALUES (1, ?, ?)", fileId, groupId)
                 ActualMessageStore(db).let { it.resetNode(it.loadClock()) }
@@ -72,6 +73,7 @@ class ActualDirectBudget private constructor(
             require(identity != null && identity["file_id"] == fileId && identity["group_id"] == groupId) {
                 "The local Actual database belongs to another budget or sync group."
             }
+            addConfirmedColumn(db)
             runCatching { ActualMessageStore(db).replayPending() }
         }
     }
@@ -106,7 +108,12 @@ class ActualDirectBudget private constructor(
             locked { db.first("SELECT timestamp FROM tandem_direct_sync WHERE id = 1")?.get("timestamp") as String? }
         writeLock.serverReasonFor(groupId)?.let { throw BudgetReadOnlyException(it) }
         val result = syncEngine.fullSync(clock, lastSyncedTimestamp, receiveOnly = writeLock.reasonFor(groupId) != null)
-        locked { db.execute("UPDATE tandem_direct_sync SET timestamp = ? WHERE id = 1", result.lastSyncedTimestamp) }
+        locked {
+            db.execute("UPDATE tandem_direct_sync SET timestamp = ? WHERE id = 1", result.lastSyncedTimestamp)
+            result.confirmedThrough?.let {
+                db.execute("UPDATE tandem_direct_sync SET confirmed = max(coalesce(confirmed, 0), ?) WHERE id = 1", it)
+            }
+        }
         return result
     }
 
@@ -153,21 +160,12 @@ class ActualDirectBudget private constructor(
     internal suspend fun editApplied(operationId: String): Boolean = locked { editLog.find(operationId) != null }
 
     /**
-     * Changes this device saved to its copy that haven't reached Actual: its own messages newer than the last sync,
-     * which Actual's client sends on its next sync.
+     * Changes this device saved to its copy that haven't reached Actual: its own messages logged after the last one a
+     * sync confirmed. A read-only sync moves the saved timestamp past changes still waiting, so timestamps can't tell.
      */
     internal suspend fun unsentChanges(): Int =
         locked {
-            val synced = db.first("SELECT timestamp FROM tandem_direct_sync WHERE id = 1")?.get("timestamp") as String?
-            val unsent =
-                db.first(
-                    "SELECT count(*) AS unsent FROM messages_crdt WHERE timestamp > ? AND substr(timestamp, -16) = ?",
-                    synced.orEmpty(),
-                    clock.clock.timestamp
-                        .toString()
-                        .takeLast(NODE_LENGTH),
-                )
-            (unsent?.get("unsent") as Long).toInt()
+            db.loggedAfter(confirmedThrough() ?: 0L, deviceNode)
         }
 
     /**
@@ -314,7 +312,9 @@ class ActualDirectBudget private constructor(
 
 private val processLock = Mutex()
 
-private const val NODE_LENGTH = 16
+/** The last row of the message log a sync confirmed Actual has, or null when none has since the copy or this check was new. */
+internal fun ActualDirectBudget.confirmedThrough(): Long? =
+    db.first("SELECT confirmed FROM tandem_direct_sync WHERE id = 1")?.get("confirmed") as Long?
 
 internal class DirectProjection(
     val snapshot: RemoteBudgetSnapshot,
@@ -333,3 +333,11 @@ private fun checkedGroupId(
     if (expectedGroupId != null && groupId != expectedGroupId) throw ActualServerException(FILE_HAS_RESET)
     return groupId
 }
+
+/** Copies saved before this column existed start without a value, so all their own changes count until a sync confirms them. */
+private fun addConfirmedColumn(db: ActualDatabase) {
+    if (db.hasConfirmedColumn()) return
+    db.transaction { if (!db.hasConfirmedColumn()) db.execute("ALTER TABLE tandem_direct_sync ADD COLUMN confirmed INTEGER") }
+}
+
+private fun ActualDatabase.hasConfirmedColumn() = query("PRAGMA table_info(tandem_direct_sync)").any { it["name"] == "confirmed" }

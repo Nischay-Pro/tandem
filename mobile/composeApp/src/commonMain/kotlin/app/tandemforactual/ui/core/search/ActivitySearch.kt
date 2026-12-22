@@ -112,6 +112,8 @@ internal data class ActivitySearchRecord(
     val categoryGroup: String = "",
     val needsCategory: Boolean = false,
     val flowKind: FlowKind? = null,
+    /** The record ids of its parts when this is a split itself, whose money its parts already show. */
+    val splitPartIds: List<String>? = null,
 ) {
     val tagNames: List<String> = extractTagsFromText(notes)
 

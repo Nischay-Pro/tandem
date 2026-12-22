@@ -2,7 +2,6 @@ package app.tandemforactual.ui.core.platform
 
 import java.io.IOException
 import java.net.BindException
-import java.net.ConnectException
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
@@ -25,12 +24,14 @@ class LoopbackServerTest {
     @Test
     fun answersOnEveryAddressOfLocalhostUntilTheLastReply() =
         withServer { server, serving ->
+            val listeners = listeningSockets(server.port)
+            assertEquals(addresses.size, listeners.size)
             addresses.forEach { assertEquals("again", ask(it, server.port, "hello")) }
 
             assertEquals("done", ask(addresses.last(), server.port, "last"))
 
+            assertEquals(emptySet(), listeningSockets(server.port) intersect listeners)
             withTimeout(TEST_MILLIS) { serving.join() }
-            addresses.forEach { assertFailsWith<ConnectException>(it) { Socket(it, server.port) } }
         }
 
     @Test
@@ -55,9 +56,12 @@ class LoopbackServerTest {
     @Test
     fun closesItsPortWhenCancelled() =
         withServer { server, serving ->
+            val listeners = listeningSockets(server.port)
+            assertEquals("again", ask("127.0.0.1", server.port, "hello"))
+
             serving.cancelAndJoin()
 
-            assertFailsWith<ConnectException> { Socket("127.0.0.1", server.port) }
+            assertEquals(emptySet(), listeningSockets(server.port) intersect listeners)
         }
 
     private fun withServer(block: suspend CoroutineScope.(LoopbackServer, Job) -> Unit) =

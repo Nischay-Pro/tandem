@@ -103,13 +103,13 @@ Switching to **Transfer** clears the payee and any split, and keeps the category
 1. Tap **Split transaction** under the amount.
 2. The first part starts with the whole amount and the category you chose. Pick a category for the second part and type its amount.
 3. Tap **Add a category** for more parts. A new part starts at zero, as in Actual.
-4. Tap the cross next to a part to remove it. A split always keeps at least two parts.
+4. Tap the cross next to a part to remove it. The other parts stay as they are, and the amount it had is left to assign, as in Actual. Removing the last part turns the split back into one transaction without a category.
 
 When you leave a part's amount, it shows in your budget's format, such as `18.00`. While you type a part's amount, **Use remaining** shows the amount left to assign and sets that part to it, as in Actual. Tandem never changes an amount you typed on its own.
 
-The card shows how much is left to assign, how much the parts go over the total, or **Every part is assigned**. Its last row, **Left to split**, shows the amount not yet given to a part, as in Actual. It turns red when the parts go over the total. A split saves only when it has at least two parts, every part has a category and a non-zero amount, and the parts add up to the total exactly. A part with a negative amount runs the other way, such as a refund inside a purchase.
+The card shows how much is left to assign, how much the parts go over the total, or **Every part is assigned**. Its last row, **Left to split**, shows the amount not yet given to a part, as in Actual. It turns red when the parts go over the total. A split saves only when every part has a category and a non-zero amount, and the parts add up to the total exactly. A part with a negative amount runs the other way, such as a refund inside a purchase.
 
-Tap **Remove split** to go back to one category. The first part's category is kept. Transfers and transactions in off-budget accounts can't be split. In a split made in Actual, a part that is a transfer to a budget account reads **Transfer** and needs no category.
+Tap **Remove split** to go back to one category. The first part's category is kept when that part has the whole amount. Otherwise, choose a category. Transfers and transactions in off-budget accounts can't be split. In a split made in Actual, a part that is a transfer to a budget account shows that account and **Transfer**, and needs no category. Saving the split keeps it a transfer. Tandem can't add a transfer part.
 
 After you scan a receipt or share an order, **Split by item** can build the split for you. See [Receipt scanning](../bank-sync/receipt-scanning.md#split-by-item).
 
@@ -138,7 +138,7 @@ Tap a transaction to see its details:
 - The payee or category icon, the amount, and a cloud that shows whether it's **Synced to Actual** or has **Changes not synced to Actual**. While a change is waiting, a notice says **Waiting to sync**, **Syncing**, **Status unknown**, **Change rejected** or **Needs review**. Tap it to see your pending changes. See [Sync status names](../sync-status.md).
 - **Account**, **Category**, **Date** and **Notes**. A split's category reads **Split**, as in Actual.
 - **Payee text**, when the payee came in under a different name. See [Original payee text](#original-payee-text).
-- **Split**, with each part's category and amount, signed and in your currency like the amount above, when it's split.
+- **Split**, with each part's category and amount, signed and in your currency like the amount above, when it's split. A part that is a transfer to a budget account shows that account. **Left to split** shows when the parts don't add up to the total.
 - **Expect a reimbursement**, for spending. Enter **Who pays you back**, the **Amount owed** and an optional **Claim by** date, then tap **Track it**. It's kept with your planning details, not in Actual. See [Reimbursements](reimbursements.md).
 - **Receipt**, to add or view a receipt photo. See [Receipt scanning](../bank-sync/receipt-scanning.md#photos-on-a-transaction).
 

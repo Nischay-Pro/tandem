@@ -104,7 +104,7 @@ internal fun openReportFlowActivity(
 internal fun flowActivityFilter(filter: FlowFilter): ActivitySearchFilter =
     when (filter.field) {
         FlowFilterField.PAYEE -> {
-            recordFilter(filter, ActivitySearchField.PAYEE_CONTAINS, Res.string.activity_search_payee_is, ActivitySearchField.PAYEE_IN)
+            recordFilter(filter, ActivitySearchField.PAYEE_IN, Res.string.activity_search_payee_is, ActivitySearchField.PAYEE_IN)
         }
 
         FlowFilterField.CATEGORY -> {

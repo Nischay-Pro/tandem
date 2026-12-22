@@ -110,7 +110,7 @@ class ReportNavigationTest {
                 ActivitySearchField.CATEGORY_GROUP_IN to "bills,fun",
                 ActivitySearchField.CATEGORY to "rent",
                 ActivitySearchField.CATEGORY_IN to "gas,water",
-                ActivitySearchField.PAYEE_CONTAINS to "shop",
+                ActivitySearchField.PAYEE_IN to "shop",
                 ActivitySearchField.PAYEE_IN to "shop,cafe",
                 ActivitySearchField.ACCOUNT to "bank",
                 ActivitySearchField.ACCOUNT_IN to "bank,card",

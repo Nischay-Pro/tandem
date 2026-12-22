@@ -160,7 +160,7 @@ With **Settings → Connected services → Show bank logos** on, linked accounts
 
 1. Open **Account options** and tap **Close account**.
 2. Tandem shows what still uses the account.
-3. If the account still has a balance, choose an account under **Transfer balance to**. Tandem moves the balance there before closing. You can also pick a **Budget category (optional)** for the transfer. It defaults to **Uncategorized**.
+3. If the account still has a balance, choose an account under **Transfer balance to**. Tandem moves the balance there before closing. When a budget account's balance goes to an off-budget account, pick a **Budget category** too, as Actual requires. Other transfers have no category.
 4. Tap **Close account**.
 
 The dialog says what will happen. An account with no transactions is deleted, as in Actual: **This account has no transactions, so it will be deleted.** Otherwise Actual closes it and keeps its transactions, and unlinks its bank connection when it has one. If the account has future-dated transactions, Tandem says so and counts them in the balance to move.

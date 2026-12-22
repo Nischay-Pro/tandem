@@ -24,9 +24,10 @@ import app.tandemforactual.ui.core.format.platformAppVersionName
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.security.LocalEncryptedBudgetVault
 import app.tandemforactual.ui.core.session.BudgetSyncOverview
+import app.tandemforactual.ui.core.session.CopyOnlyChanges
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetSyncOverview
-import app.tandemforactual.ui.core.session.copyOnlyChangeCount
+import app.tandemforactual.ui.core.session.copyOnlyChanges
 import app.tandemforactual.ui.core.session.downloadAgainBlocker
 import app.tandemforactual.ui.core.session.downloadBudgetAgainOrKeepChanges
 import app.tandemforactual.ui.core.session.mustKeepCopyOf
@@ -54,6 +55,7 @@ import app.tandemforactual.ui.generated.resources.sync_choose_budget_action
 import app.tandemforactual.ui.generated.resources.sync_choose_budget_title
 import app.tandemforactual.ui.generated.resources.sync_download_again_confirm
 import app.tandemforactual.ui.generated.resources.sync_download_again_copy_only
+import app.tandemforactual.ui.generated.resources.sync_download_again_copy_only_unknown
 import app.tandemforactual.ui.generated.resources.sync_download_again_dismiss
 import app.tandemforactual.ui.generated.resources.sync_download_again_lead
 import app.tandemforactual.ui.generated.resources.sync_download_again_nothing_unsent
@@ -263,20 +265,19 @@ private fun DownloadAgainDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
-    val check by produceState<Triple<Int, UiText?, Int>?>(null, budgetId, password) {
+    val check by produceState<Triple<Int, UiText?, CopyOnlyChanges>?>(null, budgetId, password) {
         value =
             Triple(
                 mobileSession.unsentChangeCount(budgetId),
                 mobileSession.downloadAgainBlocker(budgetId, password),
-                mobileSession.copyOnlyChangeCount(budgetId, password),
+                mobileSession.copyOnlyChanges(budgetId, password),
             )
     }
     val (count, blocker, copyOnly) = check ?: return
-    val warning =
-        blocker?.resolve() ?: pluralStringResource(Res.plurals.sync_download_again_copy_only, copyOnly, copyOnly).takeIf { copyOnly > 0 }
+    val warning = blocker?.resolve() ?: copyOnlyWarning(copyOnly)
     DestructiveConfirmationDialog(
         title = stringResource(Res.string.sync_download_again_title),
-        message = downloadAgainMessage(count, blocked = blocker != null),
+        message = downloadAgainMessage(count, blocked = blocker != null, copyOnly.count),
         confirmLabel = stringResource(Res.string.sync_download_again_confirm),
         dismissLabel = stringResource(Res.string.sync_download_again_dismiss),
         enabled = blocker == null,
@@ -286,15 +287,25 @@ private fun DownloadAgainDialog(
     )
 }
 
+/** Says that setting the copy aside can leave changes only there, with how many once that's certain; null when it can't. */
+@Composable
+internal fun copyOnlyWarning(changes: CopyOnlyChanges): String? =
+    when {
+        changes.count == 0 -> null
+        changes.exact -> pluralStringResource(Res.plurals.sync_download_again_copy_only, changes.count, changes.count)
+        else -> stringResource(Res.string.sync_download_again_copy_only_unknown)
+    }
+
 @Composable
 internal fun downloadAgainMessage(
     count: Int,
     blocked: Boolean,
+    copyOnlyCount: Int = 0,
 ): String =
     listOfNotNull(
         stringResource(Res.string.sync_download_again_lead),
         when {
-            blocked -> null
+            blocked || (count == 0 && copyOnlyCount > 0) -> null
             count == 0 -> stringResource(Res.string.sync_download_again_nothing_unsent)
             else -> pluralStringResource(Res.plurals.sync_download_again_unsent, count, count)
         },

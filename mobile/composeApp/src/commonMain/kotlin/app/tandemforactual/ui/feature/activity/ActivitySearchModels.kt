@@ -9,14 +9,15 @@ import app.tandemforactual.data.counting.countingBook
 import app.tandemforactual.data.counting.flowKinds
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.SearchableBudgetTransaction
-import app.tandemforactual.data.database.countsAsTransaction
 import app.tandemforactual.data.planning.SavedSearch
 import app.tandemforactual.data.planning.SavedSearchFilter
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.data.store.splitPartIds
 import app.tandemforactual.ui.core.CAT_GROUP_COLUMN
 import app.tandemforactual.ui.core.GROUP_FIELD
 import app.tandemforactual.ui.core.GROUP_ID_COLUMN
 import app.tandemforactual.ui.core.MAX_SAVED_SEARCH_NAME_LENGTH
+import app.tandemforactual.ui.core.SPLIT_CATEGORY
 import app.tandemforactual.ui.core.format.ENGLISH_TRANSACTION_DATE_LABELS
 import app.tandemforactual.ui.core.format.MissingNames
 import app.tandemforactual.ui.core.format.TransactionDateLabels
@@ -95,11 +96,12 @@ internal fun buildSearchActivityRecords(
     offBudgetAccounts: Set<String> = emptySet(),
     categoryTransfers: Map<String, String> = emptyMap(),
 ): List<ActivitySearchRecord> =
-    records.filter { it.countsAsTransaction }.mapNotNull { record ->
+    records.mapNotNull { record ->
         val amount = record.amountMinor ?: return@mapNotNull null
         val payee = record.payeeId?.let(payees::get) ?: record.payeeId ?: missing.payee
         val categoryId = record.categoryId?.let { categoryTransfers[it] ?: it }
-        val category = transactionCategoryName(categoryId, record.accountId, categories, offBudgetAccounts)
+        val category =
+            if (record.isParent) "" else transactionCategoryName(categoryId, record.accountId, categories, offBudgetAccounts)
         val group = categoryId?.let(categoryGroups::get)
         ActivitySearchRecord(
             payee = payee,
@@ -121,6 +123,7 @@ internal fun buildSearchActivityRecords(
             categoryGroup = group?.groupName.orEmpty(),
             needsCategory = record.recordId in counted.needsCategory,
             flowKind = counted.kinds[record.recordId],
+            splitPartIds = record.splitPartIds(),
         )
     }
 
@@ -151,7 +154,7 @@ internal fun ActivitySearchRecord.toTransactionItem(
 ): TransactionItem =
     TransactionItem(
         payee = payee,
-        category = category,
+        category = if (splitPartIds == null) category else SPLIT_CATEGORY,
         dateLabel = formatTransactionListDate(dateIso, todayIso, dateLabels),
         amountMinorUnits = amountMinorUnits,
         icon = payee.take(1).uppercase(),
@@ -170,6 +173,7 @@ internal fun ActivitySearchRecord.toTransactionItem(
         approved = approved,
         matched = matched,
         isTransfer = transfer,
+        isSplitParent = splitPartIds != null,
         takesCategory = !transfer || needsCategory,
     )
 
