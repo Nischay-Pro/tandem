@@ -41,6 +41,7 @@ import platform.posix.bind
 import platform.posix.close
 import platform.posix.connect
 import platform.posix.fcntl
+import platform.posix.getpeername
 import platform.posix.getsockname
 import platform.posix.listen
 import platform.posix.memset
@@ -120,7 +121,7 @@ private class PosixLoopbackServer(
     private fun reopenLostListeners() {
         val kept =
             listeners.map { listener ->
-                if (listener.answers()) {
+                if (listener.answers(::keep)) {
                     listener
                 } else {
                     listener.close()
@@ -133,10 +134,14 @@ private class PosixLoopbackServer(
 
     private fun acceptFrom(listener: Listener) {
         val descriptor = accept(listener.descriptor, null, null)
-        when {
-            descriptor < 0 -> checkListeners = true
-            connections.size >= LOOPBACK_CONNECTIONS -> close(descriptor)
-            else -> connections += Connection(descriptor.also(::prepare))
+        if (descriptor < 0) checkListeners = true else keep(descriptor)
+    }
+
+    private fun keep(descriptor: Int) {
+        if (connections.size < LOOPBACK_CONNECTIONS) {
+            connections += Connection(descriptor.also(::prepare))
+        } else {
+            close(descriptor)
         }
     }
 
@@ -185,12 +190,25 @@ private class Listener(
         close(descriptor)
     }
 
-    /** Whether a connection of our own still gets through. */
-    fun answers(): Boolean {
+    /**
+     * Whether a connection of our own reaches this very socket. That something answers on the port isn't enough, as another
+     * app may have taken it. Connections found waiting go to [keep].
+     */
+    fun answers(keep: (Int) -> Unit): Boolean {
         val probe = socket(family, SOCK_STREAM, 0)
-        val connected = probe >= 0 && withLoopback(family, port) { address, size -> connect(probe, address, size.convert()) } == 0
-        if (probe >= 0) close(probe)
-        return connected
+        if (probe < 0) return false
+        prepare(probe)
+        withLoopback(family, port) { address, size -> connect(probe, address, size.convert()) }
+        val probePort = portOf(probe)
+        var reached = false
+        while (!reached && descriptor in readyDescriptors(listOf(descriptor))) {
+            val arrived = accept(descriptor, null, null)
+            if (arrived < 0) break
+            reached = peerPortOf(arrived) == probePort
+            if (reached) close(arrived) else keep(arrived)
+        }
+        close(probe)
+        return reached
     }
 }
 
@@ -249,13 +267,17 @@ private fun withLoopback(
         }
     }
 
-/** The port a bound socket got; both address families keep it in the same two bytes. */
-private fun portOf(descriptor: Int): Int =
+private fun portOf(descriptor: Int): Int = readPort { address, size -> getsockname(descriptor, address, size) }
+
+private fun peerPortOf(descriptor: Int): Int = readPort { address, size -> getpeername(descriptor, address, size) }
+
+/** The port in the address [ask] fills in, or 0; both address families keep it in the same two bytes. */
+private fun readPort(ask: (CPointer<sockaddr>, CPointer<socklen_tVar>) -> Int): Int =
     memScoped {
         val address = alloc<sockaddr_in6>()
         val size = alloc<socklen_tVar>()
         size.value = sizeOf<sockaddr_in6>().convert()
-        if (getsockname(descriptor, address.ptr.reinterpret(), size.ptr) != 0) return 0
+        if (ask(address.ptr.reinterpret(), size.ptr) != 0) return 0
         val bytes = address.ptr.reinterpret<UByteVar>()
         (bytes[PORT_HIGH_INDEX].toInt() shl Byte.SIZE_BITS) or bytes[PORT_LOW_INDEX].toInt()
     }

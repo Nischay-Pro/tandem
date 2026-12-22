@@ -62,7 +62,7 @@ You sign in on your provider's page in your own browser, so Tandem never sees th
 While you sign in, Tandem waits for the answer at a web address that exists only on your device (`http://localhost` with a random port). It can't be reached from the network. The address holds a long random code, works for one answer and closes after it, after a few minutes, or when you cancel. Tandem then sends the browser on to a link without the sign-in in it, which brings you back.
 
 - **iPhone and iPad**: the page opens in a system sign-in sheet. You can switch to another app, for a code say, and come back.
-- **Android**: the page opens in your default browser. Since Android 14, Tandem shows a quiet **Waiting for you to sign in** notification for up to three minutes, so the system doesn't pause it behind the browser. If you take longer and the browser keeps loading at the end, go back to Tandem and the sign-in finishes.
+- **Android**: the page opens in your default browser. Meanwhile Tandem shows a quiet **Waiting for you to sign in** notification, so that nothing stops it behind the browser. It works with notifications turned off too. Since Android 14, the system allows this for three minutes. If you take longer and the browser keeps loading at the end, go back to Tandem and the sign-in finishes.
 
 Finish within five minutes, or Actual ends the sign-in. If you close the browser, take too long or see an error there, go back to Tandem and tap **Continue with OpenID** again. If your server uses a self-signed certificate, the browser asks about it separately from Tandem.
 

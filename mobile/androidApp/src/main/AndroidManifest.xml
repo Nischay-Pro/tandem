@@ -115,8 +115,7 @@
     <service
       android:name=".SignInWaitService"
       android:exported="false"
-      android:foregroundServiceType="shortService"
-      tools:targetApi="34" />
+      android:foregroundServiceType="shortService" />
     <provider
       android:name="androidx.core.content.FileProvider"
       android:authorities="${applicationId}.receipts"

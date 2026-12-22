@@ -9,7 +9,6 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
-import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -19,11 +18,11 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
- * Keeps Tandem running while someone signs in with OpenID in the browser. Since Android 14 the system freezes an app
- * about a minute after another one covers it, and the browser would then wait for Tandem's answer without end. Runs for
- * the three minutes Android allows; after that the sign-in finishes when Tandem is opened again.
+ * Keeps Tandem running while someone signs in with OpenID in the browser. Through Android 13 another app may end one in
+ * the background, and could then take the address the answer comes to. Since Android 14 the system freezes an app about a
+ * minute after another one covers it, and stops this service after three minutes; from then on the sign-in finishes when
+ * Tandem is opened again.
  */
-@RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 class SignInWaitService : Service() {
     private val scope = MainScope()
 
@@ -55,13 +54,16 @@ class SignInWaitService : Service() {
         super.onDestroy()
     }
 
-    private fun enterForeground(): Boolean =
-        try {
-            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE)
+    private fun enterForeground(): Boolean {
+        val shortService = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+        val type = if (shortService) ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE else 0
+        return try {
+            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(), type)
             true
         } catch (_: IllegalStateException) {
             false
         }
+    }
 
     private fun notification(): Notification {
         getSystemService(NotificationManager::class.java)?.createNotificationChannel(
@@ -82,9 +84,8 @@ class SignInWaitService : Service() {
     }
 }
 
-/** Starts [SignInWaitService] where the system would otherwise freeze the app; a refusal leaves only the wait shorter. */
+/** Starts [SignInWaitService]; when the system refuses, the sign-in goes on without it. */
 internal fun startSignInWaitService(context: Context) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return
     try {
         ContextCompat.startForegroundService(context, Intent(context, SignInWaitService::class.java))
     } catch (_: IllegalStateException) {

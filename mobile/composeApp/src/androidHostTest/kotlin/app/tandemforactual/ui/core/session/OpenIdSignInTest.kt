@@ -15,6 +15,7 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
 import java.net.ConnectException
 import java.net.HttpURLConnection
+import java.net.Socket
 import java.net.URI
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -95,6 +96,33 @@ class OpenIdSignInTest {
             assertFailsWith<ConnectException> { repeat(TRIES) { visit("$first/openid-cb?token=$TOKEN") } }
             assertEquals(HttpURLConnection.HTTP_MOVED_TEMP, visit("$second/openid-cb?token=$TOKEN").first)
         }
+
+    @Test
+    fun stoppingClosesThePort() {
+        val port = runBlocking { URI(assertNotNull(OpenIdReturns.listen(STATE))).port }
+
+        OpenIdReturns.stop()
+
+        assertFailsWith<ConnectException> { Socket("127.0.0.1", port).close() }
+    }
+
+    @Test
+    fun onlyTheFirstOfTwoOpenConnectionsGetsTheAnswer() {
+        val port = runBlocking { URI(assertNotNull(OpenIdReturns.listen(STATE))).port }
+        val connections = List(2) { Socket("127.0.0.1", port).apply { soTimeout = WAIT_MILLIS.toInt() } }
+        Thread.sleep(ACCEPT_MILLIS)
+        val request = listOf("GET /$STATE/openid-cb?token=$TOKEN HTTP/1.1", "Host: localhost:$port", "", "").joinToString("\r\n")
+
+        val statuses =
+            connections.map { connection ->
+                connection.use {
+                    it.getOutputStream().write(request.encodeToByteArray())
+                    it.getInputStream().bufferedReader().readLine()
+                }
+            }
+
+        assertEquals(listOf("HTTP/1.1 302 Found", "HTTP/1.1 404 Not Found"), statuses)
+    }
 
     @Test
     fun theAnswerToASignInThatWasStoppedIsRefused() =
@@ -187,5 +215,8 @@ class OpenIdSignInTest {
         const val TOKEN = "4f0c6a1e-2b1d-4c51-9d4e-1a2b3c4d5e6f"
         const val WAIT_MILLIS = 10_000L
         const val TRIES = 20
+
+        /** Long enough for the listener to take the connections already made. */
+        const val ACCEPT_MILLIS = 600L
     }
 }
