@@ -1,6 +1,8 @@
 package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.api.client.BUDGET_KEY_UNSUPPORTED_ERROR
+import app.tandemforactual.api.client.TandemApiException
+import app.tandemforactual.api.client.opensDeviceCopy
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.inbox.InboxFile
 import app.tandemforactual.data.store.LocalBudgetRepository
@@ -63,13 +65,51 @@ internal suspend fun TandemMobileSession.unlockEncryptedBudget(
     vaultKey: ByteArray? = null,
 ): EncryptedBudgetUnlockResult {
     sealedInboxSource = null
-    val existing = vault.open(budgetId, password, vaultKey) ?: return unlockIntoNewVault(vault, budgetId, password)
+    val refusal = passwordRefusal(budgetId, password)
+    val opened = if (refusal == null) expectedResult { vault.open(budgetId, password, vaultKey) } else null
+    val existing = opened?.getOrNull()
+    if (existing != null) return useVault(vault, budgetId, password, existing)
+    val result =
+        when {
+            refusal != null -> refusal
+            opened?.isFailure == true -> EncryptedBudgetUnlockResult.FAILED
+            else -> unlockIntoNewVault(vault, budgetId, password)
+        }
+    if (result != EncryptedBudgetUnlockResult.UNLOCKED) closeLockedCopy(budgetId)
+    return result
+}
+
+private suspend fun TandemMobileSession.useVault(
+    vault: EncryptedBudgetVault,
+    budgetId: String,
+    password: String,
+    existing: TandemDatabase,
+): EncryptedBudgetUnlockResult {
     bindEncryptedBudgetDatabase(budgetId, existing)
     removeBudgetFromMainStorage(budgetId)
     sealedInboxSource = budgetId to vault
     watchVaultUnsentEdits(budgetId)
     synchronizeInBackground(budgetId, password)
     return EncryptedBudgetUnlockResult.UNLOCKED
+}
+
+/**
+ * Why [password] can't unlock [budgetId], or null when it can or this device has no copy to check it against. Checked
+ * against the budget's own key before anything opens, so a wrong password never reaches the vault.
+ */
+private suspend fun TandemMobileSession.passwordRefusal(
+    budgetId: String,
+    password: String,
+): EncryptedBudgetUnlockResult? {
+    val opens = expectedResult { apiClient.opensDeviceCopy(budgetId, password) }
+    val error = opens.exceptionOrNull()
+    return when {
+        error is TandemApiException && error.errorCode == BUDGET_KEY_UNSUPPORTED_ERROR -> EncryptedBudgetUnlockResult.NEEDS_TANDEM_UPDATE
+        error != null -> EncryptedBudgetUnlockResult.FAILED
+        opens.getOrNull() != false -> null
+        budgetId in vaultsWithUnsentEdits() -> EncryptedBudgetUnlockResult.VAULT_KEPT_FOR_UNSENT_EDITS
+        else -> EncryptedBudgetUnlockResult.WRONG_PASSWORD
+    }
 }
 
 private suspend fun TandemMobileSession.unlockIntoNewVault(
@@ -87,7 +127,8 @@ private suspend fun TandemMobileSession.unlockIntoNewVault(
         }
     }
     bindEncryptedBudgetDatabase(budgetId, pending.database)
-    if (synchronize(budgetId = budgetId, encryptionPassword = password) == null) return discardNewVault(pending, hadStore)
+    val synced = synchronize(budgetId = budgetId, encryptionPassword = password)
+    if (synced == null) return discardNewVault(budgetId, password, pending, hadStore)
     pending.commit()
     removeBudgetFromMainStorage(budgetId)
     watchVaultUnsentEdits(budgetId)
@@ -97,18 +138,21 @@ private suspend fun TandemMobileSession.unlockIntoNewVault(
 }
 
 private suspend fun TandemMobileSession.discardNewVault(
+    budgetId: String,
+    password: String,
     pending: PendingEncryptedBudget,
     hadStore: Boolean,
 ): EncryptedBudgetUnlockResult {
     val reachable = isServerReachable
     val rejection = budgetPasswordRejection
+    val provenRight = expectedResult { apiClient.opensDeviceCopy(budgetId, password) }.getOrNull() == true
     unbindEncryptedBudgetDatabase()
     pending.discard()
     return when {
         rejection == BUDGET_KEY_UNSUPPORTED_ERROR -> EncryptedBudgetUnlockResult.NEEDS_TANDEM_UPDATE
         rejection == BUDGET_PASSWORD_ATTEMPTS_EXCEEDED -> EncryptedBudgetUnlockResult.TOO_MANY_ATTEMPTS
         rejection != null -> EncryptedBudgetUnlockResult.WRONG_PASSWORD
-        !reachable && hadStore -> EncryptedBudgetUnlockResult.WRONG_PASSWORD
+        !reachable && hadStore && !provenRight -> EncryptedBudgetUnlockResult.WRONG_PASSWORD
         !reachable -> EncryptedBudgetUnlockResult.NEEDS_CONNECTION
         else -> EncryptedBudgetUnlockResult.FAILED
     }
