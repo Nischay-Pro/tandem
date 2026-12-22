@@ -41,6 +41,50 @@ class WaitingEditsAgreeTest {
         }
 
     @Test
+    fun amountsHeldForReviewAreLeftOutEverywhereWhileADeleteStillCounts() =
+        withStoredBudget(records) { repository ->
+            repository.queue(waiting.last())
+            val deleteOnly = repository.queuedBudgetMonth(BUDGET, "2026-12")!!
+
+            listOf("uncertain", "conflict").forEach { held ->
+                repository.queue(*waiting)
+                val outbox = repository.database.outboxDao()
+                repository.readPendingWrites(BUDGET).forEach { outbox.put(it.copy(status = held)) }
+
+                assertEquals(listOf("delete"), repository.queuedBudgetEdits(BUDGET).map { it.operationId })
+                assertEquals(deleteOnly, repository.queuedBudgetMonth(BUDGET, "2026-12"))
+                val widget = budgetWidgetSummary(repository, mapOf("selectedBudgetId" to BUDGET), "2026-12-15")!!
+                assertEquals(deleteOnly.number("toBudget"), widget.readyToAssignMinor)
+                repository.readPendingWrites(BUDGET).forEach { outbox.put(it.copy(status = "queued")) }
+            }
+            assertEquals(waiting.size, repository.queuedBudgetEdits(BUDGET).size)
+        }
+
+    @Test
+    fun savingTheQueueNeverLooksLikeAnotherBudget() =
+        withStoredBudget(emptyList()) { repository ->
+            repository.queue(*waiting)
+            assertEquals(setOf(BUDGET), repository.localBudgetIds())
+
+            repository.queue()
+            repository.removeBudget(BUDGET)
+            assertEquals(emptySet(), repository.localBudgetIds())
+        }
+
+    @Test
+    fun aMoveQueuedBehindAnUnknownAmountCountsFromTheSyncedAmounts() =
+        withStoredBudget(records) { repository ->
+            val (set, move) = waiting
+            repository.queue(move)
+            val moveOnly = repository.queuedBudgetMonth(BUDGET, "2026-12")!!
+            repository.queue(set, move)
+            val unknown = repository.readPendingWrites(BUDGET).single { it.operationId == set.operationId }
+            repository.database.outboxDao().put(unknown.copy(status = "uncertain"))
+
+            assertEquals(moveOnly, repository.queuedBudgetMonth(BUDGET, "2026-12"))
+        }
+
+    @Test
     fun withNothingWaitingTheSyncedOverspendingStillShows() =
         withStoredBudget(records) { repository ->
             val counting = storedCounting(repository, BUDGET, ACTUAL_PLAN)

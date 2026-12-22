@@ -18,6 +18,7 @@ import app.tandemforactual.ui.core.state.AppCounting
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.rememberAppCounting
+import app.tandemforactual.ui.core.state.rememberWaitingEdits
 import app.tandemforactual.ui.design.feedback.LoadState
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.checkup_unnamed
@@ -89,31 +90,35 @@ internal fun rememberReportData(
     val counting = rememberAppCounting(state, mobileSession)
     val unnamed = stringResource(Res.string.checkup_unnamed)
     val planningKey = rememberPlanningCountingKey(mobileSession, budgetId)
-    val cacheKey =
+    val waiting = rememberWaitingEdits(budgetId, mobileSession)
+    val countingKey =
         remember(budgetId, window, netWorthWindow, categoryNames, attempt, counting, planningKey) {
             reportsCacheKey(budgetId, window, netWorthWindow, categoryNames, attempt, counting?.reportCountingKey() ?: planningKey)
         }
+    val cacheKey = remember(countingKey, waiting) { "$countingKey|${waiting.hashCode()}" }
     val cachedData = reportsDataCache.get(cacheKey)
     val countedFlow =
-        remember(cacheKey, counting, window, categoryNames, today, unnamed) {
-            counting?.let { countedReportFlow(it, window, today, categoryNames, unnamed).keyedBy(cacheKey) } ?: emptyFlow()
+        remember(countingKey, counting, window, categoryNames, today, unnamed) {
+            counting?.let { countedReportFlow(it, window, today, categoryNames, unnamed).keyedBy(countingKey) } ?: emptyFlow()
         }
     val budgetedFlow =
-        remember(cacheKey, models, counting, window, categoryNames, today) {
+        remember(cacheKey, models, counting, waiting, window, categoryNames, today) {
             counting
-                ?.let { counted -> reportFlow(models) { it.budgetedAndSpent.observe(budgetId, window, categoryNames, counted, today) } }
-                ?.keyedBy(cacheKey) ?: emptyFlow()
+                ?.let { counted ->
+                    reportFlow(models) { it.budgetedAndSpent.observe(budgetId, window, categoryNames, counted, waiting, today) }
+                }?.keyedBy(cacheKey) ?: emptyFlow()
         }
     val netWorthFlow =
-        remember(cacheKey, counting, netWorthWindow, today) {
-            counting?.let { netWorthReportFlow(it, netWorthWindow.monthIds, today).keyedBy(cacheKey) } ?: emptyFlow()
+        remember(countingKey, counting, netWorthWindow, today) {
+            counting?.let { netWorthReportFlow(it, netWorthWindow.monthIds, today).keyedBy(countingKey) } ?: emptyFlow()
         }
-    val cachedCounted = cachedData?.let { Keyed(cacheKey, Result.success(CountedReports(it.categories, it.monthly, it.counted))) }
+    val cachedCounted = cachedData?.let { Keyed(countingKey, Result.success(CountedReports(it.categories, it.monthly, it.counted))) }
     val counted by countedFlow.collectAsState(cachedCounted)
     val budgetedSpent by budgetedFlow.collectAsState(cachedData?.budgetedSpent?.let { Keyed(cacheKey, Result.success(it)) })
-    val netWorth by netWorthFlow.collectAsState(cachedData?.netWorth?.let { Keyed(cacheKey, Result.success(it)) })
+    val netWorth by netWorthFlow.collectAsState(cachedData?.netWorth?.let { Keyed(countingKey, Result.success(it)) })
     val loadState = keyedLoadState(counted, budgetedSpent, netWorth, state)
-    CacheWhenReady(loadState, setOf(counted?.key, budgetedSpent?.key, netWorth?.key), reportsDataCache)
+    val computedUnder = setOf(counted?.key, netWorth?.key).map { if (it == countingKey) cacheKey else it }.toSet() + budgetedSpent?.key
+    CacheWhenReady(loadState, computedUnder, reportsDataCache)
     return ReportDataLoad(loadState) { attempt += 1 }
 }
 

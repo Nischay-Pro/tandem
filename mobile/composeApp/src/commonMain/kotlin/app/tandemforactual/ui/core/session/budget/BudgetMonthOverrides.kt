@@ -17,7 +17,7 @@ internal fun BudgetEditQueue.pendingCategoryBudgetOverrides(
     month: String,
 ): Map<String, Long> {
     val overrides = mutableMapOf<String, Long>()
-    budgetReorderQueue.moves.filter { it.budgetId == budgetId }.forEach { move ->
+    countedMutationsFor(budgetId).forEach { move ->
         val payload = move.payloadJson?.let(::parseQueuePayload) ?: return@forEach
         if (payload.stringValue(MONTH_FIELD) != month) return@forEach
         when (move.kind) {
@@ -40,10 +40,10 @@ internal fun BudgetEditQueue.pendingCategoryCarryoverOverrides(
     budgetId: String,
     month: String,
 ): Map<String, Boolean> =
-    budgetReorderQueue.moves
+    countedMutationsFor(budgetId)
         .filter { move ->
             val editMonth = move.payloadJson?.let(::parseQueuePayload)?.stringValue(MONTH_FIELD) ?: return@filter false
-            move.budgetId == budgetId && move.kind == BudgetReorderKind.SET_CATEGORY_CARRYOVER && editMonth <= month
+            move.kind == BudgetReorderKind.SET_CATEGORY_CARRYOVER && editMonth <= month
         }.associate {
             it.itemId to (
                 it.payloadJson
