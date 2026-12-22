@@ -167,11 +167,11 @@ class TandemTransactionIdsTest {
             val before = db.first("SELECT * FROM transactions WHERE id = ?", row)!!
             assertEquals(OperationStatus.COMMITTED, submit(tandemId, "create", create).status)
             assertEquals(row, reader.transaction(tandemId)?.value("id"))
-            assertEquals(listOf(row), ids.uncleared())
+            assertEquals(mapOf(row to tandemId), ids.uncleared())
 
             writer.clearImportedIds(ids.uncleared())
 
-            assertEquals(emptyList(), ids.uncleared())
+            assertEquals(emptyMap(), ids.uncleared())
             assertEquals(before + ("financial_id" to null), db.first("SELECT * FROM transactions WHERE id = ?", row))
             assertEquals("bank-9", db.first("SELECT financial_id FROM transactions WHERE id = ?", bank)!!["financial_id"])
             assertEquals(row, reader.transaction(tandemId)?.value("id"))
@@ -191,10 +191,34 @@ class TandemTransactionIdsTest {
             banks.forEach { addEarlier(it) }
             val earlier = addEarlier(TANDEM_ID_PREFIX + uuid)
 
-            assertEquals(listOf(earlier), ids.uncleared())
+            assertEquals(listOf(earlier), ids.uncleared().keys.toList())
             assertEquals(emptyMap(), ids.rows(banks))
             assertEquals(listOf(true) + banks.map { false }, (listOf(TANDEM_ID_PREFIX + uuid) + banks).map(::isTandemId))
             assertEquals("tandem:abc", ids.rowId("tandem:abc"))
+        }
+
+    @Test
+    fun onlyWholeHashesFromStatementImportsAreCleared() =
+        withBudget {
+            val hash = "tandem-import-0123456789abcdef"
+            listOf("$hash-1x", "$hash-", hash, "tandem-import-1-1", "TANDEM-IMPORT-0123456789abcdef-1").forEach { addEarlier(it) }
+            val row = addEarlier("$hash-12")
+            assertEquals(listOf(ImportOutcome.UPDATE), importRow(checking, AMOUNT, "$hash-1x"))
+
+            assertEquals(mapOf(row to "$hash-12"), ids.uncleared())
+            assertEquals(null, bankImportedId("$hash-12"))
+
+            writer.clearImportedIds(ids.uncleared())
+            assertEquals(emptyMap(), ids.uncleared())
+            assertEquals(listOf(row), db.query("SELECT id FROM tandem_file_imports").map { it["id"] })
+        }
+
+    @Test
+    fun aRowStillHoldingAHashTakesTheBanksId() =
+        withBudget {
+            val row = addEarlier("tandem-import-0123456789abcdef-1")
+            assertEquals(listOf(ImportOutcome.UPDATE), importRow(checking, AMOUNT, "fit-1"))
+            assertEquals(listOf(row to "fit-1"), rows().map { it["id"] to it["financial_id"] })
         }
 
     @Test
@@ -205,7 +229,7 @@ class TandemTransactionIdsTest {
             val added = history.recent().first()
             assertNotNull(added.rows.firstOrNull { it.row == row })
 
-            writer.clearImportedIds(listOf(row))
+            writer.clearImportedIds(ids.uncleared())
 
             assertEquals(added.id, history.recent().first().id)
             assertNull(reader.transaction(row)?.value("importedId"))

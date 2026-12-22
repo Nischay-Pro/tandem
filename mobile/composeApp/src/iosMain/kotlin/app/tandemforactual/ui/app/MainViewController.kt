@@ -133,7 +133,7 @@ private fun createTandemViewController(
                         onOpenNotificationSettings = onOpenNotificationSettings,
                         notificationPermissionEnabled = notificationSettings.enabled,
                         onToggleNotificationPermission = notificationSettings.onToggle,
-                        appInForeground = syncEvents.appInForeground,
+                        presence = syncEvents.presence,
                         appResumeEvents = syncEvents.appResumeEvents,
                         networkRestoredEvents = syncEvents.networkRestoredEvents,
                         screenshotScript = remember { iosScreenshotScript() },

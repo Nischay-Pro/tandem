@@ -68,12 +68,20 @@ class TandemTransactionIds(
         return (logged + stored).associate { it["tandem_id"] as String to it["id"] as String }
     }
 
-    /** The transactions still holding an id from an earlier version. */
-    fun uncleared(): List<String> =
+    /** The transactions still holding an id an earlier version made, by row with that id. */
+    fun uncleared(): Map<String, String> =
         db
-            .query("SELECT id FROM transactions WHERE tombstone = 0 AND financial_id GLOB ? ORDER BY id", TANDEM_ID_GLOB)
-            .map { it["id"] as String }
+            .query(
+                "SELECT id, financial_id FROM transactions WHERE tombstone = 0 AND (financial_id GLOB ? OR financial_id GLOB ?) ORDER BY id",
+                TANDEM_ID_GLOB,
+                TANDEM_FILE_ID_GLOB,
+            ).associate { it["id"] as String to it["financial_id"] as String }
+            .filterValues { bankImportedId(it) == null }
 }
 
-/** Empties the `imported_id` of [rows] and nothing else, as one change. */
-fun ActualWriter.clearImportedIds(rows: List<String>) = batch { rows.forEach { update("transactions", it, mapOf("financial_id" to null)) } }
+/** Empties the `imported_id` of [rows], given with the ids an earlier version made, and nothing else, as one change. */
+fun ActualWriter.clearImportedIds(rows: Map<String, String>) =
+    batch {
+        TandemFileImports(db).addUndated(rows.filterValues(::isTandemFileId).keys)
+        rows.keys.forEach { update("transactions", it, mapOf("financial_id" to null)) }
+    }

@@ -67,7 +67,8 @@ The update doesn't convert older amounts. Once you're on 26.12:
   later import a bank file in Actual, each bank row matches the transaction you added
   instead of adding it again. See [Transactions from earlier versions](#transactions-from-earlier-versions).
 - **Statement import.** CSV, TSV, QIF, OFX and QFX files are previewed on the
-  device and matched against existing transactions, as Actual's import does.
+  device and matched against existing transactions, as Actual's import does. OFX and QFX
+  rows keep the bank's id, and CSV and QIF rows have none, as in Actual.
 - **Sign-in.** Password and OpenID sign-in, using the Actual server's own
   login flow, or an API key from Actual 26.12 or newer, which opens only the
   budgets it was made for.
@@ -82,12 +83,17 @@ The update doesn't convert older amounts. Once you're on 26.12:
 
 Tandem 2026.12.15 and earlier saved an id of its own with each transaction you added, in
 the field Actual keeps for a bank's id. Importing an OFX or QFX file in Actual then added
-those transactions a second time.
+those transactions a second time. Rows imported from a file in Tandem had the same problem.
 
 The first time a newer Tandem syncs a budget, it empties that field on those transactions.
 Nothing else about them changes, reconciled ones included, and Change history leaves it
 out. [Read-only mode](../using/security/app-lock.md#lock-editing-read-only-mode) puts it off until you turn
 that mode off.
+
+A row imported from a file then has no bank id until another OFX or QFX import matches it by
+amount within 7 days, as with Actual's own CSV imports. If that file doesn't include the
+old row, a different purchase of the same amount in those 7 days can match it instead of
+being added. Actual's import preview shows each match before you import.
 
 Update Tandem on every device before you import a bank file in Actual. A device still on
 an earlier version keeps adding the old id, which an updated device clears on its next

@@ -172,6 +172,8 @@ class BulkTransactionEditsTest {
         val earlier = target("e", """"amount":-500,"importedId":"tandem:00000000-0000-4000-8000-000000000001"""")
         assertEquals("k", planBulkMerge(listOf(earlier, bank)).first?.keep?.id)
         assertEquals("m", planBulkMerge(listOf(manual, earlier)).first?.keep?.id)
+        val hashed = target("h", """"amount":-500,"importedId":"tandem-import-0123456789abcdef-1"""")
+        assertEquals("k", planBulkMerge(listOf(hashed, bank)).first?.keep?.id)
         assertEquals("m", planBulkMerge(listOf(manual, target("n", """"amount":-500"""))).first?.keep?.id)
         assertEquals("k", planBulkMerge(listOf(bank, file)).first?.keep?.id)
 

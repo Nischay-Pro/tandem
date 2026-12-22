@@ -143,6 +143,21 @@ class ActualCardPaymentsTest {
     }
 
     @Test
+    fun aPaymentReadFromAFileWithoutIdsCountsAsImported() {
+        val f = fixture()
+        val card = f.account("Credit card")
+        val rows = listOf(ImportRow("2026-11-19", 23_456, "Payment", cleared = true))
+        val id =
+            f.edits
+                .importTransactions(card, rows, reviewed = true)
+                .added
+                .single()
+        f.add(card, 23_456, today, null)
+        val match = f.payments.matches(card, f.account("Checking"), 23_456, today).card!!
+        assertEquals(id to true, match.id to match.imported)
+    }
+
+    @Test
     fun anImportedCardPaymentBecomesTheTransferInsteadOfADuplicate() {
         val f = fixture()
         val card = f.account("Credit card")

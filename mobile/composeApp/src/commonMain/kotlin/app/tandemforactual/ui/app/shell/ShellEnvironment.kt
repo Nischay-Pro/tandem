@@ -5,6 +5,7 @@ import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.LocalAlert
 import app.tandemforactual.ui.app.ScreenshotScript
 import app.tandemforactual.ui.app.WindowHinge
+import app.tandemforactual.ui.core.platform.AppPresence
 import app.tandemforactual.ui.core.security.DeviceAuthenticator
 import app.tandemforactual.ui.core.session.AutomaticBackupSettings
 import app.tandemforactual.ui.core.session.CrashReports
@@ -32,7 +33,7 @@ internal class ShellEnvironment(
     val onToggleNotificationPermission: ((Boolean) -> Unit)?,
     val onStartupComplete: (() -> Unit)?,
     val appResumeEvents: Flow<Unit>,
-    val appInForeground: StateFlow<Boolean>,
+    val presence: AppPresence,
     val networkRestoredEvents: Flow<Unit>,
     val deviceAuthenticator: DeviceAuthenticator?,
     val encryptedBudgetVault: EncryptedBudgetVault?,

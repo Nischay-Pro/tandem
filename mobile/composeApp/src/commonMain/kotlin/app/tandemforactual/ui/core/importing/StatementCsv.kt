@@ -73,7 +73,7 @@ internal fun parseCsv(
                     amountMinor = amount,
                     payeeName = payee,
                     notes = row.cell(columns.notes).take(500).ifBlank { null },
-                    importedId = ids.next(date, amount, payee),
+                    hashId = ids.next(date, amount, payee),
                     bankId = row.cell(columns.id).take(200).ifBlank { null },
                     rowNumber = rowNumber,
                 )

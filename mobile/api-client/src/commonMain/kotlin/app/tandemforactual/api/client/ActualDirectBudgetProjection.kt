@@ -38,14 +38,14 @@ internal suspend fun ActualDirectBudget.refreshProjection(
  * interrupted one carries on and two devices doing it at once write the same thing.
  */
 private suspend fun ActualDirectBudget.clearTandemIds() {
-    for (batch in locked { TandemTransactionIds(db).uncleared() }.chunked(CLEARED_IDS_BATCH)) {
-        if (!clearImportedIds(batch)) return
+    for (batch in locked { TandemTransactionIds(db).uncleared() }.entries.chunked(CLEARED_IDS_BATCH)) {
+        if (!clearImportedIds(batch.associate { it.toPair() })) return
         synchronize()
     }
 }
 
 /** False while the budget is read-only, when nothing is written. */
-private suspend fun ActualDirectBudget.clearImportedIds(rows: List<String>): Boolean =
+private suspend fun ActualDirectBudget.clearImportedIds(rows: Map<String, String>): Boolean =
     locked { (writeLock.reasonFor(groupId) == null).also { if (it) writer.clearImportedIds(rows) } }
 
 suspend fun ActualDirectBudget.snapshot(today: String) = locked { reader.read(today) }

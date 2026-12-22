@@ -191,7 +191,21 @@ class StatementImportPresentationTest {
         date: String,
         amount: Long,
         payee: String,
-    ) = StatementLedgerTransaction(id, date, amount, payee, null, null, null, cleared = false, reconciled = false)
+    ) = StatementLedgerTransaction(
+        id,
+        date,
+        amount,
+        payee,
+        null,
+        null,
+        null,
+        cleared = false,
+        reconciled = false,
+        bankSynced = false,
+        fileDate = null,
+        fileAmountMinor = null,
+        filePayee = null,
+    )
 
     private companion object {
         val usdSettings =

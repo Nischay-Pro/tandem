@@ -66,6 +66,20 @@ class AppLockStateTest {
     }
 
     @Test
+    fun aShortTripIsOverOnceTheAppIsBack() {
+        var elapsedMillis = 0L
+        val lock = AppLockState { elapsedMillis }
+        lock.unlock()
+        lock.onForegroundChanged(false, AppLockDelay.ONE_MINUTE.millis)
+        lock.onForegroundChanged(true, AppLockDelay.ONE_MINUTE.millis)
+
+        elapsedMillis += AppLockDelay.ONE_MINUTE.millis
+        lock.onForegroundChanged(true, AppLockDelay.ONE_MINUTE.millis)
+
+        assertTrue(lock.unlocked)
+    }
+
+    @Test
     fun everyReturnPastTheDelayCountsAsALockEvenWhenNeverUnlockedHere() {
         var elapsedMillis = 0L
         val lock = AppLockState { elapsedMillis }

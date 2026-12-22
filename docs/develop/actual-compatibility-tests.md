@@ -13,8 +13,8 @@ pinned Actual server release:
    provider the test runs itself, and signs in: the old kind of return address
    must be refused, the one Tandem listens on accepted, and the token must work.
 5. Compares offline edits with Actual's own client. See [Twin run](#twin-run).
-6. Imports bank rows with their own ids over an add, a transfer and a split
-   Tandem made, with Actual's own client, and fails if Actual adds any of them again.
+6. Imports bank rows with their own ids over an add, a transfer, a split
+   and statement rows Tandem made, with Actual's own client, and fails if Actual adds any of them again.
 
 CI runs it in the API client job. Run it locally with Docker and the Android SDK:
 

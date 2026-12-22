@@ -78,6 +78,7 @@ class SignInWaitService : Service() {
             .setContentTitle(getString(R.string.notification_sign_in_waiting))
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setPriority(NotificationCompat.PRIORITY_MIN)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setOngoing(true)
             .setSilent(true)
             .build()

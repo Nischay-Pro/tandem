@@ -101,9 +101,14 @@ internal fun AppLockGate(
         if (authenticator != null && !prompting) {
             prompting = true
             failure = null
+            val lock = lockState.timeoutLocks
             authenticator.authenticate(promptTitle) { result ->
                 prompting = false
-                if (result == DeviceAuthResult.SUCCESS) lockState.unlock() else failure = result.failureMessage()
+                if (result == DeviceAuthResult.SUCCESS) {
+                    lockState.unlockFor(lock, authenticator.promptLeavesApp)
+                } else {
+                    failure = result.failureMessage()
+                }
                 if (result.rejectsUnlock()) rejections++
             }
         }

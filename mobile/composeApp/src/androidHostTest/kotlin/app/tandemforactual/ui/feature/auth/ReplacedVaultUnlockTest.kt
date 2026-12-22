@@ -112,6 +112,25 @@ class ReplacedVaultUnlockTest {
     }
 
     @Test
+    fun anOldPasswordAcceptedAfterTheNextLockOpensNothing(): Unit =
+        runBlocking {
+            session.encryptedStorageRequired = setOf("budget-1")
+            val opened = mutableListOf<String>()
+            vault.beforeChange = {
+                lockState.onForegroundChanged(foreground = false, delayMillis = 1_000L)
+                clock += 1_000L
+                lockState.onForegroundChanged(foreground = true, delayMillis = 1_000L)
+            }
+
+            replaced(null) { opened += it }.submit("other")
+            withTimeout(5_000) { while (progress.checking) delay(5) }
+
+            assertEquals(emptyList(), opened)
+            assertNull(session.boundEncryptedBudgetId)
+            assertEquals(SEALED_COPY_PASSWORD, vault.password, "the copy already takes the right password")
+        }
+
+    @Test
     fun aWrongOldPasswordCountsAsATry() {
         assertEquals(emptyList(), unlocker(null, savedMayOpen = false) { it.submit("nope") })
 
@@ -163,6 +182,7 @@ class ReplacedVaultUnlockTest {
     }
 
     private var clock = 0L
+    private val lockState = AppLockState { clock }
     private val form =
         EncryptedBudgetUnlockForm(hasStoredPassword = true, rememberWithBiometrics = false, error = null).apply {
             provenPassword = SEALED_COPY_PASSWORD
@@ -177,6 +197,7 @@ class ReplacedVaultUnlockTest {
         session,
         authenticator,
         vault,
+        lockState,
         form,
         progress,
         CoroutineScope(Dispatchers.Unconfined),
@@ -245,6 +266,7 @@ class ReplacedVaultUnlockTest {
         private val saved: TandemDatabase,
     ) : EncryptedBudgetVault {
         var created = 0
+        var beforeChange = {}
 
         override fun hasStore(budgetId: String) = true
 
@@ -258,7 +280,10 @@ class ReplacedVaultUnlockTest {
             oldPassword: String,
             oldKey: ByteArray?,
             newPassword: String,
-        ): Boolean = (oldPassword == password).also { if (it) password = newPassword }
+        ): Boolean {
+            beforeChange()
+            return (oldPassword == password).also { if (it) password = newPassword }
+        }
 
         override suspend fun create(
             budgetId: String,

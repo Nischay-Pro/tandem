@@ -256,6 +256,51 @@ class LocalSplitOverlaysTest : LocalBudgetRepositoryFixtures() {
             }
         }
 
+    @Test
+    fun theClearedBalanceCountsASplitByItsOwnTotalWhateverItsPartsAddUpTo() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+
+                suspend fun cleared(account: String) = repository.observeClearedAccountBalance(BUDGET, account).first()
+
+                fun row(
+                    id: String,
+                    account: String,
+                    amount: Long,
+                    rest: String,
+                ) = transaction(
+                    recordId = id,
+                    revision = "rev-1",
+                    bodyJson = """{"id":"$id","account":"$account","amount":$amount,"cleared":true,$rest}""",
+                    accountId = account,
+                    amountMinor = amount,
+                )
+                repository.applySnapshot(
+                    BUDGET,
+                    GENERATION,
+                    "c1",
+                    listOf(
+                        row("short", "checking", -3_000L, """"isParent":true"""),
+                        row("short-part", "checking", -1_900L, """"parentId":"short""""),
+                        row("parent-1", "savings", -3_000L, """"isParent":true"""),
+                        row("child-1", "savings", -1_900L, """"parentId":"parent-1""""),
+                        row("child-2", "savings", -1_100L, """"parent_id":"parent-1""""),
+                    ),
+                )
+                assertEquals(-3_000L, cleared("checking"))
+                assertEquals(-3_000L, cleared("savings"))
+
+                repository.enqueueWrite(deletePart("child-2"))
+                assertEquals(-3_000L, cleared("savings"))
+                repository.enqueueWrite(deletePart("child-1"))
+                assertEquals(-3_000L, cleared("savings"))
+            } finally {
+                database.close()
+            }
+        }
+
     private fun deletePart(recordId: String) =
         LocalWriteRequest(
             operationId = "op-$recordId",
