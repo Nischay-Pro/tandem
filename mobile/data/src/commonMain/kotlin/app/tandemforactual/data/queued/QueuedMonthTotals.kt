@@ -73,10 +73,10 @@ private class QueuedMonthPatch(
     val changes: MonthChanges,
     val envelope: Boolean,
 ) {
-    var assignedDelta = 0L
-    var budgeted = 0L
-    var spent = 0L
-    var balance = 0L
+    private var assignedDelta = 0L
+    private var budgeted = 0L
+    private var spent = 0L
+    private var balance = 0L
 
     fun patched(): JsonObject {
         val groups = month.objects(CATEGORY_GROUPS_FIELD).map(::group)

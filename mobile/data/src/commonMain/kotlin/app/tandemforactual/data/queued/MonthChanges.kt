@@ -150,8 +150,8 @@ private class MonthWalk(
     val transfers = pendingCategoryTransfers(queued, homes.groupOf).filterValues { it !in deleted }
     val gone = deleted - transfers.keys
     val parts = transfers.entries.groupBy({ it.value }, { it.key }).mapValues { (target, sources) -> sources.toSet() + target }
-    var carried = 0L
-    var previous: WalkedMonth? = null
+    private var carried = 0L
+    private var previous: WalkedMonth? = null
 
     fun run(months: List<Pair<String, JsonObject>>): MonthChanges {
         months.dropLast(1).forEach { (monthId, month) ->

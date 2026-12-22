@@ -103,13 +103,13 @@ private class MonthReplay(
     carried: Long,
     val caps: MutableMap<String, Long>,
 ) {
-    val synced =
+    private val synced =
         month
             .objects(CATEGORY_GROUPS_FIELD)
             .flatMap { it.objects(CATEGORIES_FIELD) }
             .mapNotNull { category -> category.text(ID_FIELD)?.let { it to category.assignedMinor() } }
             .toMap()
-    val income =
+    private val income =
         homes.groupOf
             .filterValues { it in homes.incomeGroupIds }
             .keys
@@ -122,7 +122,7 @@ private class MonthReplay(
     val heldByHand = month.long(HELD_BY_HAND_FIELD)
     val incomeRows = if (heldByHand == null) emptyMap() else month.incomeRows()
     var byHand = heldByHand ?: syncedHeld
-    var holdEdited = false
+    private var holdEdited = false
     val held: Long
         get() = if (byHand != 0L) byHand else autoHeld()
     val holdChanged: Boolean
