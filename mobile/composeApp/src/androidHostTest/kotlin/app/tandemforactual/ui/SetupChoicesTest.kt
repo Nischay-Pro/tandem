@@ -3,6 +3,7 @@ package app.tandemforactual.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -74,7 +75,7 @@ class SetupChoicesTest {
     ) {
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                PermissionsStepScreen(state, navigation, notificationsAllowed(), permissions())
+                PermissionsStepScreen(state, navigation, notificationsAllowed(), permissions(), backgroundSyncSupported = true)
             }
         }
     }
@@ -95,11 +96,16 @@ class SetupChoicesTest {
 
         composeTestRule.onNodeWithText("Allowed").assertExists()
         composeTestRule.onNodeWithContentDescription("Allow Notifications").assertDoesNotExist()
-        composeTestRule.onNodeWithText("Overspending").performScrollTo().assertIsOff()
+        val overspending = composeTestRule.onNodeWithText("Overspending")
+        overspending.performScrollTo().assertIsOff()
+        overspending.assertIsNotEnabled()
         composeTestRule.onNodeWithText("Upcoming schedules").performScrollTo().assertIsOff()
         assertFalse(state.upcomingBillAlerts || state.overspendingAlerts || state.uncategorizedAlerts)
         composeTestRule.onNodeWithText("Upcoming schedules").performClick().assertIsOn()
         assertTrue(state.upcomingBillAlerts)
+        composeTestRule.onNodeWithText("Schedule background sync").performScrollTo().performClick()
+        overspending.performScrollTo().performClick()
+        overspending.assertIsOn()
     }
 
     @Test

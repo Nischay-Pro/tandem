@@ -9,11 +9,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.withFrameNanos
 import app.tandemforactual.data.store.AppPreferencesStore
-import app.tandemforactual.data.store.bankSyncFailureAlert
 import app.tandemforactual.data.store.clearReadOnlyNotices
-import app.tandemforactual.data.store.forBudget
 import app.tandemforactual.data.store.isDemoBudgetId
-import app.tandemforactual.data.store.uncategorizedAlert
 import app.tandemforactual.ui.app.QuickAction
 import app.tandemforactual.ui.app.QuickActionEvents
 import app.tandemforactual.ui.app.consumeBillScheduleId
@@ -27,7 +24,6 @@ import app.tandemforactual.ui.app.isBackPreviewStale
 import app.tandemforactual.ui.app.navigationRoutes
 import app.tandemforactual.ui.core.format.BUILT_IN_PAYMENT_FORMATS
 import app.tandemforactual.ui.core.format.customPaymentFormats
-import app.tandemforactual.ui.core.format.platformMinuteOfDay
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.readSharedTransactionText
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -40,7 +36,6 @@ import app.tandemforactual.ui.core.session.setReadOnlyMode
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.MoveMoneyRequest
-import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.isTab
 import app.tandemforactual.ui.core.state.loadMerchantIconCatalog
 import app.tandemforactual.ui.core.state.loadMerchantIconMatcherPack
@@ -90,37 +85,7 @@ internal fun SessionQueueEffects(
     LaunchedEffect(serverVersions) {
         if (serverVersions?.actual != null) state.actualUnsupported = actualUnsupported(serverVersions)
     }
-    LocalAlertEffects(env, state, mobileSession, appPreferencesStore)
-}
-
-@Composable
-private fun LocalAlertEffects(
-    env: ShellEnvironment,
-    state: AppState,
-    mobileSession: TandemMobileSession,
-    appPreferencesStore: AppPreferencesStore?,
-) {
-    val bankLinks = mobileSession.banking.linkedAccountsForBudget(state.selectedBudgetId)
-    LaunchedEffect(state.selectedBudgetId, bankLinks) {
-        val links = bankLinks.takeIf { it.isNotEmpty() } ?: return@LaunchedEffect
-        val store = appPreferencesStore ?: return@LaunchedEffect
-        val post = env.postLocalAlert ?: return@LaunchedEffect
-        val failing = links.filter { it.failure != null }.map { it.name }
-        val policy = state.notificationPolicy
-        bankSyncFailureAlert(store, state.selectedBudgetId, failing, policy, platformMinuteOfDay())?.let {
-            post(policy.forBudget(it, state.selectedBudgetEncrypted))
-        }
-    }
-    LaunchedEffect(mobileSession.transactionRecords) {
-        val repository = mobileSession.repository ?: return@LaunchedEffect
-        val store = appPreferencesStore ?: return@LaunchedEffect
-        val post = env.postLocalAlert ?: return@LaunchedEffect
-        if (state.selectedBudgetId.isBlank() || mobileSession.transactionRecords.isEmpty()) return@LaunchedEffect
-        val policy = state.notificationPolicy
-        uncategorizedAlert(repository, store, state.selectedBudgetId, platformTodayIsoDate(), policy, platformMinuteOfDay()) {
-            state.formatCurrency(it)
-        }?.let { post(policy.forBudget(it, state.selectedBudgetEncrypted)) }
-    }
+    LocalAlertEffects(env.postLocalAlert, state, mobileSession, appPreferencesStore)
 }
 
 /** Runs deferred back presses and opens the screens that quick actions and shortcuts ask for. */

@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.automation
 
 import app.tandemforactual.data.actual.isTandemId
 import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.json.longOrNull
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.ui.core.AT_FIELD
 import app.tandemforactual.ui.core.EXTERNAL_FIELD
@@ -15,7 +16,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 
 /** A transaction an automation app added, kept so repeats are ignored and Change History can name the app. */

@@ -127,13 +127,17 @@ fun noteWithoutTemplateLine(
         .trim()
 }
 
-/** How a category stands against its templates this month, as Actual colours it in the budget. */
+/**
+ * How a category stands against its templates this month, as Actual colours it in the budget. [setInActual] is true when
+ * Actual's budget automations hold the templates, so Actual ignores any template lines in the category's note.
+ */
 data class GoalTemplateStatus(
     val templates: List<GoalTemplate>,
     val needed: Long?,
     val goal: Long?,
     val longGoal: Boolean,
     val problems: List<String>,
+    val setInActual: Boolean,
 ) {
     /** What is still missing: the budgeted amount below the goal, or for a `#goal` the balance below it. */
     fun shortfall(

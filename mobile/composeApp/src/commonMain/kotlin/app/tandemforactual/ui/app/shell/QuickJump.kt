@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.app.shell
 
+import app.tandemforactual.data.actual.normalisedText
 import app.tandemforactual.ui.core.keyboard.Shortcut
 import app.tandemforactual.ui.core.keyboard.ShortcutAction
 import app.tandemforactual.ui.core.keyboard.ShortcutScope
@@ -54,9 +55,9 @@ internal fun quickJumpScore(
     query: String,
     text: String,
 ): Int? {
-    val needle = query.trim().lowercase()
+    val needle = normalisedText(query.trim())
     if (needle.isEmpty()) return 0
-    val haystack = text.lowercase()
+    val haystack = normalisedText(text)
     val at = haystack.indexOf(needle)
     if (at >= 0) {
         val boundary = at == 0 || !haystack[at - 1].isLetterOrDigit()

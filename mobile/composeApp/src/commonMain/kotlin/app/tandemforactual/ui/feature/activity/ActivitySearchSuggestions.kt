@@ -1,7 +1,9 @@
 package app.tandemforactual.ui.feature.activity
 
 import app.tandemforactual.data.actual.ActualPickerSearch
+import app.tandemforactual.data.actual.containsText
 import app.tandemforactual.data.actual.matches
+import app.tandemforactual.data.actual.normalisedText
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.formatMonth
@@ -181,6 +183,7 @@ private fun ActivitySearchSuggestionList.addDateMatches(
             add(ActivitySearchField.DATE_ON, datePrefix, uiText(Res.string.activity_search_date_is, datePrefix))
         }
     if (month == null && date == null) {
+        val needle = normalisedText(dateLabel)
         records
             .asSequence()
             .map { monthIdOf(it.dateIso) }
@@ -189,7 +192,7 @@ private fun ActivitySearchSuggestionList.addDateMatches(
                 val parts = monthId.split('-')
                 val year = parts.getOrNull(0)?.toIntOrNull()
                 val monthNumber = parts.getOrNull(1)?.toIntOrNull()
-                year != null && monthNumber != null && formatMonth(year, monthNumber).contains(dateLabel, ignoreCase = true)
+                year != null && monthNumber != null && formatMonth(year, monthNumber).containsText(needle)
             }.take(MAX_MONTH_NAME_MATCHES)
             .forEach { monthId ->
                 val (year, monthNumber) = monthId.split('-').map(String::toInt)

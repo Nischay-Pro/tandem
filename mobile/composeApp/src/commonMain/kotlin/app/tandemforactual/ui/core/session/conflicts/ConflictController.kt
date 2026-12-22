@@ -43,6 +43,7 @@ import app.tandemforactual.ui.core.session.conflicts.RepositoryConflictResolutio
 import app.tandemforactual.ui.core.session.conflicts.TransactionConflictResolution
 import app.tandemforactual.ui.core.session.discardOperation
 import app.tandemforactual.ui.core.session.discardedPendingWriteMessage
+import app.tandemforactual.ui.core.session.notOwnerMessage
 import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_check_change_failed
@@ -210,7 +211,7 @@ internal class ConflictController(
     ) {
         val coordinator = host.syncCoordinator
         if (coordinator == null || !host.isCurrentIdentityCacheOwner()) {
-            uncertainCheck.fail(operationId, uiText(Res.string.session_discard_unconfirmed_sign_in))
+            uncertainCheck.fail(operationId, host.notOwnerMessage(uiText(Res.string.session_discard_unconfirmed_sign_in)))
             uncertainCheck.operation = operation
             uncertainCheck.operationId = operationId
             return

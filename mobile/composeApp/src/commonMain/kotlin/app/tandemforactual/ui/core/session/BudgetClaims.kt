@@ -51,7 +51,7 @@ private fun OtherOwners.continues(
 ): Boolean =
     when (budgetId) {
         !in access.listed -> budgetId in person.budgetIds
-        else -> signIn == SignInKind.API_KEY || budgetId in access.granted || budgetId in access.unowned
+        else -> signIn == SignInKind.API_KEY || passwordAccount || budgetId in access.granted || budgetId in access.unowned
     }
 
 private suspend fun TandemMobileSession.isTheirs(

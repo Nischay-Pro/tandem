@@ -168,6 +168,33 @@ class ActualRuleEngineTest {
     }
 
     @Test
+    fun aRuleWithAConditionTandemDoesNotKnowNeverMatches() {
+        val db = fixtureDb()
+        val engine = ActualRuleEngine(db) { error("unused") }
+        val matching = """{"op":"is","field":"amount","value":-777}"""
+        val unknown =
+            listOf(
+                """{"op":"is","field":"account_group","value":"g1"}""",
+                """{"op":"isNot","field":"account_group","value":"g1"}""",
+                """{"op":"soundsLike","field":"notes","value":"x"}""",
+            )
+        val rules = unknown.flatMap { condition -> listOf("and", "or").map { op -> op to "[$matching,$condition]" } }
+        rules.forEachIndexed { index, (op, conditions) ->
+            db.execute(
+                "INSERT INTO rules (id, stage, conditions_op, conditions, actions, tombstone) VALUES (?, 'post', ?, ?, ?, 0)",
+                "unknown-$index",
+                op,
+                conditions,
+                """[{"op":"set","field":"notes","value":"Matched"}]""",
+            )
+            val preview = Json.parseToJsonElement("""{"conditionsOp":"$op","conditions":$conditions}""").jsonObject
+            assertEquals(emptyList(), engine.preview(preview), conditions)
+        }
+        assertEquals(null, engine.run(mapOf("id" to "t", "date" to "2026-11-02", "amount" to -777L)) { "generated" }["notes"])
+        assertTrue(engine.rankedIds().none { it.startsWith("unknown-") })
+    }
+
+    @Test
     fun idConditionsKeepTheCaseOfTheIdsTheyCompare() {
         val db = fixtureDb()
         val engine = ActualRuleEngine(db) { error("unused") }

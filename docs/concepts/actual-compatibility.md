@@ -9,6 +9,15 @@ When Actual changes how it calculates something Tandem also calculates, such as 
 templates, Tandem follows the release your server reports, so both apps budget the
 same amounts.
 
+On a server newer than any release Tandem knows, it follows the newest one it does and
+[tells you once](../using/sync-center.md#server-update-notices) that some things may
+differ. A pre-release counts as the release it leads to, and a version Tandem can't read
+gets no notice.
+
+Data from a newer Actual can hold things Tandem doesn't know yet. A dashboard card with an
+unknown filter shows no figure and says so. A rule with an unknown condition never runs in
+Tandem, and a schedule whose rule has one isn't added automatically.
+
 ## Budgets in yen, won or rial
 
 :::warning[Update Actual to 26.12 first]
@@ -64,7 +73,10 @@ The update doesn't convert older amounts. Once you're on 26.12:
   budgets it was made for.
 - **Encryption.** End-to-end encrypted budgets use the same key derivation
   (PBKDF2-HMAC-SHA512) and AES-256-GCM as Actual. Tandem checks the budget
-  password against Actual's test message and never sends it anywhere.
+  password against Actual's test message and never sends it anywhere. It derives
+  the key with the settings saved in that message, so keys made with Actual 27.1's
+  220,000 rounds open like older ones, which use 10,000. As in Actual, any other
+  method, or a number of rounds outside 10,000 to 10,000,000, is refused.
 
 ## Transactions from earlier versions
 

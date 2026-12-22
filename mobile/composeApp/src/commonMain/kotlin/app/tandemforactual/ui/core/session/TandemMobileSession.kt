@@ -250,7 +250,7 @@ internal class TandemMobileSession(
 
     internal val personMutex = Mutex()
 
-    /** Held while who is signed in and which budgets are theirs change together; never around a request. */
+    /** Held while who is signed in and which budgets are theirs change together, never around a request. Taken before the client's own lock. */
     internal val ownerMutex = Mutex()
 
     /** Clears what the platform shows of the open budget outside the app, once its owner is no longer signed in. */

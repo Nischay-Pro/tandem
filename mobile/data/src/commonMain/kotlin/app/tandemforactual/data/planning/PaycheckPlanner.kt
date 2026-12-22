@@ -2,11 +2,11 @@ package app.tandemforactual.data.planning
 
 import app.tandemforactual.data.actual.Day
 import app.tandemforactual.data.actual.daysInMonth
+import app.tandemforactual.data.json.intOrNull
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.intOrNull
 
 /** How often pay arrives; [SCHEDULE] follows the dates of an Actual schedule. */
 enum class PayFrequency { WEEKLY, BIWEEKLY, SEMIMONTHLY, MONTHLY, IRREGULAR, SCHEDULE }

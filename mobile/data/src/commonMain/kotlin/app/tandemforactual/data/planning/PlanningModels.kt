@@ -1,5 +1,6 @@
 package app.tandemforactual.data.planning
 
+import app.tandemforactual.data.json.longOrNull
 import app.tandemforactual.data.regions.ca.retirement.rrsp.Rrsp
 import app.tandemforactual.data.regions.global.pension.PublicPensions
 import app.tandemforactual.data.regions.global.retirement.LimitChange
@@ -16,7 +17,6 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.longOrNull
 
 /** Where a value came from. Planning never fills a missing value with a guess. */
 enum class Provenance { USER_SUPPLIED, UNKNOWN }

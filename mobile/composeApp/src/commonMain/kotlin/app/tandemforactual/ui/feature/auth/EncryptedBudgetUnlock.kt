@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import app.tandemforactual.api.client.BUDGET_KEY_UNSUPPORTED_ERROR
 import app.tandemforactual.ui.core.BUDGET_PASSWORD_INCORRECT_ERROR_CODE
 import app.tandemforactual.ui.core.MILLIS_PER_SECOND
 import app.tandemforactual.ui.core.format.resolve
@@ -36,6 +37,7 @@ import app.tandemforactual.ui.generated.resources.auth_use_biometrics_instead
 import app.tandemforactual.ui.generated.resources.auth_use_password_instead
 import app.tandemforactual.ui.generated.resources.lock_budget_use_biometrics
 import app.tandemforactual.ui.generated.resources.lock_unlock_with_button
+import app.tandemforactual.ui.generated.resources.session_api_budget_key_unsupported
 import app.tandemforactual.ui.generated.resources.session_sync_recovery_choose_budget
 import app.tandemforactual.ui.generated.resources.setup_budget_encryption_password
 import app.tandemforactual.ui.generated.resources.setup_password
@@ -209,6 +211,7 @@ private fun unlockForm(
         error =
             when (passwordRejection) {
                 BUDGET_PASSWORD_INCORRECT_ERROR_CODE -> uiText(Res.string.unlock_budget_password_rejected)
+                BUDGET_KEY_UNSUPPORTED_ERROR -> uiText(Res.string.session_api_budget_key_unsupported)
                 else -> null
             },
     )

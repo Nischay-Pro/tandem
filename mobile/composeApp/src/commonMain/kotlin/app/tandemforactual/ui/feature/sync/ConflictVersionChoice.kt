@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.data.json.longOrNull
 import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.ui.core.ACCOUNT_FIELD
 import app.tandemforactual.ui.core.AMOUNT_FIELD
@@ -35,7 +36,6 @@ import app.tandemforactual.ui.generated.resources.sync_value_deleted
 import app.tandemforactual.ui.generated.resources.sync_value_unavailable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.longOrNull
 import org.jetbrains.compose.resources.stringResource
 
 /** The two versions of the transaction, this device and Actual, as selectable cards. */

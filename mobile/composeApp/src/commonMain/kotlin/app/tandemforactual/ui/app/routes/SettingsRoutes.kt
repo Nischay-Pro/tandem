@@ -110,6 +110,7 @@ internal val settingsScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                         onOpenNotificationSettings,
                         notificationPermissionEnabled,
                         onToggleNotificationPermission,
+                        backgroundSyncSupported,
                     )
                 }
             },

@@ -4,10 +4,11 @@
 pinned Actual server release:
 
 1. Starts the pinned Actual image and bootstraps a password.
-2. Seeds envelope and tracking budgets, then creates an end-to-end encrypted
-   budget, all with Actual's own client.
+2. Seeds envelope and tracking budgets, then creates end-to-end encrypted
+   budgets, all with Actual's own client. One of them then gets a key like the
+   ones Actual 27.1 makes, from `services/api/scripts/rekey-budget.ts`.
 3. Runs the Kotlin round trips: every budget edit applied through Actual and read
-   back by Actual's client, and an encrypted budget opened, edited and read back.
+   back by Actual's client, and both encrypted budgets opened, edited and read back.
 4. Imports bank rows with their own ids over an add, a transfer and a split
    Tandem made, with Actual's own client, and fails if Actual adds any of them again.
 

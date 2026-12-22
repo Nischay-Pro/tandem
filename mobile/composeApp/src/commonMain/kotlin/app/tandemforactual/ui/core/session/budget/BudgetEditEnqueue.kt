@@ -13,6 +13,7 @@ import app.tandemforactual.ui.core.session.enqueueOrderDraft
 import app.tandemforactual.ui.core.session.hasOrderDraftsAtHead
 import app.tandemforactual.ui.core.session.hasWorkBehindOrderDrafts
 import app.tandemforactual.ui.core.session.isOrderDraft
+import app.tandemforactual.ui.core.session.notOwnerMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_budget_action_wrong_account
@@ -90,7 +91,7 @@ internal suspend fun BudgetEditQueue.enqueueOfflineBudgetMutation(
         return false
     }
     if (!host.isCurrentIdentityCacheOwner()) {
-        host.feedback.budgetActionMessage = uiText(Res.string.session_budget_action_wrong_account)
+        host.feedback.budgetActionMessage = host.notOwnerMessage(uiText(Res.string.session_budget_action_wrong_account))
         return false
     }
     val queued =

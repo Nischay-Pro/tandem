@@ -1,11 +1,11 @@
 package app.tandemforactual.data.queued
 
 import app.tandemforactual.data.actual.MovedMoney
+import app.tandemforactual.data.json.longOrNull
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.longOrNull
 
 /** A queued template's, auto-assign's or move undo's category amounts, in the order queued. */
 fun JsonObject.queuedAssignments(): List<Pair<String, Long>> =

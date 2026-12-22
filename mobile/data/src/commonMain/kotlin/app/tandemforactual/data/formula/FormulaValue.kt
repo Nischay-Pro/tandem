@@ -40,3 +40,6 @@ sealed interface FormulaValue {
 class UnsupportedFormulaException(
     val function: String,
 ) : IllegalStateException("Tandem can't calculate $function yet")
+
+/** A saved filter Tandem can't apply, such as a field or operator a newer Actual added, so its figures aren't known. */
+class UnsupportedFilterException : IllegalStateException("Tandem can't apply this filter yet")

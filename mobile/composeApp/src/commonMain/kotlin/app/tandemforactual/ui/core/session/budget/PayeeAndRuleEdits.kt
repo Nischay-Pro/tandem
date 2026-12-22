@@ -22,6 +22,7 @@ import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
 import app.tandemforactual.ui.core.session.budget.BudgetEdits
 import app.tandemforactual.ui.core.session.enqueueIfMissing
+import app.tandemforactual.ui.core.session.notOwnerMessage
 import app.tandemforactual.ui.core.state.AppRouteEntry
 import app.tandemforactual.ui.core.state.defaultCategoryRulesByPayee
 import app.tandemforactual.ui.core.state.recordName
@@ -79,7 +80,7 @@ private suspend fun BudgetEdits.refusesNewPayee(
 
         !host.isCurrentIdentityCacheOwner() -> {
             host.feedback.setBudgetActionMessage(
-                uiText(Res.string.session_budget_action_wrong_account),
+                host.notOwnerMessage(uiText(Res.string.session_budget_action_wrong_account)),
                 ownerRoute = messageOwner,
             )
         }

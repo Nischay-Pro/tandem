@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.tandemforactual.api.client.TandemApiException
+import app.tandemforactual.ui.core.IDENTITY_MISMATCH_ERROR_CODE
 import app.tandemforactual.ui.core.NETWORK_ERROR_CODE
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
@@ -11,6 +12,7 @@ import app.tandemforactual.ui.core.session.BudgetActionFeedbackState
 import app.tandemforactual.ui.core.session.SessionHost
 import app.tandemforactual.ui.core.session.expectedResult
 import app.tandemforactual.ui.core.session.feedback.BudgetActionRunner
+import app.tandemforactual.ui.core.session.notOwnerMessage
 import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.core.session.shouldKeepBudgetMutationQueued
 import app.tandemforactual.ui.core.session.userFacingMessage
@@ -210,7 +212,8 @@ internal class BudgetActionRunner(
             }
 
             !host.isCurrentIdentityCacheOwner() -> {
-                setBudgetActionMessage(uiText(Res.string.session_budget_action_wrong_account), ownerRoute = messageOwner)
+                val message = host.notOwnerMessage(uiText(Res.string.session_budget_action_wrong_account))
+                setBudgetActionMessage(message, ownerRoute = messageOwner)
             }
 
             else -> {
@@ -310,7 +313,8 @@ internal class BudgetActionRunner(
                     errorCode = error.errorCode,
                 ),
             )
-            host.markServerReachable(error.httpStatus != null && !shouldRetry)
+            // A change held back because someone else is signed in never reached the server, so it says nothing about it.
+            if (error.errorCode != IDENTITY_MISMATCH_ERROR_CODE) host.markServerReachable(error.httpStatus != null && !shouldRetry)
             reportFailure(Failure(error.userFacingMessage(failureMessage), shouldRetry, showRejection = error.httpStatus != null))
             return false
         }

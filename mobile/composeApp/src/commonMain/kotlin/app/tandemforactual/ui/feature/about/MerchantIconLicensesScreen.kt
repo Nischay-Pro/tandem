@@ -29,6 +29,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.data.actual.containsText
+import app.tandemforactual.data.actual.normalisedText
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.state.MerchantIconCatalog
 import app.tandemforactual.ui.core.state.MerchantIconNotice
@@ -74,9 +76,9 @@ internal fun MerchantIconLicensesScreen(
     loadError: String?,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    val normalizedQuery = query.trim()
+    val normalizedQuery = normalisedText(query.trim())
 
-    fun matches(vararg text: String) = normalizedQuery.isEmpty() || text.any { it.contains(normalizedQuery, ignoreCase = true) }
+    fun matches(vararg text: String) = normalizedQuery.isEmpty() || text.any { it.containsText(normalizedQuery) }
     val purposes = OPEN_SOURCE_LIBRARIES.map { stringResource(it.purpose) }
     val libraries = OPEN_SOURCE_LIBRARIES.filterIndexed { index, library -> matches(library.name, purposes[index], library.license) }
     val filteredNotices =

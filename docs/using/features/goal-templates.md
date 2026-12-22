@@ -2,7 +2,7 @@
 
 ![Groceries category with what's available, insights and this month's assigned amount](../../images/screenshots/pages/page-category-groceries-light.webp)
 
-Goal templates budget a category for you. Each template is a `#template` or `#goal` line in the category's note, in Actual's own format. Tandem works them out exactly as **Apply budget templates** does in Actual, so both apps give the same amounts. Templates you write in Actual show and apply in Tandem, and templates you add in Tandem work in Actual.
+Goal templates budget a category for you. Each template is a `#template` or `#goal` line in the category's note, in Actual's own format, or [set in Actual](#templates-set-in-actual). Tandem works them out exactly as **Apply budget templates** does in Actual, so both apps give the same amounts. Templates you write in Actual show and apply in Tandem, and templates you add in Tandem work in Actual.
 
 ## Add a template
 
@@ -27,6 +27,12 @@ Above the list, Tandem says how the category stands this month, as Actual colour
 For a template, the category is measured by what's budgeted this month. For a **Balance goal**, it's measured by the category's balance.
 
 To remove a template, tap the remove button next to it. Tandem takes that line out of the note, and a notice offers **Undo**, which puts the note back as it was.
+
+### Templates set in Actual
+
+Actual can also keep a category's templates outside its note, when you set them with its budget automations. Tandem lists and applies those the same way, but you can only add, change or remove them in Actual, so **Add** and the remove buttons aren't shown and the section says so. Actual ignores template lines in that category's note, and Tandem doesn't list or write any.
+
+If Tandem can't check where a category's templates are kept, it says so and doesn't offer to change them.
 
 ## Apply templates to one category
 

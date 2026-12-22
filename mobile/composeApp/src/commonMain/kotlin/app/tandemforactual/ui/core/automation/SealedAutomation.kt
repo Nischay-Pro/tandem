@@ -7,6 +7,7 @@ import app.tandemforactual.data.inbox.InboxKeyring
 import app.tandemforactual.data.inbox.InboxPublicKeys
 import app.tandemforactual.data.inbox.OpenedEntry
 import app.tandemforactual.data.inbox.SealedInbox
+import app.tandemforactual.data.json.longOrNull
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.PreferenceWriteLock
@@ -45,7 +46,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 
 /**

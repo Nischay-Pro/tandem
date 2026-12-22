@@ -4,6 +4,7 @@ import app.tandemforactual.ui.core.automation.automationViaShortcuts
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.ui.externalConnections
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.about_crash_reports
 import app.tandemforactual.ui.generated.resources.about_crash_reports_delete
 import app.tandemforactual.ui.generated.resources.about_crash_reports_share
 import app.tandemforactual.ui.generated.resources.about_licenses
@@ -30,19 +31,24 @@ import app.tandemforactual.ui.generated.resources.connections_what_is_shared
 import app.tandemforactual.ui.generated.resources.export_csv_row
 import app.tandemforactual.ui.generated.resources.home_customize
 import app.tandemforactual.ui.generated.resources.home_layout_goals
+import app.tandemforactual.ui.generated.resources.home_layout_more_title
 import app.tandemforactual.ui.generated.resources.home_layout_reset
 import app.tandemforactual.ui.generated.resources.local_data_delete_from_server
+import app.tandemforactual.ui.generated.resources.local_data_on_device
 import app.tandemforactual.ui.generated.resources.local_data_other_attention
 import app.tandemforactual.ui.generated.resources.local_data_remove
+import app.tandemforactual.ui.generated.resources.local_data_storage
 import app.tandemforactual.ui.generated.resources.menu_sync_center
 import app.tandemforactual.ui.generated.resources.notification_capture_apps
 import app.tandemforactual.ui.generated.resources.notification_capture_switch
 import app.tandemforactual.ui.generated.resources.notification_capture_title
 import app.tandemforactual.ui.generated.resources.notifications_app_icon_badge
 import app.tandemforactual.ui.generated.resources.notifications_break_through_focus
+import app.tandemforactual.ui.generated.resources.planning_sync_backend_title
 import app.tandemforactual.ui.generated.resources.planning_sync_change_folder
 import app.tandemforactual.ui.generated.resources.planning_sync_change_webdav
 import app.tandemforactual.ui.generated.resources.recovery_key_qr_show
+import app.tandemforactual.ui.generated.resources.recovery_key_section
 import app.tandemforactual.ui.generated.resources.recovery_key_title
 import app.tandemforactual.ui.generated.resources.security_encrypted_budget
 import app.tandemforactual.ui.generated.resources.server_budgets_device_can_open
@@ -52,6 +58,7 @@ import app.tandemforactual.ui.generated.resources.server_local_address
 import app.tandemforactual.ui.generated.resources.server_network_security
 import app.tandemforactual.ui.generated.resources.server_saved_sign_in
 import app.tandemforactual.ui.generated.resources.server_sign_in_again
+import app.tandemforactual.ui.generated.resources.server_sign_out
 import app.tandemforactual.ui.generated.resources.server_sign_out_and_erase
 import app.tandemforactual.ui.generated.resources.server_sign_out_locally
 import app.tandemforactual.ui.generated.resources.settings_about
@@ -62,8 +69,11 @@ import app.tandemforactual.ui.generated.resources.settings_export_backup
 import app.tandemforactual.ui.generated.resources.settings_local_data
 import app.tandemforactual.ui.generated.resources.settings_notifications
 import app.tandemforactual.ui.generated.resources.settings_receipts_age
+import app.tandemforactual.ui.generated.resources.settings_receipts_backups
 import app.tandemforactual.ui.generated.resources.settings_receipts_colour
 import app.tandemforactual.ui.generated.resources.settings_receipts_delete_all
+import app.tandemforactual.ui.generated.resources.settings_receipts_keep
+import app.tandemforactual.ui.generated.resources.settings_receipts_keeping
 import app.tandemforactual.ui.generated.resources.settings_receipts_limit
 import app.tandemforactual.ui.generated.resources.settings_receipts_quality
 import app.tandemforactual.ui.generated.resources.settings_receipts_title
@@ -74,6 +84,7 @@ import app.tandemforactual.ui.generated.resources.settings_security
 import app.tandemforactual.ui.generated.resources.settings_server_device
 import app.tandemforactual.ui.generated.resources.settings_sync_preferences
 import app.tandemforactual.ui.generated.resources.setup_alerts_bills
+import app.tandemforactual.ui.generated.resources.setup_server
 import app.tandemforactual.ui.generated.resources.setup_server_url
 import app.tandemforactual.ui.generated.resources.sync_needs_review
 import app.tandemforactual.ui.generated.resources.sync_summary_pending
@@ -106,10 +117,11 @@ internal fun settingsRowEntries(scope: SettingsSearchScope): List<SettingsEntry>
     budgetRows().takeIf { scope.budget }.orEmpty() +
         dataAndSupportRows() +
         connectedServiceRows() +
-        platformRows(scope.platform, scope.budget) +
+        platformRows(scope.platform) +
         listOfNotNull(
             page(AppRoute.RECEIPT_PHOTOS, Res.string.settings_receipts_title, Lucide.Receipt, *RECEIPT_ROWS).takeIf { scope.receipts },
-            page(AppRoute.WATCH, Res.string.watch_title, Lucide.Watch, Res.string.watch_linked_watches).takeIf { scope.watch },
+            page(AppRoute.WATCH, Res.string.watch_title, Lucide.Watch, Res.string.watch_linked_watches)
+                .takeIf { scope.watch && scope.platform.watchLinking },
             page(AppRoute.PLANNING_RECOVERY_KEY, Res.string.recovery_key_title, Lucide.KeyRound, Res.string.recovery_key_qr_show)
                 .takeIf { scope.recoveryKey },
             listOf(
@@ -124,9 +136,34 @@ internal fun settingsRowEntries(scope: SettingsSearchScope): List<SettingsEntry>
             ).takeUnless { scope.budget },
         ).flatten()
 
-/** The switch or picker a sub-page row shows under only while it is on, which a result jumps to while the row is hidden. */
-internal fun revealingRow(title: StringResource): StringResource? =
+/**
+ * What a result jumps to while its row is hidden: the switch or picker the row shows under only while it is on, or the
+ * section it joins once there is something for it to act on.
+ */
+internal fun revealingRow(title: StringResource): StringResource? = sectionOfRow[title] ?: switchOfRow(title)
+
+private val sectionOfRow: Map<StringResource, StringResource> =
+    mapOf(
+        Res.string.server_check_connection to Res.string.setup_server,
+        Res.string.server_network_security to Res.string.setup_server,
+        Res.string.server_sign_in_again to Res.string.server_sign_out,
+        Res.string.server_sign_out_locally to Res.string.server_sign_out,
+        Res.string.local_data_delete_from_server to Res.string.local_data_storage,
+        Res.string.local_data_other_attention to Res.string.local_data_on_device,
+        Res.string.planning_sync_change_webdav to Res.string.planning_sync_backend_title,
+        Res.string.planning_sync_change_folder to Res.string.planning_sync_backend_title,
+        Res.string.home_layout_reset to Res.string.home_layout_more_title,
+        Res.string.about_crash_reports_share to Res.string.about_crash_reports,
+        Res.string.about_crash_reports_delete to Res.string.about_crash_reports,
+        Res.string.recovery_key_qr_show to Res.string.recovery_key_section,
+        Res.string.tap_to_pay_account to Res.string.tap_to_pay,
+        Res.string.settings_receipts_delete_all to Res.string.settings_receipts_keeping,
+    )
+
+private fun switchOfRow(title: StringResource): StringResource? =
     when (title) {
+        in RECEIPT_CHOICES -> Res.string.settings_receipts_keep
+        Res.string.notification_capture_apps -> Res.string.notification_capture_switch
         Res.string.backup_save_to, Res.string.backup_webdav_upload, Res.string.backup_network_title -> Res.string.backup_schedule_title
         Res.string.notifications_break_through_focus -> Res.string.setup_alerts_bills
         Res.string.appearance_use_device_setting -> Res.string.appearance_reduce_motion
@@ -136,6 +173,15 @@ internal fun revealingRow(title: StringResource): StringResource? =
 
 private fun lockedAccessTitle(): StringResource =
     if (automationViaShortcuts) Res.string.budget_read_locked_title else Res.string.budget_sync_locked_title
+
+private val RECEIPT_CHOICES =
+    setOf(
+        Res.string.settings_receipts_quality,
+        Res.string.settings_receipts_colour,
+        Res.string.settings_receipts_age,
+        Res.string.settings_receipts_limit,
+        Res.string.settings_receipts_backups,
+    )
 
 private val RECEIPT_ROWS =
     arrayOf(
@@ -239,10 +285,7 @@ private fun connectedServiceRows(): List<SettingsEntry> {
         )
 }
 
-private fun platformRows(
-    platform: SettingsSearchPlatform,
-    budget: Boolean,
-): List<SettingsEntry> {
+private fun platformRows(platform: SettingsSearchPlatform): List<SettingsEntry> {
     val automation = Res.string.automation_title
     return listOfNotNull(
         page(AppRoute.NOTIFICATIONS, Res.string.settings_notifications, Lucide.Bell, Res.string.notifications_app_icon_badge)
@@ -257,8 +300,6 @@ private fun platformRows(
         ),
         page(AppRoute.AUTOMATION, automation, Lucide.Zap, Res.string.tap_to_pay, Res.string.tap_to_pay_setup, Res.string.tap_to_pay_account)
             .takeIf { platform.shortcuts },
-        page(AppRoute.SYNC_PREFERENCES, Res.string.settings_sync_preferences, Lucide.CloudSync, Res.string.budget_read_locked_title)
-            .takeIf { platform.shortcuts && budget },
         page(AppRoute.AUTOMATION, automation, Lucide.Zap, Res.string.automation_apps_title).takeIf { platform.automationApps },
         page(
             AppRoute.AUTOMATION,
