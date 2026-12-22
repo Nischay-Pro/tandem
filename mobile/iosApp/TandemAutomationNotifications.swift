@@ -14,6 +14,18 @@ final class TandemAutomationNotifications: NSObject, UNUserNotificationCenterDel
     static let heldCategory = "tandem-automation-held"
     static let approveAction = "approve"
     static let uncategorizedCategory = "tandem-uncategorized"
+    /// Each is recorded as given when posted, so one a sync posts while Tandem is open must show then or never.
+    private static let openAppAlerts: Set = [
+        uncategorizedCategory,
+        "tandem-upcoming_bills",
+        "tandem-bank_sync_failure",
+        "tandem-card_due",
+        "tandem-large_transaction",
+        "tandem-price_rise",
+        "tandem-other_device_changes",
+        "tandem-receipt_photos",
+        "tandem-overspending",
+    ]
     static let categorizeAction = "categorize"
     static let reviewLink = "app.tandemforactual://open/review-transactions"
 
@@ -80,13 +92,22 @@ final class TandemAutomationNotifications: NSObject, UNUserNotificationCenterDel
         ))
     }
 
+    /// Shows what automation added and alerts given only once; the app itself shows rejected edits and failed syncs.
+    static func presentation(category: String, identifier: String) -> UNNotificationPresentationOptions {
+        let shown = category == Self.category || category == heldCategory || openAppAlerts.contains(identifier)
+        return shown ? [.banner, .list] : []
+    }
+
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
-        let category = notification.request.content.categoryIdentifier
-        completionHandler(category == Self.category || category == Self.heldCategory ? [.banner, .list] : [])
+        let request = notification.request
+        completionHandler(Self.presentation(
+            category: request.content.categoryIdentifier,
+            identifier: request.identifier
+        ))
     }
 
     func userNotificationCenter(

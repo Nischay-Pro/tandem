@@ -4,9 +4,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import app.tandemforactual.api.client.READ_ONLY_ERROR
 import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.api.client.manageBudgetSchedule
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.data.json.intOrNull
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.beginScheduleAction
 import app.tandemforactual.data.store.completeScheduleAction
@@ -53,7 +55,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -259,7 +260,7 @@ internal class ScheduleActionSender(
                     false
                 }
 
-                error.errorCode in SIGN_IN_ERROR_CODES -> {
+                error.errorCode in HELD_ERROR_CODES -> {
                     recordWhileSending { localRepository.returnScheduleActionToQueue(request.operationId, error.errorCode) }
                     true
                 }
@@ -287,12 +288,14 @@ internal class ScheduleActionSender(
     }
 }
 
-private val SIGN_IN_ERROR_CODES =
+/** Nothing is wrong with the action itself: the budget is closed to this sign-in for now, so it waits. */
+private val HELD_ERROR_CODES =
     setOf(
         INVALID_DEVICE_CREDENTIAL_ERROR_CODE,
         SIGN_IN_REQUIRED_ERROR_CODE,
         SIGN_IN_EXPIRED_ERROR_CODE,
         IDENTITY_MISMATCH_ERROR_CODE,
+        READ_ONLY_ERROR,
     )
 
 /**

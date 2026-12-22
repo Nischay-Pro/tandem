@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import app.tandemforactual.api.client.BUDGET_KEY_UNSUPPORTED_ERROR
 import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.api.client.RestoredBudget
 import app.tandemforactual.api.client.TandemApiException
@@ -63,6 +64,7 @@ import app.tandemforactual.ui.generated.resources.backup_server_unreachable
 import app.tandemforactual.ui.generated.resources.backup_signed_out
 import app.tandemforactual.ui.generated.resources.backup_wrong_passphrase
 import app.tandemforactual.ui.generated.resources.read_only_change_not_saved
+import app.tandemforactual.ui.generated.resources.session_api_budget_key_unsupported
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -329,6 +331,7 @@ private fun restoreFailure(code: String?): UiText =
     when (code) {
         BUDGET_PASSWORD_REQUIRED_ERROR_CODE -> uiText(Res.string.backup_restore_password_required)
         BUDGET_PASSWORD_INCORRECT_ERROR_CODE -> uiText(Res.string.backup_restore_password_incorrect)
+        BUDGET_KEY_UNSUPPORTED_ERROR -> uiText(Res.string.session_api_budget_key_unsupported)
         "backup_unreadable" -> uiText(Res.string.backup_restore_unreadable)
         SIGN_IN_REQUIRED_ERROR_CODE, SIGN_IN_EXPIRED_ERROR_CODE -> uiText(Res.string.backup_restore_sign_in)
         else -> uiText(Res.string.backup_restore_failed)
@@ -387,6 +390,10 @@ internal fun backupFailure(
 
         code == BUDGET_PASSWORD_REQUIRED_ERROR_CODE || code == BUDGET_PASSWORD_INCORRECT_ERROR_CODE -> {
             uiText(Res.string.backup_budget_locked)
+        }
+
+        code == BUDGET_KEY_UNSUPPORTED_ERROR -> {
+            uiText(Res.string.session_api_budget_key_unsupported)
         }
 
         code == NETWORK_ERROR_CODE || code == ADDRESS_UNREACHABLE_ERROR_CODE -> {

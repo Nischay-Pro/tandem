@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.feature.budget
 
+import app.tandemforactual.data.json.longOrNull
 import app.tandemforactual.ui.core.ACTIVITY_FIELD
 import app.tandemforactual.ui.core.ASSIGNED_FIELD
 import app.tandemforactual.ui.core.BUDGETED_FIELD
@@ -14,7 +15,6 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.longOrNull
 
 /** Money spent in one category in an Actual budget month record, or null when the category isn't there. */
 internal fun categorySpendingInMonth(

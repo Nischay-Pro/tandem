@@ -1,6 +1,7 @@
 package app.tandemforactual.data.counting
 
 import app.tandemforactual.data.database.SearchableBudgetTransaction
+import app.tandemforactual.data.json.longOrNull
 import app.tandemforactual.data.planning.IsoText
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -8,7 +9,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
-import kotlinx.serialization.json.longOrNull
 
 /** Actual's records as the app keeps them. */
 data class CountingSources(

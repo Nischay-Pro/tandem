@@ -346,7 +346,7 @@ Balance forecast cards come from Actual's dashboards. Create and edit them in Ac
 - One line shows **Ending** and its date, and **Low** when the lowest point comes earlier. The line turns red below zero. A dashed line marks today. Under the chart, the card says how many scheduled transactions it counted.
 - A card that compares lines shows each line's name and where it ends, or **No data**, and draws up to four lines told apart by their dashes.
 
-Touch the chart to see a day's or month's balance on each line. When amounts are hidden, the balances, the ending date and each compared line's name are hidden too, as in Actual. Accounts in another currency are converted by the rate on each day, and the card names any currency without a rate. A card whose filters or rules Tandem can't run yet says so. Like Actual, Tandem shows balance forecast cards only while Actual’s **Balance Forecast Report** feature is on. See [Experimental cards](#experimental-cards). Tandem follows the Actual release your server runs: lines to compare, ranges that start today and a today marker on daily charts come with Actual 26.12, and from 26.12 a schedule counts as paid when any transaction is linked to it, even one the card's filters leave out.
+Touch the chart to see a day's or month's balance on each line. When amounts are hidden, the balances, the ending date and each compared line's name are hidden too, as in Actual. Accounts in another currency are converted by the rate on each day, and the card names any currency without a rate. A card whose filters or rules Tandem can't run yet says so instead of showing a forecast. Like Actual, Tandem shows balance forecast cards only while Actual’s **Balance Forecast Report** feature is on. See [Experimental cards](#experimental-cards). Tandem follows the Actual release your server runs: lines to compare, ranges that start today and a today marker on daily charts come with Actual 26.12, and from 26.12 a schedule counts as paid when any transaction is linked to it, even one the card's filters leave out.
 
 ## Formula cards
 
@@ -376,5 +376,6 @@ A number shows as money in the budget's currency. The card keeps the title setti
 When a card can't show a result, it says why:
 
 - "This formula uses ..., which Tandem can’t calculate yet. See the result in Actual." for a function Tandem doesn't support, such as date or finance functions.
+- "This card uses a filter Tandem can’t apply yet. See it in Actual." when a query it reads has a filter Tandem doesn't know, such as one a newer Actual added.
 - "Formula error: ..." when the formula can't be worked out.
 - "Formula must start with =" when it doesn't.

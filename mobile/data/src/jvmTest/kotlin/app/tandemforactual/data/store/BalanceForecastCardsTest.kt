@@ -78,7 +78,6 @@ class BalanceForecastCardsTest {
         assertNull(balance("""[{"field":"account","op":"matches","value":"("}]"""))
         assertEquals(150_000L, balance("""[{"field":"account","op":"onBudget"}]"""))
         assertEquals(-200_000L, balance("""[{"field":"account","op":"offBudget"}]"""))
-        assertNull(balance("""[{"field":"account","op":"hasTags","value":"x"}]"""))
         assertEquals(150_000L, balance("""[{"field":"account","op":"onBudget"},{"field":"account","op":"is","value":"chk"}]""", "or"))
         assertEquals(150_000L, balance("""[{"field":"account","op":"is","value":"chk"},{"field":"amount","op":"gt","value":0}]""", "or"))
     }
@@ -120,6 +119,8 @@ class BalanceForecastCardsTest {
     fun aFilterOrRuleTandemCannotRunMarksTheCardUnsupported() {
         val filter = card(ActualRelease.ACTUAL_26_12, """{"conditions":[{"field":"payee_name","op":"is","value":"x"}]}""")
         assertTrue(filter.unsupported)
+        assertTrue(card(ActualRelease.ACTUAL_26_12, """{"conditions":[{"field":"account_group","op":"is","value":"g"}]}""").unsupported)
+        assertTrue(card(ActualRelease.ACTUAL_26_12, """{"conditions":[{"field":"account","op":"soundsLike","value":"chk"}]}""").unsupported)
         assertTrue(filter.lines.isEmpty())
         assertEquals(0, filter.scheduled)
         val formula =

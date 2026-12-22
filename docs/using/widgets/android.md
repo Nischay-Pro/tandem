@@ -16,7 +16,9 @@ Tandem includes **7 Home Screen widgets** on Android, plus cover-screen variants
 | **Account balances**         | Resizable                                                                | Current balances of the specific accounts you choose during widget setup.                                                      |
 | **Quick add**                | Compact button                                                           | One-tap shortcut to start a new transaction directly in a chosen account.                                                      |
 
-Names and titles wrap onto more lines rather than being cut short. When a long name needs the room, a list widget shows fewer rows, and when not even one row fits, it shows how many there are instead. Large amounts shrink to fit. In a narrow row, the amount moves under its name. At its smallest size, **Left to spend** shows one category as a large amount under its title, and tapping it starts a new transaction.
+Dates show the day and month in the order your device writes them, such as **Dec 22** or **22 Dec**.
+
+Names and titles wrap onto more lines rather than being cut short. When a long name needs the room, a list widget shows fewer rows, and when not even one row fits, it shows how many there are instead. Large amounts shrink to fit. When **Budget** is too short for the budget's name, it shows the amounts and the add button without it. In a narrow row, the amount moves under its name. At its smallest size, **Left to spend** shows one category as a large amount under its title, and tapping it starts a new transaction.
 
 ## Android Quick Settings Tile and app shortcuts
 

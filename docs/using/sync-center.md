@@ -119,6 +119,7 @@ Notices at the top say when part of your server should be updated:
 - **Tandem Extension Sync … update available**: this app is newer than Tandem Extension Sync on your server.
 - **Actual server … is older than Tandem supports**: Tandem supports the three latest Actual releases. On an older server the budget is read-only until you update Actual, then editing unlocks by itself.
 - **Support for Actual … ends soon**: your server runs the oldest supported release. The next Tandem update that adds a newer Actual release drops it.
+- **Your server runs Actual …, which is newer than the version Tandem was checked with**: some things may differ from Actual until Tandem catches up. Everything keeps working. It also shows on Budget. Dismiss it and it stays away until your server moves to another newer version.
 
 Tandem only tells you; it never updates your server.
 

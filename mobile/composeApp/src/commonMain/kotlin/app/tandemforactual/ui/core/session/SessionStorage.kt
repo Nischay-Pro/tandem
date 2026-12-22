@@ -25,6 +25,7 @@ internal suspend fun TandemMobileSession.bindEncryptedBudgetDatabase(
             budgetQueue.budgetQueueLoaded = false
             budgetQueue.budgetReorderQueueState = BudgetReorderQueueState()
             databaseGeneration += 1
+            if (syncCompleteBudgetId == budgetId) syncCompleteBudgetId = null
             replaced
         }
     if (previous != null && previous.budgetId != null) {

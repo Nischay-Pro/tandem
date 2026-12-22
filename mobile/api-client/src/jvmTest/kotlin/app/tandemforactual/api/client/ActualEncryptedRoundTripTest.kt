@@ -16,7 +16,10 @@ class ActualEncryptedRoundTripTest {
     private val budgetPassword = System.getenv("ACTUAL_TEST_BUDGET_PASSWORD") ?: "budget-secret"
     private val payee = System.getenv("ACTUAL_TEST_ENCRYPTED_PAYEE") ?: "Encrypted round trip"
 
-    private suspend fun signedIn(files: TempBudgetFiles): Pair<TandemApiClient, String> {
+    private suspend fun signedIn(
+        files: TempBudgetFiles,
+        budgetName: String,
+    ): Pair<TandemApiClient, String> {
         val client = TandemApiClient(allowInsecurePrivateNetwork = true, http = HttpClient(Java), budgetFiles = files)
         client.signInWithPassword(url!!, System.getenv("ACTUAL_TEST_PASSWORD") ?: "demo-password", "Test")
         val budget = client.listBudgets().first { it.name == budgetName }
@@ -25,10 +28,15 @@ class ActualEncryptedRoundTripTest {
     }
 
     @Test
-    fun opensAndEditsAnEncryptedBudget(): Unit =
+    fun opensAndEditsAnEncryptedBudget() = opensAndEdits(budgetName)
+
+    @Test
+    fun opensAndEditsABudgetWithANewerKey() = opensAndEdits("Encrypted household, newer key")
+
+    private fun opensAndEdits(name: String): Unit =
         runBlocking {
             if (url == null) return@runBlocking
-            val (client, id) = signedIn(TempBudgetFiles())
+            val (client, id) = signedIn(TempBudgetFiles(), name)
             assertEquals("budget_password_required", assertFailsWith<TandemApiException> { client.budget(id) }.errorCode)
             assertEquals("budget_password_incorrect", assertFailsWith<TandemApiException> { client.budget(id, "wrong") }.errorCode)
             val budget = client.budget(id, budgetPassword)
@@ -43,7 +51,7 @@ class ActualEncryptedRoundTripTest {
             budget.sync()
 
             val files = TempBudgetFiles()
-            val (fresh, freshId) = signedIn(files)
+            val (fresh, freshId) = signedIn(files, name)
             val again = fresh.budget(freshId, budgetPassword)
             again.sync()
             assertTrue(again.snapshot("2026-11-21").records.any { it.type == "payee" && it.body["name"] == JsonPrimitive(payee) })

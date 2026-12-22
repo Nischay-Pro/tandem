@@ -6,7 +6,7 @@ import app.tandemforactual.data.formula.FormulaBudget
 import app.tandemforactual.data.formula.ReportConditions
 import app.tandemforactual.data.formula.ReportMatch
 import app.tandemforactual.data.formula.ReportTransaction
-import app.tandemforactual.data.formula.UnsupportedFormulaException
+import app.tandemforactual.data.formula.UnsupportedFilterException
 
 /** One day on a calendar card: money in and out, and each as its share of the month's total, from 0 to 1. */
 data class CalendarDay(
@@ -46,7 +46,7 @@ fun calendarCard(
     val match: ReportMatch =
         try {
             ReportConditions.matcher(meta.conditions, meta.conditionsOp)
-        } catch (_: UnsupportedFormulaException) {
+        } catch (_: UnsupportedFilterException) {
             return CalendarCard(start, end, null, emptySet())
         }
     val first = "$start-01"

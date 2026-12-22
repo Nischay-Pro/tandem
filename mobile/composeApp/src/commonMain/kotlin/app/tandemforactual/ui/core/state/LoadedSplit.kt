@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.state
 
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.data.json.longOrNull
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.ui.core.AMOUNT_FIELD
@@ -18,7 +19,6 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.longOrNull
 
 /** A split as the edit form loads it: the parent transaction and a line for each part. */
 internal data class LoadedSplit(

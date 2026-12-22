@@ -69,8 +69,10 @@ class FormulaCardDataTest {
                     {"field":"category","op":"isNot","value":"c2"},{"field":"notes","op":"contains","value":"x"}]},
                 "catsOr": {"conditions":[{"field":"category","op":"doesNotContain","value":"o"},
                     {"field":"category_group","op":"is","value":"g2"},{"field":"category","op":"matches","value":"^f"},
-                    {"field":"category","op":"matches","value":"("},{"field":"category","op":"gt","value":"x"},
-                    {"field":"category","op":"contains","value":"x","customName":"named"}],"conditionsOp":"or"}
+                    {"field":"category","op":"matches","value":"("},
+                    {"field":"category","op":"contains","value":"x","customName":"named"}],"conditionsOp":"or"},
+                "newField": {"conditions":[{"field":"category","op":"is","value":"c1"},{"field":"account_group","op":"is","value":"x"}]},
+                "newOp": {"conditions":[{"field":"category","op":"soundsLike","value":"c1"}]}
                 }""",
             ),
         )
@@ -85,6 +87,16 @@ class FormulaCardDataTest {
         assertEquals(2.0, data.queryCount("food"))
         assertEquals(0.0, data.queryCount("nope"))
         assertEquals(0.0, TEST_BUDGET.card(null).querySum("all"))
+    }
+
+    @Test
+    fun aQueryWithAnUnknownFieldOrOperatorHasNoFigures() {
+        for (query in listOf("newField", "newOp")) {
+            assertFailsWith<UnsupportedFilterException>(query) { data.querySum(query) }
+            assertFailsWith<UnsupportedFilterException>(query) { data.queryCount(query) }
+        }
+        assertFailsWith<UnsupportedFilterException> { data.queryCategories("newOp") }
+        assertEquals(listOf("c1"), data.queryCategories("newField"))
     }
 
     @Test

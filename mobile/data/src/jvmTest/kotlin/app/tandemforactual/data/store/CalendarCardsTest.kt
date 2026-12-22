@@ -51,6 +51,8 @@ class CalendarCardsTest {
     @Test
     fun unsupportedFiltersAndBackwardRangesShowNoMonths() {
         assertNull(calendarCard(meta("""{"conditions":[{"field":"payee_name","op":"is","value":"x"}]}"""), budget(), usd).months)
+        assertNull(calendarCard(meta("""{"conditions":[{"field":"account_group","op":"is","value":"g"}]}"""), budget(), usd).months)
+        assertNull(calendarCard(meta("""{"conditions":[{"field":"payee","op":"soundsLike","value":"x"}]}"""), budget(), usd).months)
         val backward = meta("""{"timeFrame":{"start":"2026-05","end":"2026-02","mode":"static"}}""")
         assertTrue(calendarCard(backward, budget(), usd).months!!.isEmpty())
     }

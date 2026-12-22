@@ -1,6 +1,7 @@
 package app.tandemforactual.data.actual
 
 import app.tandemforactual.data.calendar.CivilCalendar
+import app.tandemforactual.data.json.intOrNull
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
@@ -8,7 +9,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
-import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 

@@ -77,6 +77,11 @@ class GoalTemplateWordsTest {
                 words(GoalTemplate("periodic", amount = 5.0, period = "week", periodCount = 1, starting = "2027-01-01")),
             )
             assertEquals("Set in Actual", words(GoalTemplate("unknown")))
+            assertEquals("$5 a month", words(GoalTemplate("periodic", amount = 5.0, periodCount = 1)))
+            assertEquals("Hold no more than $60 a week", words(GoalTemplate("limit", limit = GoalTemplateLimit(60.0, period = "weekly"))))
+            assertEquals("Hold no more than $60", words(GoalTemplate("limit", limit = GoalTemplateLimit(60.0))))
+            assertEquals("Top up to the limit", words(GoalTemplate("refill")))
+            assertEquals("Average weekly spending over the last 4 weeks", words(GoalTemplate("weeklyAverage", numWeeks = 4)))
             assertEquals(
                 "Save $40 by 2027-03 · repeats every month",
                 words(GoalTemplate("by", amount = 40.0, month = "2027-03", annual = false)),

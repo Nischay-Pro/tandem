@@ -47,7 +47,7 @@ private fun matchesAnyText(
 ): Boolean {
     val amountMatches = queryAmount != null && kotlin.math.abs(record.amountMinorUnits) == queryAmount
     val dateMatches = queryDatePrefixes.any(record.dateIso::startsWith)
-    return amountMatches || dateMatches || record.normalizedSearchText.contains(normalizedQuery)
+    return amountMatches || dateMatches || record.holdsText(normalizedQuery)
 }
 
 private fun matchesFilter(
@@ -118,8 +118,8 @@ private fun matchesTextFilter(
     val value = prepared.filter.value
     return when (prepared.filter.field) {
         ActivitySearchField.ANY_CONTAINS -> matchesAnyText(record, prepared)
-        ActivitySearchField.PAYEE_CONTAINS -> record.payee.contains(value, ignoreCase = true) || record.payeeId == value
-        ActivitySearchField.NOTES_CONTAIN -> record.notes.contains(value, ignoreCase = true)
+        ActivitySearchField.PAYEE_CONTAINS -> prepared.normalizedText in record.normalizedPayee || record.payeeId == value
+        ActivitySearchField.NOTES_CONTAIN -> prepared.normalizedText in record.normalizedNotes
         ActivitySearchField.TAG -> value in record.tagNames
         ActivitySearchField.ACCOUNT -> record.accountId == value || record.account.equals(value, ignoreCase = true)
         ActivitySearchField.CATEGORY -> record.inCategory(value)
@@ -204,9 +204,7 @@ private fun matchesAnyText(
     prepared: PreparedActivitySearchFilter,
 ) = matchesAnyText(
     record,
-    prepared.filter.value
-        .trim()
-        .lowercase(),
+    prepared.normalizedText,
     prepared.textAmount,
     prepared.textDatePrefixes,
 )

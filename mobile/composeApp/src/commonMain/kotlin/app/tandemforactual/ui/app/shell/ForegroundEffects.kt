@@ -37,8 +37,8 @@ internal fun ForegroundEffects(
         expectedResult { runDueAutomaticBackup() }
         mobileSession.preferencesStore?.let { store -> runCatching { store.read() }.onSuccess(state::restoreAutomaticBackupStatus) }
     }
-    LaunchedEffect(mobileSession.budgets) {
-        if (mobileSession.budgets.isNotEmpty()) state.automationBudgets = AutomationBudgets.encode(mobileSession.budgets)
+    LaunchedEffect(mobileSession.budgets, mobileSession.budgetCatalogLoaded) {
+        if (mobileSession.budgetCatalogLoaded) state.automationBudgets = AutomationBudgets.encode(mobileSession.budgets)
     }
     LaunchedEffect(mobileSession.budgets, state.selectedBudgetId) {
         mobileSession.budgets.firstOrNull { it.budgetId == state.selectedBudgetId }?.let {

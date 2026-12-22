@@ -31,12 +31,13 @@ internal actual fun rememberDeviceAccess(homeNetwork: Boolean): DeviceAccessStat
             ) { _ -> returns++ }
         onDispose { NSNotificationCenter.defaultCenter.removeObserver(observer) }
     }
-    val allowed =
+    val backgroundAllowed =
         remember(returns) {
-            val status = UIApplication.sharedApplication.backgroundRefreshStatus
-            mapOf(DeviceAccess.BACKGROUND to (status == UIBackgroundRefreshStatus.UIBackgroundRefreshStatusAvailable))
+            UIApplication.sharedApplication.backgroundRefreshStatus == UIBackgroundRefreshStatus.UIBackgroundRefreshStatusAvailable
         }
-    return DeviceAccessState(allowed) { openAppSettings() }
+    return DeviceAccessState(mapOf(DeviceAccess.BACKGROUND to backgroundAllowed), backgroundBlocked = !backgroundAllowed) {
+        openAppSettings()
+    }
 }
 
 internal actual val backgroundAccessReason: StringResource = Res.string.permissions_background_reason_ios

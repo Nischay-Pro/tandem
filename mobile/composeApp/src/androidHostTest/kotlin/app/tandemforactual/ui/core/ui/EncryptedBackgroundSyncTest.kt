@@ -1,4 +1,4 @@
-package app.tandemforactual.ui.feature.budget
+package app.tandemforactual.ui.core.ui
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.CompositionLocalProvider

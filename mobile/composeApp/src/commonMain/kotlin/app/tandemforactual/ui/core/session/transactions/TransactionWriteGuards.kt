@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.session.transactions
 
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.session.notOwnerMessage
 import app.tandemforactual.ui.core.session.recoverExpected
 
 internal suspend fun TransactionController.refuseTransactionWrite(
@@ -10,7 +11,7 @@ internal suspend fun TransactionController.refuseTransactionWrite(
 ): Boolean {
     host.reportTransactionWriteMessage(null)
     if (host.refuseWriteInReadOnlyMode()) return true
-    val message = problem ?: wrongAccountMessage.takeUnless { host.isCurrentIdentityCacheOwner() }
+    val message = problem ?: wrongAccountMessage.takeUnless { host.isCurrentIdentityCacheOwner() }?.let { host.notOwnerMessage(it) }
     if (message != null) host.reportTransactionWriteMessage(message)
     return message != null
 }

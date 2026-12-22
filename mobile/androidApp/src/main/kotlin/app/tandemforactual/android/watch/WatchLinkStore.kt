@@ -1,6 +1,7 @@
 package app.tandemforactual.android.watch
 
 import app.tandemforactual.android.WATCH_UNLINK_NOTICE_MS
+import app.tandemforactual.data.json.long
 import app.tandemforactual.ui.core.session.DeviceCredentialStore
 import app.tandemforactual.watch.link.LinkCredentials
 import app.tandemforactual.watch.link.LinkKeyStore
@@ -17,7 +18,6 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.long
 import kotlinx.serialization.json.put
 
 /**

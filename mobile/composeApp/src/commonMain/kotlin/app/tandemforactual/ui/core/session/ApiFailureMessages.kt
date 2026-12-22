@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.api.client.BUDGET_KEY_UNSUPPORTED_ERROR
 import app.tandemforactual.api.client.READ_ONLY_ERROR
 import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.data.store.BudgetSyncRemoteException
@@ -38,6 +39,7 @@ import app.tandemforactual.ui.generated.resources.session_api_actual_unavailable
 import app.tandemforactual.ui.generated.resources.session_api_address_unreachable
 import app.tandemforactual.ui.generated.resources.session_api_bank_sync_busy
 import app.tandemforactual.ui.generated.resources.session_api_bank_sync_failed
+import app.tandemforactual.ui.generated.resources.session_api_budget_key_unsupported
 import app.tandemforactual.ui.generated.resources.session_api_budget_password_attempts_exceeded
 import app.tandemforactual.ui.generated.resources.session_api_budget_password_required
 import app.tandemforactual.ui.generated.resources.session_api_budget_sync_failed
@@ -138,6 +140,7 @@ private val fixedFailureMessages: Map<String, StringResource> =
         "budget_sync_failed" to Res.string.session_api_budget_sync_failed,
         BUDGET_PASSWORD_REQUIRED_ERROR_CODE to Res.string.session_api_budget_password_required,
         BUDGET_PASSWORD_INCORRECT_ERROR_CODE to Res.string.session_api_invalid_budget_password,
+        BUDGET_KEY_UNSUPPORTED_ERROR to Res.string.session_api_budget_key_unsupported,
         BUDGET_PASSWORD_ATTEMPTS_EXCEEDED to Res.string.session_api_budget_password_attempts_exceeded,
         OPERATION_UNCERTAIN_ERROR_CODE to Res.string.session_api_operation_uncertain,
         OPERATION_IN_PROGRESS_ERROR_CODE to Res.string.session_api_operation_in_progress,

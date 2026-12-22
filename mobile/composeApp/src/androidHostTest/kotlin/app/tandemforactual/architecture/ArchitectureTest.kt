@@ -159,6 +159,23 @@ class ArchitectureTest {
         )
     }
 
+    /** The library's own accessors throw an index error on text such as `"8`; the ones in data.json don't. */
+    @Test
+    fun jsonNumbersAreReadThroughTheSharedAccessors() {
+        val libraryAccessors = listOf("int", "intOrNull", "long", "longOrNull").map { "kotlinx.serialization.json.$it" }
+        check(
+            "json-numbers",
+            allModules
+                .filterNot { (_, file) -> file.pkg() == "app.tandemforactual.data.json" }
+                .flatMap { (module, file) ->
+                    file.imports
+                        .map { it.name }
+                        .filter { it in libraryAccessors }
+                        .map { "$module:${file.name} -> $it" }
+                },
+        )
+    }
+
     @Test
     fun filesStaySmall() {
         check(

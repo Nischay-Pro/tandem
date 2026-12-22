@@ -44,6 +44,7 @@ import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
+import app.tandemforactual.ui.feature.transactions.components.AmountCurrencyChip
 import app.tandemforactual.ui.feature.transactions.components.EditTransactionForm
 import app.tandemforactual.ui.feature.transactions.components.ForeignAmountEntry
 import app.tandemforactual.ui.feature.transactions.components.ForeignAmountForm
@@ -59,9 +60,12 @@ import app.tandemforactual.ui.feature.transactions.components.amountTarget
 import app.tandemforactual.ui.feature.transactions.components.choose
 import app.tandemforactual.ui.feature.transactions.components.findRate
 import app.tandemforactual.ui.feature.transactions.components.keypadActions
+import app.tandemforactual.ui.feature.transactions.components.transactionCurrency
 import app.tandemforactual.ui.feature.transactions.components.typeRate
 import app.tandemforactual.ui.feature.transactions.components.useRate
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -151,6 +155,30 @@ class ForeignCurrencyEntryTest {
         assertEquals("12.50", state.transactionAmount)
         assertEquals("Dinner [FX EUR 10.00 @ 1.25 USD]", state.transactionNotes)
         composeTestRule.onNodeWithText("Saved rate · ", substring = true).assertExists()
+    }
+
+    @Test
+    fun aBudgetWithoutACurrencyNamesNoneUntilOneIsChosen() {
+        val session = TandemMobileSession(TandemApiClient(), databases.open(), { 1_000L })
+        val none = AppState().apply { budgetDisplaySettings = BudgetDisplaySettings("", "", 2, "comma-dot", false, null, false) }
+        assertFalse(session.transactionCurrency(none).named)
+        assertTrue(session.transactionCurrency(AppState()).named)
+        val entry = ForeignAmountEntry()
+        val account = TransactionCurrency("USD", 2, named = false)
+        val form = ForeignAmountForm(entry, account, TransactionAmountEntryState(keypadVisible = false))
+        composeTestRule.setContent { Themed(RecordingSource()) { AmountCurrencyChip(form) {} } }
+
+        composeTestRule.onNodeWithText("Currency").assertExists()
+        composeTestRule.onNodeWithText("USD").assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription("Budget without a currency. Choose this amount’s currency").performClick()
+        assertTrue(entry.pickerOpen)
+
+        composeTestRule.runOnIdle { entry.choose("EUR", none, account) }
+        composeTestRule.onNodeWithText("EUR").assertExists()
+
+        composeTestRule.runOnIdle { entry.choose("USD", none, account) }
+        composeTestRule.onNodeWithText("USD").assertExists()
+        assertNull(form.foreign)
     }
 
     @Test

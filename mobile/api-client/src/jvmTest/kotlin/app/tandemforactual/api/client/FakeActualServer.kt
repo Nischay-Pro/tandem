@@ -3,6 +3,7 @@ package app.tandemforactual.api.client
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import app.tandemforactual.data.actual.ActualBudgetKey
 import app.tandemforactual.data.actual.ActualDatabase
+import app.tandemforactual.data.actual.ActualKeyCheck
 import app.tandemforactual.data.actual.ActualTimestamp
 import app.tandemforactual.data.actual.MerkleTrie
 import app.tandemforactual.data.actual.MessageEnvelope
@@ -30,7 +31,10 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /** An in-memory Actual server holding the parity fixture, for tests that talk to Actual's HTTP API. */
-internal class FakeActualServer {
+internal class FakeActualServer(
+    budgetPassword: String = "secret",
+    keyIterations: Int? = null,
+) {
     private val fixture = File("../data/src/jvmTest/resources/actual/parity-envelope")
     val archive = fixture.resolve("budget.zip").readBytes()
     private val initial = SyncProtocol.decodeResponse(fixture.resolve("sync-response.bin").readBytes())
@@ -72,16 +76,19 @@ internal class FakeActualServer {
     val downloads = AtomicInteger()
     var extension = false
     var actualVersion = "26.11.0"
-    val budgetKey: ActualBudgetKey = ActualBudgetKey.derive("key", "secret", "salt")
+    val budgetKey: ActualBudgetKey =
+        ActualBudgetKey.derive("key", budgetPassword, "salt", keyIterations ?: ActualKeyCheck.LEGACY_ITERATIONS)
+    var lockedGroupId = "locked"
     private val sealedArchive = budgetKey.encrypt(archive)
     private val syncLock = Any()
     private val lockedMessages = linkedMapOf<String, MessageEnvelope>()
     private var lockedMerkle = MerkleTrie.fromJson("{}")
-    private val keyTest =
+    private val keySettings = keyIterations?.let { ""","kdf":{"algorithm":"pbkdf2-sha512","iterations":$it}""" }.orEmpty()
+    var keyTest =
         budgetKey.encrypt("test".encodeToByteArray()).let {
             """{"value":"${b64(
                 it.data,
-            )}","meta":{"keyId":"key","algorithm":"aes-256-gcm","iv":"${b64(it.iv)}","authTag":"${b64(it.authTag)}"}}"""
+            )}","meta":{"keyId":"key","algorithm":"aes-256-gcm","iv":"${b64(it.iv)}","authTag":"${b64(it.authTag)}"}$keySettings}"""
         }
     var files =
         """
@@ -200,7 +207,7 @@ internal class FakeActualServer {
                             )
                         } ?: if (request.headers["x-actual-file-id"] == "encrypted") {
                             respond(
-                                """{"status":"ok","data":{"fileId":"encrypted","groupId":"locked","name":"Locked",""" +
+                                """{"status":"ok","data":{"fileId":"encrypted","groupId":"$lockedGroupId","name":"Locked",""" +
                                     """"encryptMeta":{"keyId":"key","iv":"${b64(
                                         sealedArchive.iv,
                                     )}","authTag":"${b64(sealedArchive.authTag)}"}}}""",

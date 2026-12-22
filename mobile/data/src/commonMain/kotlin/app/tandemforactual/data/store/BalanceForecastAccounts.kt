@@ -53,8 +53,7 @@ private fun accountMatches(
         "doesNotContain" -> text.lowercase() !in name
         "matches" -> nameMatches(name, text)
         "onBudget" -> account.flag("offbudget") != true
-        "offBudget" -> account.flag("offbudget") == true
-        else -> false
+        else -> account.flag("offbudget") == true
     }
 }
 

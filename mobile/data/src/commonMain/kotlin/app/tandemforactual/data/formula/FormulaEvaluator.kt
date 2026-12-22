@@ -36,7 +36,7 @@ data class FormulaNumberFormat(
     val spaceBetween: Boolean,
 )
 
-/** How a formula came out: a value to show, an error Actual would show, or a function Tandem can't calculate. */
+/** How a formula came out: a value to show, an error Actual would show, or a function or filter Tandem can't calculate. */
 sealed interface FormulaOutcome {
     data class Value(
         val value: FormulaValue,
@@ -50,6 +50,9 @@ sealed interface FormulaOutcome {
     data class Unsupported(
         val function: String,
     ) : FormulaOutcome
+
+    /** One of the card's queries has a filter Tandem can't apply. */
+    data object UnsupportedFilter : FormulaOutcome
 }
 
 /** Evaluates formula cards with the semantics of the spreadsheet engine Actual runs them in. */
@@ -67,6 +70,8 @@ class FormulaEvaluator(
             outcome(eval(FormulaParser.parse(formula)))
         } catch (unsupported: UnsupportedFormulaException) {
             FormulaOutcome.Unsupported(unsupported.function)
+        } catch (_: UnsupportedFilterException) {
+            FormulaOutcome.UnsupportedFilter
         } catch (_: FormulaSyntaxException) {
             FormulaOutcome.Failed(FormulaErrorType.ERROR)
         }
