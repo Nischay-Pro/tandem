@@ -85,58 +85,81 @@ internal fun TransactionSelectionFloatingBar(
                     .padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium),
             verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
-            ) {
-                TandemIconButton(
-                    icon = Lucide.X,
-                    contentDescription = stringResource(Res.string.selection_cancel),
-                    containerColor = palette.raised,
-                    onClick = onClose,
-                )
-                Text(
-                    pluralStringResource(Res.plurals.selection_count, selectedCount, formatInteger(selectedCount)),
-                    modifier = Modifier.weight(1f),
-                    color = palette.text,
-                    fontSize = TandemTypography.body,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                SelectAllToggle(allSelected, isWorking, onToggleAll)
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
-            ) {
-                if (onEdit != null) {
-                    SelectionActionButton(
-                        icon = Lucide.Pencil,
-                        label = stringResource(Res.string.selection_edit_label),
-                        actionDescription = stringResource(Res.string.selection_edit),
-                        enabled = canDelete && !isWorking,
-                        tint = palette.accent,
-                        containerColor = palette.accentSurface,
-                        borderColor = palette.accent.copy(alpha = 0.25f),
-                        onClick = onEdit,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                SelectionActionButton(
-                    icon = Lucide.Trash2,
-                    label = stringResource(Res.string.selection_delete_label),
-                    actionDescription = stringResource(Res.string.selection_delete),
-                    enabled = canDelete && !isWorking,
-                    tint = palette.negative,
-                    containerColor = palette.negative.copy(alpha = 0.14f),
-                    borderColor = palette.negative.copy(alpha = 0.28f),
-                    onClick = onDelete,
-                    modifier = Modifier.weight(1f),
-                )
-            }
+            SelectionHeaderRow(selectedCount, allSelected, isWorking, onToggleAll, onClose)
+            SelectionActionsRow(canDelete, isWorking, onEdit, onDelete)
         }
+    }
+}
+
+@Composable
+private fun SelectionHeaderRow(
+    selectedCount: Int,
+    allSelected: Boolean,
+    isWorking: Boolean,
+    onToggleAll: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val palette = tandemPalette
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
+    ) {
+        TandemIconButton(
+            icon = Lucide.X,
+            contentDescription = stringResource(Res.string.selection_cancel),
+            containerColor = palette.raised,
+            onClick = onClose,
+        )
+        Text(
+            pluralStringResource(Res.plurals.selection_count, selectedCount, formatInteger(selectedCount)),
+            modifier = Modifier.weight(1f),
+            color = palette.text,
+            fontSize = TandemTypography.body,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        SelectAllToggle(allSelected, isWorking, onToggleAll)
+    }
+}
+
+@Composable
+private fun SelectionActionsRow(
+    canDelete: Boolean,
+    isWorking: Boolean,
+    onEdit: (() -> Unit)?,
+    onDelete: () -> Unit,
+) {
+    val palette = tandemPalette
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
+    ) {
+        if (onEdit != null) {
+            SelectionActionButton(
+                icon = Lucide.Pencil,
+                label = stringResource(Res.string.selection_edit_label),
+                actionDescription = stringResource(Res.string.selection_edit),
+                enabled = canDelete && !isWorking,
+                tint = palette.accent,
+                containerColor = palette.accentSurface,
+                borderColor = palette.accent.copy(alpha = 0.25f),
+                onClick = onEdit,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        SelectionActionButton(
+            icon = Lucide.Trash2,
+            label = stringResource(Res.string.selection_delete_label),
+            actionDescription = stringResource(Res.string.selection_delete),
+            enabled = canDelete && !isWorking,
+            tint = palette.negative,
+            containerColor = palette.negative.copy(alpha = 0.14f),
+            borderColor = palette.negative.copy(alpha = 0.28f),
+            onClick = onDelete,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
