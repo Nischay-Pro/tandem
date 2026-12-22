@@ -162,9 +162,10 @@ private fun BulkSelection.queuedCreateWrite(
     fields: JsonObject,
     now: Long,
 ): BulkWrite? {
-    val createFields = JsonObject(fields - RECONCILED_FIELD)
-    if (!CREATE_FIELDS.containsAll(createFields.keys)) return null
-    val patch = JsonObject(Json.parseToJsonElement(create.patchJson).jsonObject + createFields)
+    val created = Json.parseToJsonElement(create.patchJson).jsonObject
+    val createFields = if (RECONCILED_FIELD in created) fields else JsonObject(fields - RECONCILED_FIELD)
+    if (!CREATE_FIELDS.containsAll(createFields.keys - RECONCILED_FIELD)) return null
+    val patch = JsonObject(created + createFields)
     val optimistic = JsonObject(current + createFields)
     return BulkWrite(bulkRequest(budgetId, id, LocalWriteAction.CREATE, null, null, patch, optimistic, now), create)
 }

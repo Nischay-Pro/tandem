@@ -2,6 +2,7 @@ package app.tandemforactual.ui.feature.accounts
 
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.ACCOUNT_RECONCILIATION_PAGE_SIZE
+import app.tandemforactual.ui.core.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
@@ -69,9 +70,13 @@ class AccountReconciliationTest {
     }
 
     @Test
-    fun finishRequiresAnEnteredBalanceAndAnExactMatch() {
+    fun finishRequiresAnEnteredBalanceAndADifferenceOneTransactionCanHold() {
         assertEquals(false, canFinishReconciliation(null, null, busy = false))
-        assertEquals(false, canFinishReconciliation(10_000, 1, busy = false))
+        assertEquals(false, canFinishReconciliation(10_000, null, busy = false))
+        assertEquals(true, canFinishReconciliation(10_000, 1, busy = false))
+        assertEquals(true, canFinishReconciliation(0, -MAX_TRANSACTION_AMOUNT_MINOR_UNITS, busy = false))
+        assertEquals(false, canFinishReconciliation(0, -MAX_TRANSACTION_AMOUNT_MINOR_UNITS - 1, busy = false))
+        assertEquals(false, canFinishReconciliation(0, MAX_TRANSACTION_AMOUNT_MINOR_UNITS + 1, busy = false))
         assertEquals(false, canFinishReconciliation(10_000, 0, busy = true))
         assertEquals(true, canFinishReconciliation(10_000, 0, busy = false))
     }

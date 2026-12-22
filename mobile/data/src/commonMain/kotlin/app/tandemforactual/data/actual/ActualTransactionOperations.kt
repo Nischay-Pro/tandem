@@ -148,6 +148,7 @@ class ActualTransactionOperations(
         if (input["category"] != null && !offBudget) transaction["category"] = input["category"]
         transaction["notes"] = input["notes"]
         transaction["cleared"] = input["cleared"]
+        input["reconciled"]?.let { transaction["reconciled"] = it }
         transaction["imported_id"] = transactionId
         if (split != null && !offBudget) {
             transaction["category"] = null

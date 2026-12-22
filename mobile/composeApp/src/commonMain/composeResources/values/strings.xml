@@ -409,6 +409,10 @@
     <string name="accounts_quick_import">Import</string>
     <string name="accounts_reconcile">Reconcile</string>
     <string name="accounts_reconcile_account">Reconcile account</string>
+    <string name="accounts_reconcile_adjustment_confirm">Create and reconcile</string>
+    <string name="accounts_reconcile_adjustment_message">Your cleared balance %1$s needs %2$s to match your statement balance of %3$s. Tandem adds one cleared transaction of %2$s dated today with the note “%4$s”, then marks it and the ticked transactions reconciled.</string>
+    <string name="accounts_reconcile_adjustment_note">Reconciliation balance adjustment</string>
+    <string name="accounts_reconcile_adjustment_title">Create reconciliation transaction?</string>
     <string name="accounts_reconcile_cleared_balance">Cleared balance</string>
     <string name="accounts_reconcile_difference">Difference</string>
     <string name="accounts_reconcile_enter_balance">Enter your statement balance</string>

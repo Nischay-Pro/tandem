@@ -7,9 +7,13 @@ import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.BulkTransactionEdit
 import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.LocalRecordProjection
+import app.tandemforactual.data.store.LocalWriteAction
+import app.tandemforactual.data.store.LocalWriteRequest
 import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.applyFullSnapshot
 import app.tandemforactual.data.store.bulkGroupOf
+import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
@@ -239,4 +243,47 @@ class BulkTransactionEditsTest {
             assertTrue(session.transactions.deleteTransactionsWithUndo(BUDGET, setOf("t3")))
             assertNull(bulkGroupOf(queued().single { it.recordId == "t3" }.idempotencyKey))
         }
+
+    @Test
+    fun movingAWaitingReconciledTransactionUnreconcilesItAndOthersStaySendable() =
+        withBudget {
+            val body =
+                """{"account":"checking","amount":-250,"date":"2026-11-12","payee":null,"category":null,"notes":"n","cleared":true"""
+            repository.enqueueWrite(create("tandem:locked", "$body,\"reconciled\":true}"))
+            repository.enqueueWrite(create("tandem:plain", "$body}"))
+
+            val ids = listOf("tandem:locked", "tandem:plain")
+            assertTrue(session.transactions.applyBulkEdit(BUDGET, ids, BulkTransactionEdit.MoveToAccount("savings")))
+
+            val patches = queued().associate { it.recordId to it.patch() }
+            assertEquals("false", patches.getValue("tandem:locked")["reconciled"]?.jsonPrimitive?.content)
+            assertNull(patches.getValue("tandem:plain")["reconciled"])
+            assertEquals(setOf("savings"), patches.values.map { it["account"]?.jsonPrimitive?.content }.toSet())
+        }
+
+    private fun create(
+        id: String,
+        json: String,
+    ) = LocalWriteRequest(
+        operationId = "create-$id",
+        idempotencyKey = "create-$id",
+        budgetId = BUDGET,
+        recordType = "transaction",
+        recordId = id,
+        action = LocalWriteAction.CREATE,
+        baseRevision = null,
+        baseSnapshotJson = null,
+        patchJson = json,
+        optimisticJson = json,
+        createdAtEpochMs = 100L,
+        optimisticProjection =
+            LocalRecordProjection(
+                recordDate = "2026-11-12",
+                accountId = "checking",
+                categoryId = null,
+                payeeId = null,
+                amountMinor = -250L,
+                budgetMonth = "2026-11",
+            ),
+    )
 }

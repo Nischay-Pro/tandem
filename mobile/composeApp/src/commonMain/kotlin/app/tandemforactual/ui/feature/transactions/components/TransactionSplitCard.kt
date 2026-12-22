@@ -80,6 +80,8 @@ import app.tandemforactual.ui.generated.resources.transactions_split_remove
 import app.tandemforactual.ui.generated.resources.transactions_split_this_part
 import app.tandemforactual.ui.generated.resources.transactions_split_transaction
 import app.tandemforactual.ui.generated.resources.transactions_split_use_remaining
+import app.tandemforactual.ui.generated.resources.transactions_type_transfer
+import com.composables.icons.lucide.ArrowLeftRight
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Scale
@@ -221,20 +223,30 @@ private fun SplitLineFields(
     focus: SplitAmountFocus,
     onChooseCategory: () -> Unit,
 ) {
+    val transferLabel = stringResource(Res.string.transactions_type_transfer)
+    val partName = if (line.budgetTransfer) transferLabel else line.categoryName
     Row(
         Modifier.fillMaxWidth().padding(end = TandemSpacing.small),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {
         Box(Modifier.weight(1f)) {
-            TransactionPickerRow(
-                line.categoryName,
-                stringResource(Res.string.route_choose_category),
-                Lucide.Tags,
-                onClick = onChooseCategory,
-            )
+            if (line.budgetTransfer) {
+                ListRow(
+                    transferLabel,
+                    leading = RowLeading.Icon(Lucide.ArrowLeftRight),
+                    options = ListRowOptions(dense = true, showChevron = false),
+                )
+            } else {
+                TransactionPickerRow(
+                    line.categoryName,
+                    stringResource(Res.string.route_choose_category),
+                    Lucide.Tags,
+                    onClick = onChooseCategory,
+                )
+            }
         }
-        SplitAmountField(state, line.amountText, line.categoryName, focus) { text ->
+        SplitAmountField(state, line.amountText, partName, focus) { text ->
             state.transactionSplit = state.transactionSplit?.setAmount(line.key, text)
         }
         if (removable) {
@@ -245,7 +257,7 @@ private fun SplitLineFields(
                     contentDescription =
                         stringResource(
                             Res.string.transactions_split_remove,
-                            line.categoryName.ifBlank {
+                            partName.ifBlank {
                                 thisPart
                             },
                         ),

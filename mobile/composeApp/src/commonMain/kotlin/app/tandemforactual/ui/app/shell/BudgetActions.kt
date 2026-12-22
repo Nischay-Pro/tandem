@@ -80,7 +80,7 @@ internal class BudgetActions(
         val canWrite = !state.readOnlyMode && !mobileSession.isSavingTransaction
         if (canWrite && transactionId.isNotBlank() && originalAmount != null) {
             val before = state.savedCategoryEntries(mobileSession)
-            val after = state.formCategoryEntries(mobileSession)
+            val after = state.formCategoryEntries(mobileSession, state.selectedIsIncomingTransfer())
             launchSave {
                 val notice = CategorySaveNotice.prepare(state.selectedBudgetId, mobileSession, before, after)
                 val saved =
@@ -163,6 +163,10 @@ internal class BudgetActions(
     }
 
     private fun rememberSavedTransaction(originalAmount: Long) {
+        if (!state.formTakesCategory(mobileSession)) {
+            state.transactionCategory = ""
+            state.newTransactionCategoryId = ""
+        }
         val amount = state.parseAmountMinorUnits(state.transactionAmount) ?: kotlin.math.abs(originalAmount)
         state.selectedTransactionAmountMinor =
             signedEditAmount(
@@ -220,7 +224,7 @@ internal class BudgetActions(
                         budgetId = state.selectedBudgetId,
                         accountId = state.newTransactionAccountId,
                         payeeId = formPayeeId(),
-                        categoryId = state.newTransactionCategoryId.takeIf { it.isNotBlank() && state.transactionType != TRANSFER },
+                        categoryId = state.newTransactionCategoryId.takeIf(String::isNotBlank),
                         amountText = signedAmountText,
                         dateText = state.transactionDate,
                         notes = state.transactionNotes,

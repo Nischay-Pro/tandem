@@ -231,8 +231,9 @@ internal val selectorScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
             @Composable { ctx ->
                 with(ctx) {
                     val isLiveBudget = state.selectedBudgetId.isNotBlank()
-                    val income = state.transactionType == INCOME
-                    val groupFirst = if (income) Res.string.selector_add_income_group_first else Res.string.selector_add_expense_group_first
+                    val income = (state.transactionType == INCOME).takeUnless { state.transactionType == TRANSFER }
+                    val groupFirst =
+                        if (income == true) Res.string.selector_add_income_group_first else Res.string.selector_add_expense_group_first
                     val chooseGroup = stringResource(Res.string.selector_choose_group)
                     val pickerLabels =
                         CategoryPickerLabels(

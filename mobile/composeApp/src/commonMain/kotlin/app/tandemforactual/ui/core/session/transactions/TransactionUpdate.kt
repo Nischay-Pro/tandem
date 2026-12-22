@@ -43,8 +43,8 @@ import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.core.session.stringValue
 import app.tandemforactual.ui.core.session.toProjection
 import app.tandemforactual.ui.core.state.booleanValue
-import app.tandemforactual.ui.core.state.isOffBudgetAccount
 import app.tandemforactual.ui.core.state.recordBody
+import app.tandemforactual.ui.core.state.transactionTakesCategory
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_amount_largest
@@ -108,7 +108,8 @@ internal suspend fun TransactionController.updateTransaction(
     val requestedAccountId = if (updateDetails) accountId?.takeIf(String::isNotBlank) else null
     if (!validateEditedTransactionAccount(updateDetails, requestedAccountId)) return false
     if (!validateEditedTransactionPayee(updateDetails, payeeId, transactionType, requestedAccountId)) return false
-    val requestedCategoryId = categoryId.takeUnless { transactionType == TRANSFER || isOffBudget(requestedAccountId) }
+    val requestedCategoryId =
+        categoryId.takeIf { transactionTakesCategory(requestedAccountId, payeeId, host.accountRecords, host.payeeRecords) }
     if (!validateEditedTransactionCategory(updateDetails, requestedCategoryId)) return false
     val wasTransfer = (editBase.base[TRANSFER_ID_FIELD] as? JsonPrimitive)?.contentOrNull != null
     val signedAmount = signedEditAmount(transactionType, enteredAmount, originalAmountMinor, wasTransfer)
@@ -178,12 +179,6 @@ private fun TransactionController.parseEditedTransactionAmount(
     }
     return enteredAmount
 }
-
-private fun TransactionController.isOffBudget(accountId: String?): Boolean =
-    host.accountRecords
-        .firstOrNull { it.recordId == accountId }
-        ?.recordBody()
-        .isOffBudgetAccount()
 
 private fun TransactionController.validateEditedTransactionAccount(
     updateDetails: Boolean,

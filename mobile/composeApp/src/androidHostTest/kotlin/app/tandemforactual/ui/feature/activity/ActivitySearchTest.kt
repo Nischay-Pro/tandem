@@ -89,13 +89,14 @@ class ActivitySearchTest {
             activityTransactionSubtitle(transfer.copy(category = "Investments", categoryId = "cat-1"), showAccount = false, TRANSFER),
         )
         assertEquals("Uncategorized", activityTransactionSubtitle(transfer.copy(isTransfer = false), showAccount = false, TRANSFER))
+        assertEquals("Uncategorized", activityTransactionSubtitle(transfer.copy(takesCategory = true), showAccount = false, TRANSFER))
     }
 
     @Test
     fun transactionDetailsLabelBudgetTransfersWithoutACategoryAsTransfers() {
-        assertEquals(TRANSFER, transactionCategoryLabel("Uncategorized", "", isTransfer = true, TRANSFER))
-        assertEquals("Investments", transactionCategoryLabel("Investments", "cat-1", isTransfer = true, TRANSFER))
-        assertEquals("Uncategorized", transactionCategoryLabel("Uncategorized", "", isTransfer = false, TRANSFER))
+        assertEquals(TRANSFER, transactionCategoryLabel("Uncategorized", "", betweenBudgetAccounts = true, TRANSFER))
+        assertEquals("Investments", transactionCategoryLabel("Investments", "cat-1", betweenBudgetAccounts = true, TRANSFER))
+        assertEquals("Uncategorized", transactionCategoryLabel("Uncategorized", "", betweenBudgetAccounts = false, TRANSFER))
     }
 
     @Test

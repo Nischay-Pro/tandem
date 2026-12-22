@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -112,17 +113,18 @@ internal fun AccountReconcileDialog(
     onStatementBalanceChange: (String) -> Unit,
     onSelectedChange: (String, Boolean) -> Unit,
     onDismiss: () -> Unit,
-    onConfirm: (onSuccess: () -> Unit) -> Unit,
+    onConfirm: (differenceMinor: Long, onSuccess: () -> Unit) -> Unit,
 ) {
     val statementMinor = state.parseAmountMinorUnits(statementBalance)
     val projectedClearedBalance =
         clearedBalanceMinor?.let { reconciliationClearedBalanceMinor(it, transactions, selectedIds) }
     val differenceMinor = reconciliationDifferenceMinor(statementMinor, projectedClearedBalance)
-    val canFinish = canFinishReconciliation(statementMinor, differenceMinor, busy)
     var sheetVisible by remember { mutableStateOf(true) }
+    var confirmingAdjustment by remember { mutableStateOf(false) }
     val listTitle = stringResource(Res.string.accounts_reconcile_transactions)
     val listDetail = stringResource(Res.string.accounts_reconcile_select_items)
     val requestDismiss = { if (!busy) sheetVisible = false }
+    val loadMore: @Composable () -> Unit = { ReconcileLoadMore(busy, loadingMoreTransactions, onLoadMoreTransactions) }
     TandemTaskSheet(
         visible = sheetVisible,
         onDismissRequest = requestDismiss,
@@ -146,18 +148,11 @@ internal fun AccountReconcileDialog(
                             onClose = requestDismiss,
                         )
                     }
-                    lazySectionCard(
-                        keyPrefix = "reconcile",
+                    reconcileTransactions(
                         title = listTitle,
                         detail = listDetail,
-                        rows = transactions.filter { it.recordId != null },
-                        rowKey = { it.recordId.orEmpty() },
-                        footer =
-                            if (hasMoreTransactions) {
-                                { ReconcileLoadMore(busy, loadingMoreTransactions, onLoadMoreTransactions) }
-                            } else {
-                                null
-                            },
+                        transactions = transactions,
+                        loadMore = loadMore.takeIf { hasMoreTransactions },
                     ) { transaction ->
                         ReconcileTransactionRow(state, accountCurrency, transaction, selectedIds, !busy, onSelectedChange)
                     }
@@ -165,10 +160,40 @@ internal fun AccountReconcileDialog(
                 DividerLine()
                 ReconcileBalanceSummary(state, accountCurrency, projectedClearedBalance, differenceMinor)
                 message?.let { InlineMessage(it, InlineMessageKind.ERROR, Modifier.padding(horizontal = TandemSpacing.large)) }
-                ReconcileActions(busy, canFinish, requestDismiss) { onConfirm(requestDismiss) }
+                ReconcileActions(busy, canFinishReconciliation(statementMinor, differenceMinor, busy), requestDismiss) {
+                    if (differenceMinor == 0L) onConfirm(0L, requestDismiss) else confirmingAdjustment = true
+                }
             }
         }
     }
+    if (statementMinor != null && differenceMinor != null) {
+        val question = reconcileAdjustmentMessage(state, accountCurrency, statementMinor, differenceMinor)
+        ReconcileAdjustmentDialog(confirmingAdjustment && differenceMinor != 0L, question, { confirmingAdjustment = false }) {
+            confirmingAdjustment = false
+            onConfirm(differenceMinor, requestDismiss)
+        }
+    }
+}
+
+/** The transactions to tick, left out when every one is already reconciled. */
+private fun LazyListScope.reconcileTransactions(
+    title: String,
+    detail: String,
+    transactions: List<TransactionItem>,
+    loadMore: (@Composable () -> Unit)?,
+    row: @Composable (TransactionItem) -> Unit,
+) {
+    val rows = transactions.filter { it.recordId != null }
+    if (rows.isEmpty() && loadMore == null) return
+    lazySectionCard(
+        keyPrefix = "reconcile",
+        title = title,
+        detail = detail,
+        rows = rows,
+        rowKey = { it.recordId.orEmpty() },
+        footer = loadMore,
+        row = row,
+    )
 }
 
 /** The title, account and statement balance field. */
