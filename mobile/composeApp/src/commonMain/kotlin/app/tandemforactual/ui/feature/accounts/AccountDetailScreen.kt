@@ -90,7 +90,7 @@ internal fun AccountDetailScreen(
             AccountQuickActions(
                 accountOpen = !liveAccount.closed,
                 addEnabled = entry.addEnabled,
-                reconcileEnabled = canReconcile(state, liveAccount, activity, reconciliationCandidates),
+                reconcileEnabled = canReconcile(state, liveAccount, activity),
                 importEnabled = entry.importEnabled,
                 onAdd = entry.addTransaction,
                 onReconcile = { reconcile.open(mobileSession, activity.clearedBalanceMinor?.let { state.formatAmount(it) }.orEmpty()) },
@@ -138,11 +138,10 @@ private fun canReconcile(
     state: AppState,
     liveAccount: LiveAccountSummary,
     activity: AccountActivityState,
-    reconciliationCandidates: List<TransactionItem>,
 ): Boolean =
     !liveAccount.closed &&
         activity.clearedBalanceMinor != null &&
-        reconciliationCandidates.isNotEmpty() &&
+        activity.loaded &&
         !state.readOnlyMode
 
 /** A card's payment readiness and statements, a loan's payoff, holdings, the account's note and the way to its options. */

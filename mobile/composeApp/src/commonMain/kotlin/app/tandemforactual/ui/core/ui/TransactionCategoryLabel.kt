@@ -1,9 +1,9 @@
 package app.tandemforactual.ui.core.ui
 
-/** [transferLabel] for a transfer between budget accounts, which has no category in Actual, otherwise [category]. */
+/** [transferLabel] for a transfer that has no category in Actual ([betweenBudgetAccounts]), otherwise [category]. */
 internal fun transactionCategoryLabel(
     category: String,
     categoryId: String?,
-    isTransfer: Boolean,
+    betweenBudgetAccounts: Boolean,
     transferLabel: String,
-): String = if (isTransfer && categoryId.isNullOrEmpty()) transferLabel else category
+): String = if (betweenBudgetAccounts && categoryId.isNullOrEmpty()) transferLabel else category

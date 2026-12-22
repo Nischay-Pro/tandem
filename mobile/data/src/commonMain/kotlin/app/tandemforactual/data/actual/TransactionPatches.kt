@@ -13,11 +13,13 @@ internal val EDIT_FIELDS = listOf("account", "amount", "date", "payee", "categor
 
 internal val CREATE_FIELDS = listOf("account", "amount", "date", "payee", "category", "notes", "cleared")
 
+private val OPTIONAL_CREATE_FIELDS = setOf("subtransactions", "payee_name", "imported_payee", "reconciled", RULES_SET_CATEGORY)
+
 private val REQUIRED_VALUES = setOf("account", "amount", "date", "cleared", "reconciled")
 private val DATE = Regex("""^\d{4}-\d{2}-\d{2}$""")
 
 internal fun parseCreate(patch: JsonObject): Map<String, Any?> {
-    val unsupported = patch.keys - CREATE_FIELDS.toSet() - "subtransactions" - "payee_name" - "imported_payee" - RULES_SET_CATEGORY
+    val unsupported = patch.keys - CREATE_FIELDS.toSet() - OPTIONAL_CREATE_FIELDS
     if (unsupported.isNotEmpty()) invalidRequest("transaction create input contains unsupported fields: ${unsupported.joinToString()}")
     CREATE_FIELDS.forEach { if (it !in patch) invalidRequest("transaction create input is missing $it") }
     return parseFields(JsonObject(patch - "subtransactions" - RULES_SET_CATEGORY))

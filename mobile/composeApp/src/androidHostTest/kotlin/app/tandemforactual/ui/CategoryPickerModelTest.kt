@@ -105,6 +105,17 @@ class CategoryPickerModelTest {
     }
 
     @Test
+    fun aTransferCanGoInASpendingOrAnIncomeCategory() {
+        val model = categoryPickerModel(true, null, month, categories, groups, emptyList(), labels)
+        assertEquals(listOf("", "food", "rent", "pay"), model.values.map { it.id })
+        assertEquals(listOf(null, 0L, 0L, null), model.values.map { it.balanceMinor })
+        assertEquals(listOf("Bills", "Income"), model.groups.map { it.title })
+
+        val stored = categoryPickerModel(true, null, null, categories, groups, emptyList(), labels)
+        assertEquals(listOf("bills", "in"), stored.categoryGroups.map { it.id })
+    }
+
+    @Test
     fun doesNotOfferDeletedGroupsWhenFallingBackToStoredGroups() {
         val deletedGroup = record("category-group", "deleted", "Deleted group", """{"deleted":true}""")
         val model = categoryPickerModel(true, false, null, categories, groups + deletedGroup, emptyList(), labels)
