@@ -51,7 +51,7 @@ class TandemApiClient(
     internal var verifiedLocalServerUrl: String? = null
     internal var savedServerAnswers: JsonArray? = null
     internal var device: AuthenticatedDevice? = null
-    internal val budgetPasswords = mutableMapOf<String, String>()
+    internal val budgetUnlocks = mutableMapOf<String, BudgetUnlock>()
     internal var extension: ExtensionCapabilities? = null
     internal var extensionRetryAt = 0L
     internal var extensionBackoff = 0L

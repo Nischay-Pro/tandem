@@ -74,7 +74,6 @@ suspend fun TandemApiClient.forgetSession() {
         serverUrl = null
         verifiedLocalServerUrl = null
         device = null
-        budgetPasswords.clear()
         forgetExtension()
     }
 }
