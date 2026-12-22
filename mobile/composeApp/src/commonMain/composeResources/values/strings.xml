@@ -4947,6 +4947,8 @@
     <string name="session_delete_review_first">Open Pending Changes to review this transaction before deleting it.</string>
     <string name="session_delete_stale">This transaction isn’t up to date. Sync the budget before deleting it.</string>
     <string name="session_delete_transaction_wrong_account">Sign in to the server and account that own this budget before deleting a transaction.</string>
+    <string name="session_discard_in_use">Other changes waiting to sync use what this change adds, so it can’t be removed now.</string>
+    <string name="session_discard_maybe_in_actual">Actual may already have this change, so it can’t be removed now.</string>
     <string name="session_discard_no_longer_waiting">This edit is no longer waiting for confirmation. Refresh Pending Changes.</string>
     <string name="session_discard_started_syncing">This change started syncing, so it can’t be removed now.</string>
     <string name="session_discard_still_uncertain">Tandem still can’t confirm whether Actual saved this edit. It remains on this device. Check status before removing it.</string>
@@ -6216,6 +6218,7 @@
     <string name="sync_moment_date_at">%1$s at %2$s</string>
     <string name="sync_moment_today_at">today at %1$s</string>
     <string name="sync_moment_yesterday_at">yesterday at %1$s</string>
+    <string name="sync_mutation_another_category">another category</string>
     <string name="sync_mutation_another_payee">another payee</string>
     <string name="sync_mutation_assigned">Assigned</string>
     <string name="sync_mutation_budget_change">Budget change</string>
@@ -6272,11 +6275,20 @@
     <string name="sync_mutation_change_show">Show %1$s in the budget</string>
     <string name="sync_mutation_check_actual">Check Actual</string>
     <string name="sync_mutation_correct_name">Correct category name</string>
+    <string name="sync_mutation_delete_moves_group">moves its categories’ transactions and budget to %1$s</string>
+    <string name="sync_mutation_delete_moves_transactions">moves its transactions to %1$s</string>
+    <string name="sync_mutation_delete_moves_transactions_and_budget">moves its transactions and budget to %1$s</string>
     <string name="sync_mutation_discard_confirm">Discard change</string>
     <string name="sync_mutation_discard_dismiss">Keep change</string>
+    <string name="sync_mutation_discard_item">• %1$s</string>
     <string name="sync_mutation_discard_message">Remove this budget change from this device?</string>
     <string name="sync_mutation_discard_title">Discard this change?</string>
     <string name="sync_mutation_discard_uncertain">Remove the pending change for %1$s from this device? Actual may already have saved it. Removing it here won’t undo it in Actual.</string>
+    <string name="sync_mutation_discard_waiting">This change hasn’t synced yet. Discarding it removes it from this device, so Actual never gets it. This can’t be undone.</string>
+    <plurals name="sync_mutation_discard_waiting_dependents">
+        <item quantity="one">This change hasn’t synced yet, and one more change depends on it. Discarding removes both from this device, so Actual never gets them. This can’t be undone.</item>
+        <item quantity="other">This change hasn’t synced yet, and %1$d more changes depend on it. Discarding removes them all from this device, so Actual never gets them. This can’t be undone.</item>
+    </plurals>
     <string name="sync_mutation_encrypted">ENCRYPTED BUDGET</string>
     <string name="sync_mutation_from_category">From category</string>
     <string name="sync_mutation_group_fallback">group</string>

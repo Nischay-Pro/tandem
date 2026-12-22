@@ -15,7 +15,7 @@ From top to bottom:
 - **Server notices**: when your server needs an update. See [Server update notices](#server-update-notices).
 - **Status**: the budget name, a heading such as **Up to date.**, and **Last synced** with when, or **Not synced yet**. See [Status headings](#status-headings).
 - **What went wrong**: the full error, when the last sync failed.
-- **Pending changes**: how many edits are saved on this device and not yet in Actual, or **No changes waiting to upload**. Tap it to open [Pending changes](offline-sync-and-conflicts.md#pending-changes).
+- **Pending changes**: how many edits are saved on this device and not yet in Actual, or **No changes waiting to upload**. Tap it to open [Pending changes](offline-sync-and-conflicts.md#pending-changes), where a budget change that hasn't synced yet can be [discarded](offline-sync-and-conflicts.md#discard-a-waiting-budget-change).
 - **Needs review**: how many changes need your decision, or **Nothing needs a decision**. Tap it to open the first one.
 - The main button. See [Sync now](#sync-now).
 - **Receipt photos almost full**: when receipt photos use 90% or more of their storage limit. The oldest photos are deleted once the limit is reached. **Manage** opens the **Receipt photos** page in Settings. See [Receipt scanning](bank-sync/receipt-scanning.md#receipt-photos).
