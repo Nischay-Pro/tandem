@@ -47,74 +47,6 @@ internal fun routeContentStateKey(
         entry.stateKey
     }
 
-internal fun encodeAppTabBackStacks(stacks: Map<AppRoute, List<AppRouteEntry>>): String =
-    stacks.entries
-        .filter { (tab, _) -> tab.isTab() }
-        .joinToString("|") { (tab, entries) ->
-            "${tab.name}=" + entries.joinToString(",") { "${it.id}:${it.route.name}" }
-        }
-
-internal fun decodeAppTabBackStacks(value: String): Map<AppRoute, List<AppRouteEntry>> =
-    value
-        .split('|')
-        .mapNotNull { encodedStack ->
-            val separator = encodedStack.indexOf('=')
-            if (separator < 1) {
-                null
-            } else {
-                val tab = AppRoute.entries.firstOrNull { it.name == encodedStack.substring(0, separator) && it.isTab() }
-                val entries =
-                    encodedStack
-                        .substring(separator + 1)
-                        .split(',')
-                        .mapNotNull { encodedEntry ->
-                            val entrySeparator = encodedEntry.indexOf(':')
-                            if (entrySeparator < 1) {
-                                null
-                            } else {
-                                val id = encodedEntry.substring(0, entrySeparator).toLongOrNull()
-                                val route = AppRoute.entries.firstOrNull { it.name == encodedEntry.substring(entrySeparator + 1) }
-                                if (id == null || route == null) null else AppRouteEntry(route, id)
-                            }
-                        }
-                if (tab == null || entries.isEmpty()) null else tab to entries
-            }
-        }.toMap()
-
-internal data class AppTabSelection(
-    val backStack: List<AppRouteEntry>,
-    val savedTabBackStacks: String,
-)
-
-internal fun selectAppTabNavigation(
-    currentBackStack: List<AppRouteEntry>,
-    savedTabBackStacks: String,
-    selectedTab: AppRoute,
-    newRouteEntry: (AppRoute) -> AppRouteEntry,
-): AppTabSelection {
-    val tabStacks = decodeAppTabBackStacks(savedTabBackStacks).toMutableMap()
-    val activeTab = currentBackStack.lastOrNull { it.route.isTab() }?.route
-    val nextBackStack =
-        if (activeTab == selectedTab) {
-            if (currentBackStack.lastOrNull()?.route == selectedTab) {
-                currentBackStack
-            } else {
-                tabStacks.remove(selectedTab)
-                buildList {
-                    if (selectedTab != AppRoute.HOME) add(newRouteEntry(AppRoute.HOME))
-                    add(newRouteEntry(selectedTab))
-                }
-            }
-        } else {
-            activeTab?.let { tabStacks[it] = currentBackStack }
-            tabStacks[selectedTab] ?: buildList {
-                if (selectedTab != AppRoute.HOME) add(newRouteEntry(AppRoute.HOME))
-                add(newRouteEntry(selectedTab))
-            }
-        }
-    return AppTabSelection(nextBackStack, encodeAppTabBackStacks(tabStacks))
-}
-
 /** What tapping the tab that's already open does: back to the top first, then on to its search. */
 internal enum class TabReselectAction {
     SCROLL_TO_TOP,
@@ -133,25 +65,6 @@ internal fun tabReselectAction(
         tab == AppRoute.ACCOUNTS -> TabReselectAction.SHOW_ACCOUNT_SEARCH
         else -> TabReselectAction.NONE
     }
-
-internal fun selectAppTabRootNavigation(
-    currentBackStack: List<AppRouteEntry>,
-    savedTabBackStacks: String,
-    selectedTab: AppRoute,
-    newRouteEntry: (AppRoute) -> AppRouteEntry,
-): AppTabSelection {
-    require(selectedTab.isTab())
-    val tabStacks = decodeAppTabBackStacks(savedTabBackStacks).toMutableMap()
-    val activeTab = currentBackStack.lastOrNull { it.route.isTab() }?.route
-    if (activeTab != null && activeTab != selectedTab) tabStacks[activeTab] = currentBackStack
-    tabStacks.remove(selectedTab)
-    val rootBackStack =
-        buildList {
-            if (selectedTab != AppRoute.HOME) add(newRouteEntry(AppRoute.HOME))
-            add(newRouteEntry(selectedTab))
-        }
-    return AppTabSelection(rootBackStack, encodeAppTabBackStacks(tabStacks))
-}
 
 internal val appRouteStackSaver =
     listSaver<SnapshotStateList<AppRouteEntry>, String>(
