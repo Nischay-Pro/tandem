@@ -148,6 +148,7 @@ private suspend fun BudgetEditQueue.confirmWithActual(
     }
 }
 
+/** Sending a refused edit again is a new decision, made on what Actual has now, so it counts as made now. */
 private suspend fun BudgetEditQueue.requeueWithNewKey(
     operation: OutboxOperationEntity,
     request: QueuedBudgetReorder,
@@ -166,7 +167,7 @@ private suspend fun BudgetEditQueue.requeueWithNewKey(
             request,
             operation.lastErrorCode,
             replacementOperationId,
-        ) ?: return false
+        )?.copy(editedAtEpochMs = host.nowEpochMillis()) ?: return false
     budgetQueuePersistenceMutex.withLock {
         val current = budgetReorderQueueState
         val nextQueue =

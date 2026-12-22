@@ -54,7 +54,7 @@ See [App lock](using/security/app-lock.md).
 
 ### What happens if I edit the same item offline on two devices?
 
-Tandem uses Actual's sync protocol (hybrid logical clocks and Merkle trie diffing) and groups pending edits in the outbox. If a conflict needs attention, you can review **This device** vs. **Actual** field by field in [Sync Center](using/sync-center.md).
+Tandem uses Actual's sync protocol (hybrid logical clocks and Merkle trie diffing) and groups pending edits in the outbox. If a transaction conflict needs attention, you can review **This device** vs. **Actual** field by field in [Sync Center](using/sync-center.md). For budget and schedule changes, Tandem [asks before replacing a newer change](using/offline-sync-and-conflicts.md#when-another-device-changed-the-same-thing).
 
 ## Mobile apps, watches, and widgets
 

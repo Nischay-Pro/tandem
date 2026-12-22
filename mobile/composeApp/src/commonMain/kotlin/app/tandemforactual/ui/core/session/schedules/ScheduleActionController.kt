@@ -10,6 +10,7 @@ import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.readScheduleActionQueue
 import app.tandemforactual.data.store.recoverInterruptedScheduleActions
 import app.tandemforactual.data.store.retryScheduleActionCheck
+import app.tandemforactual.data.store.sendRejectedScheduleActionAgain
 import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.EXPECTED_NEXT_DATE_FIELD
 import app.tandemforactual.ui.core.QUEUED_STATUS
@@ -127,6 +128,16 @@ internal class ScheduleActionController(
             refreshScheduleActionQueue(operation.budgetId)
             scheduleActionRetrySignal += 1
         }
+    }
+
+    /** Sends an action a newer change from another device stopped, as the person chose; false when it can't be queued. */
+    suspend fun useOverNewerChange(operation: OutboxOperationEntity): Boolean {
+        val localRepository = host.repository ?: return false
+        val queued =
+            recoverExpected({ localRepository.sendRejectedScheduleActionAgain(operation.operationId).status == QUEUED_STATUS }) { false }
+        refreshScheduleActionQueue(operation.budgetId)
+        retryQueuedScheduleActions()
+        return queued
     }
 
     internal suspend fun restoreScheduleActionQueue(): Boolean =

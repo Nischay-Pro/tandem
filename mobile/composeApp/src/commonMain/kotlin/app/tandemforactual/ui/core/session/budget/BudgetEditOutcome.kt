@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.session.budget
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import app.tandemforactual.data.actual.CHANGED_ON_ANOTHER_DEVICE
 import app.tandemforactual.data.store.completeBudgetMutationAfterConfirmation
 import app.tandemforactual.data.store.markBudgetMutationConflict
 import app.tandemforactual.data.store.markBudgetMutationRejected
@@ -369,14 +370,17 @@ private suspend fun BudgetEditQueue.advanceQueueAfterSend(
     }
 }
 
-/** Actual refused the edit. A refused restore also refreshes, since a delete with Undo already tapped skips its refresh. */
+/**
+ * Actual refused the edit. A refused restore also refreshes, since a delete with Undo already tapped skips its refresh, and
+ * so does an edit another device's newer change stopped, to show that change.
+ */
 private suspend fun BudgetEditQueue.failRejected(
     request: QueuedBudgetReorder,
     actionOutcome: BudgetActionOutcome,
 ) {
     val failure = queuedMutationFailureMessage(request.kind, actionOutcome.errorCode)
     updateBudgetReorderQueue { it.failHeadAfterSend(request, failure, storedRejected = true) }
-    if (request.kind == BudgetReorderKind.RESTORE_CATEGORY) {
+    if (request.kind == BudgetReorderKind.RESTORE_CATEGORY || actionOutcome.errorCode == CHANGED_ON_ANOTHER_DEVICE) {
         host.withoutBudgetActionFeedback {
             host.synchronize(request.budgetId, request.encryptionPassword, retryQueuedBudgetMutations = false, background = true)
         }

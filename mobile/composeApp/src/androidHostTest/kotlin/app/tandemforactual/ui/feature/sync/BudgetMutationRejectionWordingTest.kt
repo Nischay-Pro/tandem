@@ -1,8 +1,14 @@
 package app.tandemforactual.ui.feature.sync
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performSemanticsAction
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.data.actual.CHANGED_ON_ANOTHER_DEVICE
 import app.tandemforactual.data.actual.MOVE_SOURCE_SHORT
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.ui.core.BUDGET_MUTATION_RECORD
@@ -16,6 +22,9 @@ import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.activityTransaction
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.design.theme.AccentChoice
+import app.tandemforactual.ui.design.theme.TandemTheme
+import app.tandemforactual.ui.design.theme.ThemeMode
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.Rule
@@ -82,6 +91,24 @@ class BudgetMutationRejectionWordingTest {
                 "The category the money was moving from didn’t have that much available, so Tandem didn’t move it.",
             wording(MOVE_SOURCE_SHORT),
         )
+    }
+
+    @Test
+    fun aNewerChangeOnAnotherDeviceOffersBothVersionsInsteadOfARejection() {
+        val chosen = mutableListOf<String>()
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                Column {
+                    NewerChangeChoice(true, true, { chosen += "mine" }, { chosen += "actual" })
+                    Text(budgetMutationReason(rejected(CHANGED_ON_ANOTHER_DEVICE), move, "Food", budgetReplaced = false))
+                }
+            }
+        }
+        composeTestRule.onNodeWithText("Another device changed the same thing", substring = true).assertExists()
+        composeTestRule.onNodeWithText("Use my change").performSemanticsAction(SemanticsActions.OnClick)
+        composeTestRule.onNodeWithText("Keep Actual’s version").performSemanticsAction(SemanticsActions.OnClick)
+        composeTestRule.waitForIdle()
+        assertEquals(listOf("mine", "actual"), chosen)
     }
 
     @Test

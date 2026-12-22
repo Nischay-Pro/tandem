@@ -2,24 +2,20 @@ package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.data.actual.CATEGORY_RESTORE_CHANGED
 import app.tandemforactual.data.actual.CATEGORY_RESTORE_NAME_TAKEN
+import app.tandemforactual.data.actual.CHANGED_ON_ANOTHER_DEVICE
 import app.tandemforactual.data.actual.MOVE_CATEGORY_MISSING
 import app.tandemforactual.data.actual.MOVE_OVER_LIMIT
 import app.tandemforactual.data.actual.MOVE_SOURCE_SHORT
 import app.tandemforactual.data.actual.MOVE_TYPE_MISMATCH
 import app.tandemforactual.data.actual.MOVE_UNDER_LIMIT
 import app.tandemforactual.ui.core.CATEGORY_RESTORE_UNAVAILABLE_ERROR_CODE
-import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.IDEMPOTENCY_KEY_REUSED_ERROR_CODE
 import app.tandemforactual.ui.core.INVALID_REQUEST_ERROR_CODE
 import app.tandemforactual.ui.core.OPERATION_IN_PROGRESS_ERROR_CODE
 import app.tandemforactual.ui.core.OPERATION_REJECTED_ERROR_CODE
 import app.tandemforactual.ui.core.OPERATION_RESULT_UNAVAILABLE_ERROR_CODE
 import app.tandemforactual.ui.core.OPERATION_UNCERTAIN_ERROR_CODE
-import app.tandemforactual.ui.core.QUEUED_STATUS
-import app.tandemforactual.ui.core.REJECTED_STATUS
-import app.tandemforactual.ui.core.SENDING_STATUS
 import app.tandemforactual.ui.core.SEND_INTERRUPTED_ERROR_CODE
-import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.uiText
@@ -33,6 +29,7 @@ import app.tandemforactual.ui.generated.resources.session_move_source_short
 import app.tandemforactual.ui.generated.resources.session_move_type_mismatch
 import app.tandemforactual.ui.generated.resources.session_move_under_limit
 import app.tandemforactual.ui.generated.resources.session_mutation_budget_replaced
+import app.tandemforactual.ui.generated.resources.session_mutation_changed_elsewhere
 import app.tandemforactual.ui.generated.resources.session_mutation_hidden_category_missing
 import app.tandemforactual.ui.generated.resources.session_mutation_idempotency_key_reused
 import app.tandemforactual.ui.generated.resources.session_mutation_invalid_request
@@ -45,13 +42,6 @@ import app.tandemforactual.ui.generated.resources.session_mutation_this_category
 import app.tandemforactual.ui.generated.resources.session_mutation_this_item
 import app.tandemforactual.ui.generated.resources.session_mutation_unexpected
 import app.tandemforactual.ui.generated.resources.session_saved_not_refreshed
-import app.tandemforactual.ui.generated.resources.sync_mutation_pending
-import app.tandemforactual.ui.generated.resources.sync_needs_review
-import app.tandemforactual.ui.generated.resources.sync_rejected_title
-import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_queued
-import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_sending
-import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_unknown
-import org.jetbrains.compose.resources.StringResource
 
 internal fun isRetryableBudgetMutationStatus(httpStatus: Int?): Boolean =
     when (httpStatus) {
@@ -91,12 +81,12 @@ internal fun budgetMutationFailureDisposition(errorCode: String?): BudgetMutatio
         OPERATION_REJECTED_ERROR_CODE -> BudgetMutationFailureDisposition.OPERATION_REJECTED
         IDEMPOTENCY_KEY_REUSED_ERROR_CODE -> BudgetMutationFailureDisposition.IDEMPOTENCY_KEY_REUSED
         OPERATION_RESULT_UNAVAILABLE_ERROR_CODE -> BudgetMutationFailureDisposition.RESULT_UNAVAILABLE
-        INVALID_REQUEST_ERROR_CODE, in moveRefusals.keys -> BudgetMutationFailureDisposition.INPUT_REJECTED
+        INVALID_REQUEST_ERROR_CODE, CHANGED_ON_ANOTHER_DEVICE, in moveRefusals.keys -> BudgetMutationFailureDisposition.INPUT_REJECTED
         else -> BudgetMutationFailureDisposition.REVIEW
     }
 
-/** Which of Tandem's checks refused a category's Undo or a move on this device, or null when [errorCode] names none. */
-internal fun budgetEditRefusal(errorCode: String?): UiText? = (categoryRestoreRefusals[errorCode] ?: moveRefusals[errorCode])?.let(::uiText)
+/** Which of Tandem's checks refused an edit on this device, such as a category's Undo or a move, or null when [errorCode] names none. */
+internal fun budgetEditRefusal(errorCode: String?): UiText? = refusals[errorCode]?.let(::uiText)
 
 /** Why Actual refused a queued edit: the specific reason when there is one, else what kind of edit failed. */
 internal fun queuedMutationFailureMessage(
@@ -119,6 +109,9 @@ private val moveRefusals =
         MOVE_TYPE_MISMATCH to Res.string.session_move_type_mismatch,
         MOVE_UNDER_LIMIT to Res.string.session_move_under_limit,
     )
+
+private val refusals =
+    categoryRestoreRefusals + moveRefusals + (CHANGED_ON_ANOTHER_DEVICE to Res.string.session_mutation_changed_elsewhere)
 
 internal fun budgetMutationFailureMessage(errorCode: String?): UiText =
     budgetEditRefusal(errorCode) ?: when (errorCode) {
@@ -167,13 +160,3 @@ internal fun isRejectedBudgetOrderRequest(
     errorCode: String?,
     kind: BudgetReorderKind?,
 ): Boolean = errorCode == INVALID_REQUEST_ERROR_CODE && isBudgetOrderMutation(kind)
-
-internal fun budgetMutationStatusLabel(status: String): StringResource =
-    when (status) {
-        CONFLICT_STATUS -> Res.string.sync_needs_review
-        UNCERTAIN_STATUS -> Res.string.sync_uncertain_heading_unknown
-        REJECTED_STATUS -> Res.string.sync_rejected_title
-        QUEUED_STATUS -> Res.string.sync_uncertain_heading_queued
-        SENDING_STATUS -> Res.string.sync_uncertain_heading_sending
-        else -> Res.string.sync_mutation_pending
-    }

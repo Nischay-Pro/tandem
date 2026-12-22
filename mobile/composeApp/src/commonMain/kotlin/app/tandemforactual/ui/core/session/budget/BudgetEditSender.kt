@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.session.budget
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import app.tandemforactual.api.client.madeAt
 import app.tandemforactual.data.store.beginBudgetMutation
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.reasonFor
@@ -281,7 +282,9 @@ private suspend fun BudgetEditQueue.sendBudgetMutation(request: QueuedBudgetReor
                 if (isRefreshOnlyRequest) {
                     host.synchronize(request.budgetId, request.encryptionPassword, background = true) != null
                 } else {
-                    val dispatched = dispatch(request)
+                    // An import matches its rows against the budget as it is now, so it has nothing older to protect.
+                    val editedAt = request.editedAtEpochMs.takeUnless { request.kind == BudgetReorderKind.IMPORT_STATEMENT }
+                    val dispatched = madeAt(editedAt) { dispatch(request) }
                     createdCategoryGroupId = dispatched.categoryGroupId
                     createdCategoryId = dispatched.categoryId
                     createdPayeeId = dispatched.payeeId

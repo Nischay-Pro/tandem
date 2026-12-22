@@ -152,6 +152,29 @@ class WriteLockTest {
         }
 
     @Test
+    fun aRefusedScheduleActionIsQueuedAgainAsMadeNowUnlessLocked(): Unit =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                var time = 100L
+                val repository = LocalBudgetRepository(database, writeLock = lock) { time }
+                val edit = LocalScheduleActionOutboxItem("edit-1", BUDGET, "schedule-1", "edit", """{"fields":{}}""", 100L)
+                repository.enqueueScheduleAction(edit)
+                assertTrue(repository.beginScheduleAction(edit.operationId))
+                assertEquals(100L, repository.markScheduleActionRejected(edit.operationId, "refused").createdAtEpochMs)
+                time = 500L
+                reason = ReadOnlyReason.LOCKED
+                assertFailsWith<BudgetReadOnlyException> { repository.sendRejectedScheduleActionAgain(edit.operationId) }
+                reason = null
+                val again = repository.sendRejectedScheduleActionAgain(edit.operationId)
+                assertEquals("queued" to 500L, again.status to again.createdAtEpochMs)
+                assertNull(again.lastErrorCode)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
     fun theReadOnlyNoticeIsCoalescedIntoOneCount(): Unit =
         runBlocking {
             val database = newDatabase()

@@ -3,6 +3,7 @@ package app.tandemforactual.ui.core.session
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.api.client.restoreStoredSession
 import app.tandemforactual.data.actual.CATEGORY_RESTORE_CHANGED
+import app.tandemforactual.data.actual.CHANGED_ON_ANOTHER_DEVICE
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetMutationOutboxItem
 import app.tandemforactual.data.store.LocalBudgetRepository
@@ -11,6 +12,7 @@ import app.tandemforactual.data.store.completeBudgetMutation
 import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.data.store.markBudgetMutationRejected
 import app.tandemforactual.data.store.markBudgetMutationUncertain
+import app.tandemforactual.data.store.markScheduleActionRejected
 import app.tandemforactual.data.store.readBudgetMutationQueue
 import app.tandemforactual.data.store.readScheduleActionQueue
 import app.tandemforactual.data.store.replaceBudgetMutationQueue
@@ -22,6 +24,7 @@ import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
 import app.tandemforactual.ui.core.session.budget.settleAfterSend
 import app.tandemforactual.ui.core.session.budget.updateBudgetReorderQueue
 import app.tandemforactual.ui.core.session.feedback.BudgetActionOutcome
+import app.tandemforactual.ui.core.session.schedules.scheduleActionStatusText
 import app.tandemforactual.ui.core.session.schedules.undoScheduleDelete
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppRouteEntry
@@ -36,6 +39,8 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_category_restore_changed
 import app.tandemforactual.ui.generated.resources.session_change_save_failed
 import app.tandemforactual.ui.generated.resources.session_mutation_failed_restore_category
+import app.tandemforactual.ui.generated.resources.session_schedule_changed_elsewhere
+import app.tandemforactual.ui.generated.resources.sync_needs_review
 import app.tandemforactual.ui.generated.resources.sync_try_again
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -132,6 +137,74 @@ class DeleteUndoQueueTest {
                 assertEquals(emptyList(), settled.moves)
                 assertEquals(emptySet(), settled.deletedCategoryIdsFor("budget-1"))
                 assertEquals(uiText(Res.string.session_category_restore_changed), settled.statusFor("budget-1", "category-food").message)
+                session.stopWork()
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun anEditANewerChangeStoppedWaitsForAChoiceWithoutHoldingUpTheQueue(): Unit =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 200L }
+                val stopped = move(BudgetReorderKind.RENAME_CATEGORY).copy(name = "Meals")
+                val other = move(BudgetReorderKind.RENAME_CATEGORY).copy(itemId = "rent", scopeId = "category-rent", name = "Flat")
+                val queue = BudgetReorderQueueState().enqueue(stopped).enqueue(other)
+                repository.replaceBudgetMutationQueue(
+                    listOf(budgetMutationItem(stopped), budgetMutationItem(other)),
+                    encodeBudgetReorderQueueMetadata(queue),
+                )
+                val client = TandemApiClient().apply { restoreStoredSession(SIGNED_IN) }
+                val session = TandemMobileSession(client, database, { 200L }).apply { isServerReachable = true }
+                assertTrue(session.budgetQueue.restoreBudgetReorderQueue())
+                assertTrue(repository.beginBudgetMutation(stopped.operationId))
+                val refused = BudgetActionOutcome(false, false, HttpStatus.UNPROCESSABLE_CONTENT, CHANGED_ON_ANOTHER_DEVICE)
+
+                session.budgetQueue.settleAfterSend(stopped, false, false, refused, null, null, null, null)
+
+                val kept = checkNotNull(repository.findWrite(stopped.operationId))
+                assertTrue(kept.waitsForNewerChoice())
+                assertEquals(Res.string.sync_needs_review, budgetMutationStatusLabel(kept))
+                val next = session.budgetQueue.budgetReorderQueue
+                assertEquals(listOf(other.operationId), next.moves.map { it.operationId })
+                assertFalse(next.waitingForConnection)
+                session.stopWork()
+
+                val restarted = TandemMobileSession(TandemApiClient(), database, { 300L })
+                assertTrue(restarted.budgetQueue.restoreBudgetReorderQueue())
+                val restored = restarted.budgetQueue.budgetReorderQueue
+                assertEquals(listOf(other.operationId), restored.moves.map { it.operationId })
+                assertFalse(restored.waitingForConnection)
+                restarted.stopWork()
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun aScheduleChangeANewerOneStoppedIsSentAgainAsMadeNow(): Unit =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                var time = 1_000L
+                val repository = LocalBudgetRepository(database) { time }
+                seedCachedBudget(repository, AppPreferencesStore(database), withPendingWrite = false)
+                val session = TandemMobileSession(TandemApiClient(), database, { time })
+                val rent = LiveScheduleSummary("rent", "Rent", "2026-12-01", "\"2026-12-01\"", null, null, null, -100_00, null, "is", true)
+                assertTrue(session.deleteScheduleWithUndo("budget-1", rent, null))
+                val waiting = repository.readScheduleActionQueue().single()
+                assertEquals(1_000L, waiting.createdAtEpochMs)
+                val stopped = repository.markScheduleActionRejected(waiting.operationId, CHANGED_ON_ANOTHER_DEVICE)
+                assertTrue(stopped.waitsForNewerChoice())
+                assertEquals(uiText(Res.string.session_schedule_changed_elsewhere), scheduleActionStatusText(stopped))
+
+                time = 5_000L
+                assertTrue(session.schedules.useOverNewerChange(stopped))
+                val again = repository.readScheduleActionQueue().single()
+                assertEquals("queued" to 5_000L, again.status to again.createdAtEpochMs)
+                assertFalse(session.schedules.useOverNewerChange(again))
                 session.stopWork()
             } finally {
                 database.close()

@@ -96,6 +96,23 @@ completed. Reconnect and try again. If the status is unknown, check the edit
 status before trying again or removing the edit. See
 [Sync status](sync-status.md).
 
+## When another device changed the same thing
+
+A budget or schedule change can wait on this device for days. If another device changes the same thing in the meantime, such as the same category's amount or the same note, Tandem doesn't replace that newer change when it sends yours. Your change moves to **Needs review**, the budget shows Actual's newer value, and your other changes keep syncing.
+
+Open it from [Sync Center](sync-center.md#fix-sync-problems) and choose:
+
+- **Use my change**: sends your change now, over the newer one.
+- **Keep Actual's version**: discards your change, after you confirm.
+
+Tandem doesn't ask when both changes set the same value, or when you had already seen the other change. It compares when each change was made, so set the date and time automatically on your devices.
+
+It can't always tell:
+
+- If the other device was offline too and syncs after this one, your change was already sent and stays.
+- The order of categories, groups and accounts isn't checked. The last order sent stays.
+- Statement imports are matched with what Actual has when they're sent, so they aren't checked either.
+
 ## Changes Tandem couldn't confirm
 
 A transaction edit marked **Status unknown** was sent, but Tandem didn't get a final answer. Actual may already have it, so don't simply send it again.
@@ -135,6 +152,7 @@ Tandem checks each budget change on this device before it reaches Actual. When o
 
 The buttons depend on what happened:
 
+- **Use my change** and **Keep Actual's version**: another device changed the same thing later. See [When another device changed the same thing](#when-another-device-changed-the-same-thing).
 - **Try again**: safe to send again, for example after an interrupted send.
 - **Refresh budget**: Tandem needs the latest budget from Actual before it can tell what happened.
 - **Check Actual**: Actual may already have the change. Tandem checks before doing anything, and finishes the change if this device already applied it. While the status is unknown, the screen names the change without before and after amounts, since the amounts may already include it.

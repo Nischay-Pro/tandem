@@ -176,7 +176,7 @@ private suspend fun BudgetEditQueue.persistMutationOnceRestored(transform: (Budg
         return false
     }
     return budgetQueuePersistenceMutex.withLock {
-        val next = transform(budgetReorderQueueState)
+        val next = transform(budgetReorderQueueState).withEditTimes(budgetReorderQueueState, host.nowEpochMillis())
         val saved =
             recoverExpected({
                 persistBudgetReorderQueueNow(next)

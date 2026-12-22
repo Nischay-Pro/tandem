@@ -194,7 +194,8 @@ internal suspend fun BudgetEdits.moveBudgetMoney(
 }
 
 /**
- * Queues the undo of [moved], which flows back from its destination to its source: each category gets back exactly what
+ * Undoes [moved]. A move still waiting on this device is taken out of the queue, so nothing is sent. Otherwise its undo is
+ * queued, which flows back from its destination to its source: each category gets back exactly what
  * it had assigned before, so it can't be refused for what's available now. To budget has no assigned amount to restore.
  */
 internal suspend fun BudgetEdits.undoBudgetMoneyMove(
@@ -203,27 +204,28 @@ internal suspend fun BudgetEdits.undoBudgetMoneyMove(
     moved: MovedMoney,
     encryptionPassword: String?,
 ): Boolean =
-    queue.enqueueOfflineBudgetMutation(
-        budgetId,
-        BudgetReorderKind.MOVE_BUDGET_MONEY,
-        "${moved.toCategoryId}:${moved.fromCategoryId}",
-        "budget-$month",
-        buildJsonObject {
-            put(MONTH_FIELD, month)
-            put(FROM_CATEGORY_ID_FIELD, moved.toCategoryId)
-            put(TO_CATEGORY_ID_FIELD, moved.fromCategoryId)
-            put(AMOUNT_MINOR_FIELD, moved.amount)
-            moved.noteAmount?.let { put(NOTE_AMOUNT_FIELD, it) }
-            put(
-                ASSIGNMENTS_FIELD,
-                assignmentsJson(
-                    listOf(moved.fromCategoryId to moved.fromAssigned, moved.toCategoryId to moved.toAssigned)
-                        .filter { it.first != TO_BUDGET_ID },
-                ),
-            )
-        },
-        encryptionPassword,
-    )
+    queue.withdrawUnsentMove(budgetId, month, moved) ||
+        queue.enqueueOfflineBudgetMutation(
+            budgetId,
+            BudgetReorderKind.MOVE_BUDGET_MONEY,
+            "${moved.toCategoryId}:${moved.fromCategoryId}",
+            "budget-$month",
+            buildJsonObject {
+                put(MONTH_FIELD, month)
+                put(FROM_CATEGORY_ID_FIELD, moved.toCategoryId)
+                put(TO_CATEGORY_ID_FIELD, moved.fromCategoryId)
+                put(AMOUNT_MINOR_FIELD, moved.amount)
+                moved.noteAmount?.let { put(NOTE_AMOUNT_FIELD, it) }
+                put(
+                    ASSIGNMENTS_FIELD,
+                    assignmentsJson(
+                        listOf(moved.fromCategoryId to moved.fromAssigned, moved.toCategoryId to moved.toAssigned)
+                            .filter { it.first != TO_BUDGET_ID },
+                    ),
+                )
+            },
+            encryptionPassword,
+        )
 
 internal suspend fun BudgetEdits.setBudgetType(
     budgetId: String,

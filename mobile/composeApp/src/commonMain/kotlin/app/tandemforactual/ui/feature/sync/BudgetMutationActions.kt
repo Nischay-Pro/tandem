@@ -26,6 +26,7 @@ import app.tandemforactual.ui.core.session.budget.retryBudgetMutation
 import app.tandemforactual.ui.core.session.budget.waitingDiscardBlock
 import app.tandemforactual.ui.core.session.budgetMutationCanRetry
 import app.tandemforactual.ui.core.session.budgetMutationNeedsRefresh
+import app.tandemforactual.ui.core.session.waitsForNewerChoice
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.PrimaryButton
@@ -116,7 +117,14 @@ internal fun BudgetMutationActions(
 
         REJECTED_STATUS -> {
             val isRejectedCategoryRename = operation.action == BudgetReorderKind.RENAME_CATEGORY.name
-            if (isRejectedCategoryRename && mutation != null) {
+            if (operation.waitsForNewerChoice()) {
+                NewerChangeChoice(
+                    useEnabled = retryEnabled,
+                    keepEnabled = !state.readOnlyMode,
+                    onUse = { mobileSession.budgetQueue.retryBudgetMutation(operation.operationId) },
+                    onKeep = onDiscard,
+                )
+            } else if (isRejectedCategoryRename && mutation != null) {
                 CategoryRenameCorrection(operation, mutation, itemName, state, mobileSession, navigation, scope, onDiscard)
             } else if (budgetMutationCanRetry(operation.lastErrorCode)) {
                 PrimaryButton(

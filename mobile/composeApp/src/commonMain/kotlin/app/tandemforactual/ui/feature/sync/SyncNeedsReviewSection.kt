@@ -46,6 +46,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetMutationStatusLabel
 import app.tandemforactual.ui.core.session.decodeBudgetReorderQueue
 import app.tandemforactual.ui.core.session.schedules.scheduleRestoreRefusal
+import app.tandemforactual.ui.core.session.waitsForNewerChoice
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -153,8 +154,11 @@ internal fun SyncNeedsReviewSection(
                 summary =
                     scheduleRestoreRefusal(operation.lastErrorCode.takeIf { operation.status == REJECTED_STATUS })?.resolve()
                         ?: scheduleActionSummary(operation.action, schedule, state),
-                status = stringResource(writeStatusLabel(operation.status)),
-                isRejected = operation.status == REJECTED_STATUS,
+                status =
+                    stringResource(
+                        if (operation.waitsForNewerChoice()) Res.string.sync_needs_review else writeStatusLabel(operation.status),
+                    ),
+                isRejected = operation.status == REJECTED_STATUS && !operation.waitsForNewerChoice(),
                 attention = true,
                 showDivider = transactionsNeedingReview.isNotEmpty() || index > 0,
                 onClick = {
@@ -190,8 +194,8 @@ private fun BudgetMutationReviewRows(
             summary =
                 mutation?.let { budgetMutationPendingSummary(it, state, mobileSession) }
                     ?: budgetMutationTitle(operation.action, itemName),
-            status = stringResource(budgetMutationStatusLabel(operation.status)),
-            isRejected = operation.status == REJECTED_STATUS,
+            status = stringResource(budgetMutationStatusLabel(operation)),
+            isRejected = operation.status == REJECTED_STATUS && !operation.waitsForNewerChoice(),
             attention = true,
             showDivider = afterOtherRows || index > 0,
             onClick = {

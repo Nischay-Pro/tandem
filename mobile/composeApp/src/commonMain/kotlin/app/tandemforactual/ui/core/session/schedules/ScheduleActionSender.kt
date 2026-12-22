@@ -6,7 +6,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import app.tandemforactual.api.client.READ_ONLY_ERROR
 import app.tandemforactual.api.client.TandemApiException
+import app.tandemforactual.api.client.madeAt
 import app.tandemforactual.api.client.manageBudgetSchedule
+import app.tandemforactual.data.actual.CHANGED_ON_ANOTHER_DEVICE
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.json.intOrNull
 import app.tandemforactual.data.store.LocalBudgetRepository
@@ -214,17 +216,19 @@ internal class ScheduleActionSender(
         ready: Prepared.Ready,
     ) {
         host.sendForBudget(request.budgetId) {
-            host.apiClient.manageBudgetSchedule(
-                budgetId = request.budgetId,
-                scheduleId = request.recordId,
-                action = request.action,
-                name = ready.name,
-                encryptionPassword = ready.encryptionPassword,
-                fields = ready.fields,
-                expectedNextDate = ready.expectedNextDate,
-                idempotencyKeyOverride = request.operationId,
-                expectedPosted = ready.expectedPosted,
-            )
+            madeAt(request.createdAtEpochMs) {
+                host.apiClient.manageBudgetSchedule(
+                    budgetId = request.budgetId,
+                    scheduleId = request.recordId,
+                    action = request.action,
+                    name = ready.name,
+                    encryptionPassword = ready.encryptionPassword,
+                    fields = ready.fields,
+                    expectedNextDate = ready.expectedNextDate,
+                    idempotencyKeyOverride = request.operationId,
+                    expectedPosted = ready.expectedPosted,
+                )
+            }
         }
         // Once the server/direct budget commit succeeded, never let post-commit bookkeeping re-queue a committed action.
         expectedResult { ready.repository.completeScheduleAction(request.operationId) }
@@ -279,7 +283,12 @@ internal class ScheduleActionSender(
 
                 else -> {
                     recordWhileSending { localRepository.markScheduleActionRejected(request.operationId, error.errorCode) }
-                    if (request.action == RESTORE_ACTION) refresh(request, host.scheduleActionEncryptionPasswords[request.budgetId])
+                    val newerInActual = error.errorCode == CHANGED_ON_ANOTHER_DEVICE
+                    if (newerInActual ||
+                        request.action == RESTORE_ACTION
+                    ) {
+                        refresh(request, host.scheduleActionEncryptionPasswords[request.budgetId])
+                    }
                     false
                 }
             }

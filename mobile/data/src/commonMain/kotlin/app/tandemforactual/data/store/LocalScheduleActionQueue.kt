@@ -61,11 +61,18 @@ suspend fun LocalBudgetRepository.retryScheduleActionCheck(operationId: String):
     return updateScheduleActionStatus(operationId, setOf("uncertain"), LocalWriteStatus.QUEUED)
 }
 
+/** Queues a refused schedule action again as made now, once the person chose it over what Actual has. */
+suspend fun LocalBudgetRepository.sendRejectedScheduleActionAgain(operationId: String): OutboxOperationEntity {
+    requireWritableOperation(operationId)
+    return updateScheduleActionStatus(operationId, setOf("rejected"), LocalWriteStatus.QUEUED, madeAtEpochMs = now())
+}
+
 private suspend fun LocalBudgetRepository.updateScheduleActionStatus(
     operationId: String,
     fromStatuses: Set<String>,
     status: LocalWriteStatus,
     errorCode: String? = null,
+    madeAtEpochMs: Long? = null,
 ): OutboxOperationEntity =
     database.withWriteTransaction {
         val outbox = database.outboxDao()
@@ -78,6 +85,7 @@ private suspend fun LocalBudgetRepository.updateScheduleActionStatus(
                 status = status.name.lowercase(),
                 serverOperationId = if (status == LocalWriteStatus.COMMITTED) operation.operationId else operation.serverOperationId,
                 lastErrorCode = errorCode,
+                createdAtEpochMs = madeAtEpochMs ?: operation.createdAtEpochMs,
                 updatedAtEpochMs = now(),
             )
         outbox.put(updated)

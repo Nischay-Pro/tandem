@@ -17,6 +17,7 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 
 internal fun encodeBudgetReorderQueue(state: BudgetReorderQueueState): String =
@@ -43,6 +44,7 @@ internal fun encodeBudgetReorderQueue(state: BudgetReorderQueueState): String =
                             put("refreshBeforeSend", move.refreshBeforeSend)
                             put("requiresEncryptionPassword", move.requiresEncryptionPassword || move.encryptionPassword != null)
                             put("payloadJson", move.payloadJson?.let(::JsonPrimitive) ?: JsonNull)
+                            put(EDITED_AT_FIELD, move.editedAtEpochMs?.let(::JsonPrimitive) ?: JsonNull)
                         },
                     )
                 }
@@ -110,8 +112,11 @@ private fun decodeQueuedMove(move: JsonObject): QueuedBudgetReorder? {
         requiresEncryptionPassword = move.queueFlag("requiresEncryptionPassword"),
         payloadJson = move.queueString("payloadJson"),
         operationId = move.queueString("operationId") ?: Uuid.random().toString(),
+        editedAtEpochMs = (move[EDITED_AT_FIELD] as? JsonPrimitive)?.longOrNull,
     )
 }
+
+private const val EDITED_AT_FIELD = "editedAtEpochMs"
 
 private fun encodeAliases(aliases: Map<String, String>): JsonArray =
     buildJsonArray {

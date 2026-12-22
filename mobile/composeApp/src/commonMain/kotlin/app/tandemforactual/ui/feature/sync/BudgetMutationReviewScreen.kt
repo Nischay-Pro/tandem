@@ -27,6 +27,7 @@ import app.tandemforactual.ui.core.session.budgetMutationStatusLabel
 import app.tandemforactual.ui.core.session.decodeBudgetReorderQueue
 import app.tandemforactual.ui.core.session.isRefusedOnDevice
 import app.tandemforactual.ui.core.session.isRejectedBudgetOrderRequest
+import app.tandemforactual.ui.core.session.waitsForNewerChoice
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.feedback.InlineMessage
@@ -54,7 +55,6 @@ import app.tandemforactual.ui.generated.resources.sync_mutation_unlock_first
 import app.tandemforactual.ui.generated.resources.sync_mutation_what_happened
 import app.tandemforactual.ui.generated.resources.sync_mutation_what_next
 import app.tandemforactual.ui.generated.resources.sync_needs_review
-import app.tandemforactual.ui.generated.resources.sync_rejected_title
 import app.tandemforactual.ui.generated.resources.sync_rejected_why
 import app.tandemforactual.ui.generated.resources.sync_saved_on_this_device
 import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_queued
@@ -97,7 +97,7 @@ internal fun BudgetMutationReviewScreen(
     val mutation = operation?.let { decodeBudgetReorderQueue(it.patchJson).moves.singleOrNull() }
     val itemName = budgetMutationItemName(mutation, operation, mobileSession)
     val changeTitle = reviewChangeTitle(operation, mutation, itemName, state, mobileSession)
-    val statusLabel = stringResource(operation?.let { budgetMutationStatusLabel(it.status) } ?: Res.string.sync_mutation_pending)
+    val statusLabel = stringResource(operation?.let { budgetMutationStatusLabel(it) } ?: Res.string.sync_mutation_pending)
     val scope = rememberCoroutineScope()
     var confirmDiscard by rememberSaveable(operation?.operationId) { mutableStateOf(false) }
     var requestedDiscardOperationId by rememberSaveable(state.selectedConflictOperationId) { mutableStateOf<String?>(null) }
@@ -164,7 +164,7 @@ private fun BudgetMutationReviewContent(
     ReviewOutcomeCard(
         budgetMutationOutcome(operation, statusLabel),
         budgetMutationOutcomeExplanation(operation, mutation, budgetReplaced),
-        isRejected = operation.status == REJECTED_STATUS,
+        isRejected = operation.status == REJECTED_STATUS && !operation.waitsForNewerChoice(),
     )
     BudgetMutationChangeDetails(
         changeTitle,
@@ -175,9 +175,7 @@ private fun BudgetMutationReviewContent(
     BudgetMutationReasonCard(
         title =
             stringResource(
-                if (operation.status ==
-                    REJECTED_STATUS
-                ) {
+                if (operation.status == REJECTED_STATUS && !operation.waitsForNewerChoice()) {
                     Res.string.sync_rejected_why
                 } else {
                     Res.string.sync_mutation_what_happened
@@ -225,7 +223,7 @@ private fun budgetMutationOutcome(
     statusLabel: String,
 ): String =
     when (operation.status) {
-        REJECTED_STATUS -> stringResource(Res.string.sync_rejected_title)
+        REJECTED_STATUS -> stringResource(budgetMutationStatusLabel(operation))
         UNCERTAIN_STATUS -> stringResource(Res.string.sync_uncertain_heading_unknown)
         CONFLICT_STATUS -> stringResource(Res.string.sync_needs_review)
         QUEUED_STATUS -> stringResource(Res.string.sync_uncertain_heading_queued)

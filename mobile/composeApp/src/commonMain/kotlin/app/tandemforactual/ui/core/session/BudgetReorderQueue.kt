@@ -120,6 +120,8 @@ internal data class QueuedBudgetReorder(
     val requiresEncryptionPassword: Boolean = false,
     val payloadJson: String? = null,
     val operationId: String = Uuid.random().toString(),
+    /** When the person made this edit, by this device's clock; null on one saved before Tandem kept it. */
+    val editedAtEpochMs: Long? = null,
 )
 
 internal data class BudgetReorderStatus(
