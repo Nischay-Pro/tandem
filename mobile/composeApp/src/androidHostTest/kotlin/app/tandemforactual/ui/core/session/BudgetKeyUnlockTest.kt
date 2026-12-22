@@ -122,6 +122,26 @@ class BudgetKeyUnlockTest {
         }
 
     @Test
+    fun aSlowKeyNeverHoldsUpSigningOut() =
+        unlocking(iterations = 220_000, keyWork = held) { session, vault ->
+            coroutineScope {
+                session.bindEncryptedBudgetDatabase("budget-1", vault.create("budget-1", "budget-secret").database)
+                val syncing = async(Dispatchers.Default) { session.synchronize("budget-1", "budget-secret") }
+                deriving.await()
+                assertTrue(session.isSyncing)
+
+                assertFalse(session.isBusyForSignOut)
+                withTimeout(WAIT_MILLIS) { session.forgetDeviceLocally() }
+                release.countDown()
+
+                assertNull(withTimeout(WAIT_MILLIS) { syncing.await() })
+                assertFalse(session.isSyncing)
+                assertNull(session.syncError)
+                assertFalse(session.isAuthenticated)
+            }
+        }
+
+    @Test
     fun aSyncThatCantOpenItsBudgetIsRecordedWithTheBudget() =
         unlocking(iterations = 220_000) { session, vault ->
             session.bindEncryptedBudgetDatabase("budget-1", vault.create("budget-1", "wrong").database)

@@ -35,15 +35,25 @@ internal suspend fun TandemMobileSession.openThenSynchronize(
     sync: suspend () -> BudgetSyncSummary?,
 ): BudgetSyncSummary? {
     val storageBefore = storageChanges.value
+    val serverBefore = apiClient.currentServerUrl.takeIf { isAuthenticated }
     val failure = openAhead(budgetId, password)
     // This budget was left while it waited for its key, so there's nothing to sync into.
     if (storageChanges.value != storageBefore) return null
     return withSynchronizationLock {
-        if (failure != null) {
-            failOpening(budgetId, background, failure)
-        } else {
-            if (boundEncryptedBudgetId == budgetId) applySealedInbox(budgetId, password)
-            sync()
+        when {
+            // Signed out or on another server by now, which an opening budget doesn't hold up.
+            serverBefore != null && serverBefore != apiClient.currentServerUrl.takeIf { isAuthenticated } -> {
+                null
+            }
+
+            failure != null -> {
+                failOpening(budgetId, background, failure)
+            }
+
+            else -> {
+                if (boundEncryptedBudgetId == budgetId) applySealedInbox(budgetId, password)
+                sync()
+            }
         }
     }
 }
@@ -53,7 +63,8 @@ internal suspend fun <T> TandemMobileSession.shownAsSyncing(
     budgetId: String,
     sync: suspend () -> T,
 ): T {
-    presentSync(budgetId, background = false, syncPresentation.begin(budgetId))
+    val opening = !syncPresentation.isSyncing || syncPresentation.opening
+    presentSync(budgetId, background = false, syncPresentation.begin(budgetId).copy(opening = opening))
     try {
         return sync()
     } finally {
