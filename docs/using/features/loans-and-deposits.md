@@ -34,8 +34,9 @@ Tandem never reads your lender's schedule. Escrow, fees and rate changes aren't 
 1. On the **Loan** card, tap **Record a payment** ("Principal, interest and escrow").
 2. Choose the account it is **Paid from**. Only open on-budget accounts are listed.
 3. Check the **Principal** and **Interest**. They are this month's split of your minimum payment, from the schedule above.
-4. Optionally enter **Escrow (optional)**, such as property tax or insurance paid with the payment.
-5. Tap the **Record** button. It shows the total, such as **Record $1,250.00**.
+4. When the loan is off budget, the payment leaves the budget, so you can pick its **Budget category (optional)**. It defaults to **Uncategorized**.
+5. Optionally enter **Escrow (optional)**, such as property tax or insurance paid with the payment.
+6. Tap the **Record** button. It shows the total, such as **Record $1,250.00**.
 
 Tandem adds, dated today:
 

@@ -214,7 +214,7 @@ internal fun BudgetRecordEntity.restoredFromRemote(): BudgetRecordEntity {
     )
 }
 
-private fun parseSubtransactions(rawJson: String): List<JsonObject>? =
+internal fun parseSubtransactions(rawJson: String): List<JsonObject>? =
     runCatching {
         val obj = Json.parseToJsonElement(rawJson).jsonObject
         (obj["subtransactions"] as? JsonArray)?.mapNotNull { it as? JsonObject }

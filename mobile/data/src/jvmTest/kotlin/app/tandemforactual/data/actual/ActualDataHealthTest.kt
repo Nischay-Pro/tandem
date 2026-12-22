@@ -5,6 +5,7 @@ import java.io.File
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class ActualDataHealthTest {
@@ -84,5 +85,17 @@ class ActualDataHealthTest {
             )
 
         assertEquals("Savings", ActualDataHealth(db).rows(listOf(toSavings)).single().name)
+
+        val brokerage = writer.insert("accounts", mapOf("name" to "Brokerage", "offbudget" to 1L, "closed" to 0L))
+        val brokeragePayee = writer.insert("payees", mapOf("name" to "", "transfer_acct" to brokerage))
+        writer.insert("payee_mapping", mapOf("id" to brokeragePayee, "targetId" to brokeragePayee))
+        val toBrokerage =
+            writer.insert(
+                "transactions",
+                mapOf("acct" to checking, "date" to 20260901L, "amount" to -7_000L, "description" to brokeragePayee, "cleared" to 0L),
+            )
+        val uncategorized = ActualDataHealth(db).check("2026-11-21").first { it.kind == HealthIssueKind.UNCATEGORIZED }.ids
+        assertTrue(toBrokerage in uncategorized)
+        assertFalse(toSavings in uncategorized)
     }
 }

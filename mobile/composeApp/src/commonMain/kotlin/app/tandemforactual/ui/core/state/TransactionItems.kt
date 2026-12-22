@@ -73,12 +73,13 @@ internal fun buildLiveTransactionItems(
     val payees = payeeRecords.namesById()
     val categories = categoryRecords.namesById()
     val offBudget = offBudgetAccountIds(accountRecords)
-    val offBudgetTransfers = offBudgetTransferPayees(records, payeeRecords, offBudget)
+    val transferPayees = transferPayeesOffBudget(records, payeeRecords, offBudget)
     val payeeIconCache = mutableMapOf<String, DrawableResource?>()
     return records.mapNotNull { record ->
         val amount = record.amountMinor ?: return@mapNotNull null
         val payeeName = record.payeeId?.let(payees::get)
         val pendingSplit = !record.isParent && record.categoryId == null && record.localJson.hasSplitLines()
+        val transferToOffBudget = record.payeeId?.let(transferPayees::get)?.takeUnless { record.isParent || pendingSplit }
         val categoryId = record.categoryId?.let { categoryTransfers[it] ?: it }
         val categoryName =
             when {
@@ -106,28 +107,25 @@ internal fun buildLiveTransactionItems(
             reconciled = record.reconciled,
             approved = record.approved,
             matched = record.matched,
-            isTransfer = record.transfer == true,
+            isTransfer = record.transfer == true || transferToOffBudget != null,
             isSplitParent = record.isParent,
             isPendingSplit = pendingSplit,
-            takesCategory =
-                transactionTakesCategory(
-                    record.accountId in offBudget,
-                    (record.payeeId in offBudgetTransfers).takeIf { record.transfer == true },
-                ),
+            takesCategory = transactionTakesCategory(record.accountId in offBudget, transferToOffBudget),
         )
     }
 }
 
-/** The payees of the transfers in [records] whose other account is off budget. */
-private fun offBudgetTransferPayees(
+/** For each transfer payee in [records], whether the account it moves money to is off budget. */
+private fun transferPayeesOffBudget(
     records: List<BudgetRecordEntity>,
     payeeRecords: List<BudgetRecordEntity>,
     offBudgetAccounts: Set<String>,
-): Set<String> {
-    val transferPayees = records.filter { it.transfer == true }.mapNotNullTo(mutableSetOf()) { it.payeeId }
+): Map<String, Boolean> {
+    val used = records.mapNotNullTo(mutableSetOf()) { it.payeeId }
     return payeeRecords
-        .filter { it.recordId in transferPayees && it.recordBody()?.stringValue(TRANSFER_ACCT_COLUMN) in offBudgetAccounts }
-        .mapTo(mutableSetOf()) { it.recordId }
+        .filter { it.recordId in used }
+        .mapNotNull { payee -> payee.recordBody()?.stringValue(TRANSFER_ACCT_COLUMN)?.let { payee.recordId to (it in offBudgetAccounts) } }
+        .toMap()
 }
 
 private fun List<BudgetRecordEntity>.namesById(): Map<String, String> =

@@ -16,12 +16,15 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.actual.ActualPickerSearch
 import app.tandemforactual.data.actual.matches
 import app.tandemforactual.ui.core.INCOME
+import app.tandemforactual.ui.core.SPENDING
+import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.suggestedCategoryForPayee
 import app.tandemforactual.ui.core.session.transactions.updateTransaction
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
+import app.tandemforactual.ui.core.state.isTransferPayee
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
@@ -54,7 +57,12 @@ internal suspend fun TandemMobileSession.setReviewCategory(
         amountText = formatAmount(abs(item.amountMinorUnits), state.budgetDisplaySettings),
         notes = item.notes,
         originalAmountMinor = item.amountMinorUnits,
-        transactionType = if (item.amountMinorUnits > 0) INCOME else "Expense",
+        transactionType =
+            when {
+                item.isTransfer || isTransferPayee(item.payeeId, payeeRecords) -> TRANSFER
+                item.amountMinorUnits > 0 -> INCOME
+                else -> SPENDING
+            },
         displaySettings = state.budgetDisplaySettings,
         accountId = item.accountId,
         payeeId = item.payeeId,

@@ -183,6 +183,7 @@ internal fun RemoteBudgetRecord.toEntity(current: BudgetRecordEntity?): BudgetRe
         payeeId = current.payeeId,
         amountMinor = current.amountMinor,
         budgetMonth = current.budgetMonth,
+        transfer = current.transfer,
         sortOrder = current.sortOrder,
     )
 }

@@ -111,7 +111,7 @@ internal suspend fun TransactionController.updateTransaction(
     val requestedCategoryId =
         categoryId.takeIf { transactionTakesCategory(requestedAccountId, payeeId, host.accountRecords, host.payeeRecords) }
     if (!validateEditedTransactionCategory(updateDetails, requestedCategoryId)) return false
-    val wasTransfer = isTransferRecord(editBase.base, editBase.queuedCreate, host.payeeRecords)
+    val wasTransfer = editBase.current.transfer == true || isTransferRecord(editBase.base, host.payeeRecords)
     val signedAmount = signedEditAmount(transactionType, enteredAmount, editBase.savedAmount(originalAmountMinor), wasTransfer)
     val details = editDetails(updateDetails, requestedAccountId, payeeId, requestedCategoryId, dateValidation?.date)
     val patch = buildTransactionEditPatch(editBase.base, signedAmount, editBase.current.amountMinor, notes, details, removeSplit)
