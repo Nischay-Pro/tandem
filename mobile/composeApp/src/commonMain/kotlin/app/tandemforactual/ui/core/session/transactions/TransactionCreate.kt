@@ -30,9 +30,11 @@ import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.budget.hasPendingTransactionDependency
 import app.tandemforactual.ui.core.session.localStorageFailureMessage
 import app.tandemforactual.ui.core.session.stringValue
+import app.tandemforactual.ui.core.state.NewSplitPart
 import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.isOffBudgetAccount
 import app.tandemforactual.ui.core.state.recordBody
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_add_transaction_wrong_account
 import app.tandemforactual.ui.generated.resources.session_amount_above_zero
@@ -65,7 +67,7 @@ internal suspend fun TransactionController.createTransaction(
     displaySettings: BudgetDisplaySettings? = null,
     isTransfer: Boolean = false,
     confirmedFutureDate: String? = null,
-    splitLines: List<Pair<Long, String>>? = null,
+    splitLines: List<NewSplitPart>? = null,
     rulesSetCategory: Boolean = false,
     transactionId: String = "tandem:${Uuid.random()}",
 ): Boolean {
@@ -107,7 +109,7 @@ private suspend fun TransactionController.saveNewTransaction(
                     host.synchronize(budgetId, encryptionPassword)
                 }
             val savedWrite = localRepository.findWrite(writeRequest.operationId)
-            host.reportTransactionWriteMessage(newTransactionSaveMessage(savedWrite?.status, summary))
+            reportNewTransactionSave(budgetId, savedWrite?.status, summary)
             host.loadLocalRecords(budgetId)
             savedWrite?.status in setOf(COMMITTED_STATUS, QUEUED_STATUS)
         },
@@ -124,7 +126,7 @@ private fun TransactionController.validatedNewTransactionTarget(
     payeeId: String?,
     categoryId: String?,
     isTransfer: Boolean,
-    splitLines: List<Pair<Long, String>>?,
+    splitLines: List<NewSplitPart>?,
 ): ValidatedNewTransactionTarget? {
     val account = newTransactionAccount(accountId) ?: return null
     val offBudget = account.recordBody().isOffBudgetAccount()
@@ -152,11 +154,11 @@ private fun TransactionController.validNewTransactionTarget(
     payeeId: String?,
     categoryId: String?,
     isTransfer: Boolean,
-    splitLines: List<Pair<Long, String>>?,
+    splitLines: List<NewSplitPart>?,
 ): Boolean {
     if (!validateNewTransactionPayee(account.recordId, payeeId, isTransfer)) return false
     if (!validateNewTransactionCategory(budgetId, categoryId)) return false
-    if (splitLines?.any { (_, lineCategory) -> !validateNewTransactionCategory(budgetId, lineCategory) } == true) return false
+    if (splitLines?.any { !validateNewTransactionCategory(budgetId, it.categoryId) } == true) return false
     return true
 }
 
@@ -254,19 +256,24 @@ private fun TransactionController.validateNewTransactionCategory(
     return true
 }
 
+/** A saved transaction is confirmed in a notice, never in the form's error banner; anything else stays on the form. */
+private fun TransactionController.reportNewTransactionSave(
+    budgetId: String,
+    status: String?,
+    summary: BudgetSyncSummary?,
+) {
+    when (status) {
+        COMMITTED_STATUS -> confirmTransactionSaved(budgetId, uiText(Res.string.session_transaction_added), InlineMessageKind.SUCCESS)
+        QUEUED_STATUS -> confirmTransactionSaved(budgetId, uiText(Res.string.session_transaction_saved_waiting), InlineMessageKind.INFO)
+        else -> host.reportTransactionWriteMessage(newTransactionSaveMessage(status, summary))
+    }
+}
+
 private fun newTransactionSaveMessage(
     status: String?,
     summary: BudgetSyncSummary?,
 ): UiText =
     when (status) {
-        COMMITTED_STATUS -> {
-            uiText(Res.string.session_transaction_added)
-        }
-
-        QUEUED_STATUS -> {
-            uiText(Res.string.session_transaction_saved_waiting)
-        }
-
         CONFLICT_STATUS -> {
             uiText(Res.string.session_transaction_already_in_actual)
         }

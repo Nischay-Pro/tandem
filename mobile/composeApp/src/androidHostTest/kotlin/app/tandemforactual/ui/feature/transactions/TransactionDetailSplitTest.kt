@@ -1,9 +1,15 @@
 package app.tandemforactual.ui.feature.transactions
 
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -13,6 +19,7 @@ import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
+import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -68,5 +75,46 @@ class TransactionDetailSplitTest {
         composeTestRule.onAllNodesWithText("Split", useUnmergedTree = true).assertCountEquals(2)
         composeTestRule.onNodeWithText(state.formatCurrency(-3_000), useUnmergedTree = true).assertExists()
         composeTestRule.onNodeWithText(state.formatCurrency(-2_000), useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun addAgainKeepsEveryPartAndDeleteAsksFirst() {
+        val state =
+            AppState().apply {
+                selectedBudgetId = "budget"
+                selectedTransactionRecordId = "parent"
+                selectedTransactionIsLive = true
+                selectedTransactionAmountMinor = -5_000L
+                selectedTransactionAccountId = "checking"
+            }
+        val session = TandemMobileSession(TandemApiClient(), null, { 0L }).apply { transactionRecords = listOf(parent) }
+        val opened = mutableListOf<String?>()
+        val navigation =
+            AppNavigation(
+                open = {},
+                reset = {},
+                replaceTop = {},
+                newTransaction = { opened += it },
+                selectTab = {},
+                back = {},
+                backToList = {},
+            )
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                TransactionDetailScreen(state, session, navigation, merchantIconMatcher = null)
+            }
+        }
+
+        composeTestRule.onNodeWithText("Add again").performScrollTo().performClick()
+        assertEquals(listOf<String?>("checking"), opened)
+        assertEquals(listOf("food", "home"), state.transactionSplit?.lines?.map { it.categoryId })
+        assertEquals(listOf(null, null), state.transactionSplit?.lines?.map { it.id })
+        assertEquals("", state.newTransactionCategoryId)
+
+        composeTestRule.onNodeWithText("Delete").performScrollTo().performClick()
+        composeTestRule.onNodeWithText("Are you sure you want to delete the transaction?").assertIsDisplayed()
+        composeTestRule.onNode(hasText("Cancel") and hasAnyAncestor(isDialog())).performClick()
+        composeTestRule.onNode(isDialog()).assertDoesNotExist()
     }
 }

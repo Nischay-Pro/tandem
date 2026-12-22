@@ -16,6 +16,7 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatAmount
+import app.tandemforactual.ui.core.state.newParts
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.restoreTransactionFormBaseline
@@ -230,7 +231,7 @@ internal class BudgetActions(
                         splitLines =
                             state.transactionSplit
                                 ?.takeIf { state.transactionType != TRANSFER }
-                                ?.signedLines(state::parseAmountMinorUnits, income = state.transactionType == INCOME),
+                                ?.newParts(state::parseAmountMinorUnits, income = state.transactionType == INCOME),
                         rulesSetCategory = !state.keepCategoryOverRules,
                         transactionId = transactionId,
                     )

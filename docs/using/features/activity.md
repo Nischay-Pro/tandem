@@ -101,7 +101,7 @@ Tap the pencil. The menu shows the **Selected total**, then:
 - **Add tag**: pick a tag, or type a new one and tap **Add** with its name.
 - **Remove tag**: pick one of the tags in the selected notes. It's greyed out with **No tags in these notes** when there are none.
 - **Link to schedule**: pick a schedule, or **No schedule** to unlink them. As in Actual, search finds schedules whose name, payee, account or amount holds your text, such as `rent` or `1,200`.
-- **Duplicate**: copies each one with the same date and details. A copy is never reconciled. A split is copied whole, and a transfer once.
+- **Duplicate**: copies each one with the same date and details. A copy is never cleared or reconciled, as in Actual. A split is copied whole, and a transfer once.
 - **Merge**: for exactly two transactions with the same amount, neither split. The bank-synced one is kept, then a file-imported one, otherwise the first. It takes the other's payee, category and notes where it has none, and is cleared or reconciled if either was. The other is deleted. Sync both first if either has a change waiting.
 - **Delete**.
 

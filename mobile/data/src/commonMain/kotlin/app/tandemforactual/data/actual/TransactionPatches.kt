@@ -70,7 +70,8 @@ private fun parseField(
 private fun nonEmptyString(primitive: JsonPrimitive): String? = primitive.takeIf { it.isString && it.content.isNotBlank() }?.content
 
 /**
- * A split's lines, each with an amount and a category and optional notes, or null when the transaction isn't split.
+ * A split's lines, each with an amount and a category and optional notes, or null when the transaction isn't split. A
+ * new split's lines may also name their own payee, as Actual's do.
  * The lines must add up to the transaction, as Actual requires. An edit may name the existing lines it keeps by
  * [allowIds], and may pass no lines to turn the split back into one transaction.
  */
@@ -80,7 +81,7 @@ internal fun parseSplit(
     allowIds: Boolean = false,
 ): List<Map<String, Any?>>? {
     val lines = patch["subtransactions"] ?: return null
-    val keys = if (allowIds) setOf("id", "amount", "category", "notes") else setOf("amount", "category", "notes")
+    val keys = if (allowIds) setOf("id", "amount", "category", "notes") else setOf("amount", "category", "notes", "payee")
     val parsed = (lines as? JsonArray)?.map { parseSplitLine(it, keys) } ?: invalidRequest("subtransactions must be a list")
     return when {
         allowIds && parsed.isEmpty() -> parsed
@@ -96,7 +97,7 @@ private fun parseSplitLine(
 ): Map<String, Any?> {
     val fields = line as? JsonObject ?: invalidRequest("subtransactions must be objects")
     if (!keys.containsAll(fields.keys) || "amount" !in fields) {
-        invalidRequest("each subtransaction needs an amount and may have a category and notes")
+        invalidRequest("each subtransaction needs an amount and may have a category, notes and, when created, a payee")
     }
     return parseFields(fields)
 }

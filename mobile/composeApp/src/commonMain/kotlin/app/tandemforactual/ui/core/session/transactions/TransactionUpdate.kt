@@ -45,6 +45,7 @@ import app.tandemforactual.ui.core.session.toProjection
 import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.isOffBudgetAccount
 import app.tandemforactual.ui.core.state.recordBody
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_amount_largest
 import app.tandemforactual.ui.generated.resources.session_amount_positive
@@ -274,7 +275,7 @@ private suspend fun TransactionController.resolveNoOpTransactionEdit(
         {
             localRepository.discardWrite(queuedEditId)
             host.loadLocalRecords(budgetId)
-            host.reportTransactionWriteMessage(uiText(Res.string.session_transaction_matches_actual))
+            confirmTransactionSaved(budgetId, uiText(Res.string.session_transaction_matches_actual), InlineMessageKind.INFO)
             true
         },
         {

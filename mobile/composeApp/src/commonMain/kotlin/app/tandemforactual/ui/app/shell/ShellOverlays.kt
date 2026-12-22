@@ -12,6 +12,7 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
+import app.tandemforactual.ui.core.state.restoreTransactionDetailUnderForm
 import app.tandemforactual.ui.core.state.restoreTransactionFormBaseline
 import app.tandemforactual.ui.core.ui.FirstSyncRecoveryKeyPrompt
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
@@ -116,6 +117,7 @@ private fun DiscardTransactionDialog(ctx: ShellContext) {
         onDismissRequest = { shell.showDiscardTransactionDialog = false },
         onConfirm = {
             restoreTransactionFormBaseline(state, formRoute)
+            if (isNewTransaction) restoreTransactionDetailUnderForm(state)
             shell.showDiscardTransactionDialog = false
             shell.transactionSheetPopCount = 1
             shell.transactionSheetClosing = true

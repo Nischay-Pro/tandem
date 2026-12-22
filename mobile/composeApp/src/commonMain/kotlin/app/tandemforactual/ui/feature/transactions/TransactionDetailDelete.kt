@@ -22,12 +22,16 @@ import app.tandemforactual.ui.generated.resources.activity_delete_reconciled_dis
 import app.tandemforactual.ui.generated.resources.activity_delete_reconciled_message
 import app.tandemforactual.ui.generated.resources.activity_delete_reconciled_title
 import app.tandemforactual.ui.generated.resources.swipe_delete
+import app.tandemforactual.ui.generated.resources.transactions_delete_cancel
+import app.tandemforactual.ui.generated.resources.transactions_delete_confirm
+import app.tandemforactual.ui.generated.resources.transactions_delete_confirm_message
+import app.tandemforactual.ui.generated.resources.transactions_delete_confirm_title
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
-/** Deletes the shown transaction with an undo notice and goes back, asking first when it's reconciled. */
+/** Deletes the shown transaction with an undo notice and goes back, once confirmed: a reconciled one gets its own warning. */
 @Composable
 internal fun DeleteTransactionButton(
     state: AppState,
@@ -52,9 +56,9 @@ internal fun DeleteTransactionButton(
         icon = Lucide.Trash2,
         enabled = !state.readOnlyMode && !mobileSession.isSavingTransaction,
     ) {
-        if (reconciled) confirming = true else delete()
+        confirming = true
     }
-    if (confirming) {
+    if (confirming && reconciled) {
         DestructiveConfirmationDialog(
             title = stringResource(Res.string.activity_delete_reconciled_title),
             message = stringResource(Res.string.activity_delete_reconciled_message),
@@ -63,5 +67,23 @@ internal fun DeleteTransactionButton(
             onDismissRequest = { confirming = false },
             onConfirm = delete,
         )
+    } else if (confirming) {
+        TransactionDeleteDialog(onDismissRequest = { confirming = false }, onConfirm = delete)
     }
+}
+
+/** Asks before deleting a transaction, in Actual's words. */
+@Composable
+internal fun TransactionDeleteDialog(
+    onDismissRequest: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    DestructiveConfirmationDialog(
+        title = stringResource(Res.string.transactions_delete_confirm_title),
+        message = stringResource(Res.string.transactions_delete_confirm_message),
+        confirmLabel = stringResource(Res.string.transactions_delete_confirm),
+        dismissLabel = stringResource(Res.string.transactions_delete_cancel),
+        onDismissRequest = onDismissRequest,
+        onConfirm = onConfirm,
+    )
 }

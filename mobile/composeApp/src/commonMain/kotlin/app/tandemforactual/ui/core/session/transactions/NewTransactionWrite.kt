@@ -25,6 +25,7 @@ import app.tandemforactual.ui.core.SUBTRANSACTIONS_FIELD
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.TRANSFER_ID_FIELD
 import app.tandemforactual.ui.core.format.monthIdOf
+import app.tandemforactual.ui.core.state.NewSplitPart
 import kotlin.uuid.Uuid
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -157,13 +158,15 @@ private fun TransactionController.newTransactionWriteRequest(
             ),
     )
 
-/** A split's lines as the outbox sends them: each an amount and a category. */
-private fun splitLinesJson(lines: List<Pair<Long, String>>): JsonArray =
+/** A split's lines as the outbox sends them: each an amount and a category, with any notes and own payee. */
+private fun splitLinesJson(lines: List<NewSplitPart>): JsonArray =
     JsonArray(
-        lines.map { (amount, category) ->
+        lines.map { line ->
             buildJsonObject {
-                put(AMOUNT_FIELD, amount)
-                put(CATEGORY_FIELD, category)
+                put(AMOUNT_FIELD, line.amountMinor)
+                put(CATEGORY_FIELD, line.categoryId)
+                line.notes.takeIf(String::isNotBlank)?.let { put(NOTES_FIELD, it) }
+                line.payeeId?.let { put(PAYEE_FIELD, it) }
             }
         },
     )

@@ -16,6 +16,7 @@ import app.tandemforactual.ui.core.PARENT_ID_FIELD
 import app.tandemforactual.ui.core.PAYEE_FIELD
 import app.tandemforactual.ui.core.RECONCILED_FIELD
 import app.tandemforactual.ui.core.SPLIT_CHILD_FIELD_NOT_EDITABLE_ERROR_CODE
+import app.tandemforactual.ui.core.SPLIT_TRANSFER_UNSUPPORTED_ERROR_CODE
 import app.tandemforactual.ui.core.SUBTRANSACTIONS_FIELD
 import app.tandemforactual.ui.core.TRANSFER_ID_FIELD
 import app.tandemforactual.ui.generated.resources.Res
@@ -45,6 +46,7 @@ import app.tandemforactual.ui.generated.resources.sync_rejected_reason_category_
 import app.tandemforactual.ui.generated.resources.sync_rejected_reason_default
 import app.tandemforactual.ui.generated.resources.sync_rejected_reason_payee_not_found
 import app.tandemforactual.ui.generated.resources.sync_rejected_reason_split_child
+import app.tandemforactual.ui.generated.resources.sync_rejected_reason_split_transfer
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -119,6 +121,10 @@ internal fun rejectedTransactionReferenceMessage(errorCode: String?): String =
 
         SPLIT_CHILD_FIELD_NOT_EDITABLE_ERROR_CODE -> {
             stringResource(Res.string.sync_rejected_reason_split_child)
+        }
+
+        SPLIT_TRANSFER_UNSUPPORTED_ERROR_CODE -> {
+            stringResource(Res.string.sync_rejected_reason_split_transfer)
         }
 
         else -> {

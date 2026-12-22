@@ -231,7 +231,7 @@ class ActualTransactionOperationsTest {
                     split(
                         buildJsonObject {
                             put("amount", -1234)
-                            put("payee", "x")
+                            put("date", "2026-11-21")
                         },
                         line(0, other),
                     ),
@@ -250,6 +250,32 @@ class ActualTransactionOperationsTest {
                 JsonObject(split(line(-1000, groceries), line(-234, other)) + ("account" to JsonPrimitive(brokerage)))
             assertEquals(OperationStatus.COMMITTED, submit(offBudget, "create", onBrokerage).status)
             assertEquals(JsonPrimitive(false), reader.transaction(offBudget)?.get("isParent"))
+        }
+
+    @Test
+    fun aNewSplitsLinesMayHaveTheirOwnPayeeButNotATransfer() =
+        withBudget {
+            val (shop, market) =
+                db
+                    .query("SELECT id FROM payees WHERE tombstone = 0 AND transfer_acct IS NULL ORDER BY id")
+                    .map { it["id"] as String }
+
+            fun line(
+                amount: Long,
+                payee: String,
+            ) = buildJsonObject {
+                put("amount", amount)
+                put("category", groceries)
+                put("payee", payee)
+            }
+
+            fun split(first: JsonObject) =
+                JsonObject(create + ("payee" to JsonPrimitive(shop)) + ("subtransactions" to lines(first, splitLine(-234, groceries))))
+            val id = id()
+            assertEquals(OperationStatus.COMMITTED, submit(id, "create", split(line(-1000, market))).status)
+            assertEquals(listOf(market, shop), lineStates(id).map { it[3] })
+            assertEquals("payee-not-found", submit(id(), "create", split(line(-1000, "missing"))).errorCode)
+            assertEquals("split-transfer-unsupported", submit(id(), "create", split(line(-1000, savingsPayee))).errorCode)
         }
 
     @Test

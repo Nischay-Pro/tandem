@@ -297,6 +297,7 @@ internal const val FILE_NEEDS_UPLOAD_ERROR_CODE = "file_needs_upload"
 internal const val FILE_ACCESS_DENIED_ERROR_CODE = "file_access_denied"
 internal const val SERVER_UNAVAILABLE_ERROR_CODE = "server_unavailable"
 internal const val SPLIT_CHILD_FIELD_NOT_EDITABLE_ERROR_CODE = "split-child-field-not-editable"
+internal const val SPLIT_TRANSFER_UNSUPPORTED_ERROR_CODE = "split-transfer-unsupported"
 
 internal const val ACTUAL_UNSUPPORTED_KEY = "actualUnsupported"
 internal const val BACKGROUND_SYNC_ENABLED_KEY = "backgroundSyncEnabled"

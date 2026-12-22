@@ -23,6 +23,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.inputs.transactionAmountInputMagnitude
 import app.tandemforactual.ui.design.templates.FloatingTransactionSave
 import app.tandemforactual.ui.feature.transactions.TransactionAccountPickerDialog
+import app.tandemforactual.ui.feature.transactions.TransactionDeleteDialog
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.swipe_delete
 import com.composables.icons.lucide.Lucide
@@ -205,20 +206,27 @@ private fun EditTransactionActionBar(
     }
 }
 
-/** Deletes the transaction, at the end of the form and away from Save. */
+/** Deletes the transaction once confirmed, at the end of the form and away from Save. */
 @Composable
 private fun EditTransactionDeleteButton(
     enabled: Boolean,
     onDelete: () -> Unit,
 ) {
+    var confirming by remember { mutableStateOf(false) }
     TandemActionButton(
         stringResource(Res.string.swipe_delete),
         TandemActionButtonTone.DESTRUCTIVE,
         Modifier.fillMaxWidth(),
         icon = Lucide.Trash2,
         enabled = enabled,
-        onClick = onDelete,
+        onClick = { confirming = true },
     )
+    if (confirming) {
+        TransactionDeleteDialog(onDismissRequest = { confirming = false }) {
+            confirming = false
+            onDelete()
+        }
+    }
 }
 
 /** Picks the edited transaction's account. */
