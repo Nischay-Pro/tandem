@@ -6,15 +6,14 @@ import app.tandemforactual.data.planning.CountingPlan
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.ReadingOnly
-import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.findRecords
+import app.tandemforactual.data.store.queuedBudgetMonth
 import app.tandemforactual.data.store.readAccountBalance
 import app.tandemforactual.data.store.readBudgetDisplaySettings
 import app.tandemforactual.data.store.storedCounting
 import app.tandemforactual.ui.core.ACCOUNT_RECORD
 import app.tandemforactual.ui.core.BALANCE_FIELD
 import app.tandemforactual.ui.core.BUDGETED_FIELD
-import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
 import app.tandemforactual.ui.core.CATEGORIES_FIELD
 import app.tandemforactual.ui.core.CATEGORY_GROUPS_FIELD
 import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
@@ -26,9 +25,7 @@ import app.tandemforactual.ui.core.TO_BUDGET_FIELD
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.monthIdOf
 import app.tandemforactual.ui.core.format.uiText
-import app.tandemforactual.ui.core.session.budget.storedCategoryDeletes
 import app.tandemforactual.ui.core.state.longValue
-import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.automation_balance_has
@@ -131,7 +128,7 @@ suspend fun readAutomationBudget(
         throw AutomationException(AutomationErrorCode.MONTH, uiText(Res.string.automation_month_format, monthIdOf(todayIso)))
     }
     val body =
-        repository.findRecord(budgetId, BUDGET_MONTH_RECORD, month)?.recordBody()
+        repository.queuedBudgetMonth(budgetId, month)
             ?: throw AutomationException(AutomationErrorCode.NOT_ON_DEVICE, uiText(Res.string.automation_month_missing, month))
     val categoryText = automationInput(input.category)
     val scope = categoryText?.let { budgetMonthCategory(body, it) } ?: body
@@ -142,7 +139,7 @@ suspend fun readAutomationBudget(
             val account = automationAccount(repository.findRecords(budgetId, ACCOUNT_RECORD), text)
             repository.readAccountBalance(budgetId, account.recordId)
         }
-    val counting = storedCounting(repository, budgetId, plan, repository.storedCategoryDeletes(budgetId))
+    val counting = storedCounting(repository, budgetId, plan)
     val flows = counting.flows(plan.monthStart.spendingPeriodOf(month, todayIso), todayIso)
     return AutomationBudgetNumbers(
         leftToSpendMinor = scope.longValue(leftKey),

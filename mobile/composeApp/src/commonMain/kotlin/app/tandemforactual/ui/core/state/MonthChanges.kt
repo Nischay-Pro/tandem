@@ -14,7 +14,16 @@ import kotlinx.serialization.json.JsonObject
 internal fun List<QueuedBudgetReorder>.queuedEdits(): List<QueuedBudgetEdit> =
     mapNotNull { move ->
         queuedEditKind(move.kind.name)?.let {
-            QueuedBudgetEdit(it, move.itemId, move.targetId, parseQueuePayload(move.payloadJson), move.operationId)
+            QueuedBudgetEdit(
+                kind = it,
+                itemId = move.itemId,
+                targetId = move.targetId,
+                payload = parseQueuePayload(move.payloadJson),
+                operationId = move.operationId,
+                groupId = move.parentGroupId,
+                name = move.name,
+                income = move.isIncome,
+            )
         }
     }
 

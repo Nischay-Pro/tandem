@@ -32,9 +32,11 @@ data class WidgetAccount(
 )
 
 /** Expense categories in budget order with their balance in one Actual budget month; income and hidden ones are left out. */
-fun budgetMonthCategories(budgetMonthJson: String): List<WidgetCategory> = parseObject(budgetMonthJson)?.let(::categoriesOf).orEmpty()
+fun budgetMonthCategories(budgetMonthJson: String): List<WidgetCategory> =
+    parseObject(budgetMonthJson)?.let { budgetMonthCategories(it) }.orEmpty()
 
-private fun categoriesOf(month: JsonObject): List<WidgetCategory> {
+/** [budgetMonthCategories] of a [month] already read. */
+fun budgetMonthCategories(month: JsonObject): List<WidgetCategory> {
     val groups = month["categoryGroups"] as? JsonArray ?: return emptyList()
     return groups
         .mapNotNull { it as? JsonObject }
@@ -103,7 +105,7 @@ private suspend fun monthCategories(
     budgetId: String,
     todayIso: String,
 ): List<WidgetCategory> =
-    repository.queuedBudgetMonth(budgetId, todayIso.take(CivilCalendar.MONTH_TEXT_LENGTH))?.let(::categoriesOf).orEmpty()
+    repository.queuedBudgetMonth(budgetId, todayIso.take(CivilCalendar.MONTH_TEXT_LENGTH))?.let { budgetMonthCategories(it) }.orEmpty()
 
 private fun parseObject(json: String): JsonObject? = runCatching { Json.parseToJsonElement(json) as? JsonObject }.getOrNull()
 

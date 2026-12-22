@@ -153,6 +153,23 @@ class QueuedBudgetEditTest {
     }
 
     @Test
+    fun aDeleteMovesABudgetByTheCategorysOwnIncomeFlagAsActualDoes() {
+        val month =
+            payload(
+                """{"categoryGroups":[{"id":"bills","categories":[{"id":"refund","is_income":true},{"id":"rent","is_income":false}]},""" +
+                    """{"id":"income","is_income":true,"categories":[{"id":"salary"},{"id":"odd","is_income":false}]}]}""",
+            )
+        val homes = categoryHomes(month, mapOf("new" to "income"), emptyMap())
+        val synced = mapOf("refund" to 300L, "odd" to 700L, "rent" to 100L, "salary" to 0L)
+        val budgets = mutableMapOf<String, Long>()
+
+        assertEquals(setOf("refund", "salary", "new"), homes.incomeCategoryIds)
+        budgets.transferDeletedBudget(edit(QueuedEditKind.DELETE_CATEGORY, "refund", null, target = "rent"), synced, homes)
+        budgets.transferDeletedBudget(edit(QueuedEditKind.DELETE_CATEGORY, "odd", null, target = "salary"), synced, homes)
+        assertEquals(mapOf("rent" to 100L, "salary" to 700L), budgets)
+    }
+
+    @Test
     fun deletesMoveBudgetsAndSendTransactionsToTheirTransferCategory() {
         val month =
             payload(

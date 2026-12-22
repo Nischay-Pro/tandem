@@ -19,7 +19,7 @@ import app.tandemforactual.ui.core.format.parseReportMonth
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.rememberPendingCategoryDeletes
+import app.tandemforactual.ui.core.state.rememberWaitingEdits
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -42,13 +42,13 @@ internal fun <M : Any, T> rememberDashboardCards(
         remember(currencyCode, planning.exchangeRates, planning.accountCurrencies) {
             SummaryCurrencies(CountingCurrency(currencyCode, planning.exchangeRates), planning.accountCurrencies)
         }
-    val deletes = rememberPendingCategoryDeletes(budgetId, mobileSession)
-    return produceState(emptyMap(), budgetId, mobileSession.repository, pages, currencies, compute, deletes) {
+    val waiting = rememberWaitingEdits(budgetId, mobileSession)
+    return produceState(emptyMap(), budgetId, mobileSession.repository, pages, currencies, compute, waiting) {
         val repository = mobileSession.repository ?: return@produceState
         val cards = pages.orEmpty().flatMap { it.cards }.mapNotNull { card -> select(card)?.let { card.id to it } }
         if (cards.isEmpty()) return@produceState
         repository.observeRecords(budgetId, TRANSACTION_RECORD).collect {
-            val budget = repository.readFormulaBudget(budgetId, platformTodayIsoDate(), deletes)
+            val budget = repository.readFormulaBudget(budgetId, platformTodayIsoDate(), waiting)
             value = withContext(Dispatchers.Default) { cards.associate { (id, meta) -> id to compute(meta, budget, currencies) } }
         }
     }

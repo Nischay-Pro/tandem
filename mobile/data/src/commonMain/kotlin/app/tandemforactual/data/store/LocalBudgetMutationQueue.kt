@@ -15,18 +15,8 @@ import kotlinx.serialization.json.put
 
 suspend fun LocalBudgetRepository.readBudgetMutationQueue(): LocalBudgetMutationQueueSnapshot {
     pruneTerminalWrites()
-    return budgetMutationQueue(includeSending = false)
-}
-
-/**
- * Every budget change this device still holds for the server, those being sent included, read without clearing out
- * finished ones, for readers outside the app's session.
- */
-suspend fun LocalBudgetRepository.peekBudgetMutationQueue(): LocalBudgetMutationQueueSnapshot = budgetMutationQueue(includeSending = true)
-
-private suspend fun LocalBudgetRepository.budgetMutationQueue(includeSending: Boolean): LocalBudgetMutationQueueSnapshot {
     val outbox = database.outboxDao()
-    val statuses = if (includeSending) WAITING_STATUSES else REVIEW_STATUSES + LocalWriteStatus.QUEUED.name.lowercase()
+    val statuses = REVIEW_STATUSES + LocalWriteStatus.QUEUED.name.lowercase()
     return LocalBudgetMutationQueueSnapshot(
         items = outbox.findByRecordType(BUDGET_MUTATION_RECORD_TYPE).filter { it.status in statuses },
         metadataJson = outbox.find(BUDGET_MUTATION_METADATA_OPERATION_ID)?.patchJson,

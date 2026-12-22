@@ -10,6 +10,11 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 
 /** Actual's own counting with months starting on the 1st. */
 internal val ACTUAL_PLAN = CountingPlan.actual(MonthStart(1, false), "USD")
@@ -54,3 +59,36 @@ internal fun withStoredBudget(
         database.close()
     }
 }
+
+/** A budget edit waiting to sync in "budget", as the app's queue keeps it. */
+internal fun queuedEdit(
+    operationId: String,
+    kind: String,
+    itemId: String,
+    payload: String? = null,
+    target: String? = null,
+) = LocalBudgetMutationOutboxItem(
+    operationId = operationId,
+    budgetId = "budget",
+    action = kind,
+    recordId = itemId,
+    patchJson =
+        buildJsonObject {
+            putJsonArray("moves") {
+                addJsonObject {
+                    put("kind", kind)
+                    put("itemId", itemId)
+                    target?.let { put("targetId", it) }
+                    payload?.let { put("payloadJson", it) }
+                }
+            }
+        }.toString(),
+    createdAtEpochMs = 1L,
+)
+
+/** Queues [edits] in the order given. */
+internal suspend fun LocalBudgetRepository.queue(vararg edits: LocalBudgetMutationOutboxItem) =
+    replaceBudgetMutationQueue(
+        edits.toList(),
+        buildJsonObject { putJsonArray("operationOrder") { edits.forEach { add(it.operationId) } } }.toString(),
+    )

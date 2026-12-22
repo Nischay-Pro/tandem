@@ -2,12 +2,10 @@ package app.tandemforactual.data.store
 
 import androidx.room3.Room
 import app.tandemforactual.data.actual.ActualRelease
-import app.tandemforactual.data.counting.CategoryBudgetMove
 import app.tandemforactual.data.counting.Counting
 import app.tandemforactual.data.counting.CountingCurrency
 import app.tandemforactual.data.counting.CountingOptions
 import app.tandemforactual.data.counting.CountingWindow
-import app.tandemforactual.data.counting.PendingCategoryDeletes
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.database.openTandemDatabase
 import app.tandemforactual.data.flow.sankeyCard
@@ -16,6 +14,9 @@ import app.tandemforactual.data.formula.FormulaErrorType
 import app.tandemforactual.data.formula.FormulaNumberFormat
 import app.tandemforactual.data.formula.FormulaOutcome
 import app.tandemforactual.data.formula.FormulaValue
+import app.tandemforactual.data.queued.QueuedBudgetEdit
+import app.tandemforactual.data.queued.QueuedEditKind
+import app.tandemforactual.data.queued.WaitingEdits
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -74,7 +75,7 @@ class FormulaCardsTest {
                     expectedCheckpoint = null,
                     records = records.mapIndexed { i, (type, body) -> RemoteBudgetRecord("budget", type, "r$i", "v$i", body, "g") },
                 )
-                val budget = repository.readFormulaBudget("budget", "2026-03-20")
+                val budget = repository.readFormulaBudget("budget", "2026-03-20", WaitingEdits())
                 val card = meta("""{"formula":"=QUERY(\"all\")+BALANCE_OF(\"Checking\")","queries":{"all":{}}}""")
                 assertEquals(FormulaOutcome.Value(FormulaValue.Number(-25.0)), evaluateFormulaCard(card, budget, format).outcome)
             } finally {
@@ -109,11 +110,9 @@ class FormulaCardsTest {
                     records = records.mapIndexed { i, (type, body) -> RemoteBudgetRecord("budget", type, "r$i", "v$i", body, "g") },
                 )
                 val deletes =
-                    PendingCategoryDeletes(
-                        transfers = mapOf("c2" to "c1"),
-                        categoryIds = setOf("c2"),
-                        groupIds = setOf("g2"),
-                        budgetMoves = listOf(CategoryBudgetMove(setOf("c2"), "c1")),
+                    WaitingEdits(
+                        listOf(delete("c2", "c1"), QueuedBudgetEdit(QueuedEditKind.DELETE_CATEGORY_GROUP, "g2", null, null, "group")),
+                        mapOf("c1" to "g1", "c2" to "g2"),
                     )
                 val budget = repository.readFormulaBudget("budget", "2026-03-20", deletes)
                 val march = CountingWindow("2026-03-01", "2026-03-31", soFar = false)
@@ -122,7 +121,8 @@ class FormulaCardsTest {
                 assertEquals(listOf("c1"), budget.categories.map { (it["id"] as JsonPrimitive).content })
                 assertEquals<Map<String?, String?>>(mapOf("g1" to "Everyday"), budget.groupNames)
                 assertEquals(
-                    """[{"id":"g1","categories":[{"id":"c1","budgeted":234400}]}]""",
+                    """[{"id":"g1","categories":[{"id":"c1","budgeted":234400,"activity":0,"balance":234400}]},""" +
+                        """{"id":"g2","categories":[]}]""",
                     budget.monthRecords.single()["categoryGroups"].toString(),
                 )
             } finally {
@@ -148,11 +148,7 @@ class FormulaCardsTest {
                         """{"id":"g3","is_income":true,"categories":[{"id":"c3","received":300000},{"id":"c4","received":50000}]}]}""",
                 )
             val deletes =
-                PendingCategoryDeletes(
-                    transfers = mapOf("c2" to "c1", "c4" to "c3"),
-                    categoryIds = setOf("c2", "c4"),
-                    budgetMoves = listOf(CategoryBudgetMove(setOf("c2"), "c1")),
-                )
+                WaitingEdits(listOf(delete("c2", "c1"), delete("c4", "c3")), mapOf("c1" to "g1", "c2" to "g1", "c3" to "g3", "c4" to "g3"))
             withStoredBudget(records.mapIndexed { i, (type, body) -> storedRecord(type, "r$i", body) }) { repository ->
                 val budget = repository.readFormulaBudget("budget", "2026-03-20", deletes)
 
@@ -217,6 +213,11 @@ class FormulaCardsTest {
         assertEquals("," to ".", formulaNumberFormat(settings("comma-dot-in")).let { it.thousandsSeparator to it.decimalSeparator })
         assertEquals(0, formulaNumberFormat(settings("comma-dot", hideFraction = true)).decimals)
     }
+
+    private fun delete(
+        category: String,
+        transferTo: String,
+    ) = QueuedBudgetEdit(QueuedEditKind.DELETE_CATEGORY, category, transferTo, null, "delete:$category")
 
     private companion object {
         const val CENT = 0.001
