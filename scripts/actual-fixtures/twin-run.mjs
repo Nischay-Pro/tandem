@@ -65,11 +65,14 @@ let finished = false;
 const api =
   await import("../../services/api/node_modules/@actual-app/api/dist/index.js");
 
-const today = new RealDate();
+// Both runs and Tandem's test have to count from the same month, even when it turns over between them.
+const [thisYear, thisMonth] = (
+  process.env.ACTUAL_TWIN_MONTH ?? new RealDate().toISOString().slice(0, 7)
+)
+  .split("-")
+  .map(Number);
 const monthStart = (offset) =>
-  new RealDate(
-    RealDate.UTC(today.getUTCFullYear(), today.getUTCMonth() + offset, 1),
-  );
+  new RealDate(RealDate.UTC(thisYear, thisMonth - 1 + offset, 1));
 const month = (offset) => monthStart(offset).toISOString().slice(0, 7);
 const twinName = (player, encrypted) =>
   `Twin played by ${player}${encrypted ? ", encrypted" : ""}`;
@@ -146,12 +149,12 @@ async function seed(server, state) {
     )) {
       if (TRANSACTIONS.includes(t.notes)) ids[t.notes] = t.id;
     }
-    const payee = await api.createPayee({ name: "Landlord" });
+    ids.Landlord = await api.createPayee({ name: "Landlord" });
     for (const [i, name] of SCHEDULES.entries()) {
       ids[name] = await api.createSchedule({
         name,
         account: ids.Checking,
-        payee,
+        payee: ids.Landlord,
         amount: -1_000,
         amountOp: "is",
         date: {
@@ -302,17 +305,27 @@ function labeller(db, ids) {
     const id = String(row.id);
     return months.get(id.replace(/^budget-/, "")) ?? id;
   };
-  return { names, label };
+  const text = (value) => {
+    const day = months.get(value.slice(0, 7));
+    if (day && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+      return `${day}, day ${value.slice(8)}`;
+    }
+    return names.get(value) ?? value;
+  };
+  return { names, label, text };
 }
 
 /** A transaction made during the run has an id and a sort order of its own on each twin, so only the rest counts. */
 const newTransaction = (row) =>
   JSON.stringify(sorted({ ...row, id: null, sort_order: null }));
 
-const comparable = (field, value, names) => {
+const comparable = (field, value, text) => {
   if (value == null) return null;
-  if (JSON_COLUMNS.has(field)) return JSON.stringify(sorted(JSON.parse(value)));
-  return names.get(value) ?? value;
+  if (JSON_COLUMNS.has(field)) {
+    const named = (_, part) => (typeof part === "string" ? text(part) : part);
+    return JSON.stringify(sorted(JSON.parse(value, named)));
+  }
+  return typeof value === "string" ? text(value) : value;
 };
 
 /** Every cell of the budget as a fresh device reads it, by table, column and row. */
@@ -325,7 +338,7 @@ async function readTwin(server, state, twin, ids) {
   const db = new DatabaseSync(path.join(dataDir, local.name, "db.sqlite"), {
     readOnly: true,
   });
-  const { names, label } = labeller(db, ids);
+  const { names, label, text } = labeller(db, ids);
   const cells = new Map();
   const add = (cell, value) => {
     let name = cell;
@@ -348,7 +361,7 @@ async function readTwin(server, state, twin, ids) {
         const field = `${table}.${column}`;
         if (IGNORED_COLUMNS.has(field)) continue;
         const cell = `${field} [${label(table, row)}]`;
-        add(cell, comparable(field, value, names));
+        add(cell, comparable(field, value, text));
       }
     }
   }

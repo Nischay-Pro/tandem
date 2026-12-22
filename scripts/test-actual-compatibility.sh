@@ -36,6 +36,7 @@ for i in "${!openid_images[@]}"; do
   fi
 done
 twin_volume="$container-twins"
+twin_month="$(date -u +%Y-%m)"
 password="compatibility-test-only-password"
 
 dump_container_state() {
@@ -85,6 +86,7 @@ done
 
 docker run --rm --network host --volume "$repository_root:/workspace" --workdir /workspace \
   --volume "$twin_volume:/twins" --env ACTUAL_TWIN_URLS="${twin_urls[*]}" \
+  --env ACTUAL_TWIN_MONTH="$twin_month" \
   --env ACTUAL_URL="http://127.0.0.1:$port" --env ACTUAL_PASSWORD="$password" \
   "$node_image" sh -ec '
     if [ ! -d services/api/node_modules/@actual-app/api ]; then
@@ -98,18 +100,24 @@ docker run --rm --network host --volume "$repository_root:/workspace" --workdir 
     node scripts/rekey-budget.ts "Encrypted household, newer key"
   '
 
+# A failed test still gets the twins compared, which says more about what went wrong.
+tests_status=0
 (
-  cd mobile
+  cd mobile || exit
   ACTUAL_TEST_URL="http://127.0.0.1:$port" ACTUAL_TEST_PASSWORD="$password" \
-    ACTUAL_OPENID_TEST_URLS="${openid_urls[*]}" ACTUAL_TWIN_URLS="${twin_urls[*]}" ./gradlew \
+    ACTUAL_OPENID_TEST_URLS="${openid_urls[*]}" ACTUAL_TWIN_URLS="${twin_urls[*]}" ACTUAL_TWIN_MONTH="$twin_month" ./gradlew \
     :api-client:jvmTest --rerun \
     --tests "*ActualEditsRoundTripTest" --tests "*ActualEncryptedRoundTripTest" \
     --tests "*ActualOpenIdRoundTripTest" --tests "*ConvergenceWithActualTest"
-)
+) || tests_status=$?
 
 docker run --rm --network host --volume "$repository_root:/workspace" --workdir /workspace \
   --volume "$twin_volume:/twins" --env ACTUAL_TWIN_URLS="${twin_urls[*]}" --env ACTUAL_PASSWORD="$password" \
+  --env ACTUAL_TWIN_MONTH="$twin_month" \
   "$node_image" node scripts/actual-fixtures/twin-run.mjs after /twins
+if [ "$tests_status" -ne 0 ]; then
+  exit "$tests_status"
+fi
 
 docker run --rm --network host --volume "$repository_root:/workspace" --workdir /workspace \
   --env ACTUAL_URL="http://127.0.0.1:$port" --env ACTUAL_PASSWORD="$password" \

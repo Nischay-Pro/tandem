@@ -81,7 +81,31 @@ const setAmount =
 
 const amountCondition = (amount) => ({ amount, amountOp: "is" });
 
-const MOVED_LINE = /^- Reassigned 5\.00 from Move from → Move to on /;
+const MOVED_LINE =
+  /^- Reassigned 5\.00 from Move from → Move to on [A-Z][a-z]+ \d{1,2}$/;
+
+/** The edited schedule's conditions. Tandem also stores each field's type, which Actual ignores. */
+const conditions = (amount, withTypes) => {
+  const date = {
+    endMode: "never",
+    frequency: "monthly",
+    interval: 1,
+    patterns: [],
+    skipWeekend: false,
+    start: "month 2, day 10",
+    weekendSolveMode: "after",
+  };
+  return JSON.stringify(
+    [
+      ["description", "is", "id", "Landlord"],
+      ["acct", "is", "id", "Checking"],
+      ["date", "isapprox", "date", date],
+      ["amount", "is", "number", amount],
+    ].map(([field, op, type, value]) =>
+      withTypes ? { field, op, type, value } : { field, op, value },
+    ),
+  );
+};
 
 export const CASES = [
   {
@@ -187,7 +211,10 @@ export const CASES = [
       "zero_budgets.amount [Template, month 3]": [2_500, 4_000],
       "zero_budgets.goal [Template, month 3]": [2_500, 4_000],
       // Actual also keeps what it read from the note.
-      "categories.goal_def [Template]": [/"monthly":25/, null],
+      "categories.goal_def [Template]": [
+        '[{"directive":"template","limit":null,"monthly":25,"priority":0,"type":"simple"}]',
+        null,
+      ],
     },
   },
   {
@@ -298,7 +325,15 @@ export const CASES = [
     laptop: ({ api, id }) =>
       api.updateSchedule(id("Edited schedule"), amountCondition(-3_000)),
     differs: {
-      "rules.conditions [Edited schedule]": [/"value":-3000/, /"value":-2000/],
+      "rules.conditions [Edited schedule]": [
+        conditions(-3_000, false),
+        conditions(-2_000, true),
+      ],
+      // Tandem writes the actions on every edit, with two keys Actual ignores, even when they didn't change.
+      "rules.actions [Edited schedule]": [
+        '[{"op":"link-schedule","value":"Edited schedule"}]',
+        '[{"field":null,"op":"link-schedule","type":"id","value":"Edited schedule"}]',
+      ],
     },
   },
   {

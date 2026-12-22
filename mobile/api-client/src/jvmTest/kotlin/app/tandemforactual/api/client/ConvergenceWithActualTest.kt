@@ -7,6 +7,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.java.Java
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -50,6 +51,8 @@ private class OfflinePhone(
     private val password: String?,
     private val monday: List<ActualRecord>,
 ) {
+    private val thisMonth = System.getenv("ACTUAL_TWIN_MONTH")?.let(YearMonth::parse) ?: YearMonth.now(ZoneOffset.UTC)
+
     private fun record(
         type: String,
         name: String,
@@ -58,7 +61,7 @@ private class OfflinePhone(
 
     private fun category(name: String) = record("category", name).id
 
-    private fun month(offset: Long) = YearMonth.now().plusMonths(offset).toString()
+    private fun month(offset: Long) = thisMonth.plusMonths(offset).toString()
 
     suspend fun play() {
         assignMoney()
