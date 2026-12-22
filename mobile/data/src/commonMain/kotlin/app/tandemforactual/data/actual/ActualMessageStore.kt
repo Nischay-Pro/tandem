@@ -194,6 +194,15 @@ class ActualMessageStore(
     }
 }
 
+/** The newest row of the message log, in the order messages were saved here rather than by their timestamps. */
+internal fun ActualDatabase.lastLogged(): Long = first("SELECT max(id) AS id FROM messages_crdt")?.get("id") as Long? ?: 0L
+
+/** How many messages the device [node] saved here after row [logged]. */
+fun ActualDatabase.loggedAfter(
+    logged: Long,
+    node: String,
+): Int = query("SELECT id FROM messages_crdt WHERE id > ?1 AND substr(timestamp, -length(?2)) = ?2", logged, node).size
+
 class ActualSchemaException(
     message: String,
     cause: Throwable? = null,
