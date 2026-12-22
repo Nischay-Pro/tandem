@@ -70,8 +70,10 @@ internal class ReplacedVaultUnlocker(
     fun trySaved() {
         if (authenticator == null || progress.prompting || progress.checking) return
         progress.prompting = true
+        val lock = lockState.timeoutLocks
         authenticator.readSecret(secretId, promptTitle) { secret ->
             progress.prompting = false
+            if (lockState.lockedSince(lock)) return@readSecret
             if (secret == null) {
                 form.savedMayOpenVault = authenticator.hasStoredSecret(secretId)
             } else {

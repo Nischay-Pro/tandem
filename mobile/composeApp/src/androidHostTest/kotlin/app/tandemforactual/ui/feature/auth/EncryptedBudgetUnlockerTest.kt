@@ -106,7 +106,7 @@ class EncryptedBudgetUnlockerTest {
         val state = AppState()
         val progress = EncryptedBudgetUnlockProgress()
         val session = TandemMobileSession(TandemApiClient(), null, { 1_000L })
-        val unlocker = unlocker(session, state, form(), progress, authenticator, lock) { error("nothing should be checked") }
+        val unlocker = unlocker(session, state, form(), progress, authenticator, lockState = lock) { error("nothing should be checked") }
 
         unlocker.unlockWithBiometrics()
         leaveFor(DELAY)
@@ -126,7 +126,14 @@ class EncryptedBudgetUnlockerTest {
             val state = AppState()
             val form = EncryptedBudgetUnlockForm(hasStoredPassword = false, rememberWithBiometrics = true, error = null)
             val progress = EncryptedBudgetUnlockProgress()
-            unlocker(session, state, form, progress, authenticator, lock) { saved }.submit(SEALED_COPY_PASSWORD, fromBiometrics = false)
+            unlocker(
+                session,
+                state,
+                form,
+                progress,
+                authenticator,
+                lockState = lock,
+            ) { saved }.submit(SEALED_COPY_PASSWORD, fromBiometrics = false)
             withTimeout(5_000) { authenticator.saving.await() }
 
             leaveFor(DELAY)
