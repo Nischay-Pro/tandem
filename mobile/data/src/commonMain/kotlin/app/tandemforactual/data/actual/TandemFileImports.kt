@@ -19,7 +19,7 @@ fun bankImportedId(importedId: String?): String? = importedId?.takeUnless { isTa
 /** Picks the rows in `tandem_file_imports` in a query. */
 internal const val READ_FROM_A_FILE = "IN (SELECT id FROM tandem_file_imports)"
 
-/** A transaction read from, or matched to, a row of a file, with the date, amount and payee the file gave it. */
+/** A transaction read from, or matched to, a row of a file, with the date, amount and payee the file gave it, signs as written. */
 data class FileRow(
     val id: String,
     val date: String,
@@ -55,8 +55,4 @@ internal class TandemFileImports(
 
     /** Forgets transactions whose import was undone, so their rows can be read again. */
     fun remove(ids: Collection<String>) = ids.forEach { db.execute("DELETE FROM tandem_file_imports WHERE id = ?", it) }
-
-    /** Follows a change to whether the account's files are read with their signs reversed. */
-    fun reverseAmounts(ids: Collection<String>) =
-        ids.forEach { db.execute("UPDATE tandem_file_imports SET amount = -amount WHERE id = ?", it) }
 }

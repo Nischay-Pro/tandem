@@ -229,7 +229,7 @@ class ActualSignCheckTest {
         val f = fixture()
         val card = f.edits.createAccount("Linked card", false, null)
         f.edits.linkBankAccount(card, "simpleFin", "ACT-1", "sfin-bank", "Credit Union")
-        val rows = (1..5).map { ImportRow("2026-11-1$it", it * 1_000L, "Shop $it", cleared = true) }
+        val rows = (1..5).map { ImportRow("2026-11-1$it", it * 1_000L, "Shop $it", cleared = true, fileAmount = it * -1_000L) }
         val ids = f.edits.importTransactions(card, rows, reviewed = true).added
 
         val finding = f.check.check(card, isCard = true)!!
@@ -239,9 +239,7 @@ class ActualSignCheckTest {
 
         fun fileAmount() = ActualImport(f.edits.writer).ledger(card, "2026-11-11", "2026-11-11").single().fileAmount
         assertEquals(-1_000L, fileAmount())
-        f.edits.flipImportedSigns(card, ids, autoFlip = true)
-        assertEquals(-1_000L, fileAmount())
         f.edits.flipImportedSigns(card, ids, autoFlip = false)
-        assertEquals(1_000L, fileAmount())
+        assertEquals(-1_000L, fileAmount())
     }
 }

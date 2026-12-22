@@ -34,6 +34,8 @@ internal data class StatementImportDraft(
     val rowNumber: Int = 0,
     /** What Actual saves as this row's `imported_id`: the FITID of an OFX or QFX row, and nothing for other files. */
     val savedId: String? = null,
+    /** The amount as the file wrote it, which reversing the statement's signs keeps. */
+    val fileAmountMinor: Long = amountMinor,
 )
 
 internal data class StatementParseResult(
@@ -42,16 +44,11 @@ internal data class StatementParseResult(
     val firstSkippedReason: UiText? = null,
 )
 
-internal fun StatementParseResult.toStatementImportItems(): List<StatementImportItem> =
-    transactions.map { row ->
-        StatementImportItem(
-            date = row.date,
-            amountMinor = row.amountMinor,
-            payeeName = row.payeeName,
-            notes = row.notes,
-            importedId = row.savedId,
-        )
-    }
+internal fun StatementParseResult.toStatementImportItems(): List<StatementImportItem> = transactions.map { it.toImportItem(matchId = null) }
+
+/** What an import sends for this row, paired with the transaction [matchId] names if any. */
+internal fun StatementImportDraft.toImportItem(matchId: String?): StatementImportItem =
+    StatementImportItem(date, amountMinor, payeeName, notes, savedId, matchId, fileAmountMinor)
 
 /** The statement with every amount's sign reversed, for exports that show spending as positive amounts. */
 internal fun StatementParseResult.withFlippedSigns(): StatementParseResult {

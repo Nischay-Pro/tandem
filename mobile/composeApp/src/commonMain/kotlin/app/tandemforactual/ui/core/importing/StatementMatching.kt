@@ -71,8 +71,8 @@ internal fun statementLedgerRange(rows: List<StatementImportDraft>): Pair<String
 }
 
 /**
- * Pairs statement rows with the account's transactions. Only the exact signed amount within [MATCH_WINDOW_DAYS] makes a
- * candidate; a row is matched on its own only when it has one candidate that no other row could take. Shared words
+ * Pairs statement rows with the account's transactions. Only the exact signed amount within [MATCH_WINDOW_DAYS], or the
+ * bank's id on the same date, makes a candidate; a row is matched on its own only when it has one candidate that no other row could take. Shared words
  * rank candidates but never create one.
  */
 internal fun reviewStatement(
@@ -179,7 +179,7 @@ private fun candidatesFor(
 ): List<StatementCandidate> =
     ledger
         .asSequence()
-        .filter { it.amountMinor == row.amountMinor }
+        .filter { it.amountMinor == row.amountMinor || hasOnlyIdAndDate(row, it) }
         .mapNotNull { transaction -> candidateFor(row, rowWords, transaction)?.takeIf { kotlin.math.abs(it.days) <= MATCH_WINDOW_DAYS } }
         .sortedWith(
             compareByDescending<StatementCandidate> { it.sharedWords }

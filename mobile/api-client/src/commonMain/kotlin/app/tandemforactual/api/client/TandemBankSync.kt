@@ -84,6 +84,7 @@ suspend fun TandemApiClient.importBudgetAccountTransactions(
                         it.importedId,
                         cleared = true.takeIf { reviewed },
                         matchId = it.matchId,
+                        fileAmount = it.fileAmountMinor,
                     )
                 },
                 reviewed,

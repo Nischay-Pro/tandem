@@ -160,7 +160,6 @@ class ActualSignCheck(
             val linked = linked(accountId)
             val synced = rows.map { it["raw_synced_data"] != null }
             if (autoFlip != null && (!linked || false in synced)) {
-                if (fileFlip(accountId, "csv") != autoFlip) TandemFileImports(db).reverseAmounts(rows.map { it["id"] as String })
                 listOf("csv", "qif").forEach { setPref("flip-amount-$accountId-$it", autoFlip) }
             }
             SignFlipResult(rows.size, linked && true in synced)

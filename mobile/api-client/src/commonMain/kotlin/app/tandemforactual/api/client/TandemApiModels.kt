@@ -54,6 +54,8 @@ data class StatementImportItem(
     /** The bank's own id for the row, or null when its file has none. */
     val importedId: String?,
     val matchId: String? = null,
+    /** The amount as the file wrote it, before any reversal of its signs. */
+    val fileAmountMinor: Long = amountMinor,
 )
 
 data class StatementLedgerTransaction(

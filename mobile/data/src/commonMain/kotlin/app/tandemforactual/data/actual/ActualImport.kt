@@ -13,6 +13,8 @@ data class ImportRow(
     val cleared: Boolean? = null,
     val rawSyncedData: String? = null,
     val matchId: String? = null,
+    /** The amount as the file wrote it, before any reversal of its signs. */
+    val fileAmount: Long = amount,
 )
 
 /** An account transaction a statement row can be paired with. */
@@ -89,7 +91,7 @@ class ActualImport(
         val read =
             rows.indices.mapNotNull { index ->
                 val id = if (outcomes[index] == ImportOutcome.ADD) added.next() else steps[index].match?.get("id") as String?
-                id?.let { FileRow(it, rows[index].date, rows[index].amount, rows[index].payeeName) }
+                id?.let { FileRow(it, rows[index].date, rows[index].fileAmount, rows[index].payeeName) }
             }
         val sorted = changes.sortedAdded(writer.nowMillis())
         if (!preview) save(sorted, changes.updated, payees.toCreate)

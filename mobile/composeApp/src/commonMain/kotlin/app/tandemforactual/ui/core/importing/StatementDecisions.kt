@@ -67,18 +67,9 @@ internal fun StatementReview.summary(actions: Map<Int, StatementRowAction>): Sta
 /** What Apply sends: pairs and new rows only. Duplicates and rows left for later write nothing. */
 internal fun StatementReview.applyItems(actions: Map<Int, StatementRowAction>): List<StatementImportItem> =
     rows.mapNotNull { review ->
-        val row = review.row
         when (val action = actions[review.index] ?: review.defaultAction()) {
-            is StatementRowAction.Match -> {
-                StatementImportItem(row.date, row.amountMinor, row.payeeName, row.notes, row.savedId, action.transactionId)
-            }
-
-            StatementRowAction.Create -> {
-                StatementImportItem(row.date, row.amountMinor, row.payeeName, row.notes, row.savedId)
-            }
-
-            StatementRowAction.Duplicate, StatementRowAction.Later -> {
-                null
-            }
+            is StatementRowAction.Match -> review.row.toImportItem(action.transactionId)
+            StatementRowAction.Create -> review.row.toImportItem(matchId = null)
+            StatementRowAction.Duplicate, StatementRowAction.Later -> null
         }
     }

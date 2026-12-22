@@ -39,16 +39,16 @@ internal class RecognisedRows(
         }
 
     /**
-     * Whether [transaction] may be a different purchase of the same amount than [row], so the person decides: the bank
-     * gave it another id, which bank sync does for the same purchase too, or another import brought it in and its own row
-     * may be missing from this file.
+     * Whether [transaction] may be a different purchase than [row], so the person decides. It has the bank's id with
+     * another amount; or the same amount with another id, which bank sync also gives the same purchase; or another import
+     * brought it in and its own row may be missing from this file.
      */
     fun mayBeAnother(
         row: StatementImportDraft,
         transaction: StatementLedgerTransaction,
     ): Boolean {
         val sameDate = transaction.fileDate == null && transaction.date == row.date && isCovered(row.date, margin = 0)
-        return (hasOtherId(row, transaction) && !transaction.bankSynced) ||
+        return hasOnlyIdAndDate(row, transaction) || (hasOtherId(row, transaction) && !transaction.bankSynced) ||
             (wasImported(transaction) && !sameDate && !hasOwnRow(transaction))
     }
 
@@ -66,7 +66,7 @@ internal class RecognisedRows(
             }
 
             transaction.fileDate != null -> {
-                transaction.fileDate == row.date && transaction.fileAmountMinor == row.amountMinor &&
+                transaction.fileDate == row.date && transaction.fileAmountMinor == row.fileAmountMinor &&
                     payeeKey(transaction.filePayee) == payeeKey(row.payeeName)
             }
 
@@ -130,9 +130,20 @@ private fun sameBankId(
     transaction: StatementLedgerTransaction,
 ): Boolean {
     val reversed = transaction.amountMinor == -row.amountMinor && transaction.date == row.date
-    val sameAmount = row.amountMinor in setOf(transaction.amountMinor, transaction.fileAmountMinor) && isNear(row, transaction)
-    return row.bankId != null && transaction.importedId == row.bankId && (sameAmount || reversed)
+    val sameAmount = row.amountMinor == transaction.amountMinor || row.fileAmountMinor == transaction.fileAmountMinor
+    return row.bankId != null && transaction.importedId == row.bankId && ((sameAmount && isNear(row, transaction)) || reversed)
 }
+
+/**
+ * The bank's id and date with another amount: either a correction made since, which only the device that read the file can
+ * tell, or an id the bank reused.
+ */
+internal fun hasOnlyIdAndDate(
+    row: StatementImportDraft,
+    transaction: StatementLedgerTransaction,
+): Boolean =
+    row.savedId != null && transaction.importedId == row.savedId && transaction.fileDate == null &&
+        transaction.date == row.date && transaction.amountMinor != row.amountMinor
 
 private fun isNear(
     row: StatementImportDraft,

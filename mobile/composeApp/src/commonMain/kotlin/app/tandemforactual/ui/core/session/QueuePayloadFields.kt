@@ -11,6 +11,7 @@ import app.tandemforactual.ui.core.ACCOUNT_ID_FIELD
 import app.tandemforactual.ui.core.AMOUNT_MINOR_FIELD
 import app.tandemforactual.ui.core.CATEGORY_IDS_FIELD
 import app.tandemforactual.ui.core.DATE_FIELD
+import app.tandemforactual.ui.core.FILE_AMOUNT_MINOR_FIELD
 import app.tandemforactual.ui.core.IMPORTED_ID_FIELD
 import app.tandemforactual.ui.core.MATCH_ID_FIELD
 import app.tandemforactual.ui.core.NOTES_FIELD
@@ -46,7 +47,15 @@ internal fun JsonObject.requiredStatementItems(): List<StatementImportItem> =
             val payeeName = item.stringValue(PAYEE_NAME_FIELD) ?: return@mapNotNull null
             // An import an earlier version queued has its own hash here, never the bank's id.
             val importedId = bankImportedId(item.optionalString(IMPORTED_ID_FIELD))
-            StatementImportItem(date, amount, payeeName, item.optionalString(NOTES_FIELD), importedId, item.optionalString(MATCH_ID_FIELD))
+            StatementImportItem(
+                date,
+                amount,
+                payeeName,
+                item.optionalString(NOTES_FIELD),
+                importedId,
+                item.optionalString(MATCH_ID_FIELD),
+                item[FILE_AMOUNT_MINOR_FIELD]?.jsonPrimitive?.longOrNull ?: amount,
+            )
         }.orEmpty()
 
 internal fun rewriteAccountIds(

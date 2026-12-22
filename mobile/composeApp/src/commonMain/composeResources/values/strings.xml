@@ -297,6 +297,7 @@
         <item quantity="other">This account has no transactions within %1$d days of this date.</item>
     </plurals>
     <string name="accounts_import_explain_opposite_sign">Actual has %1$s on %2$s. This statement may show spending as positive amounts.</string>
+    <string name="accounts_import_explain_other_amount">The transaction with this row’s bank ID has a different amount. Match it if it’s the same one, or choose New to add this row.</string>
     <plurals name="accounts_import_explain_too_far">
         <item quantity="one">The closest %1$s in Actual is %2$s, more than %3$d day away.</item>
         <item quantity="other">The closest %1$s in Actual is %2$s, more than %3$d days away.</item>

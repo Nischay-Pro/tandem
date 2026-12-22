@@ -12,6 +12,7 @@ import app.tandemforactual.data.store.budgetWrites
 import app.tandemforactual.ui.core.ACCOUNT_ID_FIELD
 import app.tandemforactual.ui.core.AMOUNT_MINOR_FIELD
 import app.tandemforactual.ui.core.DATE_FIELD
+import app.tandemforactual.ui.core.FILE_AMOUNT_MINOR_FIELD
 import app.tandemforactual.ui.core.IMPORTED_ID_FIELD
 import app.tandemforactual.ui.core.MATCH_ID_FIELD
 import app.tandemforactual.ui.core.MAX_STATEMENT_IMPORT_ROWS
@@ -66,6 +67,7 @@ internal suspend fun BudgetEdits.importStatementTransactions(
                         buildJsonObject {
                             put(DATE_FIELD, transaction.date)
                             put(AMOUNT_MINOR_FIELD, transaction.amountMinor)
+                            put(FILE_AMOUNT_MINOR_FIELD, transaction.fileAmountMinor)
                             put(PAYEE_NAME_FIELD, transaction.payeeName)
                             transaction.notes?.let { put(NOTES_FIELD, it) }
                             transaction.importedId?.let { put(IMPORTED_ID_FIELD, it) }

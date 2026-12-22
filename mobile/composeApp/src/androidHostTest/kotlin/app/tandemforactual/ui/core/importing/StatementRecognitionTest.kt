@@ -5,6 +5,7 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.requiredStatementItems
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_import_explain_may_be_another
+import app.tandemforactual.ui.generated.resources.accounts_import_explain_other_amount
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
@@ -187,11 +188,39 @@ class StatementRecognitionTest {
     @Test
     fun aReusedFitIdNeedsTheSameAmountNearby() {
         val row = row("2026-11-04", -320, "Pret", fitId = "1")
-        assertEquals(StatementRowStatus.NEW, status(row, ledger("t", "2026-11-04", -900, "Gym", importedId = "1")))
+        assertEquals(StatementRowStatus.NEW, status(row, ledger("t", "2026-11-05", -900, "Gym", importedId = "1")))
         assertEquals(StatementRowStatus.NEW, status(row, ledger("t", "2026-10-10", -320, "Pret", importedId = "1")))
         assertEquals(StatementRowStatus.IMPORTED, status(row, ledger("t", "2026-11-06", -320, "Pret", importedId = "1")))
         assertEquals(StatementRowStatus.IMPORTED, status(row, ledger("reversed", "2026-11-04", 320, "Pret", importedId = "1")))
         assertEquals(StatementRowStatus.NEW, status(row, ledger("refund", "2026-11-05", 320, "Pret", importedId = "1")))
+    }
+
+    @Test
+    fun aFitIdAndDateWithAnotherAmountIsLeftForThePersonWithoutTheFilesAmount() {
+        val row = row("2026-11-04", -320, "Pret", fitId = "1")
+        val corrected = ledger("t", "2026-11-04", -350, "Pret", importedId = "1")
+        val review = reviewStatement(listOf(row), listOf(corrected))
+        assertEquals(StatementRowStatus.CHOOSE, review.rows.single().status)
+        assertEquals(StatementRowAction.Later, review.rows.single().defaultAction())
+        assertEquals(uiText(Res.string.accounts_import_explain_other_amount), review.explanation(review.rows.single(), Long::toString))
+
+        val reused = corrected.copy(fileDate = "2026-11-04", fileAmountMinor = -350, filePayee = "Pret")
+        assertEquals(StatementRowStatus.NEW, status(row, reused))
+        assertEquals(StatementRowStatus.NEW, status(row("2026-11-04", -320, "Pret"), corrected))
+    }
+
+    @Test
+    fun aFileReadWithItsSignsReversedIsRecognisedByTheAmountsItWrote() {
+        val written = StatementParseResult(listOf(row("2026-11-04", 320, "Pret")), skippedRows = 0)
+        val reversed = written.withFlippedSigns()
+        assertEquals(-320L to 320L, reversed.toStatementImportItems().single().let { it.amountMinor to it.fileAmountMinor })
+
+        val spent = ledger("t", "2026-11-04", -320, "Pret", fileDate = "2026-11-04").copy(fileAmountMinor = 320)
+        listOf(written, reversed).forEach {
+            assertEquals(StatementRowStatus.IMPORTED, reviewStatement(it.transactions, listOf(spent)).rows.single().status)
+        }
+        val refund = row("2026-11-04", -320, "Pret")
+        assertEquals(StatementRowStatus.CHOOSE, status(refund, spent))
     }
 
     @Test
@@ -231,14 +260,14 @@ class StatementRecognitionTest {
         val payload =
             """{"transactions":[{"date":"2026-11-04","amountMinor":-320,"payeeName":"Pret"},""" +
                 """{"date":"2026-11-04","amountMinor":-320,"payeeName":"Pret","importedId":"tandem-import-0123456789abcdef-1"},""" +
-                """{"date":"2026-11-04","amountMinor":-320,"payeeName":"Pret","importedId":"fit-1"}]}"""
+                """{"date":"2026-11-04","amountMinor":-320,"payeeName":"Pret","importedId":"fit-1","fileAmountMinor":320}]}"""
         assertEquals(
-            listOf(null, null, "fit-1"),
+            listOf(null to -320L, null to -320L, "fit-1" to 320L),
             Json
                 .parseToJsonElement(payload)
                 .jsonObject
                 .requiredStatementItems()
-                .map { it.importedId },
+                .map { it.importedId to it.fileAmountMinor },
         )
     }
 
