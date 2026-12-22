@@ -1,6 +1,13 @@
 package app.tandemforactual.ui.core.state
 
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.data.queued.categoryHomes
+import app.tandemforactual.data.queued.monthChanges
+import app.tandemforactual.data.queued.noMonthChanges
+import app.tandemforactual.data.queued.pendingCategoryTransfers
+import app.tandemforactual.data.queued.queuedMonthTotals
+import app.tandemforactual.data.queued.walkMonths
+import app.tandemforactual.data.queued.withIncoming
 import app.tandemforactual.ui.core.ACTIVITY_FIELD
 import app.tandemforactual.ui.core.ASSIGNED_FIELD
 import app.tandemforactual.ui.core.BUDGETED_FIELD
@@ -8,7 +15,6 @@ import app.tandemforactual.ui.core.CARRYOVER_FIELD
 import app.tandemforactual.ui.core.CATEGORIES_FIELD
 import app.tandemforactual.ui.core.CATEGORY_GROUPS_FIELD
 import app.tandemforactual.ui.core.DELETED_FIELD
-import app.tandemforactual.ui.core.FOR_NEXT_MONTH_FIELD
 import app.tandemforactual.ui.core.GROUP_FIELD
 import app.tandemforactual.ui.core.GROUP_ID_COLUMN
 import app.tandemforactual.ui.core.HIDDEN_FIELD
@@ -18,9 +24,6 @@ import app.tandemforactual.ui.core.IS_INCOME_FIELD
 import app.tandemforactual.ui.core.MONTH_FIELD
 import app.tandemforactual.ui.core.NAME_FIELD
 import app.tandemforactual.ui.core.SPENT_FIELD
-import app.tandemforactual.ui.core.TOTAL_BALANCE_FIELD
-import app.tandemforactual.ui.core.TOTAL_BUDGETED_FIELD
-import app.tandemforactual.ui.core.TOTAL_SPENT_FIELD
 import app.tandemforactual.ui.core.TO_BUDGET_FIELD
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
@@ -37,6 +40,7 @@ internal data class LiveBudgetMonthSummary(
     val groups: List<LiveCategoryGroupSummary>,
     val heldForNextMonthMinor: Long? = null,
     val heldForNextMonthPending: Boolean = false,
+    val heldByHandMinor: Long? = null,
     val totalIncomeMinor: Long? = null,
     val lastMonthOverspentMinor: Long? = null,
     val totalBalanceMinor: Long? = null,
@@ -111,14 +115,15 @@ private class LiveBudgetMonthBuilder(
     val movedCategories = mutableMapOf<String, LiveCategorySummary>()
     val deletedGroupIds =
         pendingBudgetMutations.filter { it.kind == BudgetReorderKind.DELETE_CATEGORY_GROUP }.mapTo(mutableSetOf()) { it.itemId }
+    val queued = pendingBudgetMutations.queuedEdits()
+    val pendingHomes = pendingCategories.associate { it.category.id to it.groupId }
     val transfers =
-        pendingCategoryTransfers(pendingBudgetMutations, categoryHomes(month, pendingCategories, categoryGroupIdOverrides).groupOf)
+        pendingCategoryTransfers(queued, categoryHomes(month, pendingHomes, categoryGroupIdOverrides).groupOf)
     val changes =
-        if (pendingBudgetMutations.isEmpty()) {
+        if (queued.isEmpty()) {
             noMonthChanges
         } else {
-            val months = walkMonths(monthHistory, monthId, month, pendingBudgetMutations)
-            monthChanges(months, pendingBudgetMutations, pendingCategories, categoryGroupIdOverrides, envelope)
+            monthChanges(walkMonths(monthHistory, monthId, month, queued), queued, pendingHomes, categoryGroupIdOverrides, envelope)
         }
     val effectiveBudgetOverrides = categoryBudgetOverrides + changes.edits.merged
     val effectiveCarryoverOverrides = categoryCarryoverOverrides + changes.edits.carryovers
@@ -133,26 +138,20 @@ private class LiveBudgetMonthBuilder(
         val groupsWithPendingCategories = groupsWithPendingCreates.toMutableList()
         applyCategoryGroupMoves(groupsWithPendingCategories)
         addPendingCategories(groupsWithPendingCategories)
-        val sheet = changes.totals
-        val totals =
-            if (envelope) {
-                TotalsChange(sheet.budgetedMinor - assignedDelta, sheet.spentMinor, assignedDelta + sheet.balanceMinor)
-            } else {
-                trackingTotalsChange(month, groupsWithPendingCategories, categoryGroupRecords)
-            }
-        val held = changes.edits.held.takeIf { changes.edits.holdChanged }
-        val heldChange = held?.let { (month.longValue(FOR_NEXT_MONTH_FIELD) ?: 0L) - it } ?: 0L
+        val tracking = if (envelope) null else trackingTotalsChange(month, groupsWithPendingCategories, categoryGroupRecords)
+        val totals = queuedMonthTotals(month, changes, assignedDelta, tracking)
         return LiveBudgetMonthSummary(
-            toBudgetMinor = month.longValue(TO_BUDGET_FIELD)?.minus(assignedDelta)?.plus(heldChange + changes.toBudgetMinor),
-            incomeAvailableMinor = month.longValue("incomeAvailable")?.plus(changes.incomeAvailableMinor),
-            totalBudgetedMinor = month.longValue(TOTAL_BUDGETED_FIELD)?.plus(totals.budgetedMinor),
-            totalSpentMinor = month.longValue(TOTAL_SPENT_FIELD)?.plus(totals.spentMinor),
+            toBudgetMinor = totals.toBudgetMinor,
+            incomeAvailableMinor = totals.incomeAvailableMinor,
+            totalBudgetedMinor = totals.totalBudgetedMinor,
+            totalSpentMinor = totals.totalSpentMinor,
             groups = groupsWithPendingCategories,
-            heldForNextMonthMinor = held ?: month.longValue(FOR_NEXT_MONTH_FIELD),
-            heldForNextMonthPending = changes.edits.holdChanged,
-            totalIncomeMinor = month.longValue("totalIncome")?.plus(changes.totalIncomeMinor),
-            lastMonthOverspentMinor = month.longValue("lastMonthOverspent")?.plus(changes.lastMonthOverspentMinor),
-            totalBalanceMinor = month.longValue(TOTAL_BALANCE_FIELD)?.plus(totals.balanceMinor),
+            heldForNextMonthMinor = totals.heldMinor,
+            heldForNextMonthPending = totals.heldPending,
+            heldByHandMinor = totals.heldByHandMinor,
+            totalIncomeMinor = totals.totalIncomeMinor,
+            lastMonthOverspentMinor = totals.lastMonthOverspentMinor,
+            totalBalanceMinor = totals.totalBalanceMinor,
             totalBudgetIncomeMinor =
                 budgetIncomeMinor(
                     month,

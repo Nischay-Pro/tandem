@@ -7,6 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** Queued edits for earlier months flow into later months the way Actual's budget sheet carries them once they sync. */
 class QueuedEditsCarryForwardTest {
@@ -189,6 +190,19 @@ class QueuedEditsCarryForwardTest {
         assertEquals(listOf("2026-12"), walkMonths(listOf(november), "2026-12", december.recordBody()!!, emptyList()).map { it.first })
     }
 
+    @Test
+    fun theHoldShowsWhatIncomeCategoriesHoldAutomatically() {
+        val synced = summary(automaticHold, emptyList())
+        val off = summary(automaticHold, listOf(rollover("salary", "2026-12", false)))
+
+        assertEquals(300_000L, synced.heldForNextMonthMinor)
+        assertEquals(0L, synced.heldByHandMinor)
+        assertFalse(synced.heldForNextMonthPending)
+        assertEquals(0L, off.heldForNextMonthMinor)
+        assertEquals(350_000L, off.toBudgetMinor)
+        assertTrue(off.heldForNextMonthPending)
+    }
+
     private data class Row(
         val assigned: Long,
         val activity: Long,
@@ -288,6 +302,16 @@ class QueuedEditsCarryForwardTest {
                 """{"id":"food","is_income":false,"categories":[""" +
                 """{"id":"coffee","budgeted":4000,"spent":-3082,"balance":918,"carryover":false}]},""" +
                 """{"id":"income","is_income":true,"categories":[{"id":"salary","received":50000}]}]}""",
+        )
+
+    private val automaticHold =
+        month(
+            "2026-12",
+            """{"month":"2026-12","toBudget":50000,"incomeAvailable":450000,"forNextMonth":300000,"heldByHand":0,""" +
+                """"categoryGroups":[{"id":"bills","is_income":false,"categories":[""" +
+                """{"id":"rent","budgeted":100000,"spent":-100000,"balance":0,"carryover":false}]},""" +
+                """{"id":"income","is_income":true,"categories":[""" +
+                """{"id":"salary","is_income":true,"received":300000,"carryover":true}]}]}""",
         )
 
     private val january =

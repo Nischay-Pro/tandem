@@ -140,7 +140,7 @@ private suspend fun monthBody(
     repository: LocalBudgetRepository,
     budgetId: String,
     todayIso: String,
-): JsonObject? = repository.findRecord(budgetId, "budget-month", todayIso.take(CivilCalendar.MONTH_TEXT_LENGTH))?.json()
+): JsonObject? = repository.queuedBudgetMonth(budgetId, todayIso.take(CivilCalendar.MONTH_TEXT_LENGTH))
 
 private fun BudgetRecordEntity.json(): JsonObject? =
     (localJson ?: remoteJson)?.let { runCatching { Json.parseToJsonElement(it) as? JsonObject }.getOrNull() }
