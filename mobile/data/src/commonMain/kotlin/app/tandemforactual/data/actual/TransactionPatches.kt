@@ -11,7 +11,7 @@ import kotlinx.serialization.json.longOrNull
 
 internal val EDIT_FIELDS = listOf("account", "amount", "date", "payee", "category", "notes", "cleared", "reconciled", "schedule")
 
-private val CREATE_FIELDS = listOf("account", "amount", "date", "payee", "category", "notes", "cleared")
+internal val CREATE_FIELDS = listOf("account", "amount", "date", "payee", "category", "notes", "cleared")
 
 private val REQUIRED_VALUES = setOf("account", "amount", "date", "cleared", "reconciled")
 private val DATE = Regex("""^\d{4}-\d{2}-\d{2}$""")

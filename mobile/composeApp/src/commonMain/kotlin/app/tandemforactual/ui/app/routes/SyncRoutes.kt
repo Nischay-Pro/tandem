@@ -96,7 +96,7 @@ internal val syncScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit> =
                     } else if (selectedWrite?.recordType == BUDGET_MUTATION_RECORD) {
                         BudgetMutationReviewScreen(state, mobileSession, navigation, onDiscardWrite)
                     } else if (selectedWrite?.status == REJECTED_STATUS) {
-                        RejectedWriteScreen(state, mobileSession, navigation, onDiscardWrite, liveTransactions)
+                        RejectedWriteScreen(state, mobileSession, navigation, onRetryUncertainWrite, onDiscardWrite, liveTransactions)
                     } else {
                         UncertainWriteScreen(
                             state,

@@ -12,12 +12,14 @@ import app.tandemforactual.data.store.RemoteOperationStatus
 import app.tandemforactual.data.store.discardWrite
 import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.data.store.retryRejectedCreate
 import app.tandemforactual.data.store.retryUncertainWrite
 import app.tandemforactual.ui.core.BUDGET_MUTATION_RECORD
 import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.DISCARDED_BY_USER_ERROR_CODE
 import app.tandemforactual.ui.core.OPERATION_NOT_FOUND_ERROR_CODE
 import app.tandemforactual.ui.core.QUEUED_STATUS
+import app.tandemforactual.ui.core.REJECTED_STATUS
 import app.tandemforactual.ui.core.RESTORE_ACTION
 import app.tandemforactual.ui.core.SCHEDULE_ACTION_RECORD
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
@@ -263,7 +265,8 @@ internal class ConflictController(
         val localRepository = host.repository ?: return
         val waiting =
             when (localRepository.findWrite(operationId)?.status) {
-                UNCERTAIN_STATUS -> localRepository.requeueUncertainWrite(operationId)
+                UNCERTAIN_STATUS -> requeued { localRepository.retryUncertainWrite(operationId) }
+                REJECTED_STATUS -> requeued { localRepository.retryRejectedCreate(operationId) }
                 QUEUED_STATUS -> true
                 else -> false
             }
@@ -446,9 +449,9 @@ private suspend fun LocalBudgetRepository.discardIfWaiting(
         false
     }
 
-private suspend fun LocalBudgetRepository.requeueUncertainWrite(operationId: String): Boolean =
+private suspend fun requeued(retry: suspend () -> Unit): Boolean =
     try {
-        retryUncertainWrite(operationId)
+        retry()
         true
     } catch (_: NoSuchElementException) {
         false

@@ -5,6 +5,7 @@ import app.tandemforactual.data.actual.ActualSyncException
 import app.tandemforactual.data.actual.InvalidTransactionRequestException
 import app.tandemforactual.data.actual.UnsupportedRuleException
 import app.tandemforactual.data.store.BudgetReadOnlyException
+import app.tandemforactual.data.store.INVALID_REQUEST
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.network.sockets.ConnectTimeoutException
@@ -93,11 +94,11 @@ private fun actualFailure(
     when (error) {
         is TandemApiException -> error
         is BudgetReadOnlyException -> TandemApiException(READ_ONLY_ERROR, HTTP_FORBIDDEN, error)
-        is ActualEditException -> TandemApiException(error.code ?: "invalid_request", HTTP_UNPROCESSABLE, error, error.message)
+        is ActualEditException -> TandemApiException(error.code ?: INVALID_REQUEST, HTTP_UNPROCESSABLE, error, error.message)
         is UnsupportedRuleException -> TandemApiException("rule_unsupported", HTTP_UNPROCESSABLE, error)
         is ActualServerException -> serverFailure(error, platformTimeoutDetector, certificateRefused)
         is ActualSyncException -> TandemApiException(error.reason.replace('-', '_'), null, error)
-        is InvalidTransactionRequestException -> TandemApiException("invalid_request", HTTP_UNPROCESSABLE, error, error.message)
+        is InvalidTransactionRequestException -> TandemApiException(INVALID_REQUEST, HTTP_UNPROCESSABLE, error, error.message)
         is IOException -> TandemApiException(networkFailureCode(error, platformTimeoutDetector, certificateRefused), null, error)
         else -> TandemApiException(if (certificateRefused()) "certificate_untrusted" else "unexpected_error", null, error)
     }
