@@ -221,6 +221,8 @@ class ActualBudgetMonthEditsTest {
         f.edits.holdBudgetForNextMonth(month, 1_000)
         f.edits.setBudgetCarryover(income, month, true)
         assertEquals(0L, f.month(month).value("forNextMonth"))
+        assertEquals(0L, f.month(month).value("heldByHand"))
+        assertEquals(true, f.category(month, income).value("carryover"))
         assertEquals(1L, f.one("SELECT carryover FROM zero_budgets WHERE month = 202703 AND category = ?", income)?.get("carryover"))
         assertEquals(
             "N:202703",

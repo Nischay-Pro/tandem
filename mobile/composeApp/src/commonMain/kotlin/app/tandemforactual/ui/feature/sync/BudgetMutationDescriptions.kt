@@ -124,7 +124,8 @@ internal fun budgetMutationItemName(
         (mutation?.takeIf { it.kind == BudgetReorderKind.IMPORT_STATEMENT }?.let(::mutationPayload)?.get(TRANSACTIONS_FIELD) as? JsonArray)
             ?.size
             ?.let { pluralStringResource(Res.plurals.sync_mutation_import_transaction_count, it, formatInteger(it)) }
-    return storedName ?: monthName ?: budgetType ?: imported ?: mutation?.name ?: stringResource(Res.string.sync_mutation_budget_change)
+    val queuedName = itemId?.let(mobileSession::queuedCreateName) ?: mutation?.name
+    return storedName ?: monthName ?: budgetType ?: imported ?: queuedName ?: stringResource(Res.string.sync_mutation_budget_change)
 }
 
 @Composable
@@ -185,7 +186,7 @@ private fun budgetMoneyChangeTitle(
         if (id == TO_BUDGET_ID) {
             toBudget
         } else {
-            id?.let { key -> mobileSession.categoryRecords.firstOrNull { it.recordId == key }?.recordName() } ?: categoryFallback
+            id?.let(mobileSession::categoryName) ?: categoryFallback
         }
     }
     val payload = change.payload
@@ -270,7 +271,7 @@ private fun budgetStructureChangeTitle(
 ): String {
     val groupFallback = stringResource(Res.string.sync_mutation_group_fallback)
     val groupName: (String?) -> String = { id ->
-        id?.let { key -> mobileSession.categoryGroupRecords.firstOrNull { it.recordId == key }?.recordName() } ?: groupFallback
+        id?.let(mobileSession::categoryGroupName) ?: groupFallback
     }
     val namedTitle = budgetStructureTitleResource(mutation.kind)
     if (namedTitle != null) return stringResource(namedTitle, itemName).withDeleteTransfer(mutation, mobileSession)

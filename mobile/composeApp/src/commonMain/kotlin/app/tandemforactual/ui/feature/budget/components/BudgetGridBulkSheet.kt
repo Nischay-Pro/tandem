@@ -14,9 +14,9 @@ import app.tandemforactual.data.store.observeRecords
 import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
 import app.tandemforactual.ui.core.format.reportMonthLabel
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.budget.queuedMonthSummary
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatAmount
-import app.tandemforactual.ui.core.state.liveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.design.buttons.SegmentedSelector
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -169,15 +169,17 @@ private fun rememberBulkHistory(
     val repository = mobileSession.repository
     if (!open || repository == null) return@produceState
     val wanted = bulkHistoryMonths(targets)
-    val records = repository.observeRecords(state.selectedBudgetId, BUDGET_MONTH_RECORD).first()
+    val budgetId = state.selectedBudgetId
+    val records = repository.observeRecords(budgetId, BUDGET_MONTH_RECORD).first()
     val categories = mobileSession.categoryRecords
     val groups = mobileSession.categoryGroupRecords
+    val queue = mobileSession.budgetQueue
     value =
         withContext(Dispatchers.Default) {
             records
                 .filter { it.recordId in wanted }
                 .flatMap { record ->
-                    val month = liveBudgetMonthSummary(record, categories, groups) ?: return@flatMap emptyList()
+                    val month = queue.queuedMonthSummary(budgetId, record, categories, groups, records) ?: return@flatMap emptyList()
                     month.groups.flatMap { it.categories }.map { category ->
                         GridKey(category.id, record.recordId) to
                             MonthFigures(category.assignedMinor, (-category.activityMinor).coerceAtLeast(0))

@@ -150,7 +150,7 @@ private fun HoldSheetSummary(
     )
     if (readyToAssignMinor < 0) {
         InfoBubble(
-            if (heldForNextMonthMinor > 0) {
+            if (figures.heldByHandMinor > 0) {
                 stringResource(Res.string.budget_hold_overbudgeted_release, state.maskedCurrency(-readyToAssignMinor))
             } else {
                 stringResource(Res.string.budget_hold_overbudgeted)
@@ -199,11 +199,11 @@ private fun HoldSheetActions(
     scope: CoroutineScope,
     closeHoldDialog: () -> Unit,
 ) {
-    val heldForNextMonthMinor = figures.heldForNextMonthMinor
+    val heldByHandMinor = figures.heldByHandMinor
     val parsedHoldAmount = hold.amountMinor
     val haptics = rememberTandemHaptics()
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        if (heldForNextMonthMinor > 0) {
+        if (heldByHandMinor > 0) {
             TandemActionButton(
                 stringResource(Res.string.budget_hold_release_all),
                 TandemActionButtonTone.NEUTRAL,
@@ -211,7 +211,7 @@ private fun HoldSheetActions(
                 enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction,
                 loading = mobileSession.isPerformingBudgetAction,
             ) {
-                changeHold(state, mobileSession, scope, haptics, heldForNextMonthMinor, 0L, closeHoldDialog)
+                changeHold(state, mobileSession, scope, haptics, heldByHandMinor, 0L, closeHoldDialog)
             }
         }
         Row(
@@ -240,7 +240,7 @@ private fun HoldSheetActions(
                         holdAmountAllowed(parsedHoldAmount, figures.readyToAssignMinor),
                 loading = mobileSession.isPerformingBudgetAction,
             ) {
-                changeHold(state, mobileSession, scope, haptics, heldForNextMonthMinor, parsedHoldAmount, closeHoldDialog)
+                changeHold(state, mobileSession, scope, haptics, heldByHandMinor, parsedHoldAmount, closeHoldDialog)
             }
         }
     }

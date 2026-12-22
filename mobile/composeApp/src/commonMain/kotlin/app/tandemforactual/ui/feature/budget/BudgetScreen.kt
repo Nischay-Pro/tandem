@@ -174,6 +174,7 @@ private fun holdSheetFigures(
         assignmentPresentation = presentBudgetAssignment(readyToAssignMinor),
         heldForNextMonthMinor = liveBudgetMonth?.heldForNextMonthMinor?.coerceAtLeast(0) ?: 0L,
         heldPending = liveBudgetMonth?.heldForNextMonthPending == true,
+        heldByHandMinor = liveBudgetMonth?.heldByHandMinor?.coerceAtLeast(0) ?: 0L,
     )
 
 private class BudgetListMonth(

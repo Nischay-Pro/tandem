@@ -2,11 +2,11 @@ package app.tandemforactual.ui.feature.sync
 
 import androidx.compose.runtime.Composable
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.ui.core.IS_INCOME_COLUMN
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.TandemMobileSession
-import app.tandemforactual.ui.core.state.categoryGroupId
-import app.tandemforactual.ui.core.state.isIncomeGroup
+import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.generated.resources.Res
@@ -35,15 +35,11 @@ internal fun deleteTransferResource(
         else -> Res.string.sync_mutation_delete_moves_transactions_and_budget
     }
 
-/** Whether [categoryId] sits in an income group. */
+/** Whether [categoryId] is itself marked as income, whatever group it sits in, as Actual's deleteCategory checks. */
 internal fun isIncomeCategory(
     categoryId: String,
     categoryRecords: List<BudgetRecordEntity>,
-    groupRecords: List<BudgetRecordEntity>,
-): Boolean {
-    val groupId = categoryRecords.firstOrNull { it.recordId == categoryId }?.recordBody()?.categoryGroupId()
-    return groupRecords.firstOrNull { it.recordId == groupId }?.recordBody()?.isIncomeGroup() == true
-}
+): Boolean = categoryRecords.firstOrNull { it.recordId == categoryId }?.recordBody()?.booleanValue(IS_INCOME_COLUMN) == true
 
 /** [this] change's description, followed by where its delete moves the category's transactions and budget, if anywhere. */
 @Composable
@@ -51,7 +47,7 @@ internal fun String.withDeleteTransfer(
     move: QueuedBudgetReorder,
     mobileSession: TandemMobileSession,
 ): String {
-    val income = isIncomeCategory(move.itemId, mobileSession.categoryRecords, mobileSession.categoryGroupRecords)
+    val income = isIncomeCategory(move.itemId, mobileSession.categoryRecords)
     val resource = deleteTransferResource(move, income) ?: return this
     val target =
         mobileSession.categoryRecords.firstOrNull { it.recordId == move.targetId }?.recordName()
