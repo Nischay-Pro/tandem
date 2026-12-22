@@ -71,6 +71,7 @@ private class FormulaCategorySelection(
                 .orEmpty()
                 .mapNotNull { it as? JsonObject }
                 .filter { it.field("customName").isNullOrEmpty() && it.field("field") in setOf("category", "category_group") }
+        ReportConditions.requireSupported(conditions)
         if (conditions.isEmpty()) {
             return budget.categories.filter { it.flag("is_income") != true && it.flag("hidden") != true }.mapNotNull { it.field("id") }
         }
@@ -99,8 +100,7 @@ private class FormulaCategorySelection(
             "notOneOf" -> key !in list
             "contains" -> label.contains(text.orEmpty().lowercase())
             "doesNotContain" -> !label.contains(text.orEmpty().lowercase())
-            "matches" -> runCatching { Regex(text.orEmpty(), RegexOption.IGNORE_CASE) }.getOrNull()?.containsMatchIn(label) == true
-            else -> false
+            else -> runCatching { Regex(text.orEmpty(), RegexOption.IGNORE_CASE) }.getOrNull()?.containsMatchIn(label) == true
         }
     }
 }
