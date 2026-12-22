@@ -1,15 +1,30 @@
 package app.tandemforactual.ui.feature.auth
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.ui.core.platform.AppPresence
 import app.tandemforactual.ui.core.security.AppLockDelay
+import app.tandemforactual.ui.core.security.DeviceAuthResult
+import app.tandemforactual.ui.core.security.DeviceAuthenticator
+import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.bindEncryptedBudgetDatabase
+import app.tandemforactual.ui.core.session.newDatabase
+import app.tandemforactual.ui.core.session.stopWork
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.design.theme.AccentChoice
+import app.tandemforactual.ui.design.theme.TandemTheme
+import app.tandemforactual.ui.design.theme.ThemeMode
 import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -110,6 +125,77 @@ class LockOnReturnTest {
         returnAfter(AppLockDelay.ONE_MINUTE.millis - 1)
 
         composeTestRule.runOnIdle { assertFalse(locked(lock)) }
+    }
+
+    @Test
+    fun aDeviceLockAnswerAfterTheNextLockIsIgnoredUnlessItsScreenWasOutsideTheApp() {
+        val session = TandemMobileSession(TandemApiClient(), null, { 1_000L })
+        val tries =
+            listOf(
+                Triple(AppLockDelay.ONE_MINUTE.millis, false, false),
+                Triple(1L, false, true),
+                Triple(AppLockDelay.ONE_MINUTE.millis, true, true),
+            )
+        var shown by mutableStateOf(0)
+        val locks = tries.map { AppLockState { clock } }
+        val prompts = tries.map { HeldPrompt(it.second) }
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                key(shown) {
+                    AppLockGate(state, session, AppRoute.BUDGET, prompts[shown], locks[shown], appInForeground = true, onChooseBudget = {})
+                }
+            }
+        }
+        tries.forEachIndexed { index, (away, _, opens) ->
+            composeTestRule.runOnIdle { shown = index }
+            composeTestRule.runOnIdle {
+                locks[index].onForegroundChanged(foreground = false, AppLockDelay.ONE_MINUTE.millis)
+                clock += away
+                locks[index].onForegroundChanged(foreground = true, AppLockDelay.ONE_MINUTE.millis)
+                prompts[index].answer(DeviceAuthResult.SUCCESS)
+                assertEquals(opens, locks[index].unlocked)
+            }
+        }
+    }
+
+    @Test
+    fun theNextLockForgetsWhatWasTypedAndOpened() {
+        val main = newDatabase()
+        val saved = newDatabase()
+        val session = TandemMobileSession(TandemApiClient(), main, { 1_000L })
+        val lock = AppLockState { clock }
+        val form = EncryptedBudgetUnlockForm(hasStoredPassword = false, rememberWithBiometrics = false, error = null)
+        composeTestRule.setContent { DropUnlockAtLock(session, "budget", lock, form, EncryptedBudgetUnlockProgress()) }
+        composeTestRule.waitForIdle()
+        runBlocking { session.bindEncryptedBudgetDatabase("budget", saved) }
+        form.password = "typed"
+
+        composeTestRule.runOnIdle {
+            lock.onForegroundChanged(foreground = false, AppLockDelay.ONE_MINUTE.millis)
+            clock += AppLockDelay.ONE_MINUTE.millis
+            lock.onForegroundChanged(foreground = true, AppLockDelay.ONE_MINUTE.millis)
+        }
+
+        composeTestRule.waitUntil(5_000) { composeTestRule.runOnIdle { session.boundEncryptedBudgetId == null } }
+        assertEquals("", form.password)
+        runBlocking { session.stopWork() }
+        main.close()
+        saved.close()
+    }
+
+    private class HeldPrompt(
+        override val promptLeavesApp: Boolean,
+    ) : DeviceAuthenticator {
+        lateinit var answer: (DeviceAuthResult) -> Unit
+
+        override fun isAvailable() = true
+
+        override fun authenticate(
+            title: String,
+            onResult: (DeviceAuthResult) -> Unit,
+        ) {
+            answer = onResult
+        }
     }
 
     @Test

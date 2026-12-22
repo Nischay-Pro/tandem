@@ -54,6 +54,17 @@ internal class AppLockState(
     fun unlock() {
         unlocked = true
     }
+
+    /** Whether the app locked again after [lock], the [timeoutLocks] an unlock was started for. */
+    fun lockedSince(lock: Int): Boolean = lock != timeoutLocks
+
+    /** Opens the app for a device prompt started for [lock], unless it locked again before the answer came. */
+    fun unlockFor(
+        lock: Int,
+        promptLeavesApp: Boolean,
+    ) {
+        if (promptLeavesApp || !lockedSince(lock)) unlock()
+    }
 }
 
 /** Locks as the app returns after longer than the chosen delay, before a frame can show what was open. */

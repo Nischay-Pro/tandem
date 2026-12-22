@@ -6,6 +6,7 @@ import app.tandemforactual.ui.core.security.DeviceAuthResult
 import app.tandemforactual.ui.core.security.DeviceAuthenticator
 import app.tandemforactual.ui.core.session.EncryptedBudgetVault
 import app.tandemforactual.ui.core.session.PendingEncryptedBudget
+import app.tandemforactual.ui.core.session.SEALED_COPY_PASSWORD
 import app.tandemforactual.ui.core.session.SealedCopy
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.markVaultUnsentEdits
@@ -15,7 +16,9 @@ import app.tandemforactual.ui.core.state.AppState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -64,6 +67,125 @@ class EncryptedBudgetUnlockerTest {
             }
         }
 
+    @Test
+    fun aCheckThatEndsAfterTheNextLockOpensNothing(): Unit =
+        runBlocking {
+            for (late in listOf(true, false)) {
+                val main = newDatabase()
+                val saved = newDatabase()
+                val session = TandemMobileSession(TandemApiClient(budgetFiles = SealedCopy), main, { 1_000L })
+                session.encryptedStorageRequired = setOf("budget-1")
+                val state = AppState()
+                val progress = EncryptedBudgetUnlockProgress()
+                val opening = CompletableDeferred<Unit>()
+                val release = CompletableDeferred<Unit>()
+
+                unlocker(session, state, form(), progress, lockState = lock) {
+                    opening.complete(Unit)
+                    release.await()
+                    saved
+                }.submit(SEALED_COPY_PASSWORD, fromBiometrics = false)
+                opening.await()
+                leaveFor(if (late) DELAY else DELAY - 1)
+                release.complete(Unit)
+                withTimeout(5_000) { while (progress.checking || (!late && !lock.unlocked)) delay(5) }
+
+                assertEquals(!late, lock.unlocked)
+                assertEquals(if (late) "" else SEALED_COPY_PASSWORD, state.encryptedPassword)
+                assertEquals(if (late) null else "budget-1", session.boundEncryptedBudgetId)
+                if (late) assertNull(session.scheduleActionEncryptionPasswords["budget-1"])
+                session.stopWork()
+                main.close()
+                saved.close()
+            }
+        }
+
+    @Test
+    fun aFingerprintAnswerAfterTheNextLockIsIgnored() {
+        val authenticator = SlowAnswers()
+        val state = AppState()
+        val progress = EncryptedBudgetUnlockProgress()
+        val session = TandemMobileSession(TandemApiClient(), null, { 1_000L })
+        val unlocker = unlocker(session, state, form(), progress, authenticator, lock) { error("nothing should be checked") }
+
+        unlocker.unlockWithBiometrics()
+        leaveFor(DELAY)
+        authenticator.read(SEALED_COPY_PASSWORD)
+
+        assertFalse(progress.prompting || progress.checking)
+        assertEquals("", state.encryptedPassword)
+    }
+
+    @Test
+    fun savingThePasswordAfterTheNextLockOpensNothing(): Unit =
+        runBlocking {
+            val main = newDatabase()
+            val saved = newDatabase()
+            val session = TandemMobileSession(TandemApiClient(budgetFiles = SealedCopy), main, { 1_000L })
+            val authenticator = SlowAnswers()
+            val state = AppState()
+            val form = EncryptedBudgetUnlockForm(hasStoredPassword = false, rememberWithBiometrics = true, error = null)
+            val progress = EncryptedBudgetUnlockProgress()
+            unlocker(session, state, form, progress, authenticator, lock) { saved }.submit(SEALED_COPY_PASSWORD, fromBiometrics = false)
+            withTimeout(5_000) { authenticator.saving.await() }
+
+            leaveFor(DELAY)
+            authenticator.store(true)
+
+            assertFalse(lock.unlocked)
+            assertEquals("", state.encryptedPassword)
+            session.stopWork()
+            main.close()
+            saved.close()
+        }
+
+    private var clock = 0L
+    private val lock = AppLockState { clock }
+
+    private fun leaveFor(millis: Long) {
+        lock.onForegroundChanged(foreground = false, DELAY)
+        clock += millis
+        lock.onForegroundChanged(foreground = true, DELAY)
+    }
+
+    /** Answers its prompts only when the test does. */
+    private class SlowAnswers : DeviceAuthenticator {
+        lateinit var read: (String?) -> Unit
+        lateinit var store: (Boolean) -> Unit
+        val saving = CompletableDeferred<Unit>()
+
+        override fun isAvailable() = true
+
+        override fun canStoreSecrets() = true
+
+        override fun authenticate(
+            title: String,
+            onResult: (DeviceAuthResult) -> Unit,
+        ) = error("not used")
+
+        override fun readSecret(
+            id: String,
+            title: String,
+            onResult: (String?) -> Unit,
+        ) {
+            read = onResult
+        }
+
+        override fun storeSecret(
+            id: String,
+            secret: String,
+            title: String,
+            onResult: (Boolean) -> Unit,
+        ) {
+            store = onResult
+            saving.complete(Unit)
+        }
+    }
+
+    private companion object {
+        const val DELAY = 60_000L
+    }
+
     private class SecretKeeper : DeviceAuthenticator {
         var deleted = 0
 
@@ -87,18 +209,19 @@ class EncryptedBudgetUnlockerTest {
         form: EncryptedBudgetUnlockForm,
         progress: EncryptedBudgetUnlockProgress,
         authenticator: DeviceAuthenticator? = null,
+        lockState: AppLockState = AppLockState(),
         open: suspend () -> TandemDatabase?,
     ) = EncryptedBudgetUnlocker(
         state = state.apply { selectedBudgetId = "budget-1" },
         mobileSession = session,
         authenticator = authenticator,
         vault = ScriptedVault(open),
-        lockState = AppLockState(),
+        lockState = lockState,
         onUnlocked = {},
         form = form,
         progress = progress,
         scope = CoroutineScope(Dispatchers.Unconfined + CoroutineExceptionHandler { _, _ -> }),
-        canUseBiometrics = false,
+        canUseBiometrics = authenticator?.canStoreSecrets() == true,
         retryAtMillis = 0L,
         prompts = UnlockPromptTitles("Unlock", "Speed up", "Remember"),
     )
