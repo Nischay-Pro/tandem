@@ -61,4 +61,43 @@ class PendingChangesHeadingTest {
             texts,
         )
     }
+
+    @Test
+    fun changesOfAReplacedBudgetAreNeverSaidToSyncLater() {
+        var texts = emptyList<String>()
+        composeTestRule.setContent {
+            texts =
+                listOf(true, false).map { offline ->
+                    pendingChangesDetail(pendingCount = 2, reviewCount = 0, offline = offline, budgetReplaced = true)
+                }
+        }
+        composeTestRule.waitForIdle()
+
+        val expected =
+            "2 changes are saved on this device. They can’t sync, because this server no longer has their budget or you can’t open it there."
+        assertEquals(listOf(expected, expected), texts)
+    }
+
+    @Test
+    fun waitingChangesSyncOnReconnectingWhileTheDeviceIsOffline() {
+        var texts = emptyList<String>()
+        composeTestRule.setContent {
+            texts =
+                listOf(
+                    pendingChangesDetail(pendingCount = 1, reviewCount = 0, offline = true),
+                    pendingChangesDetail(pendingCount = 2, reviewCount = 0, offline = true),
+                    pendingChangesDetail(pendingCount = 0, reviewCount = 1, offline = true),
+                )
+        }
+        composeTestRule.waitForIdle()
+
+        assertEquals(
+            listOf(
+                "1 change is saved on this device. It syncs when you reconnect.",
+                "2 changes are saved on this device. They sync when you reconnect.",
+                "One change needs review before it can reach Actual.",
+            ),
+            texts,
+        )
+    }
 }

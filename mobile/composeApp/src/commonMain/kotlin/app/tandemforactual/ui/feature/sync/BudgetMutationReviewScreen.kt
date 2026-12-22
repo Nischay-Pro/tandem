@@ -124,7 +124,7 @@ internal fun BudgetMutationReviewScreen(
         DiscardBudgetMutationDialog(
             operation = operation,
             itemName = itemName,
-            mayBeInActual = mobileSession.budgetQueue.mayBeInActual(operation),
+            mayBeInActual = mobileSession.budgetQueue.mayBeInActual(operation, mobileSession.pendingWrites),
             dropped = discardedChangeTitles(operation, state, mobileSession),
             offReason = discardOffReason(operation, state, mobileSession),
             onDismiss = { confirmDiscard = false },

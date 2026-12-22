@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,6 +45,7 @@ import app.tandemforactual.ui.core.SKIP_ACTION
 import app.tandemforactual.ui.core.UNPOST_ACTION
 import app.tandemforactual.ui.core.UNSKIP_ACTION
 import app.tandemforactual.ui.core.navigation.openScheduleChange
+import app.tandemforactual.ui.core.platform.DeviceConnectivity
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -77,6 +79,7 @@ import app.tandemforactual.ui.generated.resources.sync_eyebrow
 import app.tandemforactual.ui.generated.resources.sync_pending_all_saved
 import app.tandemforactual.ui.generated.resources.sync_pending_choose_budget_detail
 import app.tandemforactual.ui.generated.resources.sync_pending_detail_all_in_actual
+import app.tandemforactual.ui.generated.resources.sync_pending_detail_replaced
 import app.tandemforactual.ui.generated.resources.sync_pending_detail_review
 import app.tandemforactual.ui.generated.resources.sync_pending_detail_saved
 import app.tandemforactual.ui.generated.resources.sync_pending_review_in_center
@@ -95,6 +98,7 @@ import app.tandemforactual.ui.generated.resources.sync_scheduled_payment
 import app.tandemforactual.ui.generated.resources.sync_section_activity
 import app.tandemforactual.ui.generated.resources.sync_section_budget
 import app.tandemforactual.ui.generated.resources.sync_section_scheduled
+import app.tandemforactual.ui.generated.resources.sync_status_offline_waiting
 import app.tandemforactual.ui.generated.resources.sync_sync_changes
 import app.tandemforactual.ui.generated.resources.sync_syncing
 import app.tandemforactual.ui.generated.resources.sync_transaction_fallback
@@ -140,6 +144,9 @@ internal fun PendingChangesScreen(
     val budgetMutations = work.budgetMutations
     val pendingCount = work.waitingCount
     val reviewCount = work.attentionCount
+    val deviceOnline by DeviceConnectivity.online.collectAsState()
+    val budgetReplaced = state.selectedBudgetId in mobileSession.replacedBudgets
+    val syncNow = onSyncNow.takeUnless { budgetReplaced }
 
     PageLazyColumn {
         item(key = "pending-changes-heading") {
@@ -147,7 +154,7 @@ internal fun PendingChangesScreen(
                 SyncPageHeading(
                     eyebrow = stringResource(Res.string.sync_eyebrow),
                     title = pendingChangesTitle(pendingCount, reviewCount),
-                    detail = pendingChangesDetail(pendingCount, reviewCount),
+                    detail = pendingChangesDetail(pendingCount, reviewCount, deviceOnline == false, budgetReplaced),
                 )
                 if (pendingCount >
                     0
@@ -168,7 +175,7 @@ internal fun PendingChangesScreen(
 
         pendingExtensionItems(work.extensionWaiting, navigation)
         if (pendingCount > 0) {
-            item(key = "pending-changes-footer") { PendingChangesFooter(pendingCount, mobileSession.isSyncing, onSyncNow) }
+            item(key = "pending-changes-footer") { PendingChangesFooter(pendingCount, mobileSession.isSyncing, syncNow) }
         }
         item(key = "pending-changes-bottom-spacer") { Spacer(Modifier.height(72.dp)) }
     }
@@ -191,8 +198,12 @@ internal fun pendingChangesTitle(
 internal fun pendingChangesDetail(
     pendingCount: Int,
     reviewCount: Int,
+    offline: Boolean = false,
+    budgetReplaced: Boolean = false,
 ): String =
     when {
+        pendingCount > 0 && budgetReplaced -> pluralStringResource(Res.plurals.sync_pending_detail_replaced, pendingCount, pendingCount)
+        pendingCount > 0 && offline -> pluralStringResource(Res.plurals.sync_status_offline_waiting, pendingCount, pendingCount)
         pendingCount > 0 -> pluralStringResource(Res.plurals.sync_pending_detail_saved, pendingCount, pendingCount)
         reviewCount > 0 -> pluralStringResource(Res.plurals.sync_pending_detail_review, reviewCount, reviewCount)
         else -> stringResource(Res.string.sync_pending_detail_all_in_actual)

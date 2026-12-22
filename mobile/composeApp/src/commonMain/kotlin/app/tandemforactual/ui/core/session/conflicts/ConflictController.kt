@@ -369,7 +369,7 @@ private suspend fun SessionHost.discardWaitingWrite(
     operation: OutboxOperationEntity?,
 ) {
     val budgetMutation = operation?.recordType == BUDGET_MUTATION_RECORD
-    val removedMessage = removedMessage(operation)
+    val removedMessage = removedMessage(operation, localRepository.readPendingWrites(budgetId))
     when {
         budgetMutation && !budgetQueue.restoreBudgetReorderQueue() -> {
             reportTransactionWriteMessage(uiText(Res.string.session_discard_verify_failed))
@@ -406,7 +406,7 @@ private suspend fun SessionHost.discardQueuedBudgetMutation(
     encryptionPassword: String?,
     localRepository: LocalBudgetRepository,
 ) {
-    val removedMessage = removedMessage(operation)
+    val removedMessage = removedMessage(operation, localRepository.readPendingWrites(budgetId))
     val block = budgetQueue.discardWaitingBudgetMutation(localRepository, operation.operationId)
     if (block == null) {
         budgetQueue.retryQueuedBudgetReorders()
@@ -417,8 +417,13 @@ private suspend fun SessionHost.discardQueuedBudgetMutation(
 }
 
 /** What to say once [operation] is removed; read before removing it, while the queue still knows how far it got. */
-private fun SessionHost.removedMessage(operation: OutboxOperationEntity?): UiText =
-    discardedPendingWriteMessage(if (operation != null && budgetQueue.mayBeInActual(operation)) UNCERTAIN_STATUS else operation?.status)
+private fun SessionHost.removedMessage(
+    operation: OutboxOperationEntity?,
+    writes: List<OutboxOperationEntity>,
+): UiText {
+    val mayBeInActual = operation != null && budgetQueue.mayBeInActual(operation, writes)
+    return discardedPendingWriteMessage(if (mayBeInActual) UNCERTAIN_STATUS else operation?.status)
+}
 
 /**
  * Undo of a delete. A delete with its undo already queued skips its refresh, so dropping the undo refreshes to show the

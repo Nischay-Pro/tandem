@@ -6413,6 +6413,10 @@
     <string name="sync_pending_all_saved">All edits are saved on this device.</string>
     <string name="sync_pending_choose_budget_detail">Open an Actual budget to see changes saved on this device.</string>
     <string name="sync_pending_detail_all_in_actual">Every change on this device is in Actual.</string>
+    <plurals name="sync_pending_detail_replaced">
+        <item quantity="one">One change is saved on this device. It can’t sync, because this server no longer has its budget or you can’t open it there.</item>
+        <item quantity="other">%1$d changes are saved on this device. They can’t sync, because this server no longer has their budget or you can’t open it there.</item>
+    </plurals>
     <plurals name="sync_pending_detail_review">
         <item quantity="one">One change needs review before it can reach Actual.</item>
         <item quantity="other">%1$d changes need review before they can reach Actual.</item>

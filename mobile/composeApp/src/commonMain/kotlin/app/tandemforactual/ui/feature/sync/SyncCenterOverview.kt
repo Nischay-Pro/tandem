@@ -43,6 +43,7 @@ internal fun SyncCenterOverview(
                 serverReachable = !mobileSession.serverUnreachable,
                 deviceOnline = deviceOnline,
                 serverHost = serverAddressHost(state.serverUrl).takeIf { it.isNotBlank() },
+                budgetReplaced = state.selectedBudgetId in mobileSession.replacedBudgets,
             ),
         syncError = mobileSession.syncError?.resolve(),
         syncRecovery = recovery,

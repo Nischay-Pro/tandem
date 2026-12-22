@@ -46,12 +46,20 @@ private val refreshKinds =
         BudgetReorderKind.REFRESH_CATEGORY_RENAME,
     )
 
-private val recordCreateKinds =
+internal val recordCreateKinds =
     setOf(
         BudgetReorderKind.CREATE_CATEGORY_GROUP,
         BudgetReorderKind.CREATE_CATEGORY,
         BudgetReorderKind.CREATE_PAYEE,
         BudgetReorderKind.CREATE_ACCOUNT,
+    )
+
+/** Kinds whose order only lists every group as shown when they were queued; it's never sent. */
+private val groupListKinds =
+    setOf(
+        BudgetReorderKind.CREATE_CATEGORY_GROUP,
+        BudgetReorderKind.RENAME_CATEGORY_GROUP,
+        BudgetReorderKind.DELETE_CATEGORY_GROUP,
     )
 
 private val dependentRecordTypes = setOf(TRANSACTION_RECORD, SCHEDULE_ACTION_RECORD)
@@ -74,15 +82,15 @@ internal fun BudgetEditQueue.waitingDiscardBlock(
     return when {
         operation.status != QUEUED_STATUS || isSendingBudgetMutation(operation.operationId) -> WaitingDiscardBlock.SENDING
         !budgetQueueLoaded || move == null -> WaitingDiscardBlock.UNVERIFIED
-        operation.attemptCount > 0 || move.isRefresh() -> WaitingDiscardBlock.MAYBE_IN_ACTUAL
+        operation.attemptCount > 0 || takesAStartedChange(move, pendingWrites) -> WaitingDiscardBlock.MAYBE_IN_ACTUAL
         addsRecordUsedElsewhere(move, pendingWrites) -> WaitingDiscardBlock.IN_USE
         else -> null
     }
 }
 
 /**
- * An edit to a budget the server no longer has can go even after a send was tried, since it can never sync. Actual may
- * still have got it before the budget was replaced; see [mayBeInActual].
+ * An edit to a budget the server no longer has can go even after it, or a change that goes with it, was tried, since
+ * none can ever sync. Actual may still have got them before the budget was replaced; see [mayBeInActual].
  */
 private fun BudgetEditQueue.canLeaveReplacedBudget(
     operation: OutboxOperationEntity,
@@ -90,7 +98,17 @@ private fun BudgetEditQueue.canLeaveReplacedBudget(
     pendingWrites: List<OutboxOperationEntity>,
 ): Boolean =
     move.budgetId in host.replacedBudgets && operation.status == QUEUED_STATUS && budgetQueueLoaded &&
-        !isSendingBudgetMutation(operation.operationId) && !addsRecordUsedElsewhere(move, pendingWrites)
+        discardedWith(move.operationId).none { isSendingBudgetMutation(it.operationId) } &&
+        !addsRecordUsedElsewhere(move, pendingWrites)
+
+/** Whether Actual may hold [operation], or a change from [pendingWrites] that discarding it takes too. */
+internal fun BudgetEditQueue.mayBeInActual(
+    operation: OutboxOperationEntity,
+    pendingWrites: List<OutboxOperationEntity>,
+): Boolean {
+    val dropped = discardedWith(operation.operationId).map { it.operationId }
+    return mayBeInActual(operation) || pendingWrites.any { it.operationId in dropped && mayBeInActual(it) }
+}
 
 /** Whether Actual may hold [operation]: its outcome is unknown, a send was tried, or it only waits to refresh. */
 internal fun BudgetEditQueue.mayBeInActual(operation: OutboxOperationEntity): Boolean {
@@ -109,14 +127,34 @@ internal suspend fun BudgetEditQueue.discardWaitingBudgetMutation(
 ): WaitingDiscardBlock? =
     budgetQueuePersistenceMutex.withLock {
         val operation = repository.findWrite(operationId) ?: return@withLock WaitingDiscardBlock.SENDING
-        waitingDiscardBlock(operation, repository.readPendingWrites(operation.budgetId))?.let { return@withLock it }
-        if (!recoverExpected({ repository.discardWrite(operationId).let { true } }) { false }) return@withLock WaitingDiscardBlock.SENDING
+        val writes = repository.readPendingWrites(operation.budgetId)
+        waitingDiscardBlock(operation, writes)?.let { return@withLock it }
+        // Saving the queue only deletes changes that were never tried, so tried ones are discarded here.
+        val dropped = discardedWith(operationId).map { it.operationId }
+        val tried = writes.filter { it.operationId in dropped && (it.attemptCount > 0 || it.status != QUEUED_STATUS) }
+        val discarded =
+            recoverExpected({
+                (listOf(operationId) + tried.map { it.operationId }).distinct().forEach { repository.discardWrite(it) }
+                true
+            }) { false }
+        if (!discarded) return@withLock WaitingDiscardBlock.SENDING
         budgetReorderQueueState = budgetReorderQueueState.discardUnsentOperation(operationId)
         recoverExpected({ persistBudgetReorderQueueNow(budgetReorderQueueState) }) { offerBudgetReorderQueueSaveRetry(it) }
         null
     }
 
 private fun QueuedBudgetReorder.isRefresh(): Boolean = refreshOnly || kind in refreshKinds
+
+/** Whether [move], or a change that would go with it, was sent before or only waits to refresh. */
+private fun BudgetEditQueue.takesAStartedChange(
+    move: QueuedBudgetReorder,
+    pendingWrites: List<OutboxOperationEntity>,
+): Boolean {
+    val started = pendingWrites.filter { it.status != QUEUED_STATUS || it.attemptCount > 0 }.map { it.operationId }
+    return discardedWith(move.operationId).any {
+        it.isRefresh() || it.operationId in started || isSendingBudgetMutation(it.operationId)
+    }
+}
 
 private fun BudgetEditQueue.addsRecordUsedElsewhere(
     move: QueuedBudgetReorder,
@@ -136,4 +174,7 @@ private fun BudgetEditQueue.addsRecordUsedElsewhere(
 }
 
 private fun QueuedBudgetReorder.references(): String =
-    (listOfNotNull(itemId, targetId, parentGroupId, scopeId, payloadJson) + desiredOrder + baseOrder).joinToString(" ")
+    (
+        listOfNotNull(itemId, targetId, parentGroupId, scopeId, payloadJson) +
+            desiredOrder.takeUnless { kind in groupListKinds }.orEmpty() + baseOrder
+    ).joinToString(" ")
