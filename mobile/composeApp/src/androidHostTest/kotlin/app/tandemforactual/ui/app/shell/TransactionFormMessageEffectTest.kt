@@ -41,4 +41,21 @@ class TransactionFormMessageEffectTest {
         composeTestRule.waitForIdle()
         assertEquals(old, session.transactionWriteMessage)
     }
+
+    @Test
+    fun aSharedBillPaymentOpensWithoutAnOlderMessageButKeepsItsOwn() {
+        backStack += AppRouteEntry(AppRoute.SHARED_BILL, 2)
+        session.reportTransactionWriteMessage(old)
+        composeTestRule.setContent { TransactionFormMessageEffect(backStack, session) }
+        composeTestRule.waitForIdle()
+        assertEquals(old, session.transactionWriteMessage)
+
+        backStack += AppRouteEntry(AppRoute.SHARED_BILL_PAYMENT, 3)
+        composeTestRule.waitForIdle()
+        assertNull(session.transactionWriteMessage)
+
+        session.reportTransactionWriteMessage(old)
+        composeTestRule.waitForIdle()
+        assertEquals(old, session.transactionWriteMessage)
+    }
 }
