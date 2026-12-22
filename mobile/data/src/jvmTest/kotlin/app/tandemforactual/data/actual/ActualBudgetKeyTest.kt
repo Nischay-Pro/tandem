@@ -5,16 +5,13 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 class ActualBudgetKeyTest {
     private fun b64(value: String) = Base64.getDecoder().decode(value)
 
-    private val key = ActualBudgetKey.derive("key-1", "budget-secret", "c2FsdC1mb3ItdGFuZGVt")
+    private val key = ActualBudgetKey.derive("key-1", "budget-secret", SALT, ActualKeyCheck.LEGACY_ITERATIONS)
 
     @Test
     fun matchesNodeCrypto() {
@@ -34,31 +31,18 @@ class ActualBudgetKeyTest {
                 put("authTag", "enrpLX31X8XrJ/bPJQxKkA==")
             }
         assertEquals("tandem test message", key.decrypt(sealed.data, meta).decodeToString())
-        assertFailsWith<Exception> { ActualBudgetKey.derive("key-1", "wrong", "c2FsdC1mb3ItdGFuZGVt").decrypt(sealed) }
+        assertFailsWith<Exception> { ActualBudgetKey.derive("key-1", "wrong", SALT, ActualKeyCheck.LEGACY_ITERATIONS).decrypt(sealed) }
     }
 
     @Test
-    fun roundTripsAndChecksTheTestMessage() {
+    fun roundTrips() {
         val sealed = key.encrypt("hello".encodeToByteArray())
         assertEquals(12, sealed.iv.size)
         assertEquals(16, sealed.authTag.size)
         assertContentEquals("hello".encodeToByteArray(), ActualBudgetKey.fromBase64("key-1", key.base64).decrypt(sealed))
-        val enc = Base64.getEncoder()
-        val test =
-            buildJsonObject {
-                put("value", enc.encodeToString(sealed.data))
-                put(
-                    "meta",
-                    buildJsonObject {
-                        put("keyId", "key-1")
-                        put("iv", enc.encodeToString(sealed.iv))
-                        put("authTag", enc.encodeToString(sealed.authTag))
-                    },
-                )
-            }.toString()
-        assertTrue(key.opens(test))
-        assertFalse(ActualBudgetKey.derive("key-1", "wrong", "c2FsdC1mb3ItdGFuZGVt").opens(test))
-        assertFalse(key.opens("not json"))
-        assertFalse(key.opens(buildJsonObject { put("value", JsonPrimitive("")) }.toString()))
+    }
+
+    private companion object {
+        const val SALT = "c2FsdC1mb3ItdGFuZGVt"
     }
 }

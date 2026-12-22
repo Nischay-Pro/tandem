@@ -16,6 +16,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.data.actual.containsText
+import app.tandemforactual.data.actual.normalisedText
 import app.tandemforactual.ui.core.PICKER_SEARCH_THRESHOLD
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.rows.ListRow
@@ -122,11 +124,11 @@ internal fun ChoiceSearchDialog(
     }
 }
 
-/** The choices whose name holds [query], ignoring case; all of them while it's blank. */
+/** The choices whose name holds [query], ignoring case and accents; all of them while it's blank. */
 internal fun filterChoices(
     options: List<Pair<String, String>>,
     query: String,
 ): List<Pair<String, String>> {
-    val needle = query.trim()
-    return if (needle.isEmpty()) options else options.filter { it.second.contains(needle, ignoreCase = true) }
+    val needle = normalisedText(query.trim())
+    return if (needle.isEmpty()) options else options.filter { it.second.containsText(needle) }
 }

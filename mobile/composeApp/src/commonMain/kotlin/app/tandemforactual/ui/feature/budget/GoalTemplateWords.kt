@@ -11,7 +11,6 @@ import app.tandemforactual.ui.generated.resources.budget_template_describe_copy
 import app.tandemforactual.ui.generated.resources.budget_template_describe_error
 import app.tandemforactual.ui.generated.resources.budget_template_describe_goal
 import app.tandemforactual.ui.generated.resources.budget_template_describe_minus
-import app.tandemforactual.ui.generated.resources.budget_template_describe_other
 import app.tandemforactual.ui.generated.resources.budget_template_describe_percent
 import app.tandemforactual.ui.generated.resources.budget_template_describe_percent_last_month
 import app.tandemforactual.ui.generated.resources.budget_template_describe_plus
@@ -50,11 +49,12 @@ private fun typeWords(
         "percentage" -> percentWords(template)
         "schedule" -> adjustmentWords(template, money, scheduleWords(template))
         "average" -> adjustmentWords(template, money, averageWords(template))
+        "weeklyAverage" -> adjustmentWords(template, money, weeklyAverageWords(template))
         "copy" -> pluralUiText(Res.plurals.budget_template_describe_copy, template.lookBack, template.lookBack)
         "remainder" -> remainderWords(template)
         "goal" -> uiText(Res.string.budget_template_describe_goal, money(template.amount))
         "error" -> uiText(Res.string.budget_template_describe_error, template.line.trim())
-        else -> uiText(Res.string.budget_template_describe_other)
+        else -> automationWords(template, money)
     }
 
 private fun percentWords(template: GoalTemplate): UiText {

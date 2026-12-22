@@ -22,6 +22,7 @@ import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.setup_budget_encryption_password
 import app.tandemforactual.ui.generated.resources.setup_budget_is_encrypted
+import app.tandemforactual.ui.generated.resources.setup_budget_new_key
 import app.tandemforactual.ui.generated.resources.setup_budget_password_help
 import app.tandemforactual.ui.generated.resources.setup_budget_password_question
 import app.tandemforactual.ui.generated.resources.setup_password
@@ -68,6 +69,7 @@ internal fun BudgetUnlockScreen(
                 { state.encryptedPassword = it },
                 TextFieldOptions(placeholder = stringResource(Res.string.setup_password), isSecret = true, onSubmit = unlock),
             )
+            InfoBubble(stringResource(Res.string.setup_budget_new_key))
             HelpDisclosure(stringResource(Res.string.setup_budget_password_question), stringResource(Res.string.setup_budget_password_help))
             val canRemember = LocalDeviceAuthenticator.current?.canStoreSecrets() == true
             InfoBubble(

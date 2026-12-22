@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.api.client.StatementImportItem
 import app.tandemforactual.data.actual.MovedMoney
+import app.tandemforactual.data.json.longOrNull
 import app.tandemforactual.data.queued.queuedAssignments
 import app.tandemforactual.data.queued.queuedUndoneMove
 import app.tandemforactual.ui.core.ACCOUNT_FIELD
@@ -23,7 +24,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.longOrNull
 
 internal fun JsonObject.requiredAssignments(): List<Pair<String, Long>> = queuedAssignments()
 

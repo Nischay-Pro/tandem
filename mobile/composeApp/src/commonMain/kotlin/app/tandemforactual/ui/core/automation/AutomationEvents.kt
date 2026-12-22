@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.automation
 
 import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.json.longOrNull
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.OverspentCategory
@@ -28,7 +29,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 
 enum class AutomationEventKind { CATEGORY_OVERSPENT, SCHEDULE_DUE, SYNC_FAILED }

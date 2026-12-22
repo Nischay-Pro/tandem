@@ -9,9 +9,7 @@ import dev.whyoleg.cryptography.algorithms.SHA512
 import dev.whyoleg.cryptography.random.CryptographyRandom
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
@@ -50,27 +48,24 @@ class ActualBudgetKey private constructor(
     ): ByteArray = decrypt(EncryptedData(Base64.decode(meta.text("iv")), Base64.decode(meta.text("authTag")), value))
 
     /** Whether this key opens the server's test message, which is how Actual checks a password. */
-    fun opens(testJson: String): Boolean =
-        runCatching {
-            val test = Json.parseToJsonElement(testJson).jsonObject
-            decrypt(Base64.decode(test.text("value")), test.getValue("meta").jsonObject)
-        }.isSuccess
+    internal fun opens(test: EncryptedData): Boolean = runCatching { decrypt(test) }.isSuccess
 
     companion object {
-        private const val IV_BYTES = 12
-        private const val TAG_BYTES = 16
-        private const val ITERATIONS = 10_000
+        internal const val IV_BYTES = 12
+        internal const val TAG_BYTES = 16
 
+        /** Slow on purpose, so call it off the main thread; [iterations] must be the ones the key was made with. */
         fun derive(
             keyId: String,
             password: String,
             salt: String,
+            iterations: Int,
         ): ActualBudgetKey =
             ActualBudgetKey(
                 keyId,
                 CryptographyProvider.Default
                     .get(PBKDF2)
-                    .secretDerivation(SHA512, ITERATIONS, with(BinarySize) { 32.bytes }, salt.encodeToByteArray())
+                    .secretDerivation(SHA512, iterations, with(BinarySize) { 32.bytes }, salt.encodeToByteArray())
                     .deriveSecretToByteArrayBlocking(password.encodeToByteArray()),
             )
 

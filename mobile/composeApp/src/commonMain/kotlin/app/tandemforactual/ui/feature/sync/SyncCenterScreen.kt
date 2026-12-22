@@ -30,6 +30,7 @@ import app.tandemforactual.ui.core.session.copyOnlyChangeCount
 import app.tandemforactual.ui.core.session.downloadAgainBlocker
 import app.tandemforactual.ui.core.session.downloadBudgetAgainOrKeepChanges
 import app.tandemforactual.ui.core.session.mustKeepCopyOf
+import app.tandemforactual.ui.core.session.newerActual
 import app.tandemforactual.ui.core.session.retryFailedWork
 import app.tandemforactual.ui.core.session.serverUpdateNotices
 import app.tandemforactual.ui.core.session.unsentChangeCount
@@ -39,6 +40,8 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.TransactionItem
+import app.tandemforactual.ui.core.ui.NewerActualNotice
+import app.tandemforactual.ui.core.ui.undismissed
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -89,6 +92,9 @@ internal fun SyncCenterScreen(
     SyncCenterLinkedAccountsEffect(state, mobileSession)
     PageLazyColumn {
         serverVersionNoticeItems(versionNotices)
+        state.undismissed(newerActual(mobileSession.serverVersions))?.let { newer ->
+            item(key = "sync-center-actual-newer") { NewerActualNotice(newer, state) }
+        }
         item(key = "sync-center-overview") {
             SyncCenterOverview(state, mobileSession, navigation, work, onSyncNow) { confirmingDownload = true }
         }

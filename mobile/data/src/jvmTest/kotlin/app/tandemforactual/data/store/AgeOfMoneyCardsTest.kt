@@ -58,9 +58,11 @@ class AgeOfMoneyCardsTest {
         assertNull(none.days)
         assertEquals(emptyList(), none.points)
         assertEquals(AgeOfMoneyTrend.STABLE, none.trend)
-        val unsupported = ageOfMoneyCard(meta("""{"conditions":[{"field":"payee_name","op":"is","value":"x"}]}"""), budget(), usd)
-        assertNull(unsupported.points)
-        assertNull(unsupported.days)
+        for (condition in listOf(""""field":"account_group","op":"is"""", """"field":"account","op":"soundsLike"""")) {
+            val unsupported = ageOfMoneyCard(meta("""{"conditions":[{$condition,"value":"x"}]}"""), budget(), usd)
+            assertNull(unsupported.points, condition)
+            assertNull(unsupported.days, condition)
+        }
     }
 
     @Test

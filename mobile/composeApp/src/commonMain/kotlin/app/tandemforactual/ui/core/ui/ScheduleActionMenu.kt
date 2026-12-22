@@ -263,6 +263,7 @@ internal fun ScheduleActionMenu(
     val blocked = pending.size > 1 || pending.any { !schedules.scheduleActionCanBeReplaced(it, schedule.nextDate) }
     val busy = mobileSession.isPerformingBudgetAction
     budgetActionFeedbackMessage(mobileSession)
+    ScheduleLeftToActualNotice(schedule)
     pending.forEach { operation ->
         val actionLabel = schedules.scheduleActionStatusActionLabel(operation)
         InlineMessage(

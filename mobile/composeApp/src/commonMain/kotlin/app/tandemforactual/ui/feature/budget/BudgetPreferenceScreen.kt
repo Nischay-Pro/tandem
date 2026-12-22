@@ -19,6 +19,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.ui.BackgroundSyncToggle
 import app.tandemforactual.ui.design.buttons.SegmentedSelector
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
@@ -62,10 +63,8 @@ import app.tandemforactual.ui.generated.resources.budget_pref_uses_actual
 import app.tandemforactual.ui.generated.resources.budget_pref_when_to_sync
 import app.tandemforactual.ui.generated.resources.budget_rollover_balance
 import app.tandemforactual.ui.generated.resources.budget_rollover_overspending
-import app.tandemforactual.ui.generated.resources.budget_sync_locked_title
 import app.tandemforactual.ui.generated.resources.budget_sync_stopped
 import app.tandemforactual.ui.generated.resources.menu_sync_center
-import app.tandemforactual.ui.generated.resources.setup_about_every_six_hours_even
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.CloudSync
 import com.composables.icons.lucide.Coins
@@ -164,16 +163,9 @@ internal fun SyncPreferencesScreen(
                 stringResource(Res.string.budget_pref_sync_on_open_detail),
                 state.syncOnOpen,
             ) { state.syncOnOpen = it }
-            if (backgroundSyncSupported && state.selectedBudgetEncrypted) {
+            if (backgroundSyncSupported) {
                 DividerLine()
-                EncryptedBackgroundSyncToggle(state)
-            } else if (backgroundSyncSupported) {
-                DividerLine()
-                ToggleRow(
-                    stringResource(Res.string.budget_sync_locked_title),
-                    stringResource(Res.string.setup_about_every_six_hours_even),
-                    state.backgroundSyncEnabled,
-                ) { state.backgroundSyncEnabled = it }
+                BackgroundSyncToggle(state)
             } else {
                 InfoBubble(stringResource(Res.string.budget_pref_background_sync_unavailable))
             }

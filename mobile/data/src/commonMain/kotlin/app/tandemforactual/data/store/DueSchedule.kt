@@ -4,13 +4,13 @@ import app.tandemforactual.data.actual.ActualDates
 import app.tandemforactual.data.actual.EARLY_PAYMENT_DAYS
 import app.tandemforactual.data.actual.owedScheduleDate
 import app.tandemforactual.data.actual.scheduledAmount
+import app.tandemforactual.data.json.longOrNull
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.longOrNull
 
 /**
  * A schedule's next payment: [key] is the schedule id and date, so a moved or skipped one counts as new. A range's

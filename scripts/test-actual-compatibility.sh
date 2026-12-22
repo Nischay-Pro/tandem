@@ -77,11 +77,15 @@ docker run --rm --network host --volume "$repository_root:/workspace" --workdir 
     fi
     node scripts/actual-fixtures/seed-parity.mjs
     cd services/api && node scripts/encrypt-budget.ts
+    node scripts/encrypt-budget.ts "Encrypted household, newer key"
+    node scripts/rekey-budget.ts "Encrypted household, newer key"
   '
 
-cd mobile
-ACTUAL_TEST_URL="http://127.0.0.1:$port" ACTUAL_TEST_PASSWORD="$password" \
-  ACTUAL_OPENID_TEST_URLS="${openid_urls[*]}" ./gradlew \
-  :api-client:jvmTest --rerun \
-  --tests "*ActualEditsRoundTripTest" --tests "*ActualEncryptedRoundTripTest" \
-  --tests "*ActualOpenIdRoundTripTest"
+(
+  cd mobile
+  ACTUAL_TEST_URL="http://127.0.0.1:$port" ACTUAL_TEST_PASSWORD="$password" \
+    ACTUAL_OPENID_TEST_URLS="${openid_urls[*]}" ./gradlew \
+    :api-client:jvmTest --rerun \
+    --tests "*ActualEditsRoundTripTest" --tests "*ActualEncryptedRoundTripTest" \
+    --tests "*ActualOpenIdRoundTripTest"
+)

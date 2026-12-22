@@ -93,6 +93,8 @@ private suspend fun TandemMobileSession.syncableStorage(
                 if (!encryptionPassword.isNullOrBlank()) scheduleActionEncryptionPasswords[budgetId] = encryptionPassword
                 if (isCurrentIdentityCacheOwner()) {
                     null
+                } else if (!settingsReadable()) {
+                    syncPresentation.failed(uiText(Res.string.session_sync_failed_saved_copy), SYNC_REQUEST_FAILED_ERROR_CODE)
                 } else {
                     syncPresentation.failed(uiText(Res.string.session_sync_other_account), IDENTITY_MISMATCH_ERROR_CODE)
                 }
@@ -246,12 +248,14 @@ private fun TandemMobileSession.reportUnexpectedSyncFailure(background: Boolean)
         syncPresentation.failed(
             apiFailureMessage(
                 // Unclassified failures can come from local storage or sync processing, not just the network.
-                errorCode = "sync-request-failed",
+                errorCode = SYNC_REQUEST_FAILED_ERROR_CODE,
                 httpStatus = null,
                 context = ApiFailureContext.SYNC,
                 fallback = uiText(Res.string.session_sync_failed_saved_copy),
             ),
-            "sync-request-failed",
+            SYNC_REQUEST_FAILED_ERROR_CODE,
         ),
     )
 }
+
+private const val SYNC_REQUEST_FAILED_ERROR_CODE = "sync-request-failed"

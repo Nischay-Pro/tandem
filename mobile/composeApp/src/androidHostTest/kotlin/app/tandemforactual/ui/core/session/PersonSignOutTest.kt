@@ -8,8 +8,13 @@ import app.tandemforactual.data.store.personPrincipal
 import app.tandemforactual.data.store.sharedBudgetId
 import app.tandemforactual.ui.app.shell.leaveHiddenBudget
 import app.tandemforactual.ui.core.IDENTITY_MISMATCH_ERROR_CODE
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_budget_action_wrong_account
+import app.tandemforactual.ui.generated.resources.session_settings_unavailable
+import app.tandemforactual.ui.generated.resources.session_sync_failed_saved_copy
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -27,6 +32,8 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class PersonSignOutTest {
+    private val signedInBefore = storedSession(PEOPLE_SERVER, anyonePrincipal)
+
     @Test
     fun signingOutHidesTheBudgetsUntilTheSamePersonSignsInAgain() =
         runBlocking {
@@ -79,13 +86,84 @@ class PersonSignOutTest {
     @Test
     fun aSignInFromAnOlderVersionIsNamedBeforeItSignsOut() =
         runBlocking {
-            val rig = PeopleRig(savedSession = storedSession(PEOPLE_SERVER, anyonePrincipal))
+            val rig = PeopleRig(savedSession = signedInBefore)
             rig.updateFromOlderVersion(withPendingWrite = true)
 
             rig.session.forgetDevice()
 
             assertEquals(ownerOf(ANA), rig.savedOwner())
             assertEquals(emptyList(), rig.shownBudgets())
+        }
+
+    @Test
+    fun anExpiredSignInFromAnOlderVersionStillHidesItsBudgetsWhenItSignsOut() =
+        runBlocking {
+            for (token in listOf("saved-token", "actual_key")) {
+                val rig = PeopleRig(savedSession = signedInBefore.replace("saved-token", token))
+                rig.updateFromOlderVersion(withPendingWrite = true)
+                rig.server.signInsWork = false
+
+                rig.session.forgetDevice()
+
+                assertEquals(1, rig.session.hiddenSignOuts)
+                assertEquals(emptyList(), rig.shownBudgets())
+                assertNull(sharedBudgetId(rig.preferences.read() + ("selectedBudgetId" to "budget-1")))
+                assertTrue(rig.repository.hasUnresolvedWrites())
+
+                rig.server.signInsWork = true
+                rig.signIn(ANA)
+                assertEquals(listOf("budget-1"), rig.shownBudgets())
+            }
+        }
+
+    @Test
+    fun signingOutFromAnOlderVersionLeavesTheBudgetsOpenWhereNobodyIsToldApart() =
+        runBlocking {
+            for (reachable in listOf(true, false)) {
+                val rig = PeopleRig(savedSession = signedInBefore)
+                rig.updateFromOlderVersion(withPendingWrite = true)
+                rig.server.openId = false
+                rig.server.answers = reachable
+                rig.server.signInsWork = false
+
+                rig.session.forgetDevice()
+
+                assertEquals(0, rig.session.hiddenSignOuts)
+                assertEquals(listOf("budget-1"), rig.session.loadCachedBudgets().map { it.budgetId })
+            }
+        }
+
+    @Test
+    fun aSignOutThatCantBeSavedChangesNothing() =
+        runBlocking {
+            for (locally in listOf(false, true)) {
+                val rig = PeopleRig()
+                rig.signIn(ANA)
+                val signedIn = rig.credentials.read()
+                rig.database.close()
+
+                if (locally) rig.session.forgetDeviceLocally() else rig.session.forgetDevice()
+
+                assertEquals(uiText(Res.string.session_settings_unavailable), rig.session.deviceRevocationError)
+                assertTrue(rig.session.isAuthenticated)
+                assertNotNull(rig.session.authenticatedDevice)
+                assertEquals(signedIn, rig.credentials.read())
+                assertFalse(rig.session.isRevokingDevice)
+            }
+        }
+
+    @Test
+    fun unreadableSettingsAreNotTakenForSomeoneElsesSignIn() =
+        runBlocking {
+            val rig = PeopleRig()
+            rig.signIn(ANA)
+            val wrongAccount = uiText(Res.string.session_budget_action_wrong_account)
+            assertEquals(wrongAccount, rig.session.notOwnerMessage(wrongAccount))
+            rig.database.close()
+
+            assertEquals(uiText(Res.string.session_settings_unavailable), rig.session.notOwnerMessage(wrongAccount))
+            assertNull(rig.session.synchronize("budget-1", null))
+            assertEquals(uiText(Res.string.session_sync_failed_saved_copy), rig.session.syncError)
         }
 
     @Test

@@ -4,10 +4,11 @@
 pinned Actual server release:
 
 1. Starts the pinned Actual image and bootstraps a password.
-2. Seeds envelope and tracking budgets, then creates an end-to-end encrypted
-   budget, all with Actual's own client.
+2. Seeds envelope and tracking budgets, then creates end-to-end encrypted
+   budgets, all with Actual's own client. One of them then gets a key like the
+   ones Actual 27.1 makes, from `services/api/scripts/rekey-budget.ts`.
 3. Runs the Kotlin round trips: every budget edit applied through Actual and read
-   back by Actual's client, and an encrypted budget opened, edited and read back.
+   back by Actual's client, and both encrypted budgets opened, edited and read back.
 4. Turns on OpenID at a fresh server of each supported release, with a small
    provider the test runs itself, and signs in: the old kind of return address
    must be refused, the one Tandem listens on accepted, and the token must work.

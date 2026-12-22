@@ -6,6 +6,7 @@ import app.tandemforactual.api.client.revokeCurrentDevice
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_check_connection_try_again
+import app.tandemforactual.ui.generated.resources.session_settings_unavailable
 import kotlinx.coroutines.CancellationException
 
 internal suspend fun TandemMobileSession.forgetDevice() {
@@ -14,36 +15,62 @@ internal suspend fun TandemMobileSession.forgetDevice() {
     isRevokingDevice = true
     try {
         val owner = ownerToHide()
-        try {
-            apiClient.revokeCurrentDevice()
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: TandemApiException) {
-            if (!error.deviceAlreadyForgotten()) {
-                deviceRevocationError = uiText(Res.string.session_check_connection_try_again)
-                return
+        val device = authenticatedDevice
+        when {
+            !hideBudgets(owner) -> {}
+
+            revokeDevice() -> {
+                clearDeviceSession(hidden = owner != null)
             }
-        } catch (_: Exception) {
-            deviceRevocationError = uiText(Res.string.session_check_connection_try_again)
-            return
+
+            owner != null -> {
+                recoverExpected({ showBudgetsOf(owner, device) }) {}
+                loadBudgets()
+            }
         }
-        clearDeviceSession(owner)
     } finally {
         isRevokingDevice = false
     }
 }
 
+/** Unlinks this device from the server; false, with the reason shown, when it couldn't. */
+private suspend fun TandemMobileSession.revokeDevice(): Boolean {
+    val revoked =
+        try {
+            apiClient.revokeCurrentDevice()
+            true
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: TandemApiException) {
+            error.deviceAlreadyForgotten()
+        } catch (_: Exception) {
+            false
+        }
+    if (!revoked) deviceRevocationError = uiText(Res.string.session_check_connection_try_again)
+    return revoked
+}
+
 internal suspend fun TandemMobileSession.forgetDeviceLocally() {
     if (authenticatedDevice == null || isRevokingDevice) return
     deviceRevocationError = null
-    clearDeviceSession(ownerToHide())
+    val owner = ownerToHide()
+    if (hideBudgets(owner)) clearDeviceSession(hidden = owner != null)
 }
+
+/** Hides [owner]'s budgets, if signing out hides any; false, still signed in, when that couldn't be saved. */
+private suspend fun TandemMobileSession.hideBudgets(owner: String?): Boolean =
+    recoverExpected({
+        owner?.let { hideBudgetsOf(it) }
+        true
+    }) {
+        deviceRevocationError = uiText(Res.string.session_settings_unavailable)
+        false
+    }
 
 internal fun TandemApiException.deviceAlreadyForgotten(): Boolean =
     httpStatus == HttpStatus.UNAUTHORIZED || httpStatus == HttpStatus.NOT_FOUND
 
-private suspend fun TandemMobileSession.clearDeviceSession(hiding: String?) {
-    hiding?.let { hideBudgetsOf(it) }
+private suspend fun TandemMobileSession.clearDeviceSession(hidden: Boolean) {
     cancelActualOpenIdSignIn()
     apiClient.forgetSession()
     authenticatedDevice = null
@@ -53,10 +80,10 @@ private suspend fun TandemMobileSession.clearDeviceSession(hiding: String?) {
     forgetServerReachability()
     budgetError = null
     clearStoredCredential()
-    if (hiding != null) {
+    if (hidden) {
         closeBudgetsOfPreviousOwner()
-        loadCachedBudgets()
         hiddenSignOuts += 1
+        loadCachedBudgets()
     }
 }
 

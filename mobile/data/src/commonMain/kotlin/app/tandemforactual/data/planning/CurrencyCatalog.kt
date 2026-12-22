@@ -1,5 +1,8 @@
 package app.tandemforactual.data.planning
 
+import app.tandemforactual.data.actual.containsText
+import app.tandemforactual.data.actual.normalisedText
+
 /** A currency the amount can be typed in: its ISO code, symbol (empty when it's written as its code), English name and countries. */
 data class CurrencyInfo(
     val code: String,
@@ -30,10 +33,10 @@ fun currencyChoices(
     query: String,
     names: (CurrencyInfo) -> List<String>,
 ): CurrencyChoices {
-    val needle = query.trim()
+    val needle = normalisedText(query.trim())
     val matches = { info: CurrencyInfo ->
         needle.isEmpty() ||
-            (listOf(info.code, info.symbol, info.name) + names(info)).any { it.isNotEmpty() && it.contains(needle, ignoreCase = true) }
+            (listOf(info.code, info.symbol, info.name) + names(info)).any { it.isNotEmpty() && it.containsText(needle) }
     }
     val own = currencyInfo(account)
     val recents = recent.filter { it.isNotBlank() && it != account }.distinct().map(::currencyInfo)

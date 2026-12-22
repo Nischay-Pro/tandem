@@ -18,6 +18,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import app.tandemforactual.data.actual.normalisedText
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.TOMBSTONE_FIELD
@@ -156,9 +157,9 @@ internal fun rememberMatchingRules(
     summaries: List<RuleSummary>,
     searchQuery: String,
 ): List<RuleSummary> {
-    val searchTexts = summaries.associate { it.id to "${it.conditions.resolve()} ${it.actions.resolve()}".lowercase() }
+    val searchTexts = summaries.associate { it.id to normalisedText("${it.conditions.resolve()} ${it.actions.resolve()}") }
     return remember(summaries, searchTexts, searchQuery) {
-        val needle = searchQuery.trim().lowercase()
+        val needle = normalisedText(searchQuery.trim())
         if (needle.isEmpty()) summaries else summaries.filter { searchTexts[it.id].orEmpty().contains(needle) }
     }
 }

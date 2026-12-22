@@ -48,7 +48,10 @@ internal fun HiddenSelectionEffect(ctx: ShellContext) {
     val shell = ctx.shell
     val mobileSession = ctx.mobileSession
     DisposableEffect(mobileSession, onBudgetOwnerChanged) {
-        mobileSession.onOwnerChanged = { onBudgetOwnerChanged?.invoke() }
+        mobileSession.onOwnerChanged = {
+            state.automationBudgets = ""
+            onBudgetOwnerChanged?.invoke()
+        }
         onDispose { mobileSession.onOwnerChanged = {} }
     }
     LaunchedEffect(shell.sessionRestoreComplete, state.settingsStorageReady, state.selectedBudgetId, mobileSession.otherServerBudgetIds) {

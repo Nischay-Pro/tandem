@@ -30,7 +30,6 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.notesWithForeignAmount
 import app.tandemforactual.data.planning.notesWithoutForeignAmount
 import app.tandemforactual.data.planning.parseForeignAmountNote
-import app.tandemforactual.ui.core.CATEGORY_FIELD
 import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.format.displayTransactionDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -44,9 +43,6 @@ import app.tandemforactual.ui.core.ui.DAY_STEPPERS_INLINE_WIDTH
 import app.tandemforactual.ui.core.ui.DatePickerDialog
 import app.tandemforactual.ui.core.ui.DayStepButtons
 import app.tandemforactual.ui.core.ui.TagNotesField
-import app.tandemforactual.ui.design.feedback.AnimatedReveal
-import app.tandemforactual.ui.design.feedback.FeedbackMessageOwner
-import app.tandemforactual.ui.design.feedback.FieldErrorMessage
 import app.tandemforactual.ui.design.feedback.reservesNoticeSpace
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.SectionCard
@@ -57,10 +53,8 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.date_picker_choose_date
-import app.tandemforactual.ui.generated.resources.route_choose_category
 import app.tandemforactual.ui.generated.resources.route_choose_payee
 import app.tandemforactual.ui.generated.resources.sync_field_notes
-import app.tandemforactual.ui.generated.resources.transaction_category_required
 import app.tandemforactual.ui.generated.resources.transactions_add_note
 import app.tandemforactual.ui.generated.resources.transactions_choose_account
 import app.tandemforactual.ui.generated.resources.transactions_choose_destination_account
@@ -72,7 +66,6 @@ import com.composables.icons.lucide.ArrowUpRight
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Store
-import com.composables.icons.lucide.Tags
 import com.composables.icons.lucide.WalletCards
 import org.jetbrains.compose.resources.stringResource
 
@@ -120,21 +113,14 @@ internal fun ColumnScope.TransactionFormPage(
     }
 }
 
-/** Where the category row sits on the page, so Save can scroll to it, and whether Save found it empty. */
-internal data class TransactionCategoryField(
-    val missing: Boolean,
-    val modifier: Modifier,
-)
-
-/** The payee, category, account and date rows, or source and destination accounts for a transfer. */
+/** The payee, category, account and date rows, or a transfer's accounts and any category it has. */
 @Composable
 internal fun TransactionFormDetailsCard(
     state: AppState,
     navigation: AppNavigation,
     pickers: TransactionFormPickerState,
-    offBudget: Boolean,
+    showCategory: Boolean,
     onDismissKeypad: () -> Unit,
-    showCategory: Boolean = true,
     category: TransactionCategoryField? = null,
 ) {
     SectionCard(title = "") {
@@ -150,28 +136,13 @@ internal fun TransactionFormDetailsCard(
                     navigation.open(AppRoute.CHOOSE_PAYEE)
                 },
             )
+            if (showCategory) TransactionCategoryRow(state, navigation, category, onDismissKeypad)
         } else {
             TransactionPickerRow(state.transactionPayee, stringResource(Res.string.route_choose_payee), Lucide.Store) {
                 onDismissKeypad()
                 navigation.open(AppRoute.CHOOSE_PAYEE)
             }
-            if (!offBudget && showCategory) {
-                DividerLine()
-                Column(category?.modifier ?: Modifier) {
-                    TransactionPickerRow(state.transactionCategory, stringResource(Res.string.route_choose_category), Lucide.Tags) {
-                        onDismissKeypad()
-                        navigation.open(AppRoute.CHOOSE_CATEGORY)
-                    }
-                    AnimatedReveal(visible = category?.missing == true) {
-                        FieldErrorMessage(
-                            stringResource(Res.string.transaction_category_required),
-                            owner = FeedbackMessageOwner.Field(CATEGORY_FIELD),
-                            modifier =
-                                Modifier.padding(start = TandemSpacing.large, end = TandemSpacing.large, bottom = TandemSpacing.small),
-                        )
-                    }
-                }
-            }
+            if (showCategory) TransactionCategoryRow(state, navigation, category, onDismissKeypad)
             DividerLine()
             TransactionPickerRow(state.transactionAccount, stringResource(Res.string.transactions_choose_account), Lucide.WalletCards) {
                 onDismissKeypad()

@@ -15,10 +15,12 @@ class SettingsSearchCoverageTest {
             recoveryKey = true,
             receipts = true,
             resetPersonalization = true,
-            platform = SettingsSearchPlatform(true, true, true, true, true),
+            encrypted = true,
+            platform = SettingsSearchPlatform(true, true, true, true, true, true),
         )
 
-    private val entries = settingsIndex(everything) + settingsIndex(SettingsSearchScope(false, false, false, false, false))
+    private val entries =
+        settingsIndex(everything) + listOf(true, false).flatMap { settingsIndex(SettingsSearchScope(false, it, false, false, false)) }
 
     private val indexed =
         entries
@@ -32,7 +34,7 @@ class SettingsSearchCoverageTest {
         val settingsFiles = files.filter { "/ui/feature/settings/" in it.path && SHEET_FILES.none { sheet -> it.path.endsWith(sheet) } }
         val shown =
             SETTINGS_PAGE_FILES.flatMap { path -> rowStrings(files.single { it.path.endsWith(path) }.text, SETTINGS_PAGE_ROW) } +
-                (settingsFiles + SUB_PAGE_FILES.map { path -> files.single { it.path.endsWith(path) } })
+                (settingsFiles + (SUB_PAGE_FILES + BACKGROUND_SYNC_FILES).map { path -> files.single { it.path.endsWith(path) } })
                     .flatMap { rowStrings(it.text, SUB_PAGE_ROW) }
         assertTrue(
             listOf(
@@ -109,6 +111,7 @@ class SettingsSearchCoverageTest {
             )
         val SETTINGS_PAGE_FILES =
             listOf("SettingsScreen.kt", "GeneralSettingsRows.kt", "StartPreferencesSection.kt").map { "/ui/feature/settings/$it" }
+        val BACKGROUND_SYNC_FILES = listOf("BackgroundSyncToggle.kt", "EncryptedBackgroundSync.kt").map { "/ui/core/ui/$it" }
         val PLATFORM_SOURCES = listOf("/src/androidMain/", "/src/iosMain/")
         val MAIN_SOURCES = PLATFORM_SOURCES + "/src/commonMain/"
         val JUMP_TARGET =
@@ -131,7 +134,6 @@ class SettingsSearchCoverageTest {
                 "budget/BudgetTypeSection.kt",
                 "budget/WhatCountsSections.kt",
                 "budget/PlanningSyncChoices.kt",
-                "budget/EncryptedBackgroundSync.kt",
                 "export/ExportScreen.kt",
                 "export/AutomaticBackupCard.kt",
                 "export/BackupEncryption.kt",

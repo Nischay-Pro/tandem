@@ -115,6 +115,7 @@ class ActualTransactions(
             final.putAll(ruled)
             final["account"] = accountId
             final["cleared"] = ruled["cleared"] ?: true
+            if (!truthy(final["cleared"])) final.remove("reconciled")
             @Suppress("UNCHECKED_CAST")
             val ruledSplit = final.remove("subtransactions") as List<Map<String, Any?>>?
             val subtransactions = given?.takeIf { it.isNotEmpty() } ?: ruledSplit

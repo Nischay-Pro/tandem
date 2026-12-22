@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.api.client.BUDGET_KEY_UNSUPPORTED_ERROR
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.inbox.InboxFile
 import app.tandemforactual.data.store.LocalBudgetRepository
@@ -51,6 +52,7 @@ internal enum class EncryptedBudgetUnlockResult {
     VAULT_KEPT_FOR_UNSENT_EDITS,
     TOO_MANY_ATTEMPTS,
     NEEDS_CONNECTION,
+    NEEDS_TANDEM_UPDATE,
     FAILED,
 }
 
@@ -103,6 +105,7 @@ private suspend fun TandemMobileSession.discardNewVault(
     unbindEncryptedBudgetDatabase()
     pending.discard()
     return when {
+        rejection == BUDGET_KEY_UNSUPPORTED_ERROR -> EncryptedBudgetUnlockResult.NEEDS_TANDEM_UPDATE
         rejection == BUDGET_PASSWORD_ATTEMPTS_EXCEEDED -> EncryptedBudgetUnlockResult.TOO_MANY_ATTEMPTS
         rejection != null -> EncryptedBudgetUnlockResult.WRONG_PASSWORD
         !reachable && hadStore -> EncryptedBudgetUnlockResult.WRONG_PASSWORD
