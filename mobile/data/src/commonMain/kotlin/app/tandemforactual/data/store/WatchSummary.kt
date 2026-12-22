@@ -1,6 +1,6 @@
 package app.tandemforactual.data.store
 
-import app.tandemforactual.data.counting.daysToGo
+import app.tandemforactual.data.counting.spendingDays
 import app.tandemforactual.data.planning.MonthStart
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.add
@@ -226,6 +226,6 @@ fun dailyAllowance(
     todayIso: String,
     monthStart: MonthStart,
 ): DailyAllowance {
-    val daysLeft = daysToGo(monthStart.monthOf(todayIso), monthStart, todayIso)
+    val daysLeft = spendingDays(todayIso, monthStart).left
     return DailyAllowance(if (leftMinor > 0) leftMinor / daysLeft else leftMinor, daysLeft)
 }

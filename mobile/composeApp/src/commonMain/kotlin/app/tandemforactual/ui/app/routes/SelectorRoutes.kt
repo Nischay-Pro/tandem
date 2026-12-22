@@ -19,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import app.tandemforactual.data.actual.ActualPickerSearch
 import app.tandemforactual.ui.app.ScreenContext
 import app.tandemforactual.ui.app.recentPayeeGroup
 import app.tandemforactual.ui.core.INCOME
@@ -316,6 +317,7 @@ internal val selectorScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                         searchLabel = stringResource(Res.string.budget_move_search_categories),
                         searchPlaceholder = stringResource(Res.string.budget_move_find_category),
                         balances = state.categoryBalances(),
+                        search = ActualPickerSearch.CATEGORIES,
                         onCreate = createCategory.takeIf { isLiveBudget && categoryGroups.isNotEmpty() },
                         noMatches =
                             if (isLiveBudget) {

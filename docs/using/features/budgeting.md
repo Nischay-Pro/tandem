@@ -125,7 +125,7 @@ To budget from your goal templates instead, see [Goal templates](goal-templates.
 
 For the current month, **You can still spend** is Actual's total balance for the month: every category's balance added up, so overspending lowers it and it can go below zero. Home's [Safe to spend today](home.md#safe-to-spend-today) and your watch show the same figure. Below zero, the row reads **Over budget this month** in red, without a daily share. Underneath:
 
-- **About X a day**: that total divided by the days left in the month, counting today. The days follow the **Month starts on** setting.
+- **About X a day**: that total divided by the days left in the month, counting today. The days follow the **Month starts on** setting: with **The 25th**, on 21 December they run to 24 December. Category insights, Home, the forecast and your watch count the same days.
 - **X of bills still due**: the scheduled payments still due from today to the end of the month, and how much of that is overdue. For a schedule with an amount range, the larger payment counts. This is for your information: it isn't taken off the total.
 
 ### Rollover
@@ -192,7 +192,7 @@ Saved plans are kept on this device, for this budget only. A plan can hold up to
 
 On a wide window, such as a tablet or a large desktop-size window, Budget can show several months at once as a grid: as many as fit, up to six. **Months side by side** turns it on or off. Turn it off to reorder groups and categories.
 
-- Each month's header shows its name, **To budget**, and for the current month a bar showing how far through the month today is. Tap a header to select that month.
+- Each month's header shows its name, **To budget**, and for the current month a bar showing how far through the month today is, counting the same days as **About X a day**. Tap a header to select that month.
 - Choose what each cell shows: **All**, **Budgeted**, **Spent** or **Balance**.
 - Each cell has a thin bar for how much of the category's money is spent, carryover included. It's green while under, amber from 90% and red once the category is overspent.
 - Income categories aren't in the grid. Tap them to open them.

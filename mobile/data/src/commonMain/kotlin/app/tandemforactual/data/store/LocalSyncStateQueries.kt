@@ -1,5 +1,6 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.actual.DEFAULT_UPCOMING_LENGTH
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.BudgetSyncStateEntity
 import app.tandemforactual.data.planning.SUNDAY
@@ -43,6 +44,7 @@ private fun budgetDisplaySettings(record: BudgetRecordEntity?): BudgetDisplaySet
                 budgetType = settings.displayString("budgetType")?.takeIf { it == "tracking" } ?: "envelope",
                 enabledFlags = settings["enabledFlags"]?.jsonArray?.mapTo(mutableSetOf()) { it.jsonPrimitive.content }.orEmpty(),
                 firstDayOfWeekIdx = settings.displayInt("firstDayOfWeekIdx") ?: SUNDAY,
+                upcomingLength = settings.displayString(UPCOMING_LENGTH_SETTING) ?: DEFAULT_UPCOMING_LENGTH,
             )
         }.getOrNull()
     }

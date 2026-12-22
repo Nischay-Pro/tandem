@@ -68,6 +68,7 @@ async function load(demo) {
         categories[name] = await api.createCategory({
           name,
           group_id: groupId,
+          is_income: !!group.isIncome,
         });
     }
     for (const tag of demo.tags) await api.createTag(tag);

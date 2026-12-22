@@ -47,7 +47,7 @@ internal class GoalScheduleForecast(
             cache.getOrPut(start to end) {
                 when (config) {
                     null -> listOfNotNull(date?.takeIf { it >= start && it < end })
-                    else -> ActualRecurrence.occurrencesBetween(config, Day.parse(start), Day.parse(end)).map(Day::toString)
+                    else -> ActualRecurrence.occurrencesBetween(config, Day.parse(start), Day.parse(end), Int.MAX_VALUE).map(Day::toString)
                 }
             }
     }

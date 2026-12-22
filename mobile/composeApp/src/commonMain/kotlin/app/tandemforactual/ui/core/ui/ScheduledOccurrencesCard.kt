@@ -9,6 +9,7 @@ import app.tandemforactual.ui.core.format.amountLabel
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.format.transactionDateLabels
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.schedules.upcomingLength
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -34,6 +35,7 @@ import app.tandemforactual.ui.generated.resources.scheduled_missed
 import app.tandemforactual.ui.generated.resources.scheduled_missed_count
 import app.tandemforactual.ui.generated.resources.scheduled_missed_on
 import app.tandemforactual.ui.generated.resources.scheduled_next_count
+import app.tandemforactual.ui.generated.resources.scheduled_paid_on
 import app.tandemforactual.ui.generated.resources.schedules_unnamed
 import app.tandemforactual.ui.generated.resources.section_see_all
 import app.tandemforactual.ui.generated.resources.sync_section_scheduled
@@ -58,12 +60,13 @@ internal fun rememberRegisterOccurrences(
     val pending = mobileSession.schedules.pendingScheduleActions
     val transactions = mobileSession.transactionRecords
     val unnamed = stringResource(Res.string.schedules_unnamed)
-    return remember(accountId, today, schedules, payees, accounts, rules, pending, transactions, unnamed) {
+    val length = mobileSession.upcomingLength
+    return remember(accountId, today, schedules, payees, accounts, rules, pending, transactions, unnamed, length) {
         if (accountId == null) {
             emptyList()
         } else {
             val summaries = liveScheduleSummaries(schedules, payees, accounts, rules, pending, unnamed)
-            scheduledOccurrences(summaries, transactions, accountId, today)
+            scheduledOccurrences(summaries, transactions, accountId, today, length)
         }
     }
 }
@@ -76,6 +79,7 @@ internal fun ScheduledOccurrence.statusLabel(labels: TransactionDateLabels): Str
             OccurrenceStatus.MISSED -> stringResource(Res.string.scheduled_missed_on, formatLiveDate(date, labels.undated))
             OccurrenceStatus.DUE -> stringResource(Res.string.scheduled_due_today)
             OccurrenceStatus.UPCOMING -> formatTransactionListDate(date, labels = labels)
+            OccurrenceStatus.PAID -> stringResource(Res.string.scheduled_paid_on, formatLiveDate(date, labels.undated))
         }
     return if (schedule.postsTransaction) stringResource(Res.string.scheduled_adds_automatically, date) else date
 }

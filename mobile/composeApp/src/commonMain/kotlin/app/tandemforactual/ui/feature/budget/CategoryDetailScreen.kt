@@ -56,6 +56,7 @@ import app.tandemforactual.ui.feature.budget.components.CategoryTemplatesSection
 import app.tandemforactual.ui.feature.budget.components.CategoryThisMonthSection
 import app.tandemforactual.ui.feature.budget.components.EditCategorySheet
 import app.tandemforactual.ui.feature.budget.components.MoveMoneySheet
+import app.tandemforactual.ui.feature.budget.components.acceptsTemplates
 import app.tandemforactual.ui.feature.budget.components.categoryPlanTitle
 import app.tandemforactual.ui.feature.budget.components.moveMoneyPreset
 import app.tandemforactual.ui.feature.budget.components.rememberCategoryDetailSheetState
@@ -256,7 +257,7 @@ private fun CategoryDetailContent(
     }
     val hero = categoryHero(category, model.currentIncomeType, isTrackingBudget) { state.maskedCurrency(it) }
     AmountHero(stringResource(hero.first), state.maskedCurrency(hero.second), hero.third.resolve())
-    CategoryInsightsSection(state, mobileSession, category, isTrackingBudget, model.currentIncomeType)
+    if (!model.currentIncomeType) CategoryInsightsSection(state, mobileSession, category, isTrackingBudget)
     CategoryThisMonthSection(
         state,
         navigation,
@@ -269,7 +270,9 @@ private fun CategoryDetailContent(
         scope,
         model.currentIncomeType,
     )
-    if (isLiveBudget) CategoryTemplatesSection(state, mobileSession, category, scope)
+    if (isLiveBudget && acceptsTemplates(model.currentIncomeType, isTrackingBudget)) {
+        CategoryTemplatesSection(state, mobileSession, category, scope)
+    }
     if (isLiveBudget) CategoryNoteSection(state, mobileSession, category)
     if (isLiveBudget) SurfaceCard { WhereUsedRow { sheets.showUsageSheet = true } }
     if (isLiveBudget) {

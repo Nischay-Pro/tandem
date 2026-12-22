@@ -26,7 +26,9 @@ try now. See [Sync status](sync-status.md) for the labels shown in the app.
 - Planning changes waiting for [Extension Sync](tandem-extension.md) are listed under **Tandem extension**, each with an **Extension** label. Tap one to open Change history.
 - The heading says **Pending changes.** with how many are waiting, **Nothing waiting to sync.** when only changes needing review are left, or **All caught up.** when every change is in Actual.
 - Changes are grouped under **Activity** (transactions), **Scheduled** (schedule actions such as skip or post) and **Budget** (assigned amounts, categories, accounts, payees and other budget edits). Each row shows what changed, such as the new amount, category, payee or date. Budget amount changes show the old and new amount.
+- A category delete with a transfer category says what moves there. An expense category reads like **Delete · moves its transactions and budget to Rent**. An income category moves its transactions only, as in Actual, so it reads **Delete · moves its transactions to Salary**. A group delete names where its categories' transactions and budget go. A delete without a transfer category says only **Delete**.
 - Tap a transaction or budget change to see its status. Tap a schedule action to open it in Schedules.
+- To drop a budget change that hasn't synced yet, open it and tap **Discard change**. See [Discard a waiting budget change](#discard-a-waiting-budget-change).
 - **Sync N changes** sends them now.
 
 When nothing is waiting but some changes need a decision, tap **Review in Sync Center**.
@@ -119,12 +121,23 @@ The buttons depend on what happened:
 - **Try again**: safe to send again, for example after an interrupted send.
 - **Refresh budget**: Tandem needs the latest budget from Actual before it can tell what happened.
 - **Check Actual**: Actual may already have the change. Tandem checks before doing anything.
-- **Discard change**: removes it from this device. For a change with an unknown status, Tandem warns that Actual may already have saved it.
+- **Discard change**: removes it from this device. For a change with an unknown status, Tandem warns that Actual may already have saved it. For a change still waiting to sync, see [Discard a waiting budget change](#discard-a-waiting-budget-change).
 - **Correct category name**: for a rejected category rename. Enter a new **Category name** and tap **Save correction**, or **Cancel correction**.
 
 For an encrypted budget, unlock it first. Until then Tandem can't refresh or try again. **WHAT TO DO NEXT** appears when an assignment or reorder needs you to act in Budget or Actual.
 
 None of these are offered while [read-only](security/app-lock.md#lock-editing-read-only-mode) is on.
+
+### Discard a waiting budget change
+
+A budget change that's **Waiting to sync** has **Discard change** on its review screen. Discarding takes it off this device before Actual gets it, so it can't be undone. The changes that depend on it go too, by the same rules as Undo:
+
+- Discarding a new category group also discards the waiting changes made inside it, such as categories added to it.
+- Discarding a category delete also discards its waiting **Bring back category**.
+
+The confirmation lists every change that will be discarded. Afterwards the budget figures, the Pending changes list and its counts update at once. When nothing is left, Pending changes says **All caught up.**
+
+**Discard change** is turned off, with a note that says why, when Actual may already have the change: while it's **Syncing**, after Tandem has tried to send it, and while Tandem waits to refresh a change Actual already made. It's also off while another waiting change uses a category, group, payee or account the change adds, such as a waiting transaction in a new category, and while [read-only](security/app-lock.md#lock-editing-read-only-mode) is on.
 
 ## Keep local changes safe
 
