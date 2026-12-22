@@ -98,4 +98,9 @@ suspend fun TandemDatabase.eraseEverything(settings: Map<String, String>) {
 suspend fun TandemDatabase.emptyLog() = execute("PRAGMA wal_checkpoint(TRUNCATE)")
 
 private suspend fun TandemDatabase.execute(statement: String) =
-    useWriterConnection { connection -> connection.usePrepared(statement) { while (it.step()) Unit } }
+    useWriterConnection { connection ->
+        connection.usePrepared(statement) { result ->
+            var more = true
+            while (more) more = result.step()
+        }
+    }
