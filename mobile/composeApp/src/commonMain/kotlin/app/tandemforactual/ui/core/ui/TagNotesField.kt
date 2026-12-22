@@ -45,7 +45,7 @@ internal fun TagNotesField(
     if (field.text != notes) field = TextFieldValue(notes, TextRange(notes.length))
     var focused by remember { mutableStateOf(false) }
     val word = noteTagWordAt(field)
-    val suggestions = if (word == null || !focused) emptyList() else tags.tagsMatching(word.query).take(MAX_SUGGESTIONS)
+    val suggestions = if (word == null || !focused) emptyList() else tags.tagsMatching(word.query)
     var shown by remember { mutableStateOf(suggestions) }
     if (suggestions.isNotEmpty() && suggestions != shown) shown = suggestions
     Column {
@@ -84,5 +84,3 @@ internal fun TagNotesField(
         }
     }
 }
-
-private const val MAX_SUGGESTIONS = 12

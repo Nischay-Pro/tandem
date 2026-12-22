@@ -60,6 +60,7 @@ class BudgetTagsTest {
         assertEquals(listOf("food", "Food", "seafood"), tags.tagsMatching("#fo").map { it.name })
         assertEquals(tags, tags.tagsMatching("#"))
         assertEquals(listOf("trip"), tags.tagsMatching("ri").map { it.name })
+        assertEquals(listOf("food", "Food", "seafood"), tags.tagsMatching("#FD").map { it.name })
     }
 
     @Test
