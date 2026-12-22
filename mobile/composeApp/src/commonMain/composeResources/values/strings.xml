@@ -146,6 +146,8 @@
     <string name="accounts_clear_search">Clear account search</string>
     <string name="accounts_close_account">Close account</string>
     <string name="accounts_close_category">Budget category (optional)</string>
+    <string name="accounts_close_category_info">This account is off budget, so moving the balance there needs a category.</string>
+    <string name="accounts_close_category_required">Budget category</string>
     <string name="accounts_close_future_dated">This account has %1$s in future-dated transactions, so its balance needs to go somewhere before it closes.</string>
     <string name="accounts_close_message">Actual will close this account and unlink its bank connection.</string>
     <string name="accounts_close_message_delete">This account has no transactions, so it will be deleted.</string>

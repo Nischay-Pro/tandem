@@ -155,22 +155,7 @@ class ActualTransactions(
         val head =
             LinkedHashMap(parent).apply {
                 this["is_parent"] = true
-                this["error"] =
-                    if (total ==
-                        amount
-                    ) {
-                        null
-                    } else {
-                        stringifyJson(
-                            JsonObject(
-                                mapOf(
-                                    "type" to JsonPrimitive("SplitTransactionError"),
-                                    "version" to JsonPrimitive(1),
-                                    "difference" to JsonPrimitive(amount - total),
-                                ),
-                            ),
-                        )
-                    }
+                this["error"] = splitError(amount - total)
             }
         return listOf(head) + children
     }
@@ -242,6 +227,22 @@ class ActualTransactions(
             }
         }
 }
+
+/** What Actual keeps on a split whose parts leave [unassigned] of its amount, or null when they add up to it. */
+internal fun splitError(unassigned: Long): String? =
+    if (unassigned == 0L) {
+        null
+    } else {
+        stringifyJson(
+            JsonObject(
+                mapOf(
+                    "type" to JsonPrimitive("SplitTransactionError"),
+                    "version" to JsonPrimitive(1),
+                    "difference" to JsonPrimitive(unassigned),
+                ),
+            ),
+        )
+    }
 
 /** The gap Actual leaves between the sort orders of transactions added together. */
 internal const val SORT_ORDER_STEP = 1024L

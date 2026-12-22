@@ -1,6 +1,7 @@
 package app.tandemforactual.data.store
 
 import app.tandemforactual.data.actual.formatNumber
+import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.formula.FormulaBudget
 import app.tandemforactual.data.formula.FormulaEvaluator
 import app.tandemforactual.data.formula.FormulaNumberFormat
@@ -73,7 +74,7 @@ private suspend fun LocalBudgetRepository.formulaBudget(
     waiting: WaitingEdits,
 ): FormulaBudget {
     val records = FORMULA_RECORD_TYPES.associateWith { type -> findRecords(budgetId, type) }
-    val bodies = records.mapValues { (_, found) -> found.mapNotNull { it.body() } }
+    val bodies = records.mapValues { (_, found) -> found.mapNotNull { it.countedBody() } }
     val months = findRecords(budgetId, BUDGET_MONTH_RECORD).mapNotNull { record -> record.body()?.let { record.recordId to it } }
     val unsent = records.getValue("transaction").filter { it.localJson != null }
     return FormulaBudget(
@@ -86,6 +87,13 @@ private suspend fun LocalBudgetRepository.formulaBudget(
         today = todayIso,
         waitingTransfers = unsent.associate { it.recordId to (it.transfer == true) },
     )
+}
+
+/** This record's body, as one transaction when it is a split whose parts are all waiting to be deleted. */
+private fun BudgetRecordEntity.countedBody(): JsonObject? {
+    val body = body() ?: return null
+    val stoppedSplitting = !isParent && body.displayBoolean(IS_PARENT_FIELD)
+    return if (stoppedSplitting) JsonObject(body + (IS_PARENT_FIELD to JsonPrimitive(false)) - "subtransactions") else body
 }
 
 /** Evaluates a formula card and its colour formula as Actual does, reading `RESULT` and `theme_…` names in the colour. */

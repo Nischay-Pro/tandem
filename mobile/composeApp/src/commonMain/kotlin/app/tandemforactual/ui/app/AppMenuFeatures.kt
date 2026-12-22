@@ -3,16 +3,13 @@
 package app.tandemforactual.ui.app
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +26,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.design.buttons.HeaderTextButton
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.EmptyState
@@ -42,7 +40,6 @@ import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemIconSize
-import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTextStyles
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -92,7 +89,7 @@ internal fun MenuFeatures(
     SectionCard(
         stringResource(Res.string.menu_pinned),
         actionContent = {
-            MenuEditButton(stringResource(if (editing) Res.string.menu_done else Res.string.menu_edit)) { editing = !editing }
+            HeaderTextButton(stringResource(if (editing) Res.string.menu_done else Res.string.menu_edit)) { editing = !editing }
         },
     ) {
         if (sections.pinned.isEmpty()) {
@@ -153,23 +150,6 @@ private fun MenuRows(
     items.forEachIndexed { index, item ->
         if (index > 0) DividerLine()
         MenuRow(item, item.id in pins, onPin)
-    }
-}
-
-@Composable
-private fun MenuEditButton(
-    label: String,
-    onClick: () -> Unit,
-) {
-    Box(
-        Modifier
-            .heightIn(min = MIN_TOUCH_TARGET)
-            .clip(RoundedCornerShape(TandemShapes.control))
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = TandemSpacing.small),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(label, color = tandemPalette.accent, style = TandemTextStyles.label)
     }
 }
 

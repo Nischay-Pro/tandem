@@ -16,6 +16,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.state.record
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
@@ -76,6 +77,42 @@ class TransactionDetailSplitTest {
         composeTestRule.onAllNodesWithText("Split", useUnmergedTree = true).assertCountEquals(2)
         composeTestRule.onNodeWithText(state.formatCurrency(-3_000), useUnmergedTree = true).assertExists()
         composeTestRule.onNodeWithText(state.formatCurrency(-2_000), useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun aSplitShowsTheAccountAPartMovesMoneyToAndTheAmountLeftToAssign() {
+        val state =
+            AppState().apply {
+                selectedBudgetId = "budget"
+                selectedTransactionRecordId = "parent"
+                selectedTransactionIsLive = true
+                selectedTransactionAmountMinor = -5_000L
+            }
+        val split =
+            parent.copy(
+                remoteJson =
+                    """{"id":"parent","amount":-5000,"isParent":true,"subtransactions":[""" +
+                        """{"id":"c1","amount":-3000,"category":"food"},{"id":"c2","amount":-1500,"payee":"to-savings"}]}""",
+            )
+        val session =
+            TandemMobileSession(TandemApiClient(), null, { 0L }).apply {
+                transactionRecords = listOf(split)
+                accountRecords = listOf(record("account", "savings", "Rainy day", """{"id":"savings","name":"Rainy day"}"""))
+                payeeRecords = listOf(record("payee", "to-savings", json = """{"id":"to-savings","transfer_acct":"savings"}"""))
+            }
+        val navigation =
+            AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {})
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                TransactionDetailScreen(state, session, navigation, merchantIconMatcher = null)
+            }
+        }
+
+        composeTestRule.onNodeWithText("Rainy day", useUnmergedTree = true).assertExists()
+        composeTestRule.onNodeWithText("Transfer", useUnmergedTree = true).assertExists()
+        composeTestRule.onNodeWithText("Left to split", useUnmergedTree = true).assertExists()
+        composeTestRule.onNodeWithText(state.formatCurrency(-500), useUnmergedTree = true).assertExists()
     }
 
     @Test

@@ -275,17 +275,16 @@ class ActivitySearchTest {
                 counted = SearchCounting(emptySet(), emptyMap()),
             )
 
-        assertEquals(1, indexed.size)
-        assertEquals("transaction-1", indexed.single().recordId)
-        assertEquals("Home Store", indexed.single().payee)
-        assertEquals("Checking", indexed.single().account)
-        assertEquals("Home Maintenance", indexed.single().category)
-        assertEquals("House supplies", indexed.single().notes)
-        assertEquals(-1_170L, indexed.single().amountMinorUnits)
-        assertEquals(true, indexed.single().cleared)
-        assertEquals(false, indexed.single().reconciled)
-        assertEquals(true, indexed.single().approved)
-        assertEquals(false, indexed.single().matched)
+        assertEquals(listOf("split-parent", "transaction-1"), indexed.map { it.recordId })
+        assertEquals("Home Store", indexed.last().payee)
+        assertEquals("Checking", indexed.last().account)
+        assertEquals("Home Maintenance", indexed.last().category)
+        assertEquals("House supplies", indexed.last().notes)
+        assertEquals(-1_170L, indexed.last().amountMinorUnits)
+        assertEquals(true, indexed.last().cleared)
+        assertEquals(false, indexed.last().reconciled)
+        assertEquals(true, indexed.last().approved)
+        assertEquals(false, indexed.last().matched)
     }
 
     @Test

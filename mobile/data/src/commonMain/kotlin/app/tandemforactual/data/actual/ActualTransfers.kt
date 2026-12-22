@@ -94,7 +94,7 @@ internal class ActualTransfers(
         val transferAccount = transferredAccount(transaction)
         val transferId = transaction["transfer_id"]
         when {
-            truthy(transaction["is_parent"]) -> removeTransfer(transaction)
+            truthy(transaction["is_parent"]) -> if (transferId != null) removeTransfer(transaction)
             transferAccount != null && transferId == null -> addTransfer(transaction, transferAccount)
             transferAccount == null && transferId != null -> removeTransfer(transaction)
             transferAccount != null -> updateTransfer(transaction, transferAccount)
