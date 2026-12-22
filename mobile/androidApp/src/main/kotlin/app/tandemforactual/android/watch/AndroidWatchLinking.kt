@@ -139,7 +139,7 @@ private class AskedAttempts {
 }
 
 /** [block]'s result, or null when the link store failed. */
-private suspend fun <T> readable(block: suspend () -> T): T? =
+internal suspend fun <T> readable(block: suspend () -> T): T? =
     try {
         block()
     } catch (cancelled: CancellationException) {

@@ -2,10 +2,12 @@ package app.tandemforactual.android
 
 import android.content.Context
 import androidx.sqlite.driver.AndroidSQLiteDriver
+import app.tandemforactual.android.tasker.TaskerKey
 import app.tandemforactual.data.database.AndroidActualBudgetFiles
 import app.tandemforactual.ui.core.session.DeviceCredentialStore
 import app.tandemforactual.ui.core.session.QueuedWebDavBackup
 import java.io.File
+import java.security.KeyStoreException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -15,16 +17,23 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 
+private const val TASKER = "net.dinglisch.android.taskerm"
+
 @RunWith(RobolectricTestRunner::class)
 class AndroidDeviceErasureTest {
     private val context: Context = RuntimeEnvironment.getApplication()
     private val copies = AndroidActualBudgetFiles(context, AndroidSQLiteDriver())
     private val secrets = Secrets()
-    private val erasure = AndroidDeviceErasure(context, listOf(secrets))
+    private var stopped = 0
+    private var unlinked = 0
+    private val erasure = erasure()
+
+    private fun erasure() = AndroidDeviceErasure(context, listOf(secrets), stopWork = { stopped += 1 }, unlink = { unlinked += 1 })
 
     private class Secrets : DeviceCredentialStore {
         var saved: String? = "budget"
         var fails = false
+        var keyStays = false
 
         override fun read(): String? = saved
 
@@ -35,6 +44,7 @@ class AndroidDeviceErasureTest {
         override fun clear() {
             check(!fails) { "Keystore busy" }
             saved = null
+            if (keyStays) throw KeyStoreException("The key can't be deleted")
         }
     }
 
@@ -78,8 +88,11 @@ class AndroidDeviceErasureTest {
         val files = fillDevice()
         WidgetSettings.setAccount(context, widgetId = 7, accountId = "account-1", accountName = "Everyday")
         assertEquals(setOf("budget-1", "budget-2"), erasure.copiedBudgetIds())
+        val automationKey = TaskerKey.forApp(context, TASKER)
+        assertTrue(TaskerKey.matches(context, automationKey))
         erasure.begin()
         assertTrue(erasure.pending)
+        assertEquals(1, stopped)
 
         assertTrue(erasure.finish())
 
@@ -87,6 +100,8 @@ class AndroidDeviceErasureTest {
         assertEquals(emptySet<String>(), erasure.copiedBudgetIds())
         assertNull(WidgetSettings.accountName(context, widgetId = 7))
         assertNull(secrets.saved)
+        assertFalse(TaskerKey.matches(context, automationKey))
+        assertEquals(1, unlinked)
         assertFalse(erasure.pending)
         assertNull(copies.open("budget-1"))
         copies.install("budget-1", ByteArray(0)).close()
@@ -99,11 +114,11 @@ class AndroidDeviceErasureTest {
         val main = listOf(write(database.parentFile!!, "tandem.db"), write(database.parentFile!!, "tandem.db-wal"))
         val files = fillDevice() + main
 
-        erasure.finishInterrupted()
+        assertFalse(erasure.finishInterrupted())
         assertEquals(files, files.filter { it.exists() })
 
         erasure.begin()
-        AndroidDeviceErasure(context, listOf(secrets)).finishInterrupted()
+        assertTrue(erasure().finishInterrupted())
 
         assertEquals(emptyList<File>(), files.filter { it.exists() })
         assertFalse(erasure.pending)
@@ -121,6 +136,40 @@ class AndroidDeviceErasureTest {
         secrets.fails = false
         assertTrue(erasure.finish())
         assertFalse(erasure.pending)
+    }
+
+    @Test
+    fun aKeyThatCantBeDeletedHoldsNothingUp() {
+        fillDevice()
+        secrets.keyStays = true
+        erasure.begin()
+
+        assertTrue(erasure.finish())
+        assertFalse(erasure.pending)
+    }
+
+    @Test
+    fun theDatabaseIsDeletedOnlyOnceForAnErase() {
+        secrets.fails = true
+        erasure.begin()
+        erasure.finishInterrupted()
+        val rebuilt = write(context.getDatabasePath("tandem.db").parentFile!!, "tandem.db")
+
+        assertTrue(erasure().finishInterrupted())
+
+        assertTrue(rebuilt.exists())
+        assertTrue(erasure.pending)
+        erasure.begin()
+        erasure().finishInterrupted()
+        assertFalse("a new erase starts over", rebuilt.exists())
+    }
+
+    @Test
+    fun leftoversAreRememberedOutsideTheDatabase() {
+        assertFalse(erasure.leftoversChecked)
+        erasure.leftoversChecked = true
+        context.deleteDatabase("tandem.db")
+        assertTrue(erasure().leftoversChecked)
     }
 
     @Test

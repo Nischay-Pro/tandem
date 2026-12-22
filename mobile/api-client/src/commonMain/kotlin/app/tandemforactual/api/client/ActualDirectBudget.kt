@@ -19,6 +19,8 @@ import app.tandemforactual.data.store.BudgetReadOnlyException
 import app.tandemforactual.data.store.RemoteBudgetSnapshot
 import app.tandemforactual.data.store.UnlockedWriteLock
 import app.tandemforactual.data.store.WriteLock
+import app.tandemforactual.data.store.budgetErasures
+import app.tandemforactual.data.store.noteBudgetErasure
 import app.tandemforactual.data.store.reasonFor
 import app.tandemforactual.data.store.requireWritable
 import app.tandemforactual.data.store.serverReasonFor
@@ -27,7 +29,6 @@ import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -315,13 +316,10 @@ class ActualDirectBudget private constructor(
 
 private val processLock = Mutex()
 
-/** How often this process erased every budget. A budget or sign-in from before the last time must not be used again. */
-internal val budgetErasures = MutableStateFlow(0)
-
 /** Runs [erase] while no budget is being read or written, after which none opened before can be. */
 internal suspend fun <T> withoutBudgetsInUse(erase: () -> T): T =
     processLock.withLock {
-        budgetErasures.value += 1
+        noteBudgetErasure()
         erase()
     }
 

@@ -19,8 +19,8 @@ class IosDeviceErasureTest {
     private var secretsFail = false
     private val erasure =
         IosDeviceErasure(support, shared = { listOf(shared) }) {
-            check(!secretsFail) { "Keychain locked" }
-            secretsForgotten += 1
+            if (!secretsFail) secretsForgotten += 1
+            !secretsFail
         }
 
     @AfterTest
@@ -69,19 +69,36 @@ class IosDeviceErasureTest {
     fun anInterruptedEraseIsFinishedAtTheNextStartWithTheMainDatabase() {
         val everything = fillDevice() + write("$support/tandem.db") + write("$support/tandem.db-wal")
 
-        erasure.finishInterrupted()
+        assertFalse(erasure.finishInterrupted())
         assertEquals(everything, everything.left())
 
         erasure.begin()
-        erasure.finishInterrupted()
+        assertTrue(erasure.finishInterrupted())
 
         assertEquals(emptyList(), everything.left())
         assertFalse(erasure.pending)
     }
 
     @Test
+    fun theDatabaseIsDeletedOnlyOnceForAnErase() {
+        write("$support/tandem.db")
+        secretsFail = true
+        erasure.begin()
+        erasure.finishInterrupted()
+        val rebuilt = write("$support/tandem.db")
+
+        assertTrue(erasure.finishInterrupted())
+
+        assertEquals(listOf(rebuilt), listOf(rebuilt).left())
+        assertTrue(erasure.pending)
+    }
+
+    @Test
     fun whatCantBeForgottenIsTriedAgain() {
         fillDevice()
+        assertFalse(erasure.leftoversChecked)
+        erasure.leftoversChecked = true
+        assertTrue(erasure.leftoversChecked)
         secretsFail = true
         erasure.begin()
 

@@ -7,7 +7,7 @@ import app.tandemforactual.api.client.PostQuantumTransport
 class TandemApplication : Application() {
     override fun onCreate() {
         super.onCreate()
-        AndroidDeviceErasure(this).finishInterrupted()
+        if (AndroidDeviceErasure(this).finishInterrupted()) clearShownBudget(this)
         startPlatformHttpEngine(this, PostQuantumTransport::use)
     }
 }

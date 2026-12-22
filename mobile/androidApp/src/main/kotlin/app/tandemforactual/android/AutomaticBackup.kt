@@ -44,7 +44,7 @@ internal const val BACKUP_WEBDAV_STORE = "automatic_backup_webdav"
  * which waits for the network "Back up using" allows.
  */
 internal object AutomaticBackupScheduler {
-    private const val UNIQUE_WORK_NAME = "tandem-automatic-backup"
+    internal const val UNIQUE_WORK_NAME = "tandem-automatic-backup"
     internal const val UPLOAD_WORK_NAME = "tandem-automatic-backup-upload"
     private const val CHECKS_PER_INTERVAL = 4
 

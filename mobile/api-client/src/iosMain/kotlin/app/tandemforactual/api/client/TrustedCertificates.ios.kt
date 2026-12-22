@@ -26,9 +26,11 @@ import platform.Security.SecTrustCopyCertificateChain
 import platform.Security.SecTrustEvaluateWithError
 import platform.Security.SecTrustRef
 
+/** Answers hold budgets, so none is kept in iOS's shared cache on disk. */
 internal actual fun platformHttpClient(block: HttpClientConfig<*>.() -> Unit): HttpClient =
     HttpClient(Darwin) {
         engine {
+            configureSession { URLCache = null }
             handleChallenge { _, _, challenge, completionHandler -> trustPinnedCertificate(challenge, completionHandler) }
         }
         block()

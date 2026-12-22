@@ -10,6 +10,6 @@ import app.tandemforactual.data.database.tandemDatabaseBuilder
  * short is finished before it opens.
  */
 internal val iosTandemDatabase: TandemDatabase by lazy {
-    IosDeviceErasure().finishInterrupted()
+    finishInterruptedIosErase()
     openTandemDatabase(tandemDatabaseBuilder())
 }

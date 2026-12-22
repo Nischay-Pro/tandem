@@ -321,9 +321,6 @@ internal const val REJECTED_EDIT_ALERTS_KEY = "rejectedEditAlerts"
 internal const val RULE_FIELD_KEY = "field"
 internal const val SELECTED_BUDGET_ENCRYPTED_KEY = "selectedBudgetEncrypted"
 internal const val SELECTED_BUDGET_ID_KEY = "selectedBudgetId"
-
-/** Set once the copies an earlier version's erase left behind are gone. */
-internal const val LEFTOVER_COPIES_CHECKED_KEY = "internal:leftover-copies-checked"
 internal const val CACHED_BUDGET_CATALOG_KEY = "cachedBudgetCatalogJson"
 internal const val SELECTED_BUDGET_KEY = "selectedBudget"
 internal const val SERVER_URL_KEY = "serverUrl"

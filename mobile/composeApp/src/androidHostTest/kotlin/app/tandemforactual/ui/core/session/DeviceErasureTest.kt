@@ -1,7 +1,10 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.data.store.claimBudgets
 import app.tandemforactual.data.store.findCachedBudgetIds
+import app.tandemforactual.ui.core.VAULTS_WITH_UNSENT_EDITS_KEY
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.planning.PlanningSyncBackend
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.clearErasedBudgets
 import app.tandemforactual.ui.generated.resources.Res
@@ -23,6 +26,8 @@ class DeviceErasureTest {
         private val copies: Set<String> = emptySet(),
     ) : DeviceErasure {
         override var pending = false
+        override var leftoversChecked = false
+        var databaseEmpty = false
         var finished = 0
 
         override fun begin() {
@@ -31,6 +36,10 @@ class DeviceErasureTest {
 
         override fun cancel() {
             pending = false
+        }
+
+        override fun databaseEmptied() {
+            databaseEmpty = true
         }
 
         override fun finish(): Boolean {
@@ -70,6 +79,7 @@ class DeviceErasureTest {
             rig.session.finishErasing(mapOf("theme" to "dark"))
 
             assertFalse(erasure.pending)
+            assertTrue(erasure.databaseEmpty)
             assertEquals(mapOf("theme" to "dark"), rig.preferences.read())
             assertNull(rig.session.signOutNotice)
         }
@@ -105,15 +115,54 @@ class DeviceErasureTest {
         }
 
     @Test
+    fun aDatabaseThatWasNeverEmptiedKeepsTheMarkUntilARestart() =
+        runBlocking {
+            val erasure = FakeErasure()
+            val rig = signedInRig(erasure)
+            assertTrue(rig.session.signOutAndClearLocalData())
+            rig.database.close()
+            rig.session.finishErasing(emptyMap())
+
+            assertEquals(uiText(Res.string.session_sign_out_erase_unfinished), rig.session.signOutNotice)
+            assertFalse(rig.session.finishPendingErase())
+            assertFalse(rig.signIn(BEN))
+            assertTrue(erasure.pending)
+            assertFalse(erasure.databaseEmpty)
+            assertEquals(0, erasure.finished)
+        }
+
+    /** What an erase by an earlier version left in the settings. */
+    private suspend fun PeopleRig.erasedBefore() = preferences.putValue(VAULTS_WITH_UNSENT_EDITS_KEY, "")
+
+    @Test
+    fun aRebuiltDatabaseNeverMakesCopiesInUseLookLeftBehind() =
+        runBlocking {
+            val copy = ChangedCopy()
+            val erasure = FakeErasure(copies = setOf("budget-1"))
+            val rig = PeopleRig(budgetFiles = copy, erasure = erasure)
+            assertTrue(rig.signIn(ANA))
+
+            rig.session.removeLeftoverCopies()
+            assertTrue(erasure.leftoversChecked)
+            rig.preferences.claimBudgets(ownerOf(ANA), listOf("budget-2"))
+            rig.erasedBefore()
+            rig.session.removeLeftoverCopies()
+
+            assertEquals(emptyList(), copy.removed + copy.retired)
+        }
+
+    @Test
     fun copiesNoBudgetHereOwnsAreRemovedOnceAndOnesInUseStay() =
         runBlocking {
             val inUse = ChangedCopy(changes = 0)
             val known = signedInRig(FakeErasure(copies = setOf("budget-1")), inUse)
+            known.erasedBefore()
             known.session.removeLeftoverCopies()
             assertEquals(emptyList(), inUse.removed)
 
             val stray = ChangedCopy(changes = 0)
             val rig = PeopleRig(budgetFiles = stray, erasure = FakeErasure(copies = setOf("budget-1")))
+            rig.erasedBefore()
             rig.session.removeLeftoverCopies()
             rig.session.removeLeftoverCopies()
             assertEquals(listOf("budget-1"), stray.removed)
@@ -124,6 +173,7 @@ class DeviceErasureTest {
         runBlocking {
             for (copy in listOf(ChangedCopy(), ChangedCopy(readable = false))) {
                 val rig = PeopleRig(budgetFiles = copy, erasure = FakeErasure(copies = setOf("budget-1")))
+                rig.erasedBefore()
 
                 rig.session.removeLeftoverCopies()
 
@@ -137,6 +187,7 @@ class DeviceErasureTest {
         runBlocking {
             val copy = ChangedCopy(changes = 0)
             val rig = PeopleRig(budgetFiles = copy, vault = LockedVault, erasure = FakeErasure(copies = setOf("budget-1")))
+            rig.erasedBefore()
 
             rig.session.removeLeftoverCopies()
 
@@ -156,11 +207,19 @@ class DeviceErasureTest {
         state.reportsViews = "budget-1:TABLE"
         state.walletCardAccounts = "account-1"
         state.backupLogJson = "budget-1"
+        state.automaticBackup = AutomaticBackupSettings(enabled = true, folder = "folder-1", webDavUrl = "https://folder-1.example")
+        state.planningSyncBackend = PlanningSyncBackend.FOLDER
+        state.planningSyncFolder = "folder-1"
+        state.planningSyncFolderLabel = "folder-1"
+        state.automationWritesEnabled = true
+        state.automationReadsEnabled = true
+        state.notificationCaptureEnabled = true
 
         state.clearErasedBudgets()
 
-        val named = state.persistentSettings().filterValues { value -> listOf("budget-1", "account-1", "category-1").any { it in value } }
+        val names = listOf("budget-1", "account-1", "category-1", "folder-1")
+        val named = state.persistentSettings().filterValues { value -> names.any { it in value } }
         assertEquals(emptyMap(), named)
-        assertEquals(before.keys, state.persistentSettings().keys)
+        assertEquals(before, state.persistentSettings(), "nothing acts on the next person's budgets")
     }
 }

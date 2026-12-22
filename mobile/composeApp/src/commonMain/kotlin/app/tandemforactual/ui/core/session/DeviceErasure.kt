@@ -5,7 +5,8 @@ import app.tandemforactual.api.client.removeBudget
 import app.tandemforactual.api.client.retireBudget
 import app.tandemforactual.api.client.strayCopyMayHoldChanges
 import app.tandemforactual.data.store.eraseEverything
-import app.tandemforactual.ui.core.LEFTOVER_COPIES_CHECKED_KEY
+import app.tandemforactual.data.store.withoutSyncing
+import app.tandemforactual.ui.core.VAULTS_WITH_UNSENT_EDITS_KEY
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_sign_out_erase_unfinished
@@ -14,19 +15,28 @@ import kotlinx.coroutines.withContext
 
 /**
  * Everything the platform keeps for budgets outside the app's own database: their copies, vaults, sealed inboxes, queued
- * backups, shared files and secrets.
+ * backups, shared files and secrets, and the watches and automation apps that act on them.
  */
 interface DeviceErasure {
     /** Whether an erase began and never finished. */
     val pending: Boolean
 
-    /** Notes that everything must go. If Tandem closes before [finish], the next start deletes the rest first. */
+    /** Whether copies an earlier version's erase left behind were dealt with. Kept outside the database, which can be rebuilt. */
+    var leftoversChecked: Boolean
+
+    /**
+     * Notes that everything must go, then stops background work on budgets. If Tandem closes before [finish], the next start
+     * deletes the rest first.
+     */
     fun begin()
 
     /** Forgets [begin], when nothing was erased after all. */
     fun cancel()
 
-    /** Deletes everything; false, still [pending], when some of it couldn't be. */
+    /** Notes that the app's database is empty, so a next start needn't delete it. */
+    fun databaseEmptied()
+
+    /** Deletes everything outside the app's database; false, still [pending], when some of it couldn't be. */
     fun finish(): Boolean
 
     /** The budgets with a copy in use on this device, whether or not Tandem still knows them. */
@@ -35,38 +45,56 @@ interface DeviceErasure {
 
 /**
  * The last part of signing out and erasing, once the screens let go of every budget: empties the database but for
- * [settings], then deletes what's left outside it. What can't be deleted now goes at the next start.
+ * [settings], then deletes what's left outside it. What can't be deleted now goes at the next start. No sync runs
+ * meanwhile, and one that began before can't write a budget back.
  */
 internal suspend fun TandemMobileSession.finishErasing(settings: Map<String, String>) =
     withContext(NonCancellable) {
-        val emptied = expectedResult { mainStorage?.database?.eraseEverything(settings) }.isSuccess
-        val erased = emptied && finishPendingErase()
+        val erased =
+            withoutSyncing {
+                databaseKeptInErase = expectedResult { mainStorage?.database?.eraseEverything(settings) }.isFailure
+                eraseOutsideDatabase()
+            }
         if (!erased) signOutNotice = uiText(Res.string.session_sign_out_erase_unfinished)
         onOwnerChanged()
     }
 
 /** Finishes an erase that was cut short; false while some of it is still here, so no one may sign in yet. */
-internal suspend fun TandemMobileSession.finishPendingErase(): Boolean {
-    val device = erasure?.takeIf { it.pending } ?: return true
-    return expectedResult { apiClient.eraseBudgetFiles { device.finish() } }.getOrDefault(false)
+internal suspend fun TandemMobileSession.finishPendingErase(): Boolean =
+    erasure?.pending != true || withoutSyncing { eraseOutsideDatabase() }
+
+/** False while the database still holds budgets too: only the next start can delete it, and needs the mark to know. */
+private suspend fun TandemMobileSession.eraseOutsideDatabase(): Boolean {
+    val device = erasure ?: return !databaseKeptInErase
+    if (databaseKeptInErase) return false
+    return expectedResult {
+        apiClient.eraseBudgetFiles {
+            device.databaseEmptied()
+            device.finish()
+        }
+    }.getOrDefault(false)
 }
 
 /**
  * Once after an update, deletes the copies an earlier version's erase left behind, so nobody who opens such a budget later
- * gets the old one. A copy that may hold changes Actual never got is set aside instead. Tries again at the next start when
- * it can't tell which budgets are still in use.
+ * gets the old one. A copy that may hold changes Actual never got is set aside instead.
+ *
+ * Only an erase leaves the list of vaults with unsent edits saved but empty. Without that sign the database may have been
+ * rebuilt, and then every copy in use would look left behind, so none is touched.
  */
 internal suspend fun TandemMobileSession.removeLeftoverCopies() {
-    val device = erasure ?: return
+    val device = erasure?.takeUnless { it.leftoversChecked } ?: return
     val store = preferencesStore ?: return
     if (!savedServersReadable || credentialStorageError != null) return
     expectedResult {
-        if (store.read()[LEFTOVER_COPIES_CHECKED_KEY] != null) return@expectedResult
-        val known = localBudgetIdsOnDevice() + budgetServerMap().keys
-        for (budgetId in device.copiedBudgetIds() - known) {
-            if (budgetVault?.hasStore(budgetId) != true) removeLeftover(budgetId)
+        val vaults = store.read()[VAULTS_WITH_UNSENT_EDITS_KEY]
+        if (vaults?.isBlank() == true) {
+            val known = localBudgetIdsOnDevice() + budgetServerMap().keys
+            for (budgetId in device.copiedBudgetIds() - known) {
+                if (budgetVault?.hasStore(budgetId) != true) removeLeftover(budgetId)
+            }
         }
-        store.putValue(LEFTOVER_COPIES_CHECKED_KEY, true.toString())
+        device.leftoversChecked = vaults.isNullOrBlank()
     }
 }
 

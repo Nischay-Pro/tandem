@@ -1,19 +1,38 @@
 package app.tandemforactual.ui.core.state
 
+import app.tandemforactual.data.store.WatchSettings
 import app.tandemforactual.ui.core.EMPTY_JSON_OBJECT
+import app.tandemforactual.ui.core.session.AutomaticBackupSettings
+import app.tandemforactual.ui.core.session.planning.PlanningSyncBackend
 
-/** Forgets every setting that names a budget, or an account, category or photo in one. How the app looks and works stays. */
+/**
+ * Forgets every setting that names a budget, or an account, category or photo in one, and everything that would act on the
+ * next person's budgets: backups and planning sync to the last person's folder, automation, the watch and amounts on
+ * widgets. How the app looks stays.
+ */
 internal fun AppState.clearErasedBudgets() {
     clearBudgetSession()
     accountPhotos = emptyMap()
+    automaticBackup = AutomaticBackupSettings()
+    automaticBackupLastRun = null
+    automaticBackupResult = null
     automationBudgets = ""
+    automationReadsEnabled = false
+    automationReviewFirst = false
+    automationWritesEnabled = false
     backupLogJson = ""
     defaultTransactionAccountId = ""
     encryptedPassword = ""
+    encryptedWidgetAmounts = false
     experienceSettingsJson = EMPTY_JSON_OBJECT
     lastTransactionAccountId = ""
+    notificationCaptureApps = ""
+    notificationCaptureEnabled = false
+    planningSyncBackend = PlanningSyncBackend.GATEWAY
+    planningSyncFolder = null
+    planningSyncFolderLabel = null
     reportsViews = ""
     statementCsvMappingsJson = ""
     walletCardAccounts = ""
-    watchSettings = watchSettings.copy(pinnedCategoryIds = emptyList())
+    watchSettings = WatchSettings()
 }

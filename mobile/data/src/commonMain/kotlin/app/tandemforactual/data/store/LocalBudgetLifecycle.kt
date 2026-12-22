@@ -90,9 +90,12 @@ suspend fun TandemDatabase.eraseEverything(settings: Map<String, String>) {
         appPreferenceDao().clearAll()
         appPreferenceDao().putAll(settings.map { (name, value) -> AppPreferenceEntity(name, value) })
     }
-    useWriterConnection { connection ->
-        for (statement in listOf("VACUUM", "PRAGMA wal_checkpoint(TRUNCATE)")) {
-            connection.usePrepared(statement) { while (it.step()) Unit }
-        }
-    }
+    execute("VACUUM")
+    emptyLog()
 }
+
+/** Empties the database's log, which can hold rows from before they were deleted. */
+suspend fun TandemDatabase.emptyLog() = execute("PRAGMA wal_checkpoint(TRUNCATE)")
+
+private suspend fun TandemDatabase.execute(statement: String) =
+    useWriterConnection { connection -> connection.usePrepared(statement) { while (it.step()) Unit } }

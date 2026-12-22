@@ -101,6 +101,7 @@ fun startIosBackgroundBudgetSync(
             }
             scope.cancel()
         }
+    IosRunningSyncs.add(job)
     return IosBackgroundSyncHandle(job)
 }
 

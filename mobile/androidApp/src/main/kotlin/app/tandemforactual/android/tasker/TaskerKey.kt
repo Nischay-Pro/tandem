@@ -18,7 +18,7 @@ internal const val TASKER_KEY_FIELD = "tandem_key"
  * actions or read its events by naming them in an intent, and removing an app's key stops everything it saved.
  */
 internal object TaskerKey {
-    private const val FILE = "tandem_tasker"
+    const val FILE = "tandem_tasker"
     private const val PREFIX = "key:"
     private const val BYTES = 32
 
