@@ -4,7 +4,6 @@ import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.api.client.exportStoredSession
 import app.tandemforactual.api.client.forgetSession
-import app.tandemforactual.api.client.listBudgets
 import app.tandemforactual.api.client.readServerCapabilities
 import app.tandemforactual.api.client.refreshLocalServer
 import app.tandemforactual.api.client.setLocalServerUrl
@@ -83,7 +82,7 @@ internal suspend fun TandemMobileSession.loadBudgets() {
 }
 
 private suspend fun TandemMobileSession.loadBudgetCatalog() {
-    budgets = apiClient.listBudgets()
+    budgets = openableBudgets()
     budgetCatalogLoaded = true
     budgetCatalogVersion += 1
     isServerReachable = true

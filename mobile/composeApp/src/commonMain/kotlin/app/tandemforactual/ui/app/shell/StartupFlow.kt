@@ -21,6 +21,7 @@ import app.tandemforactual.ui.core.session.PlanningKeyring
 import app.tandemforactual.ui.core.session.SessionWriteLock
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.loadCachedBudgets
+import app.tandemforactual.ui.core.session.mayShowBudget
 import app.tandemforactual.ui.core.session.restoreStoredSession
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppStartupDestination
@@ -114,7 +115,7 @@ internal fun StartupEffects(
         mobileSession.isAuthenticated,
     ) {
         if (shell.backStack.lastOrNull()?.route != AppRoute.STARTUP) return@LaunchedEffect
-        val hasEncryptedStore = hasEncryptedStore(env.encryptedBudgetVault, state.selectedBudgetId)
+        val hasEncryptedStore = mobileSession.hasEncryptedStore(env.encryptedBudgetVault, state.selectedBudgetId)
         if (shell.backStack.lastOrNull()?.route != AppRoute.STARTUP) return@LaunchedEffect
         val destination = startupDestination(state, shell, mobileSession, hasEncryptedStore)
         if (destination == AppStartupDestination.BUDGET_CHOOSER && mobileSession.loadCachedBudgets().isNotEmpty()) return@LaunchedEffect
@@ -124,13 +125,13 @@ internal fun StartupEffects(
     ReportFullyDrawnWhen { startPageLoaded(shell) }
 }
 
-/** Whether the device keeps an encrypted copy of [budgetId], read off the main thread as it may load the vault's file. */
-private suspend fun hasEncryptedStore(
+/** Whether the device keeps this sign-in's encrypted copy of [budgetId], read off the main thread as it may load the vault's file. */
+private suspend fun TandemMobileSession.hasEncryptedStore(
     vault: EncryptedBudgetVault?,
     budgetId: String,
 ): Boolean {
     if (vault == null || budgetId.isBlank()) return false
-    return withContext(Dispatchers.Default) { vault.hasStore(budgetId) }
+    return withContext(Dispatchers.Default) { vault.hasStore(budgetId) } && mayShowBudget(budgetId)
 }
 
 /** The first page is on screen with its content: Home once both its budget and its accounts have loaded. */

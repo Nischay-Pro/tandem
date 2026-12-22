@@ -24,6 +24,7 @@ import app.tandemforactual.ui.core.session.DeviceCredentialStore
 import app.tandemforactual.ui.core.session.EncryptedBudgetVault
 import app.tandemforactual.ui.core.session.LocalBackupSecrets
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.budgetsKeptForOthers
 import app.tandemforactual.ui.core.session.eraseLossSummary
 import app.tandemforactual.ui.core.session.pendingDeviceChangeNotice
 import app.tandemforactual.ui.core.session.signOutAndClearLocalData
@@ -62,6 +63,7 @@ import app.tandemforactual.ui.generated.resources.server_disconnected
 import app.tandemforactual.ui.generated.resources.server_erase
 import app.tandemforactual.ui.generated.resources.server_erase_confirm_message
 import app.tandemforactual.ui.generated.resources.server_erase_confirm_title
+import app.tandemforactual.ui.generated.resources.server_erase_other_people
 import app.tandemforactual.ui.generated.resources.server_erasing
 import app.tandemforactual.ui.generated.resources.server_local_address
 import app.tandemforactual.ui.generated.resources.server_local_address_hint
@@ -396,7 +398,12 @@ private fun EraseDataConfirmation(
     onSignOut: () -> Unit,
 ) {
     val check by produceState<EraseCheck?>(null) {
-        value = EraseCheck(mobileSession.signOutBlocker(), eraseLossSummary(mobileSession.unsyncedPlanningRecords(), openBudgetId))
+        value =
+            EraseCheck(
+                mobileSession.signOutBlocker(),
+                eraseLossSummary(mobileSession.unsyncedPlanningRecords(), openBudgetId),
+                mobileSession.budgetsKeptForOthers().isNotEmpty(),
+            )
     }
     val ready = check
     DestructiveConfirmationDialog(
@@ -411,6 +418,9 @@ private fun EraseDataConfirmation(
                 TandemLoadingIndicator(Modifier.size(TandemIconSize.medium), tandemPalette.accent, TandemSpacing.xxSmall)
             }
             ready?.blocker?.let { InlineMessage(it.resolve(), InlineMessageKind.WARNING) }
+            if (ready?.erasesOthers == true) {
+                InlineMessage(stringResource(Res.string.server_erase_other_people), InlineMessageKind.WARNING)
+            }
             ready?.loss?.let {
                 InlineMessage(
                     it.resolve(),
@@ -431,6 +441,7 @@ private fun EraseDataConfirmation(
 private data class EraseCheck(
     val blocker: UiText?,
     val loss: UiText?,
+    val erasesOthers: Boolean,
 )
 
 @Composable

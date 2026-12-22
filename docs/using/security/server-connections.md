@@ -14,6 +14,20 @@ When you enter your Actual server address, Tandem shows **Checking sign-in optio
 
 If the server uses another sign-in method, Tandem says **Tandem can't use this sign-in method. Change Actual to password or OpenID.** If the server has no password yet, open it in a browser to set one first.
 
+### Several people on one device
+
+When your Actual server uses OpenID, each person who signs in to Tandem on a shared device has their own saved budgets. Tandem goes by the ID your server gives each person, so a changed name makes no difference.
+
+- You see, open and sync only the budgets saved under your own sign-in. That covers **Switch budget**, search, widgets, watches, notifications, shortcuts and background sync.
+- When someone else signs in, your saved budgets and waiting changes stay on the device, hidden. They come back when you sign in again. Another person's changes are never sent under your sign-in.
+- If you can both open a budget, it opens only for the person who saved it here. The other person sees a note with its name on **Switch budget**. To hand it over, the first person signs in, lets it sync, and removes it with **Settings → Local data and storage → Remove from this device**.
+- An API key counts as a sign-in of its own, because the server doesn't say whose it is. If you replace the key, Tandem asks whether the budgets saved with the old one are yours.
+- A server that uses only a password has one sign-in, so everyone who knows the password shares the same saved budgets.
+
+While nobody is signed in, the device still shows the budgets of the last person who was. To clear them, use [Sign out and erase data](server-and-device.md#sign-out).
+
+Earlier versions of Tandem didn't record who saved a budget. After you update, the app asks your server who you are the next time it connects, and background sync waits until then. Your own budgets carry on as before. If Tandem can't tell whose a budget is, it keeps it closed and nothing is deleted. When your server lists that budget for you, **Switch budget** asks about it: tap **It was me** if you saved it.
+
 ## Custom HTTP headers (Cloudflare Access, Authelia, Authentik, and more)
 
 If your Actual server sits behind an access proxy that requires its own headers, such as **Cloudflare Access** service tokens (`CF-Access-Client-Id` and `CF-Access-Client-Secret`), **Authelia**, **Authentik** or a custom reverse-proxy secret, give Tandem those headers. Tandem can't fill in the proxy's login page itself, so ask whoever set it up for a service token. These headers aren't your Actual password.

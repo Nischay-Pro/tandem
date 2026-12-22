@@ -238,6 +238,12 @@ internal class TandemMobileSession(
     var otherServerBudgetIds by mutableStateOf<Set<String>>(emptySet())
         internal set
 
+    /** Budgets the server lists for this person whose copy here is kept under another sign-in, so they stay closed. */
+    var heldBudgets by mutableStateOf<List<HeldBudget>>(emptyList())
+        internal set
+
+    internal val personMutex = Mutex()
+
     var isSwitchingServer by mutableStateOf(false)
         internal set
 
@@ -451,6 +457,8 @@ internal class TandemMobileSession(
     override suspend fun loadLocalRecords(budgetId: String) = localRecordsMutex.withLock { loadCachedBudgetRecords(budgetId) }
 
     override suspend fun isCurrentIdentityCacheOwner(): Boolean = ownsBudgetCache()
+
+    override suspend fun confirmSignedInPerson(budgetId: String) = confirmPersonOwns(budgetId)
 
     override fun clearCachedBudgetPresentation() = clearCachedBudgetRecords()
 }

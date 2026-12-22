@@ -45,7 +45,8 @@ When nothing is waiting but some changes need a decision, tap **Review in Sync C
 - **Encrypted budgets**: read and unlock a previously synced encrypted budget offline on both Android and iOS. Exchanging new sync messages with Actual needs a connection.
 
 The local copy belongs to the server and Actual account used to sign in. A
-different account cannot use it. For details about what Actual and this device
+different account cannot use it, and it stays here, hidden, until its owner
+[signs in again](security/server-connections.md#several-people-on-one-device). For details about what Actual and this device
 can read, see [data and privacy](../concepts/architecture-and-trust.md).
 Both Android and iOS can optionally save the budget password with biometric
 protection and support optional background sync for encrypted budgets.

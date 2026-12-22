@@ -106,6 +106,7 @@ private suspend fun TandemMobileSession.runSync(
     sendQueuedWrites: Boolean,
     reconcileUncertainOperationId: String?,
 ): BudgetSyncSummary {
+    confirmPersonOwns(run.budgetId)
     val summary =
         apiClient.withExclusiveSession {
             val sendWrites = sendQueuedWrites && !budgetQueue.hasPendingTransactionDependency(run.budgetId)

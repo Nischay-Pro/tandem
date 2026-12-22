@@ -83,6 +83,13 @@ count visits. It sets no cookies, doesn't track you across sites and records
 only totals such as page views, referrers, countries and browsers. The app
 never uses it.
 
+## Sharing a device
+
+If your Actual server signs people in with OpenID, Tandem keeps each person's
+saved budgets apart on a shared device, using the ID your server gives them.
+That ID stays on the device. While nobody is signed in, the budgets of the last
+person stay visible.
+
 ## Deleting your data
 
 Remove the app, or use **Settings → Your data → Local data and storage** to

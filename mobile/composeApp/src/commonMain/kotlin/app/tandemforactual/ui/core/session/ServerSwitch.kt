@@ -139,6 +139,7 @@ private suspend fun TandemMobileSession.useSavedServer(
     serverCapabilities = null
     capabilitiesCheckedAtEpochMs = 0L
     budgets = server.budgets
+    heldBudgets = emptyList()
     budgetCatalogLoaded = true
     budgetCatalogVersion += 1
     isUsingLocalServer = false

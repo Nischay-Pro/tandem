@@ -32,14 +32,17 @@ internal fun ServerSwitchEffect(
     }
 }
 
-/** Finishes pointing the app at the signed-in server when the app closed part way through a switch. */
+/**
+ * Closes a selected budget that is kept under another sign-in: after someone else signs in, or when the app closed part way
+ * through a server switch.
+ */
 @Composable
 internal fun SwitchedSelectionEffect(
     state: AppState,
     shell: AppShellState,
     mobileSession: TandemMobileSession,
 ) {
-    LaunchedEffect(shell.sessionRestoreComplete, state.settingsStorageReady, state.selectedBudgetId) {
+    LaunchedEffect(shell.sessionRestoreComplete, state.settingsStorageReady, state.selectedBudgetId, mobileSession.otherServerBudgetIds) {
         val ready = shell.sessionRestoreComplete && state.settingsStorageReady && mobileSession.isAuthenticated
         if (ready && state.selectedBudgetId in mobileSession.budgetsFromOtherServers()) {
             val serverUrl = mobileSession.apiClient.currentServerUrl.orEmpty()

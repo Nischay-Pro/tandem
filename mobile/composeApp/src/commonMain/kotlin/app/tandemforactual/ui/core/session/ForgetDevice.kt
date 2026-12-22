@@ -46,6 +46,7 @@ internal suspend fun TandemMobileSession.clearDeviceSession() {
     apiClient.forgetSession()
     authenticatedDevice = null
     budgets = emptyList()
+    heldBudgets = emptyList()
     budgetCatalogLoaded = false
     forgetServerReachability()
     budgetError = null

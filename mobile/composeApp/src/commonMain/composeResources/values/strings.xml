@@ -2056,6 +2056,9 @@
     <string name="headers_invalid_line">Write each header as Name: value. “%1$s” isn’t.</string>
     <string name="headers_missing_value">Header “%1$s” needs a value.</string>
     <string name="headers_reserved">“%1$s” is managed by Tandem and can’t be set here.</string>
+    <string name="held_budget_other_person">“%1$s” is saved on this device under someone else’s sign-in, so it can’t be opened with yours. If they remove it from this device, you can open it.</string>
+    <string name="held_budget_unknown">Tandem doesn’t know who saved “%1$s” on this device, so it stays closed. Open it only if it was you: changes still waiting there will sync under your sign-in.</string>
+    <string name="held_budget_unknown_claim">It was me</string>
     <string name="help_disclosure_collapsed">Collapsed</string>
     <string name="help_disclosure_expanded">Expanded</string>
     <string name="holding_sheet_change_failed">Couldn’t save this holding. Try again.</string>
@@ -4709,6 +4712,7 @@
     <string name="server_erase">Erase</string>
     <string name="server_erase_confirm_message">This signs out and deletes every saved budget from this device. Your budgets in Actual stay unchanged.</string>
     <string name="server_erase_confirm_title">Sign out and erase data?</string>
+    <string name="server_erase_other_people">Someone else who signs in on this device also has budgets saved here. Erasing deletes those copies too.</string>
     <string name="server_erasing">Erasing…</string>
     <string name="server_headers_one_per_line">Headers, one per line</string>
     <string name="server_headers_saved">Headers saved. Tandem sends them with every request to this server.</string>
@@ -5202,6 +5206,7 @@
     <string name="session_sign_in_verify_failed">Couldn’t verify this sign-in. Try again.</string>
     <string name="session_sign_out_blocked_busy">Wait for the current sync or change to finish before signing out.</string>
     <string name="session_sign_out_blocked_locked_vault">A locked encrypted budget has changes Actual doesn’t have yet. Unlock it and sync before signing out.</string>
+    <string name="session_sign_out_blocked_other_person">Budgets saved here under another sign-in have changes Actual doesn’t have yet. Whoever made them needs to sign in and sync them before you can erase this device.</string>
     <string name="session_sign_out_blocked_pending">Sync or resolve pending changes before signing out.</string>
     <string name="session_sign_out_blocked_unverified">Couldn’t verify pending changes. Try again before signing out.</string>
     <string name="session_sign_out_cache_clear_failed">Couldn’t clear this device’s cached budgets. Try again.</string>

@@ -44,6 +44,7 @@ class CustomHeadersTest {
                     seen += request.headers["X-Proxy"]
                     when (request.url.encodedPath) {
                         "/sync/list-user-files" -> respond("""{"status":"ok","data":[]}""")
+                        "/account/login-methods" -> respond("""{"methods":[{"method":"password","active":1}]}""")
                         else -> respond("""{"status":"ok","data":{"permission":"ADMIN"}}""")
                     }
                 }

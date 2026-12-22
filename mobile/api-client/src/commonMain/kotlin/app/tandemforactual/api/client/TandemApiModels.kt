@@ -4,6 +4,19 @@ data class AuthenticatedDevice(
     val deviceId: String,
     val principalId: String,
     val budgetIds: List<String>,
+    /** False for a sign-in saved before Tandem recorded the person, until the server says who it belongs to. */
+    val personConfirmed: Boolean = true,
+)
+
+/** What the server lets the signed-in person open, read to decide which budgets saved here are theirs. */
+data class BudgetAccess(
+    val listed: Set<String>,
+    /** Budgets that name them as owner or as someone given access; an admin's list also holds other people's. */
+    val granted: Set<String>,
+    /** Budgets more than one person can open. */
+    val shared: Set<String>,
+    /** The server's user directory names nobody else. */
+    val onlyPerson: Boolean,
 )
 
 data class BudgetCatalogItem(

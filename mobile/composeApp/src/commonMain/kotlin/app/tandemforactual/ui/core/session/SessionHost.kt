@@ -116,6 +116,9 @@ internal interface SessionRecordsHost {
 
     suspend fun isCurrentIdentityCacheOwner(): Boolean
 
+    /** Makes sure the server has said who is signed in and [budgetId] is theirs, or throws, before anything is sent for it. */
+    suspend fun confirmSignedInPerson(budgetId: String)
+
     suspend fun activeBudgetCacheOwner(): String?
 
     suspend fun budgetCacheOwnerForLocalEdit(): String?

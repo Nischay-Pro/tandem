@@ -8,6 +8,7 @@ import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.database.closeDatabase
 import app.tandemforactual.data.planning.deleteBudget
 import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.forgetBudgetServers
 import app.tandemforactual.data.store.importBudgetWrites
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.removeBudget
@@ -54,6 +55,7 @@ internal suspend fun TandemMobileSession.eraseBudgetFromDevice(
     markVaultUnsentEdits(budgetId, unsent = false)
     forgetSealedInboxKeys(budgetId)
     planning.keyring.forget(budgetId)
+    preferencesStore?.forgetBudgetServers(listOf(budgetId))
     forgetCachedBudget(budgetId)
     loadLocalRecords(budgetId)
 }
@@ -91,6 +93,7 @@ private suspend fun TandemMobileSession.forgetDeletedBudget(
     vault?.delete(budgetId)
     markVaultUnsentEdits(budgetId, unsent = false)
     forgetSealedInboxKeys(budgetId)
+    preferencesStore?.forgetBudgetServers(listOf(budgetId))
     forgetCachedBudget(budgetId)
     loadLocalRecords(budgetId)
     loadBudgets()

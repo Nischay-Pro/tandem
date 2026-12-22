@@ -281,6 +281,7 @@ internal class BudgetActionRunner(
             }
 
         private suspend fun applyAndRefresh(): Boolean {
+            host.confirmSignedInPerson(budgetId)
             host.apiClient.withExclusiveSession {
                 action()
                 actionApplied = true
