@@ -251,6 +251,23 @@ class ActualBudgetMonthEditsTest {
     }
 
     @Test
+    fun disablingTheAutomaticHoldTurnsOffEveryIncomeCategoryForThatMonthOnly() {
+        val f = editsFixture()
+        val income = f.id("categories", "Income")
+        val bonus = f.edits.createCategory(f.one("SELECT cat_group FROM categories WHERE id = ?", income)!!["cat_group"] as String, "Bonus")
+        f.edits.setBudgetCarryover(income, month, true)
+
+        f.edits.resetIncomeCarryover("2026-12")
+
+        assertEquals(true, f.category(month, income).value("carryover"))
+        assertEquals(false, f.category("2026-12", income).value("carryover"))
+        assertEquals(true, f.category("2027-01", income).value("carryover"))
+        assertEquals(0L, f.one("SELECT carryover FROM zero_budgets WHERE month = 202612 AND category = ?", bonus)?.get("carryover"))
+        assertNull(f.one("SELECT carryover FROM zero_budgets WHERE month = 202701 AND category = ?", bonus))
+        f.rejects("Choose a valid budget month") { resetIncomeCarryover("x") }
+    }
+
+    @Test
     fun switchingTheBudgetTypeKeepsEachTypesAmounts() {
         val f = editsFixture()
         val groceries = f.id("categories", "Groceries")

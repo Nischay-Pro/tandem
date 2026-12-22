@@ -46,7 +46,6 @@ import app.tandemforactual.ui.generated.resources.bills_still_due
 import app.tandemforactual.ui.generated.resources.bills_still_due_overdue
 import app.tandemforactual.ui.generated.resources.budget_auto_assign
 import app.tandemforactual.ui.generated.resources.budget_auto_assign_detail
-import app.tandemforactual.ui.generated.resources.budget_hold_next_month
 import app.tandemforactual.ui.generated.resources.budget_month_summary
 import app.tandemforactual.ui.generated.resources.budget_over_this_month
 import app.tandemforactual.ui.generated.resources.budget_pace_on_track
@@ -66,9 +65,7 @@ internal fun BudgetMonthSummaryCard(
     state: AppState,
     summaryKey: String,
     groups: List<LiveCategoryGroupSummary>,
-    assignmentPresentation: BudgetAssignmentPresentation,
-    heldForNextMonthMinor: Long,
-    heldPending: Boolean,
+    holdFigures: HoldSheetFigures,
     isLiveBudget: Boolean,
     billsDue: BillsStillDue,
     totalBalanceMinor: Long?,
@@ -77,7 +74,7 @@ internal fun BudgetMonthSummaryCard(
     onAutoAssign: () -> Unit = {},
 ) {
     val palette = tandemPalette
-    val displayedAssignmentMinor = assignmentPresentation.amountMinor
+    val assignmentPresentation = holdFigures.assignmentPresentation
     val readyToAssignColor =
         when (assignmentPresentation.kind) {
             BudgetAssignmentKind.OVERBUDGETED -> palette.negative
@@ -95,7 +92,7 @@ internal fun BudgetMonthSummaryCard(
             ),
             actionContent = {
                 PrivacyAmountText(
-                    state.formatCurrency(displayedAssignmentMinor),
+                    state.formatCurrency(assignmentPresentation.amountMinor),
                     privacyModeEnabled = state.privacyModeEnabled,
                     fractionDigits = state.currencyFractionDigitsForDisplay,
                     animateChanges = true,
@@ -127,7 +124,7 @@ internal fun BudgetMonthSummaryCard(
                     }
                     if (isLiveBudget) {
                         DividerLine()
-                        BudgetHoldRow(state, heldForNextMonthMinor, heldPending, onOpenHold)
+                        BudgetHoldRow(state, holdFigures, onOpenHold)
                     }
                     BudgetStillToSpendRow(state, isLiveBudget, billsDue, totalBalanceMinor)
                 }
@@ -165,21 +162,20 @@ private fun BudgetAssignmentRow(
 @Composable
 private fun BudgetHoldRow(
     state: AppState,
-    heldForNextMonthMinor: Long,
-    heldPending: Boolean,
+    figures: HoldSheetFigures,
     onOpenHold: () -> Unit,
 ) {
     ListRow(
-        stringResource(Res.string.budget_hold_next_month),
+        stringResource(holdTitle(figures)),
         leading = RowLeading.Icon(Lucide.CalendarDays),
         trailingContent = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
             ) {
-                if (heldPending) PendingBudgetSyncIcon()
+                if (figures.heldPending) PendingBudgetSyncIcon()
                 PrivacyAmountText(
-                    state.formatCurrency(heldForNextMonthMinor),
+                    state.formatCurrency(figures.heldForNextMonthMinor),
                     privacyModeEnabled = state.privacyModeEnabled,
                     fractionDigits = state.currencyFractionDigitsForDisplay,
                     animateChanges = true,

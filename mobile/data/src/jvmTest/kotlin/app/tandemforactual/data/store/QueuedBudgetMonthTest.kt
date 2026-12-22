@@ -46,6 +46,31 @@ class QueuedBudgetMonthTest : LocalBudgetRepositoryFixtures() {
             }
         }
 
+    @Test
+    fun aTrackingWidgetCountsWhatIsDeletedIntoACategoryStillBeingCreated() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 1L }
+                repository.applySnapshot(BUDGET, "generation", "1", trackingMonth)
+                repository.replaceBudgetMutationQueue(
+                    listOf(
+                        item("create", "CREATE_CATEGORY", "snacks", null, 1L, group = "food"),
+                        item("delete", "DELETE_CATEGORY", "coffee", null, 2L, target = "snacks"),
+                        item("set", "SET_CATEGORY_AMOUNT", "snacks", """{\"month\":\"2026-12\",\"amountMinor\":7000}""", 3L),
+                    ),
+                    """{"operationOrder":["create","delete","set"]}""",
+                )
+
+                val widget = budgetWidgetSummary(repository, mapOf("selectedBudgetId" to BUDGET), "2026-12-15")!!
+                assertEquals(48_000L, widget.readyToAssignMinor)
+                assertEquals(2_000L, widget.spentMinor)
+                assertEquals(5_000L, repository.queuedBudgetMonth(BUDGET, "2026-12")!!["totalBalance"]?.jsonPrimitive?.longOrNull)
+            } finally {
+                database.close()
+            }
+        }
+
     private fun item(
         operationId: String,
         kind: String,
@@ -53,6 +78,8 @@ class QueuedBudgetMonthTest : LocalBudgetRepositoryFixtures() {
         payload: String?,
         createdAt: Long,
         budgetId: String = BUDGET,
+        group: String? = null,
+        target: String? = null,
     ) = LocalBudgetMutationOutboxItem(
         operationId = operationId,
         budgetId = budgetId,
@@ -61,9 +88,33 @@ class QueuedBudgetMonthTest : LocalBudgetRepositoryFixtures() {
         patchJson =
             """{"moves":[{"kind":"$kind","itemId":"$itemId",""" +
                 (payload?.let { """"payloadJson":"$it",""" } ?: "") +
+                (group?.let { """"parentGroupId":"$it",""" } ?: "") +
+                (target?.let { """"targetId":"$it",""" } ?: "") +
                 """"desiredOrder":[]}]}""",
         createdAtEpochMs = createdAt,
     )
+
+    private val trackingMonth =
+        listOf(
+            RemoteBudgetRecord(
+                BUDGET,
+                "budget-month",
+                "2026-12",
+                "r1",
+                """{"month":"2026-12","toBudget":null,"totalBudgeted":6000,"totalSpent":-2000,"totalBalance":4000,""" +
+                    """"totalIncome":50000,"categoryGroups":[{"id":"food","is_income":false,"categories":[""" +
+                    """{"id":"coffee","budgeted":6000,"spent":-2000,"balance":4000,"carryover":false}]}]}""",
+                "generation",
+            ),
+            RemoteBudgetRecord(
+                BUDGET,
+                "budget-settings",
+                "display",
+                "r2",
+                """{"currencyCode":"EUR","currencySymbol":"€","currencyFractionDigits":2,"budgetType":"tracking"}""",
+                "generation",
+            ),
+        )
 
     private val months =
         listOf(

@@ -25,7 +25,7 @@ Filter the list:
 - **Payees and rules**: payees, rules, schedules and their next dates.
 - **Other devices**: changes not made on this device, including planning changes.
 
-Tap a change, or **Show details**, to see each field it touched and the new value, such as **Amount**, **Category**, **Budgeted** or **Hidden**. Internal fields, such as ids and sort order, stay hidden. Up to six records show, and the rest are counted as **and N more**.
+Tap a change, or **Show details**, to see each field it touched and the new value, such as **Amount**, **Category**, **Budgeted** or **Hidden**. Internal fields, such as ids and sort order, stay hidden. When a change set several budgets, as **Copy last month** does, each amount is named by its category and month, such as **Groceries in December 2026**. Up to six records show, and the rest are counted as **and N more**.
 
 The list shows the latest 60 changes. Only edits made after this device first opened the budget appear here. With none yet, it shows **No changes yet**.
 

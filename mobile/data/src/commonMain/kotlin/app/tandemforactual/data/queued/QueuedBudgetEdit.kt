@@ -11,9 +11,16 @@ enum class QueuedEditKind {
     SET_CATEGORY_CARRYOVER,
     APPLY_BUDGET_TEMPLATE,
     APPLY_GOAL_TEMPLATES,
+    COPY_BUDGET_MONTH,
     MOVE_BUDGET_MONEY,
     HOLD_BUDGET_NEXT_MONTH,
     RESET_BUDGET_HOLD,
+    RESET_INCOME_CARRYOVER,
+    CREATE_CATEGORY_GROUP,
+    REFRESH_CATEGORY_GROUP_CREATE,
+    CREATE_CATEGORY,
+    REFRESH_CATEGORY_CREATE,
+    MOVE_CATEGORY_TO_GROUP,
     DELETE_CATEGORY,
     DELETE_CATEGORY_GROUP,
     RESTORE_CATEGORY,
@@ -21,7 +28,8 @@ enum class QueuedEditKind {
 
 /**
  * One queued budget edit: [itemId] is the category or group it changes, [targetId] a delete's transfer category and
- * [payload] what the edit sends. [operationId] tells edits apart.
+ * [payload] what the edit sends. [operationId] tells edits apart. [groupId] is the group a new or moved category goes
+ * in, and [name] and [income] what a new group is called and whether it holds income.
  */
 class QueuedBudgetEdit(
     val kind: QueuedEditKind,
@@ -29,6 +37,9 @@ class QueuedBudgetEdit(
     val targetId: String?,
     val payload: JsonObject?,
     val operationId: String,
+    val groupId: String? = null,
+    val name: String? = null,
+    val income: Boolean = false,
 ) {
     val month: String? get() = payload?.text(MONTH_FIELD)
 }
@@ -38,11 +49,17 @@ fun queuedEditKind(name: String): QueuedEditKind? = QueuedEditKind.entries.first
 
 internal val deleteKinds = setOf(QueuedEditKind.DELETE_CATEGORY, QueuedEditKind.DELETE_CATEGORY_GROUP)
 
-/**
- * The queued edits as they'll stand once they all sync: a category restore queued behind that category's delete takes
- * the delete back, budget transfer and all, so neither changes anything.
- */
+/** The queued edits as they'll stand once they all sync, without the ones [undoneDeletes] names. */
 fun List<QueuedBudgetEdit>.withoutUndoneDeletes(): List<QueuedBudgetEdit> {
+    val undone = undoneDeletes()
+    return filterNot { it.operationId in undone }
+}
+
+/**
+ * The operations of one budget's queue that change nothing once they all sync: a category restore queued behind that
+ * category's delete takes the delete back, budget transfer and all.
+ */
+fun List<QueuedBudgetEdit>.undoneDeletes(): Set<String> {
     val undone = mutableSetOf<String>()
     forEachIndexed { index, restore ->
         if (restore.kind != QueuedEditKind.RESTORE_CATEGORY) return@forEachIndexed
@@ -53,7 +70,7 @@ fun List<QueuedBudgetEdit>.withoutUndoneDeletes(): List<QueuedBudgetEdit> {
         undone += delete.operationId
         undone += restore.operationId
     }
-    return filterNot { it.operationId in undone }
+    return undone
 }
 
 /** The budget edit a saved queue entry, [encoded] as the queue writes one move, holds; null when it changes no figures. */
@@ -64,7 +81,16 @@ fun queuedBudgetEdit(
     val move = parseObject(encoded)?.objects(MOVES_FIELD)?.singleOrNull() ?: return null
     val kind = move.text(KIND_FIELD)?.let(::queuedEditKind) ?: return null
     val itemId = move.text(ITEM_ID_FIELD) ?: return null
-    return QueuedBudgetEdit(kind, itemId, move.text(TARGET_ID_FIELD), parseObject(move.text(PAYLOAD_JSON_FIELD)), operationId)
+    return QueuedBudgetEdit(
+        kind = kind,
+        itemId = itemId,
+        targetId = move.text(TARGET_ID_FIELD),
+        payload = parseObject(move.text(PAYLOAD_JSON_FIELD)),
+        operationId = operationId,
+        groupId = move.text(PARENT_GROUP_ID_FIELD),
+        name = move.text(NAME_FIELD),
+        income = move.flag(IS_INCOME_FIELD) == true,
+    )
 }
 
 /** The operation ids in the order the queue's [metadataJson] keeps them. */

@@ -31,6 +31,20 @@ class QueuedBudgetEditTest {
     }
 
     @Test
+    fun aSavedMoveOrNewGroupKeepsWhereItGoes() {
+        val move = queuedBudgetEdit("op", """{"moves":[{"kind":"MOVE_CATEGORY_TO_GROUP","itemId":"gym","parentGroupId":"food"}]}""")!!
+        val group =
+            queuedBudgetEdit("op", """{"moves":[{"kind":"CREATE_CATEGORY_GROUP","itemId":"side","name":"Side","isIncome":true}]}""")!!
+
+        assertEquals("food", move.groupId)
+        assertNull(move.name)
+        assertFalse(move.income)
+        assertNull(group.groupId)
+        assertEquals("Side", group.name)
+        assertTrue(group.income)
+    }
+
+    @Test
     fun theQueueRunsInItsSavedOrderThenOldestFirst() {
         val order = budgetMutationOperationOrder("""{"operationOrder":["c",{"x":1},"a"]}""")
         val items = listOf("a" to 5L, "b" to 2L, "c" to 9L, "d" to 2L, "e" to 1L)
@@ -126,6 +140,7 @@ class QueuedBudgetEditTest {
                     """{"month":"2026-12","assignments":[{"categoryId":"fun","amountMinor":5}]}""",
                 ),
                 move("to-budget", "dining"),
+                edit(QueuedEditKind.COPY_BUDGET_MONTH, "copy", """{"month":"2026-12","categoryIds":["copied"]}"""),
                 edit(QueuedEditKind.SET_CATEGORY_CARRYOVER, "rolled", """{"month":"2026-11","enabled":true}"""),
                 edit(QueuedEditKind.SET_CATEGORY_CARRYOVER, "soon", """{"month":"2027-01","enabled":true}"""),
                 edit(QueuedEditKind.SET_CATEGORY_CARRYOVER, "never", """{"enabled":true}"""),
@@ -134,7 +149,7 @@ class QueuedBudgetEditTest {
                 edit(QueuedEditKind.HOLD_BUDGET_NEXT_MONTH, "hold", """{"month":"2026-12","amountMinor":5}"""),
             )
 
-        assertEquals(setOf("coffee", "fun", "dining", "rolled", "rent"), queuedBudgetRows(edits, "2026-12"))
+        assertEquals(setOf("coffee", "fun", "dining", "copied", "rolled", "rent"), queuedBudgetRows(edits, "2026-12"))
     }
 
     @Test
