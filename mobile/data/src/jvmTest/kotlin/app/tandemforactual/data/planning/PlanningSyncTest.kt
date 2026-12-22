@@ -408,10 +408,10 @@ class PlanningSyncTest {
             val result = phone.sync()
             assertEquals(PlanningSyncResult(7, 0), result)
             assertEquals(listOf("big"), phone.dao.pendingMessages("b").map { it.recordId })
-            assertEquals(listOf(UnsyncedPlanningRecord("b", SavingsGoal.TYPE)), phone.dao.unsyncedPlanningRecords())
+            assertEquals(listOf(UnsyncedPlanningRecord("b", SavingsGoal.TYPE)), phone.dao.deviceOnlyPlanningRecords())
             server.refused.clear()
             assertEquals(1, phone.sync().uploaded)
-            assertTrue(phone.dao.unsyncedPlanningRecords().isEmpty())
+            assertTrue(phone.dao.deviceOnlyPlanningRecords().isEmpty())
         }
 
     @Test

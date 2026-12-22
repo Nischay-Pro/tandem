@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.api.client.setLocalServerUrl
 import app.tandemforactual.data.planning.PRIVATE
 import app.tandemforactual.data.planning.PlanningCipher
 import app.tandemforactual.data.planning.PlanningStore
@@ -210,6 +211,46 @@ class SignInPlansTest {
         }
 
     @Test
+    fun aFailedSignInWhileSignedOutKeepsTheSavedBudgetsInTheList() =
+        runBlocking {
+            val rig = PeopleRig()
+            rig.server.openId = false
+            assertTrue(rig.session.signInWithPassword(PEOPLE_SERVER, "secret", "Phone"))
+            rig.saveBudget(anyone, withPendingWrite = false)
+            savePlan(rig)
+            rig.session.forgetDeviceLocally()
+            assertFalse(rig.session.signInWithPassword(NEW_ADDRESS, "secret", "Phone"))
+            assertEquals(listOf(goal), rig.session.signInQuestion?.plans())
+            rig.server.signInsWork = false
+
+            assertFalse(rig.session.continueSignIn())
+
+            assertNotNull(rig.session.signInError)
+            assertFalse(rig.session.isAuthenticated)
+            assertEquals(listOf("budget-1"), rig.shownBudgets())
+            assertEquals(listOf(goal), plansIn(rig))
+        }
+
+    @Test
+    fun theQuestionPutsThePreviousServersLocalAddressBackInUse() =
+        runBlocking {
+            val lanServer = "https://lan.example.test"
+            val database = newDatabase()
+            val rig = SavedServerRig(database)
+            seedCachedBudget(LocalBudgetRepository(database) { 1_000L }, rig.preferences(), withPendingWrite = false, saveOwner = false)
+            PlanningStore(database.planningRecordDao(), "budget-1", PlanningCipher(PlanningCipher.newKey())) { 1L }
+                .put("goal-1", SavingsGoal.TYPE, JsonObject(emptyMap()))
+            rig.session.apiClient.setLocalServerUrl(lanServer)
+            assertEquals("", rig.session.localServerAddress)
+
+            assertFalse(rig.session.signInWithPassword(SECOND_SERVER, "secret", "Phone"))
+
+            assertNotNull(rig.session.signInQuestion)
+            assertEquals(FIRST_SERVER, rig.session.apiClient.currentServerUrl)
+            assertEquals(lanServer, rig.session.localServerAddress)
+        }
+
+    @Test
     fun waitingEditsStillRefuseTheSignInBeforeAnyQuestion() =
         runBlocking {
             val rig = anasRig(withPendingWrite = true)
@@ -250,7 +291,12 @@ class SignInPlansTest {
 
             assertNotNull(rig.session.signInQuestion)
             assertFalse(rig.session.isAuthenticated)
+            assertEquals(listOf("budget-1"), rig.shownBudgets())
             assertEquals(listOf(goal), plansIn(rig))
+            rig.session.declineSignIn()
+            assertEquals(listOf("budget-1"), rig.shownBudgets())
+            assertTrue(rig.session.mayShowBudget("budget-1"))
+            assertNull(rig.session.restoreStoredSession())
             assertTrue(rig.session.continueSignIn())
             assertEquals(newOwnerOf(ANA), rig.activeOwner())
         }
@@ -299,6 +345,8 @@ class SignInPlansTest {
             assertEquals(SECOND_SERVER, rig.session.apiClient.currentServerUrl)
             assertEquals(emptyList(), database.planningRecordDao().deviceOnlyPlanningRecords())
         }
+
+    private fun SignInQuestion.plans() = atRisk.plans
 
     private suspend fun markPlansSent(rig: PeopleRig) {
         val dao = rig.database.planningRecordDao()

@@ -54,7 +54,7 @@ class PlanningStoreTest {
                         UnsyncedPlanningRecord("budget-2", SavingsGoal.TYPE),
                         UnsyncedPlanningRecord("budget-2", SharedBill.TYPE),
                     ),
-                    dao.unsyncedPlanningRecords().toSet(),
+                    dao.deviceOnlyPlanningRecords().toSet(),
                 )
             } finally {
                 db.close()

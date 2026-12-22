@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performScrollTo
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.planning.PRIVATE
 import app.tandemforactual.data.planning.PlanningCipher
 import app.tandemforactual.data.planning.PlanningStore
 import app.tandemforactual.data.planning.SavingsGoal
@@ -36,6 +37,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -85,6 +87,17 @@ class EraseDataConfirmationTest {
         composeTestRule.onNodeWithText("Erase").assertIsEnabled()
         composeTestRule.onNodeWithText("Back up first").performClick()
         composeTestRule.runOnIdle { assertEquals(AppRoute.EXPORT, opened) }
+    }
+
+    @Test
+    fun erasingNamesPrivatePlansToo() {
+        runBlocking {
+            PlanningStore(database.planningRecordDao(), "budget-1", PlanningCipher(PlanningCipher.newKey())) { 1L }
+                .put("goal-1", SavingsGoal.TYPE, JsonObject(mapOf(PRIVATE to JsonPrimitive(true))))
+        }
+        show()
+
+        awaitText("1 goal haven’t synced anywhere else. Erasing deletes them for good.")
     }
 
     @Test

@@ -53,4 +53,4 @@ Tandem checks what erasing would lose before **Erase** is enabled:
 
 Tandem warns you, but lets you erase, when a saved budget has changes Actual never got and no current sign-in owns it, because nobody can send them any more.
 
-If some Tandem extras, such as goals, deposits, retirement plans or payment formats, haven't synced anywhere else, Tandem lists them and warns that erasing deletes them for good. Tap **Back up first** to open **Export and backup**. Extras from other budgets need each budget opened and backed up.
+If some Tandem extras, such as goals, deposits, retirement plans or payment formats, haven't synced anywhere else, including any you keep private, Tandem lists them and warns that erasing deletes them for good. Tap **Back up first** to open **Export and backup**. Extras from other budgets need each budget opened and backed up.

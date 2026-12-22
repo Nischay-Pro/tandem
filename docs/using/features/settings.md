@@ -113,7 +113,7 @@ Under **Storage**, **Remove from this device** deletes this device's copy, inclu
 
 1. Tap **Remove from this device**.
 2. If this budget has changes that haven't synced, Tandem asks you to sync or resolve them first and doesn't let you remove it yet.
-3. If it holds Tandem extras, such as goals or debt details, that aren't saved anywhere else, Tandem says what would be lost and offers **Back up first**.
+3. If it holds Tandem extras, such as goals or debt details, that aren't saved anywhere else, including any you keep private, Tandem says what would be lost and offers **Back up first**.
 4. Tap **Remove**. Tandem goes back to the budget list.
 
 ### Delete from server
@@ -121,7 +121,7 @@ Under **Storage**, **Remove from this device** deletes this device's copy, inclu
 Under **Server**, **Delete from server** removes the shared copy from Actual. It shows while you're signed in and the budget isn't read-only.
 
 1. Tap **Delete from server**.
-2. Tap **Back up first** if you might need the budget again. Actual can't restore it.
+2. Tap **Back up first** if you might need the budget again. Actual can't restore it. If the budget has plans saved only on this device, such as goals or debts, Tandem says you'd lose them. The backup includes them.
 3. Type the budget's name to confirm. Case and spaces around it don't matter.
 4. Tap **Delete**.
 

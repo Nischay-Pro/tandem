@@ -1,7 +1,6 @@
 package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.data.planning.UnsyncedPlanningRecord
-import app.tandemforactual.data.planning.deviceOnlyPlanningRecords
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.SignInKind
 import app.tandemforactual.data.store.budgetServers
@@ -43,19 +42,36 @@ internal suspend fun TandemMobileSession.plansAtRisk(
     approved: Set<String>,
 ): PlansAtRisk? {
     if (erase.isEmpty()) return null
-    val plans =
-        listOfNotNull(mainStorage, budgetStorage)
-            .flatMap { it.database.planningRecordDao().deviceOnlyPlanningRecords() }
-            .filter { it.budgetId in erase }
-    val locked = withContext(Dispatchers.Default) { erase.filter { it != boundEncryptedBudgetId && budgetVault?.hasStore(it) == true } }
+    val plans = unsyncedPlanningRecords().filter { it.budgetId in erase }
+    val locked = lockedCopies(erase)
     val atRisk = plans.mapTo(mutableSetOf()) { it.budgetId } + locked
     if (approved.containsAll(atRisk)) return null
     val preferences = store.read()
     val active = preferences[AppPreferencesStore.ACTIVE_SERVER_KEY].orEmpty()
     val servers = budgetServers(preferences)
     val shown = atRisk.filterTo(mutableSetOf()) { (servers[it] ?: active) == active && isSamePerson(active, owner) }
-    return PlansAtRisk(serverUrl, plans.filter { it.budgetId in shown }, locked.filterTo(mutableSetOf()) { it in shown }, atRisk - shown)
+    return PlansAtRisk(serverUrl, plans.filter { it.budgetId in shown }, locked intersect shown, atRisk - shown)
 }
+
+/** The encrypted copies among [budgetIds] whose plans can't be read, because they're locked. */
+private suspend fun TandemMobileSession.lockedCopies(budgetIds: Set<String>): Set<String> =
+    withContext(Dispatchers.Default) {
+        budgetIds.filterTo(mutableSetOf()) { it != boundEncryptedBudgetId && budgetVault?.hasStore(it) == true }
+    }
+
+/** Whether deleting some budgets loses [plans] kept only on this device, or [locked] copies that can't be checked for any. */
+internal class PlanLoss(
+    val plans: Boolean,
+    val locked: Boolean,
+)
+
+internal suspend fun TandemMobileSession.planLossFor(budgetIds: Set<String>): PlanLoss =
+    PlanLoss(
+        plans = unsyncedPlanningRecords().any { it.budgetId in budgetIds },
+        locked = lockedCopies(budgetIds).isNotEmpty(),
+    )
+
+internal suspend fun TandemMobileSession.planLossFor(server: SavedServer): PlanLoss = planLossFor(budgetsOf(server))
 
 /** Whether both sign-ins are a server's only one, or name the same person; an API key never says whose it is. */
 private fun isSamePerson(

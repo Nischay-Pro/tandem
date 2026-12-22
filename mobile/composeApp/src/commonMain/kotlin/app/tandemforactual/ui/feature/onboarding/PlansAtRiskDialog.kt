@@ -52,9 +52,7 @@ internal fun PlansAtRiskDialog(
             if (atRisk.hiddenBudgetIds.isNotEmpty()) {
                 InlineMessage(stringResource(Res.string.plans_at_risk_other_sign_in), InlineMessageKind.WARNING)
             }
-            if (atRisk.plans.isNotEmpty() || atRisk.lockedBudgetIds.isNotEmpty()) {
-                InlineMessage(stringResource(Res.string.plans_at_risk_keep), InlineMessageKind.INFO)
-            }
+            InlineMessage(stringResource(Res.string.plans_at_risk_keep), InlineMessageKind.INFO)
         },
         onDismissRequest = onCancel,
         onConfirm = onContinue,

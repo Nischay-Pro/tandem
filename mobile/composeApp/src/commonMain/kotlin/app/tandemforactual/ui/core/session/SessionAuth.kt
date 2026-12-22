@@ -140,7 +140,7 @@ private suspend fun TandemMobileSession.signIn(
         false
     } finally {
         isSigningIn = false
-        if (apiClient.isAuthenticated) loadCachedBudgets()
+        expectedResult { loadCachedBudgets() }
     }
 }
 
@@ -203,6 +203,6 @@ internal suspend fun TandemMobileSession.completeActualOpenIdSignIn(
     } finally {
         isSigningIn = false
         openIdLoginProofState.clear()
-        if (apiClient.isAuthenticated) loadCachedBudgets()
+        expectedResult { loadCachedBudgets() }
     }
 }

@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.data.planning.PRIVATE
 import app.tandemforactual.data.planning.PlanningCipher
 import app.tandemforactual.data.planning.PlanningStore
 import app.tandemforactual.data.planning.SavingsGoal
@@ -14,6 +15,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
@@ -155,6 +157,25 @@ class PersonUpdateTest {
 
             assertEquals(anyone, rig.savedOwner())
             assertTrue(rig.onlyHeldBudget().ownerUnknown)
+        }
+
+    @Test
+    fun aSharedBudgetNeverPassesAPrivatePlanToAnotherPerson() =
+        runBlocking {
+            val rig = PeopleRig()
+            rig.server.access = mapOf("budget-1" to setOf(ANA, BEN))
+            rig.saveBudget(anyone, withPendingWrite = false)
+            PlanningStore(rig.database.planningRecordDao(), "budget-1", PlanningCipher(PlanningCipher.newKey())) { 1L }
+                .put("goal-1", SavingsGoal.TYPE, JsonObject(mapOf(PRIVATE to JsonPrimitive(true))))
+            assertEquals(emptyList(), rig.database.planningRecordDao().pendingMessages("budget-1"))
+
+            rig.signIn(BEN)
+
+            assertEquals(anyone, rig.savedOwner())
+            assertTrue(rig.onlyHeldBudget().ownerUnknown)
+            assertEquals(emptyList(), rig.session.budgets)
+            assertEquals(emptyList(), rig.shownBudgets())
+            assertFalse(rig.session.mayShowBudget("budget-1"))
         }
 
     @Test

@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import app.tandemforactual.api.client.ActualLoginMethods
 import app.tandemforactual.data.planning.PlanningCipher
 import app.tandemforactual.data.planning.PlanningStore
 import app.tandemforactual.data.planning.SavingsGoal
@@ -47,9 +48,10 @@ class SignInQuestionDialogTest {
             actualPassword = "typed"
         }
     private var landedOn: AppRoute? = null
+    private var route = AppRoute.SIGN_IN
     private val navigation =
         AppNavigation(
-            open = {},
+            open = { landedOn = it },
             reset = { landedOn = it },
             replaceTop = {},
             newTransaction = {},
@@ -68,7 +70,7 @@ class SignInQuestionDialogTest {
         }
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                SignInQuestionDialog(state, rig.session, navigation, rememberCoroutineScope())
+                SignInQuestionDialog(state, rig.session, navigation, route, rememberCoroutineScope())
             }
         }
     }
@@ -97,11 +99,40 @@ class SignInQuestionDialogTest {
     }
 
     @Test
+    fun aFailureAwayFromTheSignInScreenOpensItAndShowsWhy() {
+        route = AppRoute.HOME
+        state.serverUrl = PEOPLE_SERVER
+        askAs(ANA)
+        rig.server.signInsWork = false
+
+        composeTestRule.onNodeWithText("Delete and sign in").performClick()
+
+        composeTestRule.waitUntil(5_000) { landedOn == AppRoute.SIGN_IN }
+        assertEquals(NEW_ADDRESS, state.serverUrl)
+        assertNull(rig.session.signInError)
+        rig.session.actualLoginMethods =
+            ActualLoginMethods(apiKeys = false, bootstrapped = true, loginMethod = "password", availableLoginMethods = emptyList())
+        composeTestRule.waitUntil(5_000) { rig.session.signInError != null }
+    }
+
+    @Test
+    fun aFailureOnTheSignInScreenStaysThere() {
+        askAs(ANA)
+        rig.server.signInsWork = false
+
+        composeTestRule.onNodeWithText("Delete and sign in").performClick()
+
+        composeTestRule.waitUntil(5_000) { rig.session.signInError != null && !rig.session.isSigningIn }
+        assertNull(landedOn)
+    }
+
+    @Test
     fun someoneElseSeesNoBudgetNameOrPlan() {
         askAs(BEN)
 
         composeTestRule.onNodeWithText("Budgets saved here under another sign-in", substring = true).assertExists()
         composeTestRule.onAllNodesWithText("Home", substring = true).assertCountEquals(0)
         composeTestRule.onAllNodesWithText("1 goal", substring = true).assertCountEquals(0)
+        composeTestRule.onNodeWithText("To keep them, cancel", substring = true).assertExists()
     }
 }

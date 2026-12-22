@@ -2489,6 +2489,7 @@
     <string name="local_data_delete_from_server">Delete from server</string>
     <string name="local_data_delete_from_server_detail">Removes the shared copy from Actual. Other devices may keep their offline copies.</string>
     <string name="local_data_delete_message">Removes the shared copy from Actual. Other devices can no longer sync it, though saved copies may remain. Actual can’t restore it. Back up first if you might need it. Tandem keeps this device’s copy as a dated backup.</string>
+    <string name="local_data_delete_plans">This budget has goals, debts or other plans saved only on this device. You lose them when it’s deleted.</string>
     <string name="local_data_delete_title">Delete %1$s from the server?</string>
     <string name="local_data_delete_type_name">Type %1$s to confirm</string>
     <string name="local_data_deleting">Deleting…</string>
@@ -3102,7 +3103,7 @@
     <string name="planning_what_if_spent">If I spent each month</string>
     <string name="plans_at_risk_budget">%1$s: %2$s</string>
     <string name="plans_at_risk_confirm">Delete and sign in</string>
-    <string name="plans_at_risk_keep">To keep them, cancel and back up each budget while Tandem can still reach its server. After signing in here, restore the Tandem extras from those backups.</string>
+    <string name="plans_at_risk_keep">To keep them, cancel and back up each budget first. After signing in here, restore the Tandem extras from those backups. Back up now needs the budget’s own server, but automatic backups to a folder don’t.</string>
     <string name="plans_at_risk_locked">%1$s is encrypted and locked, so Tandem can’t tell whether it has any.</string>
     <string name="plans_at_risk_message">Signing in to %1$s erases the budgets saved here from another server or address. Goals, debts and other plans that haven’t synced anywhere else would be deleted for good.</string>
     <string name="plans_at_risk_other_sign_in">Budgets saved here under another sign-in may have plans too. Check with whoever saved them before you continue.</string>
@@ -5777,7 +5778,9 @@
     <string name="switch_budget_remove_server">Remove server</string>
     <string name="switch_budget_remove_server_confirm">Remove</string>
     <string name="switch_budget_remove_server_dismiss">Cancel</string>
+    <string name="switch_budget_remove_server_locked">An encrypted budget from this server is locked, so Tandem can’t tell whether it has plans. Any saved only on this device are deleted too.</string>
     <string name="switch_budget_remove_server_message">Tandem signs out of this server and erases its budgets from this device. They stay on the server.</string>
+    <string name="switch_budget_remove_server_plans">Its budgets have goals, debts or other plans saved only on this device. Removing the server deletes them for good.</string>
     <string name="switch_budget_remove_server_title">Remove %1$s?</string>
     <string name="sync_action_required">Action required</string>
     <string name="sync_back_to_sync_center">Back to Sync Center</string>

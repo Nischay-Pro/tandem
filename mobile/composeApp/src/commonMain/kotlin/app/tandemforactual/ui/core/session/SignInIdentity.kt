@@ -63,6 +63,7 @@ private suspend fun TandemMobileSession.refuseSignIn(
         is ClaimRefusal.Blocked -> signInError = uiText(refusal.message)
         is ClaimRefusal.NeedsAnswer -> signInQuestion = refused?.let { SignInQuestion(refusal.atRisk, it) }
     }
+    if (!previousSession.isNullOrBlank()) refreshLocalServerRoute()
 }
 
 private suspend fun TandemMobileSession.claimBudgetCache(
