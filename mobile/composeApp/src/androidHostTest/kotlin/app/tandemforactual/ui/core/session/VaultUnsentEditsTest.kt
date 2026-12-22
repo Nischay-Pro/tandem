@@ -104,7 +104,7 @@ class VaultUnsentEditsTest {
             val main = newDatabase()
             try {
                 val vault = FakeVault(newDatabase(), hasStore = true)
-                val session = TandemMobileSession(TandemApiClient(), main, { 1_000L })
+                val session = TandemMobileSession(TandemApiClient(budgetFiles = SealedCopy), main, { 1_000L })
                 session.markVaultUnsentEdits("budget-1", unsent = true)
 
                 assertEquals(
@@ -150,9 +150,9 @@ class VaultUnsentEditsTest {
             try {
                 existing.outboxDao().put(write(status = "uncertain"))
                 val vault = FakeVault(newDatabase(), hasStore = true, existing = existing)
-                val session = TandemMobileSession(TandemApiClient(), main, { 1_000L })
+                val session = TandemMobileSession(TandemApiClient(budgetFiles = SealedCopy), main, { 1_000L })
 
-                assertEquals(EncryptedBudgetUnlockResult.UNLOCKED, session.unlockEncryptedBudget(vault, "budget-1", "password"))
+                assertEquals(EncryptedBudgetUnlockResult.UNLOCKED, session.unlockEncryptedBudget(vault, "budget-1", SEALED_COPY_PASSWORD))
                 eventually { "budget-1" in session.vaultsWithUnsentEdits() }
                 assertNotNull(session.vaultUnsentEditsWatch)
             } finally {

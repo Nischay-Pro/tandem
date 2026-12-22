@@ -15,7 +15,7 @@ From top to bottom:
 - **Server notices**: when your server needs an update. See [Server update notices](#server-update-notices).
 - **Status**: the budget name, a heading such as **Up to date.**, and **Last synced** with when, or **Not synced yet**. See [Status headings](#status-headings).
 - **What went wrong**: the full error, when the last sync failed. A later automatic sync that fails for another reason updates it.
-- **Pending changes**: how many edits are saved on this device and not yet in Actual, or **No changes waiting to upload**. Tap it to open [Pending changes](offline-sync-and-conflicts.md#pending-changes), where a budget change that hasn't synced yet can be [discarded](offline-sync-and-conflicts.md#discard-a-waiting-budget-change).
+- **Pending changes**: how many edits are saved on this device and not yet in Actual, apart from those under **Needs review**, or **No changes waiting to upload**. Tap it to open [Pending changes](offline-sync-and-conflicts.md#pending-changes), where a budget change that hasn't synced yet can be [discarded](offline-sync-and-conflicts.md#discard-a-waiting-budget-change).
 - **Needs review**: how many changes need your decision, or **Nothing needs a decision**. Tap it to open the first one.
 - The main button. See [Sync now](#sync-now).
 - **Receipt photos almost full**: when receipt photos use 90% or more of their storage limit. The oldest photos are deleted once the limit is reached. **Manage** opens the **Receipt photos** page in Settings. See [Receipt scanning](bank-sync/receipt-scanning.md#receipt-photos).
@@ -132,7 +132,7 @@ If this device's copy stays out of step with Actual, tap **Reset sync state** un
 
 Tandem sets this device's copy aside as a backup, downloads a fresh one, and opens **Switch budget**. Changes waiting to sync are sent again after the download. Changes that need review or were rejected keep their status. A budget or schedule change the old copy already applied is never sent again, so it never counts twice: once Actual has it, it is finished. If Tandem can’t tell, the change waits for review. Check your budget, then decide what to do with it.
 
-If this device's copy holds changes it saved but couldn't upload yet, the dialog says how many. Tandem tries to send them first. Any it can't send stay only in the copy it sets aside.
+If this device's copy holds changes it saved but couldn't upload yet, the dialog says how many. After an update it may not know until the next sync, and then says that some changes may be saved only here. Tandem tries to send them first. Any it can't send stay only in the copy it sets aside.
 
 For an encrypted budget, Tandem must be able to read those changes first. If it can't, the dialog asks you to unlock the budget, or lock and unlock it again, and **Download again** stays off.
 

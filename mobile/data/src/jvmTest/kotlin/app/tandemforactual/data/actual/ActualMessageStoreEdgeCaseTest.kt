@@ -9,6 +9,37 @@ import kotlin.test.assertTrue
 
 class ActualMessageStoreEdgeCaseTest {
     @Test
+    fun countsOnlyThisDevicesMessagesAfterARow() {
+        val store = crdtDb()
+        try {
+            val clock = store.loadClock()
+            val own = "00000000000000aa"
+            assertEquals(0L, store.db.lastLogged())
+
+            fun save(
+                millis: Long,
+                node: String,
+            ) = store.apply(
+                listOf(CrdtMessage(ActualTimestamp(millis, 0, node), "payees", "p$millis", "name", CrdtValue.Text("x"))),
+                clock,
+                deferUnknownSchema = true,
+            )
+            save(5_000, own)
+            save(6_000, "00000000000000bb")
+            val confirmed = store.db.lastLogged()
+            save(1_000, own)
+            save(7_000, "00000000000000bb")
+            save(8_000, own)
+
+            assertEquals(3, store.db.loggedAfter(0, own))
+            assertEquals(2, store.db.loggedAfter(confirmed, own))
+            assertEquals(0, store.db.loggedAfter(store.db.lastLogged(), own))
+        } finally {
+            store.db.close()
+        }
+    }
+
+    @Test
     fun aClockCatchesUpWithAnotherConnection() {
         val file =
             kotlin.io.path

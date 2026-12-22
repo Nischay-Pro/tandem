@@ -90,6 +90,19 @@ class WaitingEditsTest {
     }
 
     @Test
+    fun countingKeysOnlyOnTheDeletesStillStanding() {
+        val amount = edit(QueuedEditKind.SET_CATEGORY_AMOUNT, "food", """{"month":"2026-12","amountMinor":1}""")
+        val delete = edit(QueuedEditKind.DELETE_CATEGORY, "gifts", target = "travel")
+        val restore = edit(QueuedEditKind.RESTORE_CATEGORY, "gifts")
+        val group = edit(QueuedEditKind.DELETE_CATEGORY_GROUP, "fun")
+        val groupOf = mapOf("gifts" to "fun")
+
+        assertEquals(WaitingEdits(listOf(delete)), WaitingEdits(listOf(amount, delete), groupOf).deletes())
+        assertEquals(WaitingEdits(), WaitingEdits(listOf(delete, restore, amount), groupOf).deletes())
+        assertEquals(WaitingEdits(listOf(group), groupOf), WaitingEdits(listOf(amount, group), groupOf).deletes())
+    }
+
+    @Test
     fun newAndMovedCategoriesTakeTheirWaitingGroup() {
         val edits =
             listOf(

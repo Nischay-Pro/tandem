@@ -54,6 +54,7 @@ internal class FakeActualServer(
     val simpleFinFileIds = mutableListOf<String?>()
     var failUploads = false
     var uploadFailure: String? = null
+    var loseUploadReplies = false
     var failFileUploads = false
     val uploaded = linkedMapOf<String, UploadedFile>()
     val createdKeys = mutableListOf<String>()
@@ -276,7 +277,8 @@ internal class FakeActualServer(
                                     (restored?.merkle ?: if (locked) lockedMerkle else merkle).prune().toJson().toString(),
                                 )
                             }
-                        respond(SyncProtocol.encode(reply))
+                        val lost = loseUploadReplies && sent.messages.isNotEmpty()
+                        if (lost) respond("", HttpStatusCode.ServiceUnavailable) else respond(SyncProtocol.encode(reply))
                     }
 
                     "/simplefin/transactions" -> {

@@ -3,6 +3,7 @@ package app.tandemforactual.ui.core.session
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.platform.listeningSockets
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_openid_no_owner
 import app.tandemforactual.ui.generated.resources.session_openid_provider_failed
@@ -13,14 +14,12 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
-import java.net.ConnectException
 import java.net.HttpURLConnection
 import java.net.Socket
 import java.net.URI
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -43,6 +42,7 @@ class OpenIdSignInTest {
     fun theBrowserBringsTheAnswerOnceAndIsSentOnWithoutTheToken() =
         runBlocking {
             val returnUrl = assertNotNull(OpenIdReturns.listen(STATE))
+            val listeners = listenersOf(returnUrl)
             assertTrue(Regex("http://localhost:\\d+/$STATE").matches(returnUrl))
 
             val sentOn = visit("$returnUrl/openid-cb?token=$TOKEN")
@@ -51,7 +51,7 @@ class OpenIdSignInTest {
             val answer = withTimeout(WAIT_MILLIS) { OpenIdReturns.answer.filterNotNull().first() }
             assertEquals(TOKEN to STATE, answer.token to answer.state)
             withTimeout(WAIT_MILLIS) { OpenIdReturns.awaitIdle() }
-            assertFailsWith<ConnectException> { visit("$returnUrl/openid-cb?token=$TOKEN") }
+            assertStopped(returnUrl, listeners)
             OpenIdReturns.take(answer)
             assertNull(OpenIdReturns.answer.value)
         }
@@ -91,19 +91,24 @@ class OpenIdSignInTest {
     fun aNewSignInClosesTheAddressOfTheOneBefore() =
         runBlocking {
             val first = assertNotNull(OpenIdReturns.listen(STATE))
+            val listeners = listenersOf(first)
+
             val second = assertNotNull(OpenIdReturns.listen("Z".repeat(STATE.length)))
 
-            assertFailsWith<ConnectException> { repeat(TRIES) { visit("$first/openid-cb?token=$TOKEN") } }
+            assertStopped(first, listeners)
             assertEquals(HttpURLConnection.HTTP_MOVED_TEMP, visit("$second/openid-cb?token=$TOKEN").first)
         }
 
     @Test
-    fun stoppingClosesThePort() {
-        val port = runBlocking { URI(assertNotNull(OpenIdReturns.listen(STATE))).port }
+    fun stoppingClosesThePortAtOnce() {
+        repeat(TRIES) {
+            val returnUrl = runBlocking { assertNotNull(OpenIdReturns.listen(STATE)) }
+            val listeners = listenersOf(returnUrl)
 
-        OpenIdReturns.stop()
+            OpenIdReturns.stop()
 
-        assertFailsWith<ConnectException> { Socket("127.0.0.1", port).close() }
+            assertStopped(returnUrl, listeners)
+        }
     }
 
     @Test
@@ -199,6 +204,14 @@ class OpenIdSignInTest {
         return refused.signInError
     }
 
+    private fun listenersOf(returnUrl: String): Set<String> =
+        listeningSockets(URI(returnUrl).port).also { assertTrue(it.isNotEmpty(), "Nothing listens at $returnUrl") }
+
+    private fun assertStopped(
+        returnUrl: String,
+        listeners: Set<String>,
+    ) = assertEquals(emptySet(), listeningSockets(URI(returnUrl).port) intersect listeners)
+
     /** Asks as a browser would, without following where it is sent. */
     private fun visit(url: String): Pair<Int, String?> {
         val connection = URI(url).toURL().openConnection() as HttpURLConnection
@@ -214,7 +227,9 @@ class OpenIdSignInTest {
         val STATE = "S".repeat(43)
         const val TOKEN = "4f0c6a1e-2b1d-4c51-9d4e-1a2b3c4d5e6f"
         const val WAIT_MILLIS = 10_000L
-        const val TRIES = 20
+
+        /** A port that closes late does so only by chance, so one try proves little. */
+        const val TRIES = 100
 
         /** Long enough for the listener to take the connections already made. */
         const val ACCEPT_MILLIS = 600L

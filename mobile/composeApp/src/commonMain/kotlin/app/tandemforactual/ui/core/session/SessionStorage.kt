@@ -43,6 +43,7 @@ internal suspend fun TandemMobileSession.unbindEncryptedBudgetDatabase() {
     sealedInboxSource = null
     scheduleActionEncryptionPasswords.remove(budgetId)
     bindEncryptedBudgetDatabase(budgetId, null)
+    budgetVault?.forgetKey(budgetId)
     closeLockedCopy(budgetId)
 }
 

@@ -42,9 +42,9 @@ class EncryptedBudgetUnlockerTest {
         }
 
     @Test
-    fun aSavedPasswordIsKeptWhileTheVaultItMayOpenHoldsUnsentEdits(): Unit =
+    fun aSavedPasswordIsKeptWhileThereIsAVaultItMayOpen(): Unit =
         runBlocking {
-            for (unsent in listOf(true, false)) {
+            for ((unsent, hasVault) in listOf(true to true, false to true, false to false)) {
                 val main = newDatabase()
                 val session = TandemMobileSession(TandemApiClient(budgetFiles = SealedCopy), main, { 1_000L })
                 session.markVaultUnsentEdits("budget-1", unsent)
@@ -53,12 +53,12 @@ class EncryptedBudgetUnlockerTest {
                 val form = form()
                 val progress = EncryptedBudgetUnlockProgress()
 
-                unlocker(session, state, form, progress, authenticator) { null }.submit("saved", fromBiometrics = true)
+                unlocker(session, state, form, progress, authenticator, hasVault) { null }.submit("saved", fromBiometrics = true)
                 withTimeout(5_000) { while (form.error == null) delay(5) }
 
                 assertFalse(progress.checking)
-                assertEquals(if (unsent) 0 else 1, authenticator.deleted)
-                assertEquals(unsent, form.hasStoredPassword)
+                assertEquals(if (hasVault) 0 else 1, authenticator.deleted)
+                assertEquals(hasVault, form.hasStoredPassword)
                 assertTrue(form.usePassword)
                 assertEquals(1, state.unlockFailureCount)
                 assertEquals(1, form.rejections)
@@ -209,13 +209,14 @@ class EncryptedBudgetUnlockerTest {
         form: EncryptedBudgetUnlockForm,
         progress: EncryptedBudgetUnlockProgress,
         authenticator: DeviceAuthenticator? = null,
+        hasVault: Boolean = true,
         lockState: AppLockState = AppLockState(),
         open: suspend () -> TandemDatabase?,
     ) = EncryptedBudgetUnlocker(
         state = state.apply { selectedBudgetId = "budget-1" },
         mobileSession = session,
         authenticator = authenticator,
-        vault = ScriptedVault(open),
+        vault = ScriptedVault(hasVault, open),
         lockState = lockState,
         onUnlocked = {},
         form = form,
@@ -227,9 +228,10 @@ class EncryptedBudgetUnlockerTest {
     )
 
     private class ScriptedVault(
+        private val hasVault: Boolean,
         private val onOpen: suspend () -> TandemDatabase?,
     ) : EncryptedBudgetVault {
-        override fun hasStore(budgetId: String) = true
+        override fun hasStore(budgetId: String) = hasVault
 
         override suspend fun open(
             budgetId: String,
