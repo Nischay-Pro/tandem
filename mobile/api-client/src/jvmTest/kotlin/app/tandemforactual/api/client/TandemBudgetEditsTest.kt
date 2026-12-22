@@ -155,6 +155,7 @@ class TandemBudgetEditsTest {
         assertEquals(ActualRelease.ACTUAL_26_11, client.actualRelease())
         client.holdBudgetForNextMonth("group", "2026-11", 1_000, null)
         client.resetBudgetHold("group", "2026-11", null)
+        client.resetIncomeCarryover("group", "2026-11", null)
         client.setBudgetCategoryAmount("group", groceries, "2026-11", 900_000, null)
         client.moveMoneyBetweenCategories("group", "2026-11", groceries, dining, 100, null)
         client.moveMoneyBetweenCategories("group", "2026-11", groceries, dining, 100, null, null, "$1.00")

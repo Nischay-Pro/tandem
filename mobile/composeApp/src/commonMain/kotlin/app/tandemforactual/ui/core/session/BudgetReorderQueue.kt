@@ -32,6 +32,7 @@ import app.tandemforactual.ui.generated.resources.session_mutation_failed_rename
 import app.tandemforactual.ui.generated.resources.session_mutation_failed_rename_payee
 import app.tandemforactual.ui.generated.resources.session_mutation_failed_reopen_account
 import app.tandemforactual.ui.generated.resources.session_mutation_failed_reset_budget_hold
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_reset_income_carryover
 import app.tandemforactual.ui.generated.resources.session_mutation_failed_restore_category
 import app.tandemforactual.ui.generated.resources.session_mutation_failed_set_budget_type
 import app.tandemforactual.ui.generated.resources.session_mutation_failed_set_category_amount
@@ -75,6 +76,7 @@ internal enum class BudgetReorderKind(
     APPLY_GOAL_TEMPLATES(Res.string.session_mutation_failed_apply_goal_templates),
     HOLD_BUDGET_NEXT_MONTH(Res.string.session_mutation_failed_hold_budget_next_month),
     RESET_BUDGET_HOLD(Res.string.session_mutation_failed_reset_budget_hold),
+    RESET_INCOME_CARRYOVER(Res.string.session_mutation_failed_reset_income_carryover),
     MOVE_BUDGET_MONEY(Res.string.session_mutation_failed_move_budget_money),
     CREATE_ACCOUNT(Res.string.session_mutation_failed_create_account),
     CLOSE_ACCOUNT(Res.string.session_mutation_failed_close_account),

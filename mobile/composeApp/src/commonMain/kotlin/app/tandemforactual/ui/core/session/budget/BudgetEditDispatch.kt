@@ -13,6 +13,7 @@ import app.tandemforactual.api.client.moveBudgetAccount
 import app.tandemforactual.api.client.renameBudgetAccount
 import app.tandemforactual.api.client.reopenBudgetAccount
 import app.tandemforactual.api.client.resetBudgetHold
+import app.tandemforactual.api.client.resetIncomeCarryover
 import app.tandemforactual.api.client.setBudgetAccountNote
 import app.tandemforactual.api.client.setBudgetCategoryAmount
 import app.tandemforactual.api.client.setBudgetCategoryCarryover
@@ -64,6 +65,7 @@ import app.tandemforactual.ui.generated.resources.session_mutation_failed_note
 import app.tandemforactual.ui.generated.resources.session_mutation_failed_rename_account
 import app.tandemforactual.ui.generated.resources.session_mutation_failed_reopen_account
 import app.tandemforactual.ui.generated.resources.session_mutation_failed_reset_budget_hold
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_reset_income_carryover
 import app.tandemforactual.ui.generated.resources.session_mutation_failed_set_budget_type
 import app.tandemforactual.ui.generated.resources.session_mutation_failed_set_category_amount
 import app.tandemforactual.ui.generated.resources.session_mutation_failed_set_category_carryover
@@ -107,6 +109,7 @@ internal suspend fun BudgetEditQueue.dispatch(request: QueuedBudgetReorder): Dis
 
         BudgetReorderKind.HOLD_BUDGET_NEXT_MONTH,
         BudgetReorderKind.RESET_BUDGET_HOLD,
+        BudgetReorderKind.RESET_INCOME_CARRYOVER,
         BudgetReorderKind.MOVE_BUDGET_MONEY,
         -> Dispatched(sendMoneyMove(request))
 
@@ -228,7 +231,7 @@ private suspend fun BudgetEditQueue.sendGoalTemplates(request: QueuedBudgetReord
     }
 }
 
-/** Holding money for next month, resetting a hold, and moving money between categories. */
+/** Holding money for next month, resetting a hold or automatic holds, and moving money between categories. */
 private suspend fun BudgetEditQueue.sendMoneyMove(request: QueuedBudgetReorder): Boolean =
     when (request.kind) {
         BudgetReorderKind.HOLD_BUDGET_NEXT_MONTH -> {
@@ -263,6 +266,13 @@ private suspend fun BudgetEditQueue.sendMoneyMove(request: QueuedBudgetReorder):
                     request.encryptionPassword,
                     request.operationId,
                 )
+            }
+        }
+
+        BudgetReorderKind.RESET_INCOME_CARRYOVER -> {
+            sendQueued(request, Res.string.session_mutation_failed_reset_income_carryover) {
+                val month = request.requirePayload().requiredString(MONTH_FIELD)
+                host.apiClient.resetIncomeCarryover(request.budgetId, month, request.encryptionPassword, request.operationId)
             }
         }
 

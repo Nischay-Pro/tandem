@@ -32,6 +32,7 @@ import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_disable_auto_hold
 import app.tandemforactual.ui.generated.resources.budget_to_budget
 import app.tandemforactual.ui.generated.resources.session_dot_pair
 import app.tandemforactual.ui.generated.resources.sync_mutation_another_payee
@@ -220,6 +221,10 @@ private fun budgetMoneyChangeTitle(
 
         BudgetReorderKind.RESET_BUDGET_HOLD -> {
             stringResource(Res.string.sync_mutation_change_release_hold).withMonth(month)
+        }
+
+        BudgetReorderKind.RESET_INCOME_CARRYOVER -> {
+            stringResource(Res.string.budget_disable_auto_hold).withMonth(month)
         }
 
         else -> {

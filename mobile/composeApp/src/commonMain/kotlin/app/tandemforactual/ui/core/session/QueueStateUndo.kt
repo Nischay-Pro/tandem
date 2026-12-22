@@ -1,24 +1,15 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.data.queued.undoneDeletes
+import app.tandemforactual.ui.core.state.queuedEdits
+
 private val categoryDeleteKinds = setOf(BudgetReorderKind.DELETE_CATEGORY, BudgetReorderKind.RESTORE_CATEGORY)
 
-/**
- * The queued changes as they'll stand once they all sync: a category restore queued behind that category's delete takes
- * the delete back, budget transfer and all, so neither changes anything.
- */
+/** The queued changes as they'll stand once they all sync, without the deletes and restores that cancel out in a budget. */
 internal fun List<QueuedBudgetReorder>.withoutUndoneDeletes(): List<QueuedBudgetReorder> {
-    val undone = mutableSetOf<String>()
-    forEachIndexed { index, restore ->
-        if (restore.kind != BudgetReorderKind.RESTORE_CATEGORY) return@forEachIndexed
-        val delete = take(index).lastOrNull { it.deletes(restore) && it.operationId !in undone } ?: return@forEachIndexed
-        undone += delete.operationId
-        undone += restore.operationId
-    }
+    val undone = groupBy { it.budgetId }.values.flatMapTo(mutableSetOf()) { it.queuedEdits().undoneDeletes() }
     return filterNot { it.operationId in undone }
 }
-
-private fun QueuedBudgetReorder.deletes(restore: QueuedBudgetReorder): Boolean =
-    kind == BudgetReorderKind.DELETE_CATEGORY && sameCategoryAs(restore)
 
 private fun QueuedBudgetReorder.sameCategoryAs(other: QueuedBudgetReorder): Boolean = budgetId == other.budgetId && itemId == other.itemId
 

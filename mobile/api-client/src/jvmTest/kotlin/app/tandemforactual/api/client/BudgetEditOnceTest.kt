@@ -10,6 +10,10 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 class BudgetEditOnceTest {
     private suspend fun signedIn(
@@ -29,6 +33,44 @@ class BudgetEditOnceTest {
         .id
 
     private suspend fun TandemApiClient.assigned(category: String) = budgetMonthCopy("group", "2026-12", null)[category] ?: 0L
+
+    private suspend fun TandemApiClient.holdsIncome(category: String): Boolean =
+        budget("group")
+            .snapshot("2026-11-21")
+            .records
+            .first { it.type == "budget-month" && it.id == "2026-11" }
+            .body
+            .getValue("categoryGroups")
+            .jsonArray
+            .flatMap { it.jsonObject.getValue("categories").jsonArray }
+            .first { it.jsonObject["id"] == JsonPrimitive(category) }
+            .jsonObject
+            .getValue("carryover")
+            .jsonPrimitive
+            .boolean
+
+    @Test
+    fun disablingTheAutomaticHoldAgainLeavesAHoldTurnedOnSince(): Unit =
+        runBlocking {
+            val server = FakeActualServer()
+            val files = TempBudgetFiles()
+            val first = signedIn(server, files)
+            val income = first.id("category", "Income")
+            first.setBudgetCategoryCarryover("group", income, "2026-11", true, null, "op-on")
+            assertTrue(first.holdsIncome(income))
+            first.resetIncomeCarryover("group", "2026-11", null, "op-off")
+            assertFalse(first.holdsIncome(income))
+            first.setBudgetCategoryCarryover("group", income, "2026-11", true, null, "op-on-again")
+            first.budget("group").closeNow()
+
+            val restarted = signedIn(server, files)
+            assertTrue(restarted.budgetEditApplied("group", "op-off", null))
+            restarted.resetIncomeCarryover("group", "2026-11", null, "op-off")
+            assertTrue(restarted.holdsIncome(income))
+
+            restarted.resetIncomeCarryover("group", "2026-11", null, "op-off-again")
+            assertFalse(restarted.holdsIncome(income))
+        }
 
     @Test
     fun aMoveSentAgainAfterTandemClosedMidSendIsAppliedOnce(): Unit =

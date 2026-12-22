@@ -30,6 +30,7 @@ internal fun QueuedBudgetReorder.replaceCategoryId(
             targetId = if (targetId == previousId) nextId else targetId,
             desiredOrder = desiredOrder.map { if (it == previousId) nextId else it },
             baseOrder = baseOrder.map { if (it == previousId) nextId else it },
+            payloadJson = payloadJson?.replace("\"$previousId\"", "\"$nextId\""),
         )
     }
 

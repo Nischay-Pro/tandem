@@ -32,6 +32,7 @@ import app.tandemforactual.ui.feature.budget.components.categoryPlanTitle
 import app.tandemforactual.ui.feature.budget.components.categoryRowSummary
 import app.tandemforactual.ui.feature.budget.components.savedAgainstPlanLabel
 import app.tandemforactual.ui.feature.budget.components.savedLabel
+import app.tandemforactual.ui.feature.budget.components.savingsProjected
 import app.tandemforactual.ui.feature.home.homeBudgetFigure
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_amount_budgeted
@@ -186,6 +187,23 @@ class TrackingBudgetTest {
     }
 
     @Test
+    fun savingsAreProjectedFromTheCurrentMonthOnAsActualShowsThem() {
+        assertFalse(savingsProjected("2026-11", "2026-12-21"))
+        assertTrue(savingsProjected("2026-12", "2026-12-21"))
+        assertTrue(savingsProjected("2027-01", "2026-12-21"))
+
+        val state = trackingState().apply { selectedMonthId = "2020-01" }
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                TrackingMonthSummaryCard(state, "summary", listOf(income, living), BillsStillDue(0, 0), null, 16.dp)
+            }
+        }
+
+        composeTestRule.onNodeWithText("Saved").assertExists()
+        composeTestRule.onAllNodesWithText("Projected savings").assertCountEquals(0)
+    }
+
+    @Test
     fun summaryCardShowsIncomeSpendingAndSavingsWithoutEnvelopeWords() {
         val state = trackingState()
         composeTestRule.setContent {
@@ -197,6 +215,7 @@ class TrackingBudgetTest {
         composeTestRule.onNodeWithText("Income").assertExists()
         composeTestRule.onNodeWithText("Spending").assertExists()
         composeTestRule.onNodeWithText("Saved").assertExists()
+        composeTestRule.onNodeWithText("Projected savings").assertExists()
         composeTestRule.onNodeWithText("Over budget").assertExists()
         composeTestRule.onNodeWithText("1 category").assertExists()
         composeTestRule.onAllNodesWithText("To budget").assertCountEquals(0)

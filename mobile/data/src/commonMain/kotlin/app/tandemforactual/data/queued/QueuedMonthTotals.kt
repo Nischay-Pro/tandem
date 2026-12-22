@@ -7,7 +7,8 @@ import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * A month's summary figures once the queued edits sync; each is null when the synced month doesn't have it.
- * [heldMinor] is what's held for next month, Actual's `buffered-selected`, and [heldByHandMinor] the part held by hand.
+ * [heldMinor] is what's held for next month, Actual's `buffered-selected`, [heldByHandMinor] the part held by hand and
+ * [autoHeldMinor] what income categories hold, Actual's `buffered-auto`, which a hold by hand replaces.
  */
 class QueuedMonthTotals(
     val toBudgetMinor: Long?,
@@ -17,6 +18,7 @@ class QueuedMonthTotals(
     val totalBalanceMinor: Long?,
     val heldMinor: Long?,
     val heldByHandMinor: Long?,
+    val autoHeldMinor: Long,
     val heldPending: Boolean,
     val totalIncomeMinor: Long?,
     val lastMonthOverspentMinor: Long?,
@@ -46,6 +48,7 @@ fun queuedMonthTotals(
         totalBalanceMinor = month.long(TOTAL_BALANCE_FIELD)?.plus(totals.balanceMinor),
         heldMinor = held ?: syncedHeld,
         heldByHandMinor = changes.edits.heldByHand.takeIf { changes.edits.holdChanged } ?: month.long(HELD_BY_HAND_FIELD) ?: syncedHeld,
+        autoHeldMinor = changes.edits.autoHeld ?: month.autoHeldMinor(),
         heldPending = changes.edits.holdChanged,
         totalIncomeMinor = month.long(TOTAL_INCOME_FIELD)?.plus(changes.totalIncomeMinor),
         lastMonthOverspentMinor = month.long(LAST_MONTH_OVERSPENT_FIELD)?.plus(changes.lastMonthOverspentMinor),
@@ -64,24 +67,42 @@ fun JsonObject.withQueuedEdits(
 ): JsonObject {
     if (edits.isEmpty()) return this
     val envelope = long(TO_BUDGET_FIELD) != null
-    val changes = monthChanges(walkMonths(history, monthId, this, edits), edits, emptyMap(), emptyMap(), envelope)
-    return QueuedMonthPatch(this, changes, envelope).patched()
+    val structure = QueuedStructure(edits)
+    val walked = walkMonths(history, monthId, this, edits)
+    val changes = monthChanges(walked, edits, structure.categories, structure.moves, envelope)
+    return QueuedMonthPatch(this, changes, structure, envelope).patched()
 }
+
+/** New [groups] and [categories], by group, waiting to be created, and the groups queued [moves] put categories in. */
+private class QueuedStructure(
+    edits: List<QueuedBudgetEdit>,
+) {
+    val groups = edits.filter { it.kind in groupCreateKinds }.associateBy { it.itemId }
+    val categories = edits.groupsOf(categoryCreateKinds)
+    val moves = edits.groupsOf(setOf(QueuedEditKind.MOVE_CATEGORY_TO_GROUP))
+}
+
+private val groupCreateKinds = setOf(QueuedEditKind.CREATE_CATEGORY_GROUP, QueuedEditKind.REFRESH_CATEGORY_GROUP_CREATE)
+
+private val categoryCreateKinds = setOf(QueuedEditKind.CREATE_CATEGORY, QueuedEditKind.REFRESH_CATEGORY_CREATE)
+
+private fun List<QueuedBudgetEdit>.groupsOf(kinds: Set<QueuedEditKind>): Map<String, String> =
+    filter { it.kind in kinds }.mapNotNull { edit -> edit.groupId?.let { edit.itemId to it } }.toMap()
 
 private class QueuedMonthPatch(
     val month: JsonObject,
     val changes: MonthChanges,
+    val structure: QueuedStructure,
     val envelope: Boolean,
 ) {
+    private val syncedGroups = month.objects(CATEGORY_GROUPS_FIELD)
+    private val syncedIds = syncedGroups.categoryIds()
     private var assignedDelta = 0L
-    private var budgeted = 0L
-    private var spent = 0L
-    private var balance = 0L
 
     fun patched(): JsonObject {
-        val groups = month.objects(CATEGORY_GROUPS_FIELD).map(::group)
+        val groups = placed(syncedGroups.map(::group))
         if (envelope) assignedDelta += pendingBudgets()
-        val totals = queuedMonthTotals(month, changes, assignedDelta, TotalsChange(budgeted, spent, balance).takeUnless { envelope })
+        val totals = queuedMonthTotals(month, changes, assignedDelta, if (envelope) null else trackingChange(groups))
         val figures =
             listOf(
                 TO_BUDGET_FIELD to totals.toBudgetMinor,
@@ -97,29 +118,63 @@ private class QueuedMonthPatch(
         return JsonObject(month + figures + (CATEGORY_GROUPS_FIELD to JsonArray(groups)))
     }
 
-    fun pendingBudgets(): Long {
-        val synced =
-            month
-                .objects(CATEGORY_GROUPS_FIELD)
-                .flatMap { it.objects(CATEGORIES_FIELD) }
-                .mapNotNull { it.text(ID_FIELD) }
-                .toSet()
-        return changes.edits.merged
-            .filterKeys { it !in synced && it !in changes.deleted }
+    fun pendingBudgets(): Long =
+        changes.edits.merged
+            .filterKeys { it !in syncedIds && it !in changes.deleted }
             .entries
             .sumOf { (id, amount) -> amount - (changes.incoming[id]?.assignedMinor ?: 0L) }
-    }
 
     fun group(group: JsonObject): JsonObject {
         val income = group.isIncomeGroup() == true
-        val shown = !income && group.flag(HIDDEN_FIELD) != true
-        val categories =
-            group.objects(CATEGORIES_FIELD).mapNotNull { category ->
-                val gone = category.text(ID_FIELD) in changes.deleted
-                if (shown && !category.isHiddenCategory()) count(category, -1L)
-                category.takeUnless { gone }?.let { category(it, income) }?.also { if (shown && !it.isHiddenCategory()) count(it, 1L) }
-            }
-        return JsonObject(group + (CATEGORIES_FIELD to JsonArray(categories)))
+        val left = group.objects(CATEGORIES_FIELD).filter { it.text(ID_FIELD) !in changes.deleted }
+        return group.withCategories(left.map { category(it, income) })
+    }
+
+    /** [groups] with each queued move's category in its new group, one still waiting to be created included. */
+    fun placed(groups: List<JsonObject>): List<JsonObject> {
+        val all = groups + newGroups()
+        val ids = all.mapNotNull { it.text(ID_FIELD) }.toSet()
+        val moved = groups.flatMap { it.objects(CATEGORIES_FIELD) }.filter { structure.moves[it.text(ID_FIELD)] in ids }
+        if (moved.isEmpty()) return groups
+        return all.map { group ->
+            val arriving = moved.filter { structure.moves[it.text(ID_FIELD)] == group.text(ID_FIELD) }
+            val staying = group.objects(CATEGORIES_FIELD) - moved.toSet()
+            group.withCategories(staying + arriving)
+        }
+    }
+
+    fun newGroups(): List<JsonObject> {
+        val synced = syncedGroups.mapNotNull { it.text(ID_FIELD) }.toSet()
+        return (structure.groups - synced).map { (id, create) ->
+            JsonObject(
+                mapOf(
+                    ID_FIELD to JsonPrimitive(id),
+                    NAME_FIELD to JsonPrimitive(create.name),
+                    IS_INCOME_COLUMN to JsonPrimitive(create.income),
+                ),
+            )
+        }
+    }
+
+    /**
+     * How a tracking sheet's totals change, which count the shown categories of shown expense groups: [groups] and the
+     * categories waiting to be created in one against the synced month.
+     */
+    fun trackingChange(groups: List<JsonObject>): TotalsChange {
+        val after = groups.shownExpenses() + newCategories(groups + newGroups())
+        val before = syncedGroups.shownExpenses()
+        return TotalsChange(
+            after.sumOf { it.assignedMinor() } - before.sumOf { it.assignedMinor() },
+            after.sumOf { it.activityMinor() } - before.sumOf { it.activityMinor() },
+            after.sumOf { it.balanceMinor() } - before.sumOf { it.balanceMinor() },
+        )
+    }
+
+    fun newCategories(groups: List<JsonObject>): List<JsonObject> {
+        val shown = groups.filter { it.isShownExpense() }.mapNotNull { it.text(ID_FIELD) }.toSet()
+        return structure.categories
+            .filter { (id, groupId) -> id !in syncedIds && id !in changes.deleted && (structure.moves[id] ?: groupId) in shown }
+            .map { (id, _) -> category(JsonObject(mapOf(ID_FIELD to JsonPrimitive(id))), income = false) }
     }
 
     fun category(
@@ -153,16 +208,16 @@ private class QueuedMonthPatch(
                 ),
         )
     }
-
-    fun count(
-        category: JsonObject,
-        sign: Long,
-    ) {
-        budgeted += sign * category.assignedMinor()
-        spent += sign * category.activityMinor()
-        balance += sign * category.balanceMinor()
-    }
 }
+
+private fun List<JsonObject>.categoryIds(): Set<String> = flatMap { it.objects(CATEGORIES_FIELD) }.mapNotNull { it.text(ID_FIELD) }.toSet()
+
+private fun List<JsonObject>.shownExpenses(): List<JsonObject> =
+    filter { it.isShownExpense() }.flatMap { it.objects(CATEGORIES_FIELD) }.filterNot { it.isHiddenCategory() }
+
+private fun JsonObject.isShownExpense(): Boolean = isIncomeGroup() != true && flag(HIDDEN_FIELD) != true
+
+private fun JsonObject.withCategories(categories: List<JsonObject>) = JsonObject(this + (CATEGORIES_FIELD to JsonArray(categories)))
 
 /** The field [this] keeps a figure in: [preferred] unless only [other] is there. */
 private fun JsonObject.field(

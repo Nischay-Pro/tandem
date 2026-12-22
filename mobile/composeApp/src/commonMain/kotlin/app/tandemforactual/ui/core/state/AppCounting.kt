@@ -19,6 +19,7 @@ import app.tandemforactual.data.counting.CountingCurrency
 import app.tandemforactual.data.counting.CountingOptions
 import app.tandemforactual.data.counting.CountingSources
 import app.tandemforactual.data.counting.CountingWindow
+import app.tandemforactual.data.counting.PendingCategoryDeletes
 import app.tandemforactual.data.counting.countingBook
 import app.tandemforactual.data.counting.countingWindow
 import app.tandemforactual.data.database.BudgetRecordEntity
@@ -30,6 +31,7 @@ import app.tandemforactual.ui.core.format.budgetCurrencyCode
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.accountRecordsWithQueuedEdits
+import app.tandemforactual.ui.core.session.budget.pendingCategoryDeletesFor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
@@ -37,12 +39,16 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/** The open budget as the counting module reads it, with the one converter and the counting choices every total uses. */
+/**
+ * The open budget as the counting module reads it, with the one converter and the counting choices every total uses.
+ * [deletes] are the queued category deletes [book] already reads as synced, for budgets read beside it.
+ */
 internal data class AppCounting(
     val book: CountingBook,
     val currency: CountingCurrency,
     val options: CountingOptions,
     val monthStart: MonthStart,
+    val deletes: PendingCategoryDeletes = PendingCategoryDeletes(),
 ) {
     fun window(
         monthId: String,
@@ -81,6 +87,7 @@ internal class CountingInputs(
     val monthStart: MonthStart,
     val today: String,
     val setup: CountingSetup = ACTUAL_COUNTING,
+    val deletes: PendingCategoryDeletes = PendingCategoryDeletes(),
 ) {
     /** Whether [other] is built from the very same loaded lists, by identity; accounts, derived per screen, compare by value. */
     fun sameAs(other: CountingInputs?): Boolean =
@@ -93,10 +100,11 @@ internal class CountingInputs(
             budgetCurrency == other.budgetCurrency &&
             monthStart == other.monthStart &&
             today == other.today &&
-            setup == other.setup
+            setup == other.setup &&
+            deletes == other.deletes
 
     fun build(): BuiltCounting {
-        val counting = appCounting(rows, records, accountCurrencies, budgetCurrency, rates, monthStart, setup)
+        val counting = appCounting(rows, records, accountCurrencies, budgetCurrency, rates, monthStart, setup, deletes)
         return BuiltCounting(budgetId, counting, today, counting.balances(today), counting.forecastStart(today))
     }
 }
@@ -161,7 +169,10 @@ internal class AppCountingHolder(
     }
 }
 
-/** [rows] and the budget's records read for counting, in [budgetCurrency] with [rates], under the budget's [setup]. */
+/**
+ * [rows] and the budget's records read for counting, in [budgetCurrency] with [rates], under the budget's [setup], as
+ * they stand once the queued category [deletes] sync.
+ */
 internal fun appCounting(
     rows: List<SearchableBudgetTransaction>,
     records: CountingRecordSet,
@@ -170,17 +181,21 @@ internal fun appCounting(
     rates: List<ExchangeRate>,
     monthStart: MonthStart,
     setup: CountingSetup = ACTUAL_COUNTING,
+    deletes: PendingCategoryDeletes = PendingCategoryDeletes(),
 ): AppCounting =
     AppCounting(
-        countingBook(
-            rows,
-            records.sources(),
-            setup.accountClasses(records.accounts),
-            accountCurrencies.filterValues { it != budgetCurrency },
+        deletes.book(
+            countingBook(
+                rows,
+                records.sources(),
+                setup.accountClasses(records.accounts),
+                accountCurrencies.filterValues { it != budgetCurrency },
+            ),
         ),
         CountingCurrency(budgetCurrency, rates),
         setup.options,
         monthStart,
+        deletes,
     )
 
 /** The open budget's shared counting and today's balances, or null until its transactions have loaded and it has been built. */
@@ -198,6 +213,7 @@ internal fun rememberBuiltCounting(
                 mobileSession.budgetQueue.accountRecordsWithQueuedEdits(budgetId, mobileSession.accountRecords)
             }
         }.value
+    val deletes = rememberPendingCategoryDeletes(budgetId, mobileSession)
     val rows = rememberBudgetTransactions(state, mobileSession) ?: return holder.valueFor(budgetId)
     val inputs =
         CountingInputs(
@@ -215,6 +231,7 @@ internal fun rememberBuiltCounting(
             state.monthStart,
             today,
             mobileSession.planning.countingSetup(),
+            deletes,
         )
     SideEffect { holder.load(inputs) }
     return holder.valueFor(budgetId)
@@ -226,3 +243,17 @@ internal fun rememberAppCounting(
     state: AppState,
     mobileSession: TandemMobileSession,
 ): AppCounting? = rememberBuiltCounting(state, mobileSession)?.counting
+
+/** [budgetId]'s queued category and group deletes, read as counting reads them once they sync. */
+internal fun TandemMobileSession.pendingCategoryDeletesFor(budgetId: String): PendingCategoryDeletes =
+    budgetQueue.pendingCategoryDeletesFor(budgetId, categoryRecords)
+
+/** [pendingCategoryDeletesFor] kept current as the queue and the budget's categories change. */
+@Composable
+internal fun rememberPendingCategoryDeletes(
+    budgetId: String,
+    mobileSession: TandemMobileSession,
+): PendingCategoryDeletes =
+    remember(mobileSession, budgetId) {
+        derivedStateOf(structuralEqualityPolicy()) { mobileSession.pendingCategoryDeletesFor(budgetId) }
+    }.value

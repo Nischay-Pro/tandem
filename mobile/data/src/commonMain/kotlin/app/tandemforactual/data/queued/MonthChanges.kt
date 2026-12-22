@@ -1,5 +1,6 @@
 package app.tandemforactual.data.queued
 
+import app.tandemforactual.data.actual.ActualMonths
 import app.tandemforactual.data.database.BudgetRecordEntity
 import kotlinx.serialization.json.JsonObject
 
@@ -35,18 +36,23 @@ private val carriedEditKinds =
 /**
  * The first month the walk for [monthId] needs: null when no queued edit reaches it from an earlier month, the first
  * month on this device when a delete is queued, as Actual's delete changes every month, else the earliest month with a
- * queued budget or rollover edit.
+ * queued budget or rollover edit, or that a queued Copy last month copies.
  */
 fun monthWalkStart(
     edits: List<QueuedBudgetEdit>,
     monthId: String,
 ): String? {
     if (edits.any { it.kind in deleteKinds }) return ""
-    return edits
-        .filter { it.kind in carriedEditKinds }
-        .mapNotNull { it.month }
-        .filter { it < monthId }
-        .minOrNull()
+    return edits.mapNotNull { it.firstMonthRead(monthId) }.minOrNull()
+}
+
+private fun QueuedBudgetEdit.firstMonthRead(monthId: String): String? {
+    val month = month ?: return null
+    return when (kind) {
+        QueuedEditKind.COPY_BUDGET_MONTH -> ActualMonths.add(month, -1).takeIf { month <= monthId }
+        in carriedEditKinds -> month.takeIf { it < monthId }
+        else -> null
+    }
 }
 
 /** The months of [history] from [monthWalkStart] to before [monthId], oldest first, by id, then [month] itself. */
@@ -72,8 +78,9 @@ fun walkMonths(
  * over, month after month.
  *
  * Actual applies queued edits in the order they were made, so a hold or a move out of To Budget is capped by To Budget
- * as the edits queued before it leave it, whatever month those are for. [pendingCategories] are categories waiting to
- * be created, by group, and [groupIds] the groups queued moves put categories in.
+ * as the edits queued before it leave it, whatever month those are for, and Copy last month copies last month's budgets
+ * as those edits leave them. [pendingCategories] are categories waiting to be created, by group, and [groupIds] the
+ * groups queued moves put categories in.
  */
 fun monthChanges(
     months: List<Pair<String, JsonObject>>,
@@ -83,15 +90,34 @@ fun monthChanges(
     envelope: Boolean,
 ): MonthChanges {
     val queued = edits.withoutUndoneDeletes()
-    val caps = mutableMapOf<String, Long>()
-    queued.forEachIndexed { index, edit ->
-        if (!edit.capped()) return@forEachIndexed
-        val upTo = months.takeWhile { (monthId, _) -> monthId <= edit.month.orEmpty() }
-        if (upTo.lastOrNull()?.first == edit.month) {
-            MonthWalk(queued.take(index + 1), pendingCategories, groupIds, envelope, upTo.last().second, caps).run(upTo)
-        }
+    val reached = ReachedAmounts()
+
+    fun walkTo(
+        monthId: String?,
+        reachedEdits: List<QueuedBudgetEdit>,
+    ): MonthChanges? {
+        val upTo = months.takeWhile { (id, _) -> id <= monthId.orEmpty() }
+        val last = upTo.lastOrNull()?.takeIf { it.first == monthId } ?: return null
+        return MonthWalk(reachedEdits, pendingCategories, groupIds, envelope, last.second, reached).run(upTo)
     }
-    return MonthWalk(queued, pendingCategories, groupIds, envelope, months.last().second, caps).run(months)
+    queued.forEachIndexed { index, edit ->
+        if (edit.capped()) walkTo(edit.month, queued.take(index + 1))
+        val (copiedId, copiedMonth) = months.dropLast(1).firstOrNull { it.first == edit.copiedMonth() } ?: return@forEachIndexed
+        walkTo(copiedId, queued.take(index))?.let { reached.copies[edit.operationId] = edit.copied(copiedMonth, it) }
+    }
+    return MonthWalk(queued, pendingCategories, groupIds, envelope, months.last().second, reached).run(months)
+}
+
+private fun QueuedBudgetEdit.copiedMonth(): String? =
+    month?.takeIf { kind == QueuedEditKind.COPY_BUDGET_MONTH }?.let { ActualMonths.add(it, -1) }
+
+/** What this Copy last month writes: each copied category's budget in [lastMonth] with [changes], the edits queued before it. */
+private fun QueuedBudgetEdit.copied(
+    lastMonth: JsonObject,
+    changes: MonthChanges,
+): Map<String, Long> {
+    val synced = lastMonth.monthRows()
+    return payload?.queuedCopiedCategories().orEmpty().associateWith { changes.edits.merged[it] ?: synced[it]?.assigned ?: 0L }
 }
 
 private class MonthRow(
@@ -143,7 +169,7 @@ private class MonthWalk(
     val groupIds: Map<String, String>,
     val envelope: Boolean,
     shown: JsonObject,
-    val caps: MutableMap<String, Long>,
+    val reached: ReachedAmounts,
 ) {
     val homes = categoryHomes(shown, pendingCategories, groupIds)
     val deleted = deletedCategoryIds(queued, homes.groupOf)
@@ -171,7 +197,7 @@ private class MonthWalk(
         val overspent = previous?.takeIf { envelope }?.let { overspentChange(it) } ?: 0L
         val income = -gone.sumOf { id -> rows[id]?.takeIf { it.income && (envelope || !it.hidden) }?.activity ?: 0L }
         val edits =
-            monthEdits(monthId, month, queued, categoryHomes(month, pendingCategories, groupIds), carried + overspent + income, caps)
+            monthEdits(monthId, month, queued, categoryHomes(month, pendingCategories, groupIds), carried + overspent + income, reached)
         val survivors =
             (rows.filterValues { !it.income }.keys + parts.keys + edits.merged.keys)
                 .filter { it !in gone && it !in transfers && !(rows[it]?.income ?: (homes.groupOf[it] in homes.incomeGroupIds)) }

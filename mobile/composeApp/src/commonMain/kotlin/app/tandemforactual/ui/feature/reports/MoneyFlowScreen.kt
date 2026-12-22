@@ -46,6 +46,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.ReportPeriodMode
 import app.tandemforactual.ui.core.state.ReportRangePreset
+import app.tandemforactual.ui.core.state.rememberPendingCategoryDeletes
 import app.tandemforactual.ui.core.ui.CountingNotes
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -181,18 +182,20 @@ private fun rememberCashFlow(
     mobileSession: TandemMobileSession,
     query: CashFlowQuery,
     attempt: Int,
-): State<LoadState<CountedCashFlow>> =
-    produceState<LoadState<CountedCashFlow>>(LoadState.Loading, budgetId, mobileSession.repository, query, attempt) {
+): State<LoadState<CountedCashFlow>> {
+    val deletes = rememberPendingCategoryDeletes(budgetId, mobileSession)
+    return produceState<LoadState<CountedCashFlow>>(LoadState.Loading, budgetId, mobileSession.repository, query, attempt, deletes) {
         val repository = mobileSession.repository ?: return@produceState
         repository
             .observeRecords(budgetId, TRANSACTION_RECORD)
             .map {
-                val budget = repository.readFormulaBudget(budgetId, query.counting.today)
+                val budget = repository.readFormulaBudget(budgetId, query.counting.today, deletes)
                 val counted = withContext(Dispatchers.Default) { countedCashFlow(budget, query) }
                 LoadState.of(counted) { it.flow.links.isEmpty() }
             }.catch { emit(LoadState.Error(it)) }
             .collect { value = it }
     }
+}
 
 @Composable
 private fun MoneyFlowContent(

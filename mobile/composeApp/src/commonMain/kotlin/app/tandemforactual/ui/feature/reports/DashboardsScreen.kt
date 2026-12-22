@@ -50,6 +50,8 @@ import app.tandemforactual.ui.core.session.budget.undoFormulaCardSave
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.ReportKind
+import app.tandemforactual.ui.core.state.pendingCategoryDeletesFor
+import app.tandemforactual.ui.core.state.rememberPendingCategoryDeletes
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
@@ -153,7 +155,9 @@ private fun rememberFormulaEditorContext(
     val writes = remember(budgetId, password, mobileSession) { SessionFormulaCardWrites(mobileSession, budgetId, password) }
     return FormulaEditorContext(
         writes = writes,
-        loadBudget = { mobileSession.repository?.readFormulaBudget(budgetId, platformTodayIsoDate()) },
+        loadBudget = {
+            mobileSession.repository?.readFormulaBudget(budgetId, platformTodayIsoDate(), mobileSession.pendingCategoryDeletesFor(budgetId))
+        },
         format = formulaNumberFormat(state.budgetDisplaySettings),
         displaySettings = state.budgetDisplaySettings,
         hideAmounts = state.privacyModeEnabled,
@@ -246,20 +250,22 @@ private fun rememberFormulaResults(
     mobileSession: TandemMobileSession,
     pages: List<BudgetDashboardPage>?,
     displaySettings: BudgetDisplaySettings?,
-): State<Map<String, FormulaCardResult>> =
-    produceState(emptyMap(), budgetId, mobileSession.repository, pages, displaySettings) {
+): State<Map<String, FormulaCardResult>> {
+    val deletes = rememberPendingCategoryDeletes(budgetId, mobileSession)
+    return produceState(emptyMap(), budgetId, mobileSession.repository, pages, displaySettings, deletes) {
         val repository = mobileSession.repository ?: return@produceState
         val cards = pages.orEmpty().flatMap { it.cards }.filter { it.formula != null }
         if (cards.isEmpty()) return@produceState
         val format = formulaNumberFormat(displaySettings)
         repository.observeRecords(budgetId, TRANSACTION_RECORD).collect {
-            val budget = repository.readFormulaBudget(budgetId, platformTodayIsoDate())
+            val budget = repository.readFormulaBudget(budgetId, platformTodayIsoDate(), deletes)
             value =
                 withContext(Dispatchers.Default) {
                     cards.associate { card -> card.id to evaluateFormulaCard(checkNotNull(card.formula), budget, format) }
                 }
         }
     }
+}
 
 /** The Tandem report that shows what a dashboard card charts, or null when there isn't one. */
 internal fun dashboardReport(type: String): ReportKind? =

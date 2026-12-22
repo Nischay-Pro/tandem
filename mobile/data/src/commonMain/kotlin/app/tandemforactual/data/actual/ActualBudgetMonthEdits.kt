@@ -77,23 +77,7 @@ fun ActualBudgetEdits.setBudgetCarryover(
     val category = categories().firstOrNull { it["id"] == categoryId } ?: fail("Choose a category in this budget month")
     val table = budgetTable()
     if (enabled && truthy(category["is_income"]) && table == "zero_budgets") setBuffer(month, 0L)
-    for (each in createdMonths().filter { it >= month }) {
-        val dbMonth = ActualMonths.dbMonth(each)
-        val existing = db.first("SELECT id FROM $table WHERE month = ? AND category = ?", dbMonth, categoryId)
-        if (existing != null) {
-            writer.update(table, existing["id"] as String, mapOf("carryover" to (if (enabled) 1L else 0L)))
-        } else {
-            writer.insert(
-                table,
-                linkedMapOf(
-                    "id" to "$dbMonth-$categoryId",
-                    "month" to dbMonth,
-                    "category" to categoryId,
-                    "carryover" to (if (enabled) 1L else 0L),
-                ),
-            )
-        }
-    }
+    createdMonths().filter { it >= month }.forEach { setCarryover(table, categoryId, it, enabled) }
 }
 
 fun ActualBudgetEdits.copyBudgetMonth(month: String) =
