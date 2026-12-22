@@ -20,10 +20,12 @@ import app.tandemforactual.ui.core.format.currentMonthLabel
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.LocalBackupSecrets
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.expectedResult
+import app.tandemforactual.ui.core.session.localBudgetIdsOnDevice
 import app.tandemforactual.ui.core.session.planning.LocalPlanningFolders
 import app.tandemforactual.ui.core.session.planning.planningSyncAccess
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.encodeCachedBudgetCatalog
+import app.tandemforactual.ui.core.state.rememberBudgetNames
 import app.tandemforactual.ui.core.state.settingsReadRetryDelayMillis
 import app.tandemforactual.ui.core.state.syncPreferences
 import app.tandemforactual.ui.core.watch.WatchPairing
@@ -73,9 +75,10 @@ internal fun AppSettingsEffects(
         if (state.settingsStorageReady) env.onAutomaticBackupSettingsChanged?.invoke(state.automaticBackup)
     }
     PlanningSyncAccessEffect(state, mobileSession)
-    LaunchedEffect(mobileSession.budgetCatalogVersion) {
-        if (mobileSession.budgetCatalogVersion > 0) {
-            state.cachedBudgetCatalogJson = encodeCachedBudgetCatalog(mobileSession.budgets)
+    LaunchedEffect(mobileSession.budgetCatalogVersion, state.settingsStorageReady) {
+        if (mobileSession.budgetCatalogVersion > 0 && state.settingsStorageReady) {
+            val saved = expectedResult { mobileSession.localBudgetIdsOnDevice() }.getOrDefault(emptySet())
+            state.cachedBudgetCatalogJson = rememberBudgetNames(state.cachedBudgetCatalogJson, mobileSession.budgets, saved)
         }
     }
 }

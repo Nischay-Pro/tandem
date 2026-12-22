@@ -44,6 +44,7 @@ import app.tandemforactual.ui.core.POST_ACTION
 import app.tandemforactual.ui.core.SKIP_ACTION
 import app.tandemforactual.ui.core.UNPOST_ACTION
 import app.tandemforactual.ui.core.UNSKIP_ACTION
+import app.tandemforactual.ui.core.navigation.openScheduleChange
 import app.tandemforactual.ui.core.platform.DeviceConnectivity
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
@@ -78,6 +79,7 @@ import app.tandemforactual.ui.generated.resources.sync_eyebrow
 import app.tandemforactual.ui.generated.resources.sync_pending_all_saved
 import app.tandemforactual.ui.generated.resources.sync_pending_choose_budget_detail
 import app.tandemforactual.ui.generated.resources.sync_pending_detail_all_in_actual
+import app.tandemforactual.ui.generated.resources.sync_pending_detail_replaced
 import app.tandemforactual.ui.generated.resources.sync_pending_detail_review
 import app.tandemforactual.ui.generated.resources.sync_pending_detail_saved
 import app.tandemforactual.ui.generated.resources.sync_pending_review_in_center
@@ -143,6 +145,8 @@ internal fun PendingChangesScreen(
     val pendingCount = work.waitingCount
     val reviewCount = work.attentionCount
     val deviceOnline by DeviceConnectivity.online.collectAsState()
+    val budgetReplaced = state.selectedBudgetId in mobileSession.replacedBudgets
+    val syncNow = onSyncNow.takeUnless { budgetReplaced }
 
     PageLazyColumn {
         item(key = "pending-changes-heading") {
@@ -150,7 +154,7 @@ internal fun PendingChangesScreen(
                 SyncPageHeading(
                     eyebrow = stringResource(Res.string.sync_eyebrow),
                     title = pendingChangesTitle(pendingCount, reviewCount),
-                    detail = pendingChangesDetail(pendingCount, reviewCount, offline = deviceOnline == false),
+                    detail = pendingChangesDetail(pendingCount, reviewCount, deviceOnline == false, budgetReplaced),
                 )
                 if (pendingCount >
                     0
@@ -165,13 +169,13 @@ internal fun PendingChangesScreen(
 
         pendingTransactionItems(transactions, liveTransactions, state, mobileSession, navigation)
 
-        pendingScheduleItems(schedules, liveSchedules, state, navigation)
+        pendingScheduleItems(schedules, liveSchedules, state, mobileSession, navigation)
 
         pendingBudgetItems(budgetMutations, liveBudgetMonth, state, mobileSession, navigation)
 
         pendingExtensionItems(work.extensionWaiting, navigation)
         if (pendingCount > 0) {
-            item(key = "pending-changes-footer") { PendingChangesFooter(pendingCount, mobileSession.isSyncing, onSyncNow) }
+            item(key = "pending-changes-footer") { PendingChangesFooter(pendingCount, mobileSession.isSyncing, syncNow) }
         }
         item(key = "pending-changes-bottom-spacer") { Spacer(Modifier.height(72.dp)) }
     }
@@ -195,8 +199,10 @@ internal fun pendingChangesDetail(
     pendingCount: Int,
     reviewCount: Int,
     offline: Boolean = false,
+    budgetReplaced: Boolean = false,
 ): String =
     when {
+        pendingCount > 0 && budgetReplaced -> pluralStringResource(Res.plurals.sync_pending_detail_replaced, pendingCount, pendingCount)
         pendingCount > 0 && offline -> pluralStringResource(Res.plurals.sync_status_offline_waiting, pendingCount, pendingCount)
         pendingCount > 0 -> pluralStringResource(Res.plurals.sync_pending_detail_saved, pendingCount, pendingCount)
         reviewCount > 0 -> pluralStringResource(Res.plurals.sync_pending_detail_review, reviewCount, reviewCount)
@@ -236,6 +242,7 @@ private fun LazyListScope.pendingScheduleItems(
     schedules: List<OutboxOperationEntity>,
     liveSchedules: List<LiveScheduleSummary>,
     state: AppState,
+    mobileSession: TandemMobileSession,
     navigation: AppNavigation,
 ) {
     if (schedules.isNotEmpty()) {
@@ -249,8 +256,7 @@ private fun LazyListScope.pendingScheduleItems(
                         icon = Lucide.CalendarClock,
                         showDivider = index > 0,
                         onClick = {
-                            state.pendingScheduleToOpenId = operation.recordId
-                            navigation.open(AppRoute.SCHEDULES)
+                            openScheduleChange(state, navigation, operation, operation.budgetId in mobileSession.replacedBudgets)
                         },
                     )
                 }

@@ -8,8 +8,10 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.addServerWithApiKey
 import app.tandemforactual.ui.core.session.addServerWithPassword
 import app.tandemforactual.ui.core.session.cancelActualOpenIdSignIn
+import app.tandemforactual.ui.core.session.expectedResult
 import app.tandemforactual.ui.core.session.hasCachedBudgetSnapshot
 import app.tandemforactual.ui.core.session.loadBudgets
+import app.tandemforactual.ui.core.session.loadCachedBudgets
 import app.tandemforactual.ui.core.session.reportSignInError
 import app.tandemforactual.ui.core.session.signInWithApiKey
 import app.tandemforactual.ui.core.session.signInWithPassword
@@ -92,7 +94,8 @@ internal class SignInActions(
     fun refreshBudgets() {
         coroutineScope.launch {
             mobileSession.loadBudgets()
-            if (mobileSession.budgets.none { it.budgetId == state.selectedBudgetId }) {
+            expectedResult { mobileSession.loadCachedBudgets() }
+            if ((mobileSession.budgets + mobileSession.cachedBudgets).none { it.budgetId == state.selectedBudgetId }) {
                 mobileSession.budgets.firstOrNull()?.let(::selectBudget)
             }
         }

@@ -112,12 +112,12 @@ internal class ScheduleActionSender(
     private fun queuedPayload(request: OutboxOperationEntity): JsonObject? =
         runCatching { Json.parseToJsonElement(request.patchJson).jsonObject }.getOrNull()
 
-    /** Whether this action's budget is signed in and unlocked on this device. */
+    /** Whether this action's budget is on the server, signed in and unlocked on this device. */
     private fun canSendNow(
         request: OutboxOperationEntity,
         cacheOwner: String?,
     ): Boolean {
-        val payload = queuedPayload(request) ?: return false
+        val payload = queuedPayload(request)?.takeIf { request.budgetId !in host.replacedBudgets } ?: return false
         val expectedOwner = payload[CACHE_OWNER_FIELD]?.jsonPrimitive?.contentOrNull
         if (expectedOwner.isNullOrBlank() || expectedOwner != cacheOwner) return false
         return payload[ENCRYPTED_FIELD]?.jsonPrimitive?.booleanOrNull != true ||
@@ -234,6 +234,11 @@ internal class ScheduleActionSender(
     ): Boolean {
         val pause =
             when {
+                host.replacedBudgets.report(request.budgetId, error.errorCode) -> {
+                    localRepository.returnScheduleActionToQueue(request.operationId, error.errorCode)
+                    false
+                }
+
                 error.errorCode == SCHEDULE_CHANGED_ERROR_CODE -> {
                     localRepository.markScheduleActionConflict(request.operationId, SCHEDULE_CHANGED_ERROR_CODE)
                     false

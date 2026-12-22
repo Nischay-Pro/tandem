@@ -52,6 +52,7 @@ import app.tandemforactual.ui.generated.resources.setup_encrypted_budget_saved_o
 import app.tandemforactual.ui.generated.resources.setup_loading_budgets
 import app.tandemforactual.ui.generated.resources.setup_no_budgets_available
 import app.tandemforactual.ui.generated.resources.setup_saved_on_this_device
+import app.tandemforactual.ui.generated.resources.setup_saved_with_unsent_changes
 import app.tandemforactual.ui.generated.resources.setup_select_the_actual_budget_to
 import app.tandemforactual.ui.generated.resources.setup_select_the_budget_saved_on
 import app.tandemforactual.ui.generated.resources.setup_sign_in
@@ -72,6 +73,7 @@ internal fun BudgetChooserScreen(
     val selectableBudgets =
         budgetChoicesForSelection(mobileSession.budgets, cachedCatalog, mobileSession.budgetCatalogLoaded)
     val usingCachedCatalog = !mobileSession.budgetCatalogLoaded && cachedCatalog.isNotEmpty()
+    val keepingChanges = rememberBudgetsKeepingChanges(mobileSession)
     val showSavedOnly = usingCachedCatalog || (mobileSession.budgets.isEmpty() && cachedCatalog.isNotEmpty())
     val hasCachedOnlyBudgets = cachedCatalog.any { cached -> mobileSession.budgets.none { it.budgetId == cached.budgetId } }
     var chooserSelectedBudgetId by rememberSaveable(state.selectedBudgetId) { mutableStateOf(state.selectedBudgetId) }
@@ -97,11 +99,13 @@ internal fun BudgetChooserScreen(
         content = {
             SetupStepHeader(step = 3, navigation = navigation)
             BudgetChooserHeadline(showSavedOnly, usingCachedCatalog, hasCachedOnlyBudgets)
+            KeptChangesNotice(keepingChanges)
             LabelText(stringResource(Res.string.setup_available_budgets))
             BudgetChoices(
                 mobileSession,
                 selectableBudgets,
                 showSavedOnly,
+                keepingChanges,
                 chooserSelectedBudgetId,
                 onChoose = ::chooseBudget,
                 onRefreshBudgets = onRefreshBudgets,
@@ -196,6 +200,7 @@ private fun BudgetChoices(
     mobileSession: TandemMobileSession,
     selectableBudgets: List<BudgetCatalogItem>,
     showSavedOnly: Boolean,
+    keepingChanges: Set<String>,
     chooserSelectedBudgetId: String,
     onChoose: (BudgetCatalogItem) -> Unit,
     onRefreshBudgets: () -> Unit,
@@ -207,13 +212,7 @@ private fun BudgetChoices(
             BudgetChoiceCard(selectableBudgets) { budget ->
                 ChoiceRow(
                     budget.name,
-                    if (budget.isEncrypted) {
-                        stringResource(
-                            Res.string.setup_encrypted_budget_saved_on_this,
-                        )
-                    } else {
-                        stringResource(Res.string.setup_saved_on_this_device)
-                    },
+                    budgetDetail(isOnServer = false, budget.isEncrypted, budget.budgetId in keepingChanges),
                     selected = chooserSelectedBudgetId == budget.budgetId,
                 ) { onChoose(budget) }
             }
@@ -224,7 +223,7 @@ private fun BudgetChoices(
                 val isOnServer = mobileSession.budgets.any { it.budgetId == budget.budgetId }
                 ChoiceRow(
                     budget.name,
-                    budgetDetail(isOnServer, budget.isEncrypted),
+                    budgetDetail(isOnServer, budget.isEncrypted, budget.budgetId in keepingChanges),
                     selected = chooserSelectedBudgetId == budget.budgetId,
                 ) {
                     onChoose(budget)
@@ -250,8 +249,10 @@ private fun BudgetChoices(
 private fun budgetDetail(
     isOnServer: Boolean,
     isEncrypted: Boolean,
+    keepsChanges: Boolean,
 ): String =
     when {
+        keepsChanges -> stringResource(Res.string.setup_saved_with_unsent_changes)
         !isOnServer && isEncrypted -> stringResource(Res.string.setup_encrypted_budget_saved_on_this)
         !isOnServer -> stringResource(Res.string.setup_saved_on_this_device)
         isEncrypted -> stringResource(Res.string.setup_encrypted_actual_budget)

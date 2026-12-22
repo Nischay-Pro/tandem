@@ -99,14 +99,14 @@ private fun hasOrderingChange(move: QueuedBudgetReorder): Boolean =
 internal fun QueuedBudgetReorder.isWaitingForPassword(): Boolean = requiresEncryptionPassword && encryptionPassword.isNullOrBlank()
 
 /**
- * When the head budget is locked, puts the first other budget whose next edit can be sent ahead of it, keeping each
- * budget's own order; null when no other budget can go first.
+ * When the head budget is locked or [isReplaced] on the server, puts the first other budget whose next edit can be sent
+ * ahead of it, keeping each budget's own order; null when no other budget can go first.
  */
-internal fun BudgetReorderQueueState.withSendableBudgetFirst(): BudgetReorderQueueState? {
-    val budgetHeads = moves.distinctBy { it.budgetId }
-    if (budgetHeads.firstOrNull()?.isWaitingForPassword() != true) return null
-    val ready = budgetHeads.drop(1).firstOrNull { !it.isWaitingForPassword() } ?: return null
-    val (readyMoves, otherMoves) = moves.partition { it.budgetId == ready.budgetId }
+internal fun BudgetReorderQueueState.withSendableBudgetFirst(isReplaced: (String) -> Boolean = { false }): BudgetReorderQueueState? {
+    val (held, ready) = moves.distinctBy { it.budgetId }.partition { it.isWaitingForPassword() || isReplaced(it.budgetId) }
+    val next = ready.firstOrNull()
+    if (next == null || held.firstOrNull() != moves.first()) return null
+    val (readyMoves, otherMoves) = moves.partition { it.budgetId == next.budgetId }
     return copy(moves = readyMoves + otherMoves)
 }
 
