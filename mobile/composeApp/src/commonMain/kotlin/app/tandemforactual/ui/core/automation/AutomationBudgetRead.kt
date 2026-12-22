@@ -26,6 +26,7 @@ import app.tandemforactual.ui.core.TO_BUDGET_FIELD
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.monthIdOf
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.budget.storedCategoryDeletes
 import app.tandemforactual.ui.core.state.longValue
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.stringValue
@@ -141,7 +142,8 @@ suspend fun readAutomationBudget(
             val account = automationAccount(repository.findRecords(budgetId, ACCOUNT_RECORD), text)
             repository.readAccountBalance(budgetId, account.recordId, todayIso)
         }
-    val flows = storedCounting(repository, budgetId, plan).flows(plan.monthStart.spendingPeriodOf(month, todayIso), todayIso)
+    val counting = storedCounting(repository, budgetId, plan, repository.storedCategoryDeletes(budgetId))
+    val flows = counting.flows(plan.monthStart.spendingPeriodOf(month, todayIso), todayIso)
     return AutomationBudgetNumbers(
         leftToSpendMinor = scope.longValue(leftKey),
         budgetedMinor = scope.longValue(budgetedKey),

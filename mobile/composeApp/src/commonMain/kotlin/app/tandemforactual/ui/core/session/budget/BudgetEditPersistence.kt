@@ -2,7 +2,6 @@ package app.tandemforactual.ui.core.session.budget
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetMutationOutboxItem
 import app.tandemforactual.data.store.LocalBudgetMutationQueueSnapshot
@@ -16,12 +15,10 @@ import app.tandemforactual.ui.core.session.BudgetReorderQueueState
 import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
 import app.tandemforactual.ui.core.session.budget.BudgetEdits
 import app.tandemforactual.ui.core.session.decodeBudgetReorderQueue
-import app.tandemforactual.ui.core.session.decodeBudgetReorderQueueOperationOrder
 import app.tandemforactual.ui.core.session.encodeBudgetReorderQueue
 import app.tandemforactual.ui.core.session.encodeBudgetReorderQueueMetadata
 import app.tandemforactual.ui.core.session.enqueue
 import app.tandemforactual.ui.core.session.localStorageFailureMessage
-import app.tandemforactual.ui.core.session.orderBudgetMutationQueueItems
 import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_category_change_saving
@@ -77,20 +74,7 @@ private suspend fun BudgetEditQueue.loadStoredQueue(persistence: BudgetMutationQ
 
 private fun LocalBudgetMutationQueueSnapshot.toQueueState(): BudgetReorderQueueState {
     val metadata = decodeBudgetReorderQueue(metadataJson)
-    val orderedItems =
-        orderBudgetMutationQueueItems(
-            items = items,
-            operationOrder = decodeBudgetReorderQueueOperationOrder(metadataJson),
-            operationId = OutboxOperationEntity::operationId,
-            createdAtEpochMs = OutboxOperationEntity::createdAtEpochMs,
-        )
-    val moves =
-        orderedItems.map { operation ->
-            decodeBudgetReorderQueue(
-                operation.patchJson,
-            ).moves.singleOrNull()?.copy(operationId = operation.operationId)
-                ?: error("A saved budget change could not be read.")
-        }
+    val moves = queuedMoves().map { it ?: error("A saved budget change could not be read.") }
     return moves.fold(BudgetReorderQueueState()) { current, move -> current.enqueue(move) }.copy(
         categoryGroupIdAliases = metadata.categoryGroupIdAliases,
         categoryIdAliases = metadata.categoryIdAliases,

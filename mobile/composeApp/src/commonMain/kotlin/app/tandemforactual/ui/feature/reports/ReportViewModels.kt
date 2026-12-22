@@ -30,6 +30,13 @@ internal class BudgetedAndSpentReportViewModel(
             .observeRecords(budgetId, BUDGET_MONTH_RECORD)
             .map { monthRecords ->
                 val spending = counting.flows(reportCountingWindow(window, counting.monthStart, today)).spendingByCategory
-                budgetedSpentPoints(monthRecords, spending, window, categoryNames, counting.options.hiddenCategoriesInSpending)
+                budgetedSpentPoints(
+                    monthRecords,
+                    spending,
+                    window,
+                    categoryNames,
+                    counting.options.hiddenCategoriesInSpending,
+                    counting.deletes,
+                )
             }.flowOn(Dispatchers.Default)
 }

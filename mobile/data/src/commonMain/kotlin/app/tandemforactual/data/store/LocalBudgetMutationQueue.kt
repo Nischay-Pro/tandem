@@ -6,6 +6,11 @@ import kotlinx.serialization.json.put
 
 suspend fun LocalBudgetRepository.readBudgetMutationQueue(): LocalBudgetMutationQueueSnapshot {
     pruneTerminalWrites()
+    return peekBudgetMutationQueue()
+}
+
+/** The budget changes waiting to be sent, as [readBudgetMutationQueue] reads them, without clearing out finished ones. */
+suspend fun LocalBudgetRepository.peekBudgetMutationQueue(): LocalBudgetMutationQueueSnapshot {
     val outbox = database.outboxDao()
     val rows = outbox.findByRecordType(BUDGET_MUTATION_RECORD_TYPE)
     val metadata = outbox.find(BUDGET_MUTATION_METADATA_OPERATION_ID)?.patchJson
