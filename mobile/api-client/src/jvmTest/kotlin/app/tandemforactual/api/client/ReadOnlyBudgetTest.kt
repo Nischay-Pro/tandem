@@ -67,6 +67,33 @@ class ReadOnlyBudgetTest {
         }
 
     @Test
+    fun aReadOnlySyncNeverSaysActualHasEverything(): Unit =
+        runBlocking {
+            val server = FakeActualServer()
+            var reason: ReadOnlyReason? = null
+            val phone =
+                TandemApiClient(http = server.http, budgetFiles = TempBudgetFiles(), today = { TODAY }, writeLock = WriteLock { reason })
+            phone.signInWithPassword("https://budget.example", "test", "Phone")
+            try {
+                phone.edit("group") { it.createPayee("Sent") }
+                val sent = server.messages.size
+                server.failUploads = true
+                phone.edit("group") { it.createPayee("Waiting") }
+                server.failUploads = false
+                reason = ReadOnlyReason.LOCKED
+
+                assertFalse(phone.budgetCopyReachedActual("group", null))
+                assertEquals(sent, server.messages.size)
+
+                reason = null
+                assertTrue(phone.budgetCopyReachedActual("group", null))
+                assertTrue(server.messages.size > sent)
+            } finally {
+                phone.close()
+            }
+        }
+
+    @Test
     fun aBudgetFromAnotherServerIsNeitherSyncedNorChanged(): Unit =
         runBlocking {
             val server = FakeActualServer()

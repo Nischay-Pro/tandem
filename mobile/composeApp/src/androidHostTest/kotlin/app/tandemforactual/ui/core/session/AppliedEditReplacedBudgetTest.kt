@@ -151,14 +151,18 @@ class AppliedEditReplacedBudgetTest {
     }
 
     @Test
-    fun checkingActualSettlesAnUnknownEditThisDeviceApplied() =
+    fun checkingActualSettlesAnUnknownEditThisDeviceAppliedOnceNothingIsReplacingTheCopy() =
         withSentEdit(CopyWithAppliedEdit("assign"), lastError = "retry-later") { session, database ->
             val repository = LocalBudgetRepository(database) { 1_000L }
             assertTrue(repository.beginBudgetMutation("assign"))
             repository.markBudgetMutationUncertain("assign", OPERATION_UNCERTAIN_ERROR_CODE)
             session.loadLocalRecords("budget-1")
 
+            session.budgetQueue.sendMutex.lock()
             session.budgetQueue.retryBudgetMutation("assign")
+            delay(300)
+            assertHeldForReview(repository.findWrite("assign"))
+            session.budgetQueue.sendMutex.unlock()
 
             withTimeout(10_000) { while (repository.findWrite("assign")?.status != QUEUED_STATUS) delay(10) }
         }

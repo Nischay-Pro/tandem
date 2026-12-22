@@ -105,8 +105,12 @@ private suspend fun BudgetEditQueue.confirmWithActual(
     operation: OutboxOperationEntity,
     request: QueuedBudgetReorder,
 ) {
-    // Sending it again only returns the outcome this device saved, which settles it.
-    if (appliedOnDevice(operation) && requeue(localRepository, request.copy(operationId = operation.operationId))) {
+    // Sending it again only returns the outcome this device saved, unless the copy is replaced in between.
+    val settles =
+        sendMutex.withLock {
+            appliedOnDevice(operation) && requeue(localRepository, request.copy(operationId = operation.operationId))
+        }
+    if (settles) {
         host.replacePendingWrites(localRepository.readPendingWrites(operation.budgetId))
         retryQueuedBudgetReorders()
         return
