@@ -7,6 +7,7 @@ import app.tandemforactual.data.oracle.BudgetScenario
 import app.tandemforactual.data.oracle.ScenarioGenerator
 import java.io.File
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.fail
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -14,6 +15,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 
 class BudgetEngineOracleTest {
     @Test
@@ -60,18 +62,29 @@ class BudgetEngineOracleTest {
     private fun ActualDatabase.engineMonths(s: BudgetScenario): Map<String, Map<String, Any>> {
         store(s)
         val reader = ActualBudgetReader(this)
-        return s.months.associateWith { month -> flatten(checkNotNull(reader.budgetMonth("${s.months.last()}-15", month)) { month }) }
+        val months = s.months.map { month -> checkNotNull(reader.budgetMonth("${s.months.last()}-15", month)) { month } }
+        if (!s.tracking) {
+            months.zipWithNext().forEach { (month, next) ->
+                assertEquals(next.number("fromLastMonth") - month.number("toBudget"), month.number("forNextMonth"), "${s.name} held")
+            }
+        }
+        return s.months.zip(months.map(::flatten)).toMap()
     }
 
+    private fun JsonObject.number(key: String) = getValue(key).jsonPrimitive.long
+
+    // Actual's API reports only the hold made by hand as forNextMonth and leaves out income rollovers in envelope budgets.
     private fun flatten(month: JsonObject): Map<String, Any> {
         val fields = mutableMapOf<String, JsonElement>()
         SUMMARY.forEach { key -> month[key]?.let { fields[key] = it } }
+        month["heldByHand"]?.let { fields["forNextMonth"] = it }
         month.getValue("categoryGroups").jsonArray.map { it.jsonObject }.forEach { group ->
             val name = group.getValue("name").jsonPrimitive.content
             CELLS.forEach { key -> group[key]?.let { fields["group:$name:$key"] = it } }
             (group["categories"] as? JsonArray).orEmpty().map { it.jsonObject }.forEach { category ->
                 val categoryName = category.getValue("name").jsonPrimitive.content
-                CELLS.forEach { key -> category[key]?.let { fields["category:$categoryName:$key"] = it } }
+                val cells = if (category["budgeted"] == null) CELLS - "carryover" else CELLS
+                cells.forEach { key -> category[key]?.let { fields["category:$categoryName:$key"] = it } }
             }
         }
         return BudgetMathsFixtures.cells(JsonObject(fields))

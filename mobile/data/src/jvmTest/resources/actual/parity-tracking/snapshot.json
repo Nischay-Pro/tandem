@@ -89,6 +89,7 @@
         "incomeAvailable": null,
         "lastMonthOverspent": null,
         "forNextMonth": null,
+        "heldByHand": null,
         "totalBudgeted": 0,
         "toBudget": null,
         "fromLastMonth": null,
@@ -230,7 +231,7 @@
           }
         ]
       },
-      "revision": "63f6444bc5da08ac1ce1744390cec34ff4506bfff2b3b51df031d7070f9c9a45"
+      "revision": "735531d18d4807c9d238ae83ad5939bc46599d1cbcff0453c44a73634ec1cad2"
     },
     {
       "type": "budget-month",
@@ -240,6 +241,7 @@
         "incomeAvailable": null,
         "lastMonthOverspent": null,
         "forNextMonth": null,
+        "heldByHand": null,
         "totalBudgeted": 0,
         "toBudget": null,
         "fromLastMonth": null,
@@ -381,7 +383,7 @@
           }
         ]
       },
-      "revision": "3222d759a61ae8004c3b28742bef8b7659490e71d3cccc0376fc201aa09e6c4d"
+      "revision": "38f3955b5ada9a351b929514c1bd765511fc373da80697e648b2f304883c0a3d"
     },
     {
       "type": "budget-month",
@@ -391,6 +393,7 @@
         "incomeAvailable": null,
         "lastMonthOverspent": null,
         "forNextMonth": null,
+        "heldByHand": null,
         "totalBudgeted": 0,
         "toBudget": null,
         "fromLastMonth": null,
@@ -532,7 +535,7 @@
           }
         ]
       },
-      "revision": "1bbad87e9e06495c6d9600211a4ac6c8c6fb0721e70fee02835c8fb40e9e7198"
+      "revision": "5b11d3103a1fe43ee93e53b55c28de965e21628cef4f9ad645e08dc9a19cdf0d"
     },
     {
       "type": "budget-month",
@@ -542,6 +545,7 @@
         "incomeAvailable": null,
         "lastMonthOverspent": null,
         "forNextMonth": null,
+        "heldByHand": null,
         "totalBudgeted": 207000,
         "toBudget": null,
         "fromLastMonth": null,
@@ -683,7 +687,7 @@
           }
         ]
       },
-      "revision": "ff0df3a6184e5a3c47eeefbbee8ab1ac155648abb1db6557903be80b6de07732"
+      "revision": "5a286bbb4f230b3a5c35151a2dbfb26a726de3f2550d20300eb2256a0f74946c"
     },
     {
       "type": "budget-month",
@@ -693,6 +697,7 @@
         "incomeAvailable": null,
         "lastMonthOverspent": null,
         "forNextMonth": null,
+        "heldByHand": null,
         "totalBudgeted": 208000,
         "toBudget": null,
         "fromLastMonth": null,
@@ -834,7 +839,7 @@
           }
         ]
       },
-      "revision": "918610e2665d0f31532074ee91668444dd830cb1fcacd97cdfc099b1db9dfc5f"
+      "revision": "dc48384b4d98ef6ccd6c0d05d9bef161fd4e3be082c51fd180047e0bdad7fa4e"
     },
     {
       "type": "budget-month",
@@ -844,6 +849,7 @@
         "incomeAvailable": null,
         "lastMonthOverspent": null,
         "forNextMonth": null,
+        "heldByHand": null,
         "totalBudgeted": 209000,
         "toBudget": null,
         "fromLastMonth": null,
@@ -985,7 +991,7 @@
           }
         ]
       },
-      "revision": "a43e80c5111f90f5c0ac987a62dcc1db0cab0b50c5ee50cfa7df9f75c654b4cf"
+      "revision": "a25eb1504073fa69548a1b79bc5f2ad0e2001d88aa5dd8402557b41ea99aa0e8"
     },
     {
       "type": "budget-month",
@@ -995,6 +1001,7 @@
         "incomeAvailable": null,
         "lastMonthOverspent": null,
         "forNextMonth": null,
+        "heldByHand": null,
         "totalBudgeted": 210000,
         "toBudget": null,
         "fromLastMonth": null,
@@ -1136,7 +1143,7 @@
           }
         ]
       },
-      "revision": "02eb4a5b81db64c767f297dec061cb53e4d7051a1efaa05a51c7c932557e5c8b"
+      "revision": "78a9ae9b9db62acdb821a5e4a10c2f4908bff91ae1aacd0179041fc3fff22c08"
     },
     {
       "type": "budget-month",
@@ -1146,6 +1153,7 @@
         "incomeAvailable": null,
         "lastMonthOverspent": null,
         "forNextMonth": null,
+        "heldByHand": null,
         "totalBudgeted": 211000,
         "toBudget": null,
         "fromLastMonth": null,
@@ -1287,7 +1295,7 @@
           }
         ]
       },
-      "revision": "3c408b60f2628b7dae282a28766fe0fb62bc3bb78fe320ccb2bbd8a92f06160a"
+      "revision": "d682f4a4e6af4e351ae09df44b8fe892141ab0efee0067ff2b6495a966920986"
     },
     {
       "type": "budget-month",
@@ -1297,6 +1305,7 @@
         "incomeAvailable": null,
         "lastMonthOverspent": null,
         "forNextMonth": null,
+        "heldByHand": null,
         "totalBudgeted": 0,
         "toBudget": null,
         "fromLastMonth": null,
@@ -1438,7 +1447,7 @@
           }
         ]
       },
-      "revision": "7ec70cf291816c600161fbdd3a41953935f2417b8b508ca45c5da1af274b27f7"
+      "revision": "b121060047d6547c1afce396eb570d728bdd4c11ef91156b86cb8ac8acbbe0a2"
     },
     {
       "type": "budget-month",
@@ -1448,6 +1457,7 @@
         "incomeAvailable": null,
         "lastMonthOverspent": null,
         "forNextMonth": null,
+        "heldByHand": null,
         "totalBudgeted": 0,
         "toBudget": null,
         "fromLastMonth": null,
@@ -1589,7 +1599,7 @@
           }
         ]
       },
-      "revision": "be2d969115595a0c60814f6c9033eb58348087d0408738bbc4f647f851a9055c"
+      "revision": "75820aaab1b1c705cab3bd213fc1f00b4a9c8743cce7ded05432ee053d571e5d"
     },
     {
       "type": "budget-month",
@@ -1599,6 +1609,7 @@
         "incomeAvailable": null,
         "lastMonthOverspent": null,
         "forNextMonth": null,
+        "heldByHand": null,
         "totalBudgeted": 0,
         "toBudget": null,
         "fromLastMonth": null,
@@ -1740,7 +1751,7 @@
           }
         ]
       },
-      "revision": "e3c25e0fd80cf9dcc70f02f2dd69715750e0216586c515bb6086551fb9db6166"
+      "revision": "3e92654a57e9a754e62212f8cd9fe71a84957ed69cd3d08b47fe0c03b98214c5"
     },
     {
       "type": "budget-month",
@@ -1750,6 +1761,7 @@
         "incomeAvailable": null,
         "lastMonthOverspent": null,
         "forNextMonth": null,
+        "heldByHand": null,
         "totalBudgeted": 0,
         "toBudget": null,
         "fromLastMonth": null,
@@ -1891,7 +1903,7 @@
           }
         ]
       },
-      "revision": "78b3814a9b439bc67fd07fa75307a9f8833759485ce438d0029204f13dea80cd"
+      "revision": "0865baec1c7ae74af927426019274998ab172ceb0f3414052e36940e065fe62e"
     },
     {
       "type": "budget-month",
@@ -1901,6 +1913,7 @@
         "incomeAvailable": null,
         "lastMonthOverspent": null,
         "forNextMonth": null,
+        "heldByHand": null,
         "totalBudgeted": 0,
         "toBudget": null,
         "fromLastMonth": null,
@@ -2042,7 +2055,7 @@
           }
         ]
       },
-      "revision": "fa2f68425d06a30d7a2c15aeb5f3e1219fb3175fdbd2591a7ab82a6759e6620a"
+      "revision": "d64045b48f36a3e341652559ae5625d350212333124bcb44b962d4cbb956ab19"
     },
     {
       "type": "budget-month",
@@ -2052,6 +2065,7 @@
         "incomeAvailable": null,
         "lastMonthOverspent": null,
         "forNextMonth": null,
+        "heldByHand": null,
         "totalBudgeted": 0,
         "toBudget": null,
         "fromLastMonth": null,
@@ -2193,7 +2207,7 @@
           }
         ]
       },
-      "revision": "01d0d9e0557eed4f5458485a5ef7d3ddab3399c99c8859194c4b21ba00acdd0f"
+      "revision": "6789839cd9cacea768ef8782086a1c786c1d920e143744f5a4e6770e6bc113d7"
     },
     {
       "type": "budget-month",
@@ -2203,6 +2217,7 @@
         "incomeAvailable": null,
         "lastMonthOverspent": null,
         "forNextMonth": null,
+        "heldByHand": null,
         "totalBudgeted": 0,
         "toBudget": null,
         "fromLastMonth": null,
@@ -2344,7 +2359,7 @@
           }
         ]
       },
-      "revision": "a279f1f70fd4d1bddc54c9fc0a8d96e1d9b10e2de349efd511d60a669240c48e"
+      "revision": "08d3cea3eff40ee2e94e28a442d98fb15ca4be74cb3cbef3fd17d56850c053f3"
     },
     {
       "type": "budget-month",
@@ -2354,6 +2369,7 @@
         "incomeAvailable": null,
         "lastMonthOverspent": null,
         "forNextMonth": null,
+        "heldByHand": null,
         "totalBudgeted": 0,
         "toBudget": null,
         "fromLastMonth": null,
@@ -2495,7 +2511,7 @@
           }
         ]
       },
-      "revision": "8ae09d6968585251a8bebd200d06ea8cd555967dba2f14b1210032523c2bb071"
+      "revision": "8c1e479ae86eae982f8a9f5b1d72f41e36203261274a234e94707be11616a09a"
     },
     {
       "type": "budget-month",
@@ -2505,6 +2521,7 @@
         "incomeAvailable": null,
         "lastMonthOverspent": null,
         "forNextMonth": null,
+        "heldByHand": null,
         "totalBudgeted": 0,
         "toBudget": null,
         "fromLastMonth": null,
@@ -2646,7 +2663,7 @@
           }
         ]
       },
-      "revision": "5ec9043269de7cd62d35b68a9cd10c3c8782d1545a650360906ebfb3c325ccf0"
+      "revision": "18ff7667a8d71e59418d2509a7e1492022b68e7d7d275af02a99ca10d6998bdb"
     },
     {
       "type": "budget-month",
@@ -2656,6 +2673,7 @@
         "incomeAvailable": null,
         "lastMonthOverspent": null,
         "forNextMonth": null,
+        "heldByHand": null,
         "totalBudgeted": 0,
         "toBudget": null,
         "fromLastMonth": null,
@@ -2797,7 +2815,7 @@
           }
         ]
       },
-      "revision": "38041e0daf772758bdc71913789eb2e6080296f23a171f95f300181691247556"
+      "revision": "ea4ed05c1c42ed84a21f03db19df9ef3684db64651e73936caaa3cc80ef6be3d"
     },
     {
       "type": "category",

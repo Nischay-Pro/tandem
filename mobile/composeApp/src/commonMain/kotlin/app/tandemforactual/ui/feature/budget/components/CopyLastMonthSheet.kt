@@ -12,17 +12,21 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import app.tandemforactual.data.queued.queuedBudgetRows
 import app.tandemforactual.data.store.observeRecords
 import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
 import app.tandemforactual.ui.core.TRACKING_BUDGET_TYPE
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.copiedBudgets
 import app.tandemforactual.ui.core.session.budget.copyBudgetMonth
+import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationsFor
+import app.tandemforactual.ui.core.session.budget.queuedMonthSummary
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
-import app.tandemforactual.ui.core.state.liveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.state.monthBefore
+import app.tandemforactual.ui.core.state.queuedEdits
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -151,6 +155,26 @@ internal fun copyLastMonthPreview(
     )
 }
 
+/**
+ * What Copy last month writes once the queue reaches it. Actual copies last month's budget rows as they stand then, so
+ * the device's synced [copied] amounts give way to [lastMonth]'s budgets with the queued edits, for the categories with a
+ * row by then: the synced ones and [rows], the ones queued edits give one. Categories the queue hides or deletes are
+ * left out, and income unless [includeIncome].
+ */
+internal fun queuedCopiedBudgets(
+    copied: Map<String, Long>,
+    lastMonth: LiveBudgetMonthSummary?,
+    rows: Set<String>,
+    includeIncome: Boolean,
+): Map<String, Long> {
+    lastMonth ?: return copied
+    return lastMonth.groups
+        .filter { includeIncome || !it.isIncome }
+        .flatMap { it.categories }
+        .filter { it.id in copied || it.id in rows }
+        .associate { it.id to it.assignedMinor }
+}
+
 @Composable
 private fun rememberCopyLastMonthPreview(
     state: AppState,
@@ -162,11 +186,19 @@ private fun rememberCopyLastMonthPreview(
     val budgetId = state.selectedBudgetId
     val month = state.selectedMonthId
     val copied = mobileSession.budgetEdits.copiedBudgets(budgetId, month, state.encryptedPassword.takeIf { it.isNotBlank() })
-    val record = repository.observeRecords(budgetId, BUDGET_MONTH_RECORD).first().firstOrNull { it.recordId == month }
-    val thisMonth = record?.let { liveBudgetMonthSummary(it, mobileSession.categoryRecords, mobileSession.categoryGroupRecords) }
+    val records = repository.observeRecords(budgetId, BUDGET_MONTH_RECORD).first()
+    val queue = mobileSession.budgetQueue
+    val summary = { monthId: String ->
+        val record = records.firstOrNull { it.recordId == monthId }
+        queue.queuedMonthSummary(budgetId, record, mobileSession.categoryRecords, mobileSession.categoryGroupRecords, records)
+    }
+    val thisMonth = summary(month)
+    val tracking = state.budgetDisplaySettings?.budgetType == TRACKING_BUDGET_TYPE
     value =
         if (copied != null && thisMonth != null) {
-            copyLastMonthPreview(thisMonth, copied, state.budgetDisplaySettings?.budgetType == TRACKING_BUDGET_TYPE)
+            val lastMonthId = monthBefore(month)
+            val rows = queuedBudgetRows(queue.pendingBudgetMutationsFor(budgetId).queuedEdits(), lastMonthId)
+            copyLastMonthPreview(thisMonth, queuedCopiedBudgets(copied, summary(lastMonthId), rows, tracking), tracking)
         } else {
             null
         }

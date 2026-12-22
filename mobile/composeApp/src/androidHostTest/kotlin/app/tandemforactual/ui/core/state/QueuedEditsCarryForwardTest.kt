@@ -7,6 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** Queued edits for earlier months flow into later months the way Actual's budget sheet carries them once they sync. */
 class QueuedEditsCarryForwardTest {
@@ -189,6 +190,38 @@ class QueuedEditsCarryForwardTest {
         assertEquals(listOf("2026-12"), walkMonths(listOf(november), "2026-12", december.recordBody()!!, emptyList()).map { it.first })
     }
 
+    @Test
+    fun aCategoryDeletedIntoOneStillBeingCreatedLeavesToBudget() {
+        val moved = summary(december, listOf(delete("coffee", "snacks")), deleted = setOf("coffee"), pending = listOf(snacks))
+        val raised =
+            summary(
+                december,
+                listOf(delete("coffee", "snacks"), set("snacks", 5_000, "2026-12")),
+                deleted = setOf("coffee"),
+                pending = listOf(snacks),
+            )
+
+        assertEquals(Row(4_000, -3_082, 918, true, false), moved.row("snacks"))
+        assertEquals(5_000L, moved.toBudgetMinor)
+        assertEquals(-27_000L, moved.totalBudgetedMinor)
+        assertEquals(35_082L, moved.totalBalanceMinor)
+        assertEquals(Row(5_000, -3_082, 1_918, true, false), raised.row("snacks"))
+        assertEquals(4_000L, raised.toBudgetMinor)
+    }
+
+    @Test
+    fun theHoldShowsWhatIncomeCategoriesHoldAutomatically() {
+        val synced = summary(automaticHold, emptyList())
+        val off = summary(automaticHold, listOf(rollover("salary", "2026-12", false)))
+
+        assertEquals(300_000L, synced.heldForNextMonthMinor)
+        assertEquals(0L, synced.heldByHandMinor)
+        assertFalse(synced.heldForNextMonthPending)
+        assertEquals(0L, off.heldForNextMonthMinor)
+        assertEquals(350_000L, off.toBudgetMinor)
+        assertTrue(off.heldForNextMonthPending)
+    }
+
     private data class Row(
         val assigned: Long,
         val activity: Long,
@@ -210,11 +243,13 @@ class QueuedEditsCarryForwardTest {
         mutations: List<QueuedBudgetReorder>,
         history: List<BudgetRecordEntity> = emptyList(),
         deleted: Set<String> = emptySet(),
+        pending: List<PendingCategorySummary> = emptyList(),
     ) = liveBudgetMonthSummary(
         month,
         emptyList(),
         emptyList(),
         deletedCategoryIds = deleted,
+        pendingCategories = pending,
         pendingBudgetMutations = mutations,
         monthHistory = history + month,
     )!!
@@ -288,6 +323,30 @@ class QueuedEditsCarryForwardTest {
                 """{"id":"food","is_income":false,"categories":[""" +
                 """{"id":"coffee","budgeted":4000,"spent":-3082,"balance":918,"carryover":false}]},""" +
                 """{"id":"income","is_income":true,"categories":[{"id":"salary","received":50000}]}]}""",
+        )
+
+    private val snacks =
+        PendingCategorySummary(
+            groupId = "food",
+            category =
+                LiveCategorySummary(
+                    id = "snacks",
+                    name = "Snacks",
+                    assignedMinor = 0,
+                    activityMinor = 0,
+                    balanceMinor = 0,
+                    pendingChanges = true,
+                ),
+        )
+
+    private val automaticHold =
+        month(
+            "2026-12",
+            """{"month":"2026-12","toBudget":50000,"incomeAvailable":450000,"forNextMonth":300000,"heldByHand":0,""" +
+                """"categoryGroups":[{"id":"bills","is_income":false,"categories":[""" +
+                """{"id":"rent","budgeted":100000,"spent":-100000,"balance":0,"carryover":false}]},""" +
+                """{"id":"income","is_income":true,"categories":[""" +
+                """{"id":"salary","is_income":true,"received":300000,"carryover":true}]}]}""",
         )
 
     private val january =

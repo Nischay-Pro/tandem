@@ -1,5 +1,6 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.calendar.CivilCalendar
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -31,8 +32,9 @@ data class WidgetAccount(
 )
 
 /** Expense categories in budget order with their balance in one Actual budget month; income and hidden ones are left out. */
-fun budgetMonthCategories(budgetMonthJson: String): List<WidgetCategory> {
-    val month = runCatching { Json.parseToJsonElement(budgetMonthJson) as? JsonObject }.getOrNull() ?: return emptyList()
+fun budgetMonthCategories(budgetMonthJson: String): List<WidgetCategory> = parseObject(budgetMonthJson)?.let(::categoriesOf).orEmpty()
+
+private fun categoriesOf(month: JsonObject): List<WidgetCategory> {
     val groups = month["categoryGroups"] as? JsonArray ?: return emptyList()
     return groups
         .mapNotNull { it as? JsonObject }
@@ -49,7 +51,10 @@ fun budgetMonthCategories(budgetMonthJson: String): List<WidgetCategory> {
         }
 }
 
-/** The chosen categories, in the order chosen, for the month of [todayIso]; ones no longer in the budget are left out. */
+/**
+ * The chosen categories, in the order chosen, for the month of [todayIso] with budget edits still waiting to sync; ones
+ * no longer in the budget are left out.
+ */
 suspend fun categoryWidgetSummary(
     repository: LocalBudgetRepository,
     preferences: Map<String, String>,
@@ -97,10 +102,8 @@ private suspend fun monthCategories(
     repository: LocalBudgetRepository,
     budgetId: String,
     todayIso: String,
-): List<WidgetCategory> {
-    val record = repository.findRecord(budgetId, "budget-month", todayIso.take(7)) ?: return emptyList()
-    return (record.localJson ?: record.remoteJson)?.let(::budgetMonthCategories).orEmpty()
-}
+): List<WidgetCategory> =
+    repository.queuedBudgetMonth(budgetId, todayIso.take(CivilCalendar.MONTH_TEXT_LENGTH))?.let(::categoriesOf).orEmpty()
 
 private fun parseObject(json: String): JsonObject? = runCatching { Json.parseToJsonElement(json) as? JsonObject }.getOrNull()
 

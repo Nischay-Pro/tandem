@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.state
 
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.data.queued.TotalsChange
 import app.tandemforactual.ui.core.BALANCE_FIELD
 import app.tandemforactual.ui.core.BUDGETED_FIELD
 import app.tandemforactual.ui.core.CATEGORIES_FIELD
@@ -10,7 +11,6 @@ import app.tandemforactual.ui.core.ID_FIELD
 import app.tandemforactual.ui.core.IS_INCOME_COLUMN
 import app.tandemforactual.ui.core.TRACKING_BUDGET_TYPE
 import app.tandemforactual.ui.core.session.BudgetReorderKind
-import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 
@@ -93,53 +93,6 @@ internal fun budgetIncomeMinor(
     return budgeted + syncedChange + created
 }
 
-/** Each category's group once queued moves sync, and the income groups, which decide where a delete moves budgets. */
-internal class CategoryHomes(
-    val groupOf: MutableMap<String, String>,
-    val incomeGroupIds: Set<String>,
-)
-
-internal fun categoryHomes(
-    month: JsonObject,
-    pendingCategories: List<PendingCategorySummary>,
-    groupIds: Map<String, String>,
-): CategoryHomes {
-    val groups = month.objects(CATEGORY_GROUPS_FIELD)
-    val synced =
-        groups.flatMap { group ->
-            group.objects(CATEGORIES_FIELD).mapNotNull { category ->
-                category.stringValue(ID_FIELD)?.let { it to group.stringValue(ID_FIELD).orEmpty() }
-            }
-        }
-    val homes = (pendingCategories.map { it.category.id to it.groupId } + synced).toMap()
-    return CategoryHomes(
-        groupOf = homes.mapValuesTo(mutableMapOf()) { (id, groupId) -> groupIds[id] ?: groupId },
-        incomeGroupIds = groups.filter { it.isIncomeGroup() == true }.mapNotNull { it.stringValue(ID_FIELD) }.toSet(),
-    )
-}
-
-/**
- * Replays a queued delete on [this], the budgets that transfers moved. Like Actual, a deleted expense category's budget
- * is added to its transfer category's and an income category's goes nowhere, while a deleted group moves every
- * category's budget, income or not.
- */
-internal fun MutableMap<String, Long>.transferDeletedBudget(
-    delete: QueuedBudgetReorder,
-    assignments: Map<String, Long>,
-    homes: CategoryHomes,
-) {
-    val sources =
-        if (delete.kind == BudgetReorderKind.DELETE_CATEGORY_GROUP) {
-            homes.groupOf.filterValues { it == delete.itemId }.keys
-        } else {
-            setOf(delete.itemId).filterNot { homes.groupOf[it] in homes.incomeGroupIds }
-        }
-    val moved = sources.sumOf { this[it] ?: assignments[it] ?: 0L }
-    if (delete.kind == BudgetReorderKind.DELETE_CATEGORY) homes.groupOf -= delete.itemId
-    val transferId = delete.targetId ?: return
-    this[transferId] = (this[transferId] ?: assignments[transferId] ?: 0L) + moved
-}
-
 private fun PendingIncomeEdits.countsAsIncome(
     categoryId: String,
     groupId: String?,
@@ -152,13 +105,6 @@ internal fun JsonObject.objects(field: String): List<JsonObject> = (this[field] 
 /** Whether the open budget is a tracking budget, where categories get a plan instead of money. */
 internal val AppState.isTrackingBudget: Boolean
     get() = selectedBudgetId.isNotBlank() && budgetDisplaySettings?.budgetType == TRACKING_BUDGET_TYPE
-
-/** How much a month's budgeted, spent and balance totals change once the queued edits sync. */
-internal class TotalsChange(
-    val budgetedMinor: Long,
-    val spentMinor: Long,
-    val balanceMinor: Long,
-)
 
 /**
  * How [groups], the month's shown groups once the queued edits sync, change the tracking sheet's `total-budgeted`,

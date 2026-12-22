@@ -11,9 +11,9 @@ import app.tandemforactual.data.store.WatchMonthCategory
 import app.tandemforactual.data.store.WatchSettings
 import app.tandemforactual.data.store.WatchSummaryText
 import app.tandemforactual.data.store.dailyAllowance
-import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.findRecords
 import app.tandemforactual.data.store.findRecordsByIds
+import app.tandemforactual.data.store.queuedBudgetMonth
 import app.tandemforactual.data.store.readBudgetDisplaySettings
 import app.tandemforactual.data.store.readSyncState
 import app.tandemforactual.data.store.sharedBudgetId
@@ -22,7 +22,6 @@ import app.tandemforactual.data.store.watchMonthCategories
 import app.tandemforactual.data.store.watchShownCategories
 import app.tandemforactual.ui.core.ACCOUNT_RECORD
 import app.tandemforactual.ui.core.AFTER_AMOUNT_SYMBOL_POSITION
-import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
 import app.tandemforactual.ui.core.CLOSED_FIELD
 import app.tandemforactual.ui.core.LAST_TRANSACTION_ACCOUNT_ID_KEY
 import app.tandemforactual.ui.core.NAME_FIELD
@@ -150,7 +149,7 @@ private suspend fun visibleSummary(
     preferences: Map<String, String>,
     todayIso: String,
 ): WatchSummary {
-    val month = repository.findRecord(budgetId, BUDGET_MONTH_RECORD, monthIdOf(todayIso))?.recordBody()
+    val month = repository.queuedBudgetMonth(budgetId, monthIdOf(todayIso))
     val categories = month?.let(::watchMonthCategories).orEmpty()
     val byId = categories.associateBy { it.id }
     val pinned = watchShownCategories(categories, preferences, budgetId)

@@ -1,11 +1,11 @@
 package app.tandemforactual.ui.feature.budget.components
 
+import app.tandemforactual.data.queued.toBudgetCap
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.TO_BUDGET_ID
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.SelectorItem
-import app.tandemforactual.ui.core.state.toBudgetCap
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals

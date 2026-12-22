@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.feature.budget.components
 
 import app.tandemforactual.data.actual.MovedMoney
+import app.tandemforactual.data.queued.toBudgetCap
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.TO_BUDGET_ID
 import app.tandemforactual.ui.core.format.formatCurrency
@@ -13,7 +14,6 @@ import app.tandemforactual.ui.core.session.budget.undoBudgetMoneyMove
 import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.SelectorGroup
 import app.tandemforactual.ui.core.state.SelectorItem
-import app.tandemforactual.ui.core.state.toBudgetCap
 
 /** Where a budget change is sent: one budget's month, unlocked with its password if it's encrypted. */
 internal class BudgetMonthTarget(
