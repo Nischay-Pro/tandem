@@ -170,11 +170,7 @@ internal fun AccountReconcileDialog(
             }
         }
     }
-    if (statementMinor != null && differenceMinor != null) {
-        ReconcileAdjustmentQuestion(state, accountCurrency, statementMinor, differenceMinor, asking) {
-            onConfirm(differenceMinor, requestDismiss)
-        }
-    }
+    ReconcileAdjustmentQuestion(state, accountCurrency, statementMinor, differenceMinor, asking) { onConfirm(it, requestDismiss) }
 }
 
 /** The transactions to tick, left out when every one is already reconciled. */

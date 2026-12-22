@@ -66,11 +66,12 @@ private fun reconcileAdjustmentMessage(
 internal fun ReconcileAdjustmentQuestion(
     state: AppState,
     currency: String?,
-    statementMinor: Long,
-    differenceMinor: Long,
+    statementMinor: Long?,
+    differenceMinor: Long?,
     asking: MutableState<Boolean>,
-    onConfirm: () -> Unit,
+    onConfirm: (differenceMinor: Long) -> Unit,
 ) {
+    if (statementMinor == null || differenceMinor == null) return
     var open by asking
     LaunchedEffect(differenceMinor) { if (differenceMinor == 0L) open = false }
     ReconcileAdjustmentDialog(
@@ -80,7 +81,7 @@ internal fun ReconcileAdjustmentQuestion(
     ) {
         if (open) {
             open = false
-            onConfirm()
+            onConfirm(differenceMinor)
         }
     }
 }
