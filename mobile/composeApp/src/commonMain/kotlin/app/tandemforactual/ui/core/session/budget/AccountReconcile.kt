@@ -16,6 +16,8 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.localStorageFailureMessage
 import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.core.session.toProjection
+import app.tandemforactual.ui.core.session.transactions.currentBody
+import app.tandemforactual.ui.core.session.transactions.splitParentOf
 import app.tandemforactual.ui.core.session.transactions.waitingDeleteIds
 import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.generated.resources.Res
@@ -85,16 +87,15 @@ private suspend fun BudgetEdits.saveReconcile(
     adjustment: ReconcileAdjustment?,
 ): Boolean {
     val waitingDeletes = localRepository.readPendingWrites(budgetId).waitingDeleteIds()
-    val recordsById =
-        localRepository
-            .findRecordsByIds(budgetId, TRANSACTION_RECORD, ids)
-            .filterNot { it.hasWaitingPart(waitingDeletes) }
-            .associateBy(BudgetRecordEntity::recordId)
+    val picked = localRepository.findRecordsByIds(budgetId, TRANSACTION_RECORD, ids).associateBy(BudgetRecordEntity::recordId)
+    val wholes = ids.map { id -> id to picked[id]?.let { localRepository.wholeTransaction(budgetId, it) } }
+    val choices = wholes.associate { (id, whole) -> (whole?.recordId ?: id) to (clearedChoices[whole?.recordId] ?: clearedChoices[id]) }
+    val recordsById = wholes.mapNotNull { it.second }.filterNot { it.hasWaitingPart(waitingDeletes) }.associateBy { it.recordId }
     val requests = mutableListOf<LocalWriteRequest>()
     val refusal =
-        ids
+        choices
             .asSequence()
-            .map { reconcileStep(budgetId, accountId, it, recordsById[it], clearedChoices[it]) }
+            .map { (id, choice) -> reconcileStep(budgetId, accountId, id, recordsById[id], choice) }
             .onEach { if (it is ReconcileStep.Write) requests += it.request }
             .firstNotNullOfOrNull { it as? ReconcileStep.Refused }
             ?.message
@@ -119,6 +120,12 @@ private suspend fun BudgetEdits.saveReconcile(
         }
     }
 }
+
+/** The split [record] is a part of, or [record] itself. Actual clears and reconciles a split with all its parts, never a part alone. */
+private suspend fun LocalBudgetRepository.wholeTransaction(
+    budgetId: String,
+    record: BudgetRecordEntity,
+): BudgetRecordEntity = record.currentBody()?.let { splitParentOf(budgetId, record, it) } ?: record
 
 /** Refuses a difference worked out from a cleared balance that has since changed, so it can't be added twice. */
 private suspend fun LocalBudgetRepository.staleAdjustment(
@@ -176,7 +183,7 @@ private fun BudgetEdits.reconcileStep(
 }
 
 private fun BudgetRecordEntity.isSyncedTransactionIn(accountId: String): Boolean =
-    !localDeleted && !remoteDeleted && this.accountId == accountId && !isParent && localJson == null
+    !localDeleted && !remoteDeleted && this.accountId == accountId && localJson == null
 
 private fun BudgetEdits.reconcileWriteRequest(
     budgetId: String,
