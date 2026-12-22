@@ -18,6 +18,7 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.isSetupRoute
+import app.tandemforactual.ui.feature.onboarding.abandonedServerAddressFix
 import app.tandemforactual.ui.feature.onboarding.cleanServerAddress
 import app.tandemforactual.ui.feature.onboarding.rememberRecentServerAddress
 import app.tandemforactual.ui.generated.resources.Res
@@ -116,6 +117,45 @@ private fun clearSelection(state: AppState) {
     state.budgetDisplaySettings = null
 }
 
+/**
+ * Finishes a sign-in with its page, if one is on screen, held as it is. One that [succeeded] leaves it held until
+ * [ReleaseSignInPage] sees it gone.
+ */
+internal suspend fun <T> TandemMobileSession.holdSignInPage(
+    succeeded: (T) -> Boolean,
+    finish: suspend TandemMobileSession.() -> T,
+): T {
+    isFinishingSignIn = signInPagesShown > 0
+    var leaving = false
+    try {
+        return finish().also { leaving = succeeded(it) }
+    } finally {
+        if (!leaving) isFinishingSignIn = false
+    }
+}
+
+/** Tells that a sign-in page is on screen, and ends the hold on it once it has left, its closing animation included. */
+@Composable
+internal fun ReleaseSignInPage(mobileSession: TandemMobileSession) {
+    DisposableEffect(mobileSession) {
+        mobileSession.signInPagesShown += 1
+        onDispose {
+            mobileSession.signInPagesShown -= 1
+            if (mobileSession.signInPagesShown == 0) mobileSession.isFinishingSignIn = false
+        }
+    }
+}
+
+/** The signed-in server's address to put back after a server change was left, once no page still shows the other one. */
+internal fun serverAddressToPutBack(
+    route: AppRoute,
+    typed: String,
+    mobileSession: TandemMobileSession,
+): String? {
+    val connected = mobileSession.apiClient.currentServerUrl.takeIf { mobileSession.isAuthenticated && !mobileSession.isFinishingSignIn }
+    return abandonedServerAddressFix(route, typed, connected)
+}
+
 /** Finishes an OpenID sign-in when the browser brings its answer back, once the session is restored. */
 @Composable
 internal fun OpenIdReturnEffect(
@@ -133,7 +173,10 @@ internal fun OpenIdReturnEffect(
         OpenIdReturns.answer.collect { answer ->
             if (answer != null) {
                 OpenIdReturns.take(answer)
-                val outcome = mobileSession.completeOpenIdReturn(state.serverUrl, answer.token, answer.state)
+                val outcome =
+                    mobileSession.holdSignInPage({ it != OpenIdReturn.FAILED }) {
+                        completeOpenIdReturn(state.serverUrl, answer.token, answer.state)
+                    }
                 if (outcome != OpenIdReturn.FAILED) finishSignIn(state, navigation, added = outcome == OpenIdReturn.ADDED_SERVER)
             }
         }
