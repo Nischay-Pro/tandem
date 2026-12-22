@@ -1,8 +1,11 @@
+@file:Suppress("ktlint:standard:function-naming")
+
 package app.tandemforactual.ui.app.routes
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.ui.app.AppMenuItem
 import app.tandemforactual.ui.app.MenuEntry
 import app.tandemforactual.ui.app.ScreenContext
@@ -17,8 +20,10 @@ import app.tandemforactual.ui.feature.sync.ConflictInboxScreen
 import app.tandemforactual.ui.feature.sync.ConflictReviewScreen
 import app.tandemforactual.ui.feature.sync.PendingChangesScreen
 import app.tandemforactual.ui.feature.sync.RejectedWriteScreen
+import app.tandemforactual.ui.feature.sync.ReplacedBudgetWriteScreen
 import app.tandemforactual.ui.feature.sync.SyncCenterScreen
 import app.tandemforactual.ui.feature.sync.UncertainWriteScreen
+import app.tandemforactual.ui.feature.sync.selectedReplacedBudgetWrite
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.menu_change_history
 import app.tandemforactual.ui.generated.resources.menu_change_history_hint
@@ -71,7 +76,12 @@ internal val syncScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit> =
         AppRoute.CONFLICT_REVIEW to
             @Composable { ctx ->
                 with(ctx) {
-                    ConflictReviewScreen(state, mobileSession, navigation, onResolveConflict, liveTransactions, merchantIconMatcher)
+                    val stranded = selectedReplacedBudgetWrite(state, mobileSession)
+                    if (stranded == null) {
+                        ConflictReviewScreen(state, mobileSession, navigation, onResolveConflict, liveTransactions, merchantIconMatcher)
+                    } else {
+                        ReplacedBudgetWrite(stranded)
+                    }
                 }
             },
         AppRoute.UNCERTAIN_WRITE to
@@ -80,7 +90,10 @@ internal val syncScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit> =
                     val selectedWrite =
                         mobileSession.pendingWrites
                             .firstOrNull { it.operationId == state.selectedConflictOperationId }
-                    if (selectedWrite?.recordType == BUDGET_MUTATION_RECORD) {
+                    val stranded = selectedReplacedBudgetWrite(state, mobileSession)
+                    if (stranded != null) {
+                        ReplacedBudgetWrite(stranded)
+                    } else if (selectedWrite?.recordType == BUDGET_MUTATION_RECORD) {
                         BudgetMutationReviewScreen(state, mobileSession, navigation, onDiscardWrite)
                     } else if (selectedWrite?.status == REJECTED_STATUS) {
                         RejectedWriteScreen(state, mobileSession, navigation, onDiscardWrite, liveTransactions)
@@ -104,6 +117,10 @@ internal val syncScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit> =
                 }
             },
     )
+
+@Composable
+private fun ScreenContext.ReplacedBudgetWrite(operation: OutboxOperationEntity) =
+    ReplacedBudgetWriteScreen(operation, state, mobileSession, navigation, liveTransactions, liveSchedules, onDiscardWrite)
 
 /** This feature's entries in the full-screen menu. */
 internal val syncMenu: List<MenuEntry> =

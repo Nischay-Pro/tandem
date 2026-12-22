@@ -5049,6 +5049,7 @@
     <string name="session_move_source_short">The category the money was moving from didn’t have that much available, so Tandem didn’t move it.</string>
     <string name="session_move_type_mismatch">Money can only move between two income categories or two expense categories, so Tandem didn’t move it.</string>
     <string name="session_move_under_limit">The category the money was moving from would go below the lowest amount Actual can assign, so Tandem didn’t move it.</string>
+    <string name="session_mutation_budget_replaced">This budget was reset or replaced on the server, or you can’t open it there, so this change couldn’t be sent. If you still need it, enter it again in the new budget.</string>
     <string name="session_mutation_failed_apply_budget_template">Couldn’t apply this template.</string>
     <string name="session_mutation_failed_apply_goal_templates">Couldn’t apply the budget’s templates.</string>
     <string name="session_mutation_failed_category_group_visibility">Couldn’t update this category group’s visibility.</string>
@@ -5479,6 +5480,7 @@
     <string name="setup_for_actual_budget">FOR ACTUAL BUDGET</string>
     <string name="setup_get_started">Connect to Actual</string>
     <string name="setup_keep_tandem_open_for_the">Keep Tandem open for the first download.</string>
+    <string name="setup_kept_changes_notice">Some of your changes didn’t finish syncing. This server no longer has their budget, or you can’t open it there, so Tandem can’t send them. They’re kept in the saved copy marked below. Open it, then Sync Center, to see them. If one is missing from the new budget, enter it again there.</string>
     <string name="setup_loading_budgets">Loading budgets</string>
     <string name="setup_making_it_yours">Making it yours.</string>
     <string name="setup_need_help_setting_up_the">How Tandem works</string>
@@ -5513,6 +5515,7 @@
     <string name="setup_sample_tracking">Tracking budget</string>
     <string name="setup_sample_tracking_detail">Plan spending and see it against what came in</string>
     <string name="setup_saved_on_this_device">Saved on this device</string>
+    <string name="setup_saved_with_unsent_changes">Saved on this device · has changes that didn’t sync</string>
     <plurals name="setup_saving_transactions">
         <item quantity="one">Saving %1$s transaction on this device…</item>
         <item quantity="other">Saving %1$s transactions on this device…</item>
@@ -6337,6 +6340,7 @@
     <string name="sync_mutation_outcome_rejected">Actual rejected this change. The previous value is unchanged.</string>
     <string name="sync_mutation_outcome_rejected_on_device">Tandem stopped this change on this device before it reached Actual. Your budget is unchanged.</string>
     <string name="sync_mutation_outcome_reorder_rejected">Tandem rejected this reorder. Actual’s saved order did not change.</string>
+    <string name="sync_mutation_outcome_replaced">Actual didn’t get this change. It’s still saved on this device.</string>
     <string name="sync_mutation_outcome_sending">Sending this change to Actual.</string>
     <string name="sync_mutation_outcome_uncertain">Actual has not confirmed whether this change was saved.</string>
     <string name="sync_mutation_pending">Pending</string>
@@ -6422,6 +6426,10 @@
     <string name="sync_pending_all_saved">All edits are saved on this device.</string>
     <string name="sync_pending_choose_budget_detail">Open an Actual budget to see changes saved on this device.</string>
     <string name="sync_pending_detail_all_in_actual">Every change on this device is in Actual.</string>
+    <plurals name="sync_pending_detail_replaced">
+        <item quantity="one">One change is saved on this device. It can’t sync, because this server no longer has its budget or you can’t open it there.</item>
+        <item quantity="other">%1$d changes are saved on this device. They can’t sync, because this server no longer has their budget or you can’t open it there.</item>
+    </plurals>
     <plurals name="sync_pending_detail_review">
         <item quantity="one">One change needs review before it can reach Actual.</item>
         <item quantity="other">%1$d changes need review before they can reach Actual.</item>
@@ -6455,6 +6463,8 @@
     <string name="sync_rejected_title">Rejected</string>
     <string name="sync_rejected_why">WHY IT WAS REJECTED</string>
     <string name="sync_remove_edit">Remove edit</string>
+    <string name="sync_replaced_message">This server no longer has this change’s budget, or you can’t open it there, so Tandem can’t send the change. If you still need it and it’s missing from the new budget, enter it again there.</string>
+    <string name="sync_replaced_remove_message">Remove the pending change for %1$s from this device? Actual never got it.</string>
     <string name="sync_review">Review</string>
     <string name="sync_review_change">Review change</string>
     <string name="sync_review_choose_version">Choose the version to keep.</string>

@@ -348,6 +348,7 @@ private fun routeFloatingActions(
     val pendingSyncOperation =
         mobileSession.pendingWrites.firstOrNull {
             it.operationId == state.selectedConflictOperationId &&
+                it.budgetId !in mobileSession.replacedBudgets &&
                 (it.status == QUEUED_STATUS || (it.status == SENDING_STATUS && mobileSession.isSyncing))
         }
     return FloatingActionsShown(

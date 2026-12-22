@@ -32,6 +32,7 @@ import app.tandemforactual.ui.generated.resources.session_move_over_limit
 import app.tandemforactual.ui.generated.resources.session_move_source_short
 import app.tandemforactual.ui.generated.resources.session_move_type_mismatch
 import app.tandemforactual.ui.generated.resources.session_move_under_limit
+import app.tandemforactual.ui.generated.resources.session_mutation_budget_replaced
 import app.tandemforactual.ui.generated.resources.session_mutation_hidden_category_missing
 import app.tandemforactual.ui.generated.resources.session_mutation_idempotency_key_reused
 import app.tandemforactual.ui.generated.resources.session_mutation_invalid_request
@@ -128,6 +129,7 @@ internal fun budgetMutationFailureMessage(errorCode: String?): UiText =
         OPERATION_REJECTED_ERROR_CODE -> uiText(Res.string.session_mutation_operation_rejected)
         OPERATION_RESULT_UNAVAILABLE_ERROR_CODE -> uiText(Res.string.session_saved_not_refreshed)
         INVALID_REQUEST_ERROR_CODE -> uiText(Res.string.session_mutation_invalid_request)
+        in REPLACED_BUDGET_ERROR_CODES -> uiText(Res.string.session_mutation_budget_replaced)
         else -> uiText(Res.string.session_mutation_unexpected)
     }
 

@@ -28,7 +28,8 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetSyncOverview
 import app.tandemforactual.ui.core.session.copyOnlyChangeCount
 import app.tandemforactual.ui.core.session.downloadAgainBlocker
-import app.tandemforactual.ui.core.session.downloadBudgetAgain
+import app.tandemforactual.ui.core.session.downloadBudgetAgainOrKeepChanges
+import app.tandemforactual.ui.core.session.mustKeepCopyOf
 import app.tandemforactual.ui.core.session.retryFailedWork
 import app.tandemforactual.ui.core.session.serverUpdateNotices
 import app.tandemforactual.ui.core.session.unsentChangeCount
@@ -147,10 +148,17 @@ private fun DownloadAgainConfirmation(
 ) {
     val vault = LocalEncryptedBudgetVault.current
     val password = state.encryptedPassword
+    if (mobileSession.mustKeepCopyOf(state.selectedBudgetId)) {
+        LaunchedEffect(Unit) {
+            onDismiss()
+            navigation.open(AppRoute.SWITCH_BUDGET)
+        }
+        return
+    }
     DownloadAgainDialog(mobileSession, state.selectedBudgetId, password, onDismiss = onDismiss) {
         onDismiss()
         scope.launch {
-            if (mobileSession.downloadBudgetAgain(state.selectedBudgetId, vault, password) != null) {
+            if (mobileSession.downloadBudgetAgainOrKeepChanges(state.selectedBudgetId, vault, password) != null) {
                 navigation.reset(AppRoute.SWITCH_BUDGET)
             }
         }

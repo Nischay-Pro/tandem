@@ -85,6 +85,7 @@ internal suspend fun TandemMobileSession.loadBudgets() {
 private suspend fun TandemMobileSession.loadBudgetCatalog() {
     budgets = apiClient.listBudgets()
     budgetCatalogLoaded = true
+    replacedBudgets.listed()
     budgetCatalogVersion += 1
     isServerReachable = true
     budgetQueue.retryQueuedBudgetReorders()
@@ -116,22 +117,25 @@ private suspend fun TandemMobileSession.reportBudgetCatalogFailure(error: Except
 }
 
 internal suspend fun TandemMobileSession.loadCachedBudgets(): List<BudgetCatalogItem> {
-    val localRepository = repository ?: return emptyList()
+    val storages = listOfNotNull(mainStorage, budgetStorage)
+    if (storages.isEmpty()) return emptyList()
     if (isSigningIn || !isCurrentIdentityCacheOwner()) {
         cachedBudgets = emptyList()
         return emptyList()
     }
     val otherServers = budgetsFromOtherServers().also { otherServerBudgetIds = it }
+    val vaults = readSettingsPatiently { vaultsWithUnsentEdits() }
+    val saved = storages.flatMap { storage -> storage.repository.findCachedBudgetIds().map { it to storage.repository } }.toMap()
     val cached =
-        localRepository.findCachedBudgetIds().filterNot { it in otherServers }.map { budgetId ->
-            val currencyCode = localRepository.readBudgetDisplaySettings(budgetId)?.currencyCode?.ifEmpty { null }
+        (saved.keys + vaults).filterNot { it in otherServers }.map { budgetId ->
+            val currencyCode = saved[budgetId]?.readBudgetDisplaySettings(budgetId)?.currencyCode?.ifEmpty { null }
             BudgetCatalogItem(
                 budgetId = budgetId,
                 name =
                     sampleBudgetName(budgetId)?.let { getString(it) }
                         ?: currencyCode?.let { getString(Res.string.session_saved_budget_currency, it) }
                         ?: getString(Res.string.session_saved_budget),
-                isEncrypted = false,
+                isEncrypted = budgetId in vaults || budgetId == boundEncryptedBudgetId,
             )
         }
     cachedBudgets = cached

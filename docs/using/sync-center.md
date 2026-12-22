@@ -14,7 +14,7 @@ From top to bottom:
 
 - **Server notices**: when your server needs an update. See [Server update notices](#server-update-notices).
 - **Status**: the budget name, a heading such as **Up to date.**, and **Last synced** with when, or **Not synced yet**. See [Status headings](#status-headings).
-- **What went wrong**: the full error, when the last sync failed.
+- **What went wrong**: the full error, when the last sync failed. A later automatic sync that fails for another reason updates it.
 - **Pending changes**: how many edits are saved on this device and not yet in Actual, or **No changes waiting to upload**. Tap it to open [Pending changes](offline-sync-and-conflicts.md#pending-changes), where a budget change that hasn't synced yet can be [discarded](offline-sync-and-conflicts.md#discard-a-waiting-budget-change).
 - **Needs review**: how many changes need your decision, or **Nothing needs a decision**. Tap it to open the first one.
 - The main button. See [Sync now](#sync-now).
@@ -51,7 +51,7 @@ Some failures need another step first, and the button offers it:
 
 - **Sign in again**: your sign-in expired or was refused. Opens sign-in.
 - **Check server address**: the address doesn't lead to a usable Actual server. Opens the server address screen.
-- **Choose another budget**: the budget is gone from the server, or you can't open it. Opens **Switch budget**.
+- **Choose another budget**: the budget is gone from the server, or you can't open it. It also shows instead of **Download again** when the budget was reset while changes here still wait. Opens **Switch budget**, which says where [those changes are kept](offline-sync-and-conflicts.md#after-signing-in-again-or-when-a-budget-was-reset).
 - **Download again**: the budget was reset in Actual, got a new encryption key, or is out of step. See [Start over](#start-over).
 
 ## Fix sync problems
@@ -133,5 +133,7 @@ Tandem sets this device's copy aside as a backup, downloads a fresh one, and ope
 If this device's copy holds changes it saved but couldn't upload yet, the dialog says how many. Tandem tries to send them first. Any it can't send stay only in the copy it sets aside.
 
 For an encrypted budget, Tandem must be able to read those changes first. If it can't, the dialog asks you to unlock the budget, or lock and unlock it again, and **Download again** stays off.
+
+If the server no longer has this budget and changes here still wait, Tandem keeps this device's copy as it is and opens **Switch budget** instead. See [When a budget was reset](offline-sync-and-conflicts.md#after-signing-in-again-or-when-a-budget-was-reset).
 
 **Start over** isn't offered while [read-only](security/app-lock.md#lock-editing-read-only-mode) is on, or when this device isn't signed in.
