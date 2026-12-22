@@ -27,6 +27,7 @@ import app.tandemforactual.ui.core.session.PlanLoss
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetsKeptForOthers
 import app.tandemforactual.ui.core.session.eraseLossSummary
+import app.tandemforactual.ui.core.session.finishErasing
 import app.tandemforactual.ui.core.session.hasUnsentChanges
 import app.tandemforactual.ui.core.session.pendingDeviceChangeNotice
 import app.tandemforactual.ui.core.session.planLossForAll
@@ -37,6 +38,7 @@ import app.tandemforactual.ui.core.session.unsyncedPlanningRecords
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.clearErasedBudgets
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.TandemLoadingIndicator
@@ -120,7 +122,9 @@ import com.composables.icons.lucide.Server
 import com.composables.icons.lucide.ShieldCheck
 import com.composables.icons.lucide.Smartphone
 import com.composables.icons.lucide.Trash2
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -170,10 +174,13 @@ internal fun ServerDeviceScreen(
         },
         onSignOut = {
             scope.launch {
-                if (mobileSession.signOutAndClearLocalData()) {
-                    eraseDeviceSecrets(encryptedBudgetVault, authenticator, backgroundKeyStore, backupSecrets)
-                    state.clearBudgetSession()
-                    navigation.reset(AppRoute.WELCOME)
+                withContext(NonCancellable) {
+                    if (mobileSession.signOutAndClearLocalData()) {
+                        eraseDeviceSecrets(encryptedBudgetVault, authenticator, backgroundKeyStore, backupSecrets)
+                        state.clearErasedBudgets()
+                        mobileSession.finishErasing(state.persistentSettings())
+                        navigation.reset(AppRoute.WELCOME)
+                    }
                 }
             }
         },

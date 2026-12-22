@@ -1,0 +1,166 @@
+package app.tandemforactual.ui.core.session
+
+import app.tandemforactual.data.store.findCachedBudgetIds
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.clearErasedBudgets
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_sign_in_erase_unfinished
+import app.tandemforactual.ui.generated.resources.session_sign_out_erase_unfinished
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class DeviceErasureTest {
+    private class FakeErasure(
+        var works: Boolean = true,
+        private val copies: Set<String> = emptySet(),
+    ) : DeviceErasure {
+        override var pending = false
+        var finished = 0
+
+        override fun begin() {
+            pending = true
+        }
+
+        override fun cancel() {
+            pending = false
+        }
+
+        override fun finish(): Boolean {
+            if (works) {
+                pending = false
+                finished += 1
+            }
+            return works
+        }
+
+        override fun copiedBudgetIds(): Set<String> = copies
+    }
+
+    private suspend fun signedInRig(
+        erasure: DeviceErasure,
+        copy: ChangedCopy = ChangedCopy(changes = 0),
+        withPendingWrite: Boolean = false,
+    ): PeopleRig {
+        val rig = PeopleRig(budgetFiles = copy, erasure = erasure)
+        assertTrue(rig.signIn(ANA))
+        rig.saveBudget(ownerOf(ANA), withPendingWrite)
+        return rig
+    }
+
+    @Test
+    fun anEraseIsNotedBeforeItStartsAndForgottenOnceNothingIsLeft() =
+        runBlocking {
+            val erasure = FakeErasure()
+            val copy = ChangedCopy(changes = 0)
+            val rig = signedInRig(erasure, copy)
+            rig.preferences.putValue("internal:seen", "budget-1")
+
+            assertTrue(rig.session.signOutAndClearLocalData())
+            assertTrue(erasure.pending, "the screens still have budget settings to forget")
+            assertEquals(listOf("budget-1"), copy.removed)
+
+            rig.session.finishErasing(mapOf("theme" to "dark"))
+
+            assertFalse(erasure.pending)
+            assertEquals(mapOf("theme" to "dark"), rig.preferences.read())
+            assertNull(rig.session.signOutNotice)
+        }
+
+    @Test
+    fun aRefusedEraseLeavesNoMark() =
+        runBlocking {
+            val erasure = FakeErasure()
+            val rig = signedInRig(erasure, withPendingWrite = true)
+
+            assertFalse(rig.session.signOutAndClearLocalData())
+
+            assertFalse(erasure.pending)
+            assertEquals(listOf("budget-1"), rig.repository.findCachedBudgetIds())
+        }
+
+    @Test
+    fun nobodySignsInUntilAnUnfinishedEraseIsDone() =
+        runBlocking {
+            val erasure = FakeErasure(works = false)
+            val rig = signedInRig(erasure)
+            assertTrue(rig.session.signOutAndClearLocalData())
+            rig.session.finishErasing(emptyMap())
+
+            assertTrue(erasure.pending)
+            assertEquals(uiText(Res.string.session_sign_out_erase_unfinished), rig.session.signOutNotice)
+            assertFalse(rig.signIn(BEN))
+            assertEquals(uiText(Res.string.session_sign_in_erase_unfinished), rig.session.signInError)
+
+            erasure.works = true
+            assertTrue(rig.signIn(BEN))
+            assertFalse(erasure.pending)
+        }
+
+    @Test
+    fun copiesNoBudgetHereOwnsAreRemovedOnceAndOnesInUseStay() =
+        runBlocking {
+            val inUse = ChangedCopy(changes = 0)
+            val known = signedInRig(FakeErasure(copies = setOf("budget-1")), inUse)
+            known.session.removeLeftoverCopies()
+            assertEquals(emptyList(), inUse.removed)
+
+            val stray = ChangedCopy(changes = 0)
+            val rig = PeopleRig(budgetFiles = stray, erasure = FakeErasure(copies = setOf("budget-1")))
+            rig.session.removeLeftoverCopies()
+            rig.session.removeLeftoverCopies()
+            assertEquals(listOf("budget-1"), stray.removed)
+        }
+
+    @Test
+    fun aStrayCopyThatMayHoldChangesIsSetAsideInsteadOfDeleted() =
+        runBlocking {
+            for (copy in listOf(ChangedCopy(), ChangedCopy(readable = false))) {
+                val rig = PeopleRig(budgetFiles = copy, erasure = FakeErasure(copies = setOf("budget-1")))
+
+                rig.session.removeLeftoverCopies()
+
+                assertEquals(emptyList(), copy.removed)
+                assertEquals(listOf("budget-1"), copy.retired)
+            }
+        }
+
+    @Test
+    fun aLockedVaultsCopyIsStillInUse() =
+        runBlocking {
+            val copy = ChangedCopy(changes = 0)
+            val rig = PeopleRig(budgetFiles = copy, vault = LockedVault, erasure = FakeErasure(copies = setOf("budget-1")))
+
+            rig.session.removeLeftoverCopies()
+
+            assertEquals(emptyList(), copy.removed + copy.retired)
+        }
+
+    @Test
+    fun erasedSettingsNameNoBudgetAccountOrCategory() {
+        val state = AppState()
+        val before = state.persistentSettings()
+        state.selectedBudgetId = "budget-1"
+        state.accountPhotos = mapOf("account-1" to "photo")
+        state.defaultTransactionAccountId = "account-1"
+        state.lastTransactionAccountId = "account-1"
+        state.pinnedCategoryIds = "category-1"
+        state.watchSettings = state.watchSettings.pinning("category-1", true)
+        state.reportsViews = "budget-1:TABLE"
+        state.walletCardAccounts = "account-1"
+        state.backupLogJson = "budget-1"
+
+        state.clearErasedBudgets()
+
+        val named = state.persistentSettings().filterValues { value -> listOf("budget-1", "account-1", "category-1").any { it in value } }
+        assertEquals(emptyMap(), named)
+        assertEquals(before.keys, state.persistentSettings().keys)
+    }
+}

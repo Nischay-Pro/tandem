@@ -119,6 +119,7 @@ internal class PeopleRig(
     savedSession: String? = null,
     vault: EncryptedBudgetVault? = null,
     budgetFiles: ActualBudgetFiles? = null,
+    erasure: DeviceErasure? = null,
 ) {
     val credentials = memoryCredentialStore(savedSession)
     val preferences = AppPreferencesStore(database)
@@ -131,6 +132,7 @@ internal class PeopleRig(
             credentials,
             newServerClient = server::newClient,
             budgetVault = vault,
+            erasure = erasure,
         )
 
     suspend fun signIn(

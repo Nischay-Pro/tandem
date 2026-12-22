@@ -16,6 +16,8 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 
+private const val SECRET_PAYEE = "Quietly Erased Bakery"
+
 class LocalBudgetLifecycleTest : LocalBudgetRepositoryFixtures() {
     @Test
     fun localBudgetDataGuardDetectsCachedSnapshotState() =
@@ -420,6 +422,34 @@ class LocalBudgetLifecycleTest : LocalBudgetRepositoryFixtures() {
                 File(databaseFile.absolutePath + "-wal").delete()
                 File(databaseFile.absolutePath + "-shm").delete()
                 databaseFile.delete()
+            }
+        }
+
+    @Test
+    fun erasingEverythingLeavesOnlySettingsEvenInTheFile() =
+        runBlocking {
+            val databaseFile = File.createTempFile("tandem-erase-", ".db")
+            val files = listOf("", "-wal", "-shm").map { File(databaseFile.absolutePath + it) }
+
+            fun traces() = files.filter { it.isFile && SECRET_PAYEE in it.readBytes().decodeToString() }
+            try {
+                databaseFile.delete()
+                val database = persistentDatabase(databaseFile.absolutePath)
+                val body = """{"id":"txn-1","payee":"$SECRET_PAYEE"}"""
+                LocalBudgetRepository(database) { 1L }.applySnapshot(BUDGET, GENERATION, "c1", listOf(transaction().copy(bodyJson = body)))
+                val preferences = AppPreferencesStore(database)
+                preferences.putValue("internal:seen", SECRET_PAYEE)
+                assertTrue(traces().isNotEmpty())
+
+                database.eraseEverything(mapOf("theme" to "dark"))
+
+                assertEquals(mapOf("theme" to "dark"), preferences.read())
+                assertFalse(LocalBudgetRepository(database) { 1L }.hasAnyLocalBudgetData())
+                assertEquals(emptyList(), traces())
+                database.closeDatabase()
+                assertEquals(emptyList(), traces())
+            } finally {
+                files.forEach { it.delete() }
             }
         }
 

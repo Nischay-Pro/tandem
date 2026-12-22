@@ -27,6 +27,7 @@ import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -48,6 +49,7 @@ class ActualDirectBudget private constructor(
     downloaded: Boolean,
     key: ActualBudgetKey?,
 ) {
+    private val erasures = budgetErasures.value
     internal val keySecret: ByteArray? = key?.secret
     internal val keyId: String? = key?.keyId
 
@@ -302,6 +304,7 @@ class ActualDirectBudget private constructor(
         return withContext(Dispatchers.IO) {
             processLock.withLock {
                 withContext(ProcessLockHeld()) {
+                    if (erasures != budgetErasures.value) throw ActualServerException("budget-unavailable")
                     store.reload(clock)
                     block()
                 }
@@ -311,6 +314,16 @@ class ActualDirectBudget private constructor(
 }
 
 private val processLock = Mutex()
+
+/** How often this process erased every budget. A budget or sign-in from before the last time must not be used again. */
+internal val budgetErasures = MutableStateFlow(0)
+
+/** Runs [erase] while no budget is being read or written, after which none opened before can be. */
+internal suspend fun <T> withoutBudgetsInUse(erase: () -> T): T =
+    processLock.withLock {
+        budgetErasures.value += 1
+        erase()
+    }
 
 /** The last row of the message log a sync confirmed Actual has, or null when none has since the copy or this check was new. */
 internal fun ActualDatabase.confirmedThrough(): Long? =

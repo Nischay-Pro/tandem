@@ -1,7 +1,10 @@
 package app.tandemforactual.data.store
 
+import androidx.room3.useWriterConnection
 import androidx.room3.withWriteTransaction
+import app.tandemforactual.data.database.AppPreferenceEntity
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.planning.deleteAll
 
 suspend fun LocalBudgetRepository.importBudgetWrites(writes: List<OutboxOperationEntity>) {
@@ -69,5 +72,27 @@ suspend fun LocalBudgetRepository.clearAllLocalData() {
         database.outboxDao().deleteAll()
         database.planningRecordDao().deleteAll()
         database.appPreferenceDao().delete(AppPreferencesStore.PENDING_BUDGET_REORDERS_KEY)
+    }
+}
+
+/**
+ * Empties the database, keeping only [settings], then rewrites its file: deleted rows otherwise stay in it, and in the
+ * log beside it, until something overwrites them.
+ */
+suspend fun TandemDatabase.eraseEverything(settings: Map<String, String>) {
+    withWriteTransaction {
+        budgetRecordDao().deleteAll()
+        budgetSnapshotDao().deleteAllRecords()
+        budgetSnapshotDao().deleteAllProgress()
+        budgetSyncStateDao().deleteAll()
+        outboxDao().deleteAll()
+        planningRecordDao().deleteAll()
+        appPreferenceDao().clearAll()
+        appPreferenceDao().putAll(settings.map { (name, value) -> AppPreferenceEntity(name, value) })
+    }
+    useWriterConnection { connection ->
+        for (statement in listOf("VACUUM", "PRAGMA wal_checkpoint(TRUNCATE)")) {
+            connection.usePrepared(statement) { while (it.step()) Unit }
+        }
     }
 }

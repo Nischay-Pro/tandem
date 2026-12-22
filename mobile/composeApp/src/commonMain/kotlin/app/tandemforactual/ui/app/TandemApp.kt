@@ -15,6 +15,7 @@ import app.tandemforactual.ui.core.security.DeviceAuthenticator
 import app.tandemforactual.ui.core.session.AutomaticBackupSettings
 import app.tandemforactual.ui.core.session.CrashReports
 import app.tandemforactual.ui.core.session.DeviceCredentialStore
+import app.tandemforactual.ui.core.session.DeviceErasure
 import app.tandemforactual.ui.core.session.EncryptedBudgetVault
 import app.tandemforactual.ui.core.session.NetworkKind
 import app.tandemforactual.ui.core.session.SyncNetwork
@@ -60,6 +61,7 @@ fun TandemApp(
     onAutomaticBackupSettingsChanged: ((AutomaticBackupSettings) -> Unit)? = null,
     savedServerStore: DeviceCredentialStore? = null,
     onBudgetOwnerChanged: (() -> Unit)? = null,
+    deviceErasure: DeviceErasure? = null,
 ) {
     DeviceConnectivityMonitor()
     AppShell(
@@ -96,6 +98,7 @@ fun TandemApp(
             onAutomaticBackupSettingsChanged = onAutomaticBackupSettingsChanged,
             savedServerStore = savedServerStore,
             onBudgetOwnerChanged = onBudgetOwnerChanged,
+            deviceErasure = deviceErasure,
         ),
     )
 }

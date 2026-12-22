@@ -5279,6 +5279,7 @@
     <string name="session_settings_unavailable">Tandem couldn’t read or save its settings on this device, so nothing was changed. Try again.</string>
     <string name="session_sign_flip_failed">Couldn’t reverse these amounts. Try again.</string>
     <string name="session_sign_in_access_gate">A login page in front of your Actual server, such as Cloudflare Access or Authelia, stopped Tandem. Tap Edit address, add the headers it needs under Custom headers, then try again.</string>
+    <string name="session_sign_in_erase_unfinished">Tandem hasn’t finished erasing this device. Close it, open it again, then sign in.</string>
     <string name="session_sign_in_expired">This sign-in is no longer active. Start sign-in again.</string>
     <string name="session_sign_in_failed">Couldn’t sign in. Check the address and try again.</string>
     <string name="session_sign_in_finish_failed">Tandem couldn’t finish sign-in. Check the server address.</string>
@@ -5302,6 +5303,7 @@
     <string name="session_sign_out_credential_check_failed">Couldn’t check this device’s saved sign-in. Try again.</string>
     <string name="session_sign_out_credential_remove_failed">Couldn’t remove this device’s saved access. Try again.</string>
     <string name="session_sign_out_credential_unrestored">Couldn’t remove or restore this device’s saved sign-in. Your cached budgets are still here.</string>
+    <string name="session_sign_out_erase_unfinished">Tandem couldn’t erase everything yet. It deletes the rest the next time it opens.</string>
     <string name="session_sign_out_purge_credential_lost">Couldn’t clear this device’s cached budgets or restore its saved sign-in. Your cached budgets are still here. Sign in again to continue.</string>
     <string name="session_sign_out_purge_failed">Couldn’t clear this device’s cached budgets. They’re still here. Try again.</string>
     <string name="session_sign_out_purge_restored">Couldn’t clear this device’s cached budgets. They’re still here, and you’re still signed in. Try again.</string>

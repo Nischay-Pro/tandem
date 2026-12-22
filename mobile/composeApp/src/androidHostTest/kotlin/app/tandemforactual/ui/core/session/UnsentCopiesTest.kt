@@ -113,6 +113,7 @@ class UnsentCopiesTest {
             copy.changes = 0
             assertFalse(rig.session.planLossForAll("budget-1").changes)
             assertTrue(rig.session.signOutAndClearLocalData())
+            assertEquals(listOf("budget-1"), copy.removed)
         }
 
     @Test
