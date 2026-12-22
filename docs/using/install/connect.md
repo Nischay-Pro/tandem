@@ -85,7 +85,7 @@ See [Server connections](../security/server-connections.md#self-signed-certifica
 **Choose a budget.** lists the budgets under **AVAILABLE BUDGETS**. Each one says where it is:
 
 - **Available on this server** or **Encrypted Actual budget**: on your server.
-- **Saved on this device** or **Encrypted budget · saved on this device**: a copy on this device that the server list doesn't include, for example while you're offline. It also says when that copy last synced, so you can tell copies with the same name apart.
+- **Saved on this device** or **Encrypted budget · saved on this device**: a copy on this device that the server list doesn't include, for example while you're offline. It also says when that copy last synced, so you can tell copies with the same name apart. An encrypted copy says so only while it's unlocked.
 
 If Tandem can't reach the server but has saved copies, the screen becomes **Choose a saved budget.** and lists only those.
 
@@ -155,7 +155,7 @@ No Actual server yet? On the welcome screen, tap **Try with sample data** and pi
 Tandem saves a copy of each budget you open on this device, so you can move between several.
 
 1. Tap **Switch budget** in the App Menu, or in the menu on the Budget or Accounts header.
-2. Pick a budget under **Budgets**. The open one is marked **Current**. Each one says **On this server**, **Encrypted**, **Saved on this device** or **Encrypted · saved on this device**. A copy only saved here also says when it last synced. Tap **Refresh budgets** in the header to update the list.
+2. Pick a budget under **Budgets**. The open one is marked **Current**. Each one says **On this server**, **Encrypted**, **Saved on this device** or **Encrypted · saved on this device**. A copy only saved here also says when it last synced, unless it's a locked encrypted one. Tap **Refresh budgets** in the header to update the list.
 3. An encrypted budget asks for its budget encryption password before it opens, unless [biometric unlock](../security/app-lock.md#biometric-unlock-android-and-ios) has saved it.
 
 When this device isn't signed in, **Connect to Actual** appears under the list. If the server list can't load, the error shows with **Try again**.

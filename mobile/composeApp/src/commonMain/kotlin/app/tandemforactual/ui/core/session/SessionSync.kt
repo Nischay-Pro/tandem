@@ -51,13 +51,13 @@ internal suspend fun TandemMobileSession.synchronizeSerialized(
     val run = SyncRun(budgetId, encryptionPassword, budgetQueueRestored, retryQueuedBudgetMutations, background)
 
     // Keep an earlier error visible while retrying; clear it only when the retry succeeds.
-    presentSync(background, syncPresentation.begin(budgetId))
+    presentSync(budgetId, background, syncPresentation.begin(budgetId))
     return try {
         recoverExpected({ runSync(boundStorage, run, sendQueuedWrites, reconcileUncertainOperationId) }) { error ->
             replacedBudgets.reportSyncFailure(budgetId, error)
-            // Another budget's failure stays quiet, and so does a background one unless it brings an older error up to date.
-            val quiet = !isObservedBudget(budgetId) || (background && syncPresentation.error == null)
-            reportSyncFailure(quiet, error)
+            if (!isObservedBudget(budgetId)) hiddenSyncFailures += budgetId
+            // A background failure stays quiet unless it brings an older error up to date.
+            reportSyncFailure(budgetId, quiet = background && syncPresentation.error == null, error)
             null
         }
     } finally {
@@ -100,7 +100,7 @@ private suspend fun TandemMobileSession.syncableStorage(
                 }
             }
         }
-    if (refusal != null) presentSync(background, refusal.copy(budgetId = budgetId))
+    if (refusal != null) presentSync(budgetId, background, refusal)
     return boundStorage.takeIf { refusal == null }
 }
 
@@ -121,35 +121,38 @@ private suspend fun TandemMobileSession.runSync(
 }
 
 private fun TandemMobileSession.reportSyncFailure(
-    background: Boolean,
+    budgetId: String,
+    quiet: Boolean,
     error: Exception,
 ) {
     when (error) {
         is BudgetSyncRemoteException -> {
-            reportRemoteSyncFailure(background, error)
+            reportRemoteSyncFailure(budgetId, quiet, error)
         }
 
         is TandemApiException -> {
-            reportApiSyncFailure(background, error)
+            reportApiSyncFailure(budgetId, quiet, error)
         }
 
         is BudgetSyncProtocolException -> {
             isServerReachable = true
-            presentSync(background, syncPresentation.failed(uiText(Res.string.session_sync_read_failed)))
+            presentSync(budgetId, quiet, syncPresentation.failed(uiText(Res.string.session_sync_read_failed)))
         }
 
         else -> {
-            reportUnexpectedSyncFailure(background)
+            reportUnexpectedSyncFailure(budgetId, quiet)
         }
     }
 }
 
+/** Shows [next] while [budgetId] is the open budget; what another budget's sync does isn't shown on this one. */
 private fun TandemMobileSession.presentSync(
+    budgetId: String,
     background: Boolean,
     next: SyncPresentationState,
 ) {
-    if (!background || next.clearsErrorOf(syncPresentation)) {
-        syncPresentation = next
+    if (isObservedBudget(budgetId) && (!background || next.clearsErrorOf(syncPresentation))) {
+        syncPresentation = next.copy(budgetId = budgetId)
     }
 }
 
@@ -169,7 +172,7 @@ private suspend fun TandemMobileSession.finishSuccessfulSync(
     schedules.retryQueuedScheduleActions()
     lastSyncSummary = summary
     val transactionCount = localRepository.countTransactions(budgetId).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-    if (!background) syncPresentation = syncPresentation.saving(transactionCount)
+    if (!background) presentSync(budgetId, background = false, syncPresentation.saving(transactionCount))
     when {
         !background || summary.changedAnything() -> loadLocalRecords(budgetId)
         isObservedBudget(budgetId) -> localSyncState = localRepository.readSyncState(budgetId)
@@ -178,8 +181,9 @@ private suspend fun TandemMobileSession.finishSuccessfulSync(
         syncedTransactionCount = transactionCount
         syncCompleteBudgetId = budgetId
     }
-    budgetPasswordRejection = null
-    presentSync(background, syncPresentation.succeeded())
+    hiddenSyncFailures -= budgetId
+    reportPasswordRejection(budgetId, errorCode = null)
+    presentSync(budgetId, background, syncPresentation.succeeded())
     if (run.budgetQueueRestored) {
         budgetQueue.updateBudgetReorderQueue { it.clearCompletedVisibilityOverrides(budgetId) }
         if (run.retryQueuedBudgetMutations) budgetQueue.retryQueuedBudgetReorders(budgetId, run.encryptionPassword)
@@ -193,14 +197,16 @@ private fun BudgetSyncSummary.changedAnything(): Boolean =
     fullSnapshotApplied || changesApplied > 0 || writesCommitted + writesConflicted + writesRejected + writesUncertain > 0
 
 private fun TandemMobileSession.reportRemoteSyncFailure(
-    background: Boolean,
+    budgetId: String,
+    quiet: Boolean,
     error: BudgetSyncRemoteException,
 ) {
     isServerReachable = error.indicatesTandemReachable()
     isUsingLocalServer = apiClient.isUsingLocalServer
-    budgetPasswordRejection = error.errorCode.takeIf { it in BUDGET_PASSWORD_ERROR_CODES }
+    reportPasswordRejection(budgetId, error.errorCode)
     presentSync(
-        background,
+        budgetId,
+        quiet,
         syncPresentation.failed(
             apiFailureMessage(
                 errorCode = error.errorCode,
@@ -216,14 +222,16 @@ private fun TandemMobileSession.reportRemoteSyncFailure(
 }
 
 private fun TandemMobileSession.reportApiSyncFailure(
-    background: Boolean,
+    budgetId: String,
+    quiet: Boolean,
     error: TandemApiException,
 ) {
     isServerReachable = error.errorCode != ADDRESS_UNREACHABLE_ERROR_CODE
     isUsingLocalServer = apiClient.isUsingLocalServer
-    budgetPasswordRejection = error.errorCode.takeIf { it in BUDGET_PASSWORD_ERROR_CODES }
+    reportPasswordRejection(budgetId, error.errorCode)
     presentSync(
-        background,
+        budgetId,
+        quiet,
         syncPresentation.failed(
             apiFailureMessage(
                 error.errorCode,
@@ -238,13 +246,17 @@ private fun TandemMobileSession.reportApiSyncFailure(
     )
 }
 
-private fun TandemMobileSession.reportUnexpectedSyncFailure(background: Boolean) {
+private fun TandemMobileSession.reportUnexpectedSyncFailure(
+    budgetId: String,
+    quiet: Boolean,
+) {
     if (apiClient.isUsingLocalServer) {
         apiClient.useExternalServerAfterLocalFailure()
         isUsingLocalServer = false
     }
     presentSync(
-        background,
+        budgetId,
+        quiet,
         syncPresentation.failed(
             apiFailureMessage(
                 // Unclassified failures can come from local storage or sync processing, not just the network.

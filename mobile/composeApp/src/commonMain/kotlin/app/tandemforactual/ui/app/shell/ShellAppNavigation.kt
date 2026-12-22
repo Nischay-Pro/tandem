@@ -8,7 +8,7 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.isSetupRoute
 import kotlinx.coroutines.launch
 
-/** The [AppNavigation] handed to screens, backed by this navigator's back stack. [hasBudget] says if a budget can still open. */
+/** The [AppNavigation] handed to screens, backed by this navigator's back stack. [hasBudget] says if one is saved here. */
 internal fun ShellNavigator.appNavigation(hasBudget: (String) -> Boolean = { false }): AppNavigation {
     val backStack = shell.backStack
     return AppNavigation(
@@ -61,7 +61,7 @@ internal fun ShellNavigator.appNavigation(hasBudget: (String) -> Boolean = { fal
     )
 }
 
-/** Back to the page signing in was opened from when its budget can still open, otherwise on to choose one. */
+/** Back to the page signing in was opened from when its budget is still here, otherwise on to choose one. */
 private fun ShellNavigator.leaveSignIn(hasBudget: (String) -> Boolean) {
     val pages = shell.backStack.dropLastWhile { it.route.isSetupRoute() }
     if (pages.isNotEmpty() && state.hasCompletedSyncOnboarding && hasBudget(state.selectedBudgetId)) {

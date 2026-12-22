@@ -36,6 +36,19 @@ class BudgetKeyUnlockTest {
         }
 
     @Test
+    fun aWrongPasswordForABudgetNoLongerOpenLeavesTheOpenOneAlone() =
+        unlocking(iterations = 220_000) { session, _ ->
+            session.observedBudgetId = "budget-2"
+            assertNull(session.synchronize("budget-1", "wrong"))
+            assertNull(session.budgetPasswordRejection)
+            assertNull(session.syncError)
+
+            session.observedBudgetId = "budget-1"
+            assertNull(session.synchronize("budget-1", "wrong"))
+            assertEquals(BUDGET_PASSWORD_INCORRECT_ERROR_CODE, session.budgetPasswordRejection)
+        }
+
+    @Test
     fun aKeyTandemCantReadAsksForAnUpdateAndSavesNothing() =
         unlocking(iterations = 2_000_000_000) { session, vault ->
             assertEquals(EncryptedBudgetUnlockResult.NEEDS_TANDEM_UPDATE, session.unlockEncryptedBudget(vault, "budget-1", "budget-secret"))

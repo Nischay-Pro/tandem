@@ -11,5 +11,5 @@ internal suspend fun TandemMobileSession.savedCopySyncTimes(budgetIds: List<Stri
         }.toMap()
 }
 
-/** Whether [budgetId] is on the signed-in server or saved here for this sign-in. */
-internal fun TandemMobileSession.hasBudget(budgetId: String): Boolean = (budgets + cachedBudgets).any { it.budgetId == budgetId }
+/** Whether this device has a copy of [budgetId] the current sign-in may open without downloading it. */
+internal fun TandemMobileSession.hasBudget(budgetId: String): Boolean = cachedBudgets.any { it.budgetId == budgetId }

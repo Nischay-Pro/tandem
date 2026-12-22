@@ -75,7 +75,7 @@ When something failed or needs a decision, **Fix sync problems** appears with a 
 - **Synced** with when, plus how many changes are waiting or need review.
 - **Not on this device yet**: never opened here.
 - **Encrypted · Open it to sync**: locked until you open it.
-- A **Needs attention** or **Changes waiting** badge when it has work to do.
+- A **Needs attention** badge when its last sync failed or changes need review, or **Changes waiting** when some wait to sync.
 
 The open budget is marked **Open**. Tap another to open **Switch budget**.
 

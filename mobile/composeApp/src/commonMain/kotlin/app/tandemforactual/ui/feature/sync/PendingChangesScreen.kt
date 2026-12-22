@@ -101,6 +101,7 @@ import app.tandemforactual.ui.generated.resources.sync_scheduled_payment
 import app.tandemforactual.ui.generated.resources.sync_section_activity
 import app.tandemforactual.ui.generated.resources.sync_section_budget
 import app.tandemforactual.ui.generated.resources.sync_section_scheduled
+import app.tandemforactual.ui.generated.resources.sync_status_offline_nothing_waiting
 import app.tandemforactual.ui.generated.resources.sync_status_offline_waiting
 import app.tandemforactual.ui.generated.resources.sync_sync_changes
 import app.tandemforactual.ui.generated.resources.sync_syncing

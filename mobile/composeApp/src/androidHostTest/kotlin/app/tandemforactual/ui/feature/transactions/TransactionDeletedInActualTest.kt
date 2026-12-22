@@ -6,12 +6,14 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.BudgetChange
 import app.tandemforactual.data.store.BudgetChangePage
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.applyChangePage
+import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.newDatabase
 import app.tandemforactual.ui.core.session.seedCachedBudget
@@ -20,9 +22,9 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
-import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Rule
@@ -57,8 +59,7 @@ class TransactionDeletedInActualTest {
             )
         }
 
-    @Test
-    fun openDetailsSayTheTransactionIsGone() {
+    private fun showDetails() {
         seed(withPendingWrite = false)
         val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
         val state =
@@ -76,11 +77,19 @@ class TransactionDeletedInActualTest {
             }
         }
         composeTestRule.onNode(hasContentDescription("Synced to Actual")).assertExists()
+    }
 
-        deleteInActual()
+    private fun awaitDeleted() =
         composeTestRule.waitUntil(5_000) {
             composeTestRule.onAllNodesWithText("No longer in Actual").fetchSemanticsNodes().isNotEmpty()
         }
+
+    @Test
+    fun openDetailsSayTheTransactionIsGone() {
+        showDetails()
+
+        deleteInActual()
+        awaitDeleted()
 
         composeTestRule.onNode(hasContentDescription("Synced to Actual")).assertDoesNotExist()
         composeTestRule.onNode(hasText("Edit", substring = true) and hasText("transaction", substring = true)).assertDoesNotExist()
@@ -88,25 +97,40 @@ class TransactionDeletedInActualTest {
     }
 
     @Test
+    fun aDeleteMadeBesideTheOpenDetailsShowsOnceActualHasIt() {
+        showDetails()
+        val dao = database.budgetRecordDao()
+
+        runBlocking {
+            dao.put(checkNotNull(dao.find("budget-1", "transaction", "txn-1")).copy(localDeleted = true))
+            delay(500)
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("No longer in Actual").assertDoesNotExist()
+
+        deleteInActual()
+        runBlocking { dao.clearLocalOverlay("budget-1", "transaction", "txn-1") }
+        awaitDeleted()
+    }
+
+    @Test
     fun anEditStillWaitingKeepsTheDetails() {
         seed(withPendingWrite = true)
         deleteInActual()
 
-        assertFalse(runBlocking { repository.isDeletedInActual("budget-1", "txn-1") })
+        assertFalse(stored().deletedInActual)
     }
 
     @Test
-    fun onlyARecordActualDeletedCounts() =
-        runBlocking {
-            seed(withPendingWrite = false)
-            assertFalse(repository.isDeletedInActual("budget-1", "txn-1"))
-            assertFalse(repository.isDeletedInActual("budget-1", "never-synced"))
-            deleteInActual()
-            assertTrue(repository.isDeletedInActual("budget-1", "txn-1"))
+    fun onlyARecordActualDeletedCounts() {
+        seed(withPendingWrite = false)
+        assertFalse(stored().deletedInActual)
 
-            val dao = database.budgetRecordDao()
-            val deleted = checkNotNull(dao.find("budget-1", "transaction", "txn-1"))
-            dao.put(deleted.copy(localDeleted = true))
-            assertEquals(false, repository.isDeletedInActual("budget-1", "txn-1"))
-        }
+        deleteInActual()
+
+        assertTrue(stored().deletedInActual)
+        assertFalse(stored().copy(localDeleted = true).deletedInActual)
+    }
+
+    private fun stored(): BudgetRecordEntity = runBlocking { checkNotNull(repository.findRecord("budget-1", "transaction", "txn-1")) }
 }

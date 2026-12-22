@@ -5,9 +5,8 @@ package app.tandemforactual.ui.feature.transactions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import app.tandemforactual.data.store.LocalBudgetRepository
-import app.tandemforactual.data.store.findRecord
-import app.tandemforactual.data.store.observeRecord
+import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.data.store.observeStoredRecord
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
@@ -29,21 +28,13 @@ internal fun rememberDeletedInActual(
     val recordId = state.selectedTransactionRecordId
     val deleted by produceState(false, repository, budgetId, recordId) {
         value = false
-        repository?.observeRecord(budgetId, TRANSACTION_RECORD, recordId)?.collect { visible ->
-            value = visible == null && repository.isDeletedInActual(budgetId, recordId)
-        }
+        repository?.observeStoredRecord(budgetId, TRANSACTION_RECORD, recordId)?.collect { value = it?.deletedInActual == true }
     }
     return deleted
 }
 
 /** A delete made here and still waiting doesn't count, nor does an edit that still has a conflict to settle. */
-internal suspend fun LocalBudgetRepository.isDeletedInActual(
-    budgetId: String,
-    recordId: String,
-): Boolean {
-    val record = findRecord(budgetId, TRANSACTION_RECORD, recordId) ?: return false
-    return record.remoteDeleted && !record.localDeleted && record.localJson == null
-}
+internal val BudgetRecordEntity.deletedInActual: Boolean get() = remoteDeleted && !localDeleted && localJson == null
 
 @Composable
 internal fun TransactionDeletedInActual() {

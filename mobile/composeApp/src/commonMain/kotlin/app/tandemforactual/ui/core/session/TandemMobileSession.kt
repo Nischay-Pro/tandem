@@ -322,6 +322,9 @@ internal class TandemMobileSession(
     internal var syncPresentation by mutableStateOf(SyncPresentationState())
     internal val synchronizationMutex = Mutex()
 
+    /** Budgets whose last sync failed while another one was open, so Sync Center can say so. */
+    internal var hiddenSyncFailures by mutableStateOf<Set<String>>(emptySet())
+
     override val isSyncing: Boolean get() = syncPresentation.isSyncing
 
     /** How many transactions a foreground sync is saving on this device, once its download is done. */

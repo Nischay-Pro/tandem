@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.actual.ActualDatabase
 import app.tandemforactual.data.database.ActualBudgetFiles
@@ -10,6 +11,7 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_api_device_offline
 import app.tandemforactual.ui.generated.resources.session_api_invalid_device_credential
+import app.tandemforactual.ui.generated.resources.session_sync_open_budget_first
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -17,6 +19,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineStart
@@ -67,10 +70,31 @@ class BackgroundSyncFailureTest {
     fun aFailureThatArrivesAfterSwitchingBudgetsIsNotShownOnTheNewOne() =
         withExpiredSession { session ->
             session.observedBudgetId = "budget-2"
+            session.budgets = listOf(BudgetCatalogItem("budget-1", "Home", isEncrypted = true))
 
             assertNull(session.synchronize("budget-1", null))
 
             assertNull(session.syncError)
+            assertFalse(session.isSyncing)
+            assertEquals(setOf("budget-1"), session.hiddenSyncFailures)
+            val listed = session.budgetSyncOverview("budget-2").single()
+            assertTrue(listed.locked)
+            assertTrue(listed.failed)
+        }
+
+    @Test
+    fun aSyncOfTheOldBudgetRefusedAfterSwitchingIsNotShownOnTheNewOne() =
+        withExpiredSession { session ->
+            val vault = newDatabase()
+            session.bindEncryptedBudgetDatabase("budget-2", vault)
+            session.observedBudgetId = "budget-2"
+            assertNull(session.synchronize("budget-1", null))
+            assertNull(session.syncError)
+
+            session.observedBudgetId = "budget-1"
+            assertNull(session.synchronize("budget-1", null))
+            assertEquals(uiText(Res.string.session_sync_open_budget_first), session.syncError)
+            vault.close()
         }
 
     @Test
