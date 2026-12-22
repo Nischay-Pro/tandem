@@ -49,6 +49,8 @@ Refunds count against spending, so a category's spending never goes below zero.
 
 Tap **Edit**, or anywhere on the note, to change it. Links in a note open in the browser, and `#tags` show as chips in their colors. See [Tags](tags.md).
 
+If the note changes in Actual or on another device while you have it open, the editor shows the new note, as Actual does. If you've already typed something, your text stays, and **Save** first shows the newer note and asks: **Replace it** saves yours over it, **Keep editing** goes back. Account notes, group notes and month notes work the same way.
+
 ## Essentials
 
 Essentials are the categories you want in view first, such as rent, groceries and bills. Tap **Add to Essentials** at the bottom of a category's page, and it shows in the **Essentials** section at the top of Budget. Tap **Remove from Essentials** to take it out. Each shows its balance, or for an income category what was received, as its row on Budget does.
