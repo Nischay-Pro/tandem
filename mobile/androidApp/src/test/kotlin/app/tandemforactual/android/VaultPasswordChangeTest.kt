@@ -1,0 +1,105 @@
+package app.tandemforactual.android
+
+import android.content.Context
+import android.content.SharedPreferences
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+
+@RunWith(RobolectricTestRunner::class)
+class VaultPasswordChangeTest {
+    private val context = RuntimeEnvironment.getApplication()
+    private val entries = context.getSharedPreferences(VAULT_FILE, Context.MODE_PRIVATE)
+    private val vault = AndroidEncryptedBudgetVault(context)
+    private val key = ByteArray(32) { it.toByte() }
+
+    private fun entry(id: String) = checkNotNull(VaultEntry.parse(checkNotNull(entries.getString(id, null))))
+
+    @Test
+    fun onlyTheOldPasswordCanHandTheSameVaultToANewOne(): Unit =
+        runBlocking {
+            entries.edit().putString("b1", wrap("budget-1.db", key, "other").serialize()).commit()
+            val before = entries.getString("b1", null)
+            assertFalse(vault.changePassword("b1", "nope", null, "right"))
+            assertFalse(vault.changePassword("b2", "other", null, "right"))
+            assertEquals(before, entries.getString("b1", null))
+
+            assertTrue(vault.changePassword("b1", "other", null, "right"))
+
+            assertEquals("budget-1.db", entry("b1").fileName)
+            assertArrayEquals(key, unwrap(entry("b1"), "right"))
+            assertNull(unwrap(entry("b1"), "other"))
+        }
+
+    @Test
+    fun aReplacedVaultKeepsItsFileAndOpensUnderANameOfItsOwn() {
+        val file = context.getDatabasePath("old.db").apply { parentFile?.mkdirs() }
+        file.writeText("old vault")
+        entries.edit().putString("b1", wrap("old.db", key, "other").serialize()).commit()
+
+        entries.setAside("b1", wrap("new.db", key, "right"))
+
+        assertEquals("new.db", entry("b1").fileName)
+        val aside = entries.all.keys.single { it.startsWith("aside|b1|") }
+        assertEquals("old.db", entry(aside).fileName)
+        assertArrayEquals(key, unwrap(entry(aside), "other"))
+        assertTrue(file.exists())
+
+        vault.deleteCurrent("b1")
+        assertTrue("downloading again keeps it", file.exists())
+        assertEquals(setOf("b1"), vault.setAsideBudgetIds)
+        assertFalse(vault.hasStore("b1"))
+        assertEquals(setOf(aside), entries.all.keys)
+    }
+
+    @Test
+    fun aSaveTheDeviceRefusesLeavesTheOldVaultAsItWas() {
+        entries.edit().putString("b1", wrap("old.db", key, "other").serialize()).commit()
+        val before = entries.all.toMap()
+        val full = RefusingPreferences(entries)
+
+        assertThrows(IllegalStateException::class.java) { full.setAside("b1", wrap("new.db", key, "right")) }
+
+        assertEquals(before, entries.all)
+    }
+
+    /** Changes what's in memory and then fails to write it, as SharedPreferences does on a full device. */
+    private class RefusingPreferences(
+        private val saved: SharedPreferences,
+    ) : SharedPreferences by saved {
+        override fun edit(): SharedPreferences.Editor {
+            val editor = saved.edit()
+            return object : SharedPreferences.Editor by editor {
+                override fun commit(): Boolean {
+                    editor.commit()
+                    return false
+                }
+            }
+        }
+    }
+
+    @Test
+    fun removingABudgetAlsoDeletesTheVaultsSetAsideForIt() {
+        val file = context.getDatabasePath("old.db").apply { parentFile?.mkdirs() }
+        file.writeText("old vault")
+        entries
+            .edit()
+            .putString("b1", wrap("new.db", key, "right").serialize())
+            .putString("aside|b1|1", wrap("old.db", key, "other").serialize())
+            .putString("b10", wrap("another.db", key, "right").serialize())
+            .commit()
+
+        vault.delete("b1")
+
+        assertFalse(file.exists())
+        assertEquals(setOf("b10"), entries.all.keys)
+    }
+}

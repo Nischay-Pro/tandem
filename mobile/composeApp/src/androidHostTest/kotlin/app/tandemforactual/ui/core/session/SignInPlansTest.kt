@@ -347,6 +347,28 @@ class SignInPlansTest {
         }
 
     @Test
+    fun aVaultSetAsideIsAskedAboutEvenWithNoOtherEncryptedCopy() =
+        runBlocking {
+            val onlySetAside =
+                object : EncryptedBudgetVault by LockedVault {
+                    override val setAsideBudgetIds = setOf("budget-1")
+
+                    override fun hasStore(budgetId: String) = false
+                }
+            val rig = anasRig(vault = onlySetAside)
+
+            assertTrue(rig.session.planLossFor("budget-1").locked)
+            assertFalse(signInAtNewAddress(rig))
+
+            assertEquals(
+                setOf("budget-1"),
+                rig.session.signInQuestion
+                    ?.atRisk
+                    ?.lockedBudgetIds,
+            )
+        }
+
+    @Test
     fun aSavedSignInToAnotherAddressAsksWhenTheAppStarts() =
         runBlocking {
             val principal = personPrincipal(sharedPrincipal("new.example.test"), ANA)

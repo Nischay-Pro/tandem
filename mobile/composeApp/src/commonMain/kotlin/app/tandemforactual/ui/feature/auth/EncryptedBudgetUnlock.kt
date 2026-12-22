@@ -27,6 +27,8 @@ import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.auth_budget_encrypted_enter_password
+import app.tandemforactual.ui.generated.resources.auth_other_password_needed
+import app.tandemforactual.ui.generated.resources.auth_other_password_needed_plans
 import app.tandemforactual.ui.generated.resources.auth_prompt_speed_up_unlocking
 import app.tandemforactual.ui.generated.resources.auth_prompt_unlock_budget
 import app.tandemforactual.ui.generated.resources.auth_prompt_use_biometrics_for
@@ -94,17 +96,21 @@ internal fun EncryptedBudgetUnlock(
         if (form.hasStoredPassword && !form.usePassword && appInForeground) unlocker.unlockWithBiometrics()
     }
 
+    LaunchedEffect(lockState.timeoutLocks) { form.provenPassword = null }
+
     LockScaffold(
         if (form.usePassword) Lucide.LockKeyhole else Lucide.FingerprintPattern,
         stringResource(Res.string.setup_unlock_your_budget),
-        if (form.usePassword) {
-            stringResource(Res.string.auth_budget_encrypted_enter_password, state.selectedBudget)
-        } else {
-            stringResource(Res.string.lock_budget_use_biometrics, state.selectedBudget, biometric)
-        },
+        unlockDetail(form, state.selectedBudget, biometric),
         rejections = form.rejections,
     ) {
-        if (form.usePassword) {
+        if (form.provenPassword != null && vault != null) {
+            val replaced =
+                ReplacedVaultUnlocker(state, mobileSession, authenticator, vault, form, progress, scope, prompts.unlock) {
+                    unlocker.rememberChoice(it, fromBiometrics = false)
+                }
+            ReplacedVaultForm(form, progress.checking, waitSeconds, state.selectedBudget, replaced)
+        } else if (form.usePassword) {
             PasswordUnlockForm(form, progress.checking, canUseBiometrics, waitSeconds) {
                 unlocker.submit(form.password, fromBiometrics = false)
             }
@@ -114,6 +120,31 @@ internal fun EncryptedBudgetUnlock(
         LockTextAction(stringResource(Res.string.session_sync_recovery_choose_budget), onClick = onChooseBudget)
     }
 }
+
+/** What the unlock screen asks for now. */
+@Composable
+private fun unlockDetail(
+    form: EncryptedBudgetUnlockForm,
+    budgetName: String,
+    biometric: String,
+): String =
+    when {
+        form.provenPassword == null && form.usePassword -> {
+            stringResource(Res.string.auth_budget_encrypted_enter_password, budgetName)
+        }
+
+        form.provenPassword == null -> {
+            stringResource(Res.string.lock_budget_use_biometrics, budgetName, biometric)
+        }
+
+        form.vaultHasUnsentEdits -> {
+            stringResource(Res.string.auth_other_password_needed, budgetName)
+        }
+
+        else -> {
+            stringResource(Res.string.auth_other_password_needed_plans, budgetName)
+        }
+    }
 
 @Composable
 private fun rememberRetryWaitSeconds(

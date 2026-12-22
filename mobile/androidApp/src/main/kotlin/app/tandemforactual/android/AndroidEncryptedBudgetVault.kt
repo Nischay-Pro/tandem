@@ -8,14 +8,7 @@ import app.tandemforactual.data.database.tandemDatabaseBuilder
 import app.tandemforactual.data.inbox.InboxFile
 import app.tandemforactual.ui.core.session.EncryptedBudgetVault
 import app.tandemforactual.ui.core.session.PendingEncryptedBudget
-import java.security.SecureRandom
 import java.util.UUID
-import javax.crypto.AEADBadTagException
-import javax.crypto.Cipher
-import javax.crypto.SecretKeyFactory
-import javax.crypto.spec.GCMParameterSpec
-import javax.crypto.spec.PBEKeySpec
-import javax.crypto.spec.SecretKeySpec
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -26,7 +19,10 @@ class AndroidEncryptedBudgetVault(
     private val entries by lazy { appContext.getSharedPreferences(VAULT_FILE, Context.MODE_PRIVATE) }
     private val opened = java.util.concurrent.ConcurrentHashMap<String, ByteArray>()
 
-    override fun hasStore(budgetId: String): Boolean = entries.contains(budgetId)
+    override fun hasStore(budgetId: String): Boolean =
+        entries.getString(budgetId, null)?.let(VaultEntry::parse)?.let { appContext.getDatabasePath(it.fileName).exists() } == true
+
+    override val setAsideBudgetIds: Set<String> get() = entries.all.keys.mapNotNullTo(mutableSetOf(), ::asideBudgetId)
 
     override suspend fun open(
         budgetId: String,
@@ -42,26 +38,38 @@ class AndroidEncryptedBudgetVault(
             val entry = entries.getString(budgetId, null)?.let(VaultEntry::parse) ?: return@withContext null
             if (!appContext.getDatabasePath(entry.fileName).exists()) return@withContext null
             val databaseKey =
-                vaultKey?.takeIf { keyOpens(entry.fileName, it) }?.copyOf()
+                vaultKey?.takeIf { keyOpens(appContext, entry.fileName, it) }?.copyOf()
                     ?: unwrap(entry, password)
                     ?: return@withContext null
-            val database = openDatabase(entry.fileName, databaseKey)
+            val database = openDatabase(appContext, entry.fileName, databaseKey)
             opened.put(budgetId, databaseKey)?.takeIf { it !== databaseKey }?.fill(0)
             database
         }
 
-    /** Whether [password] is confirmed wrong for this device's copy, not merely unreadable for now. */
-    suspend fun rejects(
+    override fun openedKey(budgetId: String): ByteArray? = opened[budgetId]?.copyOf()
+
+    override fun forgetKey(budgetId: String) {
+        opened.remove(budgetId)?.fill(0)
+    }
+
+    override suspend fun changePassword(
         budgetId: String,
-        password: String,
+        oldPassword: String,
+        oldKey: ByteArray?,
+        newPassword: String,
     ): Boolean =
         withContext(Dispatchers.Default) {
             val entry = entries.getString(budgetId, null)?.let(VaultEntry::parse) ?: return@withContext false
-            if (!appContext.getDatabasePath(entry.fileName).exists()) return@withContext false
-            confirmsWrongPassword { decrypt(entry, password) }
+            val databaseKey =
+                oldKey?.takeIf { keyOpens(appContext, entry.fileName, it) }?.copyOf() ?: unwrap(entry, oldPassword)
+                    ?: return@withContext false
+            try {
+                entries.saveOrRestore(mapOf(budgetId to wrap(entry.fileName, databaseKey, newPassword).serialize()))
+            } finally {
+                databaseKey.fill(0)
+            }
+            true
         }
-
-    override fun openedKey(budgetId: String): ByteArray? = opened[budgetId]?.copyOf()
 
     override suspend fun create(
         budgetId: String,
@@ -72,16 +80,8 @@ class AndroidEncryptedBudgetVault(
             var databaseOpened = false
             val (entry, database) =
                 try {
-                    val salt = randomBytes(SALT_BYTES)
-                    val cipher = Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, passwordKey(password, salt)) }
-                    val created =
-                        VaultEntry(
-                            fileName = "budget-${UUID.randomUUID()}.db",
-                            salt = salt,
-                            iv = cipher.iv,
-                            wrappedKey = cipher.doFinal(databaseKey),
-                        )
-                    (created to openDatabase(created.fileName, databaseKey)).also { databaseOpened = true }
+                    val created = wrap("budget-${UUID.randomUUID()}.db", databaseKey, password)
+                    (created to openDatabase(appContext, created.fileName, databaseKey)).also { databaseOpened = true }
                 } finally {
                     if (!databaseOpened) databaseKey.fill(0)
                 }
@@ -90,9 +90,14 @@ class AndroidEncryptedBudgetVault(
 
                 override suspend fun commit() {
                     val previous = entries.getString(budgetId, null)?.let(VaultEntry::parse)
-                    entries.edit(commit = true) { putString(budgetId, entry.serialize()) }
+                    entries.saveOrRestore(mapOf(budgetId to entry.serialize()))
                     opened.put(budgetId, databaseKey)?.takeIf { it !== databaseKey }?.fill(0)
                     previous?.let { deleteDatabaseFiles(appContext, it.fileName) }
+                }
+
+                override suspend fun commitSettingAside() {
+                    entries.setAside(budgetId, entry)
+                    opened.put(budgetId, databaseKey)?.takeIf { it !== databaseKey }?.fill(0)
                 }
 
                 override suspend fun discard() {
@@ -106,6 +111,13 @@ class AndroidEncryptedBudgetVault(
     override fun inboxFile(budgetId: String): InboxFile = AndroidInboxFile.forBudget(appContext, budgetId)
 
     override fun delete(budgetId: String) {
+        deleteCurrent(budgetId)
+        val aside = entries.all.filterKeys { it.startsWith(asidePrefix(budgetId)) }
+        aside.values.mapNotNull { (it as? String)?.let(VaultEntry::parse) }.forEach { deleteDatabaseFiles(appContext, it.fileName) }
+        entries.edit(commit = true) { aside.keys.forEach(::remove) }
+    }
+
+    override fun deleteCurrent(budgetId: String) {
         opened.remove(budgetId)?.fill(0)
         AndroidInboxFile.delete(appContext, budgetId)
         entries.getString(budgetId, null)?.let(VaultEntry::parse)?.let { deleteDatabaseFiles(appContext, it.fileName) }
@@ -120,87 +132,35 @@ class AndroidEncryptedBudgetVault(
             .forEach { deleteDatabaseFiles(appContext, it.fileName) }
         entries.edit(commit = true) { clear() }
     }
+}
 
-    private fun openDatabase(
-        fileName: String,
-        databaseKey: ByteArray,
-    ): TandemDatabase = openTandemDatabase(tandemDatabaseBuilder(appContext, fileName), sqlCipherDriver(rawKey(databaseKey)))
+private fun openDatabase(
+    context: Context,
+    fileName: String,
+    databaseKey: ByteArray,
+): TandemDatabase = openTandemDatabase(tandemDatabaseBuilder(context, fileName), sqlCipherDriver(rawKey(databaseKey)))
 
-    /** Whether [databaseKey] still opens the vault's database, checked by reading its schema before anything is built on it. */
-    private fun keyOpens(
-        fileName: String,
-        databaseKey: ByteArray,
-    ): Boolean =
-        runCatching {
-            val connection = sqlCipherDriver(rawKey(databaseKey)).open(appContext.getDatabasePath(fileName).path)
+/** Whether [databaseKey] still opens the vault's database, checked by reading its schema before anything is built on it. */
+private fun keyOpens(
+    context: Context,
+    fileName: String,
+    databaseKey: ByteArray,
+): Boolean =
+    runCatching {
+        val connection = sqlCipherDriver(rawKey(databaseKey)).open(context.getDatabasePath(fileName).path)
+        try {
+            val statement = connection.prepare("SELECT count(*) FROM sqlite_master")
             try {
-                val statement = connection.prepare("SELECT count(*) FROM sqlite_master")
-                try {
-                    statement.step()
-                } finally {
-                    statement.close()
-                }
+                statement.step()
             } finally {
-                connection.close()
+                statement.close()
             }
-        }.getOrDefault(false)
-}
-
-/** True only when the stored key's authentication tag rejects the password; any other failure may pass. */
-internal fun confirmsWrongPassword(unwrap: () -> ByteArray): Boolean =
-    try {
-        unwrap().fill(0)
-        false
-    } catch (_: AEADBadTagException) {
-        true
-    } catch (_: Exception) {
-        false
-    }
-
-private class VaultEntry(
-    val fileName: String,
-    val salt: ByteArray,
-    val iv: ByteArray,
-    val wrappedKey: ByteArray,
-) {
-    fun serialize(): String = listOf(fileName, encode(salt), encode(iv), encode(wrappedKey)).joinToString("|")
-
-    companion object {
-        fun parse(value: String): VaultEntry? {
-            val parts = value.split("|").takeIf { it.size == VAULT_ENTRY_FIELDS } ?: return null
-            val (fileName, salt, iv, wrappedKey) = parts
-            return runCatching { VaultEntry(fileName, decode(salt), decode(iv), decode(wrappedKey)) }.getOrNull()
+        } finally {
+            connection.close()
         }
-    }
-}
+    }.getOrDefault(false)
 
 private fun rawKey(databaseKey: ByteArray) = "x'${databaseKey.joinToString("") { "%02x".format(it) }}'".encodeToByteArray()
-
-private fun unwrap(
-    entry: VaultEntry,
-    password: String,
-): ByteArray? = runCatching { decrypt(entry, password) }.getOrNull()
-
-private fun decrypt(
-    entry: VaultEntry,
-    password: String,
-): ByteArray =
-    Cipher
-        .getInstance(TRANSFORMATION)
-        .apply { init(Cipher.DECRYPT_MODE, passwordKey(password, entry.salt), GCMParameterSpec(GCM_TAG_BITS, entry.iv)) }
-        .doFinal(entry.wrappedKey)
-
-private fun passwordKey(
-    password: String,
-    salt: ByteArray,
-): SecretKeySpec {
-    val spec = PBEKeySpec(password.toCharArray(), salt, PBKDF2_ITERATIONS, KEY_BYTES * Byte.SIZE_BITS)
-    return try {
-        SecretKeySpec(SecretKeyFactory.getInstance(PBKDF2_ALGORITHM).generateSecret(spec).encoded, "AES")
-    } finally {
-        spec.clearPassword()
-    }
-}
 
 private fun deleteDatabaseFiles(
     context: Context,
@@ -209,9 +169,3 @@ private fun deleteDatabaseFiles(
     val file = context.getDatabasePath(fileName)
     listOf("", "-wal", "-shm", "-journal").forEach { suffix -> java.io.File(file.path + suffix).delete() }
 }
-
-private fun randomBytes(size: Int) = ByteArray(size).also { SecureRandom().nextBytes(it) }
-
-private const val VAULT_FILE = "tandem_budget_vaults"
-private const val KEY_BYTES = 32
-private const val VAULT_ENTRY_FIELDS = 4

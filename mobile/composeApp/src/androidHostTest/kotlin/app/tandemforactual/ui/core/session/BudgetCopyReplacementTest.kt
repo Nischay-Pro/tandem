@@ -169,12 +169,12 @@ class BudgetCopyReplacementTest {
 
                 assertNotNull(session.downloadAgainBlocker("budget-1", password = ""))
                 assertNull(session.downloadBudgetAgain("budget-1", vault, password = ""))
-                assertEquals(0, vault.deleted)
+                assertEquals(0, vault.deleted + vault.deletedCurrent)
                 assertEquals("budget-1", session.boundEncryptedBudgetId)
 
                 assertNull(session.downloadAgainBlocker("budget-1", password = "secret"))
                 assertEquals(1, session.downloadBudgetAgain("budget-1", vault, password = "secret"))
-                assertEquals(0, vault.deleted)
+                assertEquals(0, vault.deleted + vault.deletedCurrent)
                 assertEquals(setOf("edit-1"), vault.committed)
                 assertNull(session.boundEncryptedBudgetId)
             } finally {
@@ -194,7 +194,7 @@ class BudgetCopyReplacementTest {
 
                 assertNotNull(session.downloadAgainBlocker("budget-1", password = "secret"))
                 assertNull(session.downloadBudgetAgain("budget-1", vault, password = "secret"))
-                assertEquals(0, vault.deleted)
+                assertEquals(0, vault.deleted + vault.deletedCurrent)
             } finally {
                 main.close()
             }
@@ -213,7 +213,7 @@ class BudgetCopyReplacementTest {
                 session.bindEncryptedBudgetDatabase("budget-1", oldVault)
 
                 assertNull(session.downloadBudgetAgain("budget-1", vault, password = "secret"))
-                assertEquals(0, vault.deleted)
+                assertEquals(0, vault.deleted + vault.deletedCurrent)
                 assertNull(vault.committed)
                 assertEquals("budget-1", session.boundEncryptedBudgetId)
                 assertTrue(vaultRepository.hasCachedSnapshot("budget-1"))
@@ -260,7 +260,8 @@ class BudgetCopyReplacementTest {
                 session.markVaultUnsentEdits("budget-1", unsent = true)
 
                 assertEquals(0, session.downloadBudgetAgain("budget-1", vault, password = "secret"))
-                assertEquals(1, vault.deleted)
+                assertEquals(1, vault.deletedCurrent)
+                assertEquals(0, vault.deleted, "vaults set aside for the budget stay")
                 assertNull(vault.committed)
                 assertTrue(session.vaultsWithUnsentEdits().isEmpty())
             } finally {
@@ -275,8 +276,13 @@ class BudgetCopyReplacementTest {
     ) : EncryptedBudgetVault {
         var committed: Set<String>? = null
         var deleted = 0
+        var deletedCurrent = 0
 
         override fun hasStore(budgetId: String) = true
+
+        override fun deleteCurrent(budgetId: String) {
+            deletedCurrent += 1
+        }
 
         override suspend fun open(
             budgetId: String,

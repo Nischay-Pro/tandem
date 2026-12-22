@@ -48,9 +48,10 @@ When you pick an encrypted budget from the budget list, Tandem asks for its **Bu
 If the password doesn't open the budget, Tandem says why:
 
 - **That budget encryption password didn't unlock this budget. It may have changed in Actual.**
-- **Your saved budget encryption password no longer works.** Tandem deletes the saved copy and asks for the current password.
-- **That budget encryption password doesn't open this device's copy, which has changes Actual doesn't have yet.** If the password changed in Actual, enter the one the budget had before, so those changes aren't lost.
-- **Connect to the internet to unlock this budget for the first time.** Tandem checks a new password with Actual. After one online unlock, the same password also opens the budget offline.
+- **Your saved budget encryption password no longer works.** Tandem asks for the current password, and replaces the saved one when you unlock the budget.
+- **That budget encryption password didn't unlock this budget. Enter the one you use to open it in Actual.** Changes waiting on this device are kept, and so is a saved password.
+- **Connect to the internet to unlock this budget for the first time.** Tandem checks a new password with Actual, and also when this device no longer has the details to check it. After one online unlock, the same password also opens the budget offline.
+- **Your Actual sign-in has ended, and Tandem needs it to check this password.** This device no longer has the details to check it. Tap **Choose another budget** to sign in again.
 - **Too many incorrect passwords. Try again in a few minutes.**
 - **Tandem can't read this budget's encryption key. Update Tandem, then try again.** The password isn't the problem. A newer Actual made the key in a way this version of Tandem doesn't know, or the key on the server is damaged. Your saved password is kept.
 
@@ -64,6 +65,14 @@ Actual can ask you to make a new encryption key for a budget. Doing that replace
 2. Changes that were still waiting stay in the old copy, unsent. See [When a budget was reset](../offline-sync-and-conflicts.md#after-signing-in-again-or-when-a-budget-was-reset).
 
 New keys take longer to check than older ones, so unlocking can take a little longer on an older device.
+
+### When this device's copy was opened with a different password
+
+An earlier version of Tandem could make this device's copy of a budget with a password that wasn't the budget's own. If you enter the right password, Tandem says so and asks for the **Other password**, the one the copy was last opened with. It says whether the copy has changes that weren't sent to Actual, or may hold goals and plans saved only on this device:
+
+- Tandem tries a password kept for background sync and your saved password first, if there are any. Either way, a password kept for background sync that isn't the budget's own is forgotten, and background sync stops until you turn it on again.
+- When the other password opens the copy, the copy takes the budget's right password. Your changes, goals and plans stay as they were, and the other password stops working.
+- If you don't know it, tap **Open without the old copy** and confirm. Tandem downloads the budget again. The old copy stays on this device, locked, and Tandem can't open it for you later. It's deleted when you remove the budget or erase Tandem's data. **Remove server**, **Sign out and erase data** and a sign-in that would erase it warn first that an encrypted copy may hold plans Tandem can't check.
 
 ## Lock budget
 

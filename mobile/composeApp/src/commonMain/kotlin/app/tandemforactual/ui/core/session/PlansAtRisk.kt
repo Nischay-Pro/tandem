@@ -53,10 +53,11 @@ internal suspend fun TandemMobileSession.plansAtRisk(
     return PlansAtRisk(serverUrl, plans.filter { it.budgetId in shown }, locked intersect shown, atRisk - shown)
 }
 
-/** The encrypted copies among [budgetIds] whose plans can't be read, because they're locked. */
+/** The budgets in [budgetIds] with an encrypted copy whose plans can't be read, because it's locked or was set aside. */
 private suspend fun TandemMobileSession.lockedCopies(budgetIds: Set<String>): Set<String> =
     withContext(Dispatchers.Default) {
-        budgetIds.filterTo(mutableSetOf()) { it != boundEncryptedBudgetId && budgetVault?.hasStore(it) == true }
+        val setAside = budgetVault?.setAsideBudgetIds.orEmpty()
+        budgetIds.filterTo(mutableSetOf()) { it in setAside || (it != boundEncryptedBudgetId && budgetVault?.hasStore(it) == true) }
     }
 
 /** Whether deleting some budgets loses [plans] kept only on this device, or [locked] copies that can't be checked for any. */
