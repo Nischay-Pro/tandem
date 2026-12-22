@@ -24,6 +24,7 @@ import app.tandemforactual.ui.core.RESTORE_ACTION
 import app.tandemforactual.ui.core.SENDING_STATUS
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.localStorageFailureMessage
+import app.tandemforactual.ui.core.session.notOwnerMessage
 import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.core.session.schedules.ScheduleActionController
 import app.tandemforactual.ui.generated.resources.Res
@@ -111,7 +112,7 @@ private suspend fun ScheduleActionController.enqueueScheduleAction(
     }
     val cacheOwner = host.budgetCacheOwnerForLocalEdit()
     if (cacheOwner.isNullOrBlank() || !host.isCurrentIdentityCacheOwner()) {
-        host.reportBudgetActionMessage(uiText(Res.string.session_budget_action_wrong_account))
+        host.reportBudgetActionMessage(host.notOwnerMessage(uiText(Res.string.session_budget_action_wrong_account)))
         return false
     }
     if (!restoreScheduleActionQueue()) {

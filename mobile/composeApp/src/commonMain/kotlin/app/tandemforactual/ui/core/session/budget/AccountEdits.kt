@@ -23,6 +23,7 @@ import app.tandemforactual.ui.core.session.enqueueIfMissing
 import app.tandemforactual.ui.core.session.enqueueOrderDraft
 import app.tandemforactual.ui.core.session.isOrderDraft
 import app.tandemforactual.ui.core.session.longValue
+import app.tandemforactual.ui.core.session.notOwnerMessage
 import app.tandemforactual.ui.core.session.optionalString
 import app.tandemforactual.ui.core.session.requirePayload
 import app.tandemforactual.ui.core.session.rewriteAccountIds
@@ -151,7 +152,7 @@ internal suspend fun BudgetEdits.moveBudgetAccount(
     val payload = buildJsonObject { put(TARGET_ACCOUNT_ID_FIELD, targetAccountId?.let(::JsonPrimitive) ?: JsonNull) }
     if (budgetId.isBlank() || accountId.isBlank() || host.refuseWriteInReadOnlyMode()) return false
     if (!host.isCurrentIdentityCacheOwner()) {
-        host.feedback.budgetActionMessage = uiText(Res.string.session_budget_action_wrong_account)
+        host.feedback.budgetActionMessage = host.notOwnerMessage(uiText(Res.string.session_budget_action_wrong_account))
         return false
     }
     return queue
