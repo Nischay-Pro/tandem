@@ -3,11 +3,13 @@
 package app.tandemforactual.ui.app
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import app.tandemforactual.data.database.ActualBudgetFiles
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.LocalAlert
 import app.tandemforactual.ui.app.shell.AppShell
 import app.tandemforactual.ui.app.shell.ShellEnvironment
+import app.tandemforactual.ui.core.platform.AppPresence
 import app.tandemforactual.ui.core.platform.DeviceConnectivityMonitor
 import app.tandemforactual.ui.core.security.DeviceAuthenticator
 import app.tandemforactual.ui.core.session.AutomaticBackupSettings
@@ -39,7 +41,7 @@ fun TandemApp(
     onStartupComplete: (() -> Unit)? = null,
     appResumeEvents: Flow<Unit> = emptyFlow(),
     /** Whether the app is on screen; periodic sync runs only then. */
-    appInForeground: StateFlow<Boolean> = MutableStateFlow(true),
+    presence: AppPresence = remember { AppPresence() },
     networkRestoredEvents: Flow<Unit> = emptyFlow(),
     deviceAuthenticator: DeviceAuthenticator? = null,
     encryptedBudgetVault: EncryptedBudgetVault? = null,
@@ -75,7 +77,7 @@ fun TandemApp(
             onToggleNotificationPermission,
             onStartupComplete,
             appResumeEvents,
-            appInForeground,
+            presence,
             networkRestoredEvents,
             deviceAuthenticator,
             encryptedBudgetVault,
