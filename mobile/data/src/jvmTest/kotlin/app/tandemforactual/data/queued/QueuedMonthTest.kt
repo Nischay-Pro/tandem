@@ -90,6 +90,16 @@ class QueuedMonthTest {
     }
 
     @Test
+    fun aCategoryDeletedIntoOneStillBeingCreatedLeavesToBudget() {
+        val moved = december.withQueuedEdits("2026-12", listOf(delete("coffee", "new")), emptyList())
+        val raised = december.withQueuedEdits("2026-12", listOf(delete("coffee", "new"), set("new", "2026-12", 6_000)), emptyList())
+
+        assertEquals(listOf(5_000L, -45_000L, 26_000L), moved.totals())
+        assertNull(moved.categoryOrNull("coffee"))
+        assertEquals(listOf(4_000L, -46_000L, 27_000L), raised.totals())
+    }
+
+    @Test
     fun anAutomaticHoldShowsWhatIncomeHolds() {
         assertSame(automatic, automatic.withQueuedEdits("2026-12", emptyList(), emptyList()))
 

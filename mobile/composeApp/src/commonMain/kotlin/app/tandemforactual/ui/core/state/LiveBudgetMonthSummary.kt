@@ -304,8 +304,10 @@ private class LiveBudgetMonthBuilder(
             val group = groupsWithPendingCategories[groupIndex]
             if (group.categories.none { it.id == pending.category.id }) {
                 val category = pending.category
-                val assigned = effectiveBudgetOverrides[category.id] ?: category.assignedMinor
-                val assignedDeltaForCategory = assigned - category.assignedMinor
+                val incoming = changes.incoming[category.id]
+                val originalAssigned = category.assignedMinor + (incoming?.assignedMinor ?: 0L)
+                val assigned = effectiveBudgetOverrides[category.id] ?: originalAssigned
+                val assignedDeltaForCategory = assigned - originalAssigned
                 if (!group.isIncome) assignedDelta += assignedDeltaForCategory
                 groupsWithPendingCategories[groupIndex] =
                     group.copy(
@@ -313,7 +315,8 @@ private class LiveBudgetMonthBuilder(
                             group.categories +
                                 category.copy(
                                     assignedMinor = assigned,
-                                    balanceMinor = category.balanceMinor + assignedDeltaForCategory,
+                                    activityMinor = category.activityMinor + (incoming?.activityMinor ?: 0L),
+                                    balanceMinor = category.balanceMinor + (incoming?.balanceMinor ?: 0L) + assignedDeltaForCategory,
                                     carryover = effectiveCarryoverOverrides[category.id] ?: category.carryover,
                                     pendingChanges = category.pendingChanges || category.id in pendingCategoryIds,
                                 ),

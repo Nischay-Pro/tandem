@@ -191,6 +191,25 @@ class QueuedEditsCarryForwardTest {
     }
 
     @Test
+    fun aCategoryDeletedIntoOneStillBeingCreatedLeavesToBudget() {
+        val moved = summary(december, listOf(delete("coffee", "snacks")), deleted = setOf("coffee"), pending = listOf(snacks))
+        val raised =
+            summary(
+                december,
+                listOf(delete("coffee", "snacks"), set("snacks", 5_000, "2026-12")),
+                deleted = setOf("coffee"),
+                pending = listOf(snacks),
+            )
+
+        assertEquals(Row(4_000, -3_082, 918, true, false), moved.row("snacks"))
+        assertEquals(5_000L, moved.toBudgetMinor)
+        assertEquals(-27_000L, moved.totalBudgetedMinor)
+        assertEquals(35_082L, moved.totalBalanceMinor)
+        assertEquals(Row(5_000, -3_082, 1_918, true, false), raised.row("snacks"))
+        assertEquals(4_000L, raised.toBudgetMinor)
+    }
+
+    @Test
     fun theHoldShowsWhatIncomeCategoriesHoldAutomatically() {
         val synced = summary(automaticHold, emptyList())
         val off = summary(automaticHold, listOf(rollover("salary", "2026-12", false)))
@@ -224,11 +243,13 @@ class QueuedEditsCarryForwardTest {
         mutations: List<QueuedBudgetReorder>,
         history: List<BudgetRecordEntity> = emptyList(),
         deleted: Set<String> = emptySet(),
+        pending: List<PendingCategorySummary> = emptyList(),
     ) = liveBudgetMonthSummary(
         month,
         emptyList(),
         emptyList(),
         deletedCategoryIds = deleted,
+        pendingCategories = pending,
         pendingBudgetMutations = mutations,
         monthHistory = history + month,
     )!!
@@ -302,6 +323,20 @@ class QueuedEditsCarryForwardTest {
                 """{"id":"food","is_income":false,"categories":[""" +
                 """{"id":"coffee","budgeted":4000,"spent":-3082,"balance":918,"carryover":false}]},""" +
                 """{"id":"income","is_income":true,"categories":[{"id":"salary","received":50000}]}]}""",
+        )
+
+    private val snacks =
+        PendingCategorySummary(
+            groupId = "food",
+            category =
+                LiveCategorySummary(
+                    id = "snacks",
+                    name = "Snacks",
+                    assignedMinor = 0,
+                    activityMinor = 0,
+                    balanceMinor = 0,
+                    pendingChanges = true,
+                ),
         )
 
     private val automaticHold =

@@ -106,8 +106,8 @@ private class QueuedMonthPatch(
                 .toSet()
         return changes.edits.merged
             .filterKeys { it !in synced && it !in changes.deleted }
-            .values
-            .sum()
+            .entries
+            .sumOf { (id, amount) -> amount - (changes.incoming[id]?.assignedMinor ?: 0L) }
     }
 
     fun group(group: JsonObject): JsonObject {
