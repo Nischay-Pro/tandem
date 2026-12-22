@@ -66,7 +66,7 @@ suspend fun storedCounting(
     val rows = repository.database.budgetRecordDao().findSearchableTransactions(budgetId)
     val synced = countingBook(rows, sources, accountClassesOf(accounts, plan.chosenKinds, plan.linkedKinds), currencies)
     val edits = repository.queuedBudgetEdits(budgetId)
-    val waiting = WaitingEdits(edits, waitingGroupOf(synced.categories.values.groupOf(), edits))
+    val waiting = WaitingEdits(edits, waitingGroupOf(synced.categories.values.groupOf(), edits), repository.waitingActivityTotal(budgetId))
     val book = waiting.book(synced)
     val names =
         categories

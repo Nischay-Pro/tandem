@@ -9,11 +9,13 @@ import kotlinx.serialization.json.JsonPrimitive
  * A budget's [edits] still waiting to sync, read as Actual reads the budget once they do, the one model every surface
  * reads them by. [groupOf] is each category's group, which decides what a group delete takes. A deleted category's rows
  * go to its transfer category, as Actual's category mapping sends them, and a category deleted without one keeps rows
- * that count nowhere. Months read as the budget screen's month walk reads them.
+ * that count nowhere. Months read as the budget screen's month walk reads them, with [activity], what waiting transaction
+ * changes add to each month's spending.
  */
 data class WaitingEdits(
     val edits: List<QueuedBudgetEdit> = emptyList(),
     val groupOf: Map<String, String> = emptyMap(),
+    val activity: WaitingActivity = WaitingActivity(),
 ) {
     private val queued = edits.withoutUndoneDeletes()
     val categoryIds: Set<String> = deletedCategoryIds(queued, groupOf)
@@ -61,7 +63,7 @@ data class WaitingEdits(
     fun deletes(): WaitingEdits = WaitingEdits(queued.filter { it.kind in deleteKinds }, if (groupIds.isEmpty()) emptyMap() else groupOf)
 
     /** Budget [months], by id, as [queuedMonths] reads them once the edits sync, oldest first. */
-    fun months(months: List<Pair<String, JsonObject>>): List<Pair<String, JsonObject>> = queuedMonths(months, edits)
+    fun months(months: List<Pair<String, JsonObject>>): List<Pair<String, JsonObject>> = queuedMonths(months, edits, activity)
 }
 
 /** [groupOf] with the groups [edits] move categories to and put new categories in. */
@@ -91,3 +93,5 @@ private val amountKinds =
         QueuedEditKind.RESET_BUDGET_HOLD,
         QueuedEditKind.RESET_INCOME_CARRYOVER,
     )
+
+internal val SENDING_STATUSES = setOf("queued", "sending")

@@ -34,16 +34,17 @@ private val carriedEditKinds =
     )
 
 /**
- * The first month the walk for [monthId] needs: null when no queued edit reaches it from an earlier month, the first
- * month on this device when a delete is queued, as Actual's delete changes every month, else the earliest month with a
- * queued budget or rollover edit, or that a queued Copy last month copies.
+ * The first month the walk for [monthId] needs: null when no queued edit or waiting [activity] reaches it from an earlier
+ * month, the first month on this device when a delete is queued, as Actual's delete changes every month, else the
+ * earliest month with a queued budget or rollover edit or waiting activity, or that a queued Copy last month copies.
  */
 fun monthWalkStart(
     edits: List<QueuedBudgetEdit>,
     monthId: String,
+    activity: WaitingActivity = WaitingActivity(),
 ): String? {
     if (edits.any { it.kind in deleteKinds }) return ""
-    return edits.mapNotNull { it.firstMonthRead(monthId) }.minOrNull()
+    return (edits.mapNotNull { it.firstMonthRead(monthId) } + listOfNotNull(activity.startBefore(monthId))).minOrNull()
 }
 
 private fun QueuedBudgetEdit.firstMonthRead(monthId: String): String? {
@@ -61,8 +62,9 @@ fun walkMonths(
     monthId: String,
     month: JsonObject,
     edits: List<QueuedBudgetEdit>,
+    activity: WaitingActivity = WaitingActivity(),
 ): List<Pair<String, JsonObject>> {
-    val start = monthWalkStart(edits, monthId) ?: return listOf(monthId to month)
+    val start = monthWalkStart(edits, monthId, activity) ?: return listOf(monthId to month)
     return history
         .filter { it.recordId >= start && it.recordId < monthId }
         .sortedBy { it.recordId }
@@ -80,7 +82,8 @@ fun walkMonths(
  * Actual applies queued edits in the order they were made, so a hold or a move out of To Budget is capped by To Budget
  * as the edits queued before it leave it, whatever month those are for, and Copy last month copies last month's budgets
  * as those edits leave them. [pendingCategories] are categories waiting to be created, by group, and [groupIds] the
- * groups queued moves put categories in.
+ * groups queued moves put categories in. [activity] is what waiting transactions add to each month's spending, which
+ * the walk counts as Actual's sheet does once they sync.
  */
 fun monthChanges(
     months: List<Pair<String, JsonObject>>,
@@ -88,7 +91,8 @@ fun monthChanges(
     pendingCategories: Map<String, String>,
     groupIds: Map<String, String>,
     envelope: Boolean,
-): MonthChanges = eachMonthChanges(months, edits, pendingCategories, groupIds, envelope).last()
+    activity: WaitingActivity = WaitingActivity(),
+): MonthChanges = eachMonthChanges(months, edits, pendingCategories, groupIds, envelope, activity).last()
 
 /**
  * What [monthChanges] gives for each of [months], oldest first, in one walk: every month lists the same categories, so
@@ -100,9 +104,11 @@ fun eachMonthChanges(
     pendingCategories: Map<String, String>,
     groupIds: Map<String, String>,
     envelope: Boolean,
+    activity: WaitingActivity = WaitingActivity(),
 ): List<MonthChanges> {
     val queued = edits.withoutUndoneDeletes()
     val reached = ReachedAmounts()
+    val setup = WalkSetup(pendingCategories, groupIds, envelope, activity, reached)
 
     fun walkTo(
         monthId: String?,
@@ -110,14 +116,14 @@ fun eachMonthChanges(
     ): MonthChanges? {
         val upTo = months.takeWhile { (id, _) -> id <= monthId.orEmpty() }
         val last = upTo.lastOrNull()?.takeIf { it.first == monthId } ?: return null
-        return MonthWalk(reachedEdits, pendingCategories, groupIds, envelope, last.second, reached).run(upTo).last()
+        return MonthWalk(reachedEdits, setup, last.second).run(upTo).last()
     }
     queued.forEachIndexed { index, edit ->
         if (edit.capped()) walkTo(edit.month, queued.take(index + 1))
         val (copiedId, copiedMonth) = months.dropLast(1).firstOrNull { it.first == edit.copiedMonth() } ?: return@forEachIndexed
         walkTo(copiedId, queued.take(index))?.let { reached.copies[edit.operationId] = edit.copied(copiedMonth, it) }
     }
-    return MonthWalk(queued, pendingCategories, groupIds, envelope, months.last().second, reached).run(months)
+    return MonthWalk(queued, setup, months.last().second).run(months)
 }
 
 private fun QueuedBudgetEdit.copiedMonth(): String? =
@@ -128,10 +134,11 @@ private fun QueuedBudgetEdit.copied(
     lastMonth: JsonObject,
     changes: MonthChanges,
 ): Map<String, Long> {
-    val synced = lastMonth.monthRows()
+    val synced = lastMonth.monthRows(emptyMap())
     return payload?.queuedCopiedCategories().orEmpty().associateWith { changes.edits.merged[it] ?: synced[it]?.assigned ?: 0L }
 }
 
+/** A synced month category; [waiting] is what waiting transactions add to its spending. */
 private class MonthRow(
     val assigned: Long,
     val activity: Long,
@@ -139,11 +146,14 @@ private class MonthRow(
     val carryover: Boolean,
     val income: Boolean,
     val hidden: Boolean,
+    val waiting: Long,
 ) {
     val carryIn: Long get() = balance - assigned - activity
+
+    fun counted(envelope: Boolean): Boolean = income && (envelope || !hidden)
 }
 
-private fun JsonObject.monthRows(): Map<String, MonthRow> =
+private fun JsonObject.monthRows(waiting: Map<String, Long>): Map<String, MonthRow> =
     objects(CATEGORY_GROUPS_FIELD)
         .flatMap { group ->
             group.objects(CATEGORIES_FIELD).mapNotNull { category ->
@@ -156,6 +166,7 @@ private fun JsonObject.monthRows(): Map<String, MonthRow> =
                         carryover = category.flag(CARRYOVER_FIELD) == true,
                         income = group.isIncomeGroup() == true,
                         hidden = category.isHiddenCategory(),
+                        waiting = waiting[id] ?: 0L,
                     )
             }
         }.toMap()
@@ -175,14 +186,24 @@ private class WalkedMonth(
     val budgeted: Long,
 )
 
-private class MonthWalk(
-    val queued: List<QueuedBudgetEdit>,
+private class WalkSetup(
     val pendingCategories: Map<String, String>,
     val groupIds: Map<String, String>,
     val envelope: Boolean,
-    shown: JsonObject,
+    val activity: WaitingActivity,
     val reached: ReachedAmounts,
+)
+
+private class MonthWalk(
+    val queued: List<QueuedBudgetEdit>,
+    setup: WalkSetup,
+    shown: JsonObject,
 ) {
+    val pendingCategories = setup.pendingCategories
+    val groupIds = setup.groupIds
+    val envelope = setup.envelope
+    val activity = setup.activity
+    val reached = setup.reached
     val homes = categoryHomes(shown, pendingCategories, groupIds)
     val deleted = deletedCategoryIds(queued, homes.groupOf)
     val transfers = pendingCategoryTransfers(queued, homes.groupOf).filterValues { it !in deleted }
@@ -204,11 +225,19 @@ private class MonthWalk(
         monthId: String,
         month: JsonObject,
     ): WalkedMonth {
-        val rows = month.monthRows()
+        val waiting = activity.of(monthId)
+        val rows = month.monthRows(waiting)
         val overspent = previous?.takeIf { envelope }?.let { overspentChange(it) } ?: 0L
-        val income = -gone.sumOf { id -> rows[id]?.takeIf { it.income && (envelope || !it.hidden) }?.activity ?: 0L }
-        val edits =
-            monthEdits(monthId, month, queued, categoryHomes(month, pendingCategories, groupIds), carried + overspent + income, reached)
+        val income =
+            rows.entries.sumOf { (id, row) ->
+                when {
+                    !row.counted(envelope) -> 0L
+                    id in gone -> -row.activity
+                    else -> row.waiting
+                }
+            }
+        val monthHomes = categoryHomes(month, pendingCategories, groupIds)
+        val edits = monthEdits(monthId, month, queued, monthHomes, carried + overspent + income, reached, waiting)
         val survivors =
             (rows.filterValues { !it.income }.keys + parts.keys + edits.merged.keys)
                 .filter { it !in gone && it !in transfers && !(rows[it]?.income ?: (homes.groupOf[it] in homes.incomeGroupIds)) }
@@ -228,7 +257,7 @@ private class MonthWalk(
         val carryIn = previous?.leftovers?.get(id)?.let { rolledOver(it.leftover, it.carryover, envelope) } ?: present.sumOf { it.carryIn }
         val budget = edits.merged[id] ?: rows[id]?.assigned ?: 0L
         val carryover = (edits.carryovers[id] ?: rows[id]?.carryover) == true
-        return Leftover(budget + present.sumOf { it.activity } + carryIn, carryover, carryIn)
+        return Leftover(budget + present.sumOf { it.activity + it.waiting } + carryIn, carryover, carryIn)
     }
 
     fun overspentChange(before: WalkedMonth): Long {
@@ -242,32 +271,55 @@ private class MonthWalk(
             month.leftovers.mapValues { (id, left) ->
                 left.carryIn - (parts[id] ?: setOf(id)).sumOf { rows[it]?.carryIn ?: 0L }
             }
+        val waiting = waitingIn(rows)
         val merged =
             parts.mapValues { (target, all) ->
                 val sources = (all - target).mapNotNull(rows::get)
+                val added = waiting[target] ?: 0L
                 TransferredFigures(
                     sources.sumOf { it.assigned },
-                    sources.sumOf { it.activity },
-                    sources.sumOf { it.balance } + (carry[target] ?: 0L),
+                    sources.sumOf { it.activity } + added,
+                    sources.sumOf { it.balance } + (carry[target] ?: 0L) + added,
                 )
             }
-        val goneRows = gone.mapNotNull(rows::get).filterNot { it.income }
-        val goneBudget = if (envelope) goneRows.sumOf { it.assigned } else 0L
-        val totals =
-            if (envelope) {
-                TotalsChange(goneBudget, -goneRows.sumOf { it.activity }, carry.values.sum() - goneRows.sumOf { it.balance })
-            } else {
-                TotalsChange(0L, 0L, 0L)
-            }
+        val totals = sheetTotals(rows, carry)
+        val incoming =
+            (carry.keys + waiting.keys)
+                .associateWith { TransferredFigures(0L, waiting[it] ?: 0L, (carry[it] ?: 0L) + (waiting[it] ?: 0L)) }
+                .filterValues { it.activityMinor != 0L || it.balanceMinor != 0L }
         return MonthChanges(
             edits = month.edits,
-            incoming = carry.filterValues { it != 0L }.mapValues { TransferredFigures(0L, 0L, it.value) } + merged,
-            toBudgetMinor = carried + month.overspent + month.income + goneBudget,
+            incoming = incoming + merged,
+            toBudgetMinor = carried + month.overspent + month.income + totals.budgetedMinor,
             incomeAvailableMinor = carried + month.income,
             lastMonthOverspentMinor = month.overspent,
             totals = totals,
             totalIncomeMinor = month.income,
             deleted = deleted,
+        )
+    }
+
+    /** What waiting transactions add to each category's spending, a transfer category's with its deleted categories'. */
+    fun waitingIn(rows: Map<String, MonthRow>): Map<String, Long> {
+        val waiting = rows.filterValues { it.waiting != 0L }.keys - gone - transfers.keys + parts.keys
+        return waiting.associateWith { id -> (parts[id] ?: setOf(id)).sumOf { rows[it]?.waiting ?: 0L } }.filterValues { it != 0L }
+    }
+
+    /**
+     * How an envelope sheet's budgeted, spent and balance totals change: deleted categories leave them, and waiting
+     * spending and what's carried in join them. A tracking sheet's follow its shown categories instead.
+     */
+    fun sheetTotals(
+        rows: Map<String, MonthRow>,
+        carry: Map<String, Long>,
+    ): TotalsChange {
+        if (!envelope) return TotalsChange(0L, 0L, 0L)
+        val goneRows = gone.mapNotNull(rows::get).filterNot { it.income }
+        val spent = rows.filter { (id, row) -> !row.income && id !in gone }.values.sumOf { it.waiting }
+        return TotalsChange(
+            goneRows.sumOf { it.assigned },
+            spent - goneRows.sumOf { it.activity },
+            spent + carry.values.sum() - goneRows.sumOf { it.balance },
         )
     }
 }

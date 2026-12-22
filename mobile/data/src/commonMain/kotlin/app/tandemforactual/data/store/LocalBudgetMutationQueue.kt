@@ -4,6 +4,7 @@ import androidx.room3.withWriteTransaction
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.queued.BUDGET_MONTH_RECORD
 import app.tandemforactual.data.queued.QueuedBudgetEdit
+import app.tandemforactual.data.queued.SENDING_STATUSES
 import app.tandemforactual.data.queued.budgetMutationOperationOrder
 import app.tandemforactual.data.queued.leftOutWhileHeld
 import app.tandemforactual.data.queued.monthBody
@@ -38,9 +39,9 @@ suspend fun LocalBudgetRepository.queuedBudgetEdits(budgetId: String): List<Queu
 }
 
 /**
- * [monthId] of [budgetId] as the app shows it, with the budget edits still waiting to sync applied as Actual will apply
- * them, or null when the device doesn't have the month. Earlier months are read only when a queued edit reaches
- * [monthId] from one of them.
+ * [monthId] of [budgetId] as the app shows it, with the budget edits and transaction changes still waiting to sync
+ * applied as Actual will apply them, or null when the device doesn't have the month. Earlier months are read only when
+ * a queued edit or waiting transaction reaches [monthId] from one of them.
  */
 suspend fun LocalBudgetRepository.queuedBudgetMonth(
     budgetId: String,
@@ -48,9 +49,10 @@ suspend fun LocalBudgetRepository.queuedBudgetMonth(
 ): JsonObject? {
     val month = findRecord(budgetId, BUDGET_MONTH_RECORD, monthId)?.monthBody() ?: return null
     val edits = queuedBudgetEdits(budgetId)
-    if (edits.isEmpty()) return month
-    val history = if (monthWalkStart(edits, monthId) != null) findRecords(budgetId, BUDGET_MONTH_RECORD) else emptyList()
-    return month.withQueuedEdits(monthId, edits, history)
+    val activity = waitingActivityTotal(budgetId)
+    if (edits.isEmpty() && !activity.reaches(monthId)) return month
+    val history = if (monthWalkStart(edits, monthId, activity) != null) findRecords(budgetId, BUDGET_MONTH_RECORD) else emptyList()
+    return month.withQueuedEdits(monthId, edits, history, activity)
 }
 
 /**
@@ -77,7 +79,6 @@ private fun OutboxOperationEntity.isCounted(): Boolean =
     status in SENDING_STATUSES || (status in REVIEW_STATUSES && !leftOutWhileHeld(action))
 
 private val RECORD_CREATE_ACTIONS = setOf("CREATE_CATEGORY", "CREATE_PAYEE", "CREATE_ACCOUNT")
-private val SENDING_STATUSES = setOf("queued", "sending")
 private val REVIEW_STATUSES = setOf("uncertain", "conflict")
 
 /** While the budget is read-only the queue can still be rewritten or shortened, but never gain a new mutation. */

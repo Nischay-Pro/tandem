@@ -111,6 +111,13 @@ interface BudgetRecordLookups {
         recordId: String,
     ): BudgetRecordEntity?
 
+    @Query("SELECT * FROM budget_records WHERE budgetId = :budgetId AND recordType = :recordType AND recordId IN (:recordIds)")
+    suspend fun findByIds(
+        budgetId: String,
+        recordType: String,
+        recordIds: List<String>,
+    ): List<BudgetRecordEntity>
+
     @Query(
         "SELECT * FROM budget_records WHERE budgetId = :budgetId AND recordType = :recordType AND recordId = :recordId",
     )
