@@ -1,6 +1,5 @@
 package app.tandemforactual.api.client
 
-import app.tandemforactual.data.actual.ActualBudgetKey
 import app.tandemforactual.data.actual.ActualDatabase
 import app.tandemforactual.data.database.ActualBudgetFiles
 import kotlin.uuid.Uuid
@@ -30,7 +29,7 @@ suspend fun TandemApiClient.restoreBudgetAsNew(
         val server = requireServer()
         val files = budgetFiles ?: throw TandemApiException("not_supported")
         val (prepared, keyInfo) = prepareForUpload(files, database)
-        val key = keyInfo?.let { restoreKey(it, budgetPassword) }
+        val key = keyInfo?.let { ActualUploadKey(it.unlock(budgetPassword), it.salt.orEmpty(), it.test.orEmpty()) }
         val uploaded = server.uploadBudget(null, name, prepared, restoredMetadata(metadataJson), key, newId)
         RestoredBudget(uploaded.groupId, name, key != null)
     }
@@ -79,18 +78,6 @@ internal fun clearSyncHistory(db: ActualDatabase) {
             db.execute("""DROP TABLE "$quoted"""")
         }
     }
-}
-
-private fun restoreKey(
-    info: ActualKeyInfo,
-    password: String?,
-): ActualUploadKey {
-    if (password.isNullOrEmpty()) throw TandemApiException("budget_password_required")
-    val salt = info.salt.orEmpty()
-    val test = info.test.orEmpty()
-    val key = ActualBudgetKey.derive(checkNotNull(info.id), password, salt)
-    if (!key.opens(test)) throw TandemApiException("budget_password_incorrect")
-    return ActualUploadKey(key, salt, test)
 }
 
 /** The backup's metadata without the ids that tied it to its old budget and server file. */

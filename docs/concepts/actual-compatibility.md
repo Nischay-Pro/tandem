@@ -61,7 +61,10 @@ The update doesn't convert older amounts. Once you're on 26.12:
   budgets it was made for.
 - **Encryption.** End-to-end encrypted budgets use the same key derivation
   (PBKDF2-HMAC-SHA512) and AES-256-GCM as Actual. Tandem checks the budget
-  password against Actual's test message and never sends it anywhere.
+  password against Actual's test message and never sends it anywhere. It derives
+  the key with the settings saved in that message, so keys made with Actual 27.1's
+  220,000 rounds open like older ones, which use 10,000. As in Actual, any other
+  method, or a number of rounds outside 10,000 to 10,000,000, is refused.
 
 ## How it's checked
 

@@ -1,5 +1,6 @@
 package app.tandemforactual.android
 
+import app.tandemforactual.api.client.BUDGET_KEY_UNSUPPORTED_ERROR
 import app.tandemforactual.api.client.TandemApiException
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -29,6 +30,13 @@ class BackgroundSyncFailureActionTest {
     @Test
     fun otherClientErrorsFinishWithoutRetrying() {
         val error = TandemApiException("http-403", httpStatus = 403)
+
+        assertEquals(BackgroundSyncFailureAction.FINISH, error.backgroundSyncFailureAction())
+    }
+
+    @Test
+    fun aKeyOnlyANewerTandemCanReadFinishesWithoutRetrying() {
+        val error = TandemApiException(BUDGET_KEY_UNSUPPORTED_ERROR)
 
         assertEquals(BackgroundSyncFailureAction.FINISH, error.backgroundSyncFailureAction())
     }

@@ -4799,6 +4799,7 @@
     <string name="session_api_address_unreachable">Actual isn’t responding at this address. Check the server address.</string>
     <string name="session_api_bank_sync_busy">Bank sync is already running. Wait a moment.</string>
     <string name="session_api_bank_sync_failed">Actual couldn’t sync bank transactions. Check the bank connection.</string>
+    <string name="session_api_budget_key_unsupported">Tandem can’t read this budget’s encryption key. Update Tandem, then try again.</string>
     <string name="session_api_budget_password_attempts_exceeded">Too many incorrect budget encryption passwords. Try again in a few minutes.</string>
     <string name="session_api_budget_password_required">This budget is encrypted. Unlock it with its budget encryption password.</string>
     <string name="session_api_budget_sync_failed">Tandem couldn’t refresh this budget from Actual. Check the Actual connection.</string>
@@ -5462,6 +5463,7 @@
     <string name="setup_budget_encryption_password">Budget encryption password</string>
     <string name="setup_budget_is_encrypted">%1$s is encrypted. Enter the separate password you use to open it in Actual.</string>
     <string name="setup_budget_is_ready">%1$s is ready. Your first offline copy is saved on this device.</string>
+    <string name="setup_budget_new_key">If this budget got a new encryption key in Actual, enter the password chosen for that key.</string>
     <string name="setup_budget_password_help">Whoever turned on encryption for this budget in Actual chose it, and neither Tandem nor your server can reset it. If Actual on another device still has the budget open, create a new key in its encryption settings, then enter the new password here.</string>
     <string name="setup_budget_password_question">Don’t have this password?</string>
     <string name="setup_budgets">Budgets</string>
