@@ -147,7 +147,10 @@ internal class SignInActions(
                 )
         when {
             isCached -> {
-                if (switchingBudget) state.budgetSwitchSplashId = selected.budgetId
+                if (switchingBudget) {
+                    state.budgetSwitchSplashId = selected.budgetId
+                    shell.savedTabBackStacks = ""
+                }
                 state.pendingBudgetSelectionOrigin = null
                 val previousRoute = shell.backStack.getOrNull(shell.backStack.lastIndex - 1)?.route
                 if (previousRoute?.isTab() == true) {
