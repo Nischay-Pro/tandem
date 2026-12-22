@@ -215,6 +215,8 @@ class LocalOperationQueuesTest : LocalBudgetRepositoryFixtures() {
                 assertTrue(repository.beginBudgetMutation(mutation.operationId))
                 assertFalse(repository.beginBudgetMutation(mutation.operationId))
                 assertFalse(repository.cancelQueuedBudgetMutation(mutation.operationId))
+                assertTrue(repository.readBudgetMutationQueue().items.isEmpty())
+                assertEquals(listOf(mutation.operationId), repository.peekBudgetMutationQueue().items.map { it.operationId })
                 repository.markBudgetMutationUncertain(mutation.operationId, "network-error")
                 assertEquals("uncertain", repository.readPendingWrites(BUDGET).single().status)
                 assertEquals(listOf(mutation.operationId), repository.readBudgetMutationQueue().items.map { it.operationId })
