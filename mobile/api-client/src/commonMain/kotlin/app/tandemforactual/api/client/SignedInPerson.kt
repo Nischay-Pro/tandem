@@ -19,9 +19,25 @@ suspend fun TandemApiClient.readSignedInPerson(signedIn: AuthenticatedDevice): A
         signedIn.copy(principalId = call { client.principal(signedIn.principalId) }, personConfirmed = true)
     }
 
-/** Keeps [person] as who is signed in, so the saved sign-in names them. */
-fun TandemApiClient.usePerson(person: AuthenticatedDevice) {
-    device = person
+/** Names [signedIn] as [person] in the saved sign-in; false when someone else signed in meanwhile. */
+suspend fun TandemApiClient.usePerson(
+    signedIn: AuthenticatedDevice,
+    person: AuthenticatedDevice,
+): Boolean =
+    sessionMutex.withLock {
+        isSignedInAs(signedIn).also { same -> if (same) device = person }
+    }
+
+/** Whether this client still holds the sign-in [signedIn]. Inside [withExclusiveSession] the answer can't change. */
+fun TandemApiClient.isSignedInAs(signedIn: AuthenticatedDevice?): Boolean = device == signedIn
+
+/**
+ * Restores a saved sign-in for background work. Null when the server names a person that sign-in was saved without, as
+ * only the app can move the budgets to them.
+ */
+suspend fun TandemApiClient.restoreBackgroundSession(value: String): AuthenticatedDevice? {
+    val saved = restoreStoredSession(value)
+    return saved.takeIf { it.personConfirmed || readSignedInPerson(it).principalId == it.principalId }
 }
 
 /** Reads what [userId] can open; null is an API key, whose person the server doesn't name. */
@@ -29,15 +45,19 @@ suspend fun TandemApiClient.budgetAccess(userId: String?): BudgetAccess =
     sessionMutex.withLock {
         val client = requireServer()
         call {
-            val people =
-                client.listFiles().filter { !it.deleted }.mapNotNull { file ->
-                    file.groupId?.let { budgetId -> budgetId to file.users.mapTo(mutableSetOf()) { it.userId } }
-                }
+            val people = userId?.let { client.peopleIds() }
+            val files = client.listFiles().filter { !it.deleted }.mapNotNull { file -> file.groupId?.let { it to file.users } }
+
+            fun isPerson(user: ActualFileUser) = user.userId == userId || (user.userName != "" && people?.contains(user.userId) != false)
+
+            fun budgets(matching: (List<ActualFileUser>) -> Boolean) =
+                files.filter { (_, users) -> matching(users.filter(::isPerson)) }.mapTo(mutableSetOf()) { it.first }
             BudgetAccess(
-                listed = people.mapTo(mutableSetOf()) { it.first },
-                granted = people.filter { (_, users) -> users.any { it == userId } }.mapTo(mutableSetOf()) { it.first },
-                shared = people.filter { it.second.size > 1 }.mapTo(mutableSetOf()) { it.first },
-                onlyPerson = userId != null && client.peopleIds()?.all { it == userId } == true,
+                listed = budgets { true },
+                granted = budgets { users -> users.any { it.userId == userId } },
+                shared = budgets { users -> users.distinctBy { it.userId }.size > 1 },
+                unowned = budgets { users -> users.none { it.owner } },
+                people = people,
             )
         }
     }
@@ -71,7 +91,7 @@ private suspend fun ActualServerClient.offersOpenId(): Boolean {
 }
 
 /** The people in the server's user directory, or null when it can't be read. */
-private suspend fun ActualServerClient.peopleIds(): List<String>? {
+private suspend fun ActualServerClient.peopleIds(): Set<String>? {
     val response = http.get("$base/admin/users/") { auth() }
     if (!response.status.isSuccess()) return null
     val people =
@@ -80,7 +100,7 @@ private suspend fun ActualServerClient.peopleIds(): List<String>? {
         } catch (_: SerializationException) {
             null
         }
-    return people?.mapNotNull { (it as? JsonObject)?.serverText("id") }
+    return people?.mapNotNull { (it as? JsonObject)?.serverText("id") }?.toSet()
 }
 
 internal const val OPEN_ID_METHOD = "openid"

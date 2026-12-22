@@ -43,9 +43,11 @@ class HeldBudgetNoticesTest {
             }
         }
 
-        composeTestRule.onNodeWithText("“Trip” is saved on this device under someone else’s sign-in", substring = true).assertExists()
+        composeTestRule.onNodeWithText("“Trip” is saved on this device under another sign-in", substring = true).assertExists()
         composeTestRule.onAllNodesWithText("It was me").assertCountEquals(1)
         composeTestRule.onNodeWithText("It was me").performClick()
+        composeTestRule.onNodeWithText("retirement and other plans saved only on this device", substring = true).assertExists()
+        composeTestRule.onNodeWithText("Yes, it was me").performClick()
 
         composeTestRule.waitUntil(5_000) { rig.session.heldBudgets.isEmpty() }
         assertEquals(listOf("budget-1"), rig.session.budgets.map { it.budgetId })

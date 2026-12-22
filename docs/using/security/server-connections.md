@@ -19,14 +19,19 @@ If the server uses another sign-in method, Tandem says **Tandem can't use this s
 When your Actual server uses OpenID, each person who signs in to Tandem on a shared device has their own saved budgets. Tandem goes by the ID your server gives each person, so a changed name makes no difference.
 
 - You see, open and sync only the budgets saved under your own sign-in. That covers **Switch budget**, search, widgets, watches, notifications, shortcuts and background sync.
-- When someone else signs in, your saved budgets and waiting changes stay on the device, hidden. They come back when you sign in again. Another person's changes are never sent under your sign-in.
+- When you [sign out](server-and-device.md#sign-out), your budgets are hidden, as in Actual, and disappear from widgets, watches and notifications at once. They and your waiting changes stay on the device and come back when you sign in again. If your sign-in only expired, or there's no connection, they stay visible.
+- When someone else signs in, your budgets stay hidden and your changes are never sent under their sign-in.
 - If you can both open a budget, it opens only for the person who saved it here. The other person sees a note with its name on **Switch budget**. To hand it over, the first person signs in, lets it sync, and removes it with **Settings → Local data and storage → Remove from this device**.
 - An API key counts as a sign-in of its own, because the server doesn't say whose it is. If you replace the key, Tandem asks whether the budgets saved with the old one are yours.
-- A server that uses only a password has one sign-in, so everyone who knows the password shares the same saved budgets.
+- A server that uses only a password has one sign-in, so everyone who knows the password shares the same saved budgets. They stay visible after signing out.
 
-While nobody is signed in, the device still shows the budgets of the last person who was. To clear them, use [Sign out and erase data](server-and-device.md#sign-out).
+#### When Tandem asks whose a budget is
 
-Earlier versions of Tandem didn't record who saved a budget. After you update, the app asks your server who you are the next time it connects, and background sync waits until then. Your own budgets carry on as before. If Tandem can't tell whose a budget is, it keeps it closed and nothing is deleted. When your server lists that budget for you, **Switch budget** asks about it: tap **It was me** if you saved it.
+Sometimes Tandem can't tell who saved a budget: it was saved by an earlier version, or by someone your server no longer has, such as after OpenID was turned off and on again. Your own budgets carry on as before when you update and are still signed in. Any other stays closed, nothing is deleted, and **Switch budget** asks about it if your server lists it for you.
+
+Tap **It was me** only if you saved it, then confirm with **Yes, it was me**. Changes still waiting there then sync under your sign-in, and goals, debts, retirement and other plans saved only on that device become yours.
+
+After you update from a version that didn't record this, scheduled background sync on an OpenID server waits until you've opened Tandem once with the server reachable. On a password-only server it carries on.
 
 ## Custom HTTP headers (Cloudflare Access, Authelia, Authentik, and more)
 

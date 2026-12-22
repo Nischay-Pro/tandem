@@ -16,6 +16,7 @@ import app.tandemforactual.ui.core.session.completeOpenIdReturn
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.isSetupRoute
 import app.tandemforactual.ui.feature.onboarding.cleanServerAddress
 import app.tandemforactual.ui.feature.onboarding.rememberRecentServerAddress
 import kotlinx.coroutines.flow.first
@@ -33,21 +34,48 @@ internal fun ServerSwitchEffect(
 }
 
 /**
- * Closes a selected budget that is kept under another sign-in: after someone else signs in, or when the app closed part way
- * through a server switch.
+ * Closes a selected budget that is kept under another sign-in: after someone else signs in, after signing out of a server
+ * with separate people, or when the app closed part way through a server switch.
  */
 @Composable
-internal fun SwitchedSelectionEffect(
-    state: AppState,
-    shell: AppShellState,
-    mobileSession: TandemMobileSession,
-) {
+internal fun HiddenSelectionEffect(ctx: ShellContext) {
+    val onBudgetOwnerChanged = ctx.env.onBudgetOwnerChanged
+    val state = ctx.state
+    val shell = ctx.shell
+    val mobileSession = ctx.mobileSession
+    DisposableEffect(mobileSession, onBudgetOwnerChanged) {
+        mobileSession.onOwnerChanged = { onBudgetOwnerChanged?.invoke() }
+        onDispose { mobileSession.onOwnerChanged = {} }
+    }
     LaunchedEffect(shell.sessionRestoreComplete, state.settingsStorageReady, state.selectedBudgetId, mobileSession.otherServerBudgetIds) {
-        val ready = shell.sessionRestoreComplete && state.settingsStorageReady && mobileSession.isAuthenticated
+        val ready = shell.sessionRestoreComplete && state.settingsStorageReady
         if (ready && state.selectedBudgetId in mobileSession.budgetsFromOtherServers()) {
-            val serverUrl = mobileSession.apiClient.currentServerUrl.orEmpty()
-            useSwitchedServer(state, SwitchedServer(serverUrl, mobileSession.localServerAddress))
+            clearSelection(state)
+            mobileSession.apiClient.currentServerUrl?.let { serverUrl ->
+                useSwitchedServer(state, SwitchedServer(serverUrl, mobileSession.localServerAddress))
+            }
+            leaveHiddenBudget(ctx.route, mobileSession, ctx.navigation)
         }
+    }
+    LaunchedEffect(mobileSession.hiddenSignOuts) {
+        if (mobileSession.hiddenSignOuts == 0) return@LaunchedEffect
+        clearSelection(state)
+        leaveHiddenBudget(ctx.route, mobileSession, ctx.navigation)
+    }
+}
+
+/** Goes to choose a budget, or to sign in, from a page of a budget that no longer shows. */
+internal fun leaveHiddenBudget(
+    route: AppRoute,
+    mobileSession: TandemMobileSession,
+    navigation: AppNavigation,
+) {
+    if (route == AppRoute.STARTUP || route.isSetupRoute()) return
+    if (mobileSession.isAuthenticated) {
+        navigation.reset(AppRoute.BUDGET_CHOOSER)
+    } else {
+        navigation.reset(AppRoute.WELCOME)
+        if (mobileSession.savedServers.isNotEmpty()) navigation.open(AppRoute.SWITCH_BUDGET)
     }
 }
 
@@ -58,6 +86,10 @@ internal fun useSwitchedServer(
     state.serverUrl = cleanServerAddress(switched.serverUrl)
     state.serverHeaders = ""
     state.localServerUrl = switched.localServerUrl
+    clearSelection(state)
+}
+
+private fun clearSelection(state: AppState) {
     state.pendingBudgetSelectionOrigin = null
     state.selectedBudget = ""
     state.selectedBudgetId = ""

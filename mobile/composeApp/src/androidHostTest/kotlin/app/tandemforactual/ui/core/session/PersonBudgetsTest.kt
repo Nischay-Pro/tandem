@@ -1,7 +1,6 @@
 package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.api.client.restoreStoredSession
-import app.tandemforactual.api.client.storedSessionIsActive
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.PreferenceWriteLock
 import app.tandemforactual.data.store.ReadOnlyReason
@@ -18,7 +17,6 @@ import app.tandemforactual.ui.generated.resources.session_sign_out_blocked_other
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
@@ -95,59 +93,6 @@ class PersonBudgetsTest {
 
             assertEquals(listOf("budget-1"), rig.session.budgets.map { it.budgetId })
             assertEquals(emptyList(), rig.session.heldBudgets)
-        }
-
-    @Test
-    fun anUpdatedAppKeepsTheBudgetsOfWhoeverWasSignedIn() =
-        runBlocking {
-            val rig = PeopleRig(savedSession = storedSession(PEOPLE_SERVER, anyonePrincipal))
-            rig.server.access = mapOf("budget-1" to setOf(ANA, BEN))
-            rig.preferences.putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, anyone)
-            rig.saveBudget(anyone, withPendingWrite = true)
-            rig.session.restoreStoredSession()
-            assertEquals(listOf("budget-1"), rig.shownBudgets())
-            assertFalse(storedSessionIsActive(assertNotNull(rig.credentials.read()), rig.preferences.read()))
-
-            rig.session.loadBudgets()
-
-            assertEquals(ownerOf(ANA), rig.preferences.read()[AppPreferencesStore.ACTIVE_SERVER_KEY])
-            assertEquals(ownerOf(ANA), rig.savedOwner())
-            assertEquals(listOf("budget-1"), rig.shownBudgets())
-            assertTrue(rig.repository.hasUnresolvedWrites())
-            assertTrue(storedSessionIsActive(assertNotNull(rig.credentials.read()), rig.preferences.read()))
-        }
-
-    @Test
-    fun aBudgetTheServerDroppedStaysWithTheSameSavedSignIn() =
-        runBlocking {
-            val rig = PeopleRig(savedSession = storedSession(PEOPLE_SERVER, anyonePrincipal))
-            rig.server.access = emptyMap()
-            rig.preferences.putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, anyone)
-            rig.saveBudget(anyone, withPendingWrite = true)
-            rig.session.restoreStoredSession()
-
-            rig.session.loadBudgets()
-
-            assertEquals(ownerOf(ANA), rig.savedOwner())
-        }
-
-    @Test
-    fun withoutAnAnswerFromTheServerNothingChangesHandsAndNothingIsSent() =
-        runBlocking {
-            val rig = PeopleRig(savedSession = storedSession(PEOPLE_SERVER, anyonePrincipal))
-            rig.server.answers = false
-            rig.preferences.putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, anyone)
-            rig.saveBudget(anyone, withPendingWrite = true)
-            rig.session.restoreStoredSession()
-
-            rig.session.loadBudgets()
-            assertNull(rig.session.synchronize("budget-1", null))
-
-            assertNotNull(rig.session.budgetError)
-            assertNotNull(rig.session.syncError)
-            assertEquals(anyone, rig.savedOwner())
-            assertEquals(listOf("budget-1"), rig.shownBudgets())
-            assertFalse("/sync/sync" in rig.server.paths)
         }
 
     @Test
@@ -312,6 +257,23 @@ class PersonBudgetsTest {
 
             assertEquals(listOf(mine, theirs, locked), queue.budgetReorderQueue.moves)
             assertFalse(queue.passOverBudgetElsewhere("budget-3"))
+        }
+
+    @Test
+    fun anotherPersonsSignInClosesTheEncryptedBudgetTheFirstLeftOpen() =
+        runBlocking {
+            val rig = PeopleRig()
+            rig.signIn(ANA)
+            rig.saveBudget(ownerOf(ANA), withPendingWrite = true)
+            rig.session.bindEncryptedBudgetDatabase("budget-2", newDatabase())
+            val ben = storedSession(PEOPLE_SERVER, personPrincipal(anyonePrincipal, BEN))
+
+            assertTrue(rig.session.acceptAuthenticatedIdentity(rig.session.apiClient.restoreStoredSession(ben), null))
+
+            assertNull(rig.session.boundEncryptedBudgetId)
+            assertEquals(mapOf("budget-1" to ownerOf(ANA), "budget-2" to ownerOf(ANA)), rig.session.budgetServerMap())
+            assertEquals(emptyList(), rig.session.loadCachedBudgets())
+            assertTrue(rig.repository.hasUnresolvedWrites())
         }
 
     private fun queuedNote(

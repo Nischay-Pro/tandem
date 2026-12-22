@@ -34,7 +34,7 @@ Your Actual password is only used to sign in and isn't saved on this device.
 
 Signing out never changes your budgets in Actual.
 
-- **Sign out**: unlinks this device from the server you're using. Your saved budgets and unsynced edits stay here for when you sign in again. Other servers you've [added](../install/connect.md#add-another-server) stay signed in. Tandem asks **Sign out?** first and reminds you that changes waiting to sync stay on this device until you sign in to the same server and account. If someone else signs in to the same server first, [they don't see your budgets](server-connections.md#several-people-on-one-device).
+- **Sign out**: unlinks this device from the server you're using. Your saved budgets and unsynced edits stay here for when you sign in again. If your server uses OpenID, they're [hidden until then](server-connections.md#several-people-on-one-device). Other servers you've [added](../install/connect.md#add-another-server) stay signed in. Tandem asks **Sign out?** first and reminds you that changes waiting to sync stay on this device until you sign in to the same server and account.
 - **Sign out on this device only**: shows when the server can't be reached. It clears the sign-in saved here, but the server keeps the device linked until you unlink it from another signed-in device. Confirm with **Sign out here**.
 - **Sign in to this server**: shows after you've signed out, to link this device again.
 - **Sign out and erase data**: signs out of every server this device is signed in to and deletes every saved budget from this device, along with saved budget passwords, the background sync key and backup passwords. That includes budgets saved by other people who sign in on this device, and Tandem says so before you confirm. Confirm with **Erase**.
@@ -50,5 +50,7 @@ Tandem checks what erasing would lose before **Erase** is enabled:
 - **A locked encrypted budget has changes Actual doesn't have yet. Unlock it and sync before signing out.**
 - **Budgets saved here under another sign-in have changes Actual doesn't have yet. Whoever made them needs to sign in and sync them before you can erase this device.**
 - **Couldn't verify pending changes. Try again before signing out.**
+
+Tandem warns you, but lets you erase, when a saved budget has changes Actual never got and no current sign-in owns it, because nobody can send them any more.
 
 If some Tandem extras, such as goals, deposits, retirement plans or payment formats, haven't synced anywhere else, Tandem lists them and warns that erasing deletes them for good. Tap **Back up first** to open **Export and backup**. Extras from other budgets need each budget opened and backed up.

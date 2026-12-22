@@ -51,6 +51,16 @@ fun personId(principalId: String): String? = principalId.substringAfter(PERSON_M
 /** The [SignInKind] of an owner named as [serverIdentity] names it. */
 fun ownerKind(owner: String): SignInKind = signInKind(identityField(owner, PRINCIPAL_FIELD).orEmpty())
 
+/** The server's id for the person [owner] names; null for a shared sign-in or an API key, blank once they signed out. */
+fun ownerPerson(owner: String): String? = personId(identityField(owner, PRINCIPAL_FIELD).orEmpty())
+
+/** Who this device belongs to after [owner] signs out of a server with separate people: nobody, so no budget shows. */
+fun signedOutOwner(owner: String): String =
+    serverIdentity(
+        identityField(owner, SERVER_URL_FIELD).orEmpty(),
+        personPrincipal(identityField(owner, PRINCIPAL_FIELD).orEmpty().substringBefore(PERSON_MARK), ""),
+    )
+
 /** Whether two owners, named as [serverIdentity] names them, signed in to the same server. */
 fun sameActualServer(
     first: String,

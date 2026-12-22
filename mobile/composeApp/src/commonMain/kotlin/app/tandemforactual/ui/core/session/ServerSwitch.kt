@@ -109,8 +109,11 @@ private suspend fun TandemMobileSession.signInTo(
         return uiText(Res.string.session_server_switch_failed)
     }
     preferencesStore?.let { store -> eraseBudgets(store, budgetsToErase(store, target.owner).orEmpty()) }
-    preferencesStore?.putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, target.owner)
-    useSavedServer(target, device)
+    ownerMutex.withLock {
+        authenticatedDevice = device
+        preferencesStore?.putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, target.owner)
+    }
+    useSavedServer(target)
     saveSavedServers(savedServers.filterNot { sameServer(it.serverUrl, target.serverUrl) })
     onServerSwitched(SwitchedServer(target.serverUrl, apiClient.localServerAddress.orEmpty()))
     return null
@@ -130,11 +133,7 @@ private suspend fun TandemMobileSession.restoreSavedSession(session: String): Au
         null
     }
 
-private suspend fun TandemMobileSession.useSavedServer(
-    server: SavedServer,
-    device: AuthenticatedDevice,
-) {
-    authenticatedDevice = device
+private suspend fun TandemMobileSession.useSavedServer(server: SavedServer) {
     connectedServerHeaders = apiClient.customHeaders
     serverCapabilities = null
     capabilitiesCheckedAtEpochMs = 0L

@@ -24,7 +24,7 @@ internal suspend fun TandemMobileSession.acceptAuthenticatedIdentity(
     device: AuthenticatedDevice,
     previousSession: String?,
 ): Boolean {
-    authenticatedDevice = device
+    ownerMutex.withLock { authenticatedDevice = device }
     val store = preferencesStore
     val refusal = store?.let { claimBudgetCache(it, device) }
     if (refusal != null) {
@@ -47,11 +47,18 @@ private suspend fun TandemMobileSession.claimBudgetCache(
     if (!budgetQueue.restoreBudgetReorderQueue()) return Res.string.session_sign_in_pending_check_failed
     removeSampleBudgets()
     val owner = serverIdentity(serverUrl, device.principalId)
-    val previous = store.activeServer()
     if (!adoptLocalBudgets(store, owner)) return Res.string.session_sign_in_pending_other_account
-    if (previous != null && previous != owner) clearCachedBudgetPresentation()
-    store.putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, owner)
+    val previous = ownerMutex.withLock { store.activeServer().also { store.putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, owner) } }
+    if (previous != null && previous != owner) closeBudgetsOfPreviousOwner()
     return null
+}
+
+/** Closes what the last person had open, an unlocked encrypted budget included, here and in widgets, watch and notifications. */
+internal suspend fun TandemMobileSession.closeBudgetsOfPreviousOwner() {
+    unbindEncryptedBudgetDatabase()
+    forgetEncryptionPasswords()
+    clearCachedBudgetPresentation()
+    onOwnerChanged()
 }
 
 /** Readies the budgets for [owner] to sign in: [budgetsToErase] go. False when one has changes its server lacks. */

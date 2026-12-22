@@ -160,7 +160,7 @@ private val signOutMessages =
 internal suspend fun TandemMobileSession.signOutBlocker(): UiText? {
     val others = budgetsKeptForOthers()
     return pendingWorkBlocker(signOutMessages, others)
-        ?: uiText(Res.string.session_sign_out_blocked_other_person).takeIf { hasUnsentChanges(others) }
+        ?: uiText(Res.string.session_sign_out_blocked_other_person).takeIf { hasUnsentChanges(others - abandonedBudgetIds) }
 }
 
 /**
@@ -280,6 +280,7 @@ private suspend fun TandemMobileSession.clearSignedOutState() {
     budgets = emptyList()
     cachedBudgets = emptyList()
     heldBudgets = emptyList()
+    abandonedBudgetIds = emptySet()
     budgetCatalogLoaded = false
     budgetCatalogVersion += 1
     forgetServerReachability()

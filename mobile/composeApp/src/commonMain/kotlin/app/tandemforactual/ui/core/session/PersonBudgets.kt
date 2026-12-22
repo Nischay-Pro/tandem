@@ -1,48 +1,66 @@
 package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.api.client.AuthenticatedDevice
-import app.tandemforactual.api.client.BudgetAccess
 import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.api.client.TandemApiException
-import app.tandemforactual.api.client.budgetAccess
+import app.tandemforactual.api.client.isSignedInAs
 import app.tandemforactual.api.client.listBudgets
 import app.tandemforactual.api.client.readSignedInPerson
 import app.tandemforactual.api.client.usePerson
+import app.tandemforactual.api.client.withExclusiveSession
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.SignInKind
-import app.tandemforactual.data.store.budgetsOfOtherPeople
 import app.tandemforactual.data.store.ownerKind
-import app.tandemforactual.data.store.personId
 import app.tandemforactual.data.store.serverIdentity
 import app.tandemforactual.data.store.signInAs
-import app.tandemforactual.data.store.signInKind
+import app.tandemforactual.data.store.signedOutOwner
 import app.tandemforactual.ui.core.IDENTITY_MISMATCH_ERROR_CODE
+import app.tandemforactual.ui.core.MILLIS_PER_SECOND
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Records who a sign-in from before Tandem told people apart belongs to, with the budgets that are theirs. */
 internal suspend fun TandemMobileSession.confirmPerson() {
     personMutex.withLock {
         val signedIn = authenticatedDevice?.takeUnless { it.personConfirmed } ?: return
         val person = apiClient.readSignedInPerson(signedIn)
-        if (authenticatedDevice != signedIn) return
-        val store = preferencesStore
         val previousOwner = signedInBudgetCacheOwner()
-        if (store != null && previousOwner != null) {
-            claimLocalBudgets(previousOwner)
-            val owner = serverIdentity(apiClient.currentServerUrl.orEmpty(), person.principalId)
-            val signedInAs = store.read() + (AppPreferencesStore.ACTIVE_SERVER_KEY to owner)
-            store.signInAs(owner, budgetsToClaim(signedInAs, person, continuing = true))
-        }
-        apiClient.usePerson(person)
-        authenticatedDevice = person
+        val owner = serverIdentity(apiClient.currentServerUrl.orEmpty(), person.principalId)
+        val store = preferencesStore
+        previousOwner?.let { claimLocalBudgets(it) }
+        val found = store?.let { otherOwners(it.read() + (AppPreferencesStore.ACTIVE_SERVER_KEY to owner), person) }
+        val claims = found?.let { budgetsToClaim(it, continuing = true) }.orEmpty()
+        val confirmed =
+            ownerMutex.withLock {
+                val same = isStillSignedIn(signedIn)
+                if (same) store?.signInAs(owner, claims)
+                (same && apiClient.usePerson(signedIn, person)).also { if (it) authenticatedDevice = person }
+            }
+        if (!confirmed) return
         persistCurrentSession()
         loadCachedBudgets()
+        if (found != null && found.others.size > claims.size) onOwnerChanged()
     }
 }
 
-internal suspend fun TandemMobileSession.confirmPersonOwns(budgetId: String) {
+/** Whether nobody else signed in while requests for [signedIn] were running. */
+private fun TandemMobileSession.isStillSignedIn(signedIn: AuthenticatedDevice): Boolean =
+    authenticatedDevice == signedIn && apiClient.isSignedInAs(signedIn)
+
+/** Runs [send] for [budgetId] only as the person who owns it here, checked again once no other sign-in can start. */
+internal suspend fun <T> TandemMobileSession.sendAsOwner(
+    budgetId: String,
+    send: suspend () -> T,
+): T {
     confirmPerson()
-    if (!mayShowBudget(budgetId)) throw TandemApiException(IDENTITY_MISMATCH_ERROR_CODE)
+    val person = authenticatedDevice
+    // Settings this device can't read fail as they are; they don't make the budget someone else's.
+    val elsewhere = budgetId in budgetsFromOtherServers()
+    if (elsewhere || !isCurrentIdentityCacheOwner()) throw TandemApiException(IDENTITY_MISMATCH_ERROR_CODE)
+    return apiClient.withExclusiveSession {
+        if (!apiClient.isSignedInAs(person)) throw TandemApiException(IDENTITY_MISMATCH_ERROR_CODE)
+        send()
+    }
 }
 
 /** The server's budgets this person may open here, after taking over saved ones that are clearly theirs. */
@@ -52,62 +70,60 @@ internal suspend fun TandemMobileSession.openableBudgets(): List<BudgetCatalogIt
     val store = preferencesStore
     val signedIn = authenticatedDevice
     if (store == null || signedIn == null) return listed
-    val claims = budgetsToClaim(readSettingsPatiently { store.read() }, signedIn, continuing = false)
-    if (claims.isNotEmpty()) claimBudgets(claims)
-    val others = readSettingsPatiently { budgetsOfOtherPeople(store.read()) }
-    heldBudgets =
-        listed.mapNotNull { budget ->
-            others[budget.budgetId]?.let { HeldBudget(budget, ownerUnknown = ownerKind(it) != SignInKind.PERSON) }
+    val found = otherOwners(readSettingsPatiently { store.read() }, signedIn)
+    val claims = budgetsToClaim(found, continuing = false)
+    val same =
+        ownerMutex.withLock {
+            isStillSignedIn(signedIn).also { if (it && claims.isNotEmpty()) claimBudgets(claims) }
         }
-    return listed.filter { it.budgetId !in others }
+    return if (same) withoutHeldBudgets(listed, found, claims) else budgets
 }
 
-/** Takes over a budget whose owner nobody recorded, once the person has said it's theirs. */
+private suspend fun TandemMobileSession.withoutHeldBudgets(
+    listed: List<BudgetCatalogItem>,
+    found: OtherOwners,
+    claims: Set<String>,
+): List<BudgetCatalogItem> {
+    if (claims.isNotEmpty()) loadCachedBudgets()
+    val held = found.others.keys - claims
+    val (closed, openable) = listed.partition { it.budgetId in held }
+    heldBudgets = closed.map { HeldBudget(it, found.ownerUnknown(it.budgetId)) }
+    abandonedBudgetIds = held.filterTo(mutableSetOf()) { id -> found.ownerUnknown(id) && closed.none { it.budgetId == id } }
+    return openable
+}
+
+/** Takes over a budget nobody who can sign in is recorded for, once the person has said it's theirs. */
 internal suspend fun TandemMobileSession.claimHeldBudget(held: HeldBudget) {
-    if (!held.ownerUnknown) return
-    recoverExpected({ claimBudgets(setOf(held.budget.budgetId)) }) {}
+    if (!held.ownerUnknown || held !in heldBudgets) return
+    recoverExpected({
+        ownerMutex.withLock { claimBudgets(setOf(held.budget.budgetId)) }
+        loadCachedBudgets()
+    }) {}
     loadBudgets()
 }
 
 private suspend fun TandemMobileSession.claimBudgets(budgetIds: Set<String>) {
     val owner = signedInBudgetCacheOwner() ?: return
     preferencesStore?.signInAs(owner, budgetIds)
-    loadCachedBudgets()
 }
 
-/**
- * Saved budgets of this server under another owner that are safe to give to [person]. All of them on a server without
- * separate people. Otherwise never a named person's, only those nobody's name was recorded for, as [isTheirs] decides.
- * [continuing] when the sign-in they were used under is this same one.
- */
-private suspend fun TandemMobileSession.budgetsToClaim(
-    preferences: Map<String, String>,
-    person: AuthenticatedDevice,
-    continuing: Boolean,
-): Set<String> {
-    val others = budgetsOfOtherPeople(preferences)
-    if (signInKind(person.principalId) == SignInKind.SHARED) return others.keys
-    val unnamed = others.filterValues { ownerKind(it) != SignInKind.PERSON }
-    if (unnamed.isEmpty()) return emptySet()
-    val access = apiClient.budgetAccess(personId(person.principalId))
-    if (access.onlyPerson) return unnamed.keys
-    return unnamed.keys.filterTo(mutableSetOf()) { budgetId ->
-        val sameSignIn = continuing && budgetId in person.budgetIds
-        when {
-            signInKind(person.principalId) == SignInKind.API_KEY || budgetId !in access.listed -> sameSignIn
-            else -> isTheirs(budgetId, unnamed.getValue(budgetId), access, sameSignIn)
-        }
+/** Whether signing out hides this person's budgets: only where the server keeps people apart, as Actual does. */
+internal val TandemMobileSession.signOutHidesBudgets: Boolean
+    get() = signedInBudgetCacheOwner()?.let(::ownerKind).let { it != null && it != SignInKind.SHARED }
+
+/** Whose budgets signing out hides, asked for before the sign-in goes; null where signing out leaves them open. */
+internal suspend fun TandemMobileSession.ownerToHide(): String? {
+    withTimeoutOrNull(PERSON_CHECK_MILLIS) { recoverExpected({ confirmPerson() }) {} }
+    return signedInBudgetCacheOwner()?.takeIf { signOutHidesBudgets && preferencesStore != null }
+}
+
+/** Leaves [owner]'s budgets on this device to them, so none shows until they sign in again. */
+internal suspend fun TandemMobileSession.hideBudgetsOf(owner: String) {
+    claimLocalBudgets(owner)
+    ownerMutex.withLock {
+        preferencesStore?.putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, signedOutOwner(owner))
+        authenticatedDevice = null
     }
 }
 
-private suspend fun TandemMobileSession.isTheirs(
-    budgetId: String,
-    owner: String,
-    access: BudgetAccess,
-    sameSignIn: Boolean,
-): Boolean =
-    when {
-        budgetId !in access.granted -> false
-        budgetId !in access.shared || sameSignIn -> true
-        else -> ownerKind(owner) == SignInKind.SHARED && !hasUnsentChanges(setOf(budgetId))
-    }
+private const val PERSON_CHECK_MILLIS = 5L * MILLIS_PER_SECOND

@@ -87,8 +87,8 @@ never uses it.
 
 If your Actual server signs people in with OpenID, Tandem keeps each person's
 saved budgets apart on a shared device, using the ID your server gives them.
-That ID stays on the device. While nobody is signed in, the budgets of the last
-person stay visible.
+That ID stays on the device. Signing out hides your budgets until you sign in
+again. On a server with only a password they stay visible.
 
 ## Deleting your data
 

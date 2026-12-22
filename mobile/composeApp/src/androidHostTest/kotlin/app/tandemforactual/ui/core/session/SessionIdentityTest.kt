@@ -211,6 +211,7 @@ class SessionIdentityTest {
 
                 repository.clearAllLocalData()
                 seedCachedBudget(repository, preferences, withPendingWrite = false)
+                apiClient.restoreStoredSession(storedSession("https://new.example.test", "principal-new"))
                 assertTrue(session.acceptAuthenticatedIdentity(newDevice, oldSession))
                 assertTrue(repository.findCachedBudgetIds().isEmpty())
             } finally {

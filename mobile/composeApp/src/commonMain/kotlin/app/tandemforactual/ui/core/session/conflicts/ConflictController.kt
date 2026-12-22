@@ -3,7 +3,6 @@ package app.tandemforactual.ui.core.session.conflicts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import app.tandemforactual.api.client.withExclusiveSession
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.BudgetSyncSummary
 import app.tandemforactual.data.store.InvalidLocalWriteException
@@ -209,7 +208,7 @@ internal class ConflictController(
         try {
             recoverExpected(
                 {
-                    val result = host.apiClient.withExclusiveSession { coordinator.discardUncertainWrite(budgetId, operationId) }
+                    val result = host.sendForBudget(budgetId) { coordinator.discardUncertainWrite(budgetId, operationId) }
                     if (result.status == RemoteOperationStatus.REJECTED && result.errorCode == DISCARDED_BY_USER_ERROR_CODE) {
                         host.loadLocalRecords(budgetId)
                         uncertainCheck.operation = localRepository.findWrite(operationId)

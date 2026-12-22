@@ -22,14 +22,20 @@ internal val anyone = serverIdentity(PEOPLE_SERVER, anyonePrincipal)
 
 internal fun ownerOf(person: String): String = serverIdentity(PEOPLE_SERVER, personPrincipal(anyonePrincipal, person))
 
-/** An Actual server with several people. The token `token-ana` signs in Ana, and `saved-token` whoever [savedTokenOf] is. */
+/** Actual's own account from before OpenID, which its user directory leaves out. */
+internal const val PASSWORD_ACCOUNT = "shared"
+
+/** An Actual server with several people, each budget owned by the first in its [access]. The token `token-ana` signs in Ana, and `saved-token` whoever [savedTokenOf] is. */
 internal class PeopleServer {
     var people = setOf(ANA, BEN)
     var admins = emptySet<String>()
     var openId = true
     var answers = true
+    var signInsWork = true
     var savedTokenOf = ANA
     var access = mapOf("budget-1" to setOf(ANA))
+    var directoryReadable = true
+    var onRequest: (path: String) -> Unit = {}
     val paths: MutableList<String> = CopyOnWriteArrayList()
 
     val http =
@@ -37,10 +43,12 @@ internal class PeopleServer {
             MockEngine { request ->
                 val path = request.url.encodedPath
                 paths += path
+                onRequest(path)
                 val token = request.headers["x-actual-token"].orEmpty()
                 val body = if (answers) answer(path, token) else null
                 when {
                     !answers -> respond("", HttpStatusCode.ServiceUnavailable)
+                    !signInsWork -> respond("""{"status":"error","reason":"token-expired"}""", HttpStatusCode.Unauthorized)
                     body == null -> respond("", HttpStatusCode.NotFound)
                     else -> respond(body)
                 }
@@ -60,10 +68,10 @@ internal class PeopleServer {
             }
         return when (path) {
             "/account/login-methods" -> """{"status":"ok","methods":[{"method":"${if (openId) "openid" else "password"}"}]}"""
-            "/account/login" -> """{"status":"ok","data":{"token":"token-shared"}}"""
+            "/account/login" -> """{"status":"ok","data":{"token":"token-$PASSWORD_ACCOUNT"}}"""
             "/account/validate" -> """{"status":"ok","data":{"validated":true,"userId":"$person","loginMethod":"$method"}}"""
             "/sync/list-user-files" -> """{"status":"ok","data":[${filesFor(person, seesAll = !openId || method == "api-key")}]}"""
-            "/admin/users/" -> people.joinToString(",", "[", "]") { """{"id":"$it"}""" }
+            "/admin/users/" -> people.joinToString(",", "[", "]") { """{"id":"$it"}""" }.takeIf { directoryReadable }
             else -> null
         }
     }
@@ -73,7 +81,11 @@ internal class PeopleServer {
         seesAll: Boolean,
     ): String =
         access.filterValues { seesAll || person in admins || person in it }.entries.joinToString(",") { (budgetId, users) ->
-            val named = users.joinToString(",") { """{"userId":"$it"}""" }
+            val named =
+                users.joinToString(",") {
+                    val name = if (it == PASSWORD_ACCOUNT) "" else it
+                    """{"userId":"$it","userName":"$name","owner":${it == users.first()}}"""
+                }
             """{"fileId":"f-$budgetId","groupId":"$budgetId","name":"Home","usersWithAccess":[$named]}"""
         }
 }
@@ -83,11 +95,12 @@ internal class PeopleRig(
     val database: TandemDatabase = newDatabase(),
     val server: PeopleServer = PeopleServer(),
     savedSession: String? = null,
+    vault: EncryptedBudgetVault? = null,
 ) {
     val credentials = memoryCredentialStore(savedSession)
     val preferences = AppPreferencesStore(database)
     val repository = LocalBudgetRepository(database) { 1_000L }
-    val session = TandemMobileSession(TandemApiClient(http = server.http), database, { 1_000L }, credentials)
+    val session = TandemMobileSession(TandemApiClient(http = server.http), database, { 1_000L }, credentials, budgetVault = vault)
 
     suspend fun signIn(
         person: String,
@@ -103,7 +116,37 @@ internal class PeopleRig(
         preferences.claimBudgets(owner, listOf("budget-1"))
     }
 
+    /** Opens the app after an update, with the budget and sign-in an older version saved. */
+    suspend fun updateFromOlderVersion(withPendingWrite: Boolean) {
+        preferences.putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, anyone)
+        saveBudget(anyone, withPendingWrite)
+        session.restoreStoredSession()
+    }
+
+    suspend fun activeOwner(): String? = preferences.read()[AppPreferencesStore.ACTIVE_SERVER_KEY]
+
     suspend fun savedOwner(): String? = session.budgetServerMap()["budget-1"]
 
+    fun onlyHeldBudget(): HeldBudget = session.heldBudgets.single()
+
     fun shownBudgets(): List<String> = session.cachedBudgets.map { it.budgetId }
+}
+
+/** A vault that only knows it holds a locked copy of `budget-1`. */
+internal object LockedVault : EncryptedBudgetVault {
+    override fun hasStore(budgetId: String): Boolean = budgetId == "budget-1"
+
+    override suspend fun open(
+        budgetId: String,
+        password: String,
+    ): TandemDatabase? = null
+
+    override suspend fun create(
+        budgetId: String,
+        password: String,
+    ): PendingEncryptedBudget = error("The locked vault is never replaced")
+
+    override fun delete(budgetId: String) = Unit
+
+    override fun deleteAll() = Unit
 }

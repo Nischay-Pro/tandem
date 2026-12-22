@@ -2,7 +2,6 @@ package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.api.client.useExternalServerAfterLocalFailure
-import app.tandemforactual.api.client.withExclusiveSession
 import app.tandemforactual.data.store.BudgetSyncProtocolException
 import app.tandemforactual.data.store.BudgetSyncRemoteException
 import app.tandemforactual.data.store.BudgetSyncSummary
@@ -106,9 +105,8 @@ private suspend fun TandemMobileSession.runSync(
     sendQueuedWrites: Boolean,
     reconcileUncertainOperationId: String?,
 ): BudgetSyncSummary {
-    confirmPersonOwns(run.budgetId)
     val summary =
-        apiClient.withExclusiveSession {
+        sendForBudget(run.budgetId) {
             val sendWrites = sendQueuedWrites && !budgetQueue.hasPendingTransactionDependency(run.budgetId)
             withContext(Dispatchers.Default) {
                 boundStorage.coordinator.synchronize(run.budgetId, run.encryptionPassword, sendWrites, reconcileUncertainOperationId)

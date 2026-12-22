@@ -31,6 +31,21 @@ class SignInKindTest : BudgetSyncCoordinatorFixtures() {
     }
 
     @Test
+    fun afterSigningOutTheDeviceBelongsToNobodyOnThatServer() {
+        val nobody = signedOutOwner(ana)
+
+        assertEquals(nobody, signedOutOwner(serverIdentity(URL, apiKeyPrincipal(shared, "abc"))))
+        assertTrue(sameActualServer(ana, nobody))
+        assertFalse(nobody in setOf(ana, ben, anyone))
+        assertEquals("", ownerPerson(nobody))
+        assertEquals("ana", ownerPerson(ana))
+        assertNull(ownerPerson(anyone))
+        val preferences = mapOf(ACTIVE to nobody, SERVERS to JsonObject(mapOf("mine" to JsonPrimitive(ana))).toString())
+        assertNull(sharedBudgetId(preferences + ("selectedBudgetId" to "mine")))
+        assertEquals("", ownerPerson(signedOutOwner("not an owner")))
+    }
+
+    @Test
     fun ownersMatchByServerWhateverThePerson() {
         assertTrue(sameActualServer(ana, ben))
         assertTrue(sameActualServer("one", "one"))

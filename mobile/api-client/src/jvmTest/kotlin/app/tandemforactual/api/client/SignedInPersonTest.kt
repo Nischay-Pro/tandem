@@ -1,6 +1,5 @@
 package app.tandemforactual.api.client
 
-import app.tandemforactual.data.store.AppPreferencesStore
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -10,6 +9,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 
@@ -23,6 +23,8 @@ class SignedInPersonTest {
     private var account: String? = """"data":{"validated":true,"userId":"u1","userName":"ana","loginMethod":"openid"}"""
     private var users = """[{"id":"u1","userName":"ana"},{"id":"u2","userName":"ben"},{"userName":"no id"},3]"""
     private var usersStatus = HttpStatusCode.OK
+
+    private val savedBefore = """{"serverUrl":"$url","token":"t","deviceId":"d","principalId":"$shared","budgetIds":["mine"]}"""
 
     private val client =
         TandemApiClient(
@@ -120,61 +122,85 @@ class SignedInPersonTest {
         }
 
     @Test
-    fun aSignInSavedWithoutThePersonWaitsUntilTheServerSaysWhoItIs(): Unit =
+    fun aSignInSavedWithoutThePersonIsNamedOnlyIfItIsStillTheOneInUse(): Unit =
         runBlocking {
-            val saved = """{"serverUrl":"$url","token":"t","deviceId":"d","principalId":"$shared","budgetIds":["mine"]}"""
-            val restored = client.restoreStoredSession(saved)
+            val restored = client.restoreStoredSession(savedBefore)
             assertFalse(restored.personConfirmed)
-            assertFalse(storedSessionIsActive(saved, emptyMap()))
 
             val person = client.readSignedInPerson(restored)
             assertEquals(restored.copy(principalId = "$shared#u1", personConfirmed = true), person)
             assertFalse("#u1" in checkNotNull(client.exportStoredSession()))
 
-            client.usePerson(person)
-            val updated = checkNotNull(client.exportStoredSession())
-            assertEquals(person, client.restoreStoredSession(updated))
-            val active = mapOf(AppPreferencesStore.ACTIVE_SERVER_KEY to checkNotNull(storedSessionServer(updated)))
-            assertTrue(storedSessionIsActive(updated, active))
+            assertTrue(client.usePerson(restored, person))
+            assertTrue(client.isSignedInAs(person))
+            assertEquals(person, client.restoreStoredSession(checkNotNull(client.exportStoredSession())))
 
-            openId = false
-            account = """"data":{"validated":true}"""
-            client.usePerson(client.readSignedInPerson(restored))
-            assertTrue(client.restoreStoredSession(checkNotNull(client.exportStoredSession())).personConfirmed)
+            assertFalse(client.usePerson(restored, person.copy(deviceId = "late")))
+            assertTrue(client.isSignedInAs(person))
         }
 
     @Test
-    fun accessSaysWhatIsTheirsWhatIsSharedAndWhetherAnyoneElseSignsIn(): Unit =
+    fun backgroundWorkGoesOnAfterAnUpdateUnlessTheServerNamesAPerson(): Unit =
+        runBlocking {
+            assertNull(client.restoreBackgroundSession(savedBefore))
+
+            openId = false
+            account = null
+            assertEquals(listOf("mine"), client.restoreBackgroundSession(savedBefore)?.budgetIds)
+
+            methodsStatus = HttpStatusCode.ServiceUnavailable
+            val named = savedBefore.replace("\"$shared\"", "\"$shared#u1\"")
+            assertEquals("$shared#u1", client.restoreBackgroundSession(named)?.principalId)
+        }
+
+    @Test
+    fun accessSaysWhatIsTheirsWhatIsSharedAndWhatNobodyOwns(): Unit =
         runBlocking {
             client.signInWithToken(url, "token")
 
             val access = client.budgetAccess("u1")
-            assertEquals(setOf("mine", "both", "theirs", "nobody"), access.listed)
-            assertEquals(setOf("mine", "both"), access.granted)
+            assertEquals(setOf("mine", "both", "theirs", "old", "left", "nobody"), access.listed)
+            assertEquals(setOf("mine", "both", "old"), access.granted)
             assertEquals(setOf("both"), access.shared)
-            assertFalse(access.onlyPerson)
+            assertEquals(setOf("old", "left", "nobody"), access.unowned)
+            assertEquals(setOf("u1", "u2"), access.people)
 
-            users = """[{"id":"u1"}]"""
-            assertTrue(client.budgetAccess("u1").onlyPerson)
-            assertFalse(client.budgetAccess(null).onlyPerson)
+            val passwordAccount = client.budgetAccess("u0")
+            assertEquals(setOf("old"), passwordAccount.granted)
+            assertFalse("old" in passwordAccount.unowned)
+            assertNull(client.budgetAccess(null).people)
             assertEquals(emptySet(), client.budgetAccess(null).granted)
+        }
+
+    @Test
+    fun anUnreadableUserDirectoryStillLeavesOutThePasswordAccount(): Unit =
+        runBlocking {
+            client.signInWithToken(url, "token")
             for (unreadable in listOf("{}", "not json")) {
                 users = unreadable
-                assertFalse(client.budgetAccess("u1").onlyPerson)
+                assertNull(client.budgetAccess("u1").people)
             }
-            users = """[{"id":"u1"}]"""
             usersStatus = HttpStatusCode.Forbidden
-            assertFalse(client.budgetAccess("u1").onlyPerson)
+
+            val access = client.budgetAccess("u1")
+
+            assertNull(access.people)
+            assertEquals(setOf("old", "nobody"), access.unowned)
         }
 
     private companion object {
         const val FILES =
             """{"status":"ok","data":[
-              {"fileId":"1","groupId":"mine","name":"Mine","usersWithAccess":[{"userId":"u1"},{"userId":"u1"}]},
-              {"fileId":"2","groupId":"both","name":"Both","usersWithAccess":[{"userId":"u1"},{"userId":"u2"}]},
-              {"fileId":"3","groupId":"theirs","name":"Theirs","usersWithAccess":[{"userId":"u2"}]},
-              {"fileId":"4","groupId":"nobody","name":"Nobody"},
-              {"fileId":"5","groupId":"gone","deleted":1,"name":"Gone"},
-              {"fileId":"6","name":"Local"}]}"""
+              {"fileId":"1","groupId":"mine","name":"Mine","usersWithAccess":[
+                {"userId":"u1","userName":"ana","owner":true},{"userId":"u1","userName":"ana","owner":true}]},
+              {"fileId":"2","groupId":"both","name":"Both","usersWithAccess":[
+                {"userId":"u1","userName":"ana"},{"userId":"u2","userName":"ben","owner":true}]},
+              {"fileId":"3","groupId":"theirs","name":"Theirs","usersWithAccess":[{"userId":"u2","userName":"ben","owner":true}]},
+              {"fileId":"4","groupId":"old","name":"From before OpenID","usersWithAccess":[
+                {"userId":"u0","userName":"","owner":true},{"userId":"u1","userName":"ana"}]},
+              {"fileId":"5","groupId":"left","name":"Someone who left","usersWithAccess":[{"userId":"u9","userName":"cal","owner":true}]},
+              {"fileId":"6","groupId":"nobody","name":"Nobody"},
+              {"fileId":"7","groupId":"gone","deleted":1,"name":"Gone"},
+              {"fileId":"8","name":"Local"}]}"""
     }
 }

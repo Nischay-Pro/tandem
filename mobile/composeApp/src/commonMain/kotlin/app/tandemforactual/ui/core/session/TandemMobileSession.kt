@@ -242,7 +242,20 @@ internal class TandemMobileSession(
     var heldBudgets by mutableStateOf<List<HeldBudget>>(emptyList())
         internal set
 
+    /** Budgets kept here that no current sign-in owns and the server doesn't list, so nobody can send their edits. */
+    internal var abandonedBudgetIds: Set<String> = emptySet()
+
     internal val personMutex = Mutex()
+
+    /** Held while who is signed in and which budgets are theirs change together; never around a request. */
+    internal val ownerMutex = Mutex()
+
+    /** Clears what the platform shows of the open budget outside the app, once its owner is no longer signed in. */
+    internal var onOwnerChanged: () -> Unit = {}
+
+    /** Counts sign-outs that hid the budgets, so the app leaves the open one. */
+    var hiddenSignOuts by mutableStateOf(0)
+        internal set
 
     var isSwitchingServer by mutableStateOf(false)
         internal set
@@ -458,7 +471,10 @@ internal class TandemMobileSession(
 
     override suspend fun isCurrentIdentityCacheOwner(): Boolean = ownsBudgetCache()
 
-    override suspend fun confirmSignedInPerson(budgetId: String) = confirmPersonOwns(budgetId)
+    override suspend fun <T> sendForBudget(
+        budgetId: String,
+        send: suspend () -> T,
+    ): T = sendAsOwner(budgetId, send)
 
     override fun clearCachedBudgetPresentation() = clearCachedBudgetRecords()
 }

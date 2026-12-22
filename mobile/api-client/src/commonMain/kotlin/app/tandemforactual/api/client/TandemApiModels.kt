@@ -8,15 +8,20 @@ data class AuthenticatedDevice(
     val personConfirmed: Boolean = true,
 )
 
-/** What the server lets the signed-in person open, read to decide which budgets saved here are theirs. */
+/** What the server says about the budgets it lists, read to decide whose the saved ones are. */
 data class BudgetAccess(
     val listed: Set<String>,
-    /** Budgets that name them as owner or as someone given access; an admin's list also holds other people's. */
+    /** Budgets that name the signed-in person as owner or as someone given access; an admin's list also holds others. */
     val granted: Set<String>,
     /** Budgets more than one person can open. */
     val shared: Set<String>,
-    /** The server's user directory names nobody else. */
-    val onlyPerson: Boolean,
+    /**
+     * Budgets no person owns: Actual leaves the ones made before OpenID with its unnamed password account, and a removed
+     * person's have no owner left.
+     */
+    val unowned: Set<String>,
+    /** Everyone in the server's user directory; null when it can't be read. */
+    val people: Set<String>?,
 )
 
 data class BudgetCatalogItem(

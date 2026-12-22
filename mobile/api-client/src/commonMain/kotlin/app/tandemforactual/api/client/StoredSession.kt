@@ -29,15 +29,11 @@ private fun storedSessionFields(value: String): JsonObject? =
 internal fun JsonObject.personConfirmed(): Boolean =
     signInKind(serverText("principalId").orEmpty()) != SignInKind.SHARED || serverText(PERSON_CONFIRMED_FIELD) == "true"
 
-/**
- * False while a server switch has saved the new sign-in but not yet moved the budgets to it, and until the app has asked
- * the server who an older sign-in belongs to, so background work waits.
- */
+/** False while a server switch has saved the new sign-in but not yet moved the budgets to it, so background work waits. */
 fun storedSessionIsActive(
     value: String,
     preferences: Map<String, String>,
 ): Boolean {
     val active = preferences[AppPreferencesStore.ACTIVE_SERVER_KEY].orEmpty()
-    val confirmed = storedSessionFields(value)?.personConfirmed() != false
-    return confirmed && (active.isBlank() || storedSessionServer(value) == active)
+    return active.isBlank() || storedSessionServer(value) == active
 }
