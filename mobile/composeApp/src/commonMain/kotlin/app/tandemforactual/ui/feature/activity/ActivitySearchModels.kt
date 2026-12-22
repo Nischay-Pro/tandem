@@ -170,6 +170,7 @@ internal fun ActivitySearchRecord.toTransactionItem(
         approved = approved,
         matched = matched,
         isTransfer = transfer,
+        takesCategory = !transfer || needsCategory,
     )
 
 internal data class SavedActivitySearch(

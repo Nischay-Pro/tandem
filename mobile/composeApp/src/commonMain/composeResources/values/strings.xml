@@ -409,6 +409,10 @@
     <string name="accounts_quick_import">Import</string>
     <string name="accounts_reconcile">Reconcile</string>
     <string name="accounts_reconcile_account">Reconcile account</string>
+    <string name="accounts_reconcile_adjustment_confirm">Create and reconcile</string>
+    <string name="accounts_reconcile_adjustment_message">Your cleared balance %1$s needs %2$s to match your statement balance of %3$s. Tandem adds one cleared transaction of %2$s dated today with the note “%4$s”, then marks it and the ticked transactions reconciled.</string>
+    <string name="accounts_reconcile_adjustment_note">Reconciliation balance adjustment</string>
+    <string name="accounts_reconcile_adjustment_title">Create reconciliation transaction?</string>
     <string name="accounts_reconcile_cleared_balance">Cleared balance</string>
     <string name="accounts_reconcile_difference">Difference</string>
     <string name="accounts_reconcile_enter_balance">Enter your statement balance</string>
@@ -1181,6 +1185,7 @@
     <string name="budget_delete_must_select_category">You must select a category.</string>
     <string name="budget_delete_named">Delete %1$s?</string>
     <string name="budget_delete_template">Delete %1$s</string>
+    <string name="budget_disable_auto_hold">Disable current auto hold</string>
     <string name="budget_edit_amount">Edit %1$s amount</string>
     <string name="budget_edit_category">Edit category</string>
     <string name="budget_edit_category_group">Edit category group</string>
@@ -1237,6 +1242,7 @@
     <string name="budget_heading_assigned">assigned</string>
     <string name="budget_heading_budgeted">budgeted</string>
     <string name="budget_heading_expected">expected</string>
+    <string name="budget_held_next_month">Held for next month</string>
     <string name="budget_hero_assigned_this_month">Assigned this month</string>
     <string name="budget_hero_budgeted_this_month">Budgeted this month</string>
     <string name="budget_hero_received_this_month">Received this month</string>
@@ -1247,6 +1253,8 @@
     <string name="budget_hide_hidden_items">Hide hidden items</string>
     <string name="budget_hide_named">Hide %1$s</string>
     <string name="budget_hold_amount">Hold amount</string>
+    <string name="budget_hold_automatic_detail">Income categories set to hold their money are holding it for next month, so you can’t hold more by hand.</string>
+    <string name="budget_hold_capped">To budget has only %1$s, so that’s what will be held.</string>
     <string name="budget_hold_divide_by_zero">Can’t divide by zero.</string>
     <string name="budget_hold_largest_amount">Largest amount is %1$s.</string>
     <string name="budget_hold_next_month">Hold for next month</string>
@@ -1347,6 +1355,7 @@
     <string name="budget_pref_uses_actual">Uses Actual budget settings</string>
     <string name="budget_pref_when_to_sync">When to sync</string>
     <string name="budget_previous_year">Previous year</string>
+    <string name="budget_projected_savings">Projected savings</string>
     <string name="budget_quick_assign_last_month">Assign last month’s spending</string>
     <string name="budget_quick_budget_last_month">Budget last month’s spending</string>
     <string name="budget_read_locked_keeps">To let Siri and Shortcuts read this budget while it’s locked, and sync it in the background, Tandem keeps its password in this device’s Keychain, usable after the first unlock since restart.</string>
@@ -2056,6 +2065,12 @@
     <string name="headers_invalid_line">Write each header as Name: value. “%1$s” isn’t.</string>
     <string name="headers_missing_value">Header “%1$s” needs a value.</string>
     <string name="headers_reserved">“%1$s” is managed by Tandem and can’t be set here.</string>
+    <string name="held_budget_claim_confirm">Yes, it was me</string>
+    <string name="held_budget_claim_message">Changes still waiting there will sync under your sign-in. Goals, debts, retirement and other plans saved only on this device will be yours. You can’t undo this.</string>
+    <string name="held_budget_claim_title">Did you save “%1$s” here?</string>
+    <string name="held_budget_other_person">“%1$s” is saved on this device under another sign-in, so it stays closed. To open it here, sign in that way and remove it from this device first.</string>
+    <string name="held_budget_unknown">Tandem can’t tell who saved “%1$s” on this device, so it stays closed.</string>
+    <string name="held_budget_unknown_claim">It was me</string>
     <string name="help_disclosure_collapsed">Collapsed</string>
     <string name="help_disclosure_expanded">Expanded</string>
     <string name="holding_sheet_change_failed">Couldn’t save this holding. Try again.</string>
@@ -4712,8 +4727,10 @@
     <string name="server_device_name">Device name</string>
     <string name="server_disconnected">Disconnected</string>
     <string name="server_erase">Erase</string>
+    <string name="server_erase_abandoned">A budget saved here has changes Actual never got, and no current sign-in owns it. Erasing deletes them for good.</string>
     <string name="server_erase_confirm_message">This signs out and deletes every saved budget from this device. Your budgets in Actual stay unchanged.</string>
     <string name="server_erase_confirm_title">Sign out and erase data?</string>
+    <string name="server_erase_other_people">Budgets saved under another sign-in are also on this device. Erasing deletes those copies too.</string>
     <string name="server_erasing">Erasing…</string>
     <string name="server_headers_one_per_line">Headers, one per line</string>
     <string name="server_headers_saved">Headers saved. Tandem sends them with every request to this server.</string>
@@ -4753,6 +4770,7 @@
     <string name="server_sign_out_confirm_title">Sign out?</string>
     <string name="server_sign_out_detail">Your budgets in Actual are never changed.</string>
     <string name="server_sign_out_here">Sign out here</string>
+    <string name="server_sign_out_hides">Your budgets stay hidden on this device until you sign in again.</string>
     <string name="server_sign_out_locally">Sign out on this device only</string>
     <string name="server_sign_out_locally_confirm_message">This clears the sign-in saved on this device. The server keeps it linked until you unlink it from another signed-in device. %1$s</string>
     <string name="server_sign_out_locally_confirm_title">Sign out on this device only?</string>
@@ -5074,6 +5092,7 @@
     <string name="session_mutation_failed_rename_payee">Couldn’t rename this payee.</string>
     <string name="session_mutation_failed_reopen_account">Couldn’t reopen this account.</string>
     <string name="session_mutation_failed_reset_budget_hold">Couldn’t reset the next-month hold.</string>
+    <string name="session_mutation_failed_reset_income_carryover">Couldn’t turn off the automatic hold.</string>
     <string name="session_mutation_failed_restore_category">Couldn’t bring back this category.</string>
     <string name="session_mutation_failed_set_budget_type">Couldn’t switch the budget type.</string>
     <string name="session_mutation_failed_set_category_amount">Couldn’t update the assigned amount.</string>
@@ -5132,6 +5151,7 @@
         <item quantity="other">Deleted %1$d old receipt photos to keep within your receipt photo settings. Their transactions are unchanged.</item>
     </plurals>
     <string name="session_receipts_removed_title">Receipt photos deleted</string>
+    <string name="session_reconcile_balance_changed">The cleared balance just changed. Check the difference and try again.</string>
     <string name="session_reconcile_no_changes">No transaction changes to save.</string>
     <string name="session_reconcile_nothing">There are no unreconciled transactions to review.</string>
     <string name="session_reconcile_queue_failed">Couldn’t queue reconciliation changes. Try again.</string>
@@ -5208,6 +5228,7 @@
     <string name="session_sign_in_verify_failed">Couldn’t verify this sign-in. Try again.</string>
     <string name="session_sign_out_blocked_busy">Wait for the current sync or change to finish before signing out.</string>
     <string name="session_sign_out_blocked_locked_vault">A locked encrypted budget has changes Actual doesn’t have yet. Unlock it and sync before signing out.</string>
+    <string name="session_sign_out_blocked_other_person">Budgets saved here under another sign-in have changes Actual doesn’t have yet. Whoever made them needs to sign in and sync or remove them before you can erase this device.</string>
     <string name="session_sign_out_blocked_pending">Sync or resolve pending changes before signing out.</string>
     <string name="session_sign_out_blocked_unverified">Couldn’t verify pending changes. Try again before signing out.</string>
     <string name="session_sign_out_cache_clear_failed">Couldn’t clear this device’s cached budgets. Try again.</string>
@@ -6387,6 +6408,7 @@
     <string name="sync_mutation_title_delete_category">Delete category · %1$s</string>
     <string name="sync_mutation_title_delete_category_group">Delete category group · %1$s</string>
     <string name="sync_mutation_title_delete_payee">Delete payee · %1$s</string>
+    <string name="sync_mutation_title_disable_auto_hold">Disable auto hold · %1$s</string>
     <string name="sync_mutation_title_group_note">Group note · %1$s</string>
     <string name="sync_mutation_title_hide">Hide · %1$s</string>
     <string name="sync_mutation_title_hold_money">Hold money · %1$s</string>

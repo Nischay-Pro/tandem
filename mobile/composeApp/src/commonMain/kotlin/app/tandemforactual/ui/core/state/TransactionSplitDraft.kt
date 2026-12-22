@@ -9,13 +9,17 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
 
-/** One line of a split: part of the amount as typed, in its own category, with the notes and own payee a copied line keeps. */
+/**
+ * One line of a split: part of the amount as typed, in its own category, with the notes and own payee a copied line keeps.
+ * A [budgetTransfer] line moves money to another budget account, so it has no category.
+ */
 internal data class SplitLine(
     val key: Int,
     val amountText: String = "",
@@ -24,6 +28,7 @@ internal data class SplitLine(
     val id: String? = null,
     val notes: String = "",
     val payeeId: String? = null,
+    val budgetTransfer: Boolean = false,
 )
 
 /**
@@ -42,13 +47,13 @@ internal data class TransactionSplitDraft(
         parse: (String) -> Long?,
     ): Long = totalMinor - amounts(parse).sumOf { it ?: 0L }
 
-    /** Ready to save: at least two lines, each with a non-zero amount and a category, adding up to the total exactly. */
+    /** Ready to save: at least two lines, each with a non-zero amount and any category it needs, adding up to the total exactly. */
     fun isReady(
         totalMinor: Long,
         parse: (String) -> Long?,
     ): Boolean =
         lines.size >= 2 &&
-            lines.all { it.categoryId.isNotBlank() } &&
+            lines.all { it.budgetTransfer || it.categoryId.isNotBlank() } &&
             amounts(parse).all { it != null && it != 0L } &&
             remaining(totalMinor, parse) == 0L
 
@@ -81,7 +86,13 @@ internal data class TransactionSplitDraft(
     ): List<SplitEditLine> =
         lines.zip(signedLines(parse, income)).map { (line, signed) ->
             val unsent = line.takeIf { it.id == null }
-            SplitEditLine(line.id, signed.first, signed.second, unsent?.notes.orEmpty(), unsent?.payeeId)
+            SplitEditLine(
+                line.id,
+                signed.first,
+                signed.second.takeUnless { line.budgetTransfer },
+                unsent?.notes.orEmpty(),
+                unsent?.payeeId,
+            )
         }
 
     /** The lines as signed amounts and categories for saving; spending lines are negative like the transaction. */
@@ -111,6 +122,7 @@ internal data class TransactionSplitDraft(
                                 line.id?.let { put(ID_FIELD, it) }
                                 put(NOTES_FIELD, line.notes)
                                 line.payeeId?.let { put(PAYEE_FIELD, it) }
+                                put(BUDGET_TRANSFER_KEY, line.budgetTransfer)
                             },
                         )
                     }
@@ -119,6 +131,8 @@ internal data class TransactionSplitDraft(
         }.toString()
 
     companion object {
+        private const val BUDGET_TRANSFER_KEY = "budgetTransfer"
+
         fun decode(text: String?): TransactionSplitDraft? {
             val saved = text?.let { runCatching { Json.parseToJsonElement(it) as? JsonObject }.getOrNull() } ?: return null
 
@@ -135,6 +149,7 @@ internal data class TransactionSplitDraft(
                         id = line.text(ID_FIELD),
                         notes = line.text(NOTES_FIELD).orEmpty(),
                         payeeId = line.text(PAYEE_FIELD),
+                        budgetTransfer = (line[BUDGET_TRANSFER_KEY] as? JsonPrimitive)?.booleanOrNull == true,
                     )
                 } ?: return null
             return TransactionSplitDraft(lines, (saved["picking"] as? JsonPrimitive)?.intOrNull)
@@ -161,13 +176,13 @@ internal fun TransactionSplitDraft.finishAmount(
 }
 
 /**
- * One line of an edited split as it is sent: the existing line it replaces, if any, its signed amount and category. A
+ * One line of an edited split as it is sent: the existing line it replaces, if any, its signed amount and any category. A
  * line Actual doesn't have yet also carries its notes and own payee.
  */
 internal data class SplitEditLine(
     val id: String?,
     val amountMinor: Long,
-    val categoryId: String,
+    val categoryId: String?,
     val notes: String = "",
     val payeeId: String? = null,
 )

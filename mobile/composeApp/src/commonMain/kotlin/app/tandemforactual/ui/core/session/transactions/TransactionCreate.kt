@@ -34,6 +34,7 @@ import app.tandemforactual.ui.core.state.NewSplitPart
 import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.isOffBudgetAccount
 import app.tandemforactual.ui.core.state.recordBody
+import app.tandemforactual.ui.core.state.transactionTakesCategory
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_add_transaction_wrong_account
@@ -130,7 +131,8 @@ private fun TransactionController.validatedNewTransactionTarget(
 ): ValidatedNewTransactionTarget? {
     val account = newTransactionAccount(accountId) ?: return null
     val offBudget = account.recordBody().isOffBudgetAccount()
-    val requestedCategoryId = categoryId.takeUnless { isTransfer || offBudget }
+    val requestedCategoryId =
+        categoryId.takeIf { transactionTakesCategory(accountId, payeeId, host.accountRecords, host.payeeRecords) }
     val requestedSplitLines = splitLines.takeUnless { isTransfer || offBudget }
     if (
         !validNewTransactionTarget(

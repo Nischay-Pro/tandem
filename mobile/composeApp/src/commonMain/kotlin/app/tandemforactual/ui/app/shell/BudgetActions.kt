@@ -2,7 +2,6 @@ package app.tandemforactual.ui.app.shell
 
 import app.tandemforactual.ui.core.INCOME
 import app.tandemforactual.ui.core.TRANSFER
-import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.requestBudgetOrderFlush
@@ -19,11 +18,9 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.newParts
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
-import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.restoreTransactionFormBaseline
 import app.tandemforactual.ui.core.state.startAnotherTransaction
-import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.design.feedback.TandemHaptics
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_split_account_date_in_actual
@@ -83,7 +80,7 @@ internal class BudgetActions(
         val canWrite = !state.readOnlyMode && !mobileSession.isSavingTransaction
         if (canWrite && transactionId.isNotBlank() && originalAmount != null) {
             val before = state.savedCategoryEntries(mobileSession)
-            val after = state.formCategoryEntries(mobileSession)
+            val after = state.formCategoryEntries(mobileSession, state.selectedIsIncomingTransfer(mobileSession))
             launchSave {
                 val notice = CategorySaveNotice.prepare(state.selectedBudgetId, mobileSession, before, after)
                 val saved =
@@ -166,18 +163,17 @@ internal class BudgetActions(
     }
 
     private fun rememberSavedTransaction(originalAmount: Long) {
+        if (!state.formTakesCategory(mobileSession)) {
+            state.transactionCategory = ""
+            state.newTransactionCategoryId = ""
+        }
         val amount = state.parseAmountMinorUnits(state.transactionAmount) ?: kotlin.math.abs(originalAmount)
-        val wasTransfer =
-            state.selectedTransactionIsTransfer ||
-                mobileSession.payeeRecords.any {
-                    it.recordId == state.selectedTransactionPayeeId && it.recordBody()?.stringValue(TRANSFER_ACCT_COLUMN) != null
-                }
         state.selectedTransactionAmountMinor =
             signedEditAmount(
                 transactionType = state.transactionType,
                 enteredAmount = amount,
                 originalAmountMinor = originalAmount,
-                wasTransfer = wasTransfer,
+                wasTransfer = state.selectedWasTransfer(mobileSession),
             )
         state.selectedTransactionIsTransfer = state.transactionType == TRANSFER
         state.selectedTransactionNotes = state.transactionNotes
@@ -228,7 +224,7 @@ internal class BudgetActions(
                         budgetId = state.selectedBudgetId,
                         accountId = state.newTransactionAccountId,
                         payeeId = formPayeeId(),
-                        categoryId = state.newTransactionCategoryId.takeIf { it.isNotBlank() && state.transactionType != TRANSFER },
+                        categoryId = state.newTransactionCategoryId.takeIf(String::isNotBlank),
                         amountText = signedAmountText,
                         dateText = state.transactionDate,
                         notes = state.transactionNotes,

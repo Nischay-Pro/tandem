@@ -28,6 +28,8 @@ internal data class TransactionItem(
     val isTransfer: Boolean = false,
     val isSplitParent: Boolean = false,
     val isPendingSplit: Boolean = false,
+    /** Whether Actual gives it a category; a transfer to an off-budget account has one. */
+    val takesCategory: Boolean = !isTransfer,
 )
 
 /** Transactions still waiting for a category: not transfers, and not split parents whose lines carry the categories. */

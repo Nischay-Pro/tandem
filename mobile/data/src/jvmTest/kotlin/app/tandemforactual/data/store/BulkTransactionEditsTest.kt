@@ -48,8 +48,19 @@ class BulkTransactionEditsTest {
         assertEquals(setOf("a", "t", "y"), result.fields().keys)
         assertEquals(JsonPrimitive("bills"), result.fields().getValue("y")["category"])
         assertEquals(3, result.skipped)
+        val bought = target("b1", """"account":"checking","payee":"cafe","category":null""")
+        assertEquals(setOf("b1"), plan(BulkTransactionEdit.SetCategory("bills"), bought).fields().keys)
         assertEquals(JsonNull, plan(BulkTransactionEdit.SetCategory(null), plain).fields().getValue("t")["category"])
         assertEquals(1, planBulkEdit(listOf(plain), BulkTransactionEdit.SetCategory("food")).skipped)
+    }
+
+    @Test
+    fun onlyATransferThatLeavesTheBudgetHasACategory() {
+        assertTrue(transactionTakesCategory(inOffBudgetAccount = false, transferToOffBudget = null))
+        assertTrue(transactionTakesCategory(inOffBudgetAccount = false, transferToOffBudget = true))
+        assertFalse(transactionTakesCategory(inOffBudgetAccount = false, transferToOffBudget = false))
+        assertFalse(transactionTakesCategory(inOffBudgetAccount = true, transferToOffBudget = null))
+        assertFalse(transactionTakesCategory(inOffBudgetAccount = true, transferToOffBudget = false))
     }
 
     @Test

@@ -165,13 +165,21 @@ private fun moveFields(
     return fields
 }
 
-/** Whether a category can be set: not in an off-budget account, and not a transfer Actual keeps uncategorized. */
-private fun JsonObject.takesCategory(context: BulkEditContext): Boolean {
-    val account = bulkText("account")
-    if (account in context.offBudgetAccounts) return false
-    val transferTo = bulkText("payee")?.let(context.transferAccountByPayee::get) ?: return true
-    return transferTo in context.offBudgetAccounts
-}
+/**
+ * Whether a transaction has a category, as Actual decides: never in an off-budget account, nor for a transfer to another
+ * budget account. A transfer to an off-budget account has one, since the money leaves the budget. [transferToOffBudget]
+ * is null when it isn't a transfer.
+ */
+fun transactionTakesCategory(
+    inOffBudgetAccount: Boolean,
+    transferToOffBudget: Boolean?,
+): Boolean = !inOffBudgetAccount && transferToOffBudget != false
+
+private fun JsonObject.takesCategory(context: BulkEditContext): Boolean =
+    transactionTakesCategory(
+        inOffBudgetAccount = bulkText("account") in context.offBudgetAccounts,
+        transferToOffBudget = bulkText("payee")?.let(context.transferAccountByPayee::get)?.let { it in context.offBudgetAccounts },
+    )
 
 /** Actual's cleared toggle: clear them all when any is uncleared, otherwise unclear them. */
 fun bulkClearedValue(selected: List<BulkTarget>): Boolean = selected.any { !(it.parent ?: it).body.bulkFlag("cleared") }

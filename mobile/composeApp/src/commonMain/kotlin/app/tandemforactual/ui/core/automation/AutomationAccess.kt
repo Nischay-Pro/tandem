@@ -4,6 +4,7 @@ import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.ReadOnlyReason
 import app.tandemforactual.data.store.WriteLock
 import app.tandemforactual.data.store.isDemoBudgetId
+import app.tandemforactual.data.store.ownedByAnotherServer
 import app.tandemforactual.data.store.readOnlyReason
 import app.tandemforactual.data.store.reasonFor
 import app.tandemforactual.data.store.sharedBudgetId
@@ -122,6 +123,7 @@ fun automationTarget(
     val target =
         chosen?.let { AutomationTarget(it.id, it.encrypted) }
             ?: AutomationTarget(selected, preferences[SELECTED_BUDGET_ENCRYPTED_KEY]?.toBooleanStrictOrNull() == true)
+    if (ownedByAnotherServer(preferences, target.budgetId)) throw readOnlyAutomationError(ReadOnlyReason.OTHER_SERVER)
     if (kind == AutomationKind.WRITE) readOnlyReason(preferences, target.budgetId)?.let { throw readOnlyAutomationError(it) }
     if (kind == AutomationKind.READ) requireAmountsVisible(preferences)
     return target

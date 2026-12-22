@@ -17,6 +17,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -194,6 +195,75 @@ class ActualBulkEditsTest {
 
             apply(planBulkEdit(listOf(target(transfer)), BulkTransactionEdit.SetPayee(null)).changes)
             assertNull(reader.transaction(counterpart))
+        }
+
+    private fun Budget.transactionPatch(
+        amount: Long,
+        payee: String?,
+        category: String?,
+        notes: String? = null,
+        cleared: Boolean = false,
+    ) = buildJsonObject {
+        put("account", checking)
+        put("amount", amount)
+        put("date", "2026-11-21")
+        put("payee", payee)
+        put("category", category)
+        put("notes", notes)
+        put("cleared", cleared)
+    }
+
+    @Test
+    fun aTransferKeepsItsCategoryOnlyWhileItLeavesTheBudget() =
+        withBudget {
+            val brokerage = account("Brokerage")
+            val brokeragePayee = db.first("SELECT id FROM payees WHERE transfer_acct = ?", brokerage)?.get("id") as String
+            val id = UUID.randomUUID().toString()
+            assertEquals(OperationStatus.COMMITTED, submit(id, "create", transactionPatch(-1234, brokeragePayee, groceries)).status)
+            val created = checkNotNull(reader.transaction(id))
+            assertEquals(JsonPrimitive(groceries), created["category"])
+            val counterpart = checkNotNull(reader.transaction(created.value("transferId") as String))
+            assertEquals(JsonNull, counterpart["category"])
+            assertEquals(JsonPrimitive(1234), counterpart["amount"])
+
+            val dining = db.first("SELECT id FROM categories WHERE name = 'Dining'")?.get("id") as String
+            val context = BulkEditContext(setOf(brokerage), mapOf(savingsPayee to savings, brokeragePayee to brokerage))
+            apply(planBulkEdit(listOf(target(id)), BulkTransactionEdit.SetCategory(dining), context).changes)
+            assertEquals(JsonPrimitive(dining), reader.transaction(id)?.get("category"))
+
+            apply(planBulkEdit(listOf(target(id)), BulkTransactionEdit.SetPayee(savingsPayee), context).changes)
+            assertEquals(JsonNull, reader.transaction(id)?.get("category"))
+        }
+
+    @Test
+    fun aReconciliationTransactionIsAddedClearedAndLockedWithTheCategoryARuleGivesIt() =
+        withBudget {
+            val dining = db.first("SELECT id FROM categories WHERE name = 'Dining'")?.get("id") as String
+            db.execute(
+                "INSERT INTO rules (id, stage, conditions, actions, conditions_op, tombstone) VALUES ('adjust', NULL, ?, ?, 'and', 0)",
+                """[{"op":"contains","field":"notes","value":"balance adjustment"}]""",
+                """[{"op":"set","field":"category","value":"$dining"}]""",
+            )
+            val locked = mapOf("reconciled" to JsonPrimitive(true))
+            val adjustment =
+                transactionPatch(-250, null, null, "Reconciliation balance adjustment", cleared = true) + locked +
+                    (RULES_SET_CATEGORY to JsonPrimitive(true))
+            val id = UUID.randomUUID().toString()
+            assertEquals(OperationStatus.COMMITTED, submit(id, "create", JsonObject(adjustment)).status)
+            val added = checkNotNull(reader.transaction(id))
+            assertEquals(JsonPrimitive(-250), added["amount"])
+            assertEquals(JsonNull, added["payee"])
+            assertEquals(JsonPrimitive(dining), added["category"])
+            assertEquals(JsonPrimitive(true), added["cleared"])
+            assertEquals(JsonPrimitive(true), added["reconciled"])
+            assertEquals(OperationStatus.COMMITTED, submit(id, "create", JsonObject(adjustment)).status)
+            val stored = db.query("SELECT id, financial_id FROM transactions WHERE notes = 'Reconciliation balance adjustment'")
+            assertEquals(listOf(id to null), stored.map { it["id"] to it["financial_id"] })
+
+            val uncleared = UUID.randomUUID().toString()
+            val patch = JsonObject(transactionPatch(-250, null, null) + locked)
+            assertEquals(OperationStatus.COMMITTED, submit(uncleared, "create", patch).status)
+            assertEquals(JsonPrimitive(false), reader.transaction(uncleared)?.get("reconciled"))
         }
 
     @Test

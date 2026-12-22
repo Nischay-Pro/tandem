@@ -134,7 +134,7 @@ internal class ChangeTexts(
     fun details(
         set: ChangeSet,
         row: RowChange,
-    ) = if (set.extension) extension.details(row) else budget.details(row)
+    ) = if (set.extension) extension.details(row) else budget.details(row, severalRows = set.rows.size > 1)
 }
 
 /** Undoes [set] and says how it went in the notice; true when the change was undone, so the row can show it. */

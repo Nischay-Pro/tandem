@@ -38,8 +38,13 @@ class AddAgainTest {
     }
 
     @Test
-    fun transfersAndUnsavedTransactionsAreNotOffered() {
-        assertNull(viewed().apply { selectedTransactionIsTransfer = true }.addAgainDraft())
+    fun incomingTransfersAndUnsavedTransactionsAreNotOffered() {
+        val incoming =
+            viewed().apply {
+                selectedTransactionIsTransfer = true
+                selectedTransactionAmountMinor = 4_250
+            }
+        assertNull(incoming.addAgainDraft())
         assertNull(viewed().apply { selectedTransactionRecordId = "" }.addAgainDraft())
         assertNull(viewed().apply { selectedTransactionAmountMinor = null }.addAgainDraft())
         assertEquals(
@@ -49,5 +54,28 @@ class AddAgainTest {
                 it.transactionType
             },
         )
+    }
+
+    @Test
+    fun aTransferIsAddedAgainWithItsDestinationAndCategory() {
+        val state =
+            viewed().apply {
+                selectedTransactionIsTransfer = true
+                selectedTransactionPayeeId = "to-brokerage"
+                selectedTransactionPayeeName = "Brokerage"
+                selectedTransactionCategoryId = "investing"
+                selectedTransactionCategoryName = "Investing"
+            }
+        val draft = state.addAgainDraft()!!
+        state.newTransactionPayeeId = ""
+        state.newTransactionCategoryId = ""
+        state.applyAddAgain(draft)
+        assertEquals("checking", draft.accountId)
+        assertEquals("Transfer", state.transactionType)
+        assertEquals("to-brokerage", state.newTransactionPayeeId)
+        assertEquals("Brokerage", state.transactionPayee)
+        assertEquals("investing", state.newTransactionCategoryId)
+        assertEquals("Investing", state.transactionCategory)
+        assertEquals(state.formatAmount(4_250), state.transactionAmount)
     }
 }

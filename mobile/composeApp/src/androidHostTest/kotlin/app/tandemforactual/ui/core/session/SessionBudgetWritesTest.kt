@@ -21,6 +21,7 @@ import app.tandemforactual.ui.core.session.budget.applyBudgetTemplate
 import app.tandemforactual.ui.core.session.budget.closeBudgetAccount
 import app.tandemforactual.ui.core.session.budget.copyBudgetMonth
 import app.tandemforactual.ui.core.session.budget.createBudgetAccount
+import app.tandemforactual.ui.core.session.budget.disableAutoHold
 import app.tandemforactual.ui.core.session.budget.holdBudgetForNextMonth
 import app.tandemforactual.ui.core.session.budget.importStatementTransactions
 import app.tandemforactual.ui.core.session.budget.manageBudgetPayee
@@ -280,7 +281,7 @@ class SessionBudgetWritesTest {
 
                 val queued = repository.readBudgetMutationQueue().items
                 val operations = queued.flatMap { decodeBudgetReorderQueue(it.patchJson).moves }
-                assertEquals(21, operations.size)
+                assertEquals(22, operations.size)
                 assertEquals(
                     queuedWhileSignedOutKinds,
                     operations.map { it.kind }.toSet(),
@@ -375,10 +376,11 @@ class SessionBudgetWritesTest {
     private suspend fun queueMonthAndAccountEdits(session: TandemMobileSession) {
         assertTrue(session.budgetEdits.setBudgetCategoryAmount("budget-1", "category-1", "2026-11", 12_500, null))
         assertTrue(session.budgetEdits.setBudgetCategoryCarryover("budget-1", "category-1", "2026-11", true, null))
-        assertTrue(session.budgetEdits.copyBudgetMonth("budget-1", "2026-11", null))
+        assertTrue(session.budgetEdits.copyBudgetMonth("budget-1", "2026-11", null, setOf("category-1")))
         assertTrue(session.budgetEdits.applyBudgetTemplate("budget-1", "2026-11", listOf("category-1" to 9_000), null))
         assertTrue(session.budgetEdits.holdBudgetForNextMonth("budget-1", "2026-11", 500, null))
         assertTrue(session.budgetEdits.resetBudgetHold("budget-1", "2026-11", null))
+        assertTrue(session.budgetEdits.disableAutoHold("budget-1", "2026-11", null))
         assertTrue(session.budgetEdits.moveBudgetMoney("budget-1", "2026-11", "category-1", "category-2", 250, null))
         assertTrue(session.budgetEdits.createBudgetAccount("budget-1", "Travel card", false, null, null, balanceMinor = -25_000))
         assertTrue(session.budgetEdits.closeBudgetAccount("budget-1", "account-1", null, null, null))
@@ -423,6 +425,7 @@ class SessionBudgetWritesTest {
             BudgetReorderKind.APPLY_BUDGET_TEMPLATE,
             BudgetReorderKind.HOLD_BUDGET_NEXT_MONTH,
             BudgetReorderKind.RESET_BUDGET_HOLD,
+            BudgetReorderKind.RESET_INCOME_CARRYOVER,
             BudgetReorderKind.MOVE_BUDGET_MONEY,
             BudgetReorderKind.CREATE_ACCOUNT,
             BudgetReorderKind.CLOSE_ACCOUNT,

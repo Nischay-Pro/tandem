@@ -162,7 +162,7 @@ class SessionIdentityTest {
         }
 
     @Test
-    fun changingPrincipalWithUnresolvedWritesRestoresThePreviousIdentity() =
+    fun changingAccountWithUnresolvedWritesRestoresThePreviousIdentity() =
         runBlocking {
             val database = newDatabase()
             try {
@@ -175,7 +175,7 @@ class SessionIdentityTest {
                 val session = TandemMobileSession(apiClient, database, { 1_000L }, credentialStore)
 
                 session.restoreStoredSession()
-                val newDevice = apiClient.restoreStoredSession(storedSession("https://old.example.test", "principal-new"))
+                val newDevice = apiClient.restoreStoredSession(storedSession("https://new.example.test", "principal-new"))
 
                 assertFalse(session.acceptAuthenticatedIdentity(newDevice, oldSession))
 
@@ -204,13 +204,14 @@ class SessionIdentityTest {
                 val session = TandemMobileSession(apiClient, database, { 1_000L })
                 session.restoreStoredSession()
                 session.bindEncryptedBudgetDatabase("budget-2", vault)
-                val newDevice = apiClient.restoreStoredSession(storedSession("https://old.example.test", "principal-new"))
+                val newDevice = apiClient.restoreStoredSession(storedSession("https://new.example.test", "principal-new"))
 
                 assertFalse(session.acceptAuthenticatedIdentity(newDevice, oldSession))
                 assertTrue(repository.hasUnresolvedWrites())
 
                 repository.clearAllLocalData()
                 seedCachedBudget(repository, preferences, withPendingWrite = false)
+                apiClient.restoreStoredSession(storedSession("https://new.example.test", "principal-new"))
                 assertTrue(session.acceptAuthenticatedIdentity(newDevice, oldSession))
                 assertTrue(repository.findCachedBudgetIds().isEmpty())
             } finally {
