@@ -16,8 +16,6 @@ internal fun selectTransactionType(
             state.transactionSplit = null
             state.transactionPayee = ""
             state.newTransactionPayeeId = ""
-            state.transactionCategory = ""
-            state.newTransactionCategoryId = ""
         } else if (previousType == TRANSFER) {
             state.transactionPayee = ""
             state.newTransactionPayeeId = ""

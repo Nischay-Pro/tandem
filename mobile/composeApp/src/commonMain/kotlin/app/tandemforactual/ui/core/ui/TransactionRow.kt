@@ -255,7 +255,8 @@ internal fun activityTransactionSubtitle(
     showDate: Boolean = false,
 ): String {
     val note = transaction.notes.trim()
-    val category = transactionCategoryLabel(transaction.category, transaction.categoryId, transaction.isTransfer, transferLabel)
+    val betweenBudgetAccounts = transaction.isTransfer && !transaction.takesCategory
+    val category = transactionCategoryLabel(transaction.category, transaction.categoryId, betweenBudgetAccounts, transferLabel)
     return listOfNotNull(
         transaction.dateLabel.takeIf { showDate && it.isNotBlank() },
         note.takeIf(String::isNotEmpty),

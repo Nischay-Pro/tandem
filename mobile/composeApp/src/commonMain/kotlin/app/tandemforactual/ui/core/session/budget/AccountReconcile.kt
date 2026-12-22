@@ -6,6 +6,7 @@ import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.data.store.LocalWriteRequest
 import app.tandemforactual.data.store.enqueueWrites
 import app.tandemforactual.data.store.findRecordsByIds
+import app.tandemforactual.data.store.observeClearedAccountBalance
 import app.tandemforactual.ui.core.CLEARED_FIELD
 import app.tandemforactual.ui.core.RECONCILED_FIELD
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
@@ -15,6 +16,7 @@ import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.core.session.toProjection
 import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_reconcile_balance_changed
 import app.tandemforactual.ui.generated.resources.session_reconcile_no_changes
 import app.tandemforactual.ui.generated.resources.session_reconcile_nothing
 import app.tandemforactual.ui.generated.resources.session_reconcile_queue_failed
@@ -23,6 +25,7 @@ import app.tandemforactual.ui.generated.resources.session_reconcile_saved
 import app.tandemforactual.ui.generated.resources.session_reconcile_sign_in_first
 import app.tandemforactual.ui.generated.resources.session_reconcile_sync_pending_first
 import kotlin.uuid.Uuid
+import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -30,20 +33,23 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import org.jetbrains.compose.resources.StringResource
 
+/** Reconciles the ticked transactions, together with the confirmed [adjustment] when the balances didn't match. */
 internal suspend fun BudgetEdits.markTransactionsReconciled(
     budgetId: String,
     accountId: String,
     transactionIds: Set<String>,
     clearedChoices: Map<String, Boolean>,
+    adjustment: ReconcileAdjustment? = null,
 ): Boolean {
     host.reportTransactionWriteMessage(null)
     val ids = transactionIds.filter(String::isNotBlank).distinct()
     val localRepository = host.repository
-    val ready = !host.refuseWriteInReadOnlyMode() && canReconcile(localRepository, budgetId, ids) && !host.isSavingTransaction
+    val nothingToSave = ids.isEmpty() && adjustment == null
+    val ready = !host.refuseWriteInReadOnlyMode() && canReconcile(localRepository, budgetId, nothingToSave) && !host.isSavingTransaction
     if (!ready || localRepository == null) return false
     host.markSavingTransaction(true)
     return try {
-        recoverExpected({ saveReconcile(localRepository, budgetId, accountId, ids, clearedChoices) }) { error ->
+        recoverExpected({ saveReconcile(localRepository, budgetId, accountId, ids, clearedChoices, adjustment) }) { error ->
             host.reportTransactionWriteMessage(localStorageFailureMessage(error, uiText(Res.string.session_reconcile_queue_failed)))
             false
         }
@@ -55,12 +61,12 @@ internal suspend fun BudgetEdits.markTransactionsReconciled(
 private fun BudgetEdits.canReconcile(
     localRepository: LocalBudgetRepository?,
     budgetId: String,
-    ids: List<String>,
+    nothingToSave: Boolean,
 ): Boolean {
     val refusal =
         when {
             localRepository == null || !host.isAuthenticated || budgetId.isBlank() -> Res.string.session_reconcile_sign_in_first
-            ids.isEmpty() -> Res.string.session_reconcile_nothing
+            nothingToSave -> Res.string.session_reconcile_nothing
             else -> null
         }
     refusal?.let { host.reportTransactionWriteMessage(uiText(it)) }
@@ -73,6 +79,7 @@ private suspend fun BudgetEdits.saveReconcile(
     accountId: String,
     ids: List<String>,
     clearedChoices: Map<String, Boolean>,
+    adjustment: ReconcileAdjustment?,
 ): Boolean {
     val recordsById =
         localRepository
@@ -85,9 +92,12 @@ private suspend fun BudgetEdits.saveReconcile(
             .map { reconcileStep(budgetId, accountId, it, recordsById[it], clearedChoices[it]) }
             .onEach { if (it is ReconcileStep.Write) requests += it.request }
             .firstNotNullOfOrNull { it as? ReconcileStep.Refused }
+            ?.message
+            ?: adjustment?.let { localRepository.staleAdjustment(budgetId, accountId, it) }
+    adjustment?.let { requests += reconcileAdjustmentWrite(budgetId, accountId, it) }
     return when {
         refusal != null -> {
-            host.reportTransactionWriteMessage(uiText(refusal.message))
+            host.reportTransactionWriteMessage(uiText(refusal))
             false
         }
 
@@ -104,6 +114,16 @@ private suspend fun BudgetEdits.saveReconcile(
         }
     }
 }
+
+/** Refuses a difference worked out from a cleared balance that has since changed, so it can't be added twice. */
+private suspend fun LocalBudgetRepository.staleAdjustment(
+    budgetId: String,
+    accountId: String,
+    adjustment: ReconcileAdjustment,
+): StringResource? =
+    Res.string.session_reconcile_balance_changed.takeIf {
+        observeClearedAccountBalance(budgetId, accountId).first() != adjustment.clearedBalanceMinor
+    }
 
 private sealed interface ReconcileStep {
     class Write(

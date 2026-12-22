@@ -89,13 +89,38 @@ class ActivitySearchTest {
             activityTransactionSubtitle(transfer.copy(category = "Investments", categoryId = "cat-1"), showAccount = false, TRANSFER),
         )
         assertEquals("Uncategorized", activityTransactionSubtitle(transfer.copy(isTransfer = false), showAccount = false, TRANSFER))
+        assertEquals("Uncategorized", activityTransactionSubtitle(transfer.copy(takesCategory = true), showAccount = false, TRANSFER))
+    }
+
+    @Test
+    fun aSearchResultSaysWhenATransferStillNeedsACategory() {
+        val leaving =
+            ActivitySearchRecord(
+                payee = "Brokerage",
+                payeeId = "to-brokerage",
+                account = "Checking",
+                accountId = "checking",
+                category = "Uncategorized",
+                categoryId = null,
+                notes = "",
+                dateIso = "2026-12-20",
+                amountMinorUnits = -25_000,
+                transfer = true,
+                needsCategory = true,
+            )
+
+        fun label(record: ActivitySearchRecord) =
+            activityTransactionSubtitle(record.toTransactionItem(null, null, todayIso = "2026-12-21"), showAccount = false, TRANSFER)
+
+        assertEquals("Uncategorized", label(leaving))
+        assertEquals(TRANSFER, label(leaving.copy(needsCategory = false)))
     }
 
     @Test
     fun transactionDetailsLabelBudgetTransfersWithoutACategoryAsTransfers() {
-        assertEquals(TRANSFER, transactionCategoryLabel("Uncategorized", "", isTransfer = true, TRANSFER))
-        assertEquals("Investments", transactionCategoryLabel("Investments", "cat-1", isTransfer = true, TRANSFER))
-        assertEquals("Uncategorized", transactionCategoryLabel("Uncategorized", "", isTransfer = false, TRANSFER))
+        assertEquals(TRANSFER, transactionCategoryLabel("Uncategorized", "", betweenBudgetAccounts = true, TRANSFER))
+        assertEquals("Investments", transactionCategoryLabel("Investments", "cat-1", betweenBudgetAccounts = true, TRANSFER))
+        assertEquals("Uncategorized", transactionCategoryLabel("Uncategorized", "", betweenBudgetAccounts = false, TRANSFER))
     }
 
     @Test

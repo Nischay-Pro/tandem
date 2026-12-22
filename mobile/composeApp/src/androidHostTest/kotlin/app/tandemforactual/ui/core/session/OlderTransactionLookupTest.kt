@@ -48,7 +48,7 @@ class OlderTransactionLookupTest {
 
                 val records = repository.transactionWithParent("budget-1", "old-line")
                 assertEquals(listOf("old-line", "old-parent"), records.map { it.recordId })
-                assertEquals("old-parent", findSplit(records, "old-line", { null }) { it.toString() }?.parent?.recordId)
+                assertEquals("old-parent", findSplit(records, "old-line", { null }, { it.toString() })?.parent?.recordId)
                 assertTrue(transactionIsReconciled(records, "old-parent"))
                 assertEquals(listOf("old-parent"), repository.transactionWithParent("budget-1", "old-parent").map { it.recordId })
                 assertEquals(emptyList(), repository.transactionWithParent("budget-1", "missing"))

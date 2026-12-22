@@ -49,6 +49,7 @@ private fun EditTransactionDetails(
     navigation: AppNavigation,
     pickers: TransactionFormPickerState,
     offBudget: Boolean,
+    takesCategory: Boolean,
     amountMinorUnits: Long,
     onDismissKeypad: () -> Unit,
 ) {
@@ -58,10 +59,8 @@ private fun EditTransactionDetails(
         state,
         navigation,
         pickers,
-        offBudget,
+        showCategory = takesCategory && (!splittable || state.transactionSplit == null),
         onDismissKeypad,
-        showCategory =
-            !splittable || state.transactionSplit == null,
     )
     if (splittable) TransactionSplitCard(state, navigation, amountMinorUnits, onDismissKeypad)
 }
@@ -153,11 +152,13 @@ private fun EditTransactionFormContent(
     ) {
         TransactionFormPage(amountEntry.keypadVisible || notesFocused, dismissKeypad) {
             TransactionAmountHeader(state, mobileSession, amountEntry, foreign, amountMinorUnits, parsedAmount, dismissKeypad)
+            val offBudget = liveAccounts.isOffBudget(state.newTransactionAccountId)
             EditTransactionDetails(
                 state,
                 navigation,
                 pickers,
-                liveAccounts.isOffBudget(state.newTransactionAccountId),
+                offBudget,
+                rememberFormTakesCategory(state, mobileSession, offBudget),
                 amountMinorUnits,
                 dismissKeypad,
             )

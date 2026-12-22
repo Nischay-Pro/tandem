@@ -31,10 +31,11 @@ internal data class CategoryPickerLabels(
 /**
  * Builds the category picker's lists once per change to the categories, month or recent transactions, rather than on
  * every keystroke in its search, since it reads each category's stored record.
+ * It lists the [income] categories, the spending ones, or both when that is null, as a transfer can go in either.
  */
 internal fun categoryPickerModel(
     isLiveBudget: Boolean,
-    income: Boolean,
+    income: Boolean?,
     liveBudgetMonth: LiveBudgetMonthSummary?,
     categoryRecords: List<BudgetRecordEntity>,
     categoryGroupRecords: List<BudgetRecordEntity>,
@@ -45,13 +46,13 @@ internal fun categoryPickerModel(
         val samples = listOf("Groceries", "Utilities", "Dining", "Rent", "Transport", "Personal").map { SelectorItem(it, it) }
         return CategoryPickerModel(emptyList(), samples, emptyList(), emptyList())
     }
-    val visibleMonthGroups = liveBudgetMonth?.groups?.filter { it.isIncome == income }.orEmpty()
-    val balances = visibleMonthGroups.flatMap { it.categories }.associate { it.id to it.balanceMinor }
+    val visibleMonthGroups = liveBudgetMonth?.groups?.filter { income == null || it.isIncome == income }.orEmpty()
+    val balances = visibleMonthGroups.filterNot { it.isIncome }.flatMap { it.categories }.associate { it.id to it.balanceMinor }
     val monthItems = visibleMonthGroups.flatMap { group -> group.categories.map { SelectorItem(it.id, it.name) } }
     val all =
         (storedCategoryItems(categoryRecords) + monthItems)
             .distinctBy(SelectorItem::id)
-            .map { item -> item.copy(balanceMinor = if (income) null else balances[item.id]) }
+            .map { item -> item.copy(balanceMinor = balances[item.id]) }
     val byId = all.associateBy(SelectorItem::id)
     val visibleIds = visibleMonthGroups.flatMap { it.categories }.mapTo(mutableSetOf()) { it.id }
     val visible = if (liveBudgetMonth == null) all else all.filter { it.id in visibleIds }
@@ -76,12 +77,13 @@ private fun storedCategoryItems(records: List<BudgetRecordEntity>): List<Selecto
 
 private fun storedGroupItems(
     records: List<BudgetRecordEntity>,
-    income: Boolean,
+    income: Boolean?,
 ): List<SelectorItem> =
     records.mapNotNull { record ->
         val body = record.recordBody() ?: return@mapNotNull null
+        val listed = income == null || (body.booleanValue(IS_INCOME_COLUMN) ?: false) == income
         if (
-            (body.booleanValue(IS_INCOME_COLUMN) ?: false) != income ||
+            !listed ||
             body.booleanValue(HIDDEN_FIELD) == true ||
             body.booleanValue(DELETED_FIELD) == true
         ) {

@@ -6,6 +6,7 @@ import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
 import app.tandemforactual.ui.core.INCOME
 import app.tandemforactual.ui.core.IS_INCOME_COLUMN
 import app.tandemforactual.ui.core.TRANSFER
+import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatMonth
 import app.tandemforactual.ui.core.format.monthIdOf
@@ -19,32 +20,53 @@ import app.tandemforactual.ui.core.session.transactions.categoryChange
 import app.tandemforactual.ui.core.session.transactions.categorySaveFeedback
 import app.tandemforactual.ui.core.session.transactions.mainCategory
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.TransactionSplitDraft
 import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.formatCurrency
-import app.tandemforactual.ui.core.state.isOffBudgetAccount
 import app.tandemforactual.ui.core.state.longValue
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
+import app.tandemforactual.ui.core.state.stringValue
+import app.tandemforactual.ui.core.state.transactionTakesCategory
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_save_in_month
 import app.tandemforactual.ui.generated.resources.session_save_this_month
 import kotlinx.coroutines.CancellationException
 
-/** What the form will save into categories; transfers and off-budget accounts touch none. */
-internal fun AppState.formCategoryEntries(mobileSession: TandemMobileSession): List<CategoryEntry> {
-    if (transactionType == TRANSFER || mobileSession.isOffBudget(newTransactionAccountId)) return emptyList()
+/** Whether the transaction in the form has a category, as Actual decides from its account and payee. */
+internal fun AppState.formTakesCategory(mobileSession: TandemMobileSession): Boolean =
+    transactionTakesCategory(newTransactionAccountId, newTransactionPayeeId, mobileSession.accountRecords, mobileSession.payeeRecords)
+
+/** Whether the transaction being edited is a transfer that brought money into its account. */
+internal fun AppState.selectedIsIncomingTransfer(mobileSession: TandemMobileSession): Boolean =
+    selectedWasTransfer(mobileSession) && (selectedTransactionAmountMinor ?: 0L) >= 0
+
+/** Whether the transaction being edited is a transfer already. An unsent one has no other side yet, so its payee tells. */
+internal fun AppState.selectedWasTransfer(mobileSession: TandemMobileSession): Boolean =
+    selectedTransactionIsTransfer ||
+        mobileSession.payeeRecords.any {
+            it.recordId == selectedTransactionPayeeId && it.recordBody()?.stringValue(TRANSFER_ACCT_COLUMN) != null
+        }
+
+/**
+ * What the form will save into categories; transfers between budget accounts and off-budget accounts touch none. An
+ * [incomingTransfer] keeps bringing money in when it is edited.
+ */
+internal fun AppState.formCategoryEntries(
+    mobileSession: TandemMobileSession,
+    incomingTransfer: Boolean = false,
+): List<CategoryEntry> {
+    if (!formTakesCategory(mobileSession)) return emptyList()
     val month = monthIdOf(transactionDate)
-    val income = transactionType == INCOME
+    val income = transactionType == INCOME || (transactionType == TRANSFER && incomingTransfer)
     val split = transactionSplit
     val amount = parseAmountMinorUnits(transactionAmount)?.let { kotlin.math.abs(it) }
     val category = newTransactionCategoryId.takeIf(String::isNotBlank)
     return when {
         split != null -> {
-            split.signedLines({ parseAmountMinorUnits(it) }, income).map { (line, lineCategory) ->
-                CategoryEntry(lineCategory, month, line)
-            }
+            split.categoryEntries(month, income) { parseAmountMinorUnits(it) }
         }
 
         amount != null && category != null -> {
@@ -60,15 +82,20 @@ internal fun AppState.formCategoryEntries(mobileSession: TandemMobileSession): L
 /** What the transaction being edited had in categories when it was opened. */
 internal fun AppState.savedCategoryEntries(mobileSession: TandemMobileSession): List<CategoryEntry> {
     val amount = selectedTransactionAmountMinor ?: return emptyList()
-    if (selectedTransactionIsTransfer || mobileSession.isOffBudget(selectedTransactionAccountId)) return emptyList()
+    val takesCategory =
+        transactionTakesCategory(
+            selectedTransactionAccountId,
+            selectedTransactionPayeeId,
+            mobileSession.accountRecords,
+            mobileSession.payeeRecords,
+        )
+    if (!takesCategory) return emptyList()
     val month = monthIdOf(selectedTransactionDate)
     val split = selectedTransactionSplit
     val category = selectedTransactionCategoryId.takeIf(String::isNotBlank)
     return when {
         split != null -> {
-            split.signedLines({ parseAmountMinorUnits(it) }, amount > 0).map { (line, lineCategory) ->
-                CategoryEntry(lineCategory, month, line)
-            }
+            split.categoryEntries(month, amount > 0) { parseAmountMinorUnits(it) }
         }
 
         category != null -> {
@@ -81,8 +108,12 @@ internal fun AppState.savedCategoryEntries(mobileSession: TandemMobileSession): 
     }
 }
 
-private fun TandemMobileSession.isOffBudget(accountId: String): Boolean =
-    accountRecords.firstOrNull { it.recordId == accountId }?.recordBody().isOffBudgetAccount()
+private fun TransactionSplitDraft.categoryEntries(
+    month: String,
+    income: Boolean,
+    parse: (String) -> Long?,
+): List<CategoryEntry> =
+    signedLines(parse, income).filter { it.second.isNotBlank() }.map { (amount, category) -> CategoryEntry(category, month, amount) }
 
 /** The category a save is reported against, with its month as it was before the save. */
 internal class CategorySaveNotice(
