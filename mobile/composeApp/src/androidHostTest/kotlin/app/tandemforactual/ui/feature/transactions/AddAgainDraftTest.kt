@@ -81,7 +81,7 @@ class AddAgainDraftTest {
     @Test
     fun aSplitWhosePartHasItsOwnPayeeNamesTheParentsPayee() {
         val split = findSplit(listOf(parent), "c2", names::get, format)!!
-        val draft = shown("c2", payeeId = "market").addAgainDraft(split) { id -> "Store #$id" }!!
+        val draft = shown("c2", payeeId = "market").addAgainDraft(split, payeeName = { id -> "Store #$id" })!!
         assertEquals("store", draft.payeeId)
         assertEquals("Store #store", draft.payeeName)
         assertEquals("", shown("c2", payeeId = "market").addAgainDraft(split)!!.payeeName)
