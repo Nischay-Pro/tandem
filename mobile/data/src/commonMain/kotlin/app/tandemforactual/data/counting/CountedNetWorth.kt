@@ -31,15 +31,26 @@ internal fun CountingBook.netWorthHistory(
             val id = row.accountId.orEmpty()
             running[id] = (running[id] ?: 0L) + row.amountMinor
         }
-        val assets = MoneyTally(currency)
-        val debts = MoneyTally(currency)
-        accounts.values
-            .filter { (through < today || !it.closed) && options.inNetWorth(it.accountClass) }
-            .forEach { account ->
-                val balance = running[account.id] ?: 0L
-                if (balance > 0L) assets.add(balance, account.currency, through)
-                if (balance < 0L) debts.add(-balance, account.currency, through)
-            }
-        CountedNetWorth(through, assets.money(), debts.money())
+        netWorthOf(running, through, today, currency, options)
     }
+}
+
+/** What the counted accounts hold and owe with [balances] by account, at [through]'s rates; [today] as for balances. */
+internal fun CountingBook.netWorthOf(
+    balances: Map<String, Long>,
+    through: String,
+    today: String,
+    currency: CountingCurrency,
+    options: CountingOptions,
+): CountedNetWorth {
+    val assets = MoneyTally(currency)
+    val debts = MoneyTally(currency)
+    accounts.values
+        .filter { (through < today || !it.closed) && options.inNetWorth(it.accountClass) }
+        .forEach { account ->
+            val balance = balances[account.id] ?: 0L
+            if (balance > 0L) assets.add(balance, account.currency, through)
+            if (balance < 0L) debts.add(-balance, account.currency, through)
+        }
+    return CountedNetWorth(through, assets.money(), debts.money())
 }

@@ -6,7 +6,7 @@ import app.tandemforactual.data.actual.Day
 import app.tandemforactual.data.actual.EARLY_PAYMENT_DAYS
 import app.tandemforactual.data.actual.RecurConfig
 import app.tandemforactual.data.actual.isIsoDate
-import app.tandemforactual.data.actual.jsMathRound
+import app.tandemforactual.data.actual.scheduledAmount
 import app.tandemforactual.data.formula.field
 import app.tandemforactual.data.formula.flag
 import kotlinx.serialization.json.JsonArray
@@ -14,7 +14,6 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.doubleOrNull
 
 /** Where Actual's forecast puts a schedule that has no account: it only counts toward a forecast over every account. */
 internal const val UNASSIGNED_ACCOUNT = "__unassigned_schedule__"
@@ -71,15 +70,6 @@ private fun forecastSchedule(
 }
 
 private fun JsonElement?.present(): JsonElement? = takeIf { it != null && it !is JsonNull }
-
-/** `getScheduledAmount`: an amount as it is, or the average of a range rounded as JavaScript rounds. */
-private fun scheduledAmount(amount: JsonElement): Long {
-    if (amount is JsonPrimitive) return amount.doubleOrNull?.toLong() ?: 0L
-    val range = amount as? JsonObject
-    val low = (range?.get("num1") as? JsonPrimitive)?.doubleOrNull
-    val high = (range?.get("num2") as? JsonPrimitive)?.doubleOrNull
-    return if (low == null || high == null) 0L else jsMathRound((low + high) / 2).toLong()
-}
 
 /**
  * `getFutureOccurrenceDates`: a one-off date up to [end], or from the schedule's next date every later occurrence up to

@@ -16,12 +16,12 @@ class LocalTransferOverlaysTest : LocalBudgetRepositoryFixtures() {
             try {
                 val repository = LocalBudgetRepository(database) { 100L }
                 repository.applySnapshot(BUDGET, GENERATION, "c1", transferPair())
-                val before = repository.observeAccountBalances(BUDGET, "2026-12-31").first()
+                val before = repository.observeAccountBalances(BUDGET).first()
                 assertEquals(mapOf("checking" to -1000L, "savings" to 1000L), before)
 
                 repository.enqueueWrite(delete("op-del", OUT_ID, OUT_JSON))
 
-                assertEquals(emptyMap(), repository.observeAccountBalances(BUDGET, "2026-12-31").first())
+                assertEquals(emptyMap(), repository.observeAccountBalances(BUDGET).first())
                 assertTrue(assertNotNull(database.budgetRecordDao().find(BUDGET, "transaction", IN_ID)).localDeleted)
 
                 repository.discardWrite("op-del")

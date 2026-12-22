@@ -151,17 +151,16 @@ private fun AccountAndScheduleEffects(
     }
 }
 
-/** Each account's balance from the transactions on this device, so unsent edits and deletes show at once; null until read. */
+/** Each account's balance from every transaction on this device whatever its date, as Actual shows it, so unsent edits and deletes show at once; null until read. */
 @Composable
 private fun rememberLedgerBalances(
     mobileSession: TandemMobileSession,
     budgetId: String,
 ): Map<String, Long>? {
     val repository = mobileSession.repository
-    val todayIso = rememberTodayIsoDate()
     val balances =
-        remember(repository, budgetId, todayIso) {
-            repository?.takeIf { budgetId.isNotBlank() }?.observeAccountBalances(budgetId, todayIso) ?: flowOf(null)
+        remember(repository, budgetId) {
+            repository?.takeIf { budgetId.isNotBlank() }?.observeAccountBalances(budgetId) ?: flowOf(null)
         }
     return balances.collectAsState(null).value
 }

@@ -18,7 +18,7 @@ data class NetWorthWidgetSummary(
 )
 
 /**
- * Null when no budget is open. Net worth is counted as the app counts it, through [todayIso] with edits not yet synced:
+ * Null when no budget is open. Net worth is counted as the app counts it, every row whatever its date, with edits not yet synced:
  * open accounts the "What counts in totals" choices in [plan] include, in the budget's currency; debts are the accounts
  * below zero, as a positive amount. Amounts stay hidden while app lock, privacy mode or encryption protects it.
  */

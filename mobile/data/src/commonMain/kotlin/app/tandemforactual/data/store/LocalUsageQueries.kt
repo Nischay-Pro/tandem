@@ -60,18 +60,17 @@ suspend fun LocalBudgetRepository.categoryGroupUsage(
     )
 }
 
-/** [throughDate] limits the balance to transactions on or before it, as the account list shows today's balance. */
+/** The balance counts every transaction whatever its date, as the account list shows it. */
 suspend fun LocalBudgetRepository.accountUsage(
     budgetId: String,
     accountId: String,
-    throughDate: String,
 ): RecordUsage {
     requireUsageIds(budgetId, accountId)
     val dao = database.budgetUsageDao()
     return RecordUsage(
         transactions = dao.countAccountTransactions(budgetId, accountId),
         rules = dao.countRulesReferencing(budgetId, listOf("account"), listOf(accountId)),
-        balanceMinor = readAccountBalance(budgetId, accountId, throughDate),
+        balanceMinor = readAccountBalance(budgetId, accountId),
     )
 }
 

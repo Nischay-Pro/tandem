@@ -3,6 +3,7 @@ package app.tandemforactual.data.store
 import app.tandemforactual.data.actual.ActualDates
 import app.tandemforactual.data.actual.EARLY_PAYMENT_DAYS
 import app.tandemforactual.data.actual.owedScheduleDate
+import app.tandemforactual.data.actual.scheduledAmount
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -11,7 +12,10 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
 
-/** A schedule's next payment: [key] is the schedule id and date, so a moved or skipped one counts as new. */
+/**
+ * A schedule's next payment: [key] is the schedule id and date, so a moved or skipped one counts as new. A range's
+ * amount is its rounded midpoint, as Actual's `getScheduledAmount` gives it.
+ */
 data class DueSchedule(
     val key: String,
     val scheduleId: String,
@@ -59,7 +63,8 @@ private suspend fun openSchedules(
                     ?: return@mapNotNull null
             val name = body.text("name")?.takeIf { it.isNotBlank() } ?: "A scheduled payment"
             val amount = body["amount"]
-            DueSchedule("$id@$next", id, name, next, (amount as? JsonPrimitive)?.longOrNull) to isIncome(amount)
+            val amountMinor = (amount as? JsonObject)?.let(::scheduledAmount) ?: (amount as? JsonPrimitive)?.longOrNull
+            DueSchedule("$id@$next", id, name, next, amountMinor) to isIncome(amount)
         }.sortedBy { it.first.date }
 }
 

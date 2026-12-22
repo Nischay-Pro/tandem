@@ -29,9 +29,6 @@ val UPCOMING_LENGTH_UNITS = listOf(DAY_UNIT, WEEK_UNIT, MONTH_UNIT, YEAR_UNIT)
 /** The most dates one schedule lists as upcoming, so a huge length on a daily schedule can't fill memory. */
 const val MAX_UPCOMING_DATES = 400
 
-/** The last date that still sorts as text: later window ends stop here. */
-private const val LAST_TEXT_DATE = "9999-12-31"
-
 /** The last day [days] after [today] that counts as upcoming, no later than the year 9999. */
 fun upcomingThrough(
     today: String,

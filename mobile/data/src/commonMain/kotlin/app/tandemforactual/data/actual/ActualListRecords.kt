@@ -10,16 +10,11 @@ internal class ActualListRecords(
             budgetRecord("account-group", jsonObjectOf("id" to jsonString(it["id"]), "name" to jsonString(it["name"])))
         }
 
-    fun accounts(
-        today: String,
-        notes: Map<String, String>,
-    ): List<ActualRecord> {
+    fun accounts(notes: Map<String, String>): List<ActualRecord> {
         val balances =
             db
-                .query(
-                    "SELECT acct, sum(amount) AS balance FROM transactions WHERE isParent = 0 AND tombstone = 0 AND date <= ? GROUP BY acct",
-                    ActualMonths.dateInt(today),
-                ).associate { it["acct"] to it["balance"] }
+                .query("SELECT acct, sum(amount) AS balance FROM transactions WHERE isParent = 0 AND tombstone = 0 GROUP BY acct")
+                .associate { it["acct"] to it["balance"] }
         return db.query("SELECT * FROM accounts WHERE tombstone = 0 ORDER BY sort_order, name").map {
             val balance = balances[it["id"]]
             val fields =

@@ -38,7 +38,7 @@ class NetWorthWidgetSummaryTest {
     }
 
     @Test
-    fun netWorthIsWhatOpenAccountsHoldLessWhatTheyOweThroughToday() =
+    fun netWorthIsWhatOpenAccountsHoldLessWhatTheyOweCountingFutureDatedRowsAsActualDoes() =
         runBlocking {
             val database = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
             try {
@@ -61,8 +61,8 @@ class NetWorthWidgetSummaryTest {
                 )
                 val open = mapOf("selectedBudgetId" to "budget", "selectedBudget" to "Home")
                 val summary = netWorthWidgetSummary(repository, open, TODAY, ACTUAL_PLAN)!!
-                assertEquals(210_000L, summary.netWorthMinor)
-                assertEquals(250_000L, summary.assetsMinor)
+                assertEquals(250_000L - 90_000L - 40_000L, summary.netWorthMinor)
+                assertEquals(160_000L, summary.assetsMinor)
                 assertEquals(40_000L, summary.debtsMinor)
                 assertEquals("Home", summary.budgetName)
                 val noLoans =
@@ -71,7 +71,7 @@ class NetWorthWidgetSummaryTest {
                         chosenKinds =
                             mapOf("card" to AccountKind.LOAN),
                     )
-                assertEquals(250_000L, netWorthWidgetSummary(repository, open, TODAY, noLoans)!!.netWorthMinor, "the switches apply")
+                assertEquals(160_000L, netWorthWidgetSummary(repository, open, TODAY, noLoans)!!.netWorthMinor, "the switches apply")
                 assertEquals(emptyList(), summary.missingRates)
                 val unrated = ACTUAL_PLAN.copy(accountCurrencies = mapOf("card" to "GBP", "checking" to "CAD"))
                 val leftOut = netWorthWidgetSummary(repository, open, TODAY, unrated)!!

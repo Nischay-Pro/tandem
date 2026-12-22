@@ -59,7 +59,8 @@ class CountingNetWorthTest {
         val book = book(closedWithMoney, accounts)
         val today = Counting.netWorthHistory(book, listOf("2026-03-15"), "2026-03-15", rates, CountingOptions()).single()
         val past = Counting.netWorthHistory(book, listOf("2026-03-14"), "2026-03-15", rates, CountingOptions()).single()
-        assertEquals(Counting.balances(book, "2026-03-15", "2026-03-15", rates, CountingOptions()).netWorth.totalMinor, today.netMinor)
+        val balances = Counting.balancesThrough(book, "2026-03-15", "2026-03-15", rates, CountingOptions())
+        assertEquals(balances.netWorth.totalMinor, today.netMinor)
         assertEquals(5_000, past.netMinor - today.netMinor)
     }
 
@@ -79,7 +80,7 @@ class CountingNetWorthTest {
     @Test
     fun accountsTotalAddsTheChosenAccountsInTheBudgetsCurrency() {
         val book = book(rows, accounts)
-        val balances = Counting.balances(book, "2026-03-15", "2026-03-15", rates, CountingOptions())
+        val balances = Counting.balancesThrough(book, "2026-03-15", "2026-03-15", rates, CountingOptions())
         assertEquals(
             CountedMoney(102_000 - 4_000 + 5_000, emptyMap(), approximate = true),
             Counting.accountsTotal(book, balances, listOf("checking", "card", "pension", "gone"), "2026-03-15", rates),

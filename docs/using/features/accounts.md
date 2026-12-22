@@ -103,7 +103,7 @@ Under the quick actions:
 - **To approve**: transactions whose notes carry `#unreviewed`, waiting for a look. See [To approve](#to-approve).
 - **Recent activity**: the six newest transactions. Tap one to open it. Tap **See all** for the full register in [Activity](activity.md).
 
-In the full register, each transaction shows the account's [running balance](activity.md#running-balance) after it, when the list is sorted newest first with no search text. Transactions dated after today are added on top of today's balance.
+In the full register, each transaction shows the account's [running balance](activity.md#running-balance) after it, when the list is sorted newest first with no search text. As in Actual, account balances count every transaction whatever its date, so a payment dated next week already comes off the balance in the account list, the header, the totals, net worth and widgets.
 
 An account with no transactions shows **No activity yet** with **Add transaction** and **Import statement**.
 
