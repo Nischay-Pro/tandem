@@ -9,6 +9,30 @@ When Actual changes how it calculates something Tandem also calculates, such as 
 templates, Tandem follows the release your server reports, so both apps budget the
 same amounts.
 
+## Budgets in yen, won or rial
+
+:::warning[Update Actual to 26.12 first]
+
+If your budget is in Japanese yen, South Korean won or Iranian rial, update Actual to
+26.12 before you use Tandem with it.
+
+:::
+
+These currencies have no decimals. Actual 26.12
+[changed how it stores their amounts](https://github.com/actualbudget/actual/pull/9313),
+and Tandem stores them the 26.12 way on every server. With Actual 26.11:
+
+- ¥1,500 budgeted in Tandem shows as ¥150,000 in Actual, and ¥1,500 budgeted in Actual's
+  web app shows as ¥15 in Tandem. Holds, rules and schedules differ the same way.
+- Transactions match in both apps, but Actual's own balances and totals read 100 times
+  too high, even without Tandem.
+
+The update doesn't convert older amounts. Once you're on 26.12:
+
+1. Check your budget amounts, holds, rules and schedules, and re-enter any that read
+   100 times too small. Amounts entered in Tandem are already right.
+2. Run your goal templates again. The templates themselves don't need changing.
+
 ## What the app implements
 
 - **Sync.** Hybrid logical clock timestamps, the Merkle trie Actual uses to find
