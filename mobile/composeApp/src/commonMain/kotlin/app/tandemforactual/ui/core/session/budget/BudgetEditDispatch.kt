@@ -272,7 +272,7 @@ private suspend fun BudgetEditQueue.sendMoneyMove(request: QueuedBudgetReorder):
         BudgetReorderKind.RESET_INCOME_CARRYOVER -> {
             sendQueued(request, Res.string.session_mutation_failed_reset_income_carryover) {
                 val month = request.requirePayload().requiredString(MONTH_FIELD)
-                host.apiClient.resetIncomeCarryover(request.budgetId, month, request.encryptionPassword)
+                host.apiClient.resetIncomeCarryover(request.budgetId, month, request.encryptionPassword, request.operationId)
             }
         }
 

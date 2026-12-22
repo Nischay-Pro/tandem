@@ -281,7 +281,7 @@ class SessionBudgetWritesTest {
 
                 val queued = repository.readBudgetMutationQueue().items
                 val operations = queued.flatMap { decodeBudgetReorderQueue(it.patchJson).moves }
-                assertEquals(21, operations.size)
+                assertEquals(22, operations.size)
                 assertEquals(
                     queuedWhileSignedOutKinds,
                     operations.map { it.kind }.toSet(),

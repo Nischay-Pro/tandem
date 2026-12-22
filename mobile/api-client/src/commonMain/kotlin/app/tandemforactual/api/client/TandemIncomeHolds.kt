@@ -7,4 +7,5 @@ suspend fun TandemApiClient.resetIncomeCarryover(
     budgetId: String,
     month: String,
     encryptionPassword: String?,
-) = edit(budgetId, encryptionPassword) { it.resetIncomeCarryover(month) }
+    idempotencyKeyOverride: String? = null,
+) = editOnce(budgetId, encryptionPassword, idempotencyKeyOverride) { it.resetIncomeCarryover(month) }
