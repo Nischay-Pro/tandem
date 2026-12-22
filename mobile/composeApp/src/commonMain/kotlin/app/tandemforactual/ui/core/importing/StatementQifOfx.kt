@@ -34,7 +34,7 @@ internal fun parseQif(
                     amountMinor = amount,
                     payeeName = payee,
                     notes = fields['M']?.take(500),
-                    importedId = ids.next(date, amount, payee),
+                    hashId = ids.next(date, amount, payee),
                     bankId = fields['N']?.trim()?.takeIf { it.any(Char::isDigit) }?.take(200),
                     rowNumber = rowNumber,
                 )
@@ -88,6 +88,7 @@ internal fun parseOfx(
             .findAll(content)
             .map(MatchResult::value)
             .toList()
+    val isXml = isWellFormedOfx(content)
     var skipped = 0
     var firstSkippedReason: UiText? = null
     val ids = StatementImportIds()
@@ -102,15 +103,17 @@ internal fun parseOfx(
                     if (firstSkippedReason == null) firstSkippedReason = uiText(Res.string.accounts_import_row_zero_skipped, rowNumber)
                     return@mapIndexedNotNull null
                 }
+                val fitId = ofxText(record, "FITID").let { if (isXml) decodeOfxEntities(it) else it }.ifBlank { null }
                 val payee = ofxField(record, "NAME").ifBlank { ofxField(record, "MEMO") }.ifBlank { "Imported transaction" }.take(200)
                 StatementImportDraft(
                     date = date,
                     amountMinor = amount,
                     payeeName = payee,
                     notes = ofxField(record, "MEMO").take(500).ifBlank { null }?.takeUnless { it == payee },
-                    importedId = ids.next(date, amount, payee),
-                    bankId = ofxField(record, "FITID").take(200).ifBlank { null },
+                    hashId = ids.next(date, amount, payee),
+                    bankId = fitId,
                     rowNumber = rowNumber,
+                    savedId = fitId,
                 )
             } catch (error: IllegalArgumentException) {
                 skipped++
@@ -124,14 +127,39 @@ internal fun parseOfx(
 private fun ofxField(
     record: String,
     name: String,
+): String = decodeOfxEntities(ofxText(record, name)).trim()
+
+private fun ofxText(
+    record: String,
+    name: String,
 ): String =
     Regex("""(?is)<$name>\s*([^<\r\n]+)""")
         .find(record)
         ?.groupValues
         ?.getOrNull(1)
-        ?.let(::decodeOfxEntities)
         ?.trim()
         .orEmpty()
+
+private val ofxTag = Regex("""<(/?)([^\s<>/!?]+)[^<>]*?(/?)>""")
+private val bareAmpersand = Regex("""&(?!(#\d+|#[xX][0-9a-fA-F]+|amp|lt|gt|quot|apos);)""")
+
+/**
+ * Whether an OFX file is XML, with every tag closed. Actual reads such a file as XML, which decodes entities in a FITID,
+ * and any other as SGML, which leaves them as they are.
+ */
+internal fun isWellFormedOfx(content: String): Boolean {
+    val body = content.substring(content.indexOf("<OFX", ignoreCase = true).coerceAtLeast(0))
+    val open = ArrayDeque<String>()
+    val matched =
+        ofxTag.findAll(body).all { tag ->
+            val (closing, name, empty) = tag.destructured
+            when {
+                closing.isNotEmpty() -> open.removeLastOrNull() == name
+                else -> empty.isNotEmpty() || open.add(name)
+            }
+        }
+    return matched && open.isEmpty() && !bareAmpersand.containsMatchIn(body)
+}
 
 private val ofxEntity = Regex("&(#[xX][0-9a-fA-F]{1,6}|#\\d{1,7}|amp|lt|gt|quot|apos|nbsp);")
 

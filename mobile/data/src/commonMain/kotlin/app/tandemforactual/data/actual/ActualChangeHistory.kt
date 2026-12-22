@@ -129,6 +129,7 @@ class ActualChangeHistory(
             }
             val stopped = writer.stopEmptySplits(set.rows)
             result = result.copy(reverted = result.reverted + stopped, skipped = result.skipped - stopped)
+            TandemFileImports(db).remove(transactions.map { it.row })
         }
         return result
     }

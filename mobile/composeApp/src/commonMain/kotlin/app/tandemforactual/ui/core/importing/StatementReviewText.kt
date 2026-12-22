@@ -19,10 +19,12 @@ import app.tandemforactual.ui.generated.resources.accounts_import_explain_choose
 import app.tandemforactual.ui.generated.resources.accounts_import_explain_group
 import app.tandemforactual.ui.generated.resources.accounts_import_explain_imported
 import app.tandemforactual.ui.generated.resources.accounts_import_explain_matched
+import app.tandemforactual.ui.generated.resources.accounts_import_explain_may_be_another
 import app.tandemforactual.ui.generated.resources.accounts_import_explain_new
 import app.tandemforactual.ui.generated.resources.accounts_import_explain_no_same_amount
 import app.tandemforactual.ui.generated.resources.accounts_import_explain_nothing_nearby
 import app.tandemforactual.ui.generated.resources.accounts_import_explain_opposite_sign
+import app.tandemforactual.ui.generated.resources.accounts_import_explain_other_amount
 import app.tandemforactual.ui.generated.resources.accounts_import_explain_too_far
 import app.tandemforactual.ui.generated.resources.accounts_import_likely_duplicate
 import app.tandemforactual.ui.generated.resources.accounts_import_nothing_to_apply
@@ -88,7 +90,21 @@ internal fun StatementReview.explanation(
         }
 
         StatementRowStatus.CHOOSE -> {
-            pluralUiText(Res.plurals.accounts_import_explain_choose, review.candidates.size, review.candidates.size)
+            when {
+                !review.mayBeAnother -> {
+                    pluralUiText(Res.plurals.accounts_import_explain_choose, review.candidates.size, review.candidates.size)
+                }
+
+                review.candidates
+                    .single()
+                    .transaction.amountMinor == review.row.amountMinor -> {
+                    uiText(Res.string.accounts_import_explain_may_be_another)
+                }
+
+                else -> {
+                    uiText(Res.string.accounts_import_explain_other_amount)
+                }
+            }
         }
 
         StatementRowStatus.GROUP -> {

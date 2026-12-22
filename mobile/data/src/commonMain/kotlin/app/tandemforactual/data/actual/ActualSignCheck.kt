@@ -80,6 +80,10 @@ class ActualSignCheck(
 ) {
     private val db get() = writer.db
 
+    init {
+        TandemFileImports(db)
+    }
+
     fun check(
         accountId: String,
         isCard: Boolean,
@@ -145,7 +149,7 @@ class ActualSignCheck(
             val rows =
                 ids.chunked(CHUNK).flatMap { chunk ->
                     db.query(
-                        "SELECT id, amount, imported_id FROM v_transactions WHERE account = ? AND $PLAIN AND reconciled = 0 " +
+                        "SELECT id, amount, raw_synced_data FROM v_transactions WHERE account = ? AND $PLAIN AND reconciled = 0 " +
                             "AND id IN (${chunk.joinToString { "?" }})",
                         accountId,
                         *chunk.toTypedArray(),
@@ -154,11 +158,11 @@ class ActualSignCheck(
             val transactions = ActualTransactions(writer)
             rows.forEach { transactions.update(it["id"] as String, mapOf("amount" to -(it["amount"] as Number).toLong())) }
             val linked = linked(accountId)
-            val files = rows.map { (it["imported_id"] as String?).orEmpty().startsWith(FILE_PREFIX) }
-            if (autoFlip != null && (!linked || true in files)) {
+            val synced = rows.map { it["raw_synced_data"] != null }
+            if (autoFlip != null && (!linked || false in synced)) {
                 listOf("csv", "qif").forEach { setPref("flip-amount-$accountId-$it", autoFlip) }
             }
-            SignFlipResult(rows.size, linked && false in files)
+            SignFlipResult(rows.size, linked && true in synced)
         }
 
     /** Whether Actual's import for this file type reverses the account's amounts. */
@@ -192,7 +196,6 @@ class ActualSignCheck(
         const val HISTORY_DAYS = 365
         const val CHUNK = 500
         const val DISMISSED = "signCheckDismissed:"
-        const val FILE_PREFIX = "tandem-import-"
         const val PLAIN = "is_parent = 0 AND is_child = 0 AND transfer_id IS NULL AND starting_balance_flag = 0"
     }
 }
@@ -209,7 +212,7 @@ fun ActualBudgetEdits.setFileImportFlip(
     flip: Boolean,
 ) = ActualSignCheck(writer, today).setFileFlip(accountId, fileType, flip)
 
-private val IMPORTED_ROWS = "imported_id IS NOT NULL AND imported_id NOT GLOB '$TANDEM_ID_GLOB'"
+private val IMPORTED_ROWS = "(id $READ_FROM_A_FILE OR (imported_id IS NOT NULL AND imported_id NOT GLOB '$TANDEM_ID_GLOB'))"
 private val MANUAL_ROWS = "((imported_id IS NULL AND imported_payee IS NULL) OR imported_id GLOB '$TANDEM_ID_GLOB')"
 
 private const val PERCENT = 100
