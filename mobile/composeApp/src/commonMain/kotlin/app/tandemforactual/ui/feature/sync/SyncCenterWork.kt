@@ -53,8 +53,10 @@ internal fun syncCenterWork(
             it.budgetId == state.selectedBudgetId && it.recordType == TRANSACTION_RECORD &&
                 it.status in setOf(QUEUED_STATUS, SENDING_STATUS)
         }
-    val budgetMutations = mobileSession.budgetQueue.pendingBudgetMutationsFor(state.selectedBudgetId)
     val budgetMutationReviews = mobileSession.budgetQueue.budgetMutationReviewsFor(state.selectedBudgetId)
+    val underReview = budgetMutationReviews.map { it.operationId }
+    val budgetMutations =
+        mobileSession.budgetQueue.pendingBudgetMutationsFor(state.selectedBudgetId).filterNot { it.operationId in underReview }
     val scheduleActions =
         mobileSession.pendingWrites.filter {
             it.budgetId == state.selectedBudgetId &&

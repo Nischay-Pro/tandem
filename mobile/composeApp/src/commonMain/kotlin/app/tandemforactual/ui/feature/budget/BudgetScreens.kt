@@ -9,6 +9,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.queued.heldAfterHold
+import app.tandemforactual.data.queued.leftOutWhileHeld
 import app.tandemforactual.ui.core.BUDGET_MUTATION_RECORD
 import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.REJECTED_STATUS
@@ -23,6 +24,7 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_conflict_choose_version
 import app.tandemforactual.ui.generated.resources.budget_conflict_review_count
 import app.tandemforactual.ui.generated.resources.budget_rejected_changes
+import app.tandemforactual.ui.generated.resources.budget_status_unknown_amounts
 import app.tandemforactual.ui.generated.resources.budget_status_unknown_detail
 import app.tandemforactual.ui.generated.resources.menu_needs_review
 import app.tandemforactual.ui.generated.resources.sync_check_status
@@ -33,6 +35,9 @@ import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+
+private fun unknownStatusDetail(writes: List<OutboxOperationEntity>): StringResource =
+    if (writes.any { leftOutWhileHeld(it.action) }) Res.string.budget_status_unknown_amounts else Res.string.budget_status_unknown_detail
 
 internal fun LazyListScope.budgetPendingChangeBannerItems(
     state: AppState,
@@ -71,7 +76,7 @@ internal fun LazyListScope.budgetPendingChangeBannerItems(
         attentionItem(
             "budget-status-unknown-alert",
             Res.string.sync_uncertain_heading_unknown,
-            { stringResource(Res.string.budget_status_unknown_detail) },
+            { stringResource(unknownStatusDetail(uncertainWrites)) },
             Res.string.sync_check_status,
         ) { openWrite(uncertain) }
     }
