@@ -2,18 +2,20 @@
 
 ![Schedules listing each schedule with its next date, account and amount](../../images/screenshots/pages/page-schedules-light.webp)
 
-Schedules are Actual's scheduled transactions: bills, subscriptions, pay and other money that comes and goes on a pattern. Tandem lists them on the **Schedules** screen, and lets you post, skip, add, edit and delete them.
+Schedules are Actual's scheduled transactions: bills, subscriptions, pay and other money that comes and goes on a pattern. Tandem lists them on the **Schedules** screen, and lets you post, skip, complete, add, edit and delete them.
 
 ## Schedules screen
 
 Open the menu and tap **Schedules**. The menu shows how many are upcoming.
 
-Each schedule shows its name, its next date and account, and its amount. Income shows with a + in green, the way Activity shows it. The list is sorted by next date. A schedule whose next date has passed shows **Overdue** with **Overdue · due** and the date. An amount range shows both amounts, the smaller payment first, such as `-$15.00 to -$30.00`, or `+$200.00 to +$500.00` for income.
+Each schedule shows its name, its next date and account, and its amount. Income shows with a + in green, the way Activity shows it. The list is sorted by next date. A schedule already paid for today shows **Paid** and the date it goes to next, and stays there until that date has passed, as in Actual. A schedule whose next date has passed shows **Overdue** with **Overdue · due** and the date. An amount range shows both amounts, the smaller payment first, such as `-$15.00 to -$30.00`, or `+$200.00 to +$500.00` for income.
 
 - Tap **Find recurring payments** to find bills already in your transactions.
 - Tap **Add schedule** to add one.
 - Tap **Upcoming length** to change how far ahead scheduled transactions show. See [Upcoming length](#upcoming-length).
 - Tap a schedule for its actions.
+
+Completed schedules are folded under **Completed** at the end of the list. Tap one to restart or delete it.
 
 When there are none you see **No upcoming schedules**. On a wide screen the schedule opens beside the list.
 
@@ -29,16 +31,18 @@ Account pages and Activity show a **Scheduled** card with the next few, or how m
 
 A schedule with its own upcoming length, set in Actual, uses that one. This only changes what shows, not your budget data. It's off in [read-only](../security/app-lock.md#lock-editing-read-only-mode) mode.
 
-## Post, skip, edit or delete
+## Post, skip, complete, edit or delete
 
 Tap a schedule, then:
 
 - **Post now**: adds the transaction for the next date to the schedule's account, uncleared, linked to the schedule. Actual's [rules](rules.md) run on it, so the schedule's category is set. Posted ahead of its date, the schedule moves straight on to its following date, or completes if it has none. Otherwise it moves on once the date has passed. For an amount range, Tandem posts the middle of the range. If the date already has a transaction linked to the schedule, Tandem asks before posting another. **Undo** in the notice takes the post back and returns the schedule to that date.
+- **Post with today’s date**: the same, with today's date on the transaction, for a bill paid early or late. It shows when the next date isn't today.
 - **Skip next date**: moves the schedule to its following date without adding a transaction. One-time schedules can't be skipped. A notice offers **Undo**, which puts the skipped date back. Later, undo the skip from [Change history](change-history.md), where it reads like "Moved the next date of Phone plan to January 18, 2027". As in Actual, there's no separate action to restore a skipped date.
+- **Complete**: ends the schedule without deleting it, and moves it to **Completed**. **Restart** on a completed schedule brings it back with the same next date. Both offer **Undo**.
 - **Edit schedule**: opens the form below.
 - **Delete**: asks **Delete schedule?** Tap **Delete** to confirm, or **Keep schedule**. This also deletes the rule Actual keeps for the schedule. The notice then offers **Undo**, which brings back the schedule and its rule as they were, still linked to the transactions it posted. Tapped while the delete is still being sent, the schedule shows again at once. If the schedule changed or another schedule took its name since, Undo changes nothing and **Pending changes** says why.
 
-The notice after a post, skip or delete starts its countdown once the change has been sent and the list shows it, so there's time to check it and tap **Undo**. These work offline. Tandem queues them and sends them when it next syncs. The schedule shows a notice while one is waiting. If the schedule moved on elsewhere before your post or skip arrived, Tandem doesn't apply it and tells you, so a bill is never posted twice. **Post now** and **Skip next date** are off while an earlier change for the same schedule is still waiting.
+The notice after a post, skip, complete, restart or delete starts its countdown once the change has been sent and the list shows it, so there's time to check it and tap **Undo**. These work offline. Tandem queues them and sends them when it next syncs. The schedule shows a notice while one is waiting. If the schedule moved on elsewhere before your post or skip arrived, Tandem doesn't apply it and tells you, so a bill is never posted twice. These, apart from **Edit schedule** and **Delete**, are off while an earlier change for the same schedule is still waiting.
 
 ## Add or edit a schedule
 

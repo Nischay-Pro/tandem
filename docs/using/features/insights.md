@@ -112,7 +112,7 @@ How it's worked out:
 
 If the balance goes below zero, a warning says "Your balance dips to ... on _date_."
 
-**Coming up** lists up to 40 scheduled transactions in the period. A schedule whose due date has passed without being posted is marked **Overdue** and counted today. Tap an overdue one to post or skip it. See [Schedules](schedules.md#post-skip-edit-or-delete).
+**Coming up** lists up to 40 scheduled transactions in the period. A schedule whose due date has passed without being posted is marked **Overdue** and counted today. Tap an overdue one to post or skip it. See [Schedules](schedules.md#post-skip-complete-edit-or-delete).
 
 With no schedules in the period, it says **No scheduled transactions**. Add schedules for bills and paychecks to see where your balance is heading.
 

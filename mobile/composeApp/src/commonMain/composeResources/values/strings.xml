@@ -2589,6 +2589,10 @@
     <string name="menu_scan_a_receipt_hint">Fills in the details</string>
     <string name="menu_schedules">Schedules</string>
     <string name="menu_schedules_hint">%1$s upcoming</string>
+    <string name="menu_search_keywords_auto_assign">auto assign fill apply quick budget underfunded targets</string>
+    <string name="menu_search_keywords_copy_last_month">copy apply overwrite previous month budget amounts again</string>
+    <string name="menu_search_keywords_hold">hold buffer save income keep next month</string>
+    <string name="menu_search_keywords_templates">template apply overwrite fill goal target budget amounts every month</string>
     <string name="menu_search_none">Nothing matches “%1$s”</string>
     <string name="menu_share_feedback">Share feedback</string>
     <string name="menu_shared_bills">Shared bills</string>
@@ -4565,6 +4569,7 @@
     <string name="schedules_money_out">Money out</string>
     <string name="schedules_name_placeholder">Uses the payee when empty</string>
     <string name="schedules_next_dates">Next: %1$s</string>
+    <string name="schedules_next_dates_title">Next dates</string>
     <string name="schedules_no_category">No category</string>
     <string name="schedules_no_upcoming_dates">No upcoming dates</string>
     <string name="schedules_none_upcoming">No upcoming schedules</string>

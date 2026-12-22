@@ -294,6 +294,38 @@ class ActualPostingTest {
     }
 
     @Test
+    fun postingWithTodaysDateMovesTheScheduleOnAndUndoingPutsItBack() {
+        val f = fixture("parity-envelope")
+        val id = f.db.first("SELECT id FROM schedules WHERE tombstone = 0")!!["id"] as String
+        val posted = f.schedules.post(id, "2026-12-02", 0, "posted-today", f.today)
+
+        val date = f.db.first("SELECT date FROM v_transactions_internal WHERE id = ?", posted)!!["date"]
+        assertEquals(20261121L, date)
+        assertEquals("2027-01-02", f.schedules.nextDate(id))
+        assertEquals(posted, f.schedules.post(id, "2026-12-02", 0, "posted-today", f.today))
+
+        f.schedules.unpost(id, "2026-12-02", posted, f.today)
+        assertEquals("2026-12-02", f.schedules.nextDate(id))
+        assertNull(f.db.first("SELECT id FROM v_transactions WHERE id = ?", posted))
+    }
+
+    @Test
+    fun completingAndRestartingKeepTheNextDate() {
+        val f = fixture("parity-envelope")
+        val id = f.db.first("SELECT id FROM schedules WHERE tombstone = 0")!!["id"] as String
+        val completed = { f.db.first("SELECT completed FROM schedules WHERE id = ?", id)!!["completed"] }
+
+        f.schedules.setCompleted(id, true)
+        f.schedules.setCompleted(id, true)
+        assertEquals(1L, completed())
+        f.db.execute("UPDATE schedules SET posts_transaction = 1 WHERE id = ?", id)
+        f.schedules.setCompleted(id, false)
+        assertEquals(0L, completed())
+        assertEquals("2026-12-02", f.schedules.nextDate(id))
+        assertFailsWith<ActualEditException> { f.schedules.setCompleted("missing", true) }
+    }
+
+    @Test
     fun postingEarlyMovesTheScheduleOnAndUndoingPutsItBack() {
         val f = fixture("parity-envelope")
         val id = f.db.first("SELECT id FROM schedules WHERE tombstone = 0")!!["id"] as String

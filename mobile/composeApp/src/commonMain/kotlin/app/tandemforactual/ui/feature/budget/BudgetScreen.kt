@@ -284,6 +284,7 @@ private fun BudgetSheetRequestEffect(
             BudgetSheetRequest.AUTO_ASSIGN -> dialogs.showAutoAssign = true
             BudgetSheetRequest.COPY_LAST_MONTH -> dialogs.showCopyLastMonth = true
             BudgetSheetRequest.HOLD -> openHold()
+            BudgetSheetRequest.TEMPLATES -> dialogs.showTemplates = true
         }
     }
 }

@@ -13,6 +13,10 @@ private const val BUDGET_TRANSFER_PAYEES =
       AND COALESCE(json_extract(COALESCE(account.localJson, account.remoteJson), '$.offbudget'), 0) = 0
     """
 
+/** A new split becomes a parent only once Actual has it. Until then its lines, which carry the categories, are in its own body. */
+private const val NOT_AN_UNSENT_SPLIT =
+    "COALESCE(json_array_length(CASE WHEN json_valid(localJson) THEN localJson END, '$.subtransactions'), 0) = 0"
+
 interface BudgetTransactionQueries {
     @Query(
         """
@@ -44,7 +48,8 @@ interface BudgetTransactionQueries {
         """
     SELECT * FROM budget_records
     WHERE budgetId = :budgetId AND recordType = 'transaction'
-      AND categoryId IS NULL AND isParent = 0 AND (payeeId IS NULL OR payeeId NOT IN ($BUDGET_TRANSFER_PAYEES))
+      AND categoryId IS NULL AND isParent = 0 AND $NOT_AN_UNSENT_SPLIT
+      AND (payeeId IS NULL OR payeeId NOT IN ($BUDGET_TRANSFER_PAYEES))
       AND localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
     ORDER BY recordDate DESC, sortOrder DESC, recordId ASC
@@ -56,7 +61,8 @@ interface BudgetTransactionQueries {
         """
     SELECT recordId FROM budget_records
     WHERE budgetId = :budgetId AND recordType = 'transaction'
-      AND categoryId IS NULL AND isParent = 0 AND (payeeId IS NULL OR payeeId NOT IN ($BUDGET_TRANSFER_PAYEES))
+      AND categoryId IS NULL AND isParent = 0 AND $NOT_AN_UNSENT_SPLIT
+      AND (payeeId IS NULL OR payeeId NOT IN ($BUDGET_TRANSFER_PAYEES))
       AND (accountId IS NULL OR accountId NOT IN (:offBudgetAccountIds))
       AND localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))

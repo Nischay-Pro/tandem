@@ -1,18 +1,22 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.rules
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.data.actual.ActualPickerSearch
 import app.tandemforactual.ui.core.DEFAULT_CATEGORY_ACTION
 import app.tandemforactual.ui.core.DELETE_ACTION
 import app.tandemforactual.ui.core.MERGE_ACTION
+import app.tandemforactual.ui.core.PICKER_SEARCH_THRESHOLD
 import app.tandemforactual.ui.core.RENAME_ACTION
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.navigation.openActivityFor
@@ -25,15 +29,18 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.NamedItem
 import app.tandemforactual.ui.core.state.nameClash
+import app.tandemforactual.ui.core.ui.ActivitySearchInput
 import app.tandemforactual.ui.core.usage.UsageLinks
 import app.tandemforactual.ui.core.usage.UsageSubject
 import app.tandemforactual.ui.core.usage.WhereUsedBody
 import app.tandemforactual.ui.core.usage.WhereUsedRow
 import app.tandemforactual.ui.core.usage.rememberRecordUsage
+import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.cards.SurfaceCard
+import app.tandemforactual.ui.design.feedback.EmptyState
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.ListRow
@@ -41,7 +48,6 @@ import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.TextFieldCard
-import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
@@ -54,8 +60,10 @@ import app.tandemforactual.ui.generated.resources.rules_confirm_merge_in_alert
 import app.tandemforactual.ui.generated.resources.rules_default_category
 import app.tandemforactual.ui.generated.resources.rules_delete
 import app.tandemforactual.ui.generated.resources.rules_delete_payee
+import app.tandemforactual.ui.generated.resources.rules_find_payee
 import app.tandemforactual.ui.generated.resources.rules_merge
 import app.tandemforactual.ui.generated.resources.rules_merge_into_another
+import app.tandemforactual.ui.generated.resources.rules_no_matching_payees
 import app.tandemforactual.ui.generated.resources.rules_payee_filter
 import app.tandemforactual.ui.generated.resources.rules_payee_name_taken_merge
 import app.tandemforactual.ui.generated.resources.rules_rename
@@ -256,18 +264,16 @@ internal fun PayeeSheetActions(
     onCancel: () -> Unit,
     onSave: () -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium), verticalAlignment = Alignment.CenterVertically) {
+    ActionButtonRow {
         TandemActionButton(
             stringResource(Res.string.accounts_cancel),
             TandemActionButtonTone.NEUTRAL,
-            modifier = Modifier.weight(1f),
             enabled = !busy,
             onClick = onCancel,
         )
         TandemActionButton(
             saveLabel,
             TandemActionButtonTone.PRIMARY,
-            modifier = Modifier.weight(1f),
             icon = Lucide.Check,
             enabled = saveEnabled,
             loading = busy,

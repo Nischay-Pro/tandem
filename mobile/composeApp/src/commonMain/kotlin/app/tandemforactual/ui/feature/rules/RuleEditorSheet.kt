@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +34,7 @@ import app.tandemforactual.ui.core.session.budget.editBudgetRule
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.recordBody
+import app.tandemforactual.ui.core.state.rememberAcrossPanes
 import app.tandemforactual.ui.core.usage.UsageSubject
 import app.tandemforactual.ui.core.usage.rememberRecordUsage
 import app.tandemforactual.ui.design.buttons.PrimaryButton
@@ -143,8 +145,9 @@ private fun RuleEditorContent(
     val scheduleId = remember(body) { body?.owningScheduleId() }
     val unsupported = ruleId.isNotBlank() && record != null && existing == null
     val initial = existing ?: RuleDraft()
-    var draft by remember(ruleId, existing == null) { mutableStateOf(initial) }
-    var savedDraft by remember(ruleId) { mutableStateOf<RuleDraft?>(null) }
+    var draft by state.paneMemory.rememberAcrossPanes(RULE_DRAFT_MEMORY, ruleId, existing == null) { mutableStateOf(initial) }
+    var savedDraft by state.paneMemory.rememberAcrossPanes(RULE_SAVED_MEMORY, ruleId) { mutableStateOf<RuleDraft?>(null) }
+    ForgetClosedRuleEffect(state, ruleId)
     val hasChanges = !unsupported && draft !in listOf(initial, savedDraft)
     SideEffect { onHasChanges(hasChanges) }
     var confirmDelete by remember(ruleId) { mutableStateOf(false) }
@@ -179,6 +182,23 @@ private fun RuleEditorContent(
         }
     }
 }
+
+/** Keeps a draft while the editor moves between its sheet and the pane, but not once it's closed. */
+@Composable
+private fun ForgetClosedRuleEffect(
+    state: AppState,
+    ruleId: String,
+) {
+    DisposableEffect(ruleId) {
+        onDispose {
+            if (state.ruleEditorRuleId == null) RULE_EDITOR_MEMORY.forEach(state.paneMemory::forget)
+        }
+    }
+}
+
+private const val RULE_DRAFT_MEMORY = "rule-draft"
+private const val RULE_SAVED_MEMORY = "rule-saved"
+private val RULE_EDITOR_MEMORY = listOf(RULE_DRAFT_MEMORY, RULE_SAVED_MEMORY)
 
 /** The stage, conditions, actions and preview of a rule this editor can change, and its save button. */
 @Composable

@@ -1,13 +1,9 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.rules
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.createBudgetPayee
@@ -15,6 +11,7 @@ import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.NamedItem
 import app.tandemforactual.ui.core.state.nameClash
+import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -24,7 +21,6 @@ import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.sheets.rememberDiscardChangesGuard
 import app.tandemforactual.ui.design.templates.TextFieldCard
-import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_cancel
 import app.tandemforactual.ui.generated.resources.accounts_name
@@ -106,18 +102,16 @@ private fun AddPayeeActions(
     onCancel: () -> Unit,
     onAdd: () -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium), verticalAlignment = Alignment.CenterVertically) {
+    ActionButtonRow {
         TandemActionButton(
             stringResource(Res.string.accounts_cancel),
             TandemActionButtonTone.NEUTRAL,
-            modifier = Modifier.weight(1f),
             enabled = !busy,
             onClick = onCancel,
         )
         TandemActionButton(
             stringResource(if (busy) Res.string.rules_adding else Res.string.tools_add_short),
             TandemActionButtonTone.PRIMARY,
-            modifier = Modifier.weight(1f),
             icon = Lucide.Plus,
             enabled = canAdd,
             loading = busy,

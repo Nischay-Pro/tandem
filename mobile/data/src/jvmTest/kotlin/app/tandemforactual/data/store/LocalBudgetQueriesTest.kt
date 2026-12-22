@@ -391,6 +391,38 @@ class LocalBudgetQueriesTest : LocalBudgetRepositoryFixtures() {
         }
 
     @Test
+    fun aNewSplitWaitingToSyncCountsNeitherOnTheAppIconNorOnHome() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                repository.applySnapshot(BUDGET, GENERATION, "c1", emptyList())
+                val lines = """[{"amount":-600,"category":"food"},{"amount":-400,"category":"fun"}]"""
+                repository.enqueueWrite(newTransaction("split", ""","subtransactions":$lines"""))
+                repository.enqueueWrite(newTransaction("plain", ""","subtransactions":[]"""))
+
+                assertEquals(listOf("plain"), repository.findUncategorizedTransactions(BUDGET).map { it.recordId })
+                assertEquals(1, attentionCount(repository, BUDGET))
+            } finally {
+                database.close()
+            }
+        }
+
+    private fun newTransaction(
+        id: String,
+        extra: String,
+    ): LocalWriteRequest {
+        val json = """{"id":"$id","account":"checking","date":"2026-12-20","amount":-1000$extra}"""
+        return createRequest(recordId = id).copy(
+            operationId = "op-$id",
+            idempotencyKey = "key-$id",
+            patchJson = json,
+            optimisticJson = json,
+            optimisticProjection = LocalRecordProjection("2026-12-20", "checking", null, null, -1000L, null),
+        )
+    }
+
+    @Test
     fun localRecordsSupportLiveObservationAndIndexedFilters() =
         withTwoCheckingTransactions { repository ->
             val filtered =

@@ -9,6 +9,7 @@ import app.tandemforactual.data.store.LocalScheduleActionOutboxItem
 import app.tandemforactual.data.store.enqueueScheduleAction
 import app.tandemforactual.ui.core.CACHE_OWNER_FIELD
 import app.tandemforactual.ui.core.COMMITTED_STATUS
+import app.tandemforactual.ui.core.COMPLETE_ACTION
 import app.tandemforactual.ui.core.CREATE_ACTION
 import app.tandemforactual.ui.core.DATED_SCHEDULE_ACTIONS
 import app.tandemforactual.ui.core.DELETE_ACTION
@@ -20,9 +21,9 @@ import app.tandemforactual.ui.core.FIELDS_FIELD
 import app.tandemforactual.ui.core.NAME_FIELD
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.RENAME_ACTION
+import app.tandemforactual.ui.core.RESTART_ACTION
 import app.tandemforactual.ui.core.RESTORE_ACTION
 import app.tandemforactual.ui.core.SENDING_STATUS
-import app.tandemforactual.ui.core.WHOLE_SCHEDULE_ACTIONS
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.localStorageFailureMessage
 import app.tandemforactual.ui.core.session.notOwnerMessage
@@ -168,3 +169,6 @@ private suspend fun ScheduleActionController.saveScheduleAction(
         false
     }
 }
+
+/** Schedule actions that need only the schedule's id. */
+internal val WHOLE_SCHEDULE_ACTIONS = setOf(COMPLETE_ACTION, RESTART_ACTION, DELETE_ACTION, RESTORE_ACTION)

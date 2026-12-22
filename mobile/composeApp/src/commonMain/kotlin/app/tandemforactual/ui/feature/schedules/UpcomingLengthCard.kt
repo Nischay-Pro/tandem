@@ -4,7 +4,6 @@ package app.tandemforactual.ui.feature.schedules
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -13,8 +12,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.actual.UPCOMING_LENGTH_PRESETS
 import app.tandemforactual.data.actual.UPCOMING_LENGTH_UNITS
@@ -29,6 +26,7 @@ import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.schedules.setUpcomingLength
 import app.tandemforactual.ui.core.session.schedules.upcomingLength
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -215,16 +213,14 @@ private fun LengthActions(
     onCancel: () -> Unit,
     onSave: () -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small), verticalAlignment = Alignment.CenterVertically) {
+    ActionButtonRow {
         TandemActionButton(
             stringResource(Res.string.schedules_upcoming_length_cancel),
             TandemActionButtonTone.NEUTRAL,
-            Modifier.weight(1f),
         ) { onCancel() }
         TandemActionButton(
             stringResource(Res.string.schedules_upcoming_length_save),
             TandemActionButtonTone.PRIMARY,
-            Modifier.weight(1f),
             enabled = canSave,
         ) { onSave() }
     }

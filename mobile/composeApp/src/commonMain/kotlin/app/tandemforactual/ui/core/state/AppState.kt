@@ -129,6 +129,7 @@ internal class AppState :
     var budgetSwitchSplashId by mutableStateOf<String?>(null)
     var cachedBudgetCatalogJson by mutableStateOf("")
     var budgetDisplaySettings by mutableStateOf<BudgetDisplaySettings?>(null)
+    val paneMemory = PaneMemory()
     var selectedMonth by mutableStateOf(currentMonthLabel())
     var selectedMonthId by mutableStateOf(currentMonthId())
     var isBudgetMonthPickerOpen by mutableStateOf(false)

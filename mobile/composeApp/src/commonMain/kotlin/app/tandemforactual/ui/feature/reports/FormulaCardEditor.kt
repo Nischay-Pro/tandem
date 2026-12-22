@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -25,7 +24,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -51,6 +49,7 @@ import app.tandemforactual.data.store.newFormulaCardDraft
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.budget.FormulaCardSave
+import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -320,12 +319,11 @@ private fun FormulaEditorActions(
     onDelete: () -> Unit,
     onSave: () -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium), verticalAlignment = Alignment.CenterVertically) {
+    ActionButtonRow {
         if (isNew) {
             TandemActionButton(
                 stringResource(Res.string.reports_formula_cancel),
                 TandemActionButtonTone.NEUTRAL,
-                modifier = Modifier.weight(1f),
                 enabled = !context.busy,
                 onClick = onCancel,
             )
@@ -333,7 +331,6 @@ private fun FormulaEditorActions(
             TandemActionButton(
                 stringResource(Res.string.reports_formula_delete),
                 TandemActionButtonTone.DESTRUCTIVE,
-                modifier = Modifier.weight(1f),
                 icon = Lucide.Trash2,
                 enabled = !context.busy && !context.readOnly,
                 onClick = onDelete,
@@ -342,7 +339,6 @@ private fun FormulaEditorActions(
         TandemActionButton(
             stringResource(if (context.busy) Res.string.reports_formula_saving else Res.string.reports_formula_save),
             TandemActionButtonTone.PRIMARY,
-            modifier = Modifier.weight(1f),
             icon = Lucide.Check,
             enabled = !context.busy && !context.readOnly,
             loading = context.busy,

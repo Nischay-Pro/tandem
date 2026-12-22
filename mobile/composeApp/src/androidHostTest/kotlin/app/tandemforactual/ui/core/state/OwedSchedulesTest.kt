@@ -35,6 +35,37 @@ class OwedSchedulesTest {
     }
 
     @Test
+    fun aSchedulePaidTodayKeepsTheDateActualStillHolds() {
+        val linked = mapOf("rent" to listOf("2026-12-15"))
+        val (owedGym, paidRent) = listOf(rent, gym).owedBy(linked, "2026-12-15")
+
+        assertEquals(null, owedGym.paidOn("2026-12-15"))
+        assertEquals("2026-12-15", paidRent.paidOn("2026-12-15"))
+        assertEquals("2027-01-15", paidRent.nextDate)
+        assertEquals("2026-12-15", paidRent.onDateInActual.nextDate)
+        assertEquals(null, paidRent.paidOn("2026-12-16"))
+    }
+
+    @Test
+    fun completedAndPaidOneTimeSchedulesAreStillListed() =
+        runBlocking {
+            val repository = LocalBudgetRepository(databases.open()) { 1_000L }
+            val payment = """{"date":"2026-12-15","schedule":"gift"}"""
+            repository.applyFullSnapshot(
+                budgetId = BUDGET,
+                generation = "g",
+                cursor = "c",
+                expectedCheckpoint = null,
+                records = listOf(RemoteBudgetRecord(BUDGET, "transaction", "t1", "r", payment, "g", "2026-12-15")),
+            )
+            val all = listOf(rent, gift, gym.copy(completed = true))
+
+            val today = all.settledOnly(repository, BUDGET, "2026-12-15")
+            assertEquals(listOf("gift" to "2026-12-15", "gym" to null), today.map { it.id to it.paidOn("2026-12-15") })
+            assertEquals(listOf("gym"), all.settledOnly(repository, BUDGET, "2026-12-16").map { it.id })
+        }
+
+    @Test
     fun readsLinkedTransactionsFromTheDevice() {
         val repository = LocalBudgetRepository(databases.open()) { 1_000L }
         runBlocking {

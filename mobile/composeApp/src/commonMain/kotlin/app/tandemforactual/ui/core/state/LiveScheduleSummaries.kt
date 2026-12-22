@@ -95,16 +95,20 @@ internal fun allScheduleSummaries(
             projectedSchedules[action.recordId] = previous.withQueuedEdit(fields, accounts)
         }
     val locallyDeletedScheduleIds = locallyDeletedScheduleIds(pendingActions)
-    val completion = pendingActions.lastOnTheWay(COMPLETE_ACTION, RESTART_ACTION)
     return projectedSchedules.values
         .filterNot { it.id in locallyDeletedScheduleIds }
         .map {
             it.copy(
                 transferAccountId = it.payeeId?.let(transferAccounts::get),
                 dateOp = it.ruleId?.let(dateOps::get) ?: it.dateOp,
-                completed = completion[it.id]?.let { action -> action == COMPLETE_ACTION } ?: it.completed,
             )
-        }.sortedBy(LiveScheduleSummary::nextDate)
+        }.withQueuedCompletion(pendingActions)
+        .sortedBy(LiveScheduleSummary::nextDate)
+}
+
+private fun List<LiveScheduleSummary>.withQueuedCompletion(pendingActions: List<OutboxOperationEntity>): List<LiveScheduleSummary> {
+    val queued = pendingActions.lastOnTheWay(COMPLETE_ACTION, RESTART_ACTION)
+    return map { schedule -> queued[schedule.id]?.let { schedule.copy(completed = it == COMPLETE_ACTION) } ?: schedule }
 }
 
 /**

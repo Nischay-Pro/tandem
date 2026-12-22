@@ -2,13 +2,10 @@
 
 package app.tandemforactual.ui.core.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.formatLiveDate
+import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -43,14 +40,10 @@ internal fun SchedulePostAgainDialog(
                 )
             },
             actions = {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    SecondaryButton(stringResource(Res.string.schedule_post_again_cancel), Modifier.weight(1f), onClick = onDismissRequest)
+                ActionButtonRow {
+                    SecondaryButton(stringResource(Res.string.schedule_post_again_cancel), onClick = onDismissRequest)
                     PrimaryButton(
                         stringResource(Res.string.schedule_post_again_confirm),
-                        modifier = Modifier.weight(1f),
                         onClick = onConfirm,
                     )
                 }

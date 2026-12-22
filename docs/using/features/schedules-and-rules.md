@@ -4,7 +4,7 @@
 
 Tandem edits Actual's schedules, rules and payees in your budget, so Actual and your other devices see the same ones.
 
-- [Schedules](schedules.md): Post, skip, add or edit recurring bills and income, choose how amounts and dates match, add them automatically, or find recurring payments already in your transactions.
+- [Schedules](schedules.md): Post, skip, complete, add or edit recurring bills and income, choose how amounts and dates match, add them automatically, or find recurring payments already in your transactions.
 - [Rules](rules.md): **Budget rules** that set the category, payee, account, notes or cleared status of matching transactions.
 - [Payees](payees.md): **Manage payees** to rename, merge, delete or give payees a default category, and clean up duplicates and unused payees.
 

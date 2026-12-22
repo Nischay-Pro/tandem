@@ -270,9 +270,6 @@ internal const val UNSKIP_ACTION = "unskip"
 /** Schedule actions that name the occurrence they act on by its date. */
 internal val DATED_SCHEDULE_ACTIONS = setOf(POST_ACTION, SKIP_ACTION, UNPOST_ACTION, UNSKIP_ACTION)
 
-/** Schedule actions that need only the schedule's id. */
-internal val WHOLE_SCHEDULE_ACTIONS = setOf(COMPLETE_ACTION, RESTART_ACTION, DELETE_ACTION, RESTORE_ACTION)
-
 internal const val ADD_ACCOUNTS_ACTION = "add"
 internal const val APPEND_NOTES_ACTION = "append-notes"
 internal const val DEFAULT_CATEGORY_ACTION = "default-category"

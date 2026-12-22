@@ -3,7 +3,6 @@
 package app.tandemforactual.ui.feature.schedules
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Text
@@ -28,6 +27,7 @@ import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.scheduleCategoryId
 import app.tandemforactual.ui.core.ui.ScheduleDeleteConfirmationDialog
+import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.templates.PageLazyColumn
@@ -370,11 +370,10 @@ private fun ScheduleCountRow(
             color = tandemPalette.muted,
             fontSize = TandemTypography.caption,
         )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+        ActionButtonRow {
             TandemActionButton(
                 stringResource(Res.string.schedules_find_recurring),
                 TandemActionButtonTone.NEUTRAL,
-                Modifier.weight(1f),
                 icon = Lucide.CalendarSearch,
                 enabled = canAdd,
                 onClick = onFind,
@@ -382,7 +381,6 @@ private fun ScheduleCountRow(
             TandemActionButton(
                 stringResource(Res.string.schedules_add_schedule),
                 TandemActionButtonTone.PRIMARY,
-                Modifier.weight(1f),
                 icon = Lucide.Plus,
                 enabled = canAdd,
                 onClick = onAdd,

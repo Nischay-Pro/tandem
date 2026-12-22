@@ -21,6 +21,7 @@ import app.tandemforactual.data.planning.withGraph
 import app.tandemforactual.data.planning.withMode
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.ui.DateField
+import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.inputs.WrappingFilterPills
@@ -65,15 +66,11 @@ internal fun CustomReportActions(
     onDelete: () -> Unit,
     onSave: () -> Unit,
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-    ) {
+    ActionButtonRow {
         if (saved != null) {
             TandemActionButton(
                 stringResource(Res.string.reports_delete),
                 TandemActionButtonTone.DESTRUCTIVE,
-                Modifier.weight(1f),
                 icon = Lucide.Trash2,
             ) {
                 onDelete()
@@ -86,7 +83,6 @@ internal fun CustomReportActions(
                 else -> stringResource(Res.string.reports_save_changes)
             },
             TandemActionButtonTone.PRIMARY,
-            Modifier.weight(1f),
             icon = Lucide.Save,
             enabled = saved != draft,
         ) {

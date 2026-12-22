@@ -2,8 +2,6 @@
 
 package app.tandemforactual.ui.feature.accounts
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -11,7 +9,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.core.platform.rememberSquarePhotoPicker
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
@@ -21,6 +18,7 @@ import app.tandemforactual.ui.core.ui.accountIconFor
 import app.tandemforactual.ui.core.ui.accountIconLibrary
 import app.tandemforactual.ui.core.ui.accountTypeIcon
 import app.tandemforactual.ui.core.ui.thesvgIconResourceForChoice
+import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -30,7 +28,6 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.accountPhotoKey
 import app.tandemforactual.ui.design.rows.encodeAccountPhoto
-import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.account_icon_choose_photo
@@ -85,11 +82,10 @@ internal fun AccountIconPicker(
     ) {
         if (photoFailed) InlineMessage(stringResource(Res.string.account_icon_photo_error), InlineMessageKind.ERROR)
         if (hasPhoto) Text(stringResource(Res.string.account_icon_photo_details), color = tandemPalette.muted)
-        Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+        ActionButtonRow {
             TandemActionButton(
                 stringResource(Res.string.account_icon_choose_photo),
                 TandemActionButtonTone.NEUTRAL,
-                Modifier.weight(1f),
                 icon = Lucide.Image,
                 onClick = choosePhoto,
             )
@@ -97,7 +93,6 @@ internal fun AccountIconPicker(
                 TandemActionButton(
                     stringResource(Res.string.account_icon_remove_photo),
                     TandemActionButtonTone.NEUTRAL,
-                    Modifier.weight(1f),
                 ) {
                     state.accountPhotos -= photoKey
                 }

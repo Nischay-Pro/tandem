@@ -88,4 +88,38 @@ class EditTransactionActionsTest {
         composeTestRule.onNode(hasText("Delete") and hasAnyAncestor(isDialog())).performClick()
         assertEquals(1, deletes)
     }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun anAmountCanBeChangedToZero() {
+        var saves = 0
+        val state =
+            AppState().apply {
+                selectedTransactionRecordId = "lunch"
+                selectedTransactionAccountId = "checking"
+                selectedTransactionAmountMinor = -1_005L
+                newTransactionAccountId = "checking"
+                transactionType = SPENDING
+                transactionAmount = formatAmount(1_005)
+                selectedTransactionDate = transactionDate
+            }
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                EditTransactionForm(
+                    state,
+                    AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {}),
+                    TandemMobileSession(TandemApiClient(), null, { 0L }),
+                    emptyList(),
+                    TransactionFormPickerState(),
+                    onSaveTransaction = { _, _ -> saves++ },
+                    onDeleteTransaction = {},
+                )
+            }
+        }
+
+        composeTestRule.runOnIdle { state.transactionAmount = state.formatAmount(0) }
+        composeTestRule.onNodeWithContentDescription("Save transaction").assertIsEnabled().performClick()
+
+        assertEquals(1, saves)
+    }
 }

@@ -2,9 +2,6 @@
 
 package app.tandemforactual.ui.feature.activity.components
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,10 +9,9 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.MAX_SAVED_SEARCH_NAME_LENGTH
+import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -23,7 +19,6 @@ import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
-import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.activity_save_search
 import app.tandemforactual.ui.generated.resources.activity_save_search_cancel
@@ -73,21 +68,15 @@ internal fun SaveActivitySearchSheet(
                 )
             },
             actions = {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                ActionButtonRow {
                     TandemActionButton(
                         stringResource(Res.string.activity_save_search_cancel),
                         TandemActionButtonTone.NEUTRAL,
-                        modifier = Modifier.weight(1f),
                         onClick = { saveState.showSaveSearchDialog = false },
                     )
                     TandemActionButton(
                         stringResource(Res.string.activity_save_search_save),
                         TandemActionButtonTone.PRIMARY,
-                        modifier = Modifier.weight(1f),
                         enabled = saveState.savedSearchNameDraft.isNotBlank(),
                         onClick = {
                             onSave(saveState.savedSearchNameDraft.trim())

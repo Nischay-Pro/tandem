@@ -2,6 +2,8 @@ package app.tandemforactual.ui.core.state
 
 import app.tandemforactual.data.actual.MAX_UPCOMING_DATES
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.ui.core.COMPLETE_ACTION
+import app.tandemforactual.ui.core.RESTART_ACTION
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -281,6 +283,28 @@ class LiveScheduleSummariesTest {
         assertEquals(mapOf("exact" to "is", "approx" to "isapprox"), summaries.associate { it.id to it.dateOp })
         assertEquals(listOf("exact" to "2026-12-15"), card.map { it.schedule.id to it.date })
         assertEquals(listOf("exact"), upcoming.filter { it.nextDate == "2026-12-15" }.map { it.id })
+    }
+
+    @Test
+    fun completingAndRestartingShowBeforeTheyReachActual() {
+        val schedules =
+            listOf("open" to false, "done" to true).map { (id, completed) ->
+                record(type = "schedule", id = id, json = """{"id":"$id","next_date":"2026-12-05","completed":$completed}""")
+            }
+
+        fun completed(vararg actions: Pair<String, String>) =
+            allScheduleSummaries(
+                schedules,
+                emptyList(),
+                emptyList(),
+                emptyList(),
+                actions.mapIndexed { index, (id, action) -> scheduleAction("op-$index", id, action, "{}") },
+                UNNAMED_SCHEDULE,
+            ).filter { it.completed }.map { it.id }
+
+        assertEquals(listOf("done"), completed())
+        assertEquals(listOf("open"), completed("open" to COMPLETE_ACTION, "done" to RESTART_ACTION))
+        assertEquals(listOf("done"), completed("open" to COMPLETE_ACTION, "open" to RESTART_ACTION))
     }
 
     @Test

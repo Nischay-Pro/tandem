@@ -2,15 +2,12 @@
 
 package app.tandemforactual.ui.core.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.Reimbursement
 import app.tandemforactual.data.regions.global.retirement.RetirementPlans
@@ -26,6 +23,7 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
+import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -41,7 +39,6 @@ import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
-import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
@@ -260,12 +257,11 @@ private fun ReimbursementDialogButtons(
     onRemove: (() -> Unit)?,
     onSave: () -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+    ActionButtonRow {
         if (onRemove != null) {
             TandemActionButton(
                 stringResource(Res.string.reimbursement_stop_tracking),
                 TandemActionButtonTone.DESTRUCTIVE,
-                Modifier.weight(1f),
                 enabled = writable,
                 onClick = onRemove,
             )
@@ -273,7 +269,6 @@ private fun ReimbursementDialogButtons(
         TandemActionButton(
             stringResource(if (isNew) Res.string.reimbursement_track_it else Res.string.reimbursement_save),
             TandemActionButtonTone.PRIMARY,
-            Modifier.weight(1f),
             enabled = writable && amountValid,
             onClick = onSave,
         )
