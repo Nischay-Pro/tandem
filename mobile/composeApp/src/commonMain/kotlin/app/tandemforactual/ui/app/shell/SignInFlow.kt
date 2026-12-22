@@ -50,7 +50,7 @@ internal fun HiddenSelectionEffect(ctx: ShellContext) {
     LaunchedEffect(shell.sessionRestoreComplete, state.settingsStorageReady, state.selectedBudgetId, mobileSession.otherServerBudgetIds) {
         val ready = shell.sessionRestoreComplete && state.settingsStorageReady
         if (ready && state.selectedBudgetId in mobileSession.budgetsFromOtherServers()) {
-            clearSelection(state)
+            clearHiddenSelection(state)
             mobileSession.apiClient.currentServerUrl?.let { serverUrl ->
                 useSwitchedServer(state, SwitchedServer(serverUrl, mobileSession.localServerAddress))
             }
@@ -59,7 +59,7 @@ internal fun HiddenSelectionEffect(ctx: ShellContext) {
     }
     LaunchedEffect(mobileSession.hiddenSignOuts) {
         if (mobileSession.hiddenSignOuts == 0) return@LaunchedEffect
-        clearSelection(state)
+        clearHiddenSelection(state)
         leaveHiddenBudget(ctx.route, mobileSession, ctx.navigation)
     }
 }
@@ -86,6 +86,12 @@ internal fun useSwitchedServer(
     state.serverUrl = cleanServerAddress(switched.serverUrl)
     state.serverHeaders = ""
     state.localServerUrl = switched.localServerUrl
+    clearSelection(state)
+}
+
+/** [clearSelection] for a budget kept under another sign-in, with what its person typed on every budget's planning screens. */
+internal fun clearHiddenSelection(state: AppState) {
+    state.planningInputsByBudget = emptyMap()
     clearSelection(state)
 }
 
