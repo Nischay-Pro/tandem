@@ -54,6 +54,12 @@ data class WaitingEdits(
     /** Stored category group [bodies] without the deleted ones. */
     fun groupBodies(bodies: List<JsonObject>): List<JsonObject> = if (none) bodies else bodies.filter { it.raw(ID_FIELD) !in groupIds }
 
+    /**
+     * Only the deletes still standing once the edits sync, all that [book], [rows] and the bodies read, so what counts
+     * transactions changes only when they do.
+     */
+    fun deletes(): WaitingEdits = WaitingEdits(queued.filter { it.kind in deleteKinds }, if (groupIds.isEmpty()) emptyMap() else groupOf)
+
     /** Budget [months], by id, as [queuedMonths] reads them once the edits sync, oldest first. */
     fun months(months: List<Pair<String, JsonObject>>): List<Pair<String, JsonObject>> = queuedMonths(months, edits)
 }

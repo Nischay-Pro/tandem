@@ -6,9 +6,13 @@ import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.SearchableBudgetTransaction
 import app.tandemforactual.data.planning.ExchangeRate
 import app.tandemforactual.data.planning.MonthStart
+import app.tandemforactual.data.queued.QueuedBudgetEdit
+import app.tandemforactual.data.queued.QueuedEditKind
+import app.tandemforactual.data.queued.WaitingEdits
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlinx.coroutines.CoroutineScope
@@ -158,5 +162,45 @@ class AppCountingTest {
         holder.load(inputs(records.accounts.toList()))
         scheduler.advanceUntilIdle()
         assertSame(built, holder.valueFor("home"))
+    }
+
+    @Test
+    fun aWaitingAmountEditKeepsTheCountingAndAWaitingDeleteRebuildsIt() {
+        val scheduler = TestCoroutineScheduler()
+        val holder = AppCountingHolder(CoroutineScope(StandardTestDispatcher(scheduler)))
+        val rows = listOf(row("groceries", -4_000, "food"))
+        val amount = QueuedBudgetEdit(QueuedEditKind.SET_CATEGORY_AMOUNT, "food", null, null, "set")
+        val delete = QueuedBudgetEdit(QueuedEditKind.DELETE_CATEGORY, "food", null, null, "delete")
+
+        fun inputs(vararg edits: QueuedBudgetEdit) =
+            CountingInputs(
+                "home",
+                rows,
+                records,
+                emptyMap(),
+                "USD",
+                emptyList(),
+                MonthStart(1, previousWorkingDay = false),
+                "2026-12-20",
+                deletes = WaitingEdits(edits.toList()).deletes(),
+            )
+
+        holder.load(inputs())
+        scheduler.advanceUntilIdle()
+        val built = holder.valueFor("home")
+        holder.load(inputs(amount))
+        scheduler.advanceUntilIdle()
+        assertSame(built, holder.valueFor("home"))
+        holder.load(inputs(amount, delete))
+        scheduler.advanceUntilIdle()
+        assertNotSame(built, holder.valueFor("home"))
+        assertEquals(
+            setOf("food"),
+            holder
+                .valueFor("home")
+                ?.counting
+                ?.deletes
+                ?.categoryIds,
+        )
     }
 }

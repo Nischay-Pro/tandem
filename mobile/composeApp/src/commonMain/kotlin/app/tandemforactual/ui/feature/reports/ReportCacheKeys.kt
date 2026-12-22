@@ -17,12 +17,12 @@ import kotlinx.coroutines.flow.map
 
 /**
  * What decides how reports count: the What counts choices, each account's class, queued renames included, and the
- * budget edits waiting to sync.
+ * deletes waiting to sync.
  */
 internal data class ReportCountingKey(
     val options: CountingOptions,
     val accountClasses: Map<String, AccountClass>,
-    val waiting: WaitingEdits = WaitingEdits(),
+    val deletes: WaitingEdits = WaitingEdits(),
 )
 
 /** The key of the counting these figures are worked out from, so they are cached only under the state that made them. */
@@ -32,7 +32,7 @@ internal fun AppCounting.reportCountingKey(): ReportCountingKey =
         book.accounts.mapValues {
             it.value.accountClass
         },
-        waiting,
+        deletes,
     )
 
 /** The open budget's [ReportCountingKey], from its planning choices and its accounts with queued edits applied. */
@@ -41,7 +41,7 @@ internal fun TandemMobileSession.reportCountingKey(budgetId: String): ReportCoun
     return ReportCountingKey(
         setup.options,
         setup.accountClasses(budgetQueue.accountRecordsWithQueuedEdits(budgetId, accountRecords)),
-        waitingEditsFor(budgetId),
+        waitingEditsFor(budgetId).deletes(),
     )
 }
 

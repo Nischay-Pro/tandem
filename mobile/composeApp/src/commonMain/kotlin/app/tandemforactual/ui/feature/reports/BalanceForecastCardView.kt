@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.data.formula.FormulaBudget
 import app.tandemforactual.data.store.BalanceForecastCardData
 import app.tandemforactual.data.store.BalanceForecastCards
 import app.tandemforactual.data.store.BudgetDashboardCard
@@ -78,6 +79,7 @@ internal fun rememberForecastCards(
     state: AppState,
     mobileSession: TandemMobileSession,
     pages: List<BudgetDashboardPage>?,
+    budget: FormulaBudget?,
     release: ActualRelease,
 ): State<Map<String, BalanceForecastCardData>> {
     val schedules = mobileSession.scheduleRecords
@@ -93,7 +95,7 @@ internal fun rememberForecastCards(
         remember(budgetId, release, tracking, schedules, rules, plans, names) {
             BalanceForecastCards(release, tracking, schedules.mapNotNull { it.recordBody() }, rules.mapNotNull { it.recordBody() })
         }
-    return rememberDashboardCards(state, mobileSession, pages, { it.balanceForecast }, forecast::card)
+    return rememberDashboardCards(state, mobileSession, pages, budget, { it.balanceForecast }, forecast::card)
 }
 
 /**
