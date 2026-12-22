@@ -101,6 +101,7 @@ internal fun ListRow(
                 .bleedHorizontally(rowBleed)
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = rowMinHeight)
+                .rowJumpTarget(title, onClick)
                 .then(if (options.selected) Modifier.background(palette.accentSurface).semantics { selected = true } else Modifier)
                 .then(
                     listRowClicks(ListRowClickLabels(title, selectLabel), palette.text, tandemReduceMotion, haptics, onClick, onLongClick),

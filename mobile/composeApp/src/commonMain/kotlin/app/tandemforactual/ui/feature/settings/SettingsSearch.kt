@@ -5,6 +5,7 @@ package app.tandemforactual.ui.feature.settings
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.tandemforactual.ui.core.automation.automationViaShortcuts
@@ -16,6 +17,8 @@ import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.EmptyState
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.LocalRowJump
+import app.tandemforactual.ui.design.rows.RowJump
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
@@ -30,13 +33,17 @@ import com.composables.icons.lucide.SearchX
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** One place in Settings that search can find; with no [route] it lives on the Settings page itself. */
+/** What tapping a search result does: open its page, show its row, or open what its row opens. */
+internal enum class SettingsResultKind { PAGE, ROW, SHEET }
+
+/** One place in Settings that search can find; with no [route] it lives on the Settings page itself, else on [route]. */
 internal class SettingsEntry(
     val title: StringResource,
     val section: StringResource,
     val icon: ImageVector,
     val route: AppRoute? = null,
     vararg terms: StringResource,
+    val kind: SettingsResultKind = if (route == null) SettingsResultKind.ROW else SettingsResultKind.PAGE,
 ) {
     /** The row’s subtitle and related words, found but not shown. */
     val terms: List<StringResource> = terms.toList()
@@ -48,6 +55,7 @@ internal class ResolvedSettingsEntry(
     val title: String,
     val section: String,
     val keywords: String,
+    val revealedBy: String? = null,
 )
 
 /** Which settings the current budget and device show, so search only finds those. */
@@ -117,7 +125,25 @@ internal fun SettingsSearchField(
     )
 }
 
-/** What matches [query], each opening its page, or clearing the search when it lives on the Settings page. */
+/**
+ * Opens the page [result] names, or takes the user to its row: on the page it sits on once that has opened, or on
+ * Settings once the search clears. A row that opens a sheet opens it.
+ */
+internal fun openSettingsResult(
+    result: ResolvedSettingsEntry,
+    navigation: AppNavigation,
+    jump: RowJump?,
+    onClear: () -> Unit,
+) {
+    val entry = result.entry
+    val route = entry.route
+    if (entry.kind != SettingsResultKind.PAGE) {
+        jump?.jumpTo(result.title, opens = entry.kind == SettingsResultKind.SHEET, fallback = result.revealedBy)
+    }
+    if (route == null) onClear() else navigation.open(route)
+}
+
+/** What matches [query], each taking the user to its setting. */
 @Composable
 internal fun SettingsSearchResults(
     query: String,
@@ -132,9 +158,22 @@ internal fun SettingsSearchResults(
                 stringResource(entry.title),
                 stringResource(entry.section),
                 entry.terms.map { stringResource(it) }.joinToString(" "),
+                revealingRow(entry.title)?.let { stringResource(it) },
             )
         }
     val results = matchSettings(resolved, query)
+    val jump = LocalRowJump.current
+    CompositionLocalProvider(LocalRowJump provides null) {
+        SettingsResultList(query, results) { openSettingsResult(it, navigation, jump, onClear) }
+    }
+}
+
+@Composable
+private fun SettingsResultList(
+    query: String,
+    results: List<ResolvedSettingsEntry>,
+    onOpen: (ResolvedSettingsEntry) -> Unit,
+) {
     SurfaceCard {
         if (results.isEmpty()) {
             EmptyState(
@@ -150,7 +189,7 @@ internal fun SettingsSearchResults(
                 result.title,
                 result.section,
                 leading = RowLeading.Icon(result.entry.icon),
-                onClick = { result.entry.route?.let { navigation.open(it) } ?: onClear() },
+                onClick = { onOpen(result) },
             )
         }
     }

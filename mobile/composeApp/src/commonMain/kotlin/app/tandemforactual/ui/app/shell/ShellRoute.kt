@@ -60,6 +60,7 @@ import app.tandemforactual.ui.core.ui.accountIconFor
 import app.tandemforactual.ui.core.ui.categoryLeading
 import app.tandemforactual.ui.core.ui.thesvgIconResourceForChoice
 import app.tandemforactual.ui.design.rows.LocalRowLogos
+import app.tandemforactual.ui.design.rows.ProvideRowJump
 import app.tandemforactual.ui.design.rows.RowLogos
 import app.tandemforactual.ui.design.rows.accountPhotoKey
 import app.tandemforactual.ui.design.rows.decodeAccountPhoto
@@ -207,7 +208,9 @@ private fun ShellRouteContent(
         LocalRowLogos provides logos,
         LocalReceiptPhotoKeys provides receiptKeys,
     ) {
-        ShellRoutePage(chrome, visibleEntry, pageModifier, includeChrome, routeScrollState, routeLazyListState)
+        ProvideRowJump(ctx.shell.rowJump) {
+            ShellRoutePage(chrome, visibleEntry, pageModifier, includeChrome, routeScrollState, routeLazyListState)
+        }
     }
 }
 

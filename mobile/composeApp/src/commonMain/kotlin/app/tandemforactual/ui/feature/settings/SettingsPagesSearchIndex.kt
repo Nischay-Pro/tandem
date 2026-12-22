@@ -222,6 +222,7 @@ private fun budgetPages(): List<SettingsEntry> =
             Lucide.Scale,
             AppRoute.BUDGET_PREFERENCES,
             Res.string.settings_search_keywords_what_counts,
+            kind = SettingsResultKind.ROW,
         )
 
 private fun privacyAndDataPages(): List<SettingsEntry> =
@@ -310,10 +311,10 @@ private fun optionalPages(scope: SettingsSearchScope): List<SettingsEntry> =
         ).takeIf { scope.recoveryKey },
     ).flatten()
 
-/** Each of [rows] found under the page [title], opening [route]. */
+/** Each of [rows] found under the page [title], opening [route] at that row. */
 internal fun page(
     route: AppRoute,
     title: StringResource,
     icon: ImageVector,
     vararg rows: StringResource,
-): List<SettingsEntry> = rows.map { SettingsEntry(it, title, icon, route) }
+): List<SettingsEntry> = rows.map { SettingsEntry(it, title, icon, route, kind = SettingsResultKind.ROW) }

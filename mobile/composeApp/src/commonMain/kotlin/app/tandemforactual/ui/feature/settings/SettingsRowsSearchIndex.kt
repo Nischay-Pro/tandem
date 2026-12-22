@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.feature.settings
 
+import app.tandemforactual.ui.core.automation.automationViaShortcuts
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.ui.externalConnections
 import app.tandemforactual.ui.generated.resources.Res
@@ -8,6 +9,7 @@ import app.tandemforactual.ui.generated.resources.about_crash_reports_share
 import app.tandemforactual.ui.generated.resources.about_licenses
 import app.tandemforactual.ui.generated.resources.about_project_license
 import app.tandemforactual.ui.generated.resources.about_supported_server
+import app.tandemforactual.ui.generated.resources.appearance_reduce_motion
 import app.tandemforactual.ui.generated.resources.appearance_use_device_setting
 import app.tandemforactual.ui.generated.resources.automation_apps_title
 import app.tandemforactual.ui.generated.resources.automation_exposed
@@ -21,6 +23,8 @@ import app.tandemforactual.ui.generated.resources.backup_webdav_upload
 import app.tandemforactual.ui.generated.resources.budget_pref_currency
 import app.tandemforactual.ui.generated.resources.budget_pref_start_of_week
 import app.tandemforactual.ui.generated.resources.budget_read_locked_title
+import app.tandemforactual.ui.generated.resources.budget_sync_locked_title
+import app.tandemforactual.ui.generated.resources.budget_widget_amounts_title
 import app.tandemforactual.ui.generated.resources.connections_all_services
 import app.tandemforactual.ui.generated.resources.connections_what_is_shared
 import app.tandemforactual.ui.generated.resources.export_csv_row
@@ -69,6 +73,7 @@ import app.tandemforactual.ui.generated.resources.settings_sample_remove
 import app.tandemforactual.ui.generated.resources.settings_security
 import app.tandemforactual.ui.generated.resources.settings_server_device
 import app.tandemforactual.ui.generated.resources.settings_sync_preferences
+import app.tandemforactual.ui.generated.resources.setup_alerts_bills
 import app.tandemforactual.ui.generated.resources.setup_server_url
 import app.tandemforactual.ui.generated.resources.sync_needs_review
 import app.tandemforactual.ui.generated.resources.sync_summary_pending
@@ -94,6 +99,7 @@ import com.composables.icons.lucide.Sparkles
 import com.composables.icons.lucide.WalletCards
 import com.composables.icons.lucide.Watch
 import com.composables.icons.lucide.Zap
+import org.jetbrains.compose.resources.StringResource
 
 /** The plain rows on the pages Settings opens, the sections only some devices add, and the sample budget’s card. */
 internal fun settingsRowEntries(scope: SettingsSearchScope): List<SettingsEntry> =
@@ -117,6 +123,19 @@ internal fun settingsRowEntries(scope: SettingsSearchScope): List<SettingsEntry>
                 ),
             ).takeUnless { scope.budget },
         ).flatten()
+
+/** The switch or picker a sub-page row shows under only while it is on, which a result jumps to while the row is hidden. */
+internal fun revealingRow(title: StringResource): StringResource? =
+    when (title) {
+        Res.string.backup_save_to, Res.string.backup_webdav_upload, Res.string.backup_network_title -> Res.string.backup_schedule_title
+        Res.string.notifications_break_through_focus -> Res.string.setup_alerts_bills
+        Res.string.appearance_use_device_setting -> Res.string.appearance_reduce_motion
+        Res.string.budget_widget_amounts_title -> lockedAccessTitle()
+        else -> null
+    }
+
+private fun lockedAccessTitle(): StringResource =
+    if (automationViaShortcuts) Res.string.budget_read_locked_title else Res.string.budget_sync_locked_title
 
 private val RECEIPT_ROWS =
     arrayOf(
@@ -201,7 +220,16 @@ private fun dataAndSupportRows(): List<SettingsEntry> =
 
 private fun connectedServiceRows(): List<SettingsEntry> {
     val section = Res.string.settings_connected_services
-    return externalConnections.map { SettingsEntry(it.title, section, Lucide.Globe, AppRoute.CONNECTED_SERVICES, it.subtitle) } +
+    return externalConnections.map { connection ->
+        SettingsEntry(
+            connection.title,
+            section,
+            Lucide.Globe,
+            AppRoute.CONNECTED_SERVICES,
+            connection.subtitle,
+            kind = SettingsResultKind.ROW,
+        )
+    } +
         page(
             AppRoute.CONNECTED_SERVICES,
             section,
