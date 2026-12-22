@@ -1,5 +1,7 @@
 package app.tandemforactual.ui.core.platform
 
+import app.tandemforactual.data.database.deleteEncryptedTandemDatabase
+import app.tandemforactual.data.database.encryptedTandemDatabasePath
 import app.tandemforactual.data.store.AppPreferencesStore
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -74,5 +76,17 @@ class IosEncryptedBudgetVaultTest {
 
             vault.delete(budget)
             assertNull(entries()[aside])
+        }
+
+    @Test
+    fun aVaultWhoseFileIsGoneDoesntCountAsSetAside() =
+        runBlocking {
+            make("other")
+            deleteEncryptedTandemDatabase(encryptedTandemDatabasePath(fileOf(budget)))
+
+            make("right", aside = true)
+
+            assertNotNull(entries().keys.singleOrNull { it.startsWith("aside|$budget|") })
+            assertFalse(budget in vault.setAsideBudgetIds)
         }
 }

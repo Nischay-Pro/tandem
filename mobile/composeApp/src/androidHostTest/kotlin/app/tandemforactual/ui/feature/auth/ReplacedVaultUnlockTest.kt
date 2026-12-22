@@ -153,11 +153,11 @@ class ReplacedVaultUnlockTest {
             lockState.onForegroundChanged(foreground = true, delayMillis = 1_000L)
         }
 
-        composeTestRule.waitUntil(5_000) { state.encryptedPassword.isEmpty() }
+        composeTestRule.waitUntil(5_000) { composeTestRule.runOnIdle { state.encryptedPassword.isEmpty() } }
         composeTestRule.onNodeWithText("Unlock").assertExists()
         val wrong = EncryptedBudgetUnlockForm(hasStoredPassword = false, rememberWithBiometrics = false, error = null)
         unlockerFor(wrong).submit("wrong", fromBiometrics = false)
-        composeTestRule.waitUntil(5_000) { wrong.error != null }
+        composeTestRule.waitUntil(5_000) { composeTestRule.runOnIdle { wrong.error != null } }
         assertEquals("", state.encryptedPassword)
         assertEquals("other", vault.password)
     }

@@ -72,7 +72,7 @@ An earlier version of Tandem could make this device's copy of a budget with a pa
 
 - Tandem tries a password kept for background sync and your saved password first, if there are any. Either way, a password kept for background sync that isn't the budget's own is forgotten, and background sync stops until you turn it on again.
 - When the other password opens the copy, the copy takes the budget's right password. Your changes, goals and plans stay as they were, and the other password stops working.
-- If you don't know it, tap **Open without the old copy** and confirm. Tandem downloads the budget again. The old copy stays on this device, locked, and Tandem can't open it for you later. It's deleted when you remove the budget or erase Tandem's data. **Remove server**, **Sign out and erase data** and a sign-in that would erase it warn first that an encrypted copy may hold plans Tandem can't check.
+- If you don't know it, tap **Open without the old copy** and confirm. Tandem downloads the budget again. The old copy stays on this device, locked, and Tandem can't open it for you later. It's deleted when you remove the budget or erase Tandem's data. Tandem warns you first whenever something you do would delete it.
 
 ## Lock budget
 

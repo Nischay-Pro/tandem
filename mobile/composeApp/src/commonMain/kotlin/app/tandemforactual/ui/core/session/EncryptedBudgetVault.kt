@@ -10,7 +10,7 @@ import app.tandemforactual.ui.core.BUDGET_PASSWORD_ATTEMPTS_EXCEEDED
 interface EncryptedBudgetVault {
     fun hasStore(budgetId: String): Boolean
 
-    /** Budgets with an older vault set aside. Nothing can read those, so what they hold is unknown. */
+    /** Budgets with an older vault set aside whose file is still here. Nothing can read those, so what they hold is unknown. */
     val setAsideBudgetIds: Set<String> get() = emptySet()
 
     suspend fun open(

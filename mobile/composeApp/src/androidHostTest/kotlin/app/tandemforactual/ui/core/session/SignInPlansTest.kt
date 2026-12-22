@@ -315,7 +315,7 @@ class SignInPlansTest {
             val loss = session.planLossFor("budget-1")
 
             assertTrue(loss.plans && loss.locked)
-            assertTrue(session.hasLockedCopies("budget-1"))
+            assertTrue(session.planLossForAll("budget-1").locked)
         }
 
     @Test
@@ -349,23 +349,17 @@ class SignInPlansTest {
     @Test
     fun aVaultSetAsideIsAskedAboutEvenWithNoOtherEncryptedCopy() =
         runBlocking {
-            val onlySetAside =
-                object : EncryptedBudgetVault by LockedVault {
-                    override val setAsideBudgetIds = setOf("budget-1")
+            val rig = anasRig(vault = SetAsideVault)
 
-                    override fun hasStore(budgetId: String) = false
-                }
-            val rig = anasRig(vault = onlySetAside)
-
-            assertTrue(rig.session.planLossFor("budget-1").locked)
+            val loss = rig.session.planLossFor("budget-1")
+            assertTrue(loss.setAside && !loss.locked)
             assertFalse(signInAtNewAddress(rig))
 
-            assertEquals(
-                setOf("budget-1"),
-                rig.session.signInQuestion
-                    ?.atRisk
-                    ?.lockedBudgetIds,
-            )
+            val atRisk = assertNotNull(rig.session.signInQuestion).atRisk
+            assertEquals(setOf("budget-1"), atRisk.setAsideBudgetIds)
+            assertEquals(emptySet(), atRisk.lockedBudgetIds)
+            assertFalse(atRisk.canBeKept)
+            assertTrue(rig.session.continueSignIn())
         }
 
     @Test

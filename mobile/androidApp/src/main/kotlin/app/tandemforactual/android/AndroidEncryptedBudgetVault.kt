@@ -22,7 +22,12 @@ class AndroidEncryptedBudgetVault(
     override fun hasStore(budgetId: String): Boolean =
         entries.getString(budgetId, null)?.let(VaultEntry::parse)?.let { appContext.getDatabasePath(it.fileName).exists() } == true
 
-    override val setAsideBudgetIds: Set<String> get() = entries.all.keys.mapNotNullTo(mutableSetOf(), ::asideBudgetId)
+    override val setAsideBudgetIds: Set<String>
+        get() =
+            entries.all.entries.mapNotNullTo(mutableSetOf()) { (key, value) ->
+                val entry = (value as? String)?.let(VaultEntry::parse)
+                asideBudgetId(key).takeIf { entry != null && appContext.getDatabasePath(entry.fileName).exists() }
+            }
 
     override suspend fun open(
         budgetId: String,

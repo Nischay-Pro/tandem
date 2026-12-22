@@ -3120,7 +3120,9 @@
     <string name="plans_at_risk_locked">%1$s is encrypted and locked, so Tandem can’t tell whether it has any.</string>
     <string name="plans_at_risk_locked_copy">An encrypted budget is locked, so Tandem can’t tell whether it has plans. Any saved only on this device are deleted too.</string>
     <string name="plans_at_risk_message">Signing in to %1$s erases the budgets saved here from another server or address. Goals, debts and other plans that haven’t synced anywhere else would be deleted for good.</string>
+    <string name="plans_at_risk_old_copy">%1$s has an old copy on this device that Tandem can’t open. It’s deleted too.</string>
     <string name="plans_at_risk_other_sign_in">Budgets saved here under another sign-in may have plans too. Check with whoever saved them before you continue.</string>
+    <string name="plans_at_risk_some_old_copy">An encrypted budget has an old copy on this device that Tandem can’t open. It’s deleted too.</string>
     <string name="plans_at_risk_title">Delete plans saved only on this device?</string>
     <string name="privacy_action_hide_amount">Hide amount</string>
     <string name="privacy_action_reveal_amount">Reveal amount</string>

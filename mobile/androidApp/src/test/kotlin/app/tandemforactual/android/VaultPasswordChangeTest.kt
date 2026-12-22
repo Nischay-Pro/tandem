@@ -61,6 +61,16 @@ class VaultPasswordChangeTest {
     }
 
     @Test
+    fun aVaultWhoseFileIsGoneDoesntCountAsSetAside() {
+        entries.edit().putString("b1", wrap("gone.db", key, "other").serialize()).commit()
+
+        entries.setAside("b1", wrap("new.db", key, "right"))
+
+        assertEquals(2, entries.all.size)
+        assertEquals(emptySet<String>(), vault.setAsideBudgetIds)
+    }
+
+    @Test
     fun aSaveTheDeviceRefusesLeavesTheOldVaultAsItWas() {
         entries.edit().putString("b1", wrap("old.db", key, "other").serialize()).commit()
         val before = entries.all.toMap()

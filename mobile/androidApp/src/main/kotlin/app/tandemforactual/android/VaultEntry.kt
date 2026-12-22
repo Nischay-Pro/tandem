@@ -2,6 +2,7 @@ package app.tandemforactual.android
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import java.security.SecureRandom
 import java.util.UUID
 import javax.crypto.AEADBadTagException
@@ -58,9 +59,7 @@ internal fun SharedPreferences.saveOrRestore(changes: Map<String, String>) {
     val editor = edit()
     changes.forEach { (key, value) -> editor.putString(key, value) }
     if (editor.commit()) return
-    val restore = edit()
-    before.forEach { (key, value) -> restore.putString(key, value) }
-    restore.apply()
+    edit { before.forEach { (key, value) -> putString(key, value) } }
     error("Couldn’t save the budget’s vault")
 }
 

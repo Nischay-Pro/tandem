@@ -23,7 +23,8 @@ class IosEncryptedBudgetVault : EncryptedBudgetVault {
     /** False when only the entry is left, as on a restored device, whose backup leaves the files out. */
     override fun hasStore(budgetId: String): Boolean = entries()[budgetId]?.fileExists() == true
 
-    override val setAsideBudgetIds: Set<String> get() = entries().keys.mapNotNullTo(mutableSetOf(), ::asideBudgetId)
+    override val setAsideBudgetIds: Set<String>
+        get() = entries().filterValues { it.fileExists() }.keys.mapNotNullTo(mutableSetOf(), ::asideBudgetId)
 
     override suspend fun open(
         budgetId: String,
