@@ -6,20 +6,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
-import app.tandemforactual.ui.app.AuthReturnEvents
 import app.tandemforactual.ui.core.session.OpenIdReturn
+import app.tandemforactual.ui.core.session.OpenIdReturns
 import app.tandemforactual.ui.core.session.SwitchedServer
 import app.tandemforactual.ui.core.session.TandemMobileSession
-import app.tandemforactual.ui.core.session.actualOpenIdReturn
 import app.tandemforactual.ui.core.session.budgetsFromOtherServers
 import app.tandemforactual.ui.core.session.completeOpenIdReturn
+import app.tandemforactual.ui.core.session.lostOpenIdSignIn
+import app.tandemforactual.ui.core.session.stopActualOpenIdSignIn
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.isSetupRoute
 import app.tandemforactual.ui.feature.onboarding.cleanServerAddress
 import app.tandemforactual.ui.feature.onboarding.rememberRecentServerAddress
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_sign_in_not_finished
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /** Points the app's settings at the server a switch signed in to, from inside the switch, so a closed screen can't skip it. */
 @Composable
@@ -39,17 +43,10 @@ internal fun ServerSwitchEffect(
  */
 @Composable
 internal fun HiddenSelectionEffect(ctx: ShellContext) {
-    val onBudgetOwnerChanged = ctx.env.onBudgetOwnerChanged
     val state = ctx.state
     val shell = ctx.shell
     val mobileSession = ctx.mobileSession
-    DisposableEffect(mobileSession, onBudgetOwnerChanged) {
-        mobileSession.onOwnerChanged = {
-            state.automationBudgets = ""
-            onBudgetOwnerChanged?.invoke()
-        }
-        onDispose { mobileSession.onOwnerChanged = {} }
-    }
+    OwnerChangeEffect(state, mobileSession, ctx.env.onBudgetOwnerChanged)
     LaunchedEffect(shell.sessionRestoreComplete, state.settingsStorageReady, state.selectedBudgetId, mobileSession.otherServerBudgetIds) {
         val ready = shell.sessionRestoreComplete && state.settingsStorageReady
         if (ready && state.selectedBudgetId in mobileSession.budgetsFromOtherServers()) {
@@ -64,6 +61,23 @@ internal fun HiddenSelectionEffect(ctx: ShellContext) {
         if (mobileSession.hiddenSignOuts == 0) return@LaunchedEffect
         clearSelection(state)
         leaveHiddenBudget(ctx.route, mobileSession, ctx.navigation)
+    }
+}
+
+/** Drops the last person's planning inputs and the budgets named to Shortcuts once the budgets are someone else's, open or not. */
+@Composable
+internal fun OwnerChangeEffect(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    onBudgetOwnerChanged: (() -> Unit)?,
+) {
+    DisposableEffect(state, mobileSession, onBudgetOwnerChanged) {
+        mobileSession.onOwnerChanged = {
+            state.planningInputsByBudget = emptyMap()
+            state.automationBudgets = ""
+            onBudgetOwnerChanged?.invoke()
+        }
+        onDispose { mobileSession.onOwnerChanged = {} }
     }
 }
 
@@ -93,6 +107,7 @@ internal fun useSwitchedServer(
 }
 
 private fun clearSelection(state: AppState) {
+    state.planningInputsByBudget = emptyMap()
     state.pendingBudgetSelectionOrigin = null
     state.selectedBudget = ""
     state.selectedBudgetId = ""
@@ -101,7 +116,7 @@ private fun clearSelection(state: AppState) {
     state.budgetDisplaySettings = null
 }
 
-/** Finishes an OpenID sign-in when the browser hands the auth callback back to the app, once the session is restored. */
+/** Finishes an OpenID sign-in when the browser brings its answer back, once the session is restored. */
 @Composable
 internal fun OpenIdReturnEffect(
     state: AppState,
@@ -111,20 +126,21 @@ internal fun OpenIdReturnEffect(
 ) {
     LaunchedEffect(mobileSession, state.serverUrl) {
         snapshotFlow { shell.sessionRestoreComplete }.first { it }
-        AuthReturnEvents.uri.collect { returnUri ->
-            if (returnUri != null) {
-                AuthReturnEvents.clear(returnUri)
-                val callback = actualOpenIdReturn(returnUri)
-                if (callback != null) {
-                    val outcome = mobileSession.completeOpenIdReturn(state.serverUrl, callback.code, callback.state)
-                    if (outcome != OpenIdReturn.FAILED) finishSignIn(state, navigation, added = outcome == OpenIdReturn.ADDED_SERVER)
-                }
+        launch {
+            snapshotFlow { mobileSession.actualLoginMethods != null }.first { it }
+            if (mobileSession.lostOpenIdSignIn()) mobileSession.stopActualOpenIdSignIn(Res.string.session_sign_in_not_finished)
+        }
+        OpenIdReturns.answer.collect { answer ->
+            if (answer != null) {
+                OpenIdReturns.take(answer)
+                val outcome = mobileSession.completeOpenIdReturn(state.serverUrl, answer.token, answer.state)
+                if (outcome != OpenIdReturn.FAILED) finishSignIn(state, navigation, added = outcome == OpenIdReturn.ADDED_SERVER)
             }
         }
     }
 }
 
-/** Goes on to choose a budget after signing in, or back to Switch budget after [added] another server. */
+/** Goes on to [AppNavigation.afterSignIn] after signing in, or back to Switch budget after [added] another server. */
 internal fun finishSignIn(
     state: AppState,
     navigation: AppNavigation,
@@ -134,6 +150,6 @@ internal fun finishSignIn(
     if (added) {
         navigation.backToList()
     } else {
-        navigation.reset(AppRoute.BUDGET_CHOOSER)
+        navigation.afterSignIn()
     }
 }

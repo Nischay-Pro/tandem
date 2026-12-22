@@ -1,7 +1,7 @@
 package app.tandemforactual.ui.feature.reports
 
-import app.tandemforactual.data.counting.PendingCategoryDeletes
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.data.queued.WaitingEdits
 import app.tandemforactual.ui.core.ASSIGNED_FIELD
 import app.tandemforactual.ui.core.BUDGETED_FIELD
 import app.tandemforactual.ui.core.CATEGORIES_FIELD
@@ -18,7 +18,7 @@ import app.tandemforactual.ui.core.state.AppCounting
 import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.longValue
 import app.tandemforactual.ui.core.state.netWorthByMonth
-import app.tandemforactual.ui.core.state.recordBody
+import app.tandemforactual.ui.core.state.recordMonths
 import app.tandemforactual.ui.core.state.stringValue
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -50,7 +50,7 @@ internal fun monthlyMoneyPoints(
 /**
  * Each category's assigned and net spent over [window]. Spent is the counting module's [spending] for the window, and
  * assigned follows the same rules: income and deleted categories never count, hidden ones only when [countHidden].
- * Budgets the queued category [deletes] move count in their transfer categories.
+ * Budgets read with the [waiting] edits, as the budget screen shows them.
  */
 internal fun budgetedSpentPoints(
     budgetMonthRecords: List<BudgetRecordEntity>,
@@ -58,14 +58,14 @@ internal fun budgetedSpentPoints(
     window: ReportWindow,
     categoryNames: Map<String, String>,
     countHidden: Boolean,
-    deletes: PendingCategoryDeletes = PendingCategoryDeletes(),
+    waiting: WaitingEdits = WaitingEdits(),
 ): List<BudgetedSpentPoint> {
     val selectedMonthIds = window.monthIds.toSet()
     val totals = BudgetedTotals(categoryNames, countHidden)
-    budgetMonthRecords
+    waiting
+        .recordMonths(budgetMonthRecords) { window.covers(it, selectedMonthIds) }
         .asSequence()
-        .filter { window.covers(it.recordId, selectedMonthIds) && !it.localDeleted && !it.remoteDeleted }
-        .mapNotNull { record -> record.recordBody()?.let(deletes::month)?.get(CATEGORY_GROUPS_FIELD) as? JsonArray }
+        .mapNotNull { (_, month) -> month[CATEGORY_GROUPS_FIELD] as? JsonArray }
         .flatMap { it.asSequence() }
         .mapNotNull { it as? JsonObject }
         .forEach(totals::add)

@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.store.BulkTransactionEdit
+import app.tandemforactual.ui.core.state.TransactionItem
 
 /** Multi-select on the activity list: which transactions are picked and whether a bulk action is running. */
 internal class ActivitySelectionState {
@@ -19,7 +20,19 @@ internal class ActivitySelectionState {
     var runningBulkAction by mutableStateOf<ActivityBulkAction?>(null)
     var reconciledDeleteId by mutableStateOf<String?>(null)
         private set
+
+    /** The row last tapped; a split part opens the whole split, which has no row of its own. */
+    var openedRowId by mutableStateOf<String?>(null)
     private var confirmedDeleteId by mutableStateOf<String?>(null)
+
+    /** Whether [rowId] is the row whose details are shown, as [shownId] or as the tapped part of that split. */
+    fun isOpen(
+        rowId: String?,
+        shownId: String,
+        rows: List<TransactionItem>,
+    ): Boolean =
+        !rowId.isNullOrBlank() && shownId.isNotBlank() &&
+            (rowId == shownId || (rowId == openedRowId && rows.none { it.recordId == shownId }))
 
     fun toggle(transactionId: String) {
         selectedTransactionIds =

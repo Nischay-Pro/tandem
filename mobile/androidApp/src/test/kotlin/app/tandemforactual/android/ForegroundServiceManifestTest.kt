@@ -17,6 +17,7 @@ class ForegroundServiceManifestTest {
         context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS or PackageManager.GET_SERVICES)
     private val typePermissions =
         mapOf(
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE to Manifest.permission.FOREGROUND_SERVICE,
             ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE to Manifest.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE,
             ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE to Manifest.permission.FOREGROUND_SERVICE_SPECIAL_USE,
         )

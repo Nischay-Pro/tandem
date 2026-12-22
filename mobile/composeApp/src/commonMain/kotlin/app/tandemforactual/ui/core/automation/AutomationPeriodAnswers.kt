@@ -28,7 +28,6 @@ import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.reportMonthLabel
 import app.tandemforactual.ui.core.format.uiText
-import app.tandemforactual.ui.core.session.budget.storedCategoryDeletes
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.automation_answer_many_over
 import app.tandemforactual.ui.generated.resources.automation_answer_none_over
@@ -321,7 +320,7 @@ private suspend fun periodRead(
     missing: () -> UiText = { uiText(Res.string.automation_period_missing) },
 ): PeriodRead {
     val repository = LocalBudgetRepository(database, writeLock = ReadingOnly) { 0L }
-    val counting = storedCounting(repository, budgetId, counted.plan, repository.storedCategoryDeletes(budgetId))
+    val counting = storedCounting(repository, budgetId, counted.plan)
     val months = readPeriodMonths(repository, budgetId, period.months, period.budgetMonths, counting, counted.todayIso)
     if (months.isEmpty()) throw AutomationException(AutomationErrorCode.NOT_ON_DEVICE, missing())
     return PeriodRead(repository, counting, months, repository.readBudgetDisplaySettings(budgetId), periodLabel(period))

@@ -12,7 +12,10 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonArray
 
-/** The budget records a formula card reads, as Tandem stores them. */
+/**
+ * The budget records a formula card reads, as Tandem stores them. [waitingTransfers] says for each transaction with an
+ * unsent change whether it will be a transfer once Actual has it.
+ */
 class FormulaBudget(
     transactions: List<JsonObject>,
     categories: List<JsonObject>,
@@ -21,6 +24,7 @@ class FormulaBudget(
     accounts: List<JsonObject>,
     budgetMonths: List<JsonObject>,
     internal val today: String,
+    private val waitingTransfers: Map<String, Boolean> = emptyMap(),
 ) {
     internal val categories = categories
     internal val accounts = accounts
@@ -70,6 +74,7 @@ class FormulaBudget(
         val category = json.field("category")
         val account = json.field("account")
         val group = groupOf[category]
+        val transferId = json.field("transferId") ?: json.field("transfer_id")
         return ReportTransaction(
             account = account,
             amount = json.amount("amount")?.toLong() ?: 0L,
@@ -81,7 +86,7 @@ class FormulaBudget(
             importedPayee = json.field("importedPayee") ?: json.field("imported_payee"),
             cleared = json.flag("cleared") == true,
             reconciled = json.flag("reconciled") == true,
-            transfer = (json.field("transferId") ?: json.field("transfer_id")) != null,
+            transfer = waitingTransfers[json.field("id")] ?: (transferId != null),
             parent = false,
             accountOffBudget = accountById[account]?.flag("offbudget"),
             names =
@@ -92,7 +97,7 @@ class FormulaBudget(
                     "category_group" to groupNames[group],
                 ),
             id = json.field("id"),
-            transferId = json.field("transferId") ?: json.field("transfer_id"),
+            transferId = transferId,
             sortOrder = json.amount(TRANSACTION_SORT_ORDER_FIELD) ?: 0.0,
             startingBalance = json.flag("startingBalance") == true,
         )

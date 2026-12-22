@@ -18,6 +18,7 @@ import app.tandemforactual.data.planning.BalanceProjection
 import app.tandemforactual.data.planning.BalanceProjections
 import app.tandemforactual.data.planning.UnscheduledFlow
 import app.tandemforactual.ui.core.format.BudgetCurrencyConverter
+import app.tandemforactual.ui.core.format.amountRangeLabels
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
@@ -93,6 +94,7 @@ internal fun BalanceProjectionSection(
     val model = rememberProjectionModel(state, mobileSession, start, schedules, converter, today, months) ?: return
     val projection = model.projection
     val end = ActualDates.addDays(today, projection.days.last())
+    val ranges = amountRangeLabels(state, projection.pessimistic, projection.optimistic)
     SectionCard(stringResource(Res.string.insights_projection_title), stringResource(Res.string.insights_projection_detail)) {
         SectionCardBody {
             ProjectionHeadline(state, model, months, today, scrub)
@@ -103,10 +105,7 @@ internal fun BalanceProjectionSection(
                 selected = scrub,
                 accessibilityPointDescription = { index ->
                     val date = formatLiveDate(ActualDates.addDays(today, projection.days[index]))
-                    val low = state.maskedCurrency(projection.pessimistic[index])
-                    "$date, ${state.maskedCurrency(
-                        projection.expected[index],
-                    )}, $low – ${state.maskedCurrency(projection.optimistic[index])}"
+                    "$date, ${state.maskedCurrency(projection.expected[index])}, ${ranges[index]}"
                 },
                 edgeLabels = formatLiveDate(today) to formatLiveDate(end),
                 onScrub = { scrub = it },

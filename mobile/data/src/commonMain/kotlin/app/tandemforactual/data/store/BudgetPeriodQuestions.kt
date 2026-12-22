@@ -29,8 +29,13 @@ data class PeriodMonth(
 fun periodMonth(
     month: String,
     budgetMonthJson: String,
-): PeriodMonth? {
-    val body = runCatching { Json.parseToJsonElement(budgetMonthJson) as? JsonObject }.getOrNull() ?: return null
+): PeriodMonth? = runCatching { Json.parseToJsonElement(budgetMonthJson) as? JsonObject }.getOrNull()?.let { periodMonth(month, it) }
+
+/** One Actual budget month's totals and expense categories read from its [body]; income is left out. */
+fun periodMonth(
+    month: String,
+    body: JsonObject,
+): PeriodMonth {
     val categories =
         (body["categoryGroups"] as? JsonArray)
             .orEmpty()

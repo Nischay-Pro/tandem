@@ -67,6 +67,7 @@ internal fun ShellOverlays(
         )
         QuickJumpSheet(ctx)
         FirstSyncRecoveryKeyPrompt(state, ctx.mobileSession)
+        SignInQuestionDialog(state, ctx.mobileSession, ctx.navigation, ctx.route, ctx.coroutineScope)
     }
     BudgetSwitchSplash(
         state.selectedBudget.takeIf { state.modeSwitchTarget == null && state.budgetSwitchSplashId != null },

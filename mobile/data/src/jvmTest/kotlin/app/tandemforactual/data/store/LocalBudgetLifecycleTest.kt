@@ -116,13 +116,23 @@ class LocalBudgetLifecycleTest : LocalBudgetRepositoryFixtures() {
                 val conflict = queued.copy(operationId = "c", idempotencyKey = "c-key", status = "conflict", lastErrorCode = "e")
                 val rejected = queued.copy(operationId = "r", idempotencyKey = "r-key", status = "rejected", lastErrorCode = "e")
                 val edit = queued.copy(operationId = "b", idempotencyKey = "b-key", recordType = BUDGET_MUTATION_RECORD_TYPE)
-                val requeued = edit.copy(operationId = "a", idempotencyKey = "a-key", lastErrorCode = "applied-before-restart")
-                val stored = listOf(waiting, uncertain, sending, conflict, rejected, edit.copy(status = "uncertain"), requeued)
+                val applied = edit.copy(operationId = "a", idempotencyKey = "a-key", attemptCount = 1, lastErrorCode = "file_has_reset")
+                val notApplied = applied.copy(operationId = "n", idempotencyKey = "n-key")
+                val untried = edit.copy(operationId = "q", idempotencyKey = "q-key")
+                val edits = listOf(edit.copy(status = "uncertain"), applied, notApplied, untried)
+                val stored = listOf(waiting, uncertain, sending, conflict, rejected) + edits
                 stored.forEach { outbox.put(it) }
                 outbox.put(queued.copy(operationId = "sent", idempotencyKey = "sent-key", status = "committed"))
 
-                val replay = repository.unsentWrites(BUDGET).associateBy { it.operationId }
-                assertEquals(setOf("replay-1", "u", "s", "c", "r", "b", "a"), replay.keys)
+                val asked = mutableListOf<String>()
+                val replay =
+                    repository
+                        .unsentWrites(BUDGET) {
+                            asked += it.operationId
+                            it.operationId == "a"
+                        }.associateBy { it.operationId }
+                assertEquals(setOf("replay-1", "u", "s", "c", "r", "b", "a", "n", "q"), replay.keys)
+                assertEquals(setOf("a", "n"), asked.toSet(), "only a tried budget or schedule change can have been applied")
                 assertEquals(waiting.copy(updatedAtEpochMs = 500L), replay["replay-1"])
                 assertEquals(uncertain.copy(updatedAtEpochMs = 500L), replay["u"])
                 assertEquals(
@@ -133,9 +143,12 @@ class LocalBudgetLifecycleTest : LocalBudgetRepositoryFixtures() {
                 assertEquals(rejected.copy(updatedAtEpochMs = 500L), replay["r"])
                 assertEquals(edit.copy(status = "uncertain", lastErrorCode = "operation_uncertain", updatedAtEpochMs = 500L), replay["b"])
                 assertEquals(
-                    requeued.copy(status = "uncertain", lastErrorCode = "operation_uncertain", updatedAtEpochMs = 500L),
+                    applied.copy(status = "uncertain", lastErrorCode = "operation_uncertain", updatedAtEpochMs = 500L),
                     replay["a"],
                 )
+                assertEquals(notApplied.copy(updatedAtEpochMs = 500L), replay["n"])
+                assertEquals(untried.copy(updatedAtEpochMs = 500L), replay["q"])
+                assertEquals("queued", repository.unsentWrites(BUDGET).single { it.operationId == "a" }.status)
             } finally {
                 database.close()
             }

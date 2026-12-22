@@ -77,7 +77,7 @@ internal val accountsScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                         mobileSession,
                         merchantIconMatcher,
                         isForegroundRoute,
-                        liveBudgetMonth,
+                        currentBudgetMonth,
                     )
                 }
             },
@@ -172,7 +172,7 @@ private fun AccountDetailPane(ctx: ScreenContext) {
                         mobileSession,
                         merchantIconMatcher,
                         isForegroundRoute,
-                        liveBudgetMonth,
+                        currentBudgetMonth,
                     )
                 }
             }

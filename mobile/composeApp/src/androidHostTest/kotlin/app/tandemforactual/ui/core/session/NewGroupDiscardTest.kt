@@ -12,6 +12,7 @@ import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.replaceBudgetMutationQueue
 import app.tandemforactual.data.store.returnBudgetMutationToQueue
 import app.tandemforactual.ui.core.BUDGET_UNAVAILABLE_ERROR_CODE
+import app.tandemforactual.ui.core.DISCARDED_STATUS
 import app.tandemforactual.ui.core.FILE_HAS_RESET_ERROR_CODE
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.SENDING_STATUS
@@ -30,6 +31,7 @@ import app.tandemforactual.ui.feature.sync.budgetMutationPendingSummary
 import app.tandemforactual.ui.feature.sync.categoryName
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_pending_change_removed_uncertain
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
@@ -227,6 +229,38 @@ class NewGroupDiscardTest {
         }
 
     @Test
+    fun theGroupIsDiscardedAfterEverythingInsideItAndADeleteBeforeItsRestore() =
+        runBlocking {
+            val delete = move(BudgetReorderKind.DELETE_CATEGORY, "rent").copy(targetId = "groceries")
+            val restore = move(BudgetReorderKind.RESTORE_CATEGORY, "rent")
+            val moves = listOf(group, flights, budgeted, delete, restore)
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 200L }
+                repository.replaceBudgetMutationQueue(
+                    moves.map(::budgetMutationItem),
+                    encodeBudgetReorderQueueMetadata(queueOf(*moves.toTypedArray())),
+                )
+                val clock = AtomicLong(200L)
+                val session = TandemMobileSession(TandemApiClient(), database, clock::incrementAndGet)
+                assertTrue(session.budgetQueue.restoreBudgetReorderQueue())
+
+                session.conflicts.discardWrite("budget-1", group.operationId)
+                session.conflicts.discardWrite("budget-1", delete.operationId)
+
+                val writes = moves.map { checkNotNull(repository.findWrite(it.operationId)) }
+                assertEquals(setOf(DISCARDED_STATUS), writes.map { it.status }.toSet())
+                assertEquals(
+                    listOf(budgeted, flights, group, delete, restore).map { it.operationId },
+                    writes.sortedBy { it.updatedAtEpochMs }.map { it.operationId },
+                )
+                session.stopWork()
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
     fun anAmountInARejectedNewCategoryKeepsTheCategorysName() =
         runQueued(listOf(flights, budgeted)) { session, repository ->
             listOf(flights, budgeted).forEach {
@@ -269,10 +303,10 @@ class NewGroupDiscardTest {
     }
 
     @Test
-    fun theChangesAreListedByTheNamesTheyWereAddedWith() {
+    fun onlyTheAddAndTheRenameItselfKeepTheNameACategoryWasAddedWith() {
         val money = moveMoney(TO_BUDGET_ID, "local-flights")
         val session = TandemMobileSession(TandemApiClient(), null, { 200L })
-        session.budgetQueue.budgetReorderQueueState = queueOf(group, flights, renamed, money)
+        session.budgetQueue.budgetReorderQueueState = queueOf(group, flights, renamed, money, budgeted)
         var titles = emptyList<String>()
         var summary = ""
         composeTestRule.setContent {
@@ -288,8 +322,9 @@ class NewGroupDiscardTest {
             listOf("Add category group Trips", "Add category Flights to Trips", "Rename Flights to Air travel"),
             titles.take(3),
         )
-        assertEquals(4, titles.size)
-        assertTrue("to Flights" in titles[3], titles[3])
-        assertTrue(summary.endsWith("→ Flights"), summary)
+        assertEquals(5, titles.size)
+        assertTrue("to Air travel" in titles[3], titles[3])
+        assertTrue("to Air travel" in titles[4], titles[4])
+        assertTrue(summary.endsWith("→ Air travel"), summary)
     }
 }

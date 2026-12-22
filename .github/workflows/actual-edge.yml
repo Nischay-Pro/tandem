@@ -1,0 +1,36 @@
+name: "CI: test against Actual's development build"
+
+# Runs the compatibility tests against Actual's edge image, so a change upstream shows before it is released. The image
+# changes daily and isn't pinned; the job has no secrets, saves no caches and blocks no pull request.
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: actual-edge
+  cancel-in-progress: true
+
+jobs:
+  actual_edge:
+    name: Test against Actual's development build
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up mobile build tools
+        uses: ./.github/actions/setup-mobile-build
+        with:
+          setup_android: "true"
+          cache_read_only: "true"
+
+      - name: Round-trip edits, encrypted budgets and OpenID sign-in through the edge server
+        run: ./scripts/test-actual-compatibility.sh --edge

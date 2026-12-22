@@ -30,8 +30,11 @@ internal fun SyncCenterOverview(
 ) {
     val deviceOnline by DeviceConnectivity.online.collectAsState()
     val keepsCopy = mobileSession.mustKeepCopyOf(state.selectedBudgetId)
+    val budgetReplaced = state.selectedBudgetId in mobileSession.replacedBudgets
+    val replacedBeforeSyncing = budgetReplaced && mobileSession.syncError == null
     val recovery =
-        mobileSession.syncRecovery.takeUnless { keepsCopy && it == SyncRecovery.DOWNLOAD_AGAIN } ?: SyncRecovery.CHOOSE_BUDGET
+        mobileSession.syncRecovery.takeUnless { replacedBeforeSyncing || (keepsCopy && it == SyncRecovery.DOWNLOAD_AGAIN) }
+            ?: SyncRecovery.CHOOSE_BUDGET
     SyncOverviewCard(
         budgetName = budgetDisplayNameForHeader(state.selectedBudget),
         sample = isDemoBudgetId(state.selectedBudgetId),
@@ -43,7 +46,7 @@ internal fun SyncCenterOverview(
                 serverReachable = !mobileSession.serverUnreachable,
                 deviceOnline = deviceOnline,
                 serverHost = serverAddressHost(state.serverUrl).takeIf { it.isNotBlank() },
-                budgetReplaced = state.selectedBudgetId in mobileSession.replacedBudgets,
+                budgetReplaced = budgetReplaced,
             ),
         syncError = mobileSession.syncError?.resolve(),
         syncRecovery = recovery,
@@ -67,7 +70,7 @@ internal fun SyncCenterOverview(
                     work.transactionsNeedingReview.firstOrNull(),
                     work.schedulesNeedingReview.firstOrNull(),
                     work.budgetMutationReviews.firstOrNull(),
-                    scheduleBudgetReplaced = state.selectedBudgetId in mobileSession.replacedBudgets,
+                    scheduleBudgetReplaced = budgetReplaced,
                 )
             ) {
                 navigation.open(AppRoute.CONFLICT_INBOX)

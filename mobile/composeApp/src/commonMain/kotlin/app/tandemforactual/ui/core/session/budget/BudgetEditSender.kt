@@ -108,7 +108,7 @@ private suspend fun BudgetEditQueue.sendWhenReady(
         }
     if (waitReason == null) {
         snapshotFlow { isCorrectingBudgetMutation || host.isPerformingBudgetAction || host.isSyncing }.first { !it }
-        sendHeadIfStillFirst(request)
+        sendMutex.withLock { sendHeadIfStillFirst(request) }
         return observed
     }
     updateBudgetReorderQueue { it.waitForConnection(request, uiText(waitReason)) }
@@ -153,7 +153,7 @@ private suspend fun BudgetEditQueue.moveSendableBudgetFirst() {
     if (moved) persistCurrentBudgetReorderQueue()
 }
 
-private suspend fun BudgetEditQueue.sendHeadIfStillFirst(queuedRequest: QueuedBudgetReorder) {
+internal suspend fun BudgetEditQueue.sendHeadIfStillFirst(queuedRequest: QueuedBudgetReorder) {
     val stillFirst =
         budgetQueuePersistenceMutex.withLock {
             (budgetReorderQueueState.moves.firstOrNull() == queuedRequest).also { first ->

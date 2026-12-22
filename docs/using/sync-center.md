@@ -37,6 +37,7 @@ For the sample budget, the status is **Saved on this device** and there's nothin
 - **Needs review**: one or more changes need a decision.
 - **Ready to sync**: changes are waiting to be sent, or the budget hasn't synced yet.
 - **Up to date**: everything is in sync.
+- **Saved on this device**: this server no longer has the budget, or you can't open it there, so its changes can't sync.
 
 ### Sync now
 
@@ -49,9 +50,9 @@ The main button changes with the state:
 
 Some failures need another step first, and the button offers it:
 
-- **Sign in again**: your sign-in expired or was refused. Opens sign-in.
+- **Sign in again**: your sign-in expired or was refused. Opens sign-in, then returns to this page.
 - **Check server address**: the address doesn't lead to a usable Actual server. Opens the server address screen.
-- **Choose another budget**: the budget is gone from the server, or you can't open it. It also shows instead of **Download again** when the budget was reset while changes here still wait. Opens **Switch budget**, which says where [those changes are kept](offline-sync-and-conflicts.md#after-signing-in-again-or-when-a-budget-was-reset).
+- **Choose another budget**: the budget is gone from the server, or you can't open it. It shows as soon as Tandem knows, even before a sync fails. It also shows instead of **Download again** when the budget was reset while changes here still wait. Opens **Switch budget**, which says where [those changes are kept](offline-sync-and-conflicts.md#after-signing-in-again-or-when-a-budget-was-reset).
 - **Download again**: the budget was reset in Actual, got a new encryption key, or is out of step. See [Start over](#start-over).
 
 ## Fix sync problems
@@ -75,7 +76,7 @@ When something failed or needs a decision, **Fix sync problems** appears with a 
 - **Synced** with when, plus how many changes are waiting or need review.
 - **Not on this device yet**: never opened here.
 - **Encrypted · Open it to sync**: locked until you open it.
-- A **Needs attention** or **Changes waiting** badge when it has work to do.
+- A **Needs attention** badge when its last sync failed or changes need review, or **Changes waiting** when some wait to sync.
 
 The open budget is marked **Open**. Tap another to open **Switch budget**.
 
@@ -129,7 +130,7 @@ If this device's copy stays out of step with Actual, tap **Reset sync state** un
 1. Tandem asks **Download this budget again?** and says whether any changes aren't in Actual yet.
 2. Tap **Download again**, or **Keep this copy** to stop.
 
-Tandem sets this device's copy aside as a backup, downloads a fresh one, and opens **Switch budget**. Changes waiting to sync are sent again after the download. Changes that need review, were rejected, or may already be in Actual keep their status, so you decide what happens to them.
+Tandem sets this device's copy aside as a backup, downloads a fresh one, and opens **Switch budget**. Changes waiting to sync are sent again after the download. Changes that need review or were rejected keep their status. A budget or schedule change the old copy already applied is never sent again, so it never counts twice: once Actual has it, it is finished. If Tandem can’t tell, the change waits for review. Check your budget, then decide what to do with it.
 
 If this device's copy holds changes it saved but couldn't upload yet, the dialog says how many. Tandem tries to send them first. Any it can't send stay only in the copy it sets aside.
 

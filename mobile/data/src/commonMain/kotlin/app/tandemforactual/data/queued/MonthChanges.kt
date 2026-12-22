@@ -88,7 +88,19 @@ fun monthChanges(
     pendingCategories: Map<String, String>,
     groupIds: Map<String, String>,
     envelope: Boolean,
-): MonthChanges {
+): MonthChanges = eachMonthChanges(months, edits, pendingCategories, groupIds, envelope).last()
+
+/**
+ * What [monthChanges] gives for each of [months], oldest first, in one walk: every month lists the same categories, so
+ * each month reads as the walk that ends on it.
+ */
+fun eachMonthChanges(
+    months: List<Pair<String, JsonObject>>,
+    edits: List<QueuedBudgetEdit>,
+    pendingCategories: Map<String, String>,
+    groupIds: Map<String, String>,
+    envelope: Boolean,
+): List<MonthChanges> {
     val queued = edits.withoutUndoneDeletes()
     val reached = ReachedAmounts()
 
@@ -98,7 +110,7 @@ fun monthChanges(
     ): MonthChanges? {
         val upTo = months.takeWhile { (id, _) -> id <= monthId.orEmpty() }
         val last = upTo.lastOrNull()?.takeIf { it.first == monthId } ?: return null
-        return MonthWalk(reachedEdits, pendingCategories, groupIds, envelope, last.second, reached).run(upTo)
+        return MonthWalk(reachedEdits, pendingCategories, groupIds, envelope, last.second, reached).run(upTo).last()
     }
     queued.forEachIndexed { index, edit ->
         if (edit.capped()) walkTo(edit.month, queued.take(index + 1))
@@ -179,15 +191,14 @@ private class MonthWalk(
     private var carried = 0L
     private var previous: WalkedMonth? = null
 
-    fun run(months: List<Pair<String, JsonObject>>): MonthChanges {
-        months.dropLast(1).forEach { (monthId, month) ->
+    fun run(months: List<Pair<String, JsonObject>>): List<MonthChanges> =
+        months.map { (monthId, month) ->
             val walked = walk(monthId, month)
+            val changes = shown(walked)
             if (envelope) carried += walked.budgeted + walked.overspent + walked.income
             previous = walked
+            changes
         }
-        val (monthId, month) = months.last()
-        return shown(walk(monthId, month))
-    }
 
     fun walk(
         monthId: String,
@@ -261,7 +272,7 @@ private class MonthWalk(
     }
 }
 
-private fun deletedCategoryIds(
+internal fun deletedCategoryIds(
     edits: List<QueuedBudgetEdit>,
     groupOf: Map<String, String>,
 ): Set<String> =

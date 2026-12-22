@@ -13,13 +13,17 @@ suspend fun LocalBudgetRepository.importBudgetWrites(writes: List<OutboxOperatio
 
 /**
  * Edits Actual doesn't have yet, kept for a fresh download of the budget. Only queued edits send again by themselves:
- * rejected and conflicting ones wait for review as before, and one that may have reached Actual, including one the old copy
- * applied before a restart, is left for the user to check, since the fresh copy can't tell whether it was applied.
+ * rejected and conflicting ones wait for review as before, and one that may have reached Actual is left for the user to
+ * check, since the fresh copy can't tell whether it was applied. [mayBeApplied] says so of a budget or schedule change
+ * that was tried and went back to the queue.
  */
-suspend fun LocalBudgetRepository.unsentWrites(budgetId: String): List<OutboxOperationEntity> =
+suspend fun LocalBudgetRepository.unsentWrites(
+    budgetId: String,
+    mayBeApplied: suspend (OutboxOperationEntity) -> Boolean = { false },
+): List<OutboxOperationEntity> =
     budgetWrites(budgetId).filter { it.status in UNSENT_STATUSES }.map { write ->
         when {
-            write.status !in INTERRUPTED_STATUSES && write.lastErrorCode != APPLIED_BEFORE_RESTART -> {
+            write.status !in INTERRUPTED_STATUSES && !(write.isTriedEdit() && mayBeApplied(write)) -> {
                 write.copy(updatedAtEpochMs = now())
             }
 
@@ -32,6 +36,8 @@ suspend fun LocalBudgetRepository.unsentWrites(budgetId: String): List<OutboxOpe
             }
         }
     }
+
+private fun OutboxOperationEntity.isTriedEdit(): Boolean = status == "queued" && attemptCount > 0 && recordType != TRANSACTION_RECORD_TYPE
 
 private val UNSENT_STATUSES = setOf("queued", "sending", "uncertain", "conflict", "rejected")
 private val INTERRUPTED_STATUSES = setOf("sending", "uncertain")

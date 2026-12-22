@@ -1,5 +1,7 @@
 package app.tandemforactual.data.store
 
+import kotlinx.serialization.json.JsonObject
+
 data class OverspentCategory(
     val id: String,
     val name: String,
@@ -7,10 +9,13 @@ data class OverspentCategory(
 )
 
 /** Expense categories with a negative balance in one Actual budget month; income and hidden categories are left out. */
-fun overspentCategories(budgetMonthJson: String): List<OverspentCategory> =
-    budgetMonthCategories(budgetMonthJson)
-        .filter { it.balanceMinor < 0 }
-        .map { OverspentCategory(it.id, it.name, it.balanceMinor) }
+fun overspentCategories(budgetMonthJson: String): List<OverspentCategory> = budgetMonthCategories(budgetMonthJson).overspent()
+
+/** [overspentCategories] of a [month] already read, such as one with the budget edits still waiting to sync. */
+fun overspentCategories(month: JsonObject): List<OverspentCategory> = budgetMonthCategories(month).overspent()
+
+private fun List<WidgetCategory>.overspent(): List<OverspentCategory> =
+    filter { it.balanceMinor < 0 }.map { OverspentCategory(it.id, it.name, it.balanceMinor) }
 
 /** Which overspent categories are new since the last alert, given the ids already alerted this month. */
 fun newlyOverspent(
@@ -51,8 +56,7 @@ suspend fun newlyOverspentCategories(
     budgetId: String,
     monthId: String,
 ): List<OverspentCategory>? {
-    val record = repository.findRecord(budgetId, "budget-month", monthId) ?: return null
-    val current = overspentCategories(record.localJson ?: record.remoteJson ?: return null)
+    val current = overspentCategories(repository.queuedBudgetMonth(budgetId, monthId) ?: return null)
     val key = "$keyPrefix:$budgetId:$monthId"
     val previous =
         preferences

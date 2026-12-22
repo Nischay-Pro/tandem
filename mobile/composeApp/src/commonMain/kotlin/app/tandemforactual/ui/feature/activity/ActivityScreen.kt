@@ -134,7 +134,7 @@ internal fun ActivityScreen(
                     scope.launch { mobileSession.activity.loadMoreActivityTransactions(state.selectedBudgetId) }
                 }
             }
-            if (selection.selectionMode) item(key = "activity-selection-bottom-inset") { Spacer(Modifier.height(104.dp)) }
+            if (selection.selectionMode) item(key = "activity-selection-bottom-inset") { Spacer(Modifier.height(136.dp)) }
         }
         ActivitySelectionBar(state, mobileSession, scope, isLiveBudget, selection, sortedTransactions)
         ActivityWriteErrorBanner(mobileSession, selection, Modifier.align(Alignment.TopCenter))
@@ -334,7 +334,7 @@ private fun LazyListScope.activityTransactionItems(
             syncStatus = transactionId?.let { syncOperations[it]?.status },
             modifier = if (isLiveBudget) tandemListItemModifier(tandemReduceMotion) else Modifier,
             onLongClick = transactionId?.takeIf { canEdit }?.let { { selection.startSelecting(it) } },
-            highlighted = context.detailInPane && transactionId != null && transactionId == state.selectedTransactionRecordId,
+            highlighted = context.detailInPane && selection.isOpen(transactionId, state.selectedTransactionRecordId, sortedTransactions),
             selectionMenuActions = context.selectionMenuActions,
             onSwipeDelete =
                 transactionId?.takeIf { canEdit && !selection.selectionMode }?.let {
@@ -345,6 +345,7 @@ private fun LazyListScope.activityTransactionItems(
             if (selection.selectionMode && transactionId != null) {
                 selection.toggle(transactionId)
             } else {
+                selection.openedRowId = transactionId
                 openTransaction(state, context.navigation, transaction, isLive = isLiveBudget, navigate = !context.detailInPane)
             }
         }
@@ -363,7 +364,7 @@ private fun BoxScope.ActivitySelectionBar(
 ) {
     AnimatedVisibility(
         visible = isLiveBudget && selection.selectionMode,
-        modifier = Modifier.align(Alignment.BottomStart).padding(bottom = bottomBarOverlap()),
+        modifier = Modifier.align(Alignment.BottomCenter),
         enter = tandemFloatingEnter(tandemReduceMotion),
         exit = tandemFloatingExit(tandemReduceMotion),
     ) {
@@ -389,9 +390,6 @@ private fun BoxScope.ActivitySelectionBar(
             },
             onDelete = { selection.askingToDelete = true },
             onClose = selection::clear,
-            modifier =
-                Modifier
-                    .padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium),
             onEdit = { selection.bulkMenuOpen = true },
         )
     }

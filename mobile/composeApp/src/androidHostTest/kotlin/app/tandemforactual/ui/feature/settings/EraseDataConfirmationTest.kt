@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performScrollTo
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.planning.PRIVATE
 import app.tandemforactual.data.planning.PlanningCipher
 import app.tandemforactual.data.planning.PlanningStore
 import app.tandemforactual.data.planning.SavingsGoal
@@ -18,6 +19,8 @@ import app.tandemforactual.data.planning.UnsyncedPlanningRecord
 import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.EncryptedBudgetVault
+import app.tandemforactual.ui.core.session.LockedVault
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.eraseLossSummary
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -36,6 +39,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -54,8 +58,11 @@ class EraseDataConfirmationTest {
     private val navigation =
         AppNavigation(open = { opened = it }, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {})
 
-    private fun show(state: AppState = AppState().apply { selectedBudgetId = "budget-1" }) {
-        val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
+    private fun show(
+        state: AppState = AppState().apply { selectedBudgetId = "budget-1" },
+        vault: EncryptedBudgetVault? = null,
+    ) {
+        val session = TandemMobileSession(TandemApiClient(), database, { 1_000L }, budgetVault = vault)
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
                 ServerDeviceScreen(state, "Pixel", session, navigation, onForgetDevice = {}, onForgetDeviceLocally = {})
@@ -85,6 +92,24 @@ class EraseDataConfirmationTest {
         composeTestRule.onNodeWithText("Erase").assertIsEnabled()
         composeTestRule.onNodeWithText("Back up first").performClick()
         composeTestRule.runOnIdle { assertEquals(AppRoute.EXPORT, opened) }
+    }
+
+    @Test
+    fun erasingNamesPrivatePlansToo() {
+        runBlocking {
+            PlanningStore(database.planningRecordDao(), "budget-1", PlanningCipher(PlanningCipher.newKey())) { 1L }
+                .put("goal-1", SavingsGoal.TYPE, JsonObject(mapOf(PRIVATE to JsonPrimitive(true))))
+        }
+        show()
+
+        awaitText("1 goal haven’t synced anywhere else. Erasing deletes them for good.")
+    }
+
+    @Test
+    fun erasingSaysALockedEncryptedBudgetCantBeChecked() {
+        show(vault = LockedVault)
+
+        awaitText("An encrypted budget is locked, so Tandem can’t tell whether it has plans.")
     }
 
     @Test

@@ -15,8 +15,8 @@ import app.tandemforactual.ui.core.session.enqueue
 import app.tandemforactual.ui.core.state.CountingRecordSet
 import app.tandemforactual.ui.core.state.ReportPeriodMode
 import app.tandemforactual.ui.core.state.appCounting
-import app.tandemforactual.ui.core.state.pendingCategoryDeletesFor
 import app.tandemforactual.ui.core.state.record
+import app.tandemforactual.ui.core.state.waitingEditsFor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -46,10 +46,10 @@ class ReportPendingDeletesTest {
         BudgetReorderQueueState()
             .enqueue(
                 QueuedBudgetReorder("budget", "budget-2026-12", BudgetReorderKind.DELETE_CATEGORY, "gifts", transferTo, emptyList(), null),
-            ).pendingCategoryDeletesFor("budget", categories)
+            ).waitingEditsFor("budget", categories)
 
     private fun counting(transferTo: String? = "travel") =
-        appCounting(rows, records, emptyMap(), "USD", emptyList(), MonthStart(1, false), deletes = queued(transferTo))
+        appCounting(rows, records, emptyMap(), "USD", emptyList(), MonthStart(1, false), waiting = queued(transferTo))
 
     @Test
     fun spendingByCategoryAndTheForecastCountGiftsUnderHolidayTravel() {
@@ -72,7 +72,7 @@ class ReportPendingDeletesTest {
         val counting = counting()
         val spending = counting.flows(counting.window("2026-12", "2026-12-21")).spendingByCategory
 
-        val points = budgetedSpentPoints(listOf(month), spending, window, emptyMap(), countHidden = true, deletes = counting.deletes)
+        val points = budgetedSpentPoints(listOf(month), spending, window, emptyMap(), countHidden = true, waiting = counting.waiting)
 
         assertEquals(
             listOf(BudgetedSpentPoint("travel", "Holiday travel", 229_400, 79_138), BudgetedSpentPoint("food", "Food", 10_000, 2_500)),
@@ -84,9 +84,9 @@ class ReportPendingDeletesTest {
     fun customReportsLeaveGiftsOutEvenWithEmptyRowsShown() {
         val counting = counting()
         val report = CustomReport("r", "By category", ReportRange.THIS_MONTH, options = ReportOptions(showEmpty = true))
-        val budgets = reportBudgets(listOf(month), counting.deletes)
+        val budgets = reportBudgets(listOf(month), counting.waiting)
 
-        val moved = counting.deletes.rows(rows)
+        val moved = counting.waiting.rows(rows)
         val result = runInPeriods(report, moved, counting, "2026-12-21", ActualRelease.ACTUAL_26_12, ReportExtras(budgets = budgets))
 
         val totals = result.rows.filter { it.special == null }.associate { it.key to it.totalMinor }
@@ -98,7 +98,7 @@ class ReportPendingDeletesTest {
     @Test
     fun theReportsCacheKeyChangesWithTheQueuedDelete() {
         assertNotEquals(counting().reportCountingKey(), counting(transferTo = null).reportCountingKey())
-        assertEquals(queued("travel"), counting().reportCountingKey().deletes)
+        assertEquals(setOf("gifts"), counting().reportCountingKey().waiting.categoryIds)
     }
 
     private fun row(

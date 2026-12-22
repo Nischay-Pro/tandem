@@ -2,28 +2,35 @@
 
 package app.tandemforactual.ui.core.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
+import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.design.buttons.TandemIconButton
-import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.TandemLoadingIndicator
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
@@ -34,21 +41,21 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.selection_cancel
 import app.tandemforactual.ui.generated.resources.selection_count
 import app.tandemforactual.ui.generated.resources.selection_delete
+import app.tandemforactual.ui.generated.resources.selection_delete_label
 import app.tandemforactual.ui.generated.resources.selection_deselect_all
 import app.tandemforactual.ui.generated.resources.selection_edit
+import app.tandemforactual.ui.generated.resources.selection_edit_label
 import app.tandemforactual.ui.generated.resources.selection_select_all
-import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
-import com.composables.icons.lucide.Square
 import com.composables.icons.lucide.Trash2
 import com.composables.icons.lucide.X
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * How many transactions are selected with a button to stop selecting, then select all, edit and delete for them, as a
- * floating card over the list.
+ * Bottom selection tray showing how many transactions are selected, a close button, select/deselect all, and
+ * side-by-side Edit and Delete actions.
  */
 @Composable
 internal fun TransactionSelectionFloatingBar(
@@ -62,40 +69,97 @@ internal fun TransactionSelectionFloatingBar(
     modifier: Modifier = Modifier,
     onEdit: (() -> Unit)? = null,
 ) {
-    SurfaceCard(modifier) {
-        Column(Modifier.padding(TandemSpacing.small), verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-                TandemIconButton(Lucide.X, stringResource(Res.string.selection_cancel), onClick = onClose)
-                Text(
-                    pluralStringResource(Res.plurals.selection_count, selectedCount, formatInteger(selectedCount)),
-                    modifier = Modifier.weight(1f),
-                    color = tandemPalette.text,
-                    fontSize = TandemTypography.label,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-                SelectAllToggle(allSelected, isWorking, onToggleAll)
-                if (onEdit != null) {
-                    TandemIconButton(
-                        Lucide.Pencil,
-                        stringResource(Res.string.selection_edit),
-                        enabled = canDelete && !isWorking,
-                        tint = tandemPalette.accent,
-                        containerColor = tandemPalette.accentSurface,
-                        onClick = onEdit,
-                    )
-                }
-                TandemIconButton(
-                    Lucide.Trash2,
-                    stringResource(Res.string.selection_delete),
-                    enabled = canDelete && !isWorking,
-                    tint = tandemPalette.negative,
-                    containerColor = tandemPalette.negative.copy(alpha = 0.12f),
-                    onClick = onDelete,
-                )
-            }
+    val palette = tandemPalette
+    val shape = RoundedCornerShape(topStart = TandemShapes.capsule, topEnd = TandemShapes.capsule)
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = shape,
+        color = palette.surface,
+        border = BorderStroke(1.dp, palette.border),
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium),
+            verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
+        ) {
+            SelectionHeaderRow(selectedCount, allSelected, isWorking, onToggleAll, onClose)
+            SelectionActionsRow(canDelete, isWorking, onEdit, onDelete)
         }
+    }
+}
+
+@Composable
+private fun SelectionHeaderRow(
+    selectedCount: Int,
+    allSelected: Boolean,
+    isWorking: Boolean,
+    onToggleAll: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val palette = tandemPalette
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
+    ) {
+        TandemIconButton(
+            icon = Lucide.X,
+            contentDescription = stringResource(Res.string.selection_cancel),
+            containerColor = palette.raised,
+            onClick = onClose,
+        )
+        Text(
+            pluralStringResource(Res.plurals.selection_count, selectedCount, formatInteger(selectedCount)),
+            modifier = Modifier.weight(1f),
+            color = palette.text,
+            fontSize = TandemTypography.body,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        SelectAllToggle(allSelected, isWorking, onToggleAll)
+    }
+}
+
+@Composable
+private fun SelectionActionsRow(
+    canDelete: Boolean,
+    isWorking: Boolean,
+    onEdit: (() -> Unit)?,
+    onDelete: () -> Unit,
+) {
+    val palette = tandemPalette
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
+    ) {
+        if (onEdit != null) {
+            SelectionActionButton(
+                icon = Lucide.Pencil,
+                label = stringResource(Res.string.selection_edit_label),
+                actionDescription = stringResource(Res.string.selection_edit),
+                enabled = canDelete && !isWorking,
+                tint = palette.accent,
+                containerColor = palette.accentSurface,
+                borderColor = palette.accent.copy(alpha = 0.25f),
+                onClick = onEdit,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        SelectionActionButton(
+            icon = Lucide.Trash2,
+            label = stringResource(Res.string.selection_delete_label),
+            actionDescription = stringResource(Res.string.selection_delete),
+            enabled = canDelete && !isWorking,
+            tint = palette.negative,
+            containerColor = palette.negative.copy(alpha = 0.14f),
+            borderColor = palette.negative.copy(alpha = 0.28f),
+            onClick = onDelete,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
@@ -106,33 +170,78 @@ private fun SelectAllToggle(
     isWorking: Boolean,
     onToggleAll: () -> Unit,
 ) {
+    val palette = tandemPalette
     val label = stringResource(if (allSelected) Res.string.selection_deselect_all else Res.string.selection_select_all)
+    val background = if (allSelected) Color.Transparent else palette.raised.copy(alpha = 0.75f)
     Row(
         Modifier
-            .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(TandemShapes.medium))
-            .background(tandemPalette.accentSurface)
+            .heightIn(min = 36.dp)
+            .clip(RoundedCornerShape(TandemShapes.control))
+            .background(background)
             .clickable(enabled = !isWorking, role = Role.Button, onClickLabel = label, onClick = onToggleAll)
-            .padding(horizontal = TandemSpacing.medium),
+            .padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.small),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
+        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {
         if (isWorking) {
-            TandemLoadingIndicator(Modifier.size(18.dp), tandemPalette.accent, 2.dp)
-        } else {
-            Icon(
-                if (allSelected) Lucide.Check else Lucide.Square,
-                contentDescription = null,
-                modifier = Modifier.size(TandemIconSize.medium),
-                tint = tandemPalette.accent,
-            )
+            TandemLoadingIndicator(Modifier.size(16.dp), palette.accent, 2.dp)
         }
         Text(
             label,
-            modifier = Modifier.padding(start = TandemSpacing.small),
-            color = tandemPalette.accent,
+            color = palette.accent,
             fontSize = TandemTypography.label,
             fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
         )
+    }
+}
+
+@Composable
+private fun SelectionActionButton(
+    icon: ImageVector,
+    label: String,
+    actionDescription: String,
+    enabled: Boolean,
+    tint: Color,
+    containerColor: Color,
+    borderColor: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(TandemShapes.medium)
+    val effectiveTint = if (enabled) tint else tint.copy(alpha = 0.45f)
+    val effectiveContainer = if (enabled) containerColor else containerColor.copy(alpha = 0.45f)
+    val effectiveBorder = if (enabled) borderColor else borderColor.copy(alpha = 0.45f)
+    Surface(
+        modifier =
+            modifier
+                .heightIn(min = 48.dp)
+                .clip(shape)
+                .semantics { contentDescription = actionDescription }
+                .clickable(enabled = enabled, role = Role.Button, onClickLabel = actionDescription, onClick = onClick),
+        shape = shape,
+        color = effectiveContainer,
+        border = BorderStroke(1.dp, effectiveBorder),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.small),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small, Alignment.CenterHorizontally),
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(TandemIconSize.small),
+                tint = effectiveTint,
+            )
+            Text(
+                label,
+                color = effectiveTint,
+                fontSize = TandemTypography.label,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }

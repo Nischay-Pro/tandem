@@ -3,6 +3,7 @@ package app.tandemforactual.ui.feature.budget
 import app.tandemforactual.data.actual.GoalTemplate
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.pluralUiText
+import app.tandemforactual.ui.core.format.reportMonthLabel
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_template_describe_average
@@ -44,7 +45,7 @@ private fun typeWords(
     when (template.type) {
         "simple" -> simpleWords(template, money)
         "periodic" -> periodicWords(template, money)
-        "by" -> repeatWords(template, uiText(Res.string.budget_template_describe_by, money(template.amount), template.month))
+        "by" -> repeatWords(template, byWords(template, money))
         "spend" -> repeatWords(template, spendWords(template, money))
         "percentage" -> percentWords(template)
         "schedule" -> adjustmentWords(template, money, scheduleWords(template))
@@ -68,10 +69,21 @@ private fun scheduleWords(template: GoalTemplate): UiText {
     return uiText(resource, template.name.orEmpty())
 }
 
+private fun byWords(
+    template: GoalTemplate,
+    money: (Double) -> String,
+): UiText = uiText(Res.string.budget_template_describe_by, money(template.amount), reportMonthLabel(template.month))
+
 private fun spendWords(
     template: GoalTemplate,
     money: (Double) -> String,
-): UiText = uiText(Res.string.budget_template_describe_spend, money(template.amount), template.month, template.from.orEmpty())
+): UiText =
+    uiText(
+        Res.string.budget_template_describe_spend,
+        money(template.amount),
+        reportMonthLabel(template.month),
+        reportMonthLabel(template.from.orEmpty()),
+    )
 
 private fun averageWords(template: GoalTemplate): UiText =
     pluralUiText(Res.plurals.budget_template_describe_average, template.numMonths, template.numMonths)

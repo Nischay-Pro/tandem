@@ -44,6 +44,7 @@ import app.tandemforactual.ui.generated.resources.sync_rejected_reason_account_n
 import app.tandemforactual.ui.generated.resources.sync_rejected_reason_category_hidden
 import app.tandemforactual.ui.generated.resources.sync_rejected_reason_category_not_found
 import app.tandemforactual.ui.generated.resources.sync_rejected_reason_default
+import app.tandemforactual.ui.generated.resources.sync_rejected_reason_new
 import app.tandemforactual.ui.generated.resources.sync_rejected_reason_payee_not_found
 import app.tandemforactual.ui.generated.resources.sync_rejected_reason_split_child
 import app.tandemforactual.ui.generated.resources.sync_rejected_reason_split_transfer
@@ -97,7 +98,10 @@ internal fun conflictReasonMessage(
 }
 
 @Composable
-internal fun rejectedTransactionReferenceMessage(errorCode: String?): String =
+internal fun rejectedTransactionReferenceMessage(
+    errorCode: String?,
+    newTransaction: Boolean = false,
+): String =
     when (errorCode) {
         "account-not-found" -> {
             stringResource(Res.string.sync_rejected_reason_account_not_found)
@@ -128,7 +132,7 @@ internal fun rejectedTransactionReferenceMessage(errorCode: String?): String =
         }
 
         else -> {
-            stringResource(Res.string.sync_rejected_reason_default)
+            stringResource(if (newTransaction) Res.string.sync_rejected_reason_new else Res.string.sync_rejected_reason_default)
         }
     }
 

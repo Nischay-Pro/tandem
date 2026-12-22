@@ -235,6 +235,7 @@ internal fun RouteEntryEffects(ctx: ShellContext) {
     val routeEntry = ctx.routeEntry
     val route = ctx.route
     MerchantIconEffects(shell, mobileSession, route)
+    TransactionFormMessageEffect(ctx.backStack, mobileSession)
     LaunchedEffect(routeEntry) {
         if (route != AppRoute.STARTUP) ctx.env.onStartupComplete?.invoke()
         if (shell.skipNextRouteTransition) {

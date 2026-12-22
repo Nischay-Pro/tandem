@@ -22,12 +22,14 @@ private suspend fun TandemApiClient.openBudget(
     download: Boolean,
 ): ActualDirectBudget =
     budgetMutex.withLock {
-        password?.let { budgetPasswords[budgetId] = it }
-        openBudgets[budgetId]?.let { return@withLock it }
+        openBudgets[budgetId]?.let { open ->
+            if (password != null) budgetUnlocks[budgetId]?.let { unlock(budgetId, it.info, password) }
+            return@withLock open
+        }
         val client = requireServer()
         val files = budgetFiles ?: throw TandemApiException("not_supported")
         val budget =
-            reopenStored(client, files, budgetId) ?: run {
+            reopenStored(client, files, budgetId, password) ?: run {
                 if (!download) throw TandemApiException("no_device_copy")
                 val file = call { client.budgetFile(budgetId) }
                 call {
@@ -37,7 +39,7 @@ private suspend fun TandemApiClient.openBudget(
                         now,
                         newId,
                         expectedGroupId = budgetId,
-                        unlock = { info -> unlock(budgetId, info) },
+                        unlock = { info -> unlock(budgetId, info, password) },
                         installSealed =
                             if (files.canSeal) {
                                 { bytes, key, info ->
@@ -68,9 +70,10 @@ private suspend fun TandemApiClient.reopenStored(
     client: ActualServerClient,
     files: ActualBudgetFiles,
     budgetId: String,
+    password: String?,
 ): ActualDirectBudget? {
     val stored = files.sealedKeyInfo(budgetId)
-    return if (stored != null) reopenSealed(client, files, budgetId, stored) else reopenPlain(client, files, budgetId)
+    return if (stored != null) reopenSealed(client, files, budgetId, stored, password) else reopenPlain(client, files, budgetId, password)
 }
 
 private suspend fun TandemApiClient.reopenSealed(
@@ -78,9 +81,10 @@ private suspend fun TandemApiClient.reopenSealed(
     files: ActualBudgetFiles,
     budgetId: String,
     stored: String,
+    password: String?,
 ): ActualDirectBudget? {
     val info = ActualDirectBudget.decodeKeyInfo(stored) ?: return null
-    val key = unlock(budgetId, info)
+    val key = unlock(budgetId, info, password)
     val sealed = runCatching { files.openSealed(budgetId, ActualDirectBudget.copyKey(key, budgetId)) }.getOrNull()
     return sealed?.let(::readableOrClosed)?.let { reopen(client, files, it, budgetId, key) }
 }
@@ -89,10 +93,11 @@ private suspend fun TandemApiClient.reopenPlain(
     client: ActualServerClient,
     files: ActualBudgetFiles,
     budgetId: String,
+    password: String?,
 ): ActualDirectBudget? {
     val existing = files.open(budgetId) ?: return null
     val info = ActualDirectBudget.storedKeyInfo(existing)
-    val key = info?.let { runCatching { unlock(budgetId, it) }.onFailure { existing.close() }.getOrThrow() }
+    val key = info?.let { runCatching { unlock(budgetId, it, password) }.onFailure { existing.close() }.getOrThrow() }
     return reopen(client, files, existing, budgetId, key)
 }
 
@@ -112,17 +117,6 @@ private suspend fun TandemApiClient.reopen(
     return ActualDirectBudget.reopen(db, client, fileId, budgetId, now, newId, key)
 }
 
-private fun TandemApiClient.unlock(
-    budgetId: String,
-    info: ActualKeyInfo,
-): ActualBudgetKey =
-    try {
-        info.unlock(budgetPasswords[budgetId])
-    } catch (error: TandemApiException) {
-        budgetPasswords.remove(budgetId)
-        throw error
-    }
-
 /** The device copy's database when it can still be read, otherwise closed and null. */
 private fun readableOrClosed(db: ActualDatabase): ActualDatabase? =
     if (runCatching { db.first("SELECT count(*) AS tables FROM sqlite_master") }.isFailure) {
@@ -136,7 +130,7 @@ private fun readableOrClosed(db: ActualDatabase): ActualDatabase? =
 internal fun ActualKeyInfo.unlock(password: String?): ActualBudgetKey {
     val (keyId, check) = keyCheck()
     if (password.isNullOrEmpty()) throw TandemApiException("budget_password_required")
-    return check.unlock(keyId, password) ?: throw TandemApiException("budget_password_incorrect")
+    return check.unlock(keyId, password) ?: throw TandemApiException(BUDGET_PASSWORD_INCORRECT)
 }
 
 private fun ActualKeyInfo.keyCheck(): Pair<String, ActualKeyCheck> {

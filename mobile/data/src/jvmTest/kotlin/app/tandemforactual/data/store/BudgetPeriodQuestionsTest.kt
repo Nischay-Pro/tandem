@@ -1,7 +1,5 @@
 package app.tandemforactual.data.store
 
-import app.tandemforactual.data.counting.CategoryBudgetMove
-import app.tandemforactual.data.counting.PendingCategoryDeletes
 import app.tandemforactual.data.planning.MonthStart
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -169,13 +167,8 @@ class BudgetPeriodQuestionsTest {
                 storedRecord("transaction", "lease", """{"date":"2026-11-01","account":"checking","category":"rent","amount":-30000}"""),
             ),
         ) { repository ->
-            val deletes =
-                PendingCategoryDeletes(
-                    transfers = mapOf("rent" to "dining"),
-                    categoryIds = setOf("rent"),
-                    budgetMoves = listOf(CategoryBudgetMove(setOf("rent"), "dining")),
-                )
-            val counting = storedCounting(repository, "budget", ACTUAL_PLAN, deletes)
+            repository.queue(queuedEdit("delete", "DELETE_CATEGORY", "rent", target = "dining"))
+            val counting = storedCounting(repository, "budget", ACTUAL_PLAN)
             val read = readPeriodMonths(repository, "budget", listOf("2026-11"), listOf("2026-11"), counting, "2026-11-30").single()
             val dining = read.categories.first { it.id == "dining" }
             assertEquals(55_000L to 50_000L, dining.spentMinor to dining.budgetedMinor)
@@ -193,13 +186,8 @@ class BudgetPeriodQuestionsTest {
                 storedRecord("category", "rent", """{"id":"rent"}""", "Rent"),
             ),
         ) { repository ->
-            val deletes =
-                PendingCategoryDeletes(
-                    transfers = mapOf("dining" to "rent"),
-                    categoryIds = setOf("dining"),
-                    budgetMoves = listOf(CategoryBudgetMove(setOf("dining"), "rent")),
-                )
-            val counting = storedCounting(repository, "budget", ACTUAL_PLAN, deletes)
+            repository.queue(queuedEdit("delete", "DELETE_CATEGORY", "dining", target = "rent"))
+            val counting = storedCounting(repository, "budget", ACTUAL_PLAN)
             val read = readPeriodMonths(repository, "budget", listOf("2026-11"), listOf("2026-11"), counting, "2026-11-30")
 
             assertEquals(listOf(PeriodOverBudget("rent", "Rent", 1, 12_000L)), overBudgetCategories(read))

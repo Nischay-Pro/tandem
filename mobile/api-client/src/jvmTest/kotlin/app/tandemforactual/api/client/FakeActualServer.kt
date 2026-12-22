@@ -53,6 +53,7 @@ internal class FakeActualServer(
     val secrets = mutableMapOf<String, String>()
     val simpleFinFileIds = mutableListOf<String?>()
     var failUploads = false
+    var uploadFailure: String? = null
     var failFileUploads = false
     val uploaded = linkedMapOf<String, UploadedFile>()
     val createdKeys = mutableListOf<String>()
@@ -148,8 +149,7 @@ internal class FakeActualServer(
                     "/account/login" -> {
                         val body = (request.body as TextContent).text
                         if (""""loginMethod":"openid"""" in body) {
-                            openIdReturnUrl = Regex(""""returnUrl":"([^"]+)"""").find(body)?.groupValues?.get(1)
-                            respond("""{"status":"ok","data":{"returnUrl":"https://idp.example/authorize"}}""")
+                            respondOpenIdLogin(this, body, "${request.url.protocol.name}://${request.url.host}")
                         } else if (""""password":"$password"""" in body) {
                             respond("""{"status":"ok","data":{"token":"session"}}""")
                         } else {
@@ -252,6 +252,9 @@ internal class FakeActualServer(
                         syncFailure?.let { return@MockEngine respond(it, HttpStatusCode.BadRequest) }
                         val sent = SyncProtocol.decodeRequest((request.body as OutgoingContent.ByteArrayContent).bytes())
                         if (failUploads && sent.messages.isNotEmpty()) return@MockEngine respond("", HttpStatusCode.ServiceUnavailable)
+                        uploadFailure?.takeIf { sent.messages.isNotEmpty() }?.let {
+                            return@MockEngine respond(it, HttpStatusCode.BadRequest)
+                        }
                         val locked = sent.fileId == "encrypted"
                         val restored = uploaded[sent.fileId]
                         val store = restored?.messages ?: if (locked) lockedMessages else messages

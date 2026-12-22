@@ -63,12 +63,12 @@ class UnreachableMessageTest {
 
     @Test
     fun foregroundSyncReportsSavingOnlyAfterTheDownload() {
-        val started = SyncPresentationState().begin()
+        val started = SyncPresentationState().begin("budget-1")
         assertEquals(null, started.savingTransactions)
         val saving = started.saving(1_240)
         assertEquals(1_240, saving.savingTransactions)
         assertEquals(null, saving.stopped().savingTransactions)
-        assertEquals(null, saving.begin().savingTransactions)
+        assertEquals(null, saving.begin("budget-1").savingTransactions)
         assertEquals(null, saving.succeeded().savingTransactions)
     }
 }

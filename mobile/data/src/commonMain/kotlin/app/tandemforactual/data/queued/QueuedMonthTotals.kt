@@ -73,6 +73,22 @@ fun JsonObject.withQueuedEdits(
     return QueuedMonthPatch(this, changes, structure, envelope).patched()
 }
 
+/**
+ * Each of [months], by id, as [withQueuedEdits] reads it once [edits] sync, oldest first, in a single walk over them all,
+ * for the surfaces that read many months at once.
+ */
+fun queuedMonths(
+    months: List<Pair<String, JsonObject>>,
+    edits: List<QueuedBudgetEdit>,
+): List<Pair<String, JsonObject>> {
+    val sorted = months.sortedBy { it.first }
+    if (edits.isEmpty() || sorted.isEmpty()) return sorted
+    val envelope = sorted.last().second.long(TO_BUDGET_FIELD) != null
+    val structure = QueuedStructure(edits)
+    val changes = eachMonthChanges(sorted, edits, structure.categories, structure.moves, envelope)
+    return sorted.zip(changes) { (id, month), change -> id to QueuedMonthPatch(month, change, structure, envelope).patched() }
+}
+
 /** New [groups] and [categories], by group, waiting to be created, and the groups queued [moves] put categories in. */
 private class QueuedStructure(
     edits: List<QueuedBudgetEdit>,

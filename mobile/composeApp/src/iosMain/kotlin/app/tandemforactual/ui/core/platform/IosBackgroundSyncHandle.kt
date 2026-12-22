@@ -196,7 +196,7 @@ private suspend fun syncSelectedBudget(
         if (password == null) {
             database
         } else {
-            IosEncryptedBudgetVault().openOrThrow(budgetId, password) ?: return forgetReadablePassword()
+            IosEncryptedBudgetVault().open(budgetId, password, vaultKey = null) ?: return forgetReadablePassword()
         }
     try {
         if (password != null) applySealedInbox(database, budgetDatabase, budgetId, password)

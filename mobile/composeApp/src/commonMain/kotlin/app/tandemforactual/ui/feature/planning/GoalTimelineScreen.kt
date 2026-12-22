@@ -16,10 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,6 +39,8 @@ import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.state.planningInputs
+import app.tandemforactual.ui.core.state.updatePlanningInputs
 import app.tandemforactual.ui.core.ui.MissingRatesMessage
 import app.tandemforactual.ui.core.ui.amountOptions
 import app.tandemforactual.ui.core.ui.rememberPlanningEditors
@@ -103,6 +102,7 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val MIN_SPACER_WEIGHT = 0.001f
+private const val UNDATED_LAST = "9999"
 
 /** When each savings goal is reached for a monthly amount, filling them one at a time or all at once. */
 @Composable
@@ -128,12 +128,10 @@ internal fun GoalTimelineScreen(
                 goal.targetDate?.let { PlanningMath.monthlyToTarget(goal.targetMinor, saved, PlanningMath.monthsBetween(today, it)) } ?: 0
             }
         }
-    var amountText by rememberSaveable { mutableStateOf(if (suggested > 0) formatAmount(suggested, state.budgetDisplaySettings) else "") }
-    var split by rememberSaveable { mutableStateOf(GoalSplit.PRIORITY) }
-    var order by rememberSaveable {
-        mutableStateOf(goals.sortedWith(compareBy<SavingsGoal> { it.targetDate ?: "9999" }.thenBy { it.name.lowercase() }).map { it.id })
-    }
-    val ordered = order.mapNotNull { id -> goals.firstOrNull { it.id == id } } + goals.filter { it.id !in order }
+    val typed = state.planningInputs
+    val amountText = typed.goalMonthly ?: if (suggested > 0) formatAmount(suggested, state.budgetDisplaySettings) else ""
+    val split = typed.goalSplit
+    val ordered = goals.inFundingOrder(typed.goalOrder)
     val monthly = parseAmountMinorUnits(amountText, state.budgetDisplaySettings)?.coerceAtLeast(0) ?: 0
     val inputs = ordered.map { GoalInput(it.id, it.targetMinor - (it.saved(month, accounts) ?: 0)) }
     val plan = remember(inputs, monthly, split) { GoalTimeline.plan(inputs, monthly, split) }
@@ -141,7 +139,12 @@ internal fun GoalTimelineScreen(
     PageColumns(
         primary = {
             GoalTimelineSummary(state, goals.size, plan, monthly, today, inputs)
-            GoalTimelineControls(state, amountText, { amountText = it }, split) { split = it }
+            GoalTimelineControls(
+                state,
+                amountText,
+                { state.updatePlanningInputs { copy(goalMonthly = it) } },
+                split,
+            ) { state.updatePlanningInputs { copy(goalSplit = it) } }
             GoalTimelineCard(plan, ordered, split, today, horizon)
         },
         secondary = {
@@ -154,7 +157,10 @@ internal fun GoalTimelineScreen(
                 today = today,
                 saved = { it.saved(month, accounts) },
                 onEdit = { editors.editGoal(it) },
-                onMoveUp = { index -> order = ordered.map { it.id }.toMutableList().apply { add(index - 1, removeAt(index)) } },
+                onMoveUp = { index ->
+                    val order = ordered.map { it.id }.toMutableList().apply { add(index - 1, removeAt(index)) }
+                    state.updatePlanningInputs { copy(goalOrder = order) }
+                },
             )
             MissingRatesMessage(
                 converter.missingRates(
@@ -164,6 +170,12 @@ internal fun GoalTimelineScreen(
             InlineMessage(stringResource(Res.string.planning_goals_note), InlineMessageKind.INFO)
         },
     )
+}
+
+/** The goals in the order they were moved to, then the others by target date, earliest first and undated last. */
+internal fun List<SavingsGoal>.inFundingOrder(moved: List<String>): List<SavingsGoal> {
+    val byDate = sortedWith(compareBy<SavingsGoal> { it.targetDate ?: UNDATED_LAST }.thenBy { it.name.lowercase() })
+    return moved.mapNotNull { id -> firstOrNull { it.id == id } } + byDate.filter { it.id !in moved }
 }
 
 @Composable

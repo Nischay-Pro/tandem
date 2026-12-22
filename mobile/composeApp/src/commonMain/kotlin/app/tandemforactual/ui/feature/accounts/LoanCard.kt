@@ -21,6 +21,7 @@ import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
+import app.tandemforactual.ui.core.ui.FormMessageEffect
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -78,6 +79,7 @@ internal fun LoanCard(
     val owed = -(account.balanceMinor ?: return)
     val pending = PendingLoanPayments.attempt(state.selectedBudgetId, account.id)
     var paying by remember(account.id) { mutableStateOf(false) }
+    FormMessageEffect(account.id.takeIf { paying }, mobileSession)
     paymentToRecord(pending, owed, apr, payment)?.let { split ->
         LoanPaymentSheet(paying, account, split, state, mobileSession) { paying = false }
     }

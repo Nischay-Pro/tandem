@@ -6,23 +6,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.structuralEqualityPolicy
 import app.tandemforactual.data.counting.AccountClass
 import app.tandemforactual.data.counting.CountingOptions
-import app.tandemforactual.data.counting.PendingCategoryDeletes
+import app.tandemforactual.data.queued.WaitingEdits
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.accountRecordsWithQueuedEdits
 import app.tandemforactual.ui.core.state.AppCounting
 import app.tandemforactual.ui.core.state.countingSetup
-import app.tandemforactual.ui.core.state.pendingCategoryDeletesFor
+import app.tandemforactual.ui.core.state.waitingEditsFor
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 /**
  * What decides how reports count: the What counts choices, each account's class, queued renames included, and the
- * queued category deletes.
+ * budget edits waiting to sync.
  */
 internal data class ReportCountingKey(
     val options: CountingOptions,
     val accountClasses: Map<String, AccountClass>,
-    val deletes: PendingCategoryDeletes = PendingCategoryDeletes(),
+    val waiting: WaitingEdits = WaitingEdits(),
 )
 
 /** The key of the counting these figures are worked out from, so they are cached only under the state that made them. */
@@ -32,7 +32,7 @@ internal fun AppCounting.reportCountingKey(): ReportCountingKey =
         book.accounts.mapValues {
             it.value.accountClass
         },
-        deletes,
+        waiting,
     )
 
 /** The open budget's [ReportCountingKey], from its planning choices and its accounts with queued edits applied. */
@@ -41,7 +41,7 @@ internal fun TandemMobileSession.reportCountingKey(budgetId: String): ReportCoun
     return ReportCountingKey(
         setup.options,
         setup.accountClasses(budgetQueue.accountRecordsWithQueuedEdits(budgetId, accountRecords)),
-        pendingCategoryDeletesFor(budgetId),
+        waitingEditsFor(budgetId),
     )
 }
 

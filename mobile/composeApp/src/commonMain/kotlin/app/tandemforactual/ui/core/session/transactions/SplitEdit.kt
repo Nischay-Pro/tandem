@@ -20,6 +20,7 @@ import app.tandemforactual.ui.core.PAYEE_FIELD
 import app.tandemforactual.ui.core.SENDING_STATUS
 import app.tandemforactual.ui.core.SUBTRANSACTIONS_FIELD
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
+import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.blockedTransactionEditMessage
@@ -29,12 +30,15 @@ import app.tandemforactual.ui.core.session.pendingTransactionEditMessage
 import app.tandemforactual.ui.core.session.queuedTransactionCreateToEdit
 import app.tandemforactual.ui.core.session.toProjection
 import app.tandemforactual.ui.core.state.SplitEditLine
+import app.tandemforactual.ui.core.state.recordBody
+import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.core.state.unsentWrites
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_edit_transaction_wrong_account
 import app.tandemforactual.ui.generated.resources.session_split_invalid
 import app.tandemforactual.ui.generated.resources.session_split_save_failed
 import app.tandemforactual.ui.generated.resources.session_split_stale
+import app.tandemforactual.ui.generated.resources.session_split_transfer
 import kotlin.uuid.Uuid
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -94,8 +98,22 @@ internal suspend fun TransactionController.updateSplit(
         return false
     }
     val base = runCatching { Json.parseToJsonElement(baseJson).jsonObject }.getOrNull() ?: return false
+    if (splitsTransfer(base, edit)) {
+        host.reportTransactionWriteMessage(uiText(Res.string.session_split_transfer))
+        return false
+    }
     val request = SplitEditRequest(budgetId, edit, base, queuedCreate, revision, baseJson)
     return saveSplitEdit(localRepository, request)
+}
+
+/** Whether [edit] would split a transfer, which would turn every part into a transfer of its own. A split made that way in Actual stays editable. */
+private fun TransactionController.splitsTransfer(
+    base: JsonObject,
+    edit: SplitEdit,
+): Boolean {
+    val payee = host.payeeRecords.firstOrNull { it.recordId == edit.payeeId }?.recordBody()
+    val alreadySplit = !(base[SUBTRANSACTIONS_FIELD] as? JsonArray).isNullOrEmpty() && base.stringValue(PAYEE_FIELD) == edit.payeeId
+    return edit.lines.isNotEmpty() && !alreadySplit && payee?.stringValue(TRANSFER_ACCT_COLUMN) != null
 }
 
 private class SplitEditRequest(

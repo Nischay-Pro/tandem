@@ -347,7 +347,7 @@ class ServerSwitchTest {
             seedCachedBudget(LocalBudgetRepository(database) { 1_000L }, preferences, false, saveOwner = false)
 
             assertFalse(rig.session.loadSavedServers())
-            assertTrue(rig.session.adoptLocalBudgets(preferences, "another"))
+            assertEquals(emptySet(), rig.session.budgetsToErase(preferences, "another"))
             assertFalse(rig.session.saveSavedServers(emptyList()))
             assertFalse(rig.session.addServerWithPassword(SECOND_SERVER, "secret", "Phone", emptyMap()))
 

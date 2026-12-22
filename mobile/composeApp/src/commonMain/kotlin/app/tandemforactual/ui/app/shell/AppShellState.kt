@@ -84,6 +84,9 @@ internal class AppShellState(
     var liveUncategorized by mutableStateOf(emptyList<TransactionItem>())
     var liveBudgetMonth by mutableStateOf<LiveBudgetMonthSummary?>(null)
 
+    /** This calendar month's summary, whichever month Budget shows. */
+    var currentBudgetMonth by mutableStateOf<LiveBudgetMonthSummary?>(null)
+
     val appLockState = AppLockState()
     val routeScrollStates = mutableMapOf<String, ScrollState>()
     val routeLazyListStates = mutableMapOf<String, LazyListState>()

@@ -1,7 +1,7 @@
 package app.tandemforactual.ui.core.session.budget
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import app.tandemforactual.data.store.completeBudgetMutation
+import app.tandemforactual.data.store.completeBudgetMutationAfterConfirmation
 import app.tandemforactual.data.store.markBudgetMutationConflict
 import app.tandemforactual.data.store.markBudgetMutationRejected
 import app.tandemforactual.data.store.markBudgetMutationUncertain
@@ -35,6 +35,7 @@ import app.tandemforactual.ui.core.session.feedback.BudgetActionOutcome
 import app.tandemforactual.ui.core.session.holdForReview
 import app.tandemforactual.ui.core.session.isSignInFailureStatus
 import app.tandemforactual.ui.core.session.queuedMutationFailureMessage
+import app.tandemforactual.ui.core.session.recordWhileSending
 import app.tandemforactual.ui.core.session.shouldCompleteBudgetMutationAfterOutcome
 import app.tandemforactual.ui.core.session.waitForConnection
 import app.tandemforactual.ui.core.state.recordBody
@@ -131,16 +132,26 @@ private suspend fun BudgetEditQueue.recordStoredOutcome(
                     background = true,
                 ) != null
             }
-    if (
+    val completed =
         shouldCompleteBudgetMutationAfterOutcome(
             mutationApplied = moved,
             refreshFailedAfterMutation = refreshFailed,
             resultUnavailable = operationResultUnavailable,
             resultRefreshSucceeded = resultRefreshSucceeded,
         )
-    ) {
-        host.repository?.completeBudgetMutation(request.operationId)
-    } else if (operationOutcomeUncertain) {
+    recordWhileSending { storeOutcome(request, completed, isRefreshOnlyRequest, actionOutcome) }
+    return BudgetSendOutcome(refreshFailed, operationOutcomeUncertain, operationResultUnavailable, resultRefreshSucceeded)
+}
+
+private suspend fun BudgetEditQueue.storeOutcome(
+    request: QueuedBudgetReorder,
+    completed: Boolean,
+    isRefreshOnlyRequest: Boolean,
+    actionOutcome: BudgetActionOutcome,
+) {
+    if (completed) {
+        host.repository?.completeBudgetMutationAfterConfirmation(request.operationId)
+    } else if (actionOutcome.leftOutcomeUncertain()) {
         host.repository?.markBudgetMutationUncertain(
             request.operationId,
             actionOutcome.errorCode ?: "http-${actionOutcome.httpStatus}",
@@ -161,7 +172,6 @@ private suspend fun BudgetEditQueue.recordStoredOutcome(
             actionOutcome.errorCode ?: "local-validation",
         )
     }
-    return BudgetSendOutcome(refreshFailed, operationOutcomeUncertain, operationResultUnavailable, resultRefreshSucceeded)
 }
 
 /** Actual may or may not have applied the edit, so it has to be checked before anything else is sent. */

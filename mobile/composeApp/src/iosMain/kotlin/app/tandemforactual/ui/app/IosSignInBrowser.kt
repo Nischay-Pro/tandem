@@ -20,8 +20,8 @@ private class SignInAnchor :
 private val signInAnchor = SignInAnchor()
 
 /**
- * Opens an OpenID provider's page in an ASWebAuthenticationSession, which hands the sign-in callback straight back to
- * this session instead of to any app that claims Tandem's link scheme.
+ * Opens an OpenID provider's page in an ASWebAuthenticationSession, which closes when the page goes on to Tandem's link.
+ * The sign-in itself comes back through [app.tandemforactual.ui.core.session.OpenIdReturns].
  */
 internal fun openSignInPageOnIos(
     url: String,
@@ -31,8 +31,7 @@ internal fun openSignInPageOnIos(
     val session =
         ASWebAuthenticationSession(page, "app.tandemforactual") { callback, _ ->
             activeSession = null
-            val returned = callback?.absoluteString
-            if (returned != null) AuthReturnEvents.publish(returned) else onCancelled()
+            if (callback == null) onCancelled()
         }
     session.presentationContextProvider = signInAnchor
     activeSession = session

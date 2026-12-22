@@ -14,8 +14,20 @@ internal data class SyncPresentationState(
     val errorStatus: Int? = null,
     /** Set once the download is done and its transactions are being saved on this device. */
     val savingTransactions: Int? = null,
+    /** The budget this sync is of. */
+    val budgetId: String? = null,
 ) {
-    fun begin(): SyncPresentationState = copy(isSyncing = true, savingTransactions = null)
+    /** An earlier error of the same budget stays shown while its sync tries again. */
+    fun begin(syncedBudgetId: String): SyncPresentationState =
+        shownFor(syncedBudgetId).copy(isSyncing = true, savingTransactions = null, budgetId = syncedBudgetId)
+
+    /** This state on the screens of [shownBudgetId], without the error of any other budget. */
+    fun shownFor(shownBudgetId: String): SyncPresentationState =
+        if (budgetId == null || budgetId == shownBudgetId) {
+            this
+        } else {
+            copy(error = null, errorCode = null, errorStatus = null, budgetId = null)
+        }
 
     fun saving(transactions: Int): SyncPresentationState = copy(savingTransactions = transactions)
 
@@ -25,7 +37,7 @@ internal data class SyncPresentationState(
         message: UiText,
         code: String? = null,
         status: Int? = null,
-    ): SyncPresentationState = SyncPresentationState(error = message, errorCode = code, errorStatus = status)
+    ): SyncPresentationState = SyncPresentationState(error = message, errorCode = code, errorStatus = status, budgetId = budgetId)
 
     fun stopped(): SyncPresentationState = copy(isSyncing = false, savingTransactions = null)
 }

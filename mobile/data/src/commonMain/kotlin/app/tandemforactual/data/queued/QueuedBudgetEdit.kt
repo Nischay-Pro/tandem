@@ -31,7 +31,7 @@ enum class QueuedEditKind {
  * [payload] what the edit sends. [operationId] tells edits apart. [groupId] is the group a new or moved category goes
  * in, and [name] and [income] what a new group is called and whether it holds income.
  */
-class QueuedBudgetEdit(
+data class QueuedBudgetEdit(
     val kind: QueuedEditKind,
     val itemId: String,
     val targetId: String?,

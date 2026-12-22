@@ -139,7 +139,10 @@ internal class EncryptedBudgetUnlocker(
             rememberChoice(candidate, fromBiometrics)
             return
         }
-        if (result.rejectsPassword()) rejectStoredPassword(fromBiometrics)
+        if (result.rejectsPassword()) {
+            // A vault kept for its unsent edits may open with no other password than the saved one.
+            rejectStoredPassword(fromBiometrics, forget = result == EncryptedBudgetUnlockResult.WRONG_PASSWORD)
+        }
         if (result.rejectsPassword() || result == EncryptedBudgetUnlockResult.TOO_MANY_ATTEMPTS) form.rejections++
         form.error = vaultUnlockError(result, fromBiometrics)
     }
@@ -234,14 +237,19 @@ internal class EncryptedBudgetUnlocker(
         }
     }
 
-    private fun rejectStoredPassword(fromBiometrics: Boolean) {
+    private fun rejectStoredPassword(
+        fromBiometrics: Boolean,
+        forget: Boolean = true,
+    ) {
         state.unlockFailureCount += 1
         unlockWaitMillis(state.unlockFailureCount).takeIf { it > 0 }?.let {
             state.unlockRetryAtEpochMillis = mobileSession.nowEpochMillis() + it
         }
         if (fromBiometrics) {
-            authenticator?.deleteSecret(secretId)
-            form.hasStoredPassword = false
+            if (forget) {
+                authenticator?.deleteSecret(secretId)
+                form.hasStoredPassword = false
+            }
             form.usePassword = true
         }
     }

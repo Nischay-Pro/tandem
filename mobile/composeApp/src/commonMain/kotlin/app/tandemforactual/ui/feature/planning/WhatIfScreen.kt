@@ -8,7 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.planning.DebtInput
@@ -33,7 +32,9 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.state.planningInputs
 import app.tandemforactual.ui.core.state.selectedSpendingPeriodLabel
+import app.tandemforactual.ui.core.state.updatePlanningInputs
 import app.tandemforactual.ui.core.ui.MissingRatesMessage
 import app.tandemforactual.ui.core.ui.saved
 import app.tandemforactual.ui.design.cards.IntroCard
@@ -99,6 +100,7 @@ internal fun WhatIfScreen(
     mobileSession: TandemMobileSession,
     liveAccounts: List<LiveAccountSummary>,
     month: LiveBudgetMonthSummary?,
+    thisMonth: LiveBudgetMonthSummary?,
     open: (AppRoute) -> Unit,
 ) {
     if (month == null) {
@@ -110,7 +112,7 @@ internal fun WhatIfScreen(
         PageColumn(verticalSpacing = TandemSpacing.large) { SkeletonRows() }
         return
     }
-    WhatIfContent(state, mobileSession, liveAccounts, month, typical, open)
+    WhatIfContent(state, mobileSession, liveAccounts, thisMonth, typical, open)
 }
 
 @Composable
@@ -118,13 +120,14 @@ private fun WhatIfContent(
     state: AppState,
     mobileSession: TandemMobileSession,
     liveAccounts: List<LiveAccountSummary>,
-    month: LiveBudgetMonthSummary,
+    thisMonth: LiveBudgetMonthSummary?,
     typical: TypicalMonth,
     open: (AppRoute) -> Unit,
 ) {
-    var incomeChange by rememberSaveable { mutableStateOf(0L) }
-    var spendingChange by rememberSaveable { mutableStateOf(0L) }
-    var toDebt by rememberSaveable { mutableStateOf(HALF_TO_DEBT_PERCENT) }
+    val picked = state.planningInputs
+    val incomeChange = picked.whatIfIncomeChangeMinor
+    val spendingChange = picked.whatIfSpendingChangeMinor
+    val toDebt = picked.whatIfToDebtPercent?.toInt() ?: HALF_TO_DEBT_PERCENT
     val income = typical.money.incomeMinor
     val spending = typical.money.spendingMinor
     val leftover = income + incomeChange - (spending + spendingChange)
@@ -159,15 +162,15 @@ private fun WhatIfContent(
                 spendingChange = spendingChange,
                 toDebt = toDebt,
                 showSplit = debts.isNotEmpty() && goals.isNotEmpty(),
-                onIncomeChange = { incomeChange = it },
-                onSpendingChange = { spendingChange = it },
-                onToDebtChange = { toDebt = it },
+                onIncomeChange = { state.updatePlanningInputs { copy(whatIfIncomeChangeMinor = it) } },
+                onSpendingChange = { state.updatePlanningInputs { copy(whatIfSpendingChangeMinor = it) } },
+                onToDebtChange = { state.updatePlanningInputs { copy(whatIfToDebtPercent = it.toLong()) } },
             )
             MissingRatesMessage(typical.missingRates(converter.missingRates(liveAccounts.filterNot(LiveAccountSummary::closed))))
         },
         secondary = {
             if (debts.isNotEmpty()) WhatIfDebtCard(state, debtExtra, basePlan, newPlan, { monthLabel(today, it) })
-            if (goals.isNotEmpty()) WhatIfGoalsCard(state, goals, goalExtra, { it.saved(month, accounts) }, { monthLabel(today, it) })
+            if (goals.isNotEmpty()) WhatIfGoalsCard(state, goals, goalExtra, { it.saved(thisMonth, accounts) }, { monthLabel(today, it) })
             if (debts.isEmpty() && goals.isEmpty()) NothingToPlan(open)
         },
     )

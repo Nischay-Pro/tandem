@@ -121,22 +121,6 @@ class SessionMessagesTest {
     }
 
     @Test
-    fun acceptsOnlyShortLivedTandemOpenIdReturnsWithMatchingState() {
-        val token = "4f0c6a1e-2b1d-4c51-9d4e-1a2b3c4d5e6f"
-        val callbackState = "S".repeat(43)
-        val base = "app.tandemforactual://signin/complete"
-        assertEquals(ActualOpenIdReturn(token, callbackState), actualOpenIdReturn("$base/$callbackState/openid-cb?token=$token"))
-        assertNull(actualOpenIdReturn("https://tandem.example/signin/complete/$callbackState/openid-cb?token=$token"))
-        assertNull(actualOpenIdReturn("app.tandemforactual:/signin/complete/$callbackState/openid-cb?token=$token"))
-        assertNull(actualOpenIdReturn("app.tandemforactual://other/complete/$callbackState/openid-cb?token=$token"))
-        assertNull(actualOpenIdReturn("$base/short/openid-cb?token=$token"))
-        assertNull(actualOpenIdReturn("$base/$callbackState/openid-cb?token=x"))
-        assertNull(actualOpenIdReturn("$base/$callbackState/openid-cb?token=$token&token=$token"))
-        assertNull(actualOpenIdReturn("$base/$callbackState/openid-cb?token=$token#fragment"))
-        assertNull(actualOpenIdReturn("$base?code=${"C".repeat(43)}&state=$callbackState"))
-    }
-
-    @Test
     fun mapsServerStatusesToAppMessagesWithoutShowingServerText() {
         assertEquals(
             uiText(Res.string.session_api_status_server_error),

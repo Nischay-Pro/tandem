@@ -28,7 +28,7 @@ If no month is open, Tandem shows **Open a budget month first**.
 
 Each row offers **No change** and three steps up and down, wrapping onto more lines so every choice shows. The steps are about 5%, 10% and 20% of the larger of your typical income and spending, rounded to amounts people would type (such as 50, 100, 250 or 500). When you have no income or spending recorded, the steps are based on a typical monthly income for your budget's currency.
 
-For an amount that isn't offered, tap **− Custom** or **+ Custom**, enter the **Amount each month** in **Custom decrease** or **Custom increase**, and tap **Apply**. The pill then shows your amount.
+For an amount that isn't offered, tap **− Custom** or **+ Custom**, enter the **Amount each month** in **Custom decrease** or **Custom increase**, and tap **Apply**. The pill then shows your amount. Tandem keeps your choices when you leave the page, until you close the app, switch servers or someone else signs in.
 
 With only debts, everything left over goes to debt. With only goals, it all goes to goals. If the month leaves nothing over, there's nothing extra to put anywhere.
 

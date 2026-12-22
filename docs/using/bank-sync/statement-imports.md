@@ -12,7 +12,7 @@ If you prefer not to link a bank, or your bank is not covered by a sync provider
 - **QFX** (`.qfx`): Quicken Financial Exchange files.
 - **QIF** (`.qif`): Quicken Interchange Format files.
 
-Tandem reads the format from the file's contents, not its name.
+Tandem reads the format from the file's contents, not its name. If a file with one of these endings isn't readable text, Tandem says it may be damaged or saved in another format. Export it from your bank again.
 
 PDF statements can't be read: "Export a CSV, QIF, OFX, or QFX file from your bank." Other limits:
 

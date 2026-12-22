@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -17,6 +18,7 @@ import app.tandemforactual.ui.core.security.LocalDeviceAuthenticator
 import app.tandemforactual.ui.core.security.LocalEncryptedBudgetVault
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.deleteBudgetFromServer
+import app.tandemforactual.ui.core.session.planLossFor
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -38,6 +40,7 @@ import app.tandemforactual.ui.generated.resources.local_data_delete_confirm
 import app.tandemforactual.ui.generated.resources.local_data_delete_from_server
 import app.tandemforactual.ui.generated.resources.local_data_delete_from_server_detail
 import app.tandemforactual.ui.generated.resources.local_data_delete_message
+import app.tandemforactual.ui.generated.resources.local_data_delete_plans
 import app.tandemforactual.ui.generated.resources.local_data_delete_title
 import app.tandemforactual.ui.generated.resources.local_data_delete_type_name
 import app.tandemforactual.ui.generated.resources.local_data_deleting
@@ -92,15 +95,19 @@ private fun DeleteFromServerDialog(
     val name = state.selectedBudget
     var typed by rememberSaveable { mutableStateOf("") }
     var deleting by remember { mutableStateOf(false) }
+    val losesPlans by produceState<Boolean?>(null, state.selectedBudgetId) {
+        value = mobileSession.planLossFor(state.selectedBudgetId).plans
+    }
     DestructiveConfirmationDialog(
         title = stringResource(Res.string.local_data_delete_title, name),
         message = stringResource(Res.string.local_data_delete_message),
         confirmLabel = stringResource(if (deleting) Res.string.local_data_deleting else Res.string.local_data_delete_confirm),
         dismissLabel = stringResource(Res.string.setup_cancel),
-        enabled = !deleting && deleteNameMatches(typed, name),
+        enabled = !deleting && losesPlans != null && deleteNameMatches(typed, name),
         dismissEnabled = !deleting,
         content = {
             Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+                if (losesPlans == true) InlineMessage(stringResource(Res.string.local_data_delete_plans), InlineMessageKind.WARNING)
                 TandemActionButton(
                     stringResource(Res.string.server_back_up_first),
                     TandemActionButtonTone.NEUTRAL,

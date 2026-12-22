@@ -27,7 +27,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
@@ -53,7 +52,6 @@ import app.tandemforactual.ui.design.feedback.ProgressRing
 import app.tandemforactual.ui.design.feedback.TandemHaptics
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.icons.LogoPainter
-import app.tandemforactual.ui.design.icons.logoTileColor
 import app.tandemforactual.ui.design.icons.rememberMerchantArtwork
 import app.tandemforactual.ui.design.inputs.pointerHighlight
 import app.tandemforactual.ui.design.money.PrivacyAmountText
@@ -215,6 +213,7 @@ private fun ListRowLeadingTile(
     val tileSize = if (options.dense) TandemLayout.compactListRowLeadingSize else TandemLayout.listRowLeadingSize
     val ring = options.leadingRing
     val tileShape = if (ring == null) RoundedCornerShape(TandemShapes.medium) else CircleShape
+    val checkbox = boxCheckboxState(shown)
     val tile =
         @Composable {
             Box(
@@ -222,14 +221,11 @@ private fun ListRowLeadingTile(
                     Modifier
                         .size(if (ring == null) tileSize else tileSize - (ring.style.stroke + TandemSpacing.xxSmall) * 2)
                         .clip(tileShape)
-                        .tileOutline(tileShape)
-                        .background(
-                            tint?.copy(alpha = TINT_WASH)?.compositeOver(palette.raised)
-                                ?: logoTileColor(resolvedPainter, if (options.muted) palette.surface else palette.raised, options.muted),
-                        ),
+                        .leadingTileSurface(tileShape, checkbox, tint, resolvedPainter, options.muted),
                 contentAlignment = Alignment.Center,
             ) {
-                val glyph = LeadingGlyph(artwork.photo, resolvedPainter, resolvedVector, tint)
+                val glyphVector = if (checkbox == false) null else resolvedVector
+                val glyph = LeadingGlyph(artwork.photo, resolvedPainter, glyphVector, tint)
                 ListRowLeadingContent(shown, glyph, if (ring == null) options else options.copy(dense = true), titleColor)
             }
         }
@@ -489,8 +485,6 @@ private fun ListRowTrailing(
         )
     }
 }
-
-private const val TINT_WASH = 0.16f
 
 /** At the largest text sizes a row drops its decorative icon so the words keep the room. */
 private const val LEADING_HIDDEN_FONT_SCALE = 1.8f
