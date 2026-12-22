@@ -81,6 +81,19 @@ private val groupedKinds =
  */
 fun leftOutWhileHeld(action: String): Boolean = queuedEditKind(action) in amountKinds
 
+/**
+ * Whether figures count a waiting change named [action] in [status]: one on its way to Actual, or one held for review
+ * that isn't [leftOutWhileHeld]. A rejected change never counts, as Actual won't apply it.
+ */
+fun countedWhileWaiting(
+    status: String,
+    action: String,
+): Boolean = status in SENDING_STATUSES || (status in HELD_STATUSES && !leftOutWhileHeld(action))
+
+internal val SENDING_STATUSES = setOf("queued", "sending")
+
+internal val HELD_STATUSES = setOf("uncertain", "conflict")
+
 private val amountKinds =
     setOf(
         QueuedEditKind.SET_CATEGORY_AMOUNT,
@@ -93,5 +106,3 @@ private val amountKinds =
         QueuedEditKind.RESET_BUDGET_HOLD,
         QueuedEditKind.RESET_INCOME_CARRYOVER,
     )
-
-internal val SENDING_STATUSES = setOf("queued", "sending")
