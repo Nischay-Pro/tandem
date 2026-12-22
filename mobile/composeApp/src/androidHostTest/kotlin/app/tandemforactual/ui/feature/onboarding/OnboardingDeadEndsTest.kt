@@ -103,10 +103,7 @@ class OnboardingDeadEndsTest {
         composeTestRule.onNodeWithText("Checking sign-in options…").assertDoesNotExist()
         composeTestRule.onNodeWithText("Couldn’t check sign-in options. Check the address and try again.").assertExists()
         serverAnswers = true
-        composeTestRule
-            .onNodeWithText("Try again")
-            .performScrollTo()
-            .performClick()
+        composeTestRule.onNodeWithText("Try again").performClick()
         composeTestRule.waitUntil(5_000) { session.actualLoginMethods != null }
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("Actual password").assertExists()
