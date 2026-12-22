@@ -1,6 +1,6 @@
 package app.tandemforactual.ui.core.search
 
-/** Reports' own filters, which count a split by its parts and never by the split itself. */
+/** Filters opened from a figure, such as a report's or a payee's, which counts a split by its parts and never by itself. */
 private val PART_FIELDS = setOf(ActivitySearchField.CATEGORY_NOT_IN, ActivitySearchField.PAYEE_IN, ActivitySearchField.TAG_SET)
 
 /**

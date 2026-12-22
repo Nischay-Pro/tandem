@@ -55,6 +55,45 @@ class ActivitySplitSearchTest {
     }
 
     @Test
+    fun everyFilterThePartsMatchListsThemWithoutTheirSplit() {
+        val both = listOf("part-1", "part-2")
+        listOf(
+            ActivitySearchField.ACCOUNT_IN to "checking",
+            ActivitySearchField.ACCOUNT_NOT_IN to "savings",
+            ActivitySearchField.PAYEE_CONTAINS to "market",
+            ActivitySearchField.PAYEE_IN to "market",
+            ActivitySearchField.DATE_MONTH to "2026-11",
+            ActivitySearchField.DATE_ON to "2026-11-14",
+            ActivitySearchField.DATE_RANGE to "2026-11-01..2026-11-30",
+            ActivitySearchField.OUTFLOW_AT_LEAST to "0",
+            ActivitySearchField.OUTFLOW_AT_LEAST to "200",
+            ActivitySearchField.CLEARED to "",
+            ActivitySearchField.UNRECONCILED to "",
+            ActivitySearchField.NO_RECEIPT to "",
+        ).forEach { filter ->
+            val found = find("", filter)
+            assertEquals(both + "plain", found, filter.toString())
+            assertEquals(-1_350L, records.filter { it.recordId in found }.sumOf { it.amountMinorUnits }, filter.toString())
+        }
+        assertEquals(listOf("part-1", "plain"), find("", ActivitySearchField.CATEGORY_IN to "food"))
+        assertEquals(listOf("part-2"), find("", ActivitySearchField.CATEGORY to "home"))
+        assertEquals(listOf("part-1"), find("", ActivitySearchField.OUTFLOW_AT_LEAST to "600"))
+        assertEquals(emptyList(), find("", ActivitySearchField.CATEGORY to "Uncategorized"))
+        assertEquals(emptyList(), find("", ActivitySearchField.SPENDING to ""))
+    }
+
+    @Test
+    fun aSplitsOwnPayeeFindsItOnlyWhereNoFigureIsBehindTheFilter() {
+        val paid = records.map { if (it.splitPartIds == null) it.copy(payeeId = "other", payee = "Other shop") else it }
+
+        fun found(field: ActivitySearchField) =
+            findActivitySearchMatches(paid, prepareActivitySearch("", listOf(ActivitySearchFilter(field, "market", "".asUiText()))))
+                .map { paid[it].recordId }
+        assertEquals(listOf("split"), found(ActivitySearchField.PAYEE_CONTAINS))
+        assertEquals(emptyList(), found(ActivitySearchField.PAYEE_IN))
+    }
+
+    @Test
     fun aSplitHasNoCategoryToFindItBy() {
         assertEquals(emptyList(), find("split"))
         assertEquals(emptyList(), find("uncategorized"))
