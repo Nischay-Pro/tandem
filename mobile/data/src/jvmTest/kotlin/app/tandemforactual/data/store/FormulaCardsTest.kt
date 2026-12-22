@@ -120,7 +120,7 @@ class FormulaCardsTest {
                 val flows = Counting.flows(budget.forCounting(emptyMap()), march, CountingCurrency("USD", emptyList()), CountingOptions())
                 assertEquals(mapOf("c1" to 61_988L), flows.spendingByCategory)
                 assertEquals(listOf("c1"), budget.categories.map { (it["id"] as JsonPrimitive).content })
-                assertEquals(mapOf("g1" to "Everyday"), budget.groupNames)
+                assertEquals<Map<String?, String?>>(mapOf("g1" to "Everyday"), budget.groupNames)
                 assertEquals(
                     """[{"id":"g1","categories":[{"id":"c1","budgeted":234400}]}]""",
                     budget.monthRecords.single()["categoryGroups"].toString(),

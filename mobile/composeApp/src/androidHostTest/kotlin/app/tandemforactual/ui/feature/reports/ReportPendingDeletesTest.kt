@@ -90,7 +90,7 @@ class ReportPendingDeletesTest {
         val result = runInPeriods(report, moved, counting, "2026-12-21", ActualRelease.ACTUAL_26_12, ReportExtras(budgets = budgets))
 
         val totals = result.rows.filter { it.special == null }.associate { it.key to it.totalMinor }
-        assertEquals(mapOf("travel" to -79_138L, "food" to -2_500L), totals)
+        assertEquals<Map<String?, Long>>(mapOf("travel" to -79_138L, "food" to -2_500L), totals)
         assertEquals(-81_638L, result.totalMinor)
         assertEquals(mapOf("travel" to 229_400L, "food" to 10_000L), budgets.budgeted["2026-12"])
     }
