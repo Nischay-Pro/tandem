@@ -66,13 +66,12 @@ private class FormulaCategorySelection(
     private val budget: FormulaBudget,
 ) {
     fun categories(query: JsonObject): List<String> {
-        val saved =
+        val conditions =
             (query["conditions"] as? JsonArray)
                 .orEmpty()
                 .mapNotNull { it as? JsonObject }
-                .filter { it.field("customName").isNullOrEmpty() }
-        ReportConditions.requireSupported(saved)
-        val conditions = saved.filter { it.field("field") in setOf("category", "category_group") }
+                .filter { it.field("customName").isNullOrEmpty() && it.field("field") in setOf("category", "category_group") }
+        ReportConditions.requireSupported(conditions)
         if (conditions.isEmpty()) {
             return budget.categories.filter { it.flag("is_income") != true && it.flag("hidden") != true }.mapNotNull { it.field("id") }
         }

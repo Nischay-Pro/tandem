@@ -8,11 +8,19 @@ import kotlinx.serialization.json.contentOrNull
 
 fun ActualBudgetReader.schedules(): List<JsonObject> {
     val schedules = ActualRecurringRecords(db)
-    schedules.refreshJsonPaths(schedules.rules())
-    return schedules.rows()
+    val rules = schedules.rules()
+    schedules.refreshJsonPaths(rules)
+    val readable = rules.mapTo(HashSet()) { it["id"] }
+    return schedules.rows().map { if (it["rule"] in readable) it else JsonObject(it + (RULE_UNREADABLE_FIELD to JsonPrimitive(true))) }
 }
 
-/** One schedule as [schedules] returns it, assuming its rule is unchanged since the last [schedules] or read. */
+/** Set on a schedule whose rule is missing or uses something Tandem doesn't know, so Tandem doesn't add it automatically. */
+const val RULE_UNREADABLE_FIELD = "rule_unreadable"
+
+/**
+ * One schedule as [schedules] returns it, without [RULE_UNREADABLE_FIELD], assuming its rule is unchanged since the last
+ * [schedules] or read.
+ */
 fun ActualBudgetReader.schedule(id: String): JsonObject? = ActualRecurringRecords(db).rows(id).firstOrNull()
 
 internal class ActualRecurringRecords(

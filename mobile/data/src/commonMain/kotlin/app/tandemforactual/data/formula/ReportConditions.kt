@@ -69,15 +69,17 @@ internal object ReportConditions {
     private val DAY = Regex("""\d{4}-\d{2}-\d{2}""")
 
     /**
-     * Every condition joined by [op]; one whose value Actual rejects is left out, as it leaves it out. A condition Tandem
-     * doesn't know fails instead, since leaving it out would count what the filter excludes.
+     * Every condition joined by [op]. As in Actual, one whose value it rejects is left out, and so is an unfinished
+     * "Saved filters" choice, which its filter menu can save. A condition Tandem doesn't know fails instead, since
+     * leaving it out would count what the filter excludes.
      */
     fun matcher(
         conditions: JsonArray?,
         op: String?,
     ): ReportMatch {
-        requireSupported(conditions.orEmpty())
-        val tests = conditions.orEmpty().mapNotNull { condition(it.jsonObject) }
+        val used = conditions.orEmpty().filterNot { (it as? JsonObject)?.field("field") == "saved" }
+        requireSupported(used)
+        val tests = used.mapNotNull { condition(it.jsonObject) }
         return when {
             tests.isEmpty() -> { _ -> true }
             op == "or" -> { t -> tests.any { it(t) } }

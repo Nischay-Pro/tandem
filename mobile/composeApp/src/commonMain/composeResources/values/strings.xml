@@ -4458,6 +4458,7 @@
     <string name="schedule_deleting">Deleting…</string>
     <string name="schedule_discovery_approx_amount">About %1$s</string>
     <string name="schedule_keep">Keep schedule</string>
+    <string name="schedule_left_to_actual">Tandem can’t add this automatically, because its rule is missing or uses something this version doesn’t support. Open Actual to post it, or use Post now once it’s due, without the rule’s changes.</string>
     <string name="schedule_menu_edit">Edit schedule</string>
     <string name="schedule_menu_post_now">Post now</string>
     <string name="schedule_menu_skip_next">Skip next date</string>
@@ -4478,6 +4479,7 @@
     </plurals>
     <string name="scheduled_missed_on">Missed · %1$s</string>
     <string name="scheduled_next_count">Next %1$d</string>
+    <string name="scheduled_not_added_automatically">%1$s · Tandem can’t add it automatically</string>
     <string name="scheduled_paid_on">Paid · %1$s</string>
     <string name="schedules_add_another_day">Add another day</string>
     <string name="schedules_add_automatically">Add automatically</string>

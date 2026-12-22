@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.state
 
 import app.tandemforactual.data.actual.CUSTOM_UPCOMING_LENGTH_FIELD
+import app.tandemforactual.data.actual.RULE_UNREADABLE_FIELD
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.ui.core.ACCOUNT_FIELD
@@ -135,6 +136,7 @@ private fun baseScheduleSummary(
         ruleId = body.stringValue("rule"),
         postsTransaction = body.booleanValue("posts_transaction") == true,
         customUpcomingLength = body.stringValue(CUSTOM_UPCOMING_LENGTH_FIELD),
+        ruleUnreadable = body.booleanValue(RULE_UNREADABLE_FIELD) == true,
     )
 }
 

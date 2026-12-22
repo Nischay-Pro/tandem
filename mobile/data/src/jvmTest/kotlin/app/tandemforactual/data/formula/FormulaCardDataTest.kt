@@ -94,8 +94,9 @@ class FormulaCardDataTest {
         for (query in listOf("newField", "newOp")) {
             assertFailsWith<UnsupportedFilterException>(query) { data.querySum(query) }
             assertFailsWith<UnsupportedFilterException>(query) { data.queryCount(query) }
-            assertFailsWith<UnsupportedFilterException>(query) { data.queryCategories(query) }
         }
+        assertFailsWith<UnsupportedFilterException> { data.queryCategories("newOp") }
+        assertEquals(listOf("c1"), data.queryCategories("newField"))
     }
 
     @Test

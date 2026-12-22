@@ -255,13 +255,18 @@ class SankeyCardsTest {
     }
 
     @Test
-    fun aFilterTandemDoesNotKnowLeavesEitherViewWithoutFigures() {
-        for (mode in listOf("spent", "budgeted")) {
-            for (condition in listOf(""""field":"account_group","op":"is"""", """"field":"category","op":"soundsLike"""")) {
-                val card = sankeyCard(meta("""{"mode":"$mode","conditions":[{$condition,"value":"x"}]}"""), spentBudget, 20, LATEST)
-                assertNull(card.flow, "$mode $condition")
-            }
-        }
+    fun aFilterTandemDoesNotKnowLeavesNoFiguresWhereActualReadsIt() {
+        fun links(
+            mode: String,
+            condition: String,
+        ) = sankeyCard(meta("""{"mode":"$mode","conditions":[{$condition,"value":"x"}]}"""), spentBudget, 20, LATEST).flow?.links
+        val newField = """"field":"account_group","op":"is""""
+        val newOperator = """"field":"category","op":"soundsLike""""
+        assertNull(links("spent", newField))
+        assertNull(links("spent", newOperator))
+        assertNull(links("budgeted", newOperator))
+        val unfiltered = sankeyCard(meta("""{"mode":"budgeted"}"""), spentBudget, 20, LATEST)
+        assertEquals(unfiltered.flow!!.links, links("budgeted", newField))
     }
 
     @Test

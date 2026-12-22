@@ -41,8 +41,8 @@ internal class ScheduleService(
     ) {
         val conditions = lazy { conditionsOf(start) }
         val status = status(start, conditions)
-        val posts = start.value("posts_transaction") == true && start.value("account") != null
-        val postable = posts && status in OPEN_STATUSES && conditions.value.isNotEmpty()
+        val posts = start.value("posts_transaction") == true && start.value("account") != null && RULE_UNREADABLE_FIELD !in start
+        val postable = posts && status in OPEN_STATUSES
         when {
             postable && (status != "paid" || isRecurring(start)) -> postDue(start, status, conditions, syncSuccess)
             status == "paid" -> settlePaid(start, conditions)

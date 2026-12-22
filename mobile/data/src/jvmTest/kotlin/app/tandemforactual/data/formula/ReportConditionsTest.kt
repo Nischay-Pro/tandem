@@ -61,12 +61,20 @@ class ReportConditionsTest {
     }
 
     @Test
+    fun anUnfinishedSavedFilterChoiceIsLeftOutAsActualLeavesItOut() {
+        for (saved in listOf("""{"field":"saved","value":null}""", """{"field":"saved","op":"is","value":"f1"}""")) {
+            assertTrue(matches("[$saved]"), saved)
+            assertTrue(matches("""[{"field":"payee","op":"is","value":"p1"},$saved]"""), saved)
+            assertFalse(matches("""[{"field":"payee","op":"is","value":"p2"},$saved]""", op = "or"), saved)
+        }
+    }
+
+    @Test
     fun aConditionTandemDoesNotKnowIsNeverLeftOut() {
         val unknown =
             listOf(
                 """{"field":"account_group","op":"is","value":"g1"}""",
                 """{"field":"payee_name","op":"is","value":"x"}""",
-                """{"field":"saved","op":"is","value":"f1"}""",
                 """{"field":"payee","op":"soundsLike","value":"p1"}""",
                 """{"field":"amount","op":"contains","value":1}""",
                 """{"field":"payee","op":"onBudget"}""",

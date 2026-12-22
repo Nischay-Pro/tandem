@@ -173,7 +173,6 @@ private fun budgetLines(
             line.received += json.minor("received")
         }
     }
-    ReportConditions.requireSupported(meta.conditions)
     val filters = JsonArray(meta.conditions.filter { (it as? JsonObject)?.field("field") in setOf("category", "category_group") })
     val match = ReportConditions.matcher(filters, meta.conditionsOp)
     return lines.values.filter { line ->
