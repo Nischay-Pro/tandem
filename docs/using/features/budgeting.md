@@ -233,11 +233,11 @@ With a keyboard you can also:
 - **Amount**: the amount you type. Negative amounts become zero.
 - **Change by %**: the current budgeted amount, changed by **Adjust by %**.
 - **Last year**: what the category budgeted in the same month a year earlier.
-- **3-month avg**, **6-month avg** or **12-month avg**: the category's average spending over the months before each cell's month. Months this device doesn't have are left out of the average.
+- **3-month avg**, **6-month avg** or **12-month avg**: the category's average spending over the months before each cell's month, worked out as Actual does. For this month or a later one, the average covers the months before this month. A month without spending counts as nothing, months before the category was first budgeted or spent in are left out, refunds count against spending, and the result is rounded to the nearest cent. When refunds outweigh spending, the average is below zero, as in Actual. Changes still waiting to sync count. One difference: Actual also starts from a month where the category's budget was set to zero, which Tandem can't see, so Tandem may average fewer months.
 
-Every fill except **Amount** can be moved up or down with **Adjust by %**, such as `10` or `-5`. Results below zero become zero.
+Every fill except **Amount** can be moved up or down with **Adjust by %**, such as `10` or `-5`. Results below zero become zero, except averages.
 
-The sheet lists every cell as category, month and its current amount, with the new amount filled in. Change any of them by hand. Leave one blank to keep it **Unchanged**. A cell with nothing to base the fill on stays unchanged too. Tap **Fill** to save. One **Undo** reverses the whole fill.
+The sheet lists every cell as category, month and its current amount, with the new amount filled in. Change any of them by hand. Leave one blank to keep it **Unchanged**. A **Last year** cell with nothing a year earlier stays unchanged too. Tap **Fill** to save. One **Undo** reverses the whole fill.
 
 ## Category insights, groups, and Goal Templates
 
