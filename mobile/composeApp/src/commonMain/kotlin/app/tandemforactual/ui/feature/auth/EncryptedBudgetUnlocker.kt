@@ -8,6 +8,7 @@ import app.tandemforactual.api.client.BUDGET_KEY_UNSUPPORTED_ERROR
 import app.tandemforactual.ui.core.BUDGET_PASSWORD_INCORRECT_ERROR_CODE
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.platform.elapsedMillisSinceBoot
 import app.tandemforactual.ui.core.security.DeviceAuthenticator
 import app.tandemforactual.ui.core.security.budgetPasswordSecretId
 import app.tandemforactual.ui.core.session.DeviceCredentialStore
@@ -21,8 +22,10 @@ import app.tandemforactual.ui.core.session.reopenWithKeptPassword
 import app.tandemforactual.ui.core.session.unlockEncryptedBudget
 import app.tandemforactual.ui.core.session.unlockSecret
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.UnlockWait
 import app.tandemforactual.ui.core.state.chooseBiometrics
 import app.tandemforactual.ui.core.state.forgetChangedBackgroundPassword
+import app.tandemforactual.ui.core.state.unlockWaitMillis
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.auth_other_password_wrong
 import app.tandemforactual.ui.generated.resources.auth_password_check_failed
@@ -90,9 +93,9 @@ internal class EncryptedBudgetUnlocker(
     private val progress: EncryptedBudgetUnlockProgress,
     private val scope: CoroutineScope,
     private val canUseBiometrics: Boolean,
-    private val retryAtMillis: Long,
     private val prompts: UnlockPromptTitles,
     private val backgroundKeyStore: DeviceCredentialStore? = null,
+    private val elapsedMillis: () -> Long = ::elapsedMillisSinceBoot,
 ) {
     private val budgetId = state.selectedBudgetId
     private val secretId = budgetPasswordSecretId(budgetId)
@@ -156,7 +159,7 @@ internal class EncryptedBudgetUnlocker(
         }
     }
 
-    private fun waitingToRetry(): Boolean = mobileSession.nowEpochMillis() < retryAtMillis
+    private fun waitingToRetry(): Boolean = state.unlockWait.left(elapsedMillis()) > 0L
 
     private fun readyToPrompt(): Boolean = !progress.prompting && !progress.checking && !waitingToRetry()
 
@@ -245,7 +248,7 @@ internal class EncryptedBudgetUnlocker(
     ) {
         if (lockState.lockedSince(lock)) return
         state.unlockFailureCount = 0
-        state.unlockRetryAtEpochMillis = 0L
+        state.unlockWait = UnlockWait()
         state.encryptedPassword = candidate
         mobileSession.sessionScope.launch { state.forgetChangedBackgroundPassword(backgroundKeyStore, budgetId, candidate) }
         lockState.unlock()
@@ -287,7 +290,7 @@ internal class EncryptedBudgetUnlocker(
         fromBiometrics: Boolean,
         forget: Boolean = true,
     ) {
-        state.countUnlockFailure(mobileSession.nowEpochMillis())
+        state.countUnlockFailure(elapsedMillis())
         if (fromBiometrics) {
             form.savedWasRefused = true
             if (forget) {
@@ -314,9 +317,9 @@ private suspend fun AppState.tryKeptPassword(
 }
 
 /** Counts a wrong password, which makes the next try wait after every few. */
-internal fun AppState.countUnlockFailure(nowEpochMillis: Long) {
+internal fun AppState.countUnlockFailure(elapsedMillis: Long) {
     unlockFailureCount += 1
-    unlockWaitMillis(unlockFailureCount).takeIf { it > 0 }?.let { unlockRetryAtEpochMillis = nowEpochMillis + it }
+    unlockWaitMillis(unlockFailureCount).takeIf { it > 0 }?.let { unlockWait = UnlockWait(it, elapsedMillis) }
 }
 
 /** Whether [this] counts as a wrong password: it adds to the wait before the next try and drops a saved password. */

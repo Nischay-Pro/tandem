@@ -61,7 +61,7 @@ If the password doesn't open the budget, Tandem says why:
 - **Too many incorrect passwords. Try again in a few minutes.**
 - **Tandem can't read this budget's encryption key. Update Tandem, then try again.** The password isn't the problem. A newer Actual made the key in a way this version of Tandem doesn't know, or the key on the server is damaged. Your saved password is kept.
 
-After 5 wrong passwords in a row, Tandem makes you wait 30 seconds before the next try, and the button counts down (**Try again in** a number of seconds). Each further 5 wrong tries waits longer: 2 minutes, then 10 minutes, then 30 minutes. A correct password resets the count.
+After 5 wrong passwords in a row, Tandem makes you wait 30 seconds before the next try, and the button counts down (**Try again in** a number of seconds). Each further 5 wrong tries waits longer: 2 minutes, then 10 minutes, then 30 minutes. Changing your device's date or time doesn't shorten the wait, and restarting the device starts it again. A correct password resets the count.
 
 ### After a new encryption key in Actual
 

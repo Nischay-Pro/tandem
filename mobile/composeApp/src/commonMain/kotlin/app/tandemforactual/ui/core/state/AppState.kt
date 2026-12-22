@@ -39,10 +39,12 @@ import app.tandemforactual.ui.core.format.currentMonthLabel
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.platform.PickedStatementFile
+import app.tandemforactual.ui.core.platform.elapsedMillisSinceBoot
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.core.search.ActivitySortOrder
 import app.tandemforactual.ui.core.security.AppLockDelay
 import app.tandemforactual.ui.core.session.planning.ExchangeRateFetching
+import kotlin.time.Clock
 
 internal fun AppState.restorePendingBudgetSelectionOrigin(): Boolean {
     val origin = pendingBudgetSelectionOrigin ?: return false
@@ -114,7 +116,8 @@ private fun AppState.restoreDeviceHistory(saved: Map<String, String>) {
     localServerUrl = saved.restoredString("localServerUrl", localServerUrl)
     lastTransactionAccountId = saved.restoredString(LAST_TRANSACTION_ACCOUNT_ID_KEY, lastTransactionAccountId)
     recentServerUrls = saved.restoredString("recentServerUrls", recentServerUrls)
-    unlockRetryAtEpochMillis = saved["unlockRetryAtEpochMillis"]?.toLongOrNull()?.coerceAtLeast(0L) ?: unlockRetryAtEpochMillis
+    unlockWait =
+        restoredUnlockWait(saved, unlockFailureCount, { Clock.System.now().toEpochMilliseconds() }, ::elapsedMillisSinceBoot) ?: unlockWait
 }
 
 internal class AppState :
@@ -385,7 +388,7 @@ internal class AppState :
     var pendingSetupAfterUnlock by mutableStateOf(false)
     var unlockFailureCount by mutableStateOf(0)
     var localServerUrl by mutableStateOf("")
-    var unlockRetryAtEpochMillis by mutableStateOf(0L)
+    var unlockWait by mutableStateOf(UnlockWait())
     var settingsStorageError by mutableStateOf<String?>(null)
     var settingsStorageRetry by mutableStateOf(0)
     var settingsStorageReady by mutableStateOf(false)
@@ -489,7 +492,7 @@ internal class AppState :
                 "localServerUrl" to localServerUrl,
                 LAST_TRANSACTION_ACCOUNT_ID_KEY to lastTransactionAccountId,
                 "recentServerUrls" to recentServerUrls,
-                "unlockRetryAtEpochMillis" to unlockRetryAtEpochMillis.toString(),
+                UnlockWait.PREFERENCE to unlockWait.encode(),
             ) + notificationPreferences() + reportPreferences()
 
     private fun restoreConnections(saved: Map<String, String>) {

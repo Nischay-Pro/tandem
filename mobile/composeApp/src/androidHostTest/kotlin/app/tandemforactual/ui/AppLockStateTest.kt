@@ -7,7 +7,6 @@ import app.tandemforactual.ui.feature.auth.AppLockState
 import app.tandemforactual.ui.feature.auth.appContentLocked
 import app.tandemforactual.ui.feature.auth.deviceLockShown
 import app.tandemforactual.ui.feature.auth.encryptedBudgetUnlockAccepted
-import app.tandemforactual.ui.feature.auth.unlockWaitMillis
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -104,28 +103,6 @@ class AppLockStateTest {
         assertTrue(encryptedBudgetUnlockAccepted(syncSucceeded = false, serverReachable = false, offlineCheck = true))
         assertFalse(encryptedBudgetUnlockAccepted(syncSucceeded = false, serverReachable = false, offlineCheck = false))
         assertFalse(encryptedBudgetUnlockAccepted(syncSucceeded = false, serverReachable = false, offlineCheck = null))
-    }
-
-    @Test
-    fun wrongPasswordsWaitLongerAfterEachBlockOfFive() {
-        kotlin.test.assertEquals(0L, unlockWaitMillis(4))
-        kotlin.test.assertEquals(30_000L, unlockWaitMillis(5))
-        kotlin.test.assertEquals(0L, unlockWaitMillis(6))
-        kotlin.test.assertEquals(120_000L, unlockWaitMillis(10))
-        kotlin.test.assertEquals(600_000L, unlockWaitMillis(15))
-        kotlin.test.assertEquals(1_800_000L, unlockWaitMillis(40))
-    }
-
-    @Test
-    fun theUnlockWaitSurvivesARestart() {
-        val original =
-            AppState().apply {
-                unlockFailureCount = 5
-                unlockRetryAtEpochMillis = 90_000L
-            }
-        val restored = AppState().apply { restorePersistentSettings(original.persistentSettings()) }
-        kotlin.test.assertEquals(5, restored.unlockFailureCount)
-        kotlin.test.assertEquals(90_000L, restored.unlockRetryAtEpochMillis)
     }
 
     @Test

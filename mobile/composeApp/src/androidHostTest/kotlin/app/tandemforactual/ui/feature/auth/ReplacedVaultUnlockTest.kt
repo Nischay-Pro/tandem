@@ -220,7 +220,7 @@ class ReplacedVaultUnlockTest {
         progress,
         CoroutineScope(Dispatchers.Unconfined),
         "Unlock",
-        onUnlocked,
+        onUnlocked = onUnlocked,
     )
 
     private fun unlocker(
@@ -252,7 +252,6 @@ class ReplacedVaultUnlockTest {
         progress = EncryptedBudgetUnlockProgress(),
         scope = CoroutineScope(Dispatchers.Unconfined),
         canUseBiometrics = authenticator != null,
-        retryAtMillis = 0L,
         prompts = UnlockPromptTitles("Unlock", "Speed up", "Remember"),
     )
 

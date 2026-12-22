@@ -13,14 +13,23 @@ import app.tandemforactual.ui.core.platform.elapsedMillisSinceBoot
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 
-internal const val UNLOCK_ATTEMPTS_BEFORE_WAIT = 5
-
-private val UNLOCK_WAIT_STEPS_MILLIS = listOf(30_000L, 120_000L, 600_000L, 1_800_000L)
-
-internal fun unlockWaitMillis(failures: Int): Long {
-    if (failures <= 0 || failures % UNLOCK_ATTEMPTS_BEFORE_WAIT != 0) return 0L
-    val step = failures / UNLOCK_ATTEMPTS_BEFORE_WAIT - 1
-    return UNLOCK_WAIT_STEPS_MILLIS[step.coerceAtMost(UNLOCK_WAIT_STEPS_MILLIS.lastIndex)]
+/** Locks as the app returns after longer than the chosen delay, before a frame can show what was open. */
+@Composable
+internal fun LockOnReturn(
+    presence: AppPresence,
+    state: AppState,
+    lockState: AppLockState,
+) {
+    DisposableEffect(presence, state, lockState) {
+        val follow: (Boolean) -> Unit = { onScreen ->
+            val locks = lockState.timeoutLocks
+            lockState.onForegroundChanged(onScreen, state.appLockDelay.millis)
+            if (lockState.timeoutLocks != locks && state.selectedBudgetEncrypted) state.encryptedPassword = ""
+        }
+        follow(presence.onScreen)
+        val stop = presence.listen(follow)
+        onDispose { stop() }
+    }
 }
 
 internal class AppLockState(
@@ -64,25 +73,6 @@ internal class AppLockState(
         promptLeavesApp: Boolean,
     ) {
         if (promptLeavesApp || !lockedSince(lock)) unlock()
-    }
-}
-
-/** Locks as the app returns after longer than the chosen delay, before a frame can show what was open. */
-@Composable
-internal fun LockOnReturn(
-    presence: AppPresence,
-    state: AppState,
-    lockState: AppLockState,
-) {
-    DisposableEffect(presence, state, lockState) {
-        val follow: (Boolean) -> Unit = { onScreen ->
-            val locks = lockState.timeoutLocks
-            lockState.onForegroundChanged(onScreen, state.appLockDelay.millis)
-            if (lockState.timeoutLocks != locks && state.selectedBudgetEncrypted) state.encryptedPassword = ""
-        }
-        follow(presence.onScreen)
-        val stop = presence.listen(follow)
-        onDispose { stop() }
     }
 }
 
