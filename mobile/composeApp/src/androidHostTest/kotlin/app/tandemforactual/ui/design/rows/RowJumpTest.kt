@@ -14,6 +14,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -81,21 +82,32 @@ class RowJumpTest {
     private fun showLongPage(
         snapScroll: Boolean = false,
         attachViewport: Boolean = true,
+        touch: Boolean = false,
     ) {
         composeTestRule.setContent {
             focusManager = LocalFocusManager.current
             inputModes = LocalInputModeManager.current
             scroll = rememberScrollState()
-            TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                ProvideRowJump(jump) {
-                    Box(Modifier.height(300.dp).offset { IntOffset(shift, 0) }) {
-                        if (snapScroll) {
-                            ProvideRowJumpScroll(scroll) { viewport ->
-                                Box(if (attachViewport) viewport else Modifier) { LongPage() }
-                            }
-                        } else {
-                            LongPage()
+            CompositionLocalProvider(LocalInputModeManager provides if (touch) TouchInput else inputModes) {
+                TandemPage(snapScroll, attachViewport)
+            }
+        }
+    }
+
+    @Composable
+    private fun TandemPage(
+        snapScroll: Boolean,
+        attachViewport: Boolean,
+    ) {
+        TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+            ProvideRowJump(jump) {
+                Box(Modifier.height(300.dp).offset { IntOffset(shift, 0) }) {
+                    if (snapScroll) {
+                        ProvideRowJumpScroll(scroll) { viewport ->
+                            Box(if (attachViewport) viewport else Modifier) { LongPage() }
                         }
+                    } else {
+                        LongPage()
                     }
                 }
             }
@@ -216,8 +228,7 @@ class RowJumpTest {
 
     @Test
     fun inTouchModeTheFocusStaysOnTheRowAndOffItsControl() {
-        showLongPage()
-        onUi { inputModes.requestInputMode(InputMode.Touch) }
+        showLongPage(touch = true)
         jumpAndSettle("Probe")
         composeTestRule.onNodeWithText("Probe").assertIsDisplayed().assertIsFocused()
         assertFalse(probeControlFocused)
@@ -307,6 +318,12 @@ class RowJumpTest {
         jump.expire(claimed)
         assertEquals(claimed, jump.pending)
         assertFalse(jump.claim(fresh))
+    }
+
+    private object TouchInput : InputModeManager {
+        override val inputMode = InputMode.Touch
+
+        override fun requestInputMode(inputMode: InputMode) = inputMode == InputMode.Touch
     }
 
     private companion object {
