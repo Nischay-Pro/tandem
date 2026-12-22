@@ -14,7 +14,14 @@ enum class PairingProblem {
     UPDATE_PHONE,
     UPDATE_WATCH,
     LOST,
+    BLUETOOTH_OFF,
+    NO_PHONE,
 }
+
+/** The watch can't try any phone: Bluetooth is off, or no phone is paired with it in the watch's Bluetooth settings. */
+class NoPhoneException(
+    val problem: PairingProblem,
+) : IOException(problem.name)
 
 /** Where linking stands on the watch's screen. */
 sealed interface PairingStep {
@@ -36,7 +43,7 @@ sealed interface PairingStep {
 /**
  * Runs [pair] until it links or fails for good, reporting each [PairingStep] to [step]. Until something is shown, a
  * phone that's out of reach or isn't linking yet is tried again every [PAIRING_RETRY_MS], so the person can open linking
- * on the phone while the watch waits.
+ * on the phone while the watch waits. With Bluetooth off or no phone paired, it stops and says so.
  */
 internal suspend fun pairUntilDone(
     pair: suspend (show: (String) -> Unit) -> Unit,
@@ -45,7 +52,7 @@ internal suspend fun pairUntilDone(
     while (true) {
         var shown = false
         step(PairingStep.Looking)
-        val failure =
+        val problem =
             try {
                 pair { text ->
                     shown = true
@@ -53,10 +60,11 @@ internal suspend fun pairUntilDone(
                 }
                 step(PairingStep.Linked)
                 return
+            } catch (error: NoPhoneException) {
+                error.problem
             } catch (error: IOException) {
-                (error as? LinkException)?.failure ?: LinkFailure.CLOSED
+                pairingProblem((error as? LinkException)?.failure ?: LinkFailure.CLOSED, shown)
             }
-        val problem = pairingProblem(failure, shown)
         if (problem != null) {
             step(PairingStep.Failed(problem))
             return

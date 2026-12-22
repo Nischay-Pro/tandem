@@ -54,6 +54,7 @@ fun summaryNamed(name: String) =
 class FakeHandler : LinkServerHandler {
     var summary: WatchSummary? = summaryNamed("Home")
     var hangSummary = false
+    var keepsShown = false
     var hangQuickAdd = false
     var quickAddFailure: Exception? = null
     val added = mutableListOf<String>()
@@ -69,9 +70,9 @@ class FakeHandler : LinkServerHandler {
         connected += linkId
     }
 
-    override suspend fun summary(): WatchSummary? {
+    override suspend fun summary(): SummaryAnswer {
         if (hangSummary) awaitCancellation()
-        return summary
+        return if (keepsShown) SummaryAnswer.Keep else SummaryAnswer.Show(summary)
     }
 
     override suspend fun quickAdd(entry: WatchQuickAdd): WatchQuickAddResult {

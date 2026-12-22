@@ -42,6 +42,42 @@ class LinkEndToEndTest {
         }
 
     @Test
+    fun aPhoneWithNothingNewLetsTheWatchKeepWhatItShowsAndStillTakesQuickAdds() =
+        runTest {
+            val rig = Rig(this)
+            val credentials = rig.pair()
+            rig.handler.keepsShown = true
+
+            rig.client.connect(credentials) {
+                assertSame(SummaryReply.Unchanged, summary(null))
+                assertEquals(WatchQuickAddStatus.ADDED, quickAdd(entry).status)
+            }
+            assertEquals(listOf("entry-1"), rig.handler.added)
+        }
+
+    @Test
+    fun aSubscribedWatchHearsNothingUntilThePhoneHasSomethingToShow() =
+        runTest {
+            val rig = Rig(this)
+            val credentials = rig.pair()
+            rig.handler.keepsShown = true
+            val replies = mutableListOf<SummaryReply>()
+
+            rig.client.connect(credentials) {
+                subscribe(null).take(2).collect { reply ->
+                    replies += reply
+                    rig.server.summaryChanged()
+                    delay(1)
+                    rig.handler.keepsShown = false
+                    rig.server.summaryChanged()
+                }
+            }
+
+            assertSame(SummaryReply.Unchanged, replies.first())
+            assertEquals("Home", assertIs<SummaryReply.Changed>(replies.last()).summary?.budgetName)
+        }
+
+    @Test
     fun pushesSkipUnchangedSummariesAndPingsKeepTheLinkOpen() =
         runTest {
             val rig = Rig(this)

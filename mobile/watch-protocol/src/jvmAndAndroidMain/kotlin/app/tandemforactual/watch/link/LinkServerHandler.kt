@@ -4,6 +4,17 @@ import app.tandemforactual.watch.WatchQuickAdd
 import app.tandemforactual.watch.WatchQuickAddResult
 import app.tandemforactual.watch.WatchSummary
 
+/** The phone's answer when a watch asks what to show. */
+sealed interface SummaryAnswer {
+    /** Show [summary], or clear the watch when it's null. */
+    class Show(
+        val summary: WatchSummary?,
+    ) : SummaryAnswer
+
+    /** The watch keeps what it shows, such as while app lock holds back new numbers. */
+    object Keep : SummaryAnswer
+}
+
 /** What both sides keep after pairing: the link's id and its 32-byte key. */
 class LinkCredentials(
     val linkId: String,
@@ -15,8 +26,8 @@ class LinkCredentials(
  * or IllegalStateException on failure: it ends only that watch's connection.
  */
 interface LinkServerHandler {
-    /** The summary the watch should show, or null when there's nothing to show. */
-    suspend fun summary(): WatchSummary?
+    /** What the watch should show, or [SummaryAnswer.Keep] when the phone has nothing new it may share. */
+    suspend fun summary(): SummaryAnswer
 
     /** Adds [entry] once, answering a resend of the same entry with [app.tandemforactual.watch.WatchQuickAddStatus.REPEATED]. */
     suspend fun quickAdd(entry: WatchQuickAdd): WatchQuickAddResult

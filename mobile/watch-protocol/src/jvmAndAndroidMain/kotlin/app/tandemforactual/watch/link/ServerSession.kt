@@ -71,6 +71,10 @@ internal class ServerSession(
         since: ByteArray?,
     ) {
         val now = current()
+        if (now == null) {
+            channel.send(id, NotModified)
+            return
+        }
         lastTag = now.tag
         channel.send(id, if (since != null && now.tag.sameAs(since)) NotModified else now)
     }
@@ -98,7 +102,7 @@ internal class ServerSession(
     private suspend fun push() {
         val id = subscription
         if (id == 0 || goodbye.get()) return
-        val now = current()
+        val now = current() ?: return
         if (lastTag?.sameAs(now.tag) == true) return
         lastTag = now.tag
         channel.send(id, now)
@@ -108,8 +112,9 @@ internal class ServerSession(
         if (goodbye.compareAndSet(false, true)) channel.send(0, Unlink)
     }
 
-    private suspend fun current(): Summary {
-        val summary = handler.summary()?.let(WatchCodec::fitted)
+    private suspend fun current(): Summary? {
+        val shown = handler.summary() as? SummaryAnswer.Show ?: return null
+        val summary = shown.summary?.let(WatchCodec::fitted)
         return Summary(summary, summaryTag(summary?.let(WatchCodec::encode)))
     }
 }
