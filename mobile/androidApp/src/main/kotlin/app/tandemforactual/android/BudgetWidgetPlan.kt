@@ -123,8 +123,7 @@ private const val BUDGET_SIDES_DP = 30f
 private const val BUDGET_ENDS_DP = 30f
 internal const val BUDGET_COLUMN_GAP_DP = 12f
 
-/** The add button beside the budget's name, and the line between the large widget's amounts with its margins. */
-private const val ADD_BUTTON_DP = 40f
+/** The line between the large widget's amounts, with its margins. */
 private const val BUDGET_DIVIDER_DP = 27f
 private const val LABEL_SP = 12f
 internal const val MESSAGE_SP = 15f
