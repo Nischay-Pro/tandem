@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.flow.FlowFilter
 import app.tandemforactual.data.flow.SankeyCard
+import app.tandemforactual.data.formula.FormulaBudget
 import app.tandemforactual.data.store.AGE_OF_MONEY_CARD
 import app.tandemforactual.data.store.AgeOfMoneyCardData
 import app.tandemforactual.data.store.BalanceForecastCardData
@@ -39,7 +40,6 @@ import app.tandemforactual.data.store.hiddenExperimentalCard
 import app.tandemforactual.data.store.observeRecords
 import app.tandemforactual.data.store.readDashboards
 import app.tandemforactual.data.store.readFormulaBudget
-import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.FormulaCardSave
@@ -50,7 +50,6 @@ import app.tandemforactual.ui.core.session.budget.undoFormulaCardSave
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.ReportKind
-import app.tandemforactual.ui.core.state.rememberWaitingEdits
 import app.tandemforactual.ui.core.state.waitingEditsFor
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -95,18 +94,19 @@ internal fun DashboardsScreen(
     }
     val settings = state.budgetDisplaySettings
     val shown = remember(pages, settings?.enabledFlags) { pages?.withoutHiddenCards(settings) }
-    val formulaResults by rememberFormulaResults(budgetId, mobileSession, shown, settings)
-    val sankeyCards by rememberSankeyCards(budgetId, mobileSession, shown)
-    val summaryCards by rememberSummaryCards(state, mobileSession, shown)
-    val calendarCards by rememberDashboardCards(state, mobileSession, shown, reportCardMeta(CALENDAR_CARD), ::calendarCard)
-    val ageCards by rememberDashboardCards(state, mobileSession, shown, reportCardMeta(AGE_OF_MONEY_CARD), ::ageOfMoneyCard)
-    val crossoverCards by rememberDashboardCards(state, mobileSession, shown, { it.crossover }, ::crossoverCard)
+    val budget by rememberDashboardBudget(budgetId, mobileSession, shown)
+    val formulaResults by rememberFormulaResults(shown, settings, budget)
+    val sankeyCards by rememberSankeyCards(mobileSession, shown, budget)
+    val summaryCards by rememberSummaryCards(state, mobileSession, shown, budget)
+    val calendarCards by rememberDashboardCards(state, mobileSession, shown, budget, reportCardMeta(CALENDAR_CARD), ::calendarCard)
+    val ageCards by rememberDashboardCards(state, mobileSession, shown, budget, reportCardMeta(AGE_OF_MONEY_CARD), ::ageOfMoneyCard)
+    val crossoverCards by rememberDashboardCards(state, mobileSession, shown, budget, { it.crossover }, ::crossoverCard)
     val release = ActualRelease.of(mobileSession.serverVersions?.actual)
     val monteCarlo = remember(budgetId, release) { MonteCarloCards(release) }
-    val monteCarloCards by rememberDashboardCards(state, mobileSession, shown, { it.monteCarlo }, monteCarlo::card)
+    val monteCarloCards by rememberDashboardCards(state, mobileSession, shown, budget, { it.monteCarlo }, monteCarlo::card)
     var selected by remember(budgetId) { mutableStateOf("") }
     val editor = rememberFormulaCardEditorState(budgetId)
-    val forecastCards by rememberForecastCards(state, mobileSession, shown, release)
+    val forecastCards by rememberForecastCards(state, mobileSession, shown, budget, release)
     PageColumn(verticalSpacing = TandemSpacing.large) {
         val loaded = pages ?: return@PageColumn
         val page = loaded.firstOrNull { it.id == selected } ?: loaded.first()
@@ -243,29 +243,23 @@ private fun DashboardCardView(
     }
 }
 
-/** Each formula card's result, worked out again whenever the budget's transactions change. */
+/** Each formula card's result, worked out from the dashboard's [budget]. */
 @Composable
 private fun rememberFormulaResults(
-    budgetId: String,
-    mobileSession: TandemMobileSession,
     pages: List<BudgetDashboardPage>?,
     displaySettings: BudgetDisplaySettings?,
-): State<Map<String, FormulaCardResult>> {
-    val waiting = rememberWaitingEdits(budgetId, mobileSession)
-    return produceState(emptyMap(), budgetId, mobileSession.repository, pages, displaySettings, waiting) {
-        val repository = mobileSession.repository ?: return@produceState
+    budget: FormulaBudget?,
+): State<Map<String, FormulaCardResult>> =
+    produceState(emptyMap(), pages, displaySettings, budget) {
+        val loaded = budget ?: return@produceState
         val cards = pages.orEmpty().flatMap { it.cards }.filter { it.formula != null }
         if (cards.isEmpty()) return@produceState
         val format = formulaNumberFormat(displaySettings)
-        repository.observeRecords(budgetId, TRANSACTION_RECORD).collect {
-            val budget = repository.readFormulaBudget(budgetId, platformTodayIsoDate(), waiting)
-            value =
-                withContext(Dispatchers.Default) {
-                    cards.associate { card -> card.id to evaluateFormulaCard(checkNotNull(card.formula), budget, format) }
-                }
-        }
+        value =
+            withContext(Dispatchers.Default) {
+                cards.associate { card -> card.id to evaluateFormulaCard(checkNotNull(card.formula), loaded, format) }
+            }
     }
-}
 
 /** The Tandem report that shows what a dashboard card charts, or null when there isn't one. */
 internal fun dashboardReport(type: String): ReportKind? =

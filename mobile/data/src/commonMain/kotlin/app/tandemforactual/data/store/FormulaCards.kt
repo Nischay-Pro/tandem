@@ -9,6 +9,8 @@ import app.tandemforactual.data.formula.FormulaOutcome
 import app.tandemforactual.data.formula.FormulaValue
 import app.tandemforactual.data.queued.BUDGET_MONTH_RECORD
 import app.tandemforactual.data.queued.WaitingEdits
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -58,8 +60,15 @@ private fun staticFontSize(saved: JsonElement?): Double {
     return size.coerceIn(MIN_FONT_SIZE, MAX_FONT_SIZE)
 }
 
-/** The budget data formula cards read, from the records on this device with the [waiting] edits, for [todayIso]. */
+/** [formulaBudget], read off the main thread. */
 suspend fun LocalBudgetRepository.readFormulaBudget(
+    budgetId: String,
+    todayIso: String,
+    waiting: WaitingEdits,
+): FormulaBudget = withContext(Dispatchers.Default) { formulaBudget(budgetId, todayIso, waiting) }
+
+/** The budget data formula cards read, from the records on this device with the [waiting] edits, for [todayIso]. */
+private suspend fun LocalBudgetRepository.formulaBudget(
     budgetId: String,
     todayIso: String,
     waiting: WaitingEdits,

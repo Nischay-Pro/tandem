@@ -15,7 +15,10 @@ import app.tandemforactual.ui.core.state.longValue
 import app.tandemforactual.ui.core.state.stringValue
 import kotlinx.serialization.json.JsonObject
 
-/** Whether the queued edits leave any of [categoryIds] a budget in some month, or delete another category into one of them. */
+/**
+ * Whether the queued edits leave any of [categoryIds] a budget in some month, or delete another category into one of them,
+ * with or without the changes held for review: Actual may or may not have those.
+ */
 internal fun BudgetEditQueue.hasWaitingBudget(
     budgetId: String,
     categoryIds: Set<String>,
@@ -23,7 +26,9 @@ internal fun BudgetEditQueue.hasWaitingBudget(
     val ids = categoryIds.map { budgetReorderQueue.resolveCategoryId(budgetId, it) }
     val moves = pendingBudgetMutationsFor(budgetId).withoutUndoneDeletes()
     return moves.any { it.kind in budgetDeleteKinds && it.targetId in ids } ||
-        waitingBudgets(moves).any { (key, amount) -> key.second in ids && amount != 0L }
+        listOf(moves, countedMutationsFor(budgetId).withoutUndoneDeletes()).any { edits ->
+            waitingBudgets(edits).any { (key, amount) -> key.second in ids && amount != 0L }
+        }
 }
 
 /** Each month and category's budget after [moves], counted from nothing. */

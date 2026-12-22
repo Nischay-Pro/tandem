@@ -15,6 +15,7 @@ import app.tandemforactual.data.store.watchSummaryJson
 import app.tandemforactual.ui.core.format.formatBudgetCurrency
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.platform.LocalWatchLink
+import app.tandemforactual.ui.core.session.budget.budgetMutationReviewsFor
 import app.tandemforactual.ui.core.watch.WatchPairing
 import app.tandemforactual.ui.core.watch.watchSummaryFromOpenSession
 import app.tandemforactual.ui.core.watch.watchSummaryText
@@ -104,6 +105,7 @@ private fun ShellContext.watchSummaryKey(opened: Boolean): List<Any?> =
         state.lastTransactionAccountId,
         mobileSession.lastSyncSummary,
         mobileSession.pendingWrites.size,
+        mobileSession.budgetQueue.budgetMutationReviewsFor(state.selectedBudgetId).size,
         mobileSession.databaseGeneration,
     )
 
