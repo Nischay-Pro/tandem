@@ -36,8 +36,10 @@ import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.automation.AutomationAccess
 import app.tandemforactual.ui.core.automation.AutomationException
 import app.tandemforactual.ui.core.automation.AutomationTarget
-import app.tandemforactual.ui.core.format.formatAmount
+import app.tandemforactual.ui.core.format.budgetSeparators
 import app.tandemforactual.ui.core.format.monthIdOf
+import app.tandemforactual.ui.core.format.platformDeviceSeparators
+import app.tandemforactual.ui.core.format.visibleDecimals
 import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.editingLocked
 import app.tandemforactual.ui.core.state.longValue
@@ -233,17 +235,16 @@ internal suspend fun watchAccount(
         (account.recordName() ?: account.recordBody()?.stringValue(NAME_FIELD) ?: getString(Res.string.header_account))
 }
 
-/** The budget's symbol, separators and decimals, read off how Tandem writes a sample amount. */
+/** The budget's symbol, separators and decimals, as the phone writes them. */
 internal fun watchMoneyFormat(settings: BudgetDisplaySettings?): WatchMoneyFormat {
-    val sample = formatAmount(123_456_789, settings?.copy(hideFraction = false, currencyFractionDigits = 2))
-    val separators = sample.filterNot(Char::isDigit).filterNot { it == '-' }
-    val digits = if (settings?.hideFraction == true) 0 else (settings?.currencyFractionDigits ?: 2).coerceIn(0, 2)
+    val separators = settings?.let { budgetSeparators(it.numberFormat) } ?: platformDeviceSeparators()
     return WatchMoneyFormat(
         symbol = settings?.currencySymbol.orEmpty(),
         symbolAfter = settings?.currencySymbolPosition == AFTER_AMOUNT_SYMBOL_POSITION,
         space = settings?.currencySpaceBetweenAmountAndSymbol == true,
-        fractionDigits = digits,
-        group = separators.dropLast(1).take(1).ifEmpty { "," },
-        decimal = separators.takeLast(1).ifEmpty { "." },
+        fractionDigits = settings?.visibleDecimals()?.coerceIn(0, 2) ?: 2,
+        group = separators.grouping.toString(),
+        decimal = separators.decimal.toString(),
+        secondaryGroup = separators.secondaryGroupingSize,
     )
 }

@@ -60,7 +60,9 @@ These rows show only for your own budgets, not the sample.
 
 ## Budget preferences
 
-- **Currency and calendar**: reads **Uses Actual budget settings** when a budget is open, or **Device locale fallback** without one. The **Currency** comes from the **Selected Actual budget**, or follows the device locale without one. **Start of week** always follows the device locale.
+- **Currency and calendar**: reads **Uses Actual budget settings** when a budget is open, or **Device locale fallback** without one. The **Currency** comes from the **Selected Actual budget**, or follows the device locale without one. It reads **None** when the budget has no currency set.
+- **How amounts look**: with a budget open, every amount follows the budget's **Currency** and **Formatting** settings in Actual, exactly as Actual shows them: the number format, **Hide decimal places**, the currency symbol, its placement and the space beside it. This covers budget screens, reports, widgets, the watch and notifications. A budget with no currency shows no symbol, and one with no number format set uses 1,000.33, as Actual does, whatever your device's language. Tandem follows the device locale only before a budget's settings have synced.
+- **Start of week** always follows the device locale.
 - **Budget type**: shows while a budget is open. Switch between **Envelope** and **Tracking**. Tandem asks first and says what changes. Your amounts for the other type are kept and come back if you switch again.
 - **Planning**: **Available category amounts** for an envelope budget, or **Remaining category amounts** for a tracking one, read **From Actual**: what each category has left is worked out the same way Actual does.
 - **Roll overspending into next month** (envelope) or **Roll the balance into next month** (tracking): set **Per category**. Turn it on for a category from its page in Budget.

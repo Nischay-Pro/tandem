@@ -54,7 +54,7 @@ suspend fun storedCounting(
     val categories = repository.findRecords(budgetId, "category")
     val sources =
         countingSources(categories, repository.findRecords(budgetId, "category-group"), repository.findRecords(budgetId, "payee"), accounts)
-    val budgetCurrency = repository.readBudgetDisplaySettings(budgetId)?.currencyCode ?: plan.deviceCurrency
+    val budgetCurrency = repository.readBudgetDisplaySettings(budgetId)?.currencyCode?.ifEmpty { null } ?: plan.deviceCurrency
     val currencies = plan.accountCurrencies.filterValues { it != budgetCurrency }
     val rows = repository.database.budgetRecordDao().findSearchableTransactions(budgetId)
     val book = countingBook(rows, sources, accountClassesOf(accounts, plan.chosenKinds, plan.linkedKinds), currencies)

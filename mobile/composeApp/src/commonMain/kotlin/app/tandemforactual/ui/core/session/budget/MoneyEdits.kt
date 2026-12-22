@@ -33,7 +33,7 @@ internal suspend fun BudgetEdits.setBudgetCategoryAmount(
     amountMinor: Long,
     encryptionPassword: String?,
 ): Boolean {
-    if (amountMinor !in -JS_MAX_SAFE_INTEGER..JS_MAX_SAFE_INTEGER) {
+    if (amountMinor !in -ACTUAL_MAX_SAFE_AMOUNT..ACTUAL_MAX_SAFE_AMOUNT) {
         host.feedback.budgetActionMessage = uiText(Res.string.session_assigned_too_large)
         return false
     }
@@ -227,5 +227,5 @@ private fun assignmentsJson(assignments: List<Pair<String, Long>>) =
         },
     )
 
-/** Actual runs on JavaScript, which keeps whole numbers exact only up to `Number.MAX_SAFE_INTEGER`. */
-private const val JS_MAX_SAFE_INTEGER = 9_007_199_254_740_991L
+/** Actual's `MAX_SAFE_NUMBER`, 2^51 − 1: its `safeNumber` refuses any amount beyond it. */
+private const val ACTUAL_MAX_SAFE_AMOUNT = 2_251_799_813_685_247L

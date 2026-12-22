@@ -47,6 +47,7 @@ import app.tandemforactual.data.store.sharedBudgetId
 import app.tandemforactual.data.store.uncategorizedAlert
 import app.tandemforactual.data.store.upcomingBillsAlert
 import app.tandemforactual.ui.core.automation.announceSyncFailure
+import app.tandemforactual.ui.core.format.formatBudgetCurrency
 import app.tandemforactual.ui.core.session.BackgroundBudgetKey
 import app.tandemforactual.ui.core.session.CardDueReminders
 import app.tandemforactual.ui.core.session.OtherDeviceChangeNotices
@@ -387,12 +388,7 @@ private suspend fun currencyFormatter(
     budgetId: String,
 ): (Long) -> String {
     val settings = repository.readBudgetDisplaySettings(budgetId)
-    val format =
-        java.text.NumberFormat.getCurrencyInstance().apply {
-            settings?.currencyCode?.let { code -> runCatching { currency = java.util.Currency.getInstance(code) } }
-        }
-    val digits = settings?.currencyFractionDigits ?: 2
-    return { minor -> format.format(java.math.BigDecimal.valueOf(minor, digits)) }
+    return { minor -> formatBudgetCurrency(minor, settings) }
 }
 
 private class SyncAttempt {
