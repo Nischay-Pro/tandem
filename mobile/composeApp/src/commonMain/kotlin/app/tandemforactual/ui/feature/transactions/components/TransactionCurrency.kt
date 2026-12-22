@@ -5,6 +5,7 @@ import app.tandemforactual.ui.core.format.budgetCurrencyCode
 import app.tandemforactual.ui.core.format.typedAmountDigits
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.amountFractionDigits
 
 /**
  * The currency the transaction's account is kept in, and how many decimals its amounts are saved with. It isn't [named]

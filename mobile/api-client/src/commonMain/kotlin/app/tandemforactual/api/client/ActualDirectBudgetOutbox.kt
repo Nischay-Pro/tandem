@@ -1,6 +1,7 @@
 package app.tandemforactual.api.client
 
 import app.tandemforactual.data.actual.OperationOutcome
+import app.tandemforactual.data.actual.createInput
 import app.tandemforactual.data.database.ActualBudgetFiles
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.BudgetSyncProtocolException
@@ -37,11 +38,12 @@ internal suspend fun ActualDirectBudget.submit(operation: OutboxOperationEntity)
             "DELETE" -> "delete"
             else -> throw BudgetSyncProtocolException("This action is unavailable in the direct transaction outbox")
         }
+    val patch = BudgetSyncJson.parseJsonObject(operation.patchJson)
     return submit(
         operation.operationId,
         operation.recordId,
         action,
-        BudgetSyncJson.parseJsonObject(operation.patchJson),
+        if (action == "create") createInput(patch) else patch,
         operation.baseSnapshotJson?.let(BudgetSyncJson::parseJsonObject),
         bulkGroupOf(operation.idempotencyKey),
     )

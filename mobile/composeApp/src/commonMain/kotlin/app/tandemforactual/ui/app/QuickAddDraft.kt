@@ -1,6 +1,8 @@
 package app.tandemforactual.ui.app
 
 import app.tandemforactual.ui.core.AMOUNT_LINK_PARAMETER
+import app.tandemforactual.ui.core.format.storedHundredths
+import app.tandemforactual.ui.core.format.typedAmountDigits
 
 private const val PERCENT_ESCAPE_LENGTH = 3
 
@@ -9,15 +11,15 @@ internal data class QuickAddDraft(
     val amount: String?,
     val payee: String?,
 ) {
-    /** The amount in minor units; links always write it with a dot and no grouping, whatever the budget's format. */
+    /** The amount in the hundredths Actual stores; links always write it with a dot and no grouping, whatever the budget's format. */
     fun amountMinor(fractionDigits: Int): Long? {
         val match = AMOUNT.matchEntire(amount?.trim()?.removePrefix("-") ?: return null) ?: return null
-        val digits = fractionDigits.coerceIn(0, 6)
+        val digits = typedAmountDigits(fractionDigits)
         val whole = match.groupValues[1]
         val fraction = match.groupValues[2]
         val kept = fraction.take(digits).padEnd(digits, '0')
         val roundUp = fraction.length > digits && fraction[digits] >= '5'
-        return "$whole$kept".toLong() + if (roundUp) 1 else 0
+        return storedHundredths("$whole$kept".toLong() + if (roundUp) 1 else 0, digits)
     }
 
     companion object {

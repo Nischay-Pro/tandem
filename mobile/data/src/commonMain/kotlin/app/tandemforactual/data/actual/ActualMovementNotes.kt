@@ -69,7 +69,7 @@ internal fun formatActualAmount(
     val (group, decimal) =
         when (settings.numberFormat) {
             "dot-comma" -> "." to ","
-            "space-comma" -> " " to ","
+            "space-comma" -> "\u202F" to ","
             "apostrophe-dot" -> "’" to "."
             else -> "," to "."
         }

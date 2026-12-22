@@ -7,6 +7,7 @@ import app.tandemforactual.data.planning.exchangeRate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.useRecentCurrency
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.amountFractionDigits
 import app.tandemforactual.ui.design.feedback.HapticEvent
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import kotlinx.coroutines.launch

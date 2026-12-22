@@ -35,6 +35,7 @@ import app.tandemforactual.ui.core.IS_PARENT_FIELD
 import app.tandemforactual.ui.core.NOTES_FIELD
 import app.tandemforactual.ui.core.PARENT_ID_FIELD
 import app.tandemforactual.ui.core.PAYEE_FIELD
+import app.tandemforactual.ui.core.PAYEE_NAME_COLUMN
 import app.tandemforactual.ui.core.PAYEE_RECORD
 import app.tandemforactual.ui.core.RECONCILED_FIELD
 import app.tandemforactual.ui.core.SCHEDULE_FIELD
@@ -293,7 +294,7 @@ private fun writeRequest(
             put(AMOUNT_FIELD, resolved.amountMinor)
             put(DATE_FIELD, resolved.date)
             put(PAYEE_FIELD, payeeId?.let(::JsonPrimitive) ?: JsonNull)
-            resolved.newPayeeName?.let { put("payee_name", it) }
+            resolved.newPayeeName?.let { put(PAYEE_NAME_COLUMN, it) }
             resolved.importedPayee?.let { put(IMPORTED_PAYEE_COLUMN, it) }
             put(CATEGORY_FIELD, categoryId?.let(::JsonPrimitive) ?: JsonNull)
             put(NOTES_FIELD, notes)
@@ -329,7 +330,7 @@ private fun optimisticTransaction(
     importedPayee: String?,
 ): JsonObject =
     JsonObject(
-        patch - "payee_name" - IMPORTED_PAYEE_COLUMN +
+        patch - PAYEE_NAME_COLUMN - IMPORTED_PAYEE_COLUMN +
             mapOf(
                 ID_FIELD to JsonPrimitive(transactionId),
                 RECONCILED_FIELD to JsonNull,

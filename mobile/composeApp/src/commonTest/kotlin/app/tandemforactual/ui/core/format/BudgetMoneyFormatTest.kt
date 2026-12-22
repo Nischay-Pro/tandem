@@ -125,6 +125,25 @@ class BudgetMoneyFormatTest {
             assertEquals(text, formatAmount(123_456_789, budget), numberFormat)
             assertEquals(123_456_789L, parseAmountMinorUnits(text, budget), numberFormat)
         }
-        assertEquals("1,501", formatAmount(150_050, settings(digits = 0)))
+    }
+
+    @Test
+    fun aStoredFractionShowsWhileEditingACurrencyWithoutDecimals() {
+        val yen = settings(symbol = "¥", digits = 0)
+        assertEquals("1,500", formatAmount(150_000, yen))
+        assertEquals("1,500.50", formatAmount(150_050, yen))
+        assertEquals("1.500,05", formatAmount(150_005, yen.copy(numberFormat = "dot-comma")))
+        listOf(150_000L, 150_050L, 150_005L, -150_050L, 50L, 0L).forEach { stored ->
+            assertEquals(stored, parseAmountMinorUnits(formatAmount(stored, yen), yen))
+        }
+        assertEquals(150_050L, parseAmountMinorUnits("1500.5", yen))
+        assertEquals(null, parseAmountMinorUnits("1.500", yen))
+    }
+
+    @Test
+    fun keypadUnitsAreWholeInACurrencyWithoutDecimals() {
+        assertEquals(1_500L, typedUnits(150_000, 0))
+        assertEquals(1_501L, typedUnits(150_050, 0))
+        assertEquals(150_050L, typedUnits(150_050, 2))
     }
 }

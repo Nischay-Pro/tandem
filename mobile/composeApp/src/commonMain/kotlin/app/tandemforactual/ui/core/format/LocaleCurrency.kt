@@ -9,24 +9,24 @@ internal fun platformFormatCurrency(
     displaySettings: BudgetDisplaySettings?,
 ): String = displaySettings?.let { formatBudgetMoney(minorUnits, it) } ?: platformFormatDeviceCurrency(minorUnits, null)
 
-/** An amount as it is edited: every stored decimal the currency allows, even when the budget hides fractions. */
+/** An amount as it is edited: the currency's decimals, or every stored one when those would round it, so it reads back unchanged. */
 internal fun platformFormatDecimal(
     minorUnits: Long,
     displaySettings: BudgetDisplaySettings?,
 ): String {
-    val digits = typedAmountDigits(displaySettings?.currencyFractionDigits ?: platformDeviceCurrencyDigits())
-    val shown = roundForDisplay(minorUnits, digits)
-    return displaySettings?.let { formatGroupedNumber(shown, digits, budgetSeparators(it.numberFormat)) }
-        ?: platformFormatDeviceDecimal(shown, digits)
+    val currencyDigits = typedAmountDigits(displaySettings?.currencyFractionDigits ?: platformDeviceCurrencyDigits())
+    val digits = if (roundForDisplay(minorUnits, currencyDigits) == minorUnits) currencyDigits else STORED_AMOUNT_DIGITS
+    return displaySettings?.let { formatGroupedNumber(minorUnits, digits, budgetSeparators(it.numberFormat)) }
+        ?: platformFormatDeviceDecimal(minorUnits, digits)
 }
 
+/** Reads an amount with up to the decimals Actual stores, whatever the currency's own, as Actual's amount fields do. */
 internal fun platformParseDecimalMinorUnits(
     value: String,
     displaySettings: BudgetDisplaySettings?,
 ): Long? {
-    val digits = typedAmountDigits(displaySettings?.currencyFractionDigits ?: platformDeviceCurrencyDigits())
     val separators = displaySettings?.let { budgetSeparators(it.numberFormat) } ?: platformDeviceSeparators()
-    return parseStrictMinorUnits(value = value, fractionDigits = digits, separators = separators)?.let { storedHundredths(it, digits) }
+    return parseStrictMinorUnits(value = value, fractionDigits = STORED_AMOUNT_DIGITS, separators = separators)
 }
 
 internal fun formatCurrency(

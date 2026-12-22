@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.session.transactions
 
+import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.LocalOperationConflictException
 import app.tandemforactual.data.store.LocalWriteAction
@@ -21,6 +22,7 @@ import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.blockedTransactionEditMessage
+import app.tandemforactual.ui.core.session.editedCreatePatch
 import app.tandemforactual.ui.core.session.localStorageFailureMessage
 import app.tandemforactual.ui.core.session.pendingTransactionEditMessage
 import app.tandemforactual.ui.core.session.queuedTransactionCreateToEdit
@@ -35,6 +37,7 @@ import app.tandemforactual.ui.generated.resources.session_split_stale
 import kotlin.uuid.Uuid
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -91,7 +94,7 @@ internal suspend fun TransactionController.updateSplit(
         return false
     }
     val base = runCatching { Json.parseToJsonElement(baseJson).jsonObject }.getOrNull() ?: return false
-    val request = SplitEditRequest(budgetId, edit, base, editingLocalCreate, revision, baseJson)
+    val request = SplitEditRequest(budgetId, edit, base, queuedCreate, revision, baseJson)
     return saveSplitEdit(localRepository, request)
 }
 
@@ -99,10 +102,12 @@ private class SplitEditRequest(
     val budgetId: String,
     val edit: SplitEdit,
     val base: JsonObject,
-    val editingLocalCreate: Boolean,
+    val queuedCreate: OutboxOperationEntity?,
     val revision: String?,
     val baseJson: String,
-)
+) {
+    val editingLocalCreate get() = queuedCreate != null
+}
 
 private suspend fun TransactionController.saveSplitEdit(
     localRepository: LocalBudgetRepository,
@@ -126,7 +131,7 @@ private suspend fun TransactionController.saveSplitEdit(
                         action = if (request.editingLocalCreate) LocalWriteAction.CREATE else LocalWriteAction.UPDATE,
                         baseRevision = request.revision,
                         baseSnapshotJson = if (request.editingLocalCreate) null else request.baseJson,
-                        patchJson = if (request.editingLocalCreate) optimistic.toString() else patch.toString(),
+                        patchJson = (request.queuedCreate?.editedCreatePatch(patch) ?: patch).toString(),
                         optimisticJson = optimistic.toString(),
                         createdAtEpochMs = host.nowEpochMillis(),
                         optimisticProjection = optimistic.toProjection(),
@@ -176,16 +181,7 @@ internal fun splitEditPatch(
         put(
             SUBTRANSACTIONS_FIELD,
             JsonArray(
-                edit.lines.map { line ->
-                    buildJsonObject {
-                        line.id?.let { id ->
-                            put(ID_FIELD, id)
-                            existingLineNotes[id]?.let { put(NOTES_FIELD, it) }
-                        }
-                        put(AMOUNT_FIELD, line.amountMinor)
-                        put(CATEGORY_FIELD, line.categoryId)
-                    }
-                },
+                edit.lines.map { line -> splitEditLineJson(line, existingLineNotes[line.id]) },
             ),
         )
         if ((base[AMOUNT_FIELD] as? JsonPrimitive)?.longOrNull != edit.amountMinor) put(AMOUNT_FIELD, edit.amountMinor)
@@ -196,4 +192,17 @@ internal fun splitEditPatch(
             edit.lines.isEmpty() -> put(CATEGORY_FIELD, edit.unsplitCategoryId)
             base[CATEGORY_FIELD].let { it != null && it != JsonNull } -> put(CATEGORY_FIELD, JsonNull)
         }
+    }
+
+private fun splitEditLineJson(
+    line: SplitEditLine,
+    savedNotes: JsonElement?,
+): JsonObject =
+    buildJsonObject {
+        line.id?.let { put(ID_FIELD, it) }
+        put(AMOUNT_FIELD, line.amountMinor)
+        put(CATEGORY_FIELD, line.categoryId)
+        val notes = savedNotes ?: line.notes.takeIf(String::isNotBlank)?.let { JsonPrimitive(it) }
+        notes?.let { put(NOTES_FIELD, it) }
+        line.payeeId?.let { put(PAYEE_FIELD, it) }
     }

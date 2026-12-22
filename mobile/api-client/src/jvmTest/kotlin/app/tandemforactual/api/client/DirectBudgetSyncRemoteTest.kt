@@ -33,6 +33,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -276,6 +277,29 @@ class DirectBudgetSyncRemoteTest {
         1L,
         1L,
     )
+
+    @Test
+    fun sendsAnAddThatWasQueuedAsItsWholeRecord(): Unit =
+        runBlocking {
+            val server = FakeActualServer()
+            val client = TandemApiClient(http = server.http, budgetFiles = TempBudgetFiles(), today = { "2026-11-21" })
+            client.signInWithPassword("https://budget.example", "test", "Phone")
+            val remote = DirectBudgetSyncRemote(client)
+            val checking = pagedCheckingAccount(remote)
+            val id = "tandem:${UUID.randomUUID()}"
+            val record =
+                """{"id":"$id","account":"$checking","amount":-500,"date":"2026-11-19","payee":null,"category":null,"notes":"edited",""" +
+                    """"cleared":true,"reconciled":null,"importedPayee":"Harbour Bakery","schedule":null,"transferId":null,""" +
+                    """"isParent":false,"subtransactions":[]}"""
+
+            assertEquals(RemoteOperationStatus.COMMITTED, remote.submitOperation(op("CREATE", id, record), null).status)
+
+            val sent = BudgetSyncJson.parseJsonObject(remote.readTransaction("group", id, null)!!.bodyJson)
+            assertEquals(JsonPrimitive("edited"), sent["notes"])
+            assertEquals(JsonPrimitive(true), sent["cleared"])
+            assertEquals(JsonPrimitive("Harbour Bakery"), sent["importedPayee"])
+            assertTrue(sent["payee"] is JsonPrimitive && sent["payee"] != JsonNull)
+        }
 
     @Test
     fun appliesOutboxOperationsAndPagesSnapshots(): Unit =

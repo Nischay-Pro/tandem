@@ -21,6 +21,12 @@ internal data class EquationTerm(
     val subtract: Boolean = false,
 )
 
+/** Takes [amount] off, or adds it back when it's negative, so a minus never sits before a negative amount; as Actual's totals do. */
+private fun subtracted(
+    label: StringResource,
+    amount: Long,
+) = EquationTerm(label, abs(amount), subtract = amount >= 0L)
+
 /** A month's figures written as the sum that produces its result. */
 internal data class BudgetEquation(
     val terms: List<EquationTerm>,
@@ -60,8 +66,8 @@ internal fun budgetEquation(
         listOfNotNull(
             EquationTerm(Res.string.budget_equation_available, available),
             EquationTerm(Res.string.budget_equation_overspent_last_month, overspent, subtract = true).takeIf { overspent != 0L },
-            EquationTerm(Res.string.budget_equation_budgeted, budgeted, subtract = true),
-            EquationTerm(Res.string.budget_equation_held, held, subtract = true).takeIf { held != 0L },
+            subtracted(Res.string.budget_equation_budgeted, budgeted),
+            subtracted(Res.string.budget_equation_held, held).takeIf { held != 0L },
         )
     return BudgetEquation(terms, EquationTerm(Res.string.budget_to_budget, toBudget))
 }
