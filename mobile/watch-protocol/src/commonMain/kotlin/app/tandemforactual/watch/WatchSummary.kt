@@ -25,6 +25,7 @@ data class WatchMoneyFormat(
     @SerialName("d") val fractionDigits: Int = 2,
     @SerialName("g") val group: String = ",",
     @SerialName("m") val decimal: String = ".",
+    @SerialName("gs") val secondaryGroup: Int = 3,
 )
 
 @Serializable

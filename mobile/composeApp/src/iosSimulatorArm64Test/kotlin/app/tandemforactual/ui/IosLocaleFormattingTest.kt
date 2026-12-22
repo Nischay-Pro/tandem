@@ -13,8 +13,8 @@ import app.tandemforactual.ui.core.format.platformFormatCurrency
 import app.tandemforactual.ui.core.format.platformFormatDate
 import app.tandemforactual.ui.core.format.platformFormatDateAtEpochMilliseconds
 import app.tandemforactual.ui.core.format.platformFormatDecimal
+import app.tandemforactual.ui.core.format.platformFormatDeviceCurrency
 import app.tandemforactual.ui.core.format.platformFormatMonth
-import app.tandemforactual.ui.core.format.platformFormatReportCurrency
 import app.tandemforactual.ui.core.format.platformFormatReportPercentage
 import app.tandemforactual.ui.core.format.platformIsoDateAtEpochMilliseconds
 import app.tandemforactual.ui.core.format.platformParseDecimalMinorUnits
@@ -237,7 +237,7 @@ class IosLocaleFormattingTest {
         assertEquals(platformFormatDate(2026, 11, 7, includeYear = true), platformFormatDate(2026, 11, 7, includeYear = true))
         assertFalse(platformFormatDateAtEpochMilliseconds(1_794_087_360_000).isBlank())
         assertFalse(platformFormatReportPercentage(0.125).isBlank())
-        assertFalse(platformFormatReportCurrency(123_456, "USD", 2).isBlank())
+        assertFalse(platformFormatCurrency(123_456, null).isBlank())
     }
 
     @Test
@@ -247,7 +247,7 @@ class IosLocaleFormattingTest {
         assertEquals("-$3", platformFormatCurrency(-250, hidden))
         assertEquals("$0", platformFormatCurrency(-40, hidden))
         assertEquals("1,501", platformFormatDecimal(150_050, settings("comma-dot", fractionDigits = 0)))
-        assertFalse(platformFormatReportCurrency(-40, "USD", 0).contains("-"))
+        assertFalse(platformFormatDeviceCurrency(-40, 0).contains("-"))
     }
 
     @Test

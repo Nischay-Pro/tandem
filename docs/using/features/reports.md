@@ -110,7 +110,7 @@ Tap a point on the chart to see that month's net worth, assets and debts at the 
 - Tap a bar, point or slice to select it. A label shows its amount. Where it can, the label has **View transactions**, which opens the matching transactions in Activity.
 - When a period has more months than fit on the screen, the chart scrolls sideways and starts at the latest month. Touch and hold, then drag, to move the selection from month to month.
 - The current month's name is highlighted under the bars.
-- The amounts beside the chart are shortened, for example $2.5K.
+- Report figures use your budget's number format, decimals and currency symbol, like the rest of the app. The amounts beside the chart are shortened to fit, for example $2.5K or 2,5K €.
 - With **Hide amounts** on, every amount and axis label is hidden. See [Privacy mode](../security/privacy-mode.md).
 - With a screen reader, each chart reads its title, its summary and every point. Adjust the chart like a slider to move the selection.
 

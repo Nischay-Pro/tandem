@@ -167,31 +167,21 @@ private fun enabledFlags(preferences: Map<String, String?>): Set<String> =
 
 private val numberFormats = setOf("comma-dot", "dot-comma", "space-comma", "apostrophe-dot", "comma-dot-in")
 
+/**
+ * The display settings Actual's `useFormat` reads: a currency only when `defaultCurrencyCode` names one in its table, whatever
+ * `flags.currency` says, comma-dot unless another number format is set, and the symbol before the amount unless set after.
+ */
 internal fun budgetDisplaySettings(preferences: Map<String, String?>): BudgetDisplaySettings {
-    val currencyEnabled = preferences["flags.currency"] == "true"
-    val configured = preferences["defaultCurrencyCode"]?.takeIf { currencyEnabled && Regex("^[A-Z]{3}$").matches(it) }
-    val configuredMetadata = configured?.let(ACTUAL_CURRENCIES::get)
-    val currencyCode = configured ?: "USD"
-    val metadata = configuredMetadata ?: if (configured != null) UNKNOWN_ACTUAL_CURRENCY else ACTUAL_CURRENCIES.getValue("USD")
-    val numberFormat =
-        preferences["numberFormat"]?.takeIf { it in numberFormats } ?: configuredMetadata?.numberFormat
-    val symbolPosition = preferences["currencySymbolPosition"]
+    val configured = preferences["defaultCurrencyCode"]?.takeIf { it in ACTUAL_CURRENCIES }
+    val metadata = configured?.let(ACTUAL_CURRENCIES::getValue) ?: NO_ACTUAL_CURRENCY
     return BudgetDisplaySettings(
-        currencyCode = currencyCode,
+        currencyCode = configured.orEmpty(),
         currencySymbol = metadata.symbol,
         currencyFractionDigits = metadata.decimalPlaces,
-        numberFormat = numberFormat,
+        numberFormat = preferences["numberFormat"]?.takeIf { it in numberFormats } ?: NO_ACTUAL_CURRENCY.numberFormat,
         hideFraction = preferences["hideFraction"] == "true",
-        currencySymbolPosition =
-            if (configuredMetadata != null && (symbolPosition == "before" || symbolPosition == "after")) {
-                symbolPosition
-            } else if (metadata.symbolFirst) {
-                "before"
-            } else {
-                "after"
-            },
-        currencySpaceBetweenAmountAndSymbol =
-            configuredMetadata != null && preferences["currencySpaceBetweenAmountAndSymbol"] == "true",
+        currencySymbolPosition = if (preferences["currencySymbolPosition"] == "after") "after" else "before",
+        currencySpaceBetweenAmountAndSymbol = preferences["currencySpaceBetweenAmountAndSymbol"] == "true",
         budgetType = if (preferences["budgetType"] == "tracking") "tracking" else "envelope",
         enabledFlags = enabledFlags(preferences),
         firstDayOfWeekIdx =

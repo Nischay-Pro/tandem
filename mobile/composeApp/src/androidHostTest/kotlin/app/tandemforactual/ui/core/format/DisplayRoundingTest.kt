@@ -55,22 +55,24 @@ class DisplayRoundingTest {
     }
 
     @Test
-    fun signedAmountsOnlyShowAPlusWhenTheShownAmountIsNotZero() {
+    fun signedAmountsShowAPlusForAnythingNotNegativeAsActualDoes() {
         withLocale(Locale.US) {
-            assertEquals("$0", formatSignedCurrency(40, hidden))
+            assertEquals("+$0", formatSignedCurrency(40, hidden))
             assertEquals("+$3", formatSignedCurrency(250, hidden))
             assertEquals("+$0.40", formatSignedCurrency(40, usd))
-            assertEquals("$0.00", formatSignedCurrency(0, usd))
-            assertEquals("¥0", formatSignedCurrency(49, yen))
+            assertEquals("+$0.00", formatSignedCurrency(0, usd))
+            assertEquals("+¥0", formatSignedCurrency(49, yen))
+            assertEquals("$0", formatSignedCurrency(-40, hidden))
+            assertEquals("-$0.40", formatSignedCurrency(-40, usd))
         }
     }
 
     @Test
     fun reportAndPhoneCurrencyRoundTheSameWay() {
         withLocale(Locale.US) {
-            assertEquals("$3", platformFormatReportCurrency(250, "USD", 0))
-            assertEquals("-$3", platformFormatReportCurrency(-250, "USD", 0))
-            assertFalse(platformFormatReportCurrency(-40, "USD", 0).contains("-"))
+            assertEquals("$3", formatReportCurrency(250, hidden))
+            assertEquals("-$3", formatReportCurrency(-250, hidden))
+            assertFalse(formatReportCurrency(-40, hidden).contains("-"))
         }
         withLocale(Locale.JAPAN) {
             val phoneYen = platformFormatCurrency(-40, null)

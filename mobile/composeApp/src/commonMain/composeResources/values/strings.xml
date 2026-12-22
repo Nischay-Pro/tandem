@@ -1326,6 +1326,7 @@
     <string name="budget_pref_available_amounts_detail">What each category has left, worked out the same way Actual does</string>
     <string name="budget_pref_background_sync_unavailable">Background sync isn’t available on this device.</string>
     <string name="budget_pref_currency">Currency</string>
+    <string name="budget_pref_currency_none">None</string>
     <string name="budget_pref_device_locale_fallback">Device locale fallback</string>
     <string name="budget_pref_follows_device_locale">Follows the device locale</string>
     <string name="budget_pref_from_actual">From Actual</string>

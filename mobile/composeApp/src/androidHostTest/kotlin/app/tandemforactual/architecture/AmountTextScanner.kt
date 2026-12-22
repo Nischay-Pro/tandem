@@ -17,7 +17,7 @@ internal object AmountTextScanner {
             "formatForeignAmount",
             "formatBudgetCurrency",
             "platformFormatCurrency",
-            "platformFormatReportCurrency",
+            "formatBudgetMoney",
             "maskAmount",
             "approximateInBudgetCurrency",
             "amountLabel",

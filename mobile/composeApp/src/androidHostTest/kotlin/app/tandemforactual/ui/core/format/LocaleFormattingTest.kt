@@ -493,7 +493,7 @@ class LocaleFormattingTest {
                 platformFormatReportPercentage(0.125),
                 platformFormatMonth(2026, 5, abbreviated = false),
                 platformFormatMonthName(5, abbreviated = true),
-                platformFormatReportCurrency(123_456, "EUR", 2),
+                platformFormatCurrency(123_456, null),
             )
 
         var us = emptyList<String>()
@@ -509,14 +509,25 @@ class LocaleFormattingTest {
     }
 
     @Test
-    fun reportCurrencyUsesPhoneLocaleWithBudgetCurrencyPrecision() {
+    fun budgetAmountsIgnoreThePhoneLocaleOnceTheBudgetIsKnown() {
         withPhoneLocale(Locale.GERMANY) {
-            val usd = platformFormatReportCurrency(123_456, "USD", 2)
-            assertTrue(usd.contains("1.234,56"), usd)
+            val none = displaySettings(currencyCode = "", numberFormat = "comma-dot", currencySymbol = "")
+            assertEquals("1,234.56", platformFormatCurrency(123_456, none))
+            assertEquals("1,234.56", formatReportCurrency(123_456, none))
+            assertEquals("1,234.56", platformFormatDecimal(123_456, none.copy(numberFormat = null)))
+            assertEquals(123_456L, platformParseDecimalMinorUnits("1,234.56", none.copy(numberFormat = null)))
+        }
+    }
 
-            val jpy = platformFormatReportCurrency(12_345_600, "JPY", 0)
-            assertTrue(jpy.contains("123.456"), jpy)
-            assertFalse(jpy.contains(","), jpy)
+    @Test
+    fun beforeABudgetIsOpenAmountsFollowThePhone() {
+        withPhoneLocale(Locale.GERMANY) {
+            assertEquals("1.234,56", platformFormatDecimal(123_456, null))
+            assertEquals(123_456L, platformParseDecimalMinorUnits("1.234,56", null))
+            assertTrue(platformFormatCurrency(123_456, null).contains("1.234,56"))
+        }
+        withPhoneLocale(Locale.forLanguageTag("en")) {
+            assertEquals("1,234.56", platformFormatDecimal(123_456, null))
         }
     }
 
