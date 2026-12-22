@@ -48,6 +48,7 @@ import app.tandemforactual.ui.generated.resources.backup_restored_without_extras
 import app.tandemforactual.ui.generated.resources.backup_size_kb
 import app.tandemforactual.ui.generated.resources.backup_size_mb
 import app.tandemforactual.ui.generated.resources.backup_wrong_passphrase
+import app.tandemforactual.ui.generated.resources.session_api_budget_key_unsupported
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -218,6 +219,7 @@ class PlanningBackupRestoreTest {
                         "nope" -> throw TandemApiException("budget_password_incorrect")
                         "offline" -> throw IllegalStateException("unreachable")
                         "expired" -> throw TandemApiException("sign_in_expired")
+                        "newer" -> throw TandemApiException("budget_key_unsupported")
                         "damaged" -> throw TandemApiException("backup_unreadable")
                         else -> RestoredBudget("b9", name, encrypted = true)
                     }
@@ -230,7 +232,7 @@ class PlanningBackupRestoreTest {
             assertTrue(flow.needsBudgetPassword)
             assertEquals(uiText(Res.string.backup_restore_password_required), flow.restoreError)
             val failures =
-                listOf("nope", "offline", "expired", "damaged").map {
+                listOf("nope", "offline", "expired", "newer", "damaged").map {
                     flow.confirmRestore(it)
                     flow.settle()
                     flow.restoreError
@@ -240,6 +242,7 @@ class PlanningBackupRestoreTest {
                     uiText(Res.string.backup_restore_password_incorrect),
                     uiText(Res.string.backup_restore_failed),
                     uiText(Res.string.backup_restore_sign_in),
+                    uiText(Res.string.session_api_budget_key_unsupported),
                     uiText(Res.string.backup_restore_unreadable),
                 ),
                 failures,

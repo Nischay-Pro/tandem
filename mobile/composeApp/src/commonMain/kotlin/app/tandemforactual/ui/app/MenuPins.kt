@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.app
 
+import app.tandemforactual.data.actual.normalisedText
 import app.tandemforactual.ui.core.MENU_PINS_UNSET
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.menu_add_transaction
@@ -60,8 +61,7 @@ internal fun searchMenu(
 }
 
 private fun normalize(text: String): String =
-    text
-        .lowercase()
+    normalisedText(text)
         .replace('’', '\'')
         .replace(Regex("\\s+"), " ")
         .trim()

@@ -28,6 +28,7 @@ private class SetupAlert(
     val title: StringResource,
     val detail: StringResource,
     val isOn: (AppState) -> Boolean,
+    val needsBackgroundSync: Boolean = false,
     val turn: (AppState, Boolean) -> Unit,
 )
 
@@ -40,6 +41,7 @@ private val setupAlerts =
             Res.string.setup_alerts_overspending,
             Res.string.setup_alerts_overspending_detail,
             { it.overspendingAlerts },
+            needsBackgroundSync = true,
         ) { state, on ->
             state.overspendingAlerts = on
         },
@@ -52,13 +54,22 @@ private val setupAlerts =
         },
     )
 
-/** A few alerts worth having from the start, all off; shown once notifications are allowed. */
+/** A few alerts worth having from the start, all off; shown once notifications are allowed. Some wait for [backgroundSync]. */
 @Composable
-internal fun SetupAlertsSection(state: AppState) {
+internal fun SetupAlertsSection(
+    state: AppState,
+    backgroundSync: Boolean,
+) {
     SectionCard(stringResource(Res.string.setup_alerts_title)) {
         setupAlerts.forEachIndexed { index, alert ->
             if (index > 0) DividerLine()
-            ToggleRow(stringResource(alert.title), stringResource(alert.detail), alert.isOn(state)) { alert.turn(state, it) }
+            val on = alert.isOn(state)
+            ToggleRow(
+                stringResource(alert.title),
+                stringResource(alert.detail),
+                on,
+                enabled = on || backgroundSync || !alert.needsBackgroundSync,
+            ) { alert.turn(state, it) }
         }
     }
 }

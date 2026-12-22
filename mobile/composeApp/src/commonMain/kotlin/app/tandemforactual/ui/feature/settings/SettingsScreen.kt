@@ -14,6 +14,7 @@ import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.ui.core.automation.LocalAutomationApps
 import app.tandemforactual.ui.core.automation.LocalNotificationAccess
 import app.tandemforactual.ui.core.format.LocalAppLanguage
+import app.tandemforactual.ui.core.platform.LocalWatchLinking
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -130,10 +131,12 @@ internal fun SettingsScreen(
                         recoveryKey = usesPlanningRecoveryKey(state, mobileSession),
                         receipts = receiptPhotosAvailable(state.selectedBudgetId),
                         resetPersonalization = state.experience != null,
+                        encrypted = state.selectedBudgetEncrypted,
                         platform =
                             SettingsSearchPlatform(
                                 automationApps = LocalAutomationApps.current != null,
                                 notificationCapture = LocalNotificationAccess.current != null,
+                                watchLinking = LocalWatchLinking.current?.canLink == true,
                             ),
                     ),
                     navigation,

@@ -5,6 +5,9 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
+/** Marks a category whose templates live in `goal_def`, where Actual ignores template lines in its note. */
+private const val AUTOMATIONS_SOURCE = "ui"
+
 /** What applying templates did: how many categories it filled, or why it filled none, and targets it skipped. */
 data class GoalTemplateOutcome(
     val applied: Int,
@@ -55,7 +58,7 @@ class GoalTemplateEngine(
                 "SELECT c.id AS id, c.name AS name, n.note AS note, c.template_settings AS settings FROM notes n " +
                     "JOIN categories c ON n.id = c.id WHERE c.id = n.id AND c.tombstone = 0 " +
                     "AND (lower(note) LIKE '%#template%' OR lower(note) LIKE '%#goal%')",
-            ).filter { source(it["settings"]) != "ui" }
+            ).filter { source(it["settings"]) != AUTOMATIONS_SOURCE }
             .map { NoteTemplates(it["id"] as String, it["name"] as String, goalTemplatesFromNote(it["note"] as String, release)) }
             .filter { it.templates.isNotEmpty() }
 
@@ -69,7 +72,7 @@ class GoalTemplateEngine(
         val fromEditor =
             db
                 .query("SELECT * FROM categories WHERE tombstone = 0")
-                .filter { source(it["template_settings"]) == "ui" }
+                .filter { source(it["template_settings"]) == AUTOMATIONS_SOURCE }
                 .mapNotNull { row -> GoalTemplate.fromGoalDef(row["goal_def"] as String?)?.let { row["id"] as String to it } }
         return noteTemplates().associate { it.id to it.templates } + fromEditor
     }
@@ -138,12 +141,14 @@ class GoalTemplateEngine(
         val preview = if (templates.isEmpty()) null else preview(month, true, listOf(categoryId))
         val values = preview?.values?.firstOrNull()
         val stored = (row?.get("goal") as Number?)?.toLong()
+        val settings = db.first("SELECT template_settings FROM categories WHERE id = ?", categoryId)?.get("template_settings")
         return GoalTemplateStatus(
-            templates,
+            templates.map { namedTemplate(db, it) },
             values?.budgeted,
             stored ?: values?.goal,
             if (stored != null) truthy(row["long_goal"]) else values?.longGoal == true,
             preview?.errors.orEmpty(),
+            source(settings) == AUTOMATIONS_SOURCE,
         )
     }
 
@@ -187,6 +192,16 @@ class GoalTemplateEngine(
         val carried = !category.isIncome && (carryover || (leftover >= 0 && !tracking))
         return if (carried) leftover else 0
     }
+}
+
+/** [template] naming the schedule or income category it points to by id, as Actual's automations editor saves them. */
+private fun namedTemplate(
+    db: ActualDatabase,
+    template: GoalTemplate,
+): GoalTemplate {
+    val schedule = db.first("SELECT name FROM schedules WHERE id = ?", template.scheduleId)?.get("name") as String?
+    val category = db.first("SELECT name FROM categories WHERE id = ?", template.category)?.get("name") as String?
+    return template.copy(name = schedule ?: template.name, category = category ?: template.category)
 }
 
 private class Collected(

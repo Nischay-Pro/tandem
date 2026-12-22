@@ -4,6 +4,7 @@ package app.tandemforactual.ui.core.platform
 
 import android.Manifest
 import android.app.Activity
+import android.app.ActivityManager
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
@@ -31,13 +32,14 @@ internal actual fun rememberDeviceAccess(homeNetwork: Boolean): DeviceAccessStat
     val focused = LocalWindowInfo.current.isWindowFocused
     var answers by remember { mutableIntStateOf(0) }
     val allowed = remember(context, homeNetwork, focused, answers) { androidDeviceAccess(context, homeNetwork) }
+    val backgroundBlocked = remember(context, focused) { backgroundRestricted(context) }
     val launcher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             answers++
             val activity = context.findActivity()
             if (!granted && activity?.shouldShowRequestPermissionRationale(LOCAL_NETWORK) == false) openAppInfo(context)
         }
-    return DeviceAccessState(allowed) { access ->
+    return DeviceAccessState(allowed, backgroundBlocked) { access ->
         when (access) {
             DeviceAccess.LOCAL_NETWORK -> launcher.launch(LOCAL_NETWORK)
             DeviceAccess.BACKGROUND -> openAppInfo(context)
@@ -59,6 +61,11 @@ private fun androidDeviceAccess(
             put(DeviceAccess.BACKGROUND, power.isIgnoringBatteryOptimizations(context.packageName))
         }
     }
+
+/** Whether battery use is set to Restricted, which stops scheduled work altogether. */
+private fun backgroundRestricted(context: Context): Boolean =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+        context.getSystemService(ActivityManager::class.java)?.isBackgroundRestricted == true
 
 internal fun openAppInfo(context: Context) {
     val intent =

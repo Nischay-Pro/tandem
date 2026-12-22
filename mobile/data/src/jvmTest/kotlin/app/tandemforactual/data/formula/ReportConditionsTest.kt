@@ -52,16 +52,43 @@ class ReportConditionsTest {
     ) = matches("""[{"field":"$field","op":"$op","value":$value,"options":$options}]""", transaction)
 
     @Test
-    fun conditionsJoinWithAndOrOrAndRejectedOnesAreLeftOut() {
+    fun conditionsJoinWithAndOrOr() {
         assertTrue(ReportConditions.matcher(null, null)(lunch))
-        assertTrue(matches("""[{"op":"is"},{"field":"notes"},{"field":"x","op":"is","value":1},"text"]"""))
-        assertTrue(matches("""[{"field":"amount","op":"contains","value":1},{"field":"payee","op":"onBudget"}]"""))
-        assertTrue(matches("""[{"field":"saved","op":"is","value":"f1"}]"""))
         val both = """[{"field":"payee","op":"is","value":"p1"},{"field":"payee","op":"is","value":"p2"}]"""
         assertFalse(matches(both))
         assertTrue(matches(both, op = "or"))
         assertFalse(matches(both, op = "and"))
-        assertFailsWith<UnsupportedFormulaException> { one("payee_name", "is", "\"x\"") }
+    }
+
+    @Test
+    fun anUnfinishedSavedFilterChoiceIsLeftOutAsActualLeavesItOut() {
+        for (saved in listOf("""{"field":"saved","value":null}""", """{"field":"saved","op":"is","value":"f1"}""")) {
+            assertTrue(matches("[$saved]"), saved)
+            assertTrue(matches("""[{"field":"payee","op":"is","value":"p1"},$saved]"""), saved)
+            assertFalse(matches("""[{"field":"payee","op":"is","value":"p2"},$saved]""", op = "or"), saved)
+        }
+    }
+
+    @Test
+    fun aConditionTandemDoesNotKnowIsNeverLeftOut() {
+        val unknown =
+            listOf(
+                """{"field":"account_group","op":"is","value":"g1"}""",
+                """{"field":"payee_name","op":"is","value":"x"}""",
+                """{"field":"payee","op":"soundsLike","value":"p1"}""",
+                """{"field":"amount","op":"contains","value":1}""",
+                """{"field":"payee","op":"onBudget"}""",
+                """{"field":"imported_payee","op":"hasTags","value":"#x"}""",
+                """{"op":"is"}""",
+                """{"field":"notes"}""",
+                "\"text\"",
+            )
+        for (condition in unknown) {
+            assertFailsWith<UnsupportedFilterException>(condition) { matches("[$condition]") }
+            val besideOneThatMatches = """[{"field":"payee","op":"is","value":"p1"},$condition]"""
+            assertFailsWith<UnsupportedFilterException>(condition) { matches(besideOneThatMatches, op = "or") }
+            assertFailsWith<UnsupportedFilterException>(condition) { matches(besideOneThatMatches, op = "and") }
+        }
     }
 
     @Test
@@ -134,7 +161,6 @@ class ReportConditionsTest {
         assertFalse(one("notes", "hasTags", "\"food #drink\""))
         assertTrue(one("notes", "hasAnyTag", "\"#drink #food\""))
         assertFalse(one("notes", "hasTags", "\"###\""))
-        assertTrue(one("imported_payee", "hasTags", "\"#x\""))
     }
 
     @Test
@@ -178,7 +204,7 @@ class ReportConditionsTest {
         assertTrue(one("date", "isbetween", """{"num1":"2026-03","num2":"2026-03-01"}"""))
         assertTrue(one("date", "isbetween", "\"2026-03-01\""))
         assertTrue(one("date", "gt", """{"frequency":"monthly"}"""))
-        assertFailsWith<UnsupportedFormulaException> { one("date", "is", """{"frequency":"monthly"}""") }
+        assertFailsWith<UnsupportedFilterException> { one("date", "is", """{"frequency":"monthly"}""") }
     }
 
     @Test

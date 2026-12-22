@@ -88,7 +88,7 @@ internal object ReportValueConditions {
     ): ReportMatch? {
         if (op == "isbetween") return (value as? JsonObject)?.let(::dateBetween)
         if (value is JsonObject && op in RECURRING_OPS && value["frequency"] != null) {
-            throw UnsupportedFormulaException("recurring dates")
+            throw UnsupportedFilterException()
         }
         val text = (value as? JsonPrimitive)?.contentOrNull
         val kind = text?.let(::dateKind)

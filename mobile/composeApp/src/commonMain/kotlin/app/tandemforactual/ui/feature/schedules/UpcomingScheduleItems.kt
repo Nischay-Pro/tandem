@@ -17,6 +17,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.bringsMoneyIn
+import app.tandemforactual.ui.core.ui.ScheduleLeftToActualNotice
 import app.tandemforactual.ui.core.ui.scheduleRowBadge
 import app.tandemforactual.ui.core.ui.scheduleRowSubtitle
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -58,6 +59,7 @@ internal fun LazyListScope.upcomingScheduleItems(
         items(schedules.size, key = { index -> schedules[index].id }) { index ->
             val schedule = schedules[index]
             SurfaceCard(highlighted = schedule.id == openId) {
+                ScheduleLeftToActualNotice(schedule)
                 SchedulePendingNotices(state, mobileSession, schedule)
                 ListRow(
                     schedule.name,

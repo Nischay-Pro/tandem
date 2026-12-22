@@ -20,6 +20,7 @@ import app.tandemforactual.wear.data.WatchText
 import app.tandemforactual.wear.tiles.leftToSpendLayout
 import app.tandemforactual.wear.tiles.nextBillLayout
 import java.time.Instant
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -120,6 +121,14 @@ class WatchSurfacesTest {
         assertFalse(locked.toString(), locked.any { "1,234" in it })
         assertTrue(bill.toString(), "Internet" in bill && HIDDEN_AMOUNT in bill)
         assertTrue(texts(leftToSpendLayout(context, device, null)).contains(NO_BUDGET))
+    }
+
+    @Test
+    fun datesKeepTheOrderTheDeviceWritesThem() {
+        assertEquals("Dec 2", WatchText.billDate("2026-12-02", Locale.US, weekday = false))
+        assertEquals("2 Dec", WatchText.billDate("2026-12-02", Locale.UK, weekday = false))
+        assertEquals("Wed, Dec 2", WatchText.billDate("2026-12-02", Locale.US))
+        assertEquals("soon", WatchText.billDate("soon", Locale.US))
     }
 
     @Test

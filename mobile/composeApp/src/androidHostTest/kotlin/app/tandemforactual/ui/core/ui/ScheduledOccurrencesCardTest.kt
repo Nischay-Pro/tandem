@@ -139,6 +139,18 @@ class ScheduledOccurrencesCardTest {
     }
 
     @Test
+    fun aScheduleWhoseRuleTandemCannotReadSaysItIsNotAddedAutomatically() {
+        val left = rent.copy(postsTransaction = true, ruleUnreadable = true)
+        showMissedRent(listOf(ScheduledOccurrence(left, OVERDUE_DATE, OccurrenceStatus.MISSED)))
+
+        assertTrue(composeTestRule.onAllNodes(hasText("Adds automatically", substring = true)).fetchSemanticsNodes().isEmpty())
+        val row = hasText(" · Tandem can’t add it automatically", substring = true)
+        assertTrue(composeTestRule.onAllNodes(row).fetchSemanticsNodes().isNotEmpty())
+        val reason = hasText("Tandem can’t add this automatically, because its rule is missing", substring = true)
+        assertTrue(composeTestRule.onAllNodes(reason).fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Test
     fun postingFromTheSheetQueuesTheMissedDate() {
         showMissedRent()
         composeTestRule.onNodeWithText("Post now").performClick()

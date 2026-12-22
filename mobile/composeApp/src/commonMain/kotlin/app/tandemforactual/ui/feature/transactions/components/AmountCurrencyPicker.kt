@@ -75,16 +75,18 @@ internal fun AmountCurrencyPicker(
         entry.pickerOpen = false
     }
     TandemChoiceDialog(visible = entry.pickerOpen, onDismissRequest = dismiss) {
-        val account = form.account.code
-        val current = form.foreign ?: account
+        val account = form.account.code.takeIf { form.account.named }
+        val current = form.shownCurrency
         val names = remember { mutableMapOf<String, CurrencyNames>() }
         val namesOf = { info: CurrencyInfo -> names.getOrPut(info.code) { deviceNames(info) } }
         val recent = form.recentCurrencies
         val choices =
             remember(account, recent, query) {
-                currencyChoices(account, recent, query) { info ->
-                    namesOf(info).let { listOfNotNull(it.currency) + it.countries }
-                }
+                val all =
+                    currencyChoices(account.orEmpty(), recent, query) { info ->
+                        namesOf(info).let { listOfNotNull(it.currency) + it.countries }
+                    }
+                if (account == null) all.copy(account = null) else all
             }
         val pick = { info: CurrencyInfo ->
             query = ""
@@ -122,7 +124,7 @@ internal fun AmountCurrencyPicker(
 private fun ColumnScope.CurrencyChoiceList(
     choices: CurrencyChoices,
     namesOf: (CurrencyInfo) -> CurrencyNames,
-    current: String,
+    current: String?,
     pick: (CurrencyInfo) -> Unit,
 ) {
     if (choices.all().isEmpty()) {

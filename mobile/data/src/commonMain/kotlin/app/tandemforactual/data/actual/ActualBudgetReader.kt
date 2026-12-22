@@ -43,8 +43,7 @@ class ActualBudgetReader(
         records += lists.tags()
         records += lists.dashboards()
         val rules = recurring.rules()
-        recurring.refreshJsonPaths(rules)
-        recurring.rows().forEach { records += budgetRecord("schedule", it) }
+        recurring.schedules(rules).forEach { records += budgetRecord("schedule", it) }
         rules.forEach { records += budgetRecord("rule", it) }
         budget.budgetMonths(today, preferences, groups, notes).forEach { (month, body) ->
             records +=

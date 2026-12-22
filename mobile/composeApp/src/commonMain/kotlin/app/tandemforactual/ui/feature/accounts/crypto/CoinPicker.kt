@@ -18,6 +18,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.api.client.CryptoCoin
+import app.tandemforactual.data.actual.containsText
+import app.tandemforactual.data.actual.normalisedText
 import app.tandemforactual.ui.core.session.planning.CryptoMarket
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
@@ -63,15 +65,15 @@ internal fun coinChoices(
     found: List<CryptoCoin>,
     query: String,
 ): List<CryptoCoin> {
-    val text = query.trim()
+    val text = normalisedText(query.trim())
     if (text.isEmpty()) return coins
     return (coins + found)
         .distinctBy { it.id }
-        .filter { it.symbol.contains(text, ignoreCase = true) || it.name.contains(text, ignoreCase = true) }
+        .filter { it.symbol.containsText(text) || it.name.containsText(text) }
         .sortedWith(
             compareBy(
-                { !it.symbol.equals(text, ignoreCase = true) },
-                { !it.name.startsWith(text, ignoreCase = true) && !it.symbol.startsWith(text, ignoreCase = true) },
+                { normalisedText(it.symbol) != text },
+                { listOf(it.name, it.symbol).none { word -> normalisedText(word).startsWith(text) } },
                 { it.rank ?: Int.MAX_VALUE },
             ),
         )

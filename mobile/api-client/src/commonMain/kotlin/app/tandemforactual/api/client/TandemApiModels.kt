@@ -80,6 +80,9 @@ data class StatementImportPreview(
     fun newRowCount(totalRows: Int): Int = (totalRows - existingImportedIds.size).coerceAtLeast(0)
 }
 
+/** The error code for a budget whose encryption key this version of Tandem can't read. */
+const val BUDGET_KEY_UNSUPPORTED_ERROR = "budget_key_unsupported"
+
 private val errorMessages =
     mapOf(
         "address_unreachable" to "Tandem can’t reach an Actual server at this address. Check the server address.",
@@ -91,6 +94,7 @@ private val errorMessages =
         "invalid_credentials" to "That password doesn’t match this Actual server. Check the password.",
         "budget_unavailable" to "This budget isn’t on the Actual server any more.",
         "encrypted_budget" to "Tandem can’t open encrypted budgets yet.",
+        BUDGET_KEY_UNSUPPORTED_ERROR to "Tandem can’t read this budget’s encryption key. Update Tandem, then try again.",
         "file_has_reset" to "This budget’s sync history was reset in Actual. Remove it from this device and open it again.",
         "file_has_new_key" to "This budget’s encryption key changed in Actual. Remove it from this device and open it again.",
         "out_of_sync" to "Tandem and Actual couldn’t agree on this budget’s changes. Try syncing again.",

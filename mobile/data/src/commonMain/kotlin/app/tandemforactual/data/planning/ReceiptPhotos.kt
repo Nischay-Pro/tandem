@@ -1,5 +1,7 @@
 package app.tandemforactual.data.planning
 
+import app.tandemforactual.data.json.intOrNull
+import app.tandemforactual.data.json.longOrNull
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.random.Random
@@ -10,8 +12,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.longOrNull
 
 /** How large a kept receipt photo is: smaller photos save space, larger ones keep fine print sharper. */
 enum class ReceiptPhotoQuality {

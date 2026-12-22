@@ -2,9 +2,9 @@ package app.tandemforactual.data.store
 
 import app.tandemforactual.data.database.BudgetRecordDao
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.data.json.longOrNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 
 internal fun JsonObject.toProjection(): LocalRecordProjection =

@@ -21,6 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.data.actual.containsText
+import app.tandemforactual.data.actual.normalisedText
 import app.tandemforactual.ui.core.PICKER_SEARCH_THRESHOLD
 import app.tandemforactual.ui.core.ui.ActivitySearchInput
 import app.tandemforactual.ui.design.buttons.PrimaryButton
@@ -92,8 +94,8 @@ internal fun RuleChoiceField(
             }
             val shown =
                 remember(options, query) {
-                    val needle = query.trim().lowercase()
-                    if (needle.isEmpty()) options else options.filter { it.second.lowercase().contains(needle) }
+                    val needle = normalisedText(query.trim())
+                    if (needle.isEmpty()) options else options.filter { it.second.containsText(needle) }
                 }
             RuleChoiceList(Modifier.weight(1f, fill = false), shown, picked) { id, selected ->
                 if (multiple) {

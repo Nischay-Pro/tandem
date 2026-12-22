@@ -19,6 +19,13 @@ suspend fun TandemApiClient.readSignedInPerson(signedIn: AuthenticatedDevice): A
         signedIn.copy(principalId = call { client.principal(signedIn.principalId) }, personConfirmed = true)
     }
 
+/** Whether the server keeps people apart. It says so without a working sign-in, so an expired one doesn't matter. */
+suspend fun TandemApiClient.keepsPeopleApart(): Boolean =
+    sessionMutex.withLock {
+        val client = requireServer()
+        call { client.offersOpenId() }
+    }
+
 /** Names [signedIn] as [person] in the saved sign-in; false when someone else signed in meanwhile. */
 suspend fun TandemApiClient.usePerson(
     signedIn: AuthenticatedDevice,

@@ -1,13 +1,13 @@
 package app.tandemforactual.data.orders
 
 import app.tandemforactual.data.actual.JS_SPACE
+import app.tandemforactual.data.json.longOrNull
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.longOrNull
 
 /** One line of an order: what was bought and what it cost in hundredths. */
 data class RetailItem(

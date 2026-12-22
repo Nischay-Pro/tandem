@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.session.transactions
 
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.data.json.longOrNull
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.LocalOperationConflictException
 import app.tandemforactual.data.store.LocalWriteAction
@@ -47,7 +48,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 
 /** The edit a split sends: its new lines, or none with [unsplitCategoryId] to make it one transaction again. */

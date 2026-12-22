@@ -80,7 +80,7 @@ In a budget without decimals, such as yen, an imported amount can still have a s
 
 Amounts are always positive. The type decides whether money goes out or comes in. If you go over the largest amount Tandem accepts, it tells you what that is.
 
-To type an amount in another currency, such as €42.50 on a dollar card, tap the currency next to the type. See [Enter an amount in another currency](currencies.md#enter-an-amount-in-another-currency).
+To type an amount in another currency, such as €42.50 on a dollar card, tap the currency next to the type. It reads **Currency** when your budget and the account have no currency set, until you pick one. See [Enter an amount in another currency](currencies.md#enter-an-amount-in-another-currency).
 
 ### Budget number format
 
