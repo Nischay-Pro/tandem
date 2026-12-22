@@ -238,6 +238,7 @@ private fun rememberBudgetSyncOverview(
         mobileSession.budgets,
         mobileSession.pendingWrites,
         mobileSession.localSyncState,
+        mobileSession.hiddenSyncFailures,
         state.selectedBudgetId,
     ) { value = mobileSession.budgetSyncOverview(state.selectedBudgetId) }
 

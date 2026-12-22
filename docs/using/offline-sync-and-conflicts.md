@@ -24,12 +24,12 @@ try now. See [Sync status](sync-status.md) for the labels shown in the app.
 **Pending changes** lists the edits saved on this device that Actual hasn't confirmed yet. Open it from **Pending changes** in [Sync Center](sync-center.md), or from the waiting-changes card in Activity.
 
 - Planning changes waiting for [Extension Sync](tandem-extension.md) are listed under **Tandem extension**, each with an **Extension** label. Tap one to open Change history.
-- The heading says **Pending changes.** with how many are waiting, **Nothing waiting to sync.** when only changes needing review are left, or **All caught up.** when every change is in Actual.
+- The heading says **Pending changes.** with how many are waiting, **Nothing waiting to sync.** when only changes needing review are left or the server can't be reached, or **All caught up.** when every change is in Actual.
 - Changes are grouped under **Activity** (transactions), **Scheduled** (schedule actions such as skip or post) and **Budget** (assigned amounts, categories, accounts, payees and other budget edits). Each row shows what changed, such as the new amount, category, payee or date. Budget amount changes show the old and new amount.
 - A category delete with a transfer category says what moves there. A category marked as an expense reads like **Delete · moves its transactions and budget to Rent**. A category marked as income moves its transactions only, whatever group it's in, as in Actual, so it reads **Delete · moves its transactions to Salary**. A group delete names where its categories' transactions and budget go. A delete without a transfer category says only **Delete**.
 - Tap a transaction or budget change to see its status. Tap a schedule action to open it in Schedules.
 - To drop a budget change that hasn't synced yet, open it and tap **Discard change**. See [Discard a waiting budget change](#discard-a-waiting-budget-change).
-- **Sync N changes** sends them now. While the device is offline, the page says the changes sync when you reconnect. For a budget that [is no longer on the server](#after-signing-in-again-or-when-a-budget-was-reset), it says they can't sync, and there is no sync button.
+- **Sync N changes** sends them now. While the device is offline, the page says the changes sync when you reconnect, and the button reads **Try connecting again**. If a sync fails, the reason shows above the button. For a budget that [is no longer on the server](#after-signing-in-again-or-when-a-budget-was-reset), it says they can't sync, and there is no sync button.
 
 When nothing is waiting but some changes need a decision, tap **Review in Sync Center**.
 
@@ -115,7 +115,7 @@ Opening a waiting change from [Pending changes](#pending-changes) shows the same
 
 ## Rejected changes
 
-A transaction edit marked **Rejected** didn't reach Actual, and Actual kept the previous value. The screen shows your edit's amount and **WHY IT WAS REJECTED**:
+A transaction edit marked **Rejected** didn't reach Actual, and Actual kept the previous value. A rejected **New transaction** was never added to Actual. The screen shows your edit's amount and **WHY IT WAS REJECTED**:
 
 - The account no longer exists in Actual, or is closed.
 - The payee or category no longer exists in Actual.
@@ -123,9 +123,9 @@ A transaction edit marked **Rejected** didn't reach Actual, and Actual kept the 
 - The edit touched part of a split that Actual manages through the full transaction. Update the full transaction in Actual.
 - A part of a new split pays another account. Tandem can’t add a transfer inside a split, so choose another payee for that part, or add it in Actual.
 
-Edit the transaction again with another account, payee or category. To drop the rejected edit, tap **Remove edit** and confirm.
+Edit the transaction again with another account, payee or category. To drop the rejected edit, tap **Remove edit** and confirm. For a new transaction the button is **Remove transaction**, and removing it deletes the only copy.
 
-A new transaction that an earlier version of Tandem rejected because you edited it before it synced also offers **Try again**. It puts the transaction back in your list and sends it. If you already added that transaction again by hand, tap **Remove edit** instead, so it isn’t added twice.
+A new transaction that an earlier version of Tandem rejected because you edited it before it synced also offers **Try again**. It puts the transaction back in your list and sends it. If you already added that transaction again by hand, tap **Remove transaction** instead, so it isn’t added twice.
 
 ## Budget changes
 
@@ -152,7 +152,7 @@ A budget change that's **Waiting to sync** has **Discard change** on its review 
 - Discarding a new category group also discards the waiting changes made inside it: the categories added to it, and their budget amounts, rollover, names and other edits.
 - Discarding a category delete also discards its waiting **Bring back category**.
 
-The confirmation lists every change that will be discarded. Afterwards the budget figures, the Pending changes list and its counts update at once. When nothing is left, Pending changes says **All caught up.**
+The confirmation lists every change that will be discarded. Afterwards the budget figures, the Pending changes list and its counts update at once. When nothing is left, Pending changes says **All caught up.**, or **Nothing waiting to sync.** while the server can't be reached.
 
 In a copy whose budget [is no longer on the server](#after-signing-in-again-or-when-a-budget-was-reset), a change can be discarded even after Tandem has tried to send it. The confirmation then says Actual may already have it.
 

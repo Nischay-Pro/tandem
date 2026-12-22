@@ -208,12 +208,16 @@ private fun BudgetChoices(
     onSignIn: () -> Unit,
     newBudget: @Composable () -> Unit,
 ) {
+    val savedCopyTimes = rememberSavedCopyTimes(mobileSession, selectableBudgets)
     when {
         showSavedOnly -> {
             BudgetChoiceCard(selectableBudgets) { budget ->
                 ChoiceRow(
                     budget.name,
-                    budgetDetail(isOnServer = false, budget.isEncrypted, budget.budgetId in keepingChanges),
+                    savedCopyDetail(
+                        budgetDetail(isOnServer = false, budget.isEncrypted, budget.budgetId in keepingChanges),
+                        savedCopyTimes[budget.budgetId],
+                    ),
                     selected = chooserSelectedBudgetId == budget.budgetId,
                 ) { onChoose(budget) }
             }
@@ -224,7 +228,10 @@ private fun BudgetChoices(
                 val isOnServer = mobileSession.budgets.any { it.budgetId == budget.budgetId }
                 ChoiceRow(
                     budget.name,
-                    budgetDetail(isOnServer, budget.isEncrypted, budget.budgetId in keepingChanges),
+                    savedCopyDetail(
+                        budgetDetail(isOnServer, budget.isEncrypted, budget.budgetId in keepingChanges),
+                        savedCopyTimes[budget.budgetId],
+                    ),
                     selected = chooserSelectedBudgetId == budget.budgetId,
                 ) {
                     onChoose(budget)

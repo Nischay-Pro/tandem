@@ -67,7 +67,7 @@ New keys take longer to check than older ones, so unlocking can take a little lo
 
 ## Lock budget
 
-When an encrypted budget is unlocked, tap the menu button in the Budget header and choose **Lock budget**. Tandem forgets the budget encryption password for this session. To open the budget again, enter the password, or use biometrics if **Biometric unlock** saved it.
+When an encrypted budget is unlocked, tap the menu button in the Budget header and choose **Lock budget**. Tandem closes the budget and forgets its encryption password for this session. To open the budget again, enter the password, or use biometrics if **Biometric unlock** saved it.
 
 ## Encrypted budget
 

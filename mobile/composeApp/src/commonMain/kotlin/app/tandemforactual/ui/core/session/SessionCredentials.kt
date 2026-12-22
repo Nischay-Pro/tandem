@@ -57,6 +57,7 @@ private suspend fun TandemMobileSession.restoreSignedInDevice(storedSession: Str
         apiClient.currentServerUrl.takeIf { apiClient.isAuthenticated }
     } else {
         credentialStorageError = signInError
+        expectedResult { loadCachedBudgets() }
         null
     }
 }

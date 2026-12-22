@@ -415,7 +415,7 @@ private fun BoxScope.ActivitySearchSelectionBar(
         }
     AnimatedVisibility(
         visible = isLiveBudget && selection.selectionMode,
-        modifier = Modifier.align(Alignment.BottomStart).padding(bottom = bottomBarOverlap()),
+        modifier = Modifier.align(Alignment.BottomCenter),
         enter = tandemFloatingEnter(tandemReduceMotion),
         exit = tandemFloatingExit(tandemReduceMotion),
     ) {
@@ -431,7 +431,6 @@ private fun BoxScope.ActivitySearchSelectionBar(
             },
             onDelete = { selection.askingToDelete = true },
             onClose = selection::clear,
-            modifier = Modifier.padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium),
             onEdit = { selection.bulkMenuOpen = true },
         )
     }

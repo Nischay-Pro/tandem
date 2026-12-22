@@ -26,6 +26,7 @@ suspend fun TandemApiClient.storedCopyEncrypted(budgetId: String): Boolean? =
 suspend fun TandemApiClient.removeBudget(budgetId: String) {
     budgetMutex.withLock {
         openBudgets.remove(budgetId).also { openBudgetsChanged() }?.close()
+        budgetUnlocks.remove(budgetId)
         budgetFiles?.remove(budgetId)
     }
 }
@@ -48,7 +49,7 @@ suspend fun TandemApiClient.serverEncryption(budgetId: String): ServerBudgetEncr
 suspend fun TandemApiClient.retireBudget(budgetId: String) {
     budgetMutex.withLock {
         openBudgets.remove(budgetId).also { openBudgetsChanged() }?.close()
-        budgetPasswords.remove(budgetId)
+        budgetUnlocks.remove(budgetId)
         budgetFiles?.retire(budgetId, "reset-${now()}")
     }
 }
@@ -97,6 +98,7 @@ internal suspend fun TandemApiClient.closeBudgets() =
     budgetMutex.withLock {
         openBudgets.values.forEach { runCatching { it.close() } }
         openBudgets.clear()
+        budgetUnlocks.clear()
         openBudgetsChanged()
     }
 

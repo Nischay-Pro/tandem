@@ -226,6 +226,28 @@ class BudgetCopyReplacementTest {
         }
 
     @Test
+    fun aFailedDownloadAgainIsOnlyAboutItsOwnBudget() =
+        runBlocking {
+            val main = newDatabase()
+            val oldVault = newDatabase()
+            try {
+                seedCachedBudget(LocalBudgetRepository(oldVault) { 1_000L }, AppPreferencesStore(oldVault), withPendingWrite = true)
+                val session = TandemMobileSession(TandemApiClient(), main, { 2_000L })
+                session.bindEncryptedBudgetDatabase("budget-1", oldVault)
+                val vault = RecordingVault(main, createFails = true)
+
+                assertNull(session.downloadBudgetAgainOrKeepChanges("budget-1", vault, password = "secret"))
+
+                val failure = uiText(Res.string.session_download_again_keep_failed)
+                assertEquals(failure, session.syncPresentation.shownFor("budget-1").error)
+                assertNull(session.syncPresentation.shownFor("budget-2").error)
+            } finally {
+                main.close()
+                oldVault.close()
+            }
+        }
+
+    @Test
     fun downloadingAnEncryptedBudgetWithNothingUnsentDeletesItsVault() =
         runBlocking {
             val main = newDatabase()

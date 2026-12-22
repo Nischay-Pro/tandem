@@ -2492,6 +2492,7 @@
     <string name="local_data_delete_from_server">Delete from server</string>
     <string name="local_data_delete_from_server_detail">Removes the shared copy from Actual. Other devices may keep their offline copies.</string>
     <string name="local_data_delete_message">Removes the shared copy from Actual. Other devices can no longer sync it, though saved copies may remain. Actual can’t restore it. Back up first if you might need it. Tandem keeps this device’s copy as a dated backup.</string>
+    <string name="local_data_delete_plans">This budget has goals, debts or other plans saved only on this device. You lose them when it’s deleted.</string>
     <string name="local_data_delete_title">Delete %1$s from the server?</string>
     <string name="local_data_delete_type_name">Type %1$s to confirm</string>
     <string name="local_data_deleting">Deleting…</string>
@@ -3103,6 +3104,14 @@
     <string name="planning_what_if_open_month_detail">What-if uses this month’s income and spending as the starting point.</string>
     <string name="planning_what_if_put_toward">And put what’s left toward</string>
     <string name="planning_what_if_spent">If I spent each month</string>
+    <string name="plans_at_risk_budget">%1$s: %2$s</string>
+    <string name="plans_at_risk_confirm">Delete and sign in</string>
+    <string name="plans_at_risk_keep">To keep them, cancel and back up each budget first. After signing in here, restore the Tandem extras from those backups. Back up now needs the budget’s own server, but automatic backups to a folder don’t.</string>
+    <string name="plans_at_risk_locked">%1$s is encrypted and locked, so Tandem can’t tell whether it has any.</string>
+    <string name="plans_at_risk_locked_copy">An encrypted budget is locked, so Tandem can’t tell whether it has plans. Any saved only on this device are deleted too.</string>
+    <string name="plans_at_risk_message">Signing in to %1$s erases the budgets saved here from another server or address. Goals, debts and other plans that haven’t synced anywhere else would be deleted for good.</string>
+    <string name="plans_at_risk_other_sign_in">Budgets saved here under another sign-in may have plans too. Check with whoever saved them before you continue.</string>
+    <string name="plans_at_risk_title">Delete plans saved only on this device?</string>
     <string name="privacy_action_hide_amount">Hide amount</string>
     <string name="privacy_action_reveal_amount">Reveal amount</string>
     <string name="privacy_amount_hidden">Amount hidden</string>
@@ -4713,8 +4722,10 @@
         <item quantity="other">%1$s selected</item>
     </plurals>
     <string name="selection_delete">Delete selected transactions</string>
+    <string name="selection_delete_label">Delete</string>
     <string name="selection_deselect_all">Deselect all</string>
     <string name="selection_edit">Edit selected transactions</string>
+    <string name="selection_edit_label">Edit</string>
     <string name="selection_select_all">Select all</string>
     <string name="selector_add_expense_group_first">Add an expense category group in Actual first.</string>
     <string name="selector_add_income_group_first">Add an income category group in Actual first.</string>
@@ -5139,6 +5150,10 @@
     <string name="session_open_budget_before_rename_category">Open a budget before renaming this category.</string>
     <string name="session_open_budget_before_rename_group">Open a budget before renaming this category group.</string>
     <string name="session_open_budget_first">Open a budget before changing it.</string>
+    <string name="session_openid_no_owner">Nobody has signed in to this server with OpenID yet. The first sign-in has to be on Actual’s web page, in your browser. Do that once, then try again.</string>
+    <string name="session_openid_not_ready">Tandem couldn’t get ready to receive your sign-in on this device. Try again.</string>
+    <string name="session_openid_provider_failed">Your Actual server couldn’t connect to its OpenID provider. Try again in a moment. If it keeps happening, ask whoever runs the server.</string>
+    <string name="session_openid_return_refused">This Actual server doesn’t let Tandem finish an OpenID sign-in. Update Tandem and try again. If your server offers API keys, you can sign in with one instead.</string>
     <string name="session_payee_add_failed">Couldn’t add this payee. Try again.</string>
     <string name="session_payee_change_unsupported">This payee change isn’t supported.</string>
     <string name="session_payee_merge_target_required">Choose another payee to merge into.</string>
@@ -5241,7 +5256,9 @@
     <string name="session_sign_in_expired">This sign-in is no longer active. Start sign-in again.</string>
     <string name="session_sign_in_failed">Couldn’t sign in. Check the address and try again.</string>
     <string name="session_sign_in_finish_failed">Tandem couldn’t finish sign-in. Check the server address.</string>
+    <string name="session_sign_in_no_browser">Tandem needs a web browser to sign in with OpenID. Install or turn on a browser, then try again.</string>
     <string name="session_sign_in_not_actual">Tandem reached a page that isn’t Actual. If a login page such as Cloudflare Access or Authelia sits in front of your server, tap Edit address and add its headers under Custom headers. Otherwise, check the address.</string>
+    <string name="session_sign_in_not_finished">Sign-in didn’t finish. Try again. If the browser showed an error, ask whoever runs your Actual server.</string>
     <string name="session_sign_in_options_failed">Couldn’t check sign-in options. Check the address and try again.</string>
     <string name="session_sign_in_page_open_failed">Couldn’t open the sign-in page. Try again.</string>
     <string name="session_sign_in_pending_check_failed">Couldn’t check pending changes. Try again before switching accounts.</string>
@@ -5270,6 +5287,7 @@
     <string name="session_split_invalid">Check the split: each line needs an amount, and the lines must add up to the total.</string>
     <string name="session_split_save_failed">Tandem couldn’t save this split. Try again.</string>
     <string name="session_split_stale">This split isn’t up to date. Sync the budget before editing.</string>
+    <string name="session_split_transfer">A transfer can’t be split. Choose another payee first.</string>
     <string name="session_statement_rows_range">Choose 1 to 1,000 rows to apply.</string>
     <string name="session_storage_full">This device is out of storage. Free up space and try again.</string>
     <string name="session_sync_failed">Tandem couldn’t sync this budget. Try again shortly.</string>
@@ -5778,6 +5796,7 @@
     <string name="switch_budget_remove_server_confirm">Remove</string>
     <string name="switch_budget_remove_server_dismiss">Cancel</string>
     <string name="switch_budget_remove_server_message">Tandem signs out of this server and erases its budgets from this device. They stay on the server.</string>
+    <string name="switch_budget_remove_server_plans">Its budgets have goals, debts or other plans saved only on this device. Removing the server deletes them for good.</string>
     <string name="switch_budget_remove_server_title">Remove %1$s?</string>
     <string name="sync_action_required">Action required</string>
     <string name="sync_back_to_sync_center">Back to Sync Center</string>
@@ -6490,17 +6509,24 @@
     <string name="sync_receipts_almost_full_title">Receipt photos almost full</string>
     <string name="sync_receipts_manage">Manage</string>
     <string name="sync_rejected_choose_budget_detail">Open an Actual budget to review rejected changes.</string>
+    <string name="sync_rejected_keep_new">Keep transaction</string>
     <string name="sync_rejected_kept_previous">Actual kept the previous value.</string>
+    <string name="sync_rejected_new_transaction">New transaction</string>
     <string name="sync_rejected_none">No rejected edits need review.</string>
+    <string name="sync_rejected_not_added">Actual didn’t add this transaction.</string>
     <string name="sync_rejected_reason_account_closed">This account is closed in Actual. Choose another account and try again.</string>
     <string name="sync_rejected_reason_account_not_found">This account no longer exists in Actual. Choose another account and try again.</string>
     <string name="sync_rejected_reason_category_hidden">This category is hidden in Actual. Choose another category and try again.</string>
     <string name="sync_rejected_reason_category_not_found">This category no longer exists in Actual. Choose another category and try again.</string>
     <string name="sync_rejected_reason_default">Actual kept the previous value. Review the edit and try again.</string>
+    <string name="sync_rejected_reason_new">Check its account, payee and category, then add it again.</string>
     <string name="sync_rejected_reason_payee_not_found">This payee no longer exists in Actual. Choose another payee and try again.</string>
     <string name="sync_rejected_reason_split_child">Actual manages this part through the full transaction. Update the full transaction in Actual.</string>
     <string name="sync_rejected_reason_split_transfer">A part of this split pays another account. Tandem can’t add a transfer inside a split, so choose another payee for that part, or add it in Actual.</string>
     <string name="sync_rejected_remove_message">Remove the rejected edit for %1$s (%2$s) from this device? Actual kept the previous value.</string>
+    <string name="sync_rejected_remove_new">Remove transaction</string>
+    <string name="sync_rejected_remove_new_message">This transaction (%1$s) isn’t in Actual. Removing it deletes it from this device.</string>
+    <string name="sync_rejected_remove_new_title">Remove this transaction?</string>
     <string name="sync_rejected_remove_title">Remove this edit?</string>
     <string name="sync_rejected_this_transaction">this transaction</string>
     <string name="sync_rejected_title">Rejected</string>
@@ -6776,6 +6802,8 @@
     <string name="transactions_delete_confirm">Delete</string>
     <string name="transactions_delete_confirm_message">Are you sure you want to delete the transaction?</string>
     <string name="transactions_delete_confirm_title">Confirm delete</string>
+    <string name="transactions_deleted_in_actual">No longer in Actual</string>
+    <string name="transactions_deleted_in_actual_detail">This transaction was deleted, so it can’t be opened or edited any more.</string>
     <string name="transactions_divide_by_zero">Can’t divide by zero.</string>
     <string name="transactions_duplicate_reference">A payment with reference %1$s was already added. Check this isn’t a duplicate.</string>
     <string name="transactions_duplicate_reference_on">A payment with reference %1$s was already added on %2$s. Check this isn’t a duplicate.</string>

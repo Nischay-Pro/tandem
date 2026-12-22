@@ -64,6 +64,7 @@ internal fun TandemMobileSession.observeClearedAccountBalance(
 
 internal suspend fun TandemMobileSession.observeLocalRecords(budgetId: String) {
     observedBudgetId = budgetId
+    dropErrorsOfOtherBudgets(budgetId)
     isLoadingAccountRecords = repository != null
     try {
         observeLocalRecordsOf(budgetId)
@@ -73,6 +74,13 @@ internal suspend fun TandemMobileSession.observeLocalRecords(budgetId: String) {
             isLoadingAccountRecords = false
         }
     }
+}
+
+private fun TandemMobileSession.dropErrorsOfOtherBudgets(budgetId: String) {
+    val shown = syncPresentation.shownFor(budgetId)
+    if (shown == syncPresentation) return
+    syncPresentation = shown
+    budgetPasswordRejection = null
 }
 
 private suspend fun TandemMobileSession.observeLocalRecordsOf(budgetId: String) {

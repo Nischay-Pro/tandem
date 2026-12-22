@@ -41,7 +41,8 @@ class ActualDataHealth(
                 HealthIssueKind.UNCATEGORIZED to
                     ids(
                         "SELECT id FROM v_transactions WHERE $onBudget AND category IS NULL AND is_parent = 0 " +
-                            "AND transfer_id IS NULL AND starting_balance_flag = 0 AND date <= ?",
+                            "AND (payee IS NULL OR payee NOT IN (SELECT p.id FROM payees p JOIN accounts a ON a.id = p.transfer_acct " +
+                            "WHERE a.offbudget = 0)) AND starting_balance_flag = 0 AND date <= ?",
                         todayInt,
                     ),
                 HealthIssueKind.POSSIBLE_DUPLICATES to

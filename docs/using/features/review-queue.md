@@ -14,7 +14,7 @@ On iPhone and iPad, turn on **Count on the app icon** under **Settings → Notif
 
 ## What's in the queue
 
-Every transaction in an on-budget account that has no category. Transfers and off-budget accounts never need one, so they aren't included. Each part of a split that has no category appears on its own.
+Every transaction in an on-budget account that has no category. As in Actual, that includes a transfer to an off-budget account, since the money leaves the budget. Transfers between budget accounts, and off-budget accounts, never need one, so they aren't included. Each part of a split that has no category appears on its own.
 
 The queue keeps up while it's open: transactions that arrive join the end, and ones categorized elsewhere, such as on another device, drop out. The top says how many are left, or **All done**.
 

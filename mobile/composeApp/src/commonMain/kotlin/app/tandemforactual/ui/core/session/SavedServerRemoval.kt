@@ -20,13 +20,17 @@ internal suspend fun TandemMobileSession.removeSavedServer(
             serverSwitchMutex.withLock { withContext(NonCancellable) { removeUnderLock(server, vault) } }
         }.await()
 
+/** The budgets on this device that came from [server] under its saved sign-in. */
+internal suspend fun TandemMobileSession.budgetsOf(server: SavedServer): Set<String> =
+    budgetServerMap().filterValues { it == server.owner }.keys
+
 private suspend fun TandemMobileSession.removeUnderLock(
     server: SavedServer,
     vault: EncryptedBudgetVault?,
 ): Boolean {
     rereadSavedServersIfNeeded()
     val target = savedServers.firstOrNull { sameServer(it.serverUrl, server.serverUrl) }
-    val budgetIds = target?.let { saved -> budgetServerMap().filterValues { it == saved.owner }.keys }.orEmpty()
+    val budgetIds = target?.let { budgetsOf(it) }.orEmpty()
     val unsentVaults = vaultsWithUnsentEdits()
     val refusal =
         when {

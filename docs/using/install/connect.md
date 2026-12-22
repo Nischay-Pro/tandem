@@ -59,12 +59,16 @@ The sign-in screen shows the **SERVER** you're connecting to, with **Change** to
 What you see next depends on your server:
 
 - **Password sign-in**: enter your **Actual password** and tap **Sign in**. It's the password you type when Actual asks you to sign in on the web. Tandem uses it only to sign in and doesn't save it. **Which password is this?** explains how it differs from a login page's password and a budget's encryption password.
-- **OpenID sign-in**: tap **Continue with OpenID**. Tandem opens your browser at the same sign-in page you use for Actual on the web, then returns to the app. When the server offers both, **Continue with OpenID** appears under **Sign in**.
+- **OpenID sign-in**: tap **Continue with OpenID**. Tandem opens your browser at the same sign-in page you use for Actual on the web, then returns to the app. When the server offers both, **Continue with OpenID** appears under **Sign in**. Finish within five minutes, or Actual ends the sign-in and you start again. See [OpenID sign-in](../security/server-connections.md#openid-sign-in).
 - **API key**: with Actual 26.12 or newer, a switch above the field offers **Password** (or **OpenID**) and **API key**. Choose **API key** and paste a key made in Actual under **Settings → Security**. Tandem opens only the budgets the key was made for, and revoking the key in Actual signs Tandem out. A key can't unlock an encrypted budget. Creating, uploading or deleting budgets and changing server settings still need your password or OpenID.
 
 Other messages you might see:
 
 - **This Actual server has no Actual password yet.** Open the server in a browser, set a password there, then come back.
+- **Nobody has signed in to this server with OpenID yet.** Actual asks the first person for the server password too, which only its web page can do. Sign in there once, then try again in Tandem.
+- **Your Actual server couldn’t connect to its OpenID provider.** Try again in a moment, or ask whoever runs the server.
+- **Sign-in didn’t finish.** The browser was closed before you were signed in, or your device closed Tandem meanwhile. Tap **Continue with OpenID** again.
+- **This Actual server doesn’t let Tandem finish an OpenID sign-in.** A newer Actual may have changed its rules. Update Tandem, or sign in with an API key.
 - **Tandem can't use this sign-in method.** The server uses a method other than password or OpenID. Change it in Actual.
 - A login page stopped Tandem, or Tandem reached a page that isn't Actual. Tap **Edit address**, add the headers under [Custom headers](#custom-headers), then **Try again**.
 - If the server didn't answer, tap **Edit address** to fix the address or **Try again** to ask it again.
@@ -85,7 +89,7 @@ See [Server connections](../security/server-connections.md#self-signed-certifica
 **Choose a budget.** lists the budgets under **AVAILABLE BUDGETS**. Each one says where it is:
 
 - **Available on this server** or **Encrypted Actual budget**: on your server.
-- **Saved on this device** or **Encrypted budget · saved on this device**: a copy on this device that the server list doesn't include, for example while you're offline.
+- **Saved on this device** or **Encrypted budget · saved on this device**: a copy on this device that the server list doesn't include, for example while you're offline. It also says when that copy last synced, so you can tell copies with the same name apart. An encrypted copy says so only while it's unlocked.
 
 If Tandem can't reach the server but has saved copies, the screen becomes **Choose a saved budget.** and lists only those.
 
@@ -155,7 +159,7 @@ No Actual server yet? On the welcome screen, tap **Try with sample data** and pi
 Tandem saves a copy of each budget you open on this device, so you can move between several.
 
 1. Tap **Switch budget** in the App Menu, or in the menu on the Budget or Accounts header.
-2. Pick a budget under **Budgets**. The open one is marked **Current**. Each one says **On this server**, **Encrypted**, **Saved on this device** or **Encrypted · saved on this device**. Tap **Refresh budgets** in the header to update the list.
+2. Pick a budget under **Budgets**. The open one is marked **Current**. Each one says **On this server**, **Encrypted**, **Saved on this device** or **Encrypted · saved on this device**. A copy only saved here also says when it last synced, unless it's a locked encrypted one. Tap **Refresh budgets** in the header to update the list.
 3. An encrypted budget asks for its budget encryption password before it opens, unless [biometric unlock](../security/app-lock.md#biometric-unlock-android-and-ios) has saved it.
 
 When this device isn't signed in, **Connect to Actual** appears under the list. If the server list can't load, the error shows with **Try again**.
@@ -176,9 +180,28 @@ Tandem switches only once the current server has every change made on this devic
 
 Tandem refuses to add a server that lists a budget this device already has from another server. That's usually the same server at a second address, such as a home network address and a public one. Use the server you already have, and set the second address as its [local address](#local-server-address) instead.
 
-To remove a saved server, tap **Remove server** under its budgets, then **Remove**. Tandem signs out of it and erases its budgets from this device, encrypted copies included. They stay on the server. If one of them has changes the server doesn't have yet, switch to that server to send them first.
+To remove a saved server, tap **Remove server** under its budgets, then **Remove**. Tandem signs out of it and erases its budgets from this device, encrypted copies included. They stay on the server. Tandem says so first if they have plans saved only on this device, or are encrypted and locked so it can't tell. If one of them has changes the server doesn't have yet, switch to that server to send them first.
 
-**Sign out** in **Settings → Server and device** unlinks only the server you're using. The others stay saved on **Switch budget**. If you then sign in to a server that isn't saved, or open a budget on a saved one, Tandem erases the budgets from the server you signed out of. Someone else signing in to the same server erases nothing: [each person's budgets stay hidden](../security/server-connections.md#several-people-on-one-device) until they sign in again. It erases them only once the new sign-in has worked. **Sign out and erase data** signs this device out of every server and removes all their budgets.
+**Sign out** in **Settings → Server and device** unlinks only the server you're using. The others stay saved on **Switch budget**. If you then sign in to a server that isn't saved, or open a budget on a saved one, Tandem erases the budgets from the server you signed out of. Someone else signing in to the same server erases nothing: [each person's budgets stay hidden](../security/server-connections.md#several-people-on-one-device) until they sign in again. It erases them only once the new sign-in has worked, and asks first if [plans saved only on this device](#plans-saved-only-on-this-device) would go with them. **Sign out and erase data** signs this device out of every server and removes all their budgets.
+
+### Plans saved only on this device
+
+Goals, debts, reimbursements, retirement plans and other [Tandem extras](../bank-sync/backups.md#full-budget--tandem-extras-backup) stay on this device unless you set up [Tandem Extension Sync](../tandem-extension.md). Anything you keep private always does. Tandem treats a new address as another server, even when it's the same server moved from `http://` to `https://` or to a new name, so signing in there erases the budgets saved from the old address.
+
+If that would delete plans saved nowhere else, Tandem first asks **Delete plans saved only on this device?**:
+
+- It lists each budget with its plans. A locked encrypted budget is listed too, because Tandem can't tell whether it has any. If the budgets were saved under another sign-in, Tandem says only that there are some, without naming them. That includes your own after you signed out or used an API key.
+- **Cancel** changes nothing. You stay signed in as before, with your budgets and plans.
+- **Delete and sign in** checks that the server still accepts your sign-in, then deletes the plans for good and signs in.
+
+To keep the plans, tap **Cancel**, open each budget and back it up under **Settings → Export and backup**:
+
+- **Back up now** downloads the budget, so Tandem has to reach the server at the old address.
+- If the old address no longer answers, turn on [automatic backups](../bank-sync/backups.md#automatic-backups) to a folder. They're made from the copy on this device without the server, as long as you're still signed in there. They back up only the budget that's open, and an encrypted budget needs a backup passphrase and background sync.
+
+Then sign in at the new address, open the budget and [restore only the Tandem extras](../bank-sync/backups.md#preview-before-restore).
+
+Tandem asks the same when you open a budget on a saved server after signing out of one that isn't saved. If nothing would be lost, it doesn't ask. Changes still waiting to sync stop the sign-in instead, until they're sent or resolved.
 
 ### Create a budget
 

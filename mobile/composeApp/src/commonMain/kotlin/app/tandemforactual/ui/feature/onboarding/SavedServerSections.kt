@@ -5,15 +5,20 @@ package app.tandemforactual.ui.feature.onboarding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.ui.core.format.serverAddressHost
 import app.tandemforactual.ui.core.security.LocalEncryptedBudgetVault
+import app.tandemforactual.ui.core.session.PlanLoss
 import app.tandemforactual.ui.core.session.SavedServer
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.planLossFor
 import app.tandemforactual.ui.core.session.removeSavedServer
 import app.tandemforactual.ui.design.feedback.BodyText
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -22,6 +27,7 @@ import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.plans_at_risk_locked_copy
 import app.tandemforactual.ui.generated.resources.setup_encrypted
 import app.tandemforactual.ui.generated.resources.setup_no_budgets_available
 import app.tandemforactual.ui.generated.resources.setup_on_this_server
@@ -29,6 +35,7 @@ import app.tandemforactual.ui.generated.resources.switch_budget_remove_server
 import app.tandemforactual.ui.generated.resources.switch_budget_remove_server_confirm
 import app.tandemforactual.ui.generated.resources.switch_budget_remove_server_dismiss
 import app.tandemforactual.ui.generated.resources.switch_budget_remove_server_message
+import app.tandemforactual.ui.generated.resources.switch_budget_remove_server_plans
 import app.tandemforactual.ui.generated.resources.switch_budget_remove_server_title
 import com.composables.icons.lucide.LockKeyhole
 import com.composables.icons.lucide.Lucide
@@ -78,12 +85,21 @@ private fun RemoveServerDialog(
     onDone: () -> Unit,
 ) {
     val vault = LocalEncryptedBudgetVault.current
+    val loss by produceState<PlanLoss?>(null, server) { value = mobileSession.planLossFor(server) }
     DestructiveConfirmationDialog(
         title = stringResource(Res.string.switch_budget_remove_server_title, serverAddressHost(server.serverUrl)),
         message = stringResource(Res.string.switch_budget_remove_server_message),
         confirmLabel = stringResource(Res.string.switch_budget_remove_server_confirm),
         dismissLabel = stringResource(Res.string.switch_budget_remove_server_dismiss),
-        enabled = !mobileSession.isSwitchingServer,
+        enabled = loss != null && !mobileSession.isSwitchingServer,
+        content = {
+            if (loss?.plans == true) {
+                InlineMessage(stringResource(Res.string.switch_budget_remove_server_plans), InlineMessageKind.WARNING)
+            }
+            if (loss?.locked == true) {
+                InlineMessage(stringResource(Res.string.plans_at_risk_locked_copy), InlineMessageKind.WARNING)
+            }
+        },
         onDismissRequest = onDone,
     ) {
         mobileSession.sessionScope.launch { mobileSession.removeSavedServer(server, vault) }

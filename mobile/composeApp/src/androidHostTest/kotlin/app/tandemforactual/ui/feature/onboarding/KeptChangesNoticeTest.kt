@@ -63,6 +63,24 @@ class KeptChangesNoticeTest {
     }
 
     @Test
+    fun choosingABudgetSaysWhenASavedCopyLastSynced() {
+        val session = signedInSession(serverBudgetId = "budget-2")
+        show { BudgetChooserScreen(AppState(), session, navigation, {}, {}, {}) }
+
+        awaitText(LAST_SYNCED)
+        composeTestRule.onAllNodesWithText(LAST_SYNCED, substring = true).assertCountEquals(1)
+    }
+
+    @Test
+    fun switchingBudgetSaysWhenASavedCopyLastSynced() {
+        val session = signedInSession(serverBudgetId = "budget-2")
+        show { SwitchBudgetScreen(AppState(), session, navigation, {}, {}, {}) }
+
+        awaitText(LAST_SYNCED)
+        composeTestRule.onAllNodesWithText(LAST_SYNCED, substring = true).assertCountEquals(1)
+    }
+
+    @Test
     fun aBudgetStillOnTheServerNeedsNoNotice() {
         val session = signedInSession(serverBudgetId = "budget-1")
         show { BudgetChooserScreen(AppState(), session, navigation, {}, {}, {}) }
@@ -71,9 +89,11 @@ class KeptChangesNoticeTest {
         composeTestRule.onAllNodesWithText(NOTICE, substring = true).assertCountEquals(0)
     }
 
-    private fun awaitNotice() =
+    private fun awaitNotice() = awaitText(NOTICE)
+
+    private fun awaitText(text: String) =
         composeTestRule.waitUntil(5_000) {
-            composeTestRule.onAllNodesWithText(NOTICE, substring = true).fetchSemanticsNodes().isNotEmpty()
+            composeTestRule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
         }
 
     private fun show(content: @Composable () -> Unit) =
@@ -97,5 +117,6 @@ class KeptChangesNoticeTest {
     private companion object {
         const val NOTICE = "Some of your changes didn’t finish syncing."
         const val ROW_DETAIL = "Saved on this device · has changes that didn’t sync"
+        const val LAST_SYNCED = " · Last synced "
     }
 }

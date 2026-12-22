@@ -149,6 +149,8 @@ At the bottom:
 - **Make this a schedule** opens Schedules with a new schedule based on this transaction. Not shown for splits. See [Schedules and rules](schedules-and-rules.md).
 - **Delete** asks **Are you sure you want to delete the transaction?** first, as Actual does, then removes the transaction, or the whole split, and goes back. A reconciled transaction asks **Delete a reconciled transaction?** instead. A notice offers **Undo** while the delete is still waiting on this device. Once it has been sent, Undo can’t take back a change Actual already has, so the notice offers **Change history** instead, where you can undo it in Actual. The notice stays for its full time either way.
 
+If the transaction is deleted in Actual or on another device while its details are open, they say **No longer in Actual** instead, with nothing left to edit.
+
 ## Edit or delete a transaction
 
 The edit form works like the add form, with **Cancel** and **Save transaction** always at the bottom. Save turns on once you change something. Saving closes the form and returns to the transaction's details.

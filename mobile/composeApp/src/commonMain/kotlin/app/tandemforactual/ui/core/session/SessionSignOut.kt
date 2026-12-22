@@ -3,7 +3,7 @@ package app.tandemforactual.ui.core.session
 import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.api.client.forgetSession
 import app.tandemforactual.data.planning.UnsyncedPlanningRecord
-import app.tandemforactual.data.planning.unsyncedPlanningRecords
+import app.tandemforactual.data.planning.deviceOnlyPlanningRecords
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.budgetsWithUnresolvedWrites
 import app.tandemforactual.data.store.clearAllLocalData
@@ -136,9 +136,9 @@ private suspend fun TandemMobileSession.purgeLocalData(
         false
     }
 
-/** Planning records that exist only on this device, so erasing it deletes them for good. */
+/** Planning records that exist only on this device, private ones included, so erasing it deletes them for good. */
 internal suspend fun TandemMobileSession.unsyncedPlanningRecords(): List<UnsyncedPlanningRecord> =
-    listOfNotNull(mainStorage, budgetStorage).flatMap { it.database.planningRecordDao().unsyncedPlanningRecords() }
+    listOfNotNull(mainStorage, budgetStorage).flatMap { it.database.planningRecordDao().deviceOnlyPlanningRecords() }
 
 /** What to tell the person when unsent work holds up signing out or switching servers. */
 internal class PendingWorkMessages(
@@ -272,7 +272,7 @@ private suspend fun TandemMobileSession.reportLocalPurgeFailure(
 }
 
 private suspend fun TandemMobileSession.clearSignedOutState() {
-    openIdLoginProofState.clear()
+    cancelActualOpenIdSignIn()
     apiClient.forgetSession()
     apiClient.customHeaders = emptyMap()
     connectedServerHeaders = emptyMap()

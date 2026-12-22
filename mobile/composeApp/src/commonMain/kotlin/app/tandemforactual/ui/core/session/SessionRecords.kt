@@ -24,6 +24,14 @@ import app.tandemforactual.ui.core.session.budget.payeeRecordsWithPendingCreates
 
 internal fun TandemMobileSession.isObservedBudget(budgetId: String): Boolean = observedBudgetId.isEmpty() || observedBudgetId == budgetId
 
+/** Only the open budget's password is refused here: the lock screen forgets the saved one of whichever budget is open. */
+internal fun TandemMobileSession.reportPasswordRejection(
+    budgetId: String,
+    errorCode: String?,
+) {
+    if (isObservedBudget(budgetId)) budgetPasswordRejection = errorCode.takeIf { it in BUDGET_PASSWORD_ERROR_CODES }
+}
+
 internal suspend fun TandemMobileSession.loadCachedBudgetRecords(budgetId: String) {
     if (!isObservedBudget(budgetId)) return
     val localRepository = repository ?: return
@@ -57,6 +65,7 @@ internal fun TandemMobileSession.clearCachedBudgetRecords() {
     cachedBudgets = emptyList()
     heldBudgets = emptyList()
     abandonedBudgetIds = emptySet()
+    hiddenSyncFailures = emptySet()
     budgetCatalogLoaded = false
     budgetCatalogVersion += 1
     hasCachedSnapshot = false

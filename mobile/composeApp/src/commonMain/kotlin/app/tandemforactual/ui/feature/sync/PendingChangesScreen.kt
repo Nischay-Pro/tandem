@@ -44,6 +44,7 @@ import app.tandemforactual.ui.core.POST_ACTION
 import app.tandemforactual.ui.core.SKIP_ACTION
 import app.tandemforactual.ui.core.UNPOST_ACTION
 import app.tandemforactual.ui.core.UNSKIP_ACTION
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.navigation.openScheduleChange
 import app.tandemforactual.ui.core.platform.DeviceConnectivity
 import app.tandemforactual.ui.core.session.BudgetReorderKind
@@ -63,6 +64,8 @@ import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.PageLazyColumn
@@ -98,10 +101,12 @@ import app.tandemforactual.ui.generated.resources.sync_scheduled_payment
 import app.tandemforactual.ui.generated.resources.sync_section_activity
 import app.tandemforactual.ui.generated.resources.sync_section_budget
 import app.tandemforactual.ui.generated.resources.sync_section_scheduled
+import app.tandemforactual.ui.generated.resources.sync_status_offline_nothing_waiting
 import app.tandemforactual.ui.generated.resources.sync_status_offline_waiting
 import app.tandemforactual.ui.generated.resources.sync_sync_changes
 import app.tandemforactual.ui.generated.resources.sync_syncing
 import app.tandemforactual.ui.generated.resources.sync_transaction_fallback
+import app.tandemforactual.ui.generated.resources.sync_try_connecting_again
 import app.tandemforactual.ui.generated.resources.sync_value_delete
 import app.tandemforactual.ui.generated.resources.sync_value_uncategorized
 import com.composables.icons.lucide.ArrowLeftRight
@@ -145,6 +150,7 @@ internal fun PendingChangesScreen(
     val pendingCount = work.waitingCount
     val reviewCount = work.attentionCount
     val deviceOnline by DeviceConnectivity.online.collectAsState()
+    val offline = deviceOnline == false || mobileSession.serverUnreachable
     val budgetReplaced = state.selectedBudgetId in mobileSession.replacedBudgets
     val syncNow = onSyncNow.takeUnless { budgetReplaced }
 
@@ -153,8 +159,8 @@ internal fun PendingChangesScreen(
             Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
                 SyncPageHeading(
                     eyebrow = stringResource(Res.string.sync_eyebrow),
-                    title = pendingChangesTitle(pendingCount, reviewCount),
-                    detail = pendingChangesDetail(pendingCount, reviewCount, deviceOnline == false, budgetReplaced),
+                    title = pendingChangesTitle(pendingCount, reviewCount, offline),
+                    detail = pendingChangesDetail(pendingCount, reviewCount, offline, budgetReplaced),
                 )
                 if (pendingCount >
                     0
@@ -175,7 +181,7 @@ internal fun PendingChangesScreen(
 
         pendingExtensionItems(work.extensionWaiting, navigation)
         if (pendingCount > 0) {
-            item(key = "pending-changes-footer") { PendingChangesFooter(pendingCount, mobileSession.isSyncing, syncNow) }
+            item(key = "pending-changes-footer") { PendingChangesFooter(pendingCount, mobileSession, offline, syncNow) }
         }
         item(key = "pending-changes-bottom-spacer") { Spacer(Modifier.height(72.dp)) }
     }
@@ -185,11 +191,12 @@ internal fun PendingChangesScreen(
 internal fun pendingChangesTitle(
     pendingCount: Int,
     reviewCount: Int,
+    offline: Boolean = false,
 ): String =
     stringResource(
         when {
             pendingCount > 0 -> Res.string.sync_pending_title_pending
-            reviewCount > 0 -> Res.string.sync_pending_title_nothing_waiting
+            reviewCount > 0 || offline -> Res.string.sync_pending_title_nothing_waiting
             else -> Res.string.sync_pending_title_caught_up
         },
     )
@@ -206,6 +213,7 @@ internal fun pendingChangesDetail(
         pendingCount > 0 && offline -> pluralStringResource(Res.plurals.sync_status_offline_waiting, pendingCount, pendingCount)
         pendingCount > 0 -> pluralStringResource(Res.plurals.sync_pending_detail_saved, pendingCount, pendingCount)
         reviewCount > 0 -> pluralStringResource(Res.plurals.sync_pending_detail_review, reviewCount, reviewCount)
+        offline -> stringResource(Res.string.sync_status_offline_nothing_waiting)
         else -> stringResource(Res.string.sync_pending_detail_all_in_actual)
     }
 
@@ -295,24 +303,27 @@ private fun LazyListScope.pendingBudgetItems(
     }
 }
 
-/** The saved-on-device note and the sync button under the pending changes. */
+/** The saved-on-device note, why the last sync failed and the sync button under the pending changes. */
 @Composable
 private fun PendingChangesFooter(
     pendingCount: Int,
-    isSyncing: Boolean,
+    mobileSession: TandemMobileSession,
+    offline: Boolean,
     onSyncNow: (() -> Unit)?,
 ) {
+    val isSyncing = mobileSession.isSyncing
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.large)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
             Icon(Lucide.Check, contentDescription = null, modifier = Modifier.size(TandemIconSize.small), tint = tandemPalette.positive)
             Text(stringResource(Res.string.sync_pending_all_saved), color = tandemPalette.muted, fontSize = TandemTypography.compactBody)
         }
         if (onSyncNow != null) {
+            mobileSession.syncError?.takeUnless { isSyncing }?.let { InlineMessage(it.resolve(), InlineMessageKind.ERROR) }
             PrimaryButton(
-                if (isSyncing) {
-                    stringResource(Res.string.sync_syncing)
-                } else {
-                    pluralStringResource(Res.plurals.sync_sync_changes, pendingCount, pendingCount)
+                when {
+                    isSyncing -> stringResource(Res.string.sync_syncing)
+                    offline -> stringResource(Res.string.sync_try_connecting_again)
+                    else -> pluralStringResource(Res.plurals.sync_sync_changes, pendingCount, pendingCount)
                 },
                 enabled = !isSyncing,
                 loading = isSyncing,

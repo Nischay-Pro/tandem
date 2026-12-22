@@ -1,5 +1,6 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.database.BudgetRecordDao
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.json.longOrNull
 import kotlinx.serialization.json.JsonObject
@@ -27,7 +28,7 @@ private fun JsonObject.firstLong(vararg names: String): Long? =
     }
 
 internal suspend fun LocalBudgetRepository.applyLocalOverlay(
-    dao: app.tandemforactual.data.database.BudgetRecordDao,
+    dao: BudgetRecordDao,
     current: BudgetRecordEntity?,
     request: LocalWriteRequest,
 ) {
@@ -54,7 +55,7 @@ internal suspend fun LocalBudgetRepository.applyLocalOverlay(
             amountMinor = null,
             budgetMonth = null,
         )
-    val updated = base.withProjection(request.optimisticProjection).withOptimisticDetails(request)
+    val updated = transferByPayee(dao, base.withProjection(request.optimisticProjection).withOptimisticDetails(request))
     dao.put(updated)
     applySplitChildOverlays(dao, updated, request)
     hideTransferPartner(request)
@@ -89,6 +90,22 @@ private fun BudgetRecordEntity.withOptimisticDetails(request: LocalWriteRequest)
         isParent = searchMetadata?.isParent ?: false,
         sortOrder = searchMetadata?.sortOrder ?: newSortOrder(request),
     )
+}
+
+/**
+ * Actual links a transfer's other side only once the edit reaches it, so until then the payee tells whether a transaction
+ * is one. A split never is, only its lines, and a payee this device doesn't have leaves the answer as it was.
+ *
+ * [record] can't be the receiver: Kotlin/Native crashes on a suspend extension of a class with Room's index annotations.
+ */
+private suspend fun transferByPayee(
+    dao: BudgetRecordDao,
+    record: BudgetRecordEntity,
+): BudgetRecordEntity {
+    val json = record.localJson?.takeIf { record.recordType == TRANSACTION_RECORD_TYPE } ?: return record
+    if (record.isParent || !parseSubtransactions(json).isNullOrEmpty()) return record.copy(transfer = false)
+    val payee = record.payeeId?.let { dao.find(record.budgetId, "payee", it) ?: return record }
+    return record.copy(transfer = payee?.body()?.displayString("transfer_acct") != null)
 }
 
 /** Actual gives a new transaction the time it was made as its `sort_order`, so it leads its day until Actual's own arrives. */

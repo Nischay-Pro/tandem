@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.api.client.lockBudget
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.database.closeDatabase
@@ -42,6 +43,12 @@ internal suspend fun TandemMobileSession.unbindEncryptedBudgetDatabase() {
     sealedInboxSource = null
     scheduleActionEncryptionPasswords.remove(budgetId)
     bindEncryptedBudgetDatabase(budgetId, null)
+    closeLockedCopy(budgetId)
+}
+
+/** Closes the Actual copy of a locked budget. It outlives the screen that locked it, and waits for a sync or edit running. */
+internal fun TandemMobileSession.closeLockedCopy(budgetId: String) {
+    sessionScope.launch { apiClient.lockBudget(budgetId) { boundEncryptedBudgetId != budgetId } }
 }
 
 internal fun TandemMobileSession.synchronizeInBackground(

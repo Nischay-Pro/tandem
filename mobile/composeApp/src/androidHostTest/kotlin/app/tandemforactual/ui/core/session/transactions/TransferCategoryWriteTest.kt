@@ -14,7 +14,9 @@ import app.tandemforactual.ui.core.session.seedOwnedBudget
 import app.tandemforactual.ui.core.session.signedOutSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.SplitLine
+import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.TransactionSplitDraft
+import app.tandemforactual.ui.feature.review.setReviewCategory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -68,6 +70,13 @@ class TransferCategoryWriteTest {
                 "r8",
                 """{"id":"invested","account":"checking","amount":-25000,"date":"2026-11-10","payee":"to-brokerage",""" +
                     """"category":"investing","notes":"monthly","transferId":"other"}""",
+            ),
+            cachedRecord(
+                "transaction",
+                "unlinked",
+                "r9",
+                """{"id":"unlinked","account":"checking","amount":4000,"date":"2026-11-10","payee":"to-brokerage",""" +
+                    """"category":null,"notes":"sold","transferId":null}""",
             ),
         )
 
@@ -145,6 +154,27 @@ class TransferCategoryWriteTest {
         withBudget {
             assertTrue(edit(accountId = "brokerage", payeeId = "to-savings"), session.transactionWriteMessage?.toString())
             assertEquals(JsonNull, patch()["category"])
+        }
+
+    @Test
+    fun anUnlinkedTransferIsCategorizedFromTheQueueWithoutChangingItsDirection() =
+        withBudget {
+            val item =
+                TransactionItem(
+                    payee = "Brokerage",
+                    category = "",
+                    dateLabel = "",
+                    amountMinorUnits = 4_000L,
+                    icon = "B",
+                    accountId = "checking",
+                    recordId = "unlinked",
+                    notes = "sold",
+                    dateIso = "2026-11-10",
+                    payeeId = "to-brokerage",
+                )
+            val state = AppState().apply { selectedBudgetId = "budget-1" }
+            assertTrue(session.setReviewCategory(state, item, "investing"), session.transactionWriteMessage?.toString())
+            assertEquals(mapOf<String, Any>("category" to JsonPrimitive("investing")), patch().toMap())
         }
 
     @Test

@@ -36,6 +36,8 @@ import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
+import app.tandemforactual.ui.core.state.transactionTakesCategory
+import app.tandemforactual.ui.core.ui.AccountActionDropdown
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -51,6 +53,7 @@ import app.tandemforactual.ui.design.templates.MoneyAmountInput
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_close_category
 import app.tandemforactual.ui.generated.resources.accounts_loan_choose_account
 import app.tandemforactual.ui.generated.resources.accounts_loan_escrow
 import app.tandemforactual.ui.generated.resources.accounts_loan_escrow_optional
@@ -60,6 +63,7 @@ import app.tandemforactual.ui.generated.resources.accounts_loan_payment_explaine
 import app.tandemforactual.ui.generated.resources.accounts_loan_principal
 import app.tandemforactual.ui.generated.resources.accounts_loan_record_amount
 import app.tandemforactual.ui.generated.resources.accounts_loan_record_title
+import app.tandemforactual.ui.generated.resources.accounts_uncategorized
 import app.tandemforactual.ui.generated.resources.loan_payment_note_escrow
 import app.tandemforactual.ui.generated.resources.loan_payment_note_interest
 import app.tandemforactual.ui.generated.resources.loan_payment_note_transfer
@@ -132,6 +136,7 @@ internal data class LoanPaymentAttempt(
     val sourceId: String,
     val payment: LoanPayment,
     val done: Set<LoanPaymentStep> = emptySet(),
+    val categoryId: String? = null,
 ) {
     val complete: Boolean get() = done.containsAll(payment.steps())
 }
@@ -205,6 +210,7 @@ internal fun LoanPaymentSheet(
     val budgetId = state.selectedBudgetId
     val sources = remember(mobileSession.accountRecords, loan.id) { paymentSources(mobileSession.accountRecords, loan.id) }
     var sourceId by remember(loan.id, visible) { mutableStateOf(sources.firstOrNull()?.first.orEmpty()) }
+    var categoryId by remember(loan.id, visible) { mutableStateOf<String?>(null) }
     var escrowText by remember(loan.id, visible) { mutableStateOf("") }
     val started = PendingLoanPayments.attempt(budgetId, loan.id)
     val submitting = PendingLoanPayments.isRunning(budgetId, loan.id)
@@ -221,19 +227,14 @@ internal fun LoanPaymentSheet(
                     enabled = sourceId.isNotBlank() && transferPayee != null && !state.readOnlyMode && !mobileSession.isSavingTransaction,
                     loading = submitting,
                 ) {
-                    recordLoanPayment(
-                        state,
-                        mobileSession,
-                        loan.id,
-                        LoanPaymentAttempt(sourceId, payment),
-                        transferPayee.orEmpty(),
-                        onDismiss,
-                    )
+                    val attempt = LoanPaymentAttempt(sourceId, payment, categoryId = categoryId)
+                    recordLoanPayment(state, mobileSession, loan.id, attempt, transferPayee.orEmpty(), onDismiss)
                 }
             },
         ) {
             if (started == null) {
                 SourcePicker(sources, sourceId) { sourceId = it }
+                LoanCategoryPicker(mobileSession, sourceId, transferPayee, categoryId) { categoryId = it }
             } else {
                 PaymentRow(
                     stringResource(Res.string.accounts_loan_paid_from),
@@ -262,7 +263,7 @@ internal fun LoanPaymentSheet(
     }
 }
 
-private suspend fun writeLoanPaymentStep(
+internal suspend fun writeLoanPaymentStep(
     state: AppState,
     mobileSession: TandemMobileSession,
     budgetId: String,
@@ -270,9 +271,9 @@ private suspend fun writeLoanPaymentStep(
     transferPayee: String,
     attempt: LoanPaymentAttempt,
     step: LoanPaymentStep,
+    today: String = platformTodayIsoDate(),
 ): Boolean {
     val password = state.encryptedPassword.takeIf { it.isNotBlank() }
-    val today = platformTodayIsoDate()
     val settings = state.budgetDisplaySettings
     val transactions = mobileSession.transactions
     val payment = attempt.payment
@@ -282,7 +283,7 @@ private suspend fun writeLoanPaymentStep(
                 budgetId,
                 attempt.sourceId,
                 transferPayee,
-                null,
+                attempt.categoryId,
                 state.formatAmount(-payment.totalMinor),
                 today,
                 getString(Res.string.loan_payment_note_transfer),
@@ -344,6 +345,26 @@ private fun recordLoanPayment(
         }
         if (next.complete) onDismiss()
     }
+}
+
+/** The transfer's category, when the loan is off budget and the payment leaves the budget. */
+@Composable
+private fun LoanCategoryPicker(
+    mobileSession: TandemMobileSession,
+    sourceId: String,
+    transferPayee: String?,
+    selected: String?,
+    onSelect: (String?) -> Unit,
+) {
+    if (!transactionTakesCategory(sourceId, transferPayee, mobileSession.accountRecords, mobileSession.payeeRecords)) return
+    val categories = rememberTransferCategories(mobileSession)
+    val uncategorized = stringResource(Res.string.accounts_uncategorized)
+    AccountActionDropdown(
+        title = stringResource(Res.string.accounts_close_category),
+        selectedLabel = categories.firstOrNull { it.id == selected }?.label ?: uncategorized,
+        options = listOf(uncategorized to null) + categories.map { it.label to it.id },
+        onSelect = onSelect,
+    )
 }
 
 @Composable

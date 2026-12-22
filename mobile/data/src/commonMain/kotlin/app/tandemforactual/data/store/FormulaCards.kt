@@ -63,8 +63,10 @@ suspend fun LocalBudgetRepository.readFormulaBudget(
     todayIso: String,
     waiting: WaitingEdits,
 ): FormulaBudget {
-    val bodies = FORMULA_RECORD_TYPES.associateWith { type -> findRecords(budgetId, type).mapNotNull { it.body() } }
+    val records = FORMULA_RECORD_TYPES.associateWith { type -> findRecords(budgetId, type) }
+    val bodies = records.mapValues { (_, found) -> found.mapNotNull { it.body() } }
     val months = findRecords(budgetId, BUDGET_MONTH_RECORD).mapNotNull { record -> record.body()?.let { record.recordId to it } }
+    val unsent = records.getValue("transaction").filter { it.localJson != null }
     return FormulaBudget(
         transactions = waiting.transactionBodies(bodies.getValue("transaction")),
         categories = waiting.categoryBodies(bodies.getValue("category")),
@@ -73,6 +75,7 @@ suspend fun LocalBudgetRepository.readFormulaBudget(
         accounts = bodies.getValue("account"),
         budgetMonths = waiting.months(months).map { it.second },
         today = todayIso,
+        waitingTransfers = unsent.associate { it.recordId to (it.transfer == true) },
     )
 }
 

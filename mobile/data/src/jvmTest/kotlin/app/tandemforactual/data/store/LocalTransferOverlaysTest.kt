@@ -1,5 +1,6 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.queued.WaitingEdits
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -98,6 +99,149 @@ class LocalTransferOverlaysTest : LocalBudgetRepositoryFixtures() {
 
                 assertFalse(assertNotNull(database.budgetRecordDao().find(BUDGET, "transaction", IN_ID)).localDeleted)
                 assertEquals(1000L, repository.readAccountBalance(BUDGET, "savings"))
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun aWaitingEditIsATransferWhenItsPayeeIsAnotherAccount() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                val synced =
+                    listOf(
+                        listRecord("payee", "to-savings", """{"id":"to-savings","transfer_acct":"savings"}"""),
+                        listRecord("payee", "shop", """{"id":"shop","transfer_acct":null}"""),
+                        transaction(bodyJson = """{"id":"txn-1","amount":1000,"transferId":"other"}"""),
+                    )
+                repository.applySnapshot(BUDGET, GENERATION, "c1", synced)
+
+                suspend fun transferAfter(
+                    operation: String,
+                    payeeId: String?,
+                    json: String = """{"id":"txn-1","amount":1200,"transferId":"other"}""",
+                ): Boolean? {
+                    val projection = checkNotNull(updateRequest().optimisticProjection).copy(payeeId = payeeId)
+                    repository.enqueueWrite(updateRequest(operation, "key-$operation", optimistic = json, projection = projection))
+                    val written = database.budgetRecordDao().find(BUDGET, "transaction", "txn-1")?.transfer
+                    repository.applySnapshot(BUDGET, GENERATION, "c-$operation", synced)
+                    assertEquals(written, database.budgetRecordDao().find(BUDGET, "transaction", "txn-1")?.transfer)
+                    repository.discardWrite(operation)
+                    return written
+                }
+
+                assertEquals(true, transferAfter("op-1", "to-savings", """{"id":"txn-1","amount":1200}"""))
+                assertEquals(false, transferAfter("op-2", "shop"))
+                assertEquals(false, transferAfter("op-3", null))
+                assertEquals(true, transferAfter("op-4", "not-on-this-device"))
+                val split = """{"id":"txn-1","amount":1200,"subtransactions":[{"amount":700},{"amount":500}]}"""
+                assertEquals(false, transferAfter("op-5", "to-savings", split))
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun uncategorizedTransfersWaitForACategoryOnlyWhenTheyLeaveTheBudget() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+
+                fun moved(
+                    id: String,
+                    payeeId: String?,
+                    categoryId: String? = null,
+                    transferId: String? = "\"other\"",
+                ) = transaction(
+                    recordId = id,
+                    bodyJson = """{"id":"$id","transferId":$transferId}""",
+                    payeeId = payeeId,
+                    categoryId = categoryId,
+                )
+                repository.applySnapshot(
+                    BUDGET,
+                    GENERATION,
+                    "c1",
+                    listOf(
+                        listRecord("account", "savings", """{"id":"savings","offbudget":false}"""),
+                        listRecord("account", "brokerage", """{"id":"brokerage","offbudget":true}"""),
+                        listRecord("payee", "to-savings", """{"id":"to-savings","transfer_acct":"savings"}"""),
+                        listRecord("payee", "to-brokerage", """{"id":"to-brokerage","transfer_acct":"brokerage"}"""),
+                        moved("saved", "to-savings"),
+                        moved("invested", "to-brokerage"),
+                        moved("sorted", "to-brokerage", "food"),
+                        moved("saved-unlinked", "to-savings", transferId = null),
+                        moved("invested-unlinked", "to-brokerage", transferId = null),
+                        moved("no-payee", null),
+                    ),
+                )
+
+                assertEquals(
+                    setOf("invested", "invested-unlinked", "no-payee"),
+                    repository.findUncategorizedTransactions(BUDGET).map { it.recordId }.toSet(),
+                )
+                assertEquals(3, attentionCount(repository, BUDGET))
+            } finally {
+                database.close()
+            }
+        }
+
+    private fun listRecord(
+        type: String,
+        id: String,
+        json: String,
+    ) = RemoteBudgetRecord(BUDGET, type, id, "revision-$id", json, GENERATION)
+
+    @Test
+    fun reportsReadATransferFromItsLinkUntilAChangeIsWaiting() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+
+                fun row(
+                    id: String,
+                    rest: String,
+                ) = transaction(recordId = id, bodyJson = """{"id":"$id","amount":1000,"date":"2026-10-01",$rest}""")
+                repository.applySnapshot(
+                    BUDGET,
+                    GENERATION,
+                    "c1",
+                    listOf(
+                        listRecord("payee", "to-savings", """{"id":"to-savings","transfer_acct":"savings"}"""),
+                        listRecord("payee", "shop", """{"id":"shop"}"""),
+                        row("unlinked", """"payee":"to-savings""""),
+                        row("linked", """"payee":"to-savings","transferId":"other""""),
+                        row("now-transfer", """"payee":"shop""""),
+                        row("now-purchase", """"payee":"to-savings","transferId":"other""""),
+                    ),
+                )
+
+                suspend fun repay(
+                    id: String,
+                    payeeId: String,
+                    rest: String,
+                ) = repository.enqueueWrite(
+                    updateRequest(
+                        "op-$id",
+                        "key-$id",
+                        id,
+                        optimistic = """{"id":"$id","amount":1000,"date":"2026-10-01","payee":"$payeeId"$rest}""",
+                        projection = checkNotNull(updateRequest().optimisticProjection).copy(payeeId = payeeId),
+                    ),
+                )
+                repay("now-transfer", "to-savings", "")
+                repay("now-purchase", "shop", ""","transferId":"other"""")
+
+                val budget = repository.readFormulaBudget(BUDGET, "2026-10-02", WaitingEdits())
+                val transfers = budget.transactions.associate { it.id to it.transfer }
+                assertEquals(
+                    mapOf<String?, Boolean>("unlinked" to false, "linked" to true, "now-transfer" to true, "now-purchase" to false),
+                    transfers,
+                )
             } finally {
                 database.close()
             }

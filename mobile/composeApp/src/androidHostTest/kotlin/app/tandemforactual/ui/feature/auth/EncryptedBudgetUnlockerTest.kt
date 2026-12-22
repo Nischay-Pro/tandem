@@ -2,59 +2,124 @@ package app.tandemforactual.ui.feature.auth
 
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.ui.core.security.DeviceAuthResult
+import app.tandemforactual.ui.core.security.DeviceAuthenticator
 import app.tandemforactual.ui.core.session.EncryptedBudgetVault
 import app.tandemforactual.ui.core.session.PendingEncryptedBudget
+import app.tandemforactual.ui.core.session.SealedCopy
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.markVaultUnsentEdits
+import app.tandemforactual.ui.core.session.newDatabase
+import app.tandemforactual.ui.core.session.stopWork
 import app.tandemforactual.ui.core.state.AppState
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class EncryptedBudgetUnlockerTest {
     @Test
-    fun aFailedUnlockCheckNeverLeavesTheButtonsStuckOnUnlocking() {
-        val vault =
-            object : EncryptedBudgetVault {
-                override fun hasStore(budgetId: String) = true
+    fun aFailedUnlockCheckNeverLeavesTheButtonsStuckOnUnlocking(): Unit =
+        runBlocking {
+            val progress = EncryptedBudgetUnlockProgress()
+            val session = TandemMobileSession(TandemApiClient(), null, { 1_000L })
 
-                override suspend fun open(
-                    budgetId: String,
-                    password: String,
-                ): TandemDatabase? = error("vault unavailable")
+            unlocker(session, AppState(), form(), progress) { error("vault unavailable") }.submit("password", fromBiometrics = false)
 
-                override suspend fun create(
-                    budgetId: String,
-                    password: String,
-                ): PendingEncryptedBudget = error("not used")
+            withTimeout(5_000) { while (progress.checking) delay(5) }
+        }
 
-                override fun delete(budgetId: String) = Unit
+    @Test
+    fun aSavedPasswordIsKeptWhileTheVaultItMayOpenHoldsUnsentEdits(): Unit =
+        runBlocking {
+            for (unsent in listOf(true, false)) {
+                val main = newDatabase()
+                val session = TandemMobileSession(TandemApiClient(budgetFiles = SealedCopy), main, { 1_000L })
+                session.markVaultUnsentEdits("budget-1", unsent)
+                val authenticator = SecretKeeper()
+                val state = AppState()
+                val form = form()
+                val progress = EncryptedBudgetUnlockProgress()
 
-                override fun deleteAll() = Unit
+                unlocker(session, state, form, progress, authenticator) { null }.submit("saved", fromBiometrics = true)
+                withTimeout(5_000) { while (form.error == null) delay(5) }
+
+                assertFalse(progress.checking)
+                assertEquals(if (unsent) 0 else 1, authenticator.deleted)
+                assertEquals(unsent, form.hasStoredPassword)
+                assertTrue(form.usePassword)
+                assertEquals(1, state.unlockFailureCount)
+                assertEquals(1, form.rejections)
+                session.stopWork()
+                main.close()
             }
-        val progress = EncryptedBudgetUnlockProgress()
-        val unlocker =
-            EncryptedBudgetUnlocker(
-                state = AppState().apply { selectedBudgetId = "budget-1" },
-                mobileSession = TandemMobileSession(TandemApiClient(), null, { 1_000L }),
-                authenticator = null,
-                vault = vault,
-                lockState = AppLockState(),
-                onUnlocked = {},
-                form = EncryptedBudgetUnlockForm(hasStoredPassword = false, rememberWithBiometrics = false, error = null),
-                progress = progress,
-                scope = CoroutineScope(Dispatchers.Unconfined + CoroutineExceptionHandler { _, _ -> }),
-                canUseBiometrics = false,
-                retryAtMillis = 0L,
-                prompts = UnlockPromptTitles("Unlock", "Speed up", "Remember"),
-            )
+        }
 
-        unlocker.submit("password", fromBiometrics = false)
+    private class SecretKeeper : DeviceAuthenticator {
+        var deleted = 0
 
-        assertFalse(progress.checking)
+        override fun isAvailable() = true
+
+        override fun authenticate(
+            title: String,
+            onResult: (DeviceAuthResult) -> Unit,
+        ) = onResult(DeviceAuthResult.SUCCESS)
+
+        override fun deleteSecret(id: String) {
+            deleted += 1
+        }
+    }
+
+    private fun form() = EncryptedBudgetUnlockForm(hasStoredPassword = true, rememberWithBiometrics = false, error = null)
+
+    private fun unlocker(
+        session: TandemMobileSession,
+        state: AppState,
+        form: EncryptedBudgetUnlockForm,
+        progress: EncryptedBudgetUnlockProgress,
+        authenticator: DeviceAuthenticator? = null,
+        open: suspend () -> TandemDatabase?,
+    ) = EncryptedBudgetUnlocker(
+        state = state.apply { selectedBudgetId = "budget-1" },
+        mobileSession = session,
+        authenticator = authenticator,
+        vault = ScriptedVault(open),
+        lockState = AppLockState(),
+        onUnlocked = {},
+        form = form,
+        progress = progress,
+        scope = CoroutineScope(Dispatchers.Unconfined + CoroutineExceptionHandler { _, _ -> }),
+        canUseBiometrics = false,
+        retryAtMillis = 0L,
+        prompts = UnlockPromptTitles("Unlock", "Speed up", "Remember"),
+    )
+
+    private class ScriptedVault(
+        private val onOpen: suspend () -> TandemDatabase?,
+    ) : EncryptedBudgetVault {
+        override fun hasStore(budgetId: String) = true
+
+        override suspend fun open(
+            budgetId: String,
+            password: String,
+        ): TandemDatabase? = onOpen()
+
+        override suspend fun create(
+            budgetId: String,
+            password: String,
+        ): PendingEncryptedBudget = error("not used")
+
+        override fun delete(budgetId: String) = Unit
+
+        override fun deleteAll() = Unit
     }
 }

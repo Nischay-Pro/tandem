@@ -78,6 +78,7 @@ On Android, you can also turn each kind of notification on or off in the system'
 - **Backups**: progress while an automatic backup runs in the background.
 - **Background sync**: shows while Tandem syncs your budget in the background.
 - **Watch connection**: shows while Tandem keeps your watch connected over Bluetooth. It's silent and sits at the bottom of the shade.
+- **Signing in**: shows while Tandem waits for you to [sign in with OpenID](../security/server-connections.md#openid-sign-in) in your browser. It's silent.
 
 The **Backups** and **Background sync** notifications are silent and show only while Tandem isn't open.
 

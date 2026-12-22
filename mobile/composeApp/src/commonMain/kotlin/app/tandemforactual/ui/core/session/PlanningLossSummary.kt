@@ -53,22 +53,23 @@ internal fun eraseLossSummary(
     openBudgetId: String,
 ): UiText? {
     if (records.isEmpty()) return null
-    val counts = records.groupingBy { it.recordType }.eachCount()
-    val named = NAMED_KINDS.mapNotNull { (type, nouns) -> counts[type]?.let { phrase(it, nouns) } }
-    val other = counts.filterKeys { type -> NAMED_KINDS.none { it.first == type } }.values.sum()
-    val parts = named + listOfNotNull(other.takeIf { it > 0 }?.let { phrase(it, Res.plurals.session_erase_loss_other) })
-    val list =
-        if (parts.size == 1) {
-            parts.single()
-        } else {
-            val head = parts.dropLast(1).reduce { first, next -> uiText(Res.string.session_list_comma, first, next) }
-            uiText(Res.string.session_list_and, head, parts.last())
-        }
+    val list = planList(records)
     return if (records.any { it.budgetId != openBudgetId }) {
         uiText(Res.string.session_erase_loss_other_budgets, list)
     } else {
         uiText(Res.string.session_erase_loss, list)
     }
+}
+
+/** Counts [records], at least one, by kind, such as "2 goals and 1 shared bill". */
+internal fun planList(records: List<UnsyncedPlanningRecord>): UiText {
+    val counts = records.groupingBy { it.recordType }.eachCount()
+    val named = NAMED_KINDS.mapNotNull { (type, nouns) -> counts[type]?.let { phrase(it, nouns) } }
+    val other = counts.filterKeys { type -> NAMED_KINDS.none { it.first == type } }.values.sum()
+    val parts = named + listOfNotNull(other.takeIf { it > 0 }?.let { phrase(it, Res.plurals.session_erase_loss_other) })
+    if (parts.size == 1) return parts.single()
+    val head = parts.dropLast(1).reduce { first, next -> uiText(Res.string.session_list_comma, first, next) }
+    return uiText(Res.string.session_list_and, head, parts.last())
 }
 
 private fun phrase(

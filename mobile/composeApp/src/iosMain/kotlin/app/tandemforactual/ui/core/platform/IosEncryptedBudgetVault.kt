@@ -39,18 +39,19 @@ class IosEncryptedBudgetVault : EncryptedBudgetVault {
         password: String,
     ): TandemDatabase? =
         try {
-            openOrThrow(budgetId, password)
+            open(budgetId, password, vaultKey = null)
         } catch (_: EncryptedDatabaseUnavailableException) {
             null
         }
 
     /**
-     * Like [open], but throws [EncryptedDatabaseUnavailableException] when iOS can't read the file, so a right password
-     * isn't mistaken for a wrong one.
+     * Throws [EncryptedDatabaseUnavailableException] when iOS can't read the file now, so a right password isn't mistaken
+     * for a wrong one and unlocking never replaces the vault.
      */
-    suspend fun openOrThrow(
+    override suspend fun open(
         budgetId: String,
         password: String,
+        vaultKey: ByteArray?,
     ): TandemDatabase? =
         withContext(Dispatchers.IO) {
             val entry = entries()[budgetId] ?: return@withContext null

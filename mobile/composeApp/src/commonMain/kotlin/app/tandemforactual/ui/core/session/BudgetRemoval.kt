@@ -98,6 +98,8 @@ private suspend fun TandemMobileSession.forgetDeletedBudget(
     budgetId: String,
     vault: EncryptedBudgetVault?,
 ) {
+    mainStorage?.database?.planningRecordDao()?.deleteBudget(budgetId)
+    planning.keyring.forget(budgetId)
     if (boundEncryptedBudgetId == budgetId) unbindEncryptedBudgetDatabase()
     budgetQueue.updateBudgetReorderQueue { it.withoutBudget(budgetId) }
     mainStorage?.repository?.removeBudget(budgetId)
