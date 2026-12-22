@@ -118,7 +118,7 @@ private fun generalEntries(includeReset: Boolean): List<SettingsEntry> {
             AppRoute.APPEARANCE,
             Res.string.settings_search_keywords_appearance,
         ),
-        SettingsEntry(Res.string.settings_language, general, Lucide.Languages),
+        SettingsEntry(Res.string.settings_language, general, Lucide.Languages, kind = SettingsResultKind.SHEET),
         SettingsEntry(
             Res.string.settings_notifications,
             general,
@@ -295,7 +295,14 @@ private fun connectionAndSupportEntries(includeWatch: Boolean): List<SettingsEnt
             Res.string.settings_search_keywords_connected,
         ),
         SettingsEntry(Res.string.watch_title, connections, Lucide.Watch, AppRoute.WATCH).takeIf { includeWatch },
-        SettingsEntry(Res.string.settings_getting_started, support, Lucide.BookOpen, null, Res.string.settings_getting_started_detail),
+        SettingsEntry(
+            Res.string.settings_getting_started,
+            support,
+            Lucide.BookOpen,
+            null,
+            Res.string.settings_getting_started_detail,
+            kind = SettingsResultKind.SHEET,
+        ),
         SettingsEntry(
             Res.string.settings_about,
             support,

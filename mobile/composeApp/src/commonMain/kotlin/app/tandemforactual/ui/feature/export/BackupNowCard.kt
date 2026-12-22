@@ -22,6 +22,7 @@ import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
+import app.tandemforactual.ui.design.rows.rowJumpTarget
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.backup_last
@@ -64,6 +65,7 @@ internal fun BackupNowCard(
             stringResource(Res.string.backup_now),
             TandemActionButtonTone.PRIMARY,
             Modifier
+                .rowJumpTarget(stringResource(Res.string.backup_now))
                 .fillMaxWidth()
                 .padding(start = TandemSpacing.large, end = TandemSpacing.large, bottom = TandemSpacing.large),
             icon = Lucide.DatabaseBackup,

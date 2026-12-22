@@ -17,6 +17,7 @@ import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.rows.rowJumpTarget
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTextStyles
@@ -63,7 +64,11 @@ internal fun WhatCountsSections(
     val save = { next: CountingOptions -> scope.launch { planning.saveCountingOptions(state.selectedBudgetId, next) } }
     Text(
         stringResource(Res.string.settings_what_counts),
-        Modifier.fillMaxWidth().padding(top = TandemSpacing.small).semantics { heading() },
+        Modifier
+            .fillMaxWidth()
+            .padding(top = TandemSpacing.small)
+            .rowJumpTarget(stringResource(Res.string.settings_what_counts))
+            .semantics { heading() },
         color = tandemPalette.text,
         fontFamily = tandemAlloFamily(),
         style = TandemTextStyles.sectionTitle,
