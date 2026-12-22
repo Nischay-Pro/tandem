@@ -2,6 +2,7 @@ package app.tandemforactual.ui.feature.sync
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.actual.MOVE_SOURCE_SHORT
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.ui.core.BUDGET_MUTATION_RECORD
@@ -9,8 +10,12 @@ import app.tandemforactual.ui.core.INVALID_REQUEST_ERROR_CODE
 import app.tandemforactual.ui.core.OPERATION_REJECTED_ERROR_CODE
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.REJECTED_STATUS
+import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
+import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.activityTransaction
+import app.tandemforactual.ui.core.state.AppState
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.Rule
@@ -87,6 +92,26 @@ class BudgetMutationRejectionWordingTest {
                 "Refresh the budget and try again.",
             wording(INVALID_REQUEST_ERROR_CODE),
         )
+    }
+
+    @Test
+    fun aMoveActualMayAlreadyHaveNeverPreviewsAnotherOne() {
+        val session = TandemMobileSession(TandemApiClient(), null, { 0L })
+        session.selectedBudgetMonthRecord =
+            activityTransaction("2026-11", "2026-11-01", 0).copy(
+                remoteJson = """{"categoryGroups":[{"categories":[{"id":"a","budgeted":43500},{"id":"b","budgeted":9500}]}]}""",
+            )
+        val sent = move.copy(payloadJson = """{"month":"2026-11","fromCategoryId":"a","toCategoryId":"b","amountMinor":500}""")
+        val waiting = rejected("retry-later").copy(status = QUEUED_STATUS)
+        var queued = 0
+        var unknown = 0
+        composeTestRule.setContent {
+            queued = reviewedAmountChanges(waiting, sent, AppState(), session).size
+            unknown = reviewedAmountChanges(waiting.copy(status = UNCERTAIN_STATUS), sent, AppState(), session).size
+        }
+        composeTestRule.waitForIdle()
+
+        assertEquals(2 to 0, queued to unknown)
     }
 
     @Test

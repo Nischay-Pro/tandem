@@ -3,24 +3,37 @@ package app.tandemforactual.ui.core.session
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.actual.ActualDatabase
+import app.tandemforactual.data.actual.SyncProtocol
+import app.tandemforactual.data.actual.SyncResponse
 import app.tandemforactual.data.database.ActualBudgetFiles
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.beginBudgetMutation
+import app.tandemforactual.data.store.budgetWrites
 import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.data.store.hasCachedSnapshot
+import app.tandemforactual.data.store.markBudgetMutationUncertain
+import app.tandemforactual.data.store.removeBudget
 import app.tandemforactual.data.store.replaceBudgetMutationQueue
 import app.tandemforactual.data.store.returnBudgetMutationToQueue
+import app.tandemforactual.data.store.unsentWrites
+import app.tandemforactual.ui.core.CACHE_OWNER_FIELD
+import app.tandemforactual.ui.core.COMMITTED_STATUS
+import app.tandemforactual.ui.core.DELETE_ACTION
 import app.tandemforactual.ui.core.FILE_HAS_RESET_ERROR_CODE
 import app.tandemforactual.ui.core.OPERATION_UNCERTAIN_ERROR_CODE
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.SCHEDULE_ACTION_RECORD
+import app.tandemforactual.ui.core.SENDING_STATUS
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationsFor
 import app.tandemforactual.ui.core.session.budget.processQueuedBudgetReorders
 import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
+import app.tandemforactual.ui.core.session.budget.retryBudgetMutation
+import app.tandemforactual.ui.core.session.budget.settleAfterSend
+import app.tandemforactual.ui.core.session.feedback.BudgetActionOutcome
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -30,7 +43,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
@@ -38,6 +53,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
@@ -118,6 +135,112 @@ class AppliedEditReplacedBudgetTest {
     }
 
     @Test
+    fun downloadingAgainFinishesWhatTheOldCopyAppliedOnceActualHasIt() {
+        listOf("assign", "skip").forEach { applied ->
+            withSentEdit(CopyWithAppliedEdit(applied), lastError = "retry-later", server = SyncServer(reset = false)) { session, database ->
+                val repository = LocalBudgetRepository(database) { 1_000L }
+                val skip = pendingTransactionWrite(action = "skip").copy(recordType = SCHEDULE_ACTION_RECORD, attemptCount = 1)
+                database.outboxDao().put(skip.copy(operationId = "skip", idempotencyKey = "skip-key"))
+
+                assertNotNull(session.downloadBudgetAgain("budget-1", null))
+
+                assertNull(repository.findWrite(applied), "nothing is left to send or review")
+                assertTrue(repository.budgetWrites("budget-1").none { it.status == UNCERTAIN_STATUS })
+            }
+        }
+    }
+
+    @Test
+    fun checkingActualSettlesAnUnknownEditThisDeviceApplied() =
+        withSentEdit(CopyWithAppliedEdit("assign"), lastError = "retry-later") { session, database ->
+            val repository = LocalBudgetRepository(database) { 1_000L }
+            assertTrue(repository.beginBudgetMutation("assign"))
+            repository.markBudgetMutationUncertain("assign", OPERATION_UNCERTAIN_ERROR_CODE)
+            session.loadLocalRecords("budget-1")
+
+            session.budgetQueue.retryBudgetMutation("assign")
+
+            withTimeout(10_000) { while (repository.findWrite("assign")?.status != QUEUED_STATUS) delay(10) }
+        }
+
+    @Test
+    fun aBudgetEditWhoseRowIsReplacedMidSendNeverStopsTheSender() =
+        replacingRowsMidSend("assign") { it.budgetQueue.processQueuedBudgetReorders() }
+
+    @Test
+    fun aScheduleChangeWhoseRowIsReplacedMidSendNeverStopsTheSender() =
+        replacingRowsMidSend("operation-1") { it.schedules.processQueuedScheduleActions() }
+
+    @Test
+    fun anEditKnownToBeAppliedIsCompletedEvenIfItsRowWasReplacedMidSend() =
+        withSentEdit(CopyWithAppliedEdit("assign"), lastError = "retry-later") { session, database ->
+            val repository = LocalBudgetRepository(database) { 1_000L }
+            assertTrue(repository.beginBudgetMutation("assign"))
+            repository.removeBudget("budget-1", keeping = repository.unsentWrites("budget-1"))
+            assertHeldForReview(repository.findWrite("assign"))
+
+            session.settleAsMoved()
+
+            assertEquals(COMMITTED_STATUS, repository.findWrite("assign")?.status)
+            assertTrue(session.budgetQueue.pendingBudgetMutationsFor("budget-1").isEmpty())
+        }
+
+    @Test
+    fun anEditWhoseBudgetIsRemovedMidSendIsSettledWithoutItsRow() =
+        withSentEdit(CopyWithAppliedEdit("assign"), lastError = "retry-later") { session, database ->
+            val repository = LocalBudgetRepository(database) { 1_000L }
+            assertTrue(repository.beginBudgetMutation("assign"))
+            repository.removeBudget("budget-1")
+
+            session.settleAsMoved()
+
+            assertNull(repository.findWrite("assign"))
+            assertTrue(session.budgetQueue.pendingBudgetMutationsFor("budget-1").isEmpty())
+        }
+
+    /** Swaps the rows under a running [send], as Download again did before it waited, then lets the send fail. */
+    private fun replacingRowsMidSend(
+        operationId: String,
+        send: suspend (TandemMobileSession) -> Unit,
+    ) {
+        val server = SyncServer(gate = CompletableDeferred())
+        withSentEdit(CopyWithAppliedEdit("none"), lastError = "retry-later", server = server) { session, database ->
+            val repository = LocalBudgetRepository(database) { 1_000L }
+            database.outboxDao().put(
+                pendingTransactionWrite(action = DELETE_ACTION).copy(
+                    recordType = SCHEDULE_ACTION_RECORD,
+                    patchJson = buildJsonObject { put(CACHE_OWNER_FIELD, firstOwner) }.toString(),
+                ),
+            )
+            session.loadBudgets()
+            val sender = launch(Dispatchers.Default) { send(session) }
+            withTimeout(10_000) { server.asked.await() }
+            assertEquals(SENDING_STATUS, repository.findWrite(operationId)?.status)
+
+            repository.removeBudget("budget-1", keeping = repository.unsentWrites("budget-1"))
+            server.gate?.complete(Unit)
+
+            withTimeout(10_000) { while ("budget-1" !in session.replacedBudgets) delay(10) }
+            delay(300)
+            assertTrue(sender.isActive)
+            assertHeldForReview(repository.findWrite(operationId))
+            sender.cancelAndJoin()
+        }
+    }
+
+    private suspend fun TandemMobileSession.settleAsMoved() =
+        budgetQueue.settleAfterSend(
+            request = budgetQueue.pendingBudgetMutationsFor("budget-1").single(),
+            moved = true,
+            isRefreshOnlyRequest = false,
+            actionOutcome = BudgetActionOutcome(false, shouldRetry = false, httpStatus = null, errorCode = null),
+            createdCategoryGroupId = null,
+            createdCategoryId = null,
+            createdPayeeId = null,
+            createdAccountId = null,
+        )
+
+    @Test
     fun downloadingAgainWaitsForAnEditBeingSent() =
         withSentEdit(CopyWithAppliedEdit("assign")) { session, database ->
             val repository = LocalBudgetRepository(database) { 1_000L }
@@ -145,6 +268,7 @@ class AppliedEditReplacedBudgetTest {
         copy: ActualBudgetFiles,
         lastError: String? = null,
         waiting: List<QueuedBudgetReorder> = emptyList(),
+        server: SyncServer = SyncServer(),
         block: suspend CoroutineScope.(TandemMobileSession, TandemDatabase) -> Unit,
     ) = runBlocking {
         val database = newDatabase()
@@ -162,7 +286,7 @@ class AppliedEditReplacedBudgetTest {
             lastError?.let { repository.returnBudgetMutationToQueue("assign", it) }
             val session =
                 TandemMobileSession(
-                    TandemApiClient(http = resetServer(), budgetFiles = copy),
+                    TandemApiClient(http = server.http, budgetFiles = copy),
                     database,
                     { 1_000L },
                     memoryCredentialStore(storedSession(FIRST_SERVER, FIRST_PRINCIPAL)),
@@ -176,21 +300,37 @@ class AppliedEditReplacedBudgetTest {
         }
     }
 
-    /** A server that still lists the budget but reset its sync history after this device's copy was made. */
-    private fun resetServer() =
-        HttpClient(
-            MockEngine { request ->
-                val path = request.url.encodedPath
-                if (path.endsWith("/sync/sync")) return@MockEngine respond("file-has-reset", HttpStatusCode.BadRequest)
-                val data =
-                    when {
-                        path.endsWith("/account/validate") -> """{"validated":true}"""
-                        path.endsWith("/sync/list-user-files") -> """[{"fileId":"file-1","groupId":"budget-1","name":"Home"}]"""
-                        else -> "{}"
+    /** A server that lists the budget. With [reset] its sync history was reset after this device's copy was made. */
+    private class SyncServer(
+        private val reset: Boolean = true,
+        val gate: CompletableDeferred<Unit>? = null,
+    ) {
+        val asked = CompletableDeferred<Unit>()
+
+        val http =
+            HttpClient(
+                MockEngine { request ->
+                    val path = request.url.encodedPath
+                    if (path.endsWith("/sync/sync")) {
+                        asked.complete(Unit)
+                        gate?.await()
+                        return@MockEngine if (reset) {
+                            respond("file-has-reset", HttpStatusCode.BadRequest)
+                        } else {
+                            respond(SyncProtocol.encode(SyncResponse(emptyList(), "{}")))
+                        }
                     }
-                respond("""{"status":"ok","data":$data}""", HttpStatusCode.OK, headersOf("Content-Type", "application/json"))
-            },
-        )
+                    val answer =
+                        when {
+                            path.endsWith("/account/validate") -> """"data":{"validated":true}"""
+                            path.endsWith("/account/login-methods") -> """"methods":[{"method":"password","active":1}]"""
+                            path.endsWith("/sync/list-user-files") -> """"data":[{"fileId":"file-1","groupId":"budget-1","name":"Home"}]"""
+                            else -> """"data":{}"""
+                        }
+                    respond("""{"status":"ok",$answer}""", HttpStatusCode.OK, headersOf("Content-Type", "application/json"))
+                },
+            )
+    }
 
     /** A device copy that applied [operationId] just before Tandem closed. */
     private class CopyWithAppliedEdit(

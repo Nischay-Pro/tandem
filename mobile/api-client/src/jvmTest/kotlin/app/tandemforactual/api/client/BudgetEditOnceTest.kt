@@ -133,6 +133,7 @@ class BudgetEditOnceTest {
             }
             assertTrue(restarted.budgetEditApplied("group", "op-move", null))
             assertEquals(unsent, restarted.unsentBudgetChanges("group", null, sendFirst = true))
+            assertFailsWith<TandemApiException> { restarted.budgetCopyReachedActual("group", null) }
 
             server.syncFailure = null
             server.unreachableHosts += "budget.example"
@@ -143,6 +144,7 @@ class BudgetEditOnceTest {
             resend()
             assertEquals(899_900L, restarted.assigned(groceries))
             assertEquals(0, restarted.unsentBudgetChanges("group", null))
+            assertTrue(restarted.budgetCopyReachedActual("group", null))
         }
 
     @Test

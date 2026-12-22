@@ -153,7 +153,7 @@ private suspend fun BudgetEditQueue.moveSendableBudgetFirst() {
     if (moved) persistCurrentBudgetReorderQueue()
 }
 
-private suspend fun BudgetEditQueue.sendHeadIfStillFirst(queuedRequest: QueuedBudgetReorder) {
+internal suspend fun BudgetEditQueue.sendHeadIfStillFirst(queuedRequest: QueuedBudgetReorder) {
     val stillFirst =
         budgetQueuePersistenceMutex.withLock {
             (budgetReorderQueueState.moves.firstOrNull() == queuedRequest).also { first ->

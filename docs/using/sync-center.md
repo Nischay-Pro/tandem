@@ -129,7 +129,7 @@ If this device's copy stays out of step with Actual, tap **Reset sync state** un
 1. Tandem asks **Download this budget again?** and says whether any changes aren't in Actual yet.
 2. Tap **Download again**, or **Keep this copy** to stop.
 
-Tandem sets this device's copy aside as a backup, downloads a fresh one, and opens **Switch budget**. Changes waiting to sync are sent again after the download. Changes that need review or were rejected keep their status. A budget or schedule change the old copy had already applied, or may have, waits for review instead of being sent again, so it never counts twice. Check your budget, then decide what to do with it.
+Tandem sets this device's copy aside as a backup, downloads a fresh one, and opens **Switch budget**. Changes waiting to sync are sent again after the download. Changes that need review or were rejected keep their status. A budget or schedule change the old copy already applied is never sent again, so it never counts twice: once Actual has it, it is finished. If Tandem can’t tell, the change waits for review. Check your budget, then decide what to do with it.
 
 If this device's copy holds changes it saved but couldn't upload yet, the dialog says how many. Tandem tries to send them first. Any it can't send stay only in the copy it sets aside.
 

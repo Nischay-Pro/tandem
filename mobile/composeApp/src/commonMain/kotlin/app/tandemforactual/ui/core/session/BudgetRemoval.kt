@@ -16,6 +16,7 @@ import app.tandemforactual.data.store.unsentWrites
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationsFor
+import app.tandemforactual.ui.core.session.budget.settleAppliedEdit
 import app.tandemforactual.ui.core.state.UNSYNCED_TRANSACTION_WRITE_STATUSES
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_delete_budget_failed
@@ -161,9 +162,10 @@ private suspend fun TandemMobileSession.setCopyAside(
     vault: EncryptedBudgetVault?,
     password: String?,
 ): Int? {
-    copyOnlyChangeCount(budgetId, password, sendFirst = true)
+    val inActual = copyReachedActual(budgetId, password)
+    if (inActual) budgetQueue.settleAppliedEdit(budgetId) { copyApplied(budgetId, it, password) == true }
+    val replay = editsToReplay(budgetId, password, inActual)
     val unsent = unsentChangeCount(budgetId)
-    val replay = repository?.unsentWrites(budgetId) { copyMayHaveApplied(it, password) }.orEmpty()
     return withContext(NonCancellable) {
         val encrypted = boundEncryptedBudgetId == budgetId
         if (encrypted && !storeReplayInNewVault(budgetId, vault, replayPassword(budgetId, password), replay)) {

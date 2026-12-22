@@ -169,7 +169,7 @@ private fun BudgetMutationReviewContent(
     BudgetMutationChangeDetails(
         changeTitle,
         budgetMutationLastSyncedAssignment(mutation, operation, state, mobileSession),
-        budgetMutationAmountChanges(mutation, state, mobileSession),
+        reviewedAmountChanges(operation, mutation, state, mobileSession),
         toBudgetCapNote(mutation),
     )
     BudgetMutationReasonCard(
@@ -208,6 +208,16 @@ private fun BudgetMutationReviewContent(
     }
     mobileSession.transactionWriteMessage?.let { InlineMessage(it.resolve(), InlineMessageKind.ERROR) }
 }
+
+/** Before and after for each amount, unless Actual may already have the change: the last synced amount can include it. */
+@Composable
+internal fun reviewedAmountChanges(
+    operation: OutboxOperationEntity?,
+    mutation: QueuedBudgetReorder?,
+    state: AppState,
+    mobileSession: TandemMobileSession,
+): List<BudgetAmountChange> =
+    if (operation?.status == UNCERTAIN_STATUS) emptyList() else budgetMutationAmountChanges(mutation, state, mobileSession)
 
 @Composable
 private fun budgetMutationOutcome(

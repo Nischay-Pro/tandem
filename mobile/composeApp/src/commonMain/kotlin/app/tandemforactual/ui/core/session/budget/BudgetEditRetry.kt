@@ -105,6 +105,12 @@ private suspend fun BudgetEditQueue.confirmWithActual(
     operation: OutboxOperationEntity,
     request: QueuedBudgetReorder,
 ) {
+    // Sending it again only returns the outcome this device saved, which settles it.
+    if (appliedOnDevice(operation) && requeue(localRepository, request.copy(operationId = operation.operationId))) {
+        host.replacePendingWrites(localRepository.readPendingWrites(operation.budgetId))
+        retryQueuedBudgetReorders()
+        return
+    }
     val refreshed =
         host.synchronize(
             operation.budgetId,
@@ -183,13 +189,18 @@ private suspend fun BudgetEditQueue.resumeAfterReview(
             operation.lastErrorCode,
             operation.operationId,
         ) ?: return false
-    val retried =
-        runCatching { localRepository.retryBudgetMutationAfterReview(operationId) }
-            .getOrNull() ?: return false
-    val resumedRequest = retryRequest.copy(operationId = retried.operationId)
+    return requeue(localRepository, retryRequest.copy(operationId = operationId))
+}
+
+/** Puts a reviewed [request] back in the queue under the same operation id, so one already applied isn't applied again. */
+private suspend fun BudgetEditQueue.requeue(
+    localRepository: LocalBudgetRepository,
+    request: QueuedBudgetReorder,
+): Boolean {
+    if (runCatching { localRepository.retryBudgetMutationAfterReview(request.operationId) }.isFailure) return false
     updateBudgetReorderQueue { queue ->
-        if (queue.moves.none { it.operationId == retried.operationId }) {
-            queue.enqueue(resumedRequest)
+        if (queue.moves.none { it.operationId == request.operationId }) {
+            queue.enqueue(request)
         } else {
             queue.resumeAfterConnection()
         }
