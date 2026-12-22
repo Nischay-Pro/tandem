@@ -50,14 +50,18 @@ internal fun rememberDiscardChangesGuard(
     return remember { { if (changed) asking = true else discard() } }
 }
 
-/** [rememberDiscardChangesGuard] for a form that starts over when [key] changes: it asks once [fields] differ from how they started. */
+/**
+ * [rememberDiscardChangesGuard] for a form that starts over when [key] changes: it asks once [fields] differ from how they
+ * started. [saved] must say whether the form keeps its fields with rememberSaveable, so both survive a restart or neither does.
+ */
 @Composable
 internal fun rememberFormDiscardGuard(
     key: Any?,
     fields: List<Any?>,
+    saved: Boolean = false,
     onDiscard: () -> Unit,
 ): () -> Unit {
     val current = fields.toString()
-    val initial = rememberSaveable(key) { current }
+    val initial = if (saved) rememberSaveable(key) { current } else remember(key) { current }
     return rememberDiscardChangesGuard(current != initial, onDiscard)
 }

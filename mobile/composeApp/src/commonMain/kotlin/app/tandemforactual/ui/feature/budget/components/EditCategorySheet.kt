@@ -92,7 +92,7 @@ internal fun EditCategorySheet(
     scope: CoroutineScope,
 ) {
     val fields = listOf(sheets.editName, sheets.editCategoryGroupId, sheets.selectedIconChoice)
-    val close = rememberFormDiscardGuard(visible, fields) { sheets.showEditDialog = false }
+    val close = rememberFormDiscardGuard(sheets.showEditDialog, fields, saved = true) { sheets.showEditDialog = false }
     TandemTaskSheet(
         visible = visible,
         onDismissRequest = { if (!mobileSession.isPerformingBudgetAction) close() },

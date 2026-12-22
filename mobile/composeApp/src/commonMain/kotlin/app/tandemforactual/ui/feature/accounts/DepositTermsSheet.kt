@@ -110,7 +110,8 @@ internal fun DepositTermsSheet(
     val save: (DepositTerms?) -> Unit = { saved ->
         submit.attempt { if (!onSave(saved)) error = Res.string.deposit_terms_change_failed }
     }
-    val close = rememberFormDiscardGuard(terms?.id to visible, listOf(rate, compounding, contribution, maturesOn), onDismiss)
+    val fields = listOf(rate, compounding, contribution, maturesOn)
+    val close = rememberFormDiscardGuard(terms?.id to visible, fields, saved = true, onDismiss)
     TandemTaskSheet(visible = visible, onDismissRequest = close, onDismissed = {}) {
         SheetCard(
             header = { TandemModalHeader(account.name, onClose = close) },

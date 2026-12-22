@@ -204,7 +204,7 @@ internal fun HoldingSheet(
     val save: (Holding?) -> Unit = { saved ->
         submit.attempt { if (!onSave(saved)) error = Res.string.holding_sheet_change_failed }
     }
-    val close = rememberFormDiscardGuard(holding?.id to visible, listOf(draft), onDismiss)
+    val close = rememberFormDiscardGuard(holding?.id to visible, listOf(draft), saved = true, onDismiss)
     TandemTaskSheet(visible = visible, onDismissRequest = close, onDismissed = {}) {
         SheetCard(
             header = { TandemModalHeader(holding?.name ?: stringResource(Res.string.holding_sheet_new), onClose = close) },

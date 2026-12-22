@@ -95,7 +95,7 @@ internal fun SavingsGoalSheet(
     val amount = parseAmountMinorUnits(target, settings)
     val error = savingsGoalProblem(name, amount, date).takeIf { triedSaving }
     val categories = month?.groups.orEmpty().flatMap { it.categories }
-    val close = rememberFormDiscardGuard(goal to visible, listOf(name, target, date, categoryId, keepPrivate), onDismiss)
+    val close = rememberFormDiscardGuard(goal to visible, listOf(name, target, date, categoryId, keepPrivate), onDiscard = onDismiss)
     TandemTaskSheet(visible = visible, onDismissRequest = close, onDismissed = {}) {
         SheetCard(
             header = {

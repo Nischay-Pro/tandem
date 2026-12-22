@@ -119,7 +119,7 @@ internal fun RetirementTargetsSheet(
     var salary by remember(visible) { mutableStateOf(targets.salaryMinor?.let { formatAmount(it, settings) }.orEmpty()) }
     var invalid by remember(visible) { mutableStateOf(false) }
     val decimal = TextFieldOptions(keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-    val close = rememberFormDiscardGuard(visible, listOf(rate, salary), onDismiss)
+    val close = rememberFormDiscardGuard(visible, listOf(rate, salary), onDiscard = onDismiss)
     TandemTaskSheet(visible = visible, onDismissRequest = close, onDismissed = {}) {
         SheetCard(
             header = { TandemModalHeader(stringResource(Res.string.retirement_targets_title), onClose = close) },

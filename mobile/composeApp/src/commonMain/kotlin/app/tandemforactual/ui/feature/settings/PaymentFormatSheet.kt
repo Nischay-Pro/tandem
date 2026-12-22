@@ -123,7 +123,7 @@ internal fun PaymentFormatSheet(
         }
     val scope = rememberCoroutineScope()
     val budgetId = state.selectedBudgetId
-    val close = rememberFormDiscardGuard(initial.id, listOf(name, sample, pattern), onClose)
+    val close = rememberFormDiscardGuard(initial.id, listOf(name, sample, pattern), onDiscard = onClose)
     TandemTaskSheet(visible = true, onDismissRequest = close, onDismissed = {}) {
         SheetCard(
             maxWidth = 560.dp,

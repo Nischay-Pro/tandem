@@ -33,7 +33,7 @@ import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
-import app.tandemforactual.ui.design.sheets.rememberDiscardChangesGuard
+import app.tandemforactual.ui.design.sheets.rememberFormDiscardGuard
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -154,7 +154,7 @@ private fun NoteEditSheet(
 ) {
     val scope = rememberCoroutineScope()
     val busy = mobileSession.isPerformingBudgetAction
-    val close = rememberDiscardChangesGuard(!unchanged, onClose)
+    val close = rememberFormDiscardGuard(visible, listOf(draft.trim()), saved = true, onClose)
     TandemTaskSheet(visible = visible, onDismissRequest = { if (!busy) close() }, onDismissed = {}) {
         SheetCard(
             maxWidth = 520.dp,

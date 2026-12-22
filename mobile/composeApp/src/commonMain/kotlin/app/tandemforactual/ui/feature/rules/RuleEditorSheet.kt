@@ -144,7 +144,8 @@ private fun RuleEditorContent(
     val unsupported = ruleId.isNotBlank() && record != null && existing == null
     val initial = existing ?: RuleDraft()
     var draft by remember(ruleId, existing == null) { mutableStateOf(initial) }
-    val hasChanges = !unsupported && draft != initial
+    var savedDraft by remember(ruleId) { mutableStateOf<RuleDraft?>(null) }
+    val hasChanges = !unsupported && draft !in listOf(initial, savedDraft)
     SideEffect { onHasChanges(hasChanges) }
     var confirmDelete by remember(ruleId) { mutableStateOf(false) }
     val busy = mobileSession.isPerformingBudgetAction
@@ -158,7 +159,7 @@ private fun RuleEditorContent(
         when {
             scheduleId != null -> RuleOwnedByScheduleNotice(scheduleId, mobileSession.scheduleRecords, onEditSchedule)
             unsupported -> InlineMessage(stringResource(Res.string.rules_editor_unsupported), InlineMessageKind.WARNING)
-            else -> RuleDraftEditor(state, mobileSession, ruleId, draft, canAct, { draft = it }, onDone)
+            else -> RuleDraftEditor(state, mobileSession, ruleId, draft, canAct, { draft = it }, { savedDraft = it }, onDone)
         }
         if (ruleId.isNotBlank()) {
             RuleManageActions(state, mobileSession, ruleId, canAct, deletable = scheduleId == null) {
@@ -188,6 +189,7 @@ private fun RuleDraftEditor(
     draft: RuleDraft,
     canAct: Boolean,
     onDraftChange: (RuleDraft) -> Unit,
+    onSaved: (RuleDraft) -> Unit,
     onDone: () -> Unit,
 ) {
     var error by remember(ruleId) { mutableStateOf<UiText?>(null) }
@@ -208,7 +210,10 @@ private fun RuleDraftEditor(
                 return@SaveRuleButton
             }
         scope.launch {
-            if (saveRule(mobileSession, state.selectedBudgetId, ruleId, body, password)) apply.offer(body, onDone)
+            if (saveRule(mobileSession, state.selectedBudgetId, ruleId, body, password)) {
+                onSaved(draft)
+                apply.offer(body, onDone)
+            }
         }
     }
 }

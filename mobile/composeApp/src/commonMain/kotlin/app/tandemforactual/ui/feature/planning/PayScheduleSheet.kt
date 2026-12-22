@@ -91,7 +91,8 @@ internal fun PayScheduleSheet(
     var takeHome by rememberSaveable(visible) { mutableStateOf(pay?.takeHomeMinor?.let { formatAmount(it, settings) }.orEmpty()) }
     var error by remember(visible) { mutableStateOf<StringResource?>(null) }
     val choices = PayFrequency.entries.filter { it != PayFrequency.SCHEDULE || incomeSchedules.isNotEmpty() || pay?.frequency == it }
-    val close = rememberFormDiscardGuard(visible, listOf(frequency, date, scheduleId, weekday, payDays, takeHome), onDismiss)
+    val fields = listOf(frequency, date, scheduleId, weekday, payDays, takeHome)
+    val close = rememberFormDiscardGuard(visible, fields, saved = true, onDismiss)
     TandemTaskSheet(visible = visible, onDismissRequest = close, onDismissed = {}) {
         SheetCard(
             header = { TandemModalHeader(stringResource(Res.string.paycheck_sheet_title), onClose = close) },

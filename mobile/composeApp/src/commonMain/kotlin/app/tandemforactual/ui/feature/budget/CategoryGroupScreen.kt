@@ -31,7 +31,6 @@ import app.tandemforactual.ui.core.session.budget.categoryGroupVisibilityOverrid
 import app.tandemforactual.ui.core.session.budget.categoryVisibilityOverridesFor
 import app.tandemforactual.ui.core.session.budget.deletedCategoryIdsFor
 import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryGroupDelete
-import app.tandemforactual.ui.core.session.budget.hasWaitingBudget
 import app.tandemforactual.ui.core.session.budget.resolveCategoryGroupId
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.budgetOrderForScreen
@@ -72,6 +71,7 @@ import app.tandemforactual.ui.feature.budget.components.hiddenCategoryItems
 import app.tandemforactual.ui.feature.budget.components.liveDestinationId
 import app.tandemforactual.ui.feature.budget.components.rememberCategoryGroupScreenState
 import app.tandemforactual.ui.feature.budget.components.rememberDeleteDestinations
+import app.tandemforactual.ui.feature.budget.components.rememberWaitingBudget
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_add_category
 import app.tandemforactual.ui.generated.resources.budget_cancel
@@ -304,7 +304,8 @@ private fun DeleteCategoryGroupDialog(
     val usage = rememberRecordUsage(mobileSession, state.selectedBudgetId, UsageSubject.CATEGORY_GROUP, group.id)
     val moved = mobileSession.budgetQueue.categoryGroupIdOverridesFor(state.selectedBudgetId)
     val inGroup = categoryGroupIds(mobileSession.categoryRecords, moved).filterValues { it == group.id }.keys
-    val waiting = mobileSession.budgetQueue.hasWaitingBudget(state.selectedBudgetId, inGroup + group.categories.map { it.id })
+    val deleted = mobileSession.budgetQueue.deletedCategoryIdsFor(state.selectedBudgetId)
+    val waiting = rememberWaitingBudget(mobileSession, state.selectedBudgetId, inGroup - deleted + group.categories.map { it.id })
     val needsTransfer = deleteNeedsTransfer(usage, waiting) ?: return
     val destinations = rememberDeleteDestinations(state, mobileSession, groups, group.isIncome, group.id, null)
     var showError by rememberSaveable(group.id) { mutableStateOf(false) }

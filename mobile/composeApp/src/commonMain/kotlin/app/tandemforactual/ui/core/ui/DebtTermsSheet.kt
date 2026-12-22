@@ -89,7 +89,7 @@ internal fun DebtTermsSheet(
     var choosingCategory by remember { mutableStateOf(false) }
     var error by remember(account) { mutableStateOf<StringResource?>(null) }
     val fields = listOf(apr, minimum, dueDay, closeDay, limit, kind, paysInFull, keepPrivate, debtCategoryId)
-    val close = rememberFormDiscardGuard(account, fields, onDismiss)
+    val close = rememberFormDiscardGuard(account, fields, onDiscard = onDismiss)
     TandemTaskSheet(visible = account != null, onDismissRequest = close, onDismissed = {}) {
         SheetCard(
             header = { TandemModalHeader(account?.name.orEmpty(), onClose = close) },
