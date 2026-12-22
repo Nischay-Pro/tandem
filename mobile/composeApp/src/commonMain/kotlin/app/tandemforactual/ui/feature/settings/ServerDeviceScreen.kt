@@ -24,10 +24,13 @@ import app.tandemforactual.ui.core.session.DeviceCredentialStore
 import app.tandemforactual.ui.core.session.EncryptedBudgetVault
 import app.tandemforactual.ui.core.session.LocalBackupSecrets
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.budgetsKeptForOthers
 import app.tandemforactual.ui.core.session.eraseLossSummary
+import app.tandemforactual.ui.core.session.hasUnsentChanges
 import app.tandemforactual.ui.core.session.pendingDeviceChangeNotice
 import app.tandemforactual.ui.core.session.signOutAndClearLocalData
 import app.tandemforactual.ui.core.session.signOutBlocker
+import app.tandemforactual.ui.core.session.signOutHidesBudgets
 import app.tandemforactual.ui.core.session.unsyncedPlanningRecords
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -60,8 +63,10 @@ import app.tandemforactual.ui.generated.resources.server_couldnt_sign_out
 import app.tandemforactual.ui.generated.resources.server_device_name
 import app.tandemforactual.ui.generated.resources.server_disconnected
 import app.tandemforactual.ui.generated.resources.server_erase
+import app.tandemforactual.ui.generated.resources.server_erase_abandoned
 import app.tandemforactual.ui.generated.resources.server_erase_confirm_message
 import app.tandemforactual.ui.generated.resources.server_erase_confirm_title
+import app.tandemforactual.ui.generated.resources.server_erase_other_people
 import app.tandemforactual.ui.generated.resources.server_erasing
 import app.tandemforactual.ui.generated.resources.server_local_address
 import app.tandemforactual.ui.generated.resources.server_local_address_hint
@@ -87,6 +92,7 @@ import app.tandemforactual.ui.generated.resources.server_sign_out_confirm_messag
 import app.tandemforactual.ui.generated.resources.server_sign_out_confirm_title
 import app.tandemforactual.ui.generated.resources.server_sign_out_detail
 import app.tandemforactual.ui.generated.resources.server_sign_out_here
+import app.tandemforactual.ui.generated.resources.server_sign_out_hides
 import app.tandemforactual.ui.generated.resources.server_sign_out_locally
 import app.tandemforactual.ui.generated.resources.server_sign_out_locally_confirm_message
 import app.tandemforactual.ui.generated.resources.server_sign_out_locally_confirm_title
@@ -362,6 +368,7 @@ private fun ServerDeviceConfirmation(
                 dismissLabel = stringResource(Res.string.setup_cancel),
                 enabled = !mobileSession.isRevokingDevice,
                 dismissEnabled = !mobileSession.isRevokingDevice,
+                content = signOutHint(mobileSession),
                 onDismissRequest = { if (!mobileSession.isRevokingDevice) onDismiss() },
                 onConfirm = {
                     onDismiss()
@@ -376,6 +383,7 @@ private fun ServerDeviceConfirmation(
                 message = stringResource(Res.string.server_sign_out_locally_confirm_message, pendingDeviceChangeNotice().resolve()),
                 confirmLabel = stringResource(Res.string.server_sign_out_here),
                 dismissLabel = stringResource(Res.string.setup_cancel),
+                content = signOutHint(mobileSession),
                 onDismissRequest = onDismiss,
                 onConfirm = {
                     onDismiss()
@@ -385,6 +393,14 @@ private fun ServerDeviceConfirmation(
         }
     }
 }
+
+/** Says that signing out hides the budgets, on a server that keeps people apart. */
+private fun signOutHint(mobileSession: TandemMobileSession): (@Composable () -> Unit)? =
+    if (mobileSession.signOutHidesBudgets) {
+        { InlineMessage(stringResource(Res.string.server_sign_out_hides), InlineMessageKind.INFO) }
+    } else {
+        null
+    }
 
 /** Checks what erasing would lose before asking: edits that must sync first, and planning records found nowhere else. */
 @Composable
@@ -396,7 +412,13 @@ private fun EraseDataConfirmation(
     onSignOut: () -> Unit,
 ) {
     val check by produceState<EraseCheck?>(null) {
-        value = EraseCheck(mobileSession.signOutBlocker(), eraseLossSummary(mobileSession.unsyncedPlanningRecords(), openBudgetId))
+        value =
+            EraseCheck(
+                mobileSession.signOutBlocker(),
+                eraseLossSummary(mobileSession.unsyncedPlanningRecords(), openBudgetId),
+                mobileSession.budgetsKeptForOthers().isNotEmpty(),
+                mobileSession.hasUnsentChanges(mobileSession.abandonedBudgetIds),
+            )
     }
     val ready = check
     DestructiveConfirmationDialog(
@@ -411,6 +433,12 @@ private fun EraseDataConfirmation(
                 TandemLoadingIndicator(Modifier.size(TandemIconSize.medium), tandemPalette.accent, TandemSpacing.xxSmall)
             }
             ready?.blocker?.let { InlineMessage(it.resolve(), InlineMessageKind.WARNING) }
+            if (ready?.erasesOthers == true) {
+                InlineMessage(stringResource(Res.string.server_erase_other_people), InlineMessageKind.WARNING)
+            }
+            if (ready?.losesAbandoned == true) {
+                InlineMessage(stringResource(Res.string.server_erase_abandoned), InlineMessageKind.WARNING)
+            }
             ready?.loss?.let {
                 InlineMessage(
                     it.resolve(),
@@ -431,6 +459,8 @@ private fun EraseDataConfirmation(
 private data class EraseCheck(
     val blocker: UiText?,
     val loss: UiText?,
+    val erasesOthers: Boolean,
+    val losesAbandoned: Boolean,
 )
 
 @Composable

@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.budgetServers
+import app.tandemforactual.data.store.budgetsOfOtherPeople
 import app.tandemforactual.data.store.claimBudgets
 import app.tandemforactual.data.store.localBudgetIds
 import app.tandemforactual.data.store.ownedByAnotherServer
@@ -27,5 +28,16 @@ internal suspend fun TandemMobileSession.budgetsFromOtherServers(): Set<String> 
     val preferences = readSettingsPatiently { store.read() }
     return budgetServers(preferences).keys.filterTo(mutableSetOf()) { ownedByAnotherServer(preferences, it) }
 }
+
+/** Budgets on this device kept under other sign-ins to the signed-in server. */
+internal suspend fun TandemMobileSession.budgetsKeptForOthers(): Set<String> {
+    val store = preferencesStore ?: return emptySet()
+    return readSettingsPatiently { budgetsOfOtherPeople(store.read()) }.keys
+}
+
+/** Whether [budgetId]'s copy here belongs to the current sign-in, so it may be shown. */
+internal suspend fun TandemMobileSession.mayShowBudget(budgetId: String): Boolean =
+    isCurrentIdentityCacheOwner() &&
+        readSettingsOr(false) { preferencesStore?.read()?.let { ownedByAnotherServer(it, budgetId) } != true }
 
 internal suspend fun AppPreferencesStore.activeServer(): String? = read()[AppPreferencesStore.ACTIVE_SERVER_KEY]?.takeIf(String::isNotBlank)

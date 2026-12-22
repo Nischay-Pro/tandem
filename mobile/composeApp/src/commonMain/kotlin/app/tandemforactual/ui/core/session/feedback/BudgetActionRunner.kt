@@ -4,7 +4,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.tandemforactual.api.client.TandemApiException
-import app.tandemforactual.api.client.withExclusiveSession
 import app.tandemforactual.ui.core.NETWORK_ERROR_CODE
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
@@ -281,7 +280,7 @@ internal class BudgetActionRunner(
             }
 
         private suspend fun applyAndRefresh(): Boolean {
-            host.apiClient.withExclusiveSession {
+            host.sendForBudget(budgetId) {
                 action()
                 actionApplied = true
             }

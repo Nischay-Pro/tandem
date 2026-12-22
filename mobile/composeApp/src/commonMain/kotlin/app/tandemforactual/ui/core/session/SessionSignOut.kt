@@ -15,6 +15,7 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_credential_restore_failed
 import app.tandemforactual.ui.generated.resources.session_sign_out_blocked_busy
 import app.tandemforactual.ui.generated.resources.session_sign_out_blocked_locked_vault
+import app.tandemforactual.ui.generated.resources.session_sign_out_blocked_other_person
 import app.tandemforactual.ui.generated.resources.session_sign_out_blocked_pending
 import app.tandemforactual.ui.generated.resources.session_sign_out_blocked_unverified
 import app.tandemforactual.ui.generated.resources.session_sign_out_cache_clear_failed
@@ -156,7 +157,11 @@ private val signOutMessages =
     )
 
 /** Why signing out and erasing can't start yet, or null when it can. */
-internal suspend fun TandemMobileSession.signOutBlocker(): UiText? = pendingWorkBlocker(signOutMessages)
+internal suspend fun TandemMobileSession.signOutBlocker(): UiText? {
+    val others = budgetsKeptForOthers()
+    return pendingWorkBlocker(signOutMessages, others)
+        ?: uiText(Res.string.session_sign_out_blocked_other_person).takeIf { hasUnsentChanges(others - abandonedBudgetIds) }
+}
 
 /**
  * Why work this server doesn't have yet holds up leaving it, or null when nothing does. Work on [ignoring], budgets from
@@ -274,6 +279,8 @@ private suspend fun TandemMobileSession.clearSignedOutState() {
     authenticatedDevice = null
     budgets = emptyList()
     cachedBudgets = emptyList()
+    heldBudgets = emptyList()
+    abandonedBudgetIds = emptySet()
     budgetCatalogLoaded = false
     budgetCatalogVersion += 1
     forgetServerReachability()

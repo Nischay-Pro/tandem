@@ -44,7 +44,10 @@ internal class ReplacedBudgets(
     }
 
     /** The server's own list decides again. */
-    fun listed() {
+    fun listed() = forget()
+
+    /** What was learned under one sign-in says nothing about what another may open. */
+    fun forget() {
         reported = emptySet()
         reached = emptySet()
     }

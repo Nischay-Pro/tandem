@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.automation
 
 import app.tandemforactual.api.client.BudgetCatalogItem
+import app.tandemforactual.data.store.ownedByAnotherServer
 import app.tandemforactual.ui.core.ENCRYPTED_FIELD
 import app.tandemforactual.ui.core.ID_FIELD
 import app.tandemforactual.ui.core.NAME_FIELD
@@ -46,6 +47,7 @@ object AutomationBudgets {
         return array.orEmpty().mapNotNull { element ->
             val item = element as? JsonObject ?: return@mapNotNull null
             val id = (item[ID_FIELD] as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotBlank) ?: return@mapNotNull null
+            if (ownedByAnotherServer(preferences, id)) return@mapNotNull null
             AutomationBudget(
                 id = id,
                 name = (item[NAME_FIELD] as? JsonPrimitive)?.contentOrNull ?: id,

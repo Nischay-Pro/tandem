@@ -111,6 +111,7 @@ internal fun BudgetChooserScreen(
                 onRefreshBudgets = onRefreshBudgets,
                 onSignIn = { navigation.open(AppRoute.SIGN_IN) },
             ) { NewBudgetOption(state, mobileSession, scope, onOpenSelectedBudget) }
+            HeldBudgetNotices(mobileSession)
             mobileSession.budgetError?.takeIf { selectableBudgets.isNotEmpty() }?.let { error ->
                 InlineMessage(error.resolve(), InlineMessageKind.ERROR)
             }

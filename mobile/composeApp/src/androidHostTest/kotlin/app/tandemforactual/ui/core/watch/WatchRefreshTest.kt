@@ -5,6 +5,7 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.WatchSettings
+import app.tandemforactual.data.store.claimBudgets
 import app.tandemforactual.ui.BUDGET
 import app.tandemforactual.ui.NOW
 import app.tandemforactual.ui.TODAY
@@ -74,6 +75,18 @@ class WatchRefreshTest {
 
             assertEquals(listOf<WatchSummary?>(null), refresh(database, afterUnlock = false))
             assertEquals("", shownBudget(database))
+        }
+
+    @Test
+    fun aBudgetWhoseOwnerSignedOutLeavesTheWatchEvenWhileItWaitsForAnUnlock() =
+        withDatabase { database ->
+            val store = AppPreferencesStore(database)
+            store.save(encrypted + LOCK)
+            publishToWatch(database, visible()) {}
+            store.claimBudgets("owner", listOf(BUDGET))
+            store.putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, "nobody")
+
+            assertEquals(listOf<WatchSummary?>(null), refresh(database, afterUnlock = false))
         }
 
     @Test

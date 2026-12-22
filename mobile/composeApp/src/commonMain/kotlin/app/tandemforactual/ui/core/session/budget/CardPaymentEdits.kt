@@ -73,7 +73,7 @@ internal suspend fun BudgetEdits.dismissSignCheck(
 ) {
     signFlags.put(budgetId, finding.accountId, null)
     expectedResult {
-        host.apiClient.withExclusiveSession {
+        host.sendForBudget(budgetId) {
             host.apiClient.dismissBudgetSignCheck(budgetId, finding.accountId, finding.newestDate, encryptionPassword)
         }
     }
@@ -121,7 +121,7 @@ internal suspend fun BudgetEdits.saveFileImportFlip(
     encryptionPassword: String?,
 ) {
     expectedResult {
-        host.apiClient.withExclusiveSession {
+        host.sendForBudget(budgetId) {
             host.apiClient.setBudgetFileImportFlip(budgetId, accountId, fileType, flip, encryptionPassword)
         }
     }

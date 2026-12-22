@@ -7,6 +7,7 @@ import app.tandemforactual.api.client.exportStoredSession
 import app.tandemforactual.api.client.listBudgets
 import app.tandemforactual.api.client.signInWithPassword
 import app.tandemforactual.api.client.signInWithToken
+import app.tandemforactual.data.store.sameActualServer
 import app.tandemforactual.data.store.serverIdentity
 import app.tandemforactual.ui.core.NETWORK_ERROR_CODE
 import app.tandemforactual.ui.core.format.serverAddressHost
@@ -131,8 +132,8 @@ private suspend fun TandemMobileSession.addServerRefusal(server: SavedServer): S
     val known =
         budgets.map { it.budgetId } +
             others.flatMap { other -> other.budgets.map { it.budgetId } } +
-            servers.filterValues { it != server.owner }.keys +
-            localBudgetIdsOnDevice().filter { servers[it] != server.owner }
+            servers.filterValues { !sameActualServer(it, server.owner) }.keys +
+            (localBudgetIdsOnDevice() - servers.keys)
     return Res.string.session_add_server_same_budgets.takeIf { server.budgets.any { it.budgetId in known } }
 }
 
