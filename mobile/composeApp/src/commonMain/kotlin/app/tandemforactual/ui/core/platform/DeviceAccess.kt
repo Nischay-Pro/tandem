@@ -12,9 +12,13 @@ internal enum class DeviceAccess {
     BACKGROUND,
 }
 
-/** The access this device can be asked about, each with whether it's allowed now, and a way to ask or open its setting. */
+/**
+ * The access this device can be asked about, each with whether it's allowed now, and a way to ask or open its setting;
+ * [backgroundBlocked] when the system won't run Tandem in the background at all.
+ */
 internal class DeviceAccessState(
     val allowed: Map<DeviceAccess, Boolean>,
+    val backgroundBlocked: Boolean,
     val request: (DeviceAccess) -> Unit,
 )
 

@@ -11,5 +11,6 @@ class ScheduleChoiceFieldTest {
         assertEquals(listOf("a" to "Checking", "b" to "Credit card"), filterChoices(options, "c"))
         assertEquals(listOf("c" to "Savings"), filterChoices(options, " SAV "))
         assertEquals(emptyList(), filterChoices(options, "loan"))
+        assertEquals(listOf("d" to "Café Ñandú"), filterChoices(options + ("d" to "Café Ñandú"), "nandu"))
     }
 }

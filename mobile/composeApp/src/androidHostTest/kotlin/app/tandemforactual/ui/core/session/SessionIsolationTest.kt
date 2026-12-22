@@ -85,6 +85,27 @@ class SessionIsolationTest {
     }
 
     @Test
+    fun lockingABudgetForgetsItsFinishedSyncButNotAnothers() =
+        runBlocking {
+            val main = newDatabase()
+            val vault = newDatabase()
+            try {
+                val session = TandemMobileSession(TandemApiClient(), main, { 1_000L })
+                session.bindEncryptedBudgetDatabase("budget-1", vault)
+                session.syncCompleteBudgetId = "budget-1"
+                session.unbindEncryptedBudgetDatabase()
+                assertFalse(session.syncComplete("budget-1"))
+
+                session.syncCompleteBudgetId = "budget-2"
+                session.bindEncryptedBudgetDatabase("budget-1", vault)
+                assertTrue(session.syncComplete("budget-2"))
+            } finally {
+                main.close()
+                vault.close()
+            }
+        }
+
+    @Test
     fun resettingActivityForgetsEveryAccountsSnapshot() {
         val session = TandemMobileSession(TandemApiClient(), null, { 1_000L })
         session.activity.cacheAccountActivity("budget-1", "checking", AccountActivitySnapshot(emptyList(), 0, false))

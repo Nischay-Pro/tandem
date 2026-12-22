@@ -28,6 +28,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.api.client.TandemApiException
+import app.tandemforactual.data.actual.containsText
+import app.tandemforactual.data.actual.normalisedText
 import app.tandemforactual.data.regions.global.bank.BankInstitution
 import app.tandemforactual.data.regions.global.bank.BankProviderAccount
 import app.tandemforactual.data.regions.global.bank.BrowserBankProvider
@@ -173,7 +175,8 @@ internal fun BanksStep(
         }
 
         else -> {
-            val shown = list.filter { query.isBlank() || it.name.contains(query.trim(), ignoreCase = true) }
+            val needle = normalisedText(query.trim())
+            val shown = list.filter { it.name.containsText(needle) }
             StepColumn { bankListItems(shown, query, { query = it.take(MAX_BANK_QUERY_LENGTH) }, onPick) }
         }
     }

@@ -40,6 +40,9 @@ class CurrencyCatalogTest {
         assertEquals(listOf("JPY"), currencyChoices("USD", listOf("JPY"), "yen", names).recent.map { it.code })
         assertEquals(listOf("GBP"), currencyChoices("USD", emptyList(), "£", names).others.map { it.code })
 
+        val named = currencyChoices("USD", emptyList(), "sao tome") { info -> listOf("São Tomé").filter { info.code == "STN" } }
+        assertEquals(listOf("STN"), named.others.map { it.code })
+
         val swiss = currencyChoices("CHF", listOf("EUR"), "switz", names)
         assertEquals("CHF", swiss.account?.code)
         assertEquals(emptyList(), swiss.recent)

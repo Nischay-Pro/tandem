@@ -79,6 +79,7 @@ internal val onboardingScreens: Map<AppRoute, @Composable (ScreenContext) -> Uni
                         navigation,
                         notificationsAllowed = notificationPermissionEnabled == true,
                         permissions = rememberDevicePermissions(state, notificationPermissionEnabled, onToggleNotificationPermission),
+                        backgroundSyncSupported = backgroundSyncSupported,
                     )
                 }
             },

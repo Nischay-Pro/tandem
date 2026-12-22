@@ -2710,6 +2710,9 @@
     <string name="notifications_allowed_on">On · Turn off in notification settings</string>
     <string name="notifications_app_icon_badge">Count on the app icon</string>
     <string name="notifications_app_icon_badge_detail">How many transactions need a category or approval</string>
+    <string name="notifications_background_blocked">Your device stops Tandem from running in the background, so these alerts can’t arrive while it’s closed. Allow background use in Settings.</string>
+    <string name="notifications_background_off">Background sync is off, so Tandem checks only schedules, new transactions to categorize and bank sync, and only while it’s open. Turn it on here to use the other alerts and get them while it’s closed.</string>
+    <string name="notifications_background_unavailable">Background sync isn’t available on this device, so only alerts Tandem can check while it’s open are offered.</string>
     <string name="notifications_bank_sync">Bank sync failures</string>
     <string name="notifications_bank_sync_detail">When a linked account can’t sync with its bank</string>
     <string name="notifications_bills_detail">From your schedules, %1$s</string>
@@ -6705,6 +6708,7 @@
     <string name="transaction_date_undated">Undated</string>
     <string name="transaction_date_yesterday">Yesterday</string>
     <string name="transaction_discard_amount_at_payee">%1$s at %2$s</string>
+    <string name="transaction_discard_amount_to_account">%1$s to %2$s</string>
     <string name="transaction_discard_changes_message">Discard your changes to %1$s? The current transaction will stay as it is.</string>
     <string name="transaction_discard_changes_message_amount">Discard your changes to %1$s (%2$s)? The current transaction will stay as it is.</string>
     <string name="transaction_discard_changes_title">Discard changes?</string>
@@ -6714,7 +6718,9 @@
     <string name="transaction_discard_new_message">Discard %1$s? The transaction and its notes will be lost.</string>
     <string name="transaction_discard_new_title">Discard this transaction?</string>
     <string name="transaction_discard_this_transaction">this transaction</string>
+    <string name="transaction_discard_this_transfer">this transfer</string>
     <string name="transaction_discard_transaction_at_payee">the transaction at %1$s</string>
+    <string name="transaction_discard_transfer_to_account">the transfer to %1$s</string>
     <string name="transaction_no_account">No account</string>
     <string name="transaction_no_payee">No payee</string>
     <string name="transaction_row_amount_income">Income, %1$s</string>
@@ -6768,6 +6774,7 @@
     <string name="transactions_fx_look_up">Look up the rate</string>
     <string name="transactions_fx_looking_up">Looking up the rate for %1$s…</string>
     <string name="transactions_fx_market_about">This is the mid-market rate from %1$s, the midpoint between buying and selling. Banks and card networks usually charge a little more, so change it to match your statement.</string>
+    <string name="transactions_fx_no_currency_description">Budget without a currency. Choose this amount’s currency</string>
     <string name="transactions_fx_off">Fetching exchange rates is off, so Tandem doesn’t look rates up. You can turn it on in Settings → Connected services.</string>
     <string name="transactions_fx_offline">You’re offline, so Tandem can’t look the rate up.</string>
     <string name="transactions_fx_prompt_later">Not now</string>

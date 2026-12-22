@@ -1,6 +1,6 @@
 @file:Suppress("ktlint:standard:function-naming")
 
-package app.tandemforactual.ui.feature.budget
+package app.tandemforactual.ui.core.ui
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
@@ -50,10 +50,14 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Background sync for an encrypted budget: off means it syncs only while unlocked; on keeps its password in this device's
- * protected storage so scheduled syncs can open it. Widgets use that password only after their own opt-in.
+ * protected storage so scheduled syncs can open it. Widgets use that password only after their own opt-in, which
+ * [widgetAmounts] shows under the switch.
  */
 @Composable
-internal fun EncryptedBackgroundSyncToggle(state: AppState) {
+internal fun EncryptedBackgroundSyncToggle(
+    state: AppState,
+    widgetAmounts: Boolean = true,
+) {
     val store = LocalBackgroundBudgetKeyStore.current
     var allowed by remember(state.selectedBudgetId, store) {
         mutableStateOf(!BackgroundBudgetKey.missingFor(store, state.selectedBudgetId))
@@ -86,7 +90,7 @@ internal fun EncryptedBackgroundSyncToggle(state: AppState) {
         }
     }
     FieldErrorMessage(failure?.let { stringResource(it) })
-    if (allowed && state.backgroundSyncEnabled) {
+    if (widgetAmounts && allowed && state.backgroundSyncEnabled) {
         DividerLine()
         ToggleRow(
             stringResource(Res.string.budget_widget_amounts_title),

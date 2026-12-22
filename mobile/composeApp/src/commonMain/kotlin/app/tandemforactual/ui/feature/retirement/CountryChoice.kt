@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.feature.retirement
 
+import app.tandemforactual.data.actual.normalisedText
 import app.tandemforactual.data.regions.Region
 import app.tandemforactual.data.regions.global.retirement.RetirementPlans
 import app.tandemforactual.ui.core.AUD_CURRENCY_CODE
@@ -75,6 +76,6 @@ private fun matchesMember(
         name(country).split(' ', '-').any { squash(it).startsWith(word) }
     }
 
-private fun squash(text: String): String = text.lowercase().filter { it.isLetterOrDigit() }
+private fun squash(text: String): String = normalisedText(text).filter { it.isLetterOrDigit() }
 
 private const val MAX_SUGGESTED = 3

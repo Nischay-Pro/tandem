@@ -2,6 +2,8 @@ package app.tandemforactual.data.actual
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** Actual's `getNormalisedString` and fzf's accent table, checked against what Actual returns. */
 class ActualTextFoldingTest {
@@ -15,6 +17,12 @@ class ActualTextFoldingTest {
         assertEquals("иогурт", normalisedText("Йогурт"))
         assertEquals("かっこう", normalisedText("がっこう"))
         assertEquals("abc", normalisedText("a^b`c"))
+    }
+
+    @Test
+    fun textHoldsASearchWhateverItsAccents() {
+        assertTrue("Café Ñandú".containsText(normalisedText("NANDU")))
+        assertFalse("Café".containsText(normalisedText("tea")))
     }
 
     @Test

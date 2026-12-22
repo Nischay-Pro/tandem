@@ -47,8 +47,13 @@ internal class ForeignAmountEntry(
     foundRate: String = "",
     foundOrigin: RateOrigin = RateOrigin.NONE,
     fee: ForeignFeeEntry = ForeignFeeEntry(),
+    accountCurrencyChosen: Boolean = false,
 ) {
     var currency by mutableStateOf(currency)
+
+    /** Whether the person picked the account's own currency, which a budget without one then shows. */
+    var accountCurrencyChosen by mutableStateOf(accountCurrencyChosen)
+
     var amountMinor by mutableStateOf(amountMinor)
     var rateText by mutableStateOf(rateText)
     var origin by mutableStateOf(origin)
@@ -111,6 +116,7 @@ internal class ForeignAmountEntry(
                         it.feeLabel,
                         it.feeFixed,
                         it.splitOverride.name,
+                        it.accountCurrencyChosen,
                     )
                 },
                 restore = {
@@ -130,6 +136,7 @@ internal class ForeignAmountEntry(
                             it[11] as Boolean,
                             ForeignFeeSplit.valueOf(it[12] as String),
                         ),
+                        it[13] as Boolean,
                     )
                 },
             )
@@ -185,6 +192,7 @@ internal fun ForeignAmountEntry.choose(
     pickerOpen = false
     val typed = if (foreignTo(account) != null) amountMinor to digits else domesticAmount(state, account) to account.digits
     val next = code.takeIf { it != account.code }
+    accountCurrencyChosen = next == null
     if (next == currency) return
     currency = next
     feeFixed = false
