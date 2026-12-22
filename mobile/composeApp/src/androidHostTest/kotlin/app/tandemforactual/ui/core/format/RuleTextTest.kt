@@ -199,5 +199,25 @@ class RuleTextTest {
             assertEquals("is off budget", ruleOperatorLabel("offBudget").load())
         }
 
+    @Test
+    fun textStartingWithAnUnclosedQuoteStaysReadable(): Unit =
+        runBlocking {
+            val text =
+                ruleText(
+                    rule(
+                        """
+                        {"conditions":[
+                          {"field":"notes","op":"contains","value":"\"50"},
+                          {"field":"amount","op":"is","value":"\"50"}
+                        ]}
+                        """,
+                    ),
+                    emptyMap(),
+                    usd,
+                )
+
+            assertEquals("Notes contains \"50 · Amount is \"50", text.conditions.load())
+        }
+
     private fun rule(json: String): JsonObject = Json.parseToJsonElement(json.trimIndent()).jsonObject
 }

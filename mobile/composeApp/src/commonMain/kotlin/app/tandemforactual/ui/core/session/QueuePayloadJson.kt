@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.session
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import app.tandemforactual.data.json.longOrNull
 import app.tandemforactual.data.store.LocalRecordProjection
 import app.tandemforactual.ui.core.ACCOUNT_FIELD
 import app.tandemforactual.ui.core.AMOUNT_FIELD
@@ -16,7 +17,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.longOrNull
 
 internal fun parseQueuePayload(encoded: String?): JsonObject? =
     encoded?.let {

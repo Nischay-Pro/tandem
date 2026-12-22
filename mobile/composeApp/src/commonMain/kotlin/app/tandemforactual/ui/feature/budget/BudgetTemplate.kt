@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.feature.budget
 
+import app.tandemforactual.data.json.longOrNull
 import app.tandemforactual.ui.core.AMOUNT_MINOR_FIELD
 import app.tandemforactual.ui.core.ASSIGNMENTS_FIELD
 import app.tandemforactual.ui.core.BUDGET_ID_FIELD
@@ -13,7 +14,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 
 private const val MAX_BUDGET_TEMPLATES = 40

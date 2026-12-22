@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.session.transactions
 
+import app.tandemforactual.data.json.longOrNull
 import app.tandemforactual.ui.core.BALANCE_FIELD
 import app.tandemforactual.ui.core.CATEGORIES_FIELD
 import app.tandemforactual.ui.core.CATEGORY_GROUPS_FIELD
@@ -21,7 +22,6 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.longOrNull
 
 /** What a transaction puts in one category: its signed amount in a budget month (`yyyy-MM`). */
 internal data class CategoryEntry(

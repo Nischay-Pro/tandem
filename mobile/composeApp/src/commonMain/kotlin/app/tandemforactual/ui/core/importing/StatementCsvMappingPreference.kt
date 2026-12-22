@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.importing
 
+import app.tandemforactual.data.json.intOrNull
 import app.tandemforactual.ui.core.ACCOUNT_ID_FIELD
 import app.tandemforactual.ui.core.BUDGET_ID_FIELD
 import app.tandemforactual.ui.core.SERVER_URL_KEY
@@ -11,7 +12,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 

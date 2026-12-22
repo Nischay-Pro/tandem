@@ -30,6 +30,20 @@ class CountingSourcesTest {
     private fun incomeOf(category: String): Boolean = read(categories = listOf(category)).categories.getValue("c").income
 
     @Test
+    fun aTransactionWhoseAmountHasAnUnclosedQuoteIsLeftOut() {
+        val book =
+            read(
+                transactions =
+                    listOf(
+                        """{"id":"a","account":"x","date":"2026-11-02","amount":"\"8"}""",
+                        """{"id":"b","account":"x","date":"2026-11-02","amount":-500}""",
+                    ),
+            )
+
+        assertEquals(listOf("b"), book.transactions.map { it.id })
+    }
+
+    @Test
     fun theIncomeFlagCountsInEveryEncodingAndSpelling() {
         assertTrue(incomeOf("""{"id":"c","is_income":true}"""))
         assertTrue(incomeOf("""{"id":"c","is_income":1}"""))
