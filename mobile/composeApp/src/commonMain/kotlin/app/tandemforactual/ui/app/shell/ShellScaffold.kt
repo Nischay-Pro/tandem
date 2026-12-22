@@ -241,7 +241,8 @@ internal fun ShellChromeState.bottomBarShown(layout: ShellLayout): Boolean =
     layout.tabShellRoute != null &&
         !useRail &&
         ctx.backgroundRouteEntry.route.showsBottomNavigation() &&
-        !layout.imeVisible
+        !layout.imeVisible &&
+        !ctx.state.activitySelecting
 
 /** The bottom tab bar, floating over the foot of the routes and sliding away on screens without it. */
 @Composable

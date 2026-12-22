@@ -4693,8 +4693,10 @@
         <item quantity="other">%1$s selected</item>
     </plurals>
     <string name="selection_delete">Delete selected transactions</string>
+    <string name="selection_delete_label">Delete</string>
     <string name="selection_deselect_all">Deselect all</string>
     <string name="selection_edit">Edit selected transactions</string>
+    <string name="selection_edit_label">Edit</string>
     <string name="selection_select_all">Select all</string>
     <string name="selector_add_expense_group_first">Add an expense category group in Actual first.</string>
     <string name="selector_add_income_group_first">Add an income category group in Actual first.</string>

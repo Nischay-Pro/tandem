@@ -4,6 +4,7 @@ package app.tandemforactual.ui.design.rows
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -69,8 +70,10 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.row_select
+import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Square
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -215,21 +218,39 @@ private fun ListRowLeadingTile(
     val tileSize = if (options.dense) TandemLayout.compactListRowLeadingSize else TandemLayout.listRowLeadingSize
     val ring = options.leadingRing
     val tileShape = if (ring == null) RoundedCornerShape(TandemShapes.medium) else CircleShape
+    val selectionIcon = (shown as? RowLeading.Icon)?.takeIf { it.showsSelection }
+    val isBoxCheckbox = selectionIcon?.imageVector == Lucide.Check || selectionIcon?.imageVector == Lucide.Square
+    val checkboxSelected = selectionIcon?.imageVector == Lucide.Check
     val tile =
         @Composable {
-            Box(
-                modifier =
-                    Modifier
-                        .size(if (ring == null) tileSize else tileSize - (ring.style.stroke + TandemSpacing.xxSmall) * 2)
-                        .clip(tileShape)
+            val baseModifier =
+                Modifier
+                    .size(if (ring == null) tileSize else tileSize - (ring.style.stroke + TandemSpacing.xxSmall) * 2)
+                    .clip(tileShape)
+            val styledModifier =
+                if (isBoxCheckbox) {
+                    baseModifier
+                        .border(
+                            1.dp,
+                            if (checkboxSelected) palette.accent.copy(alpha = 0.55f) else palette.outline.copy(alpha = 0.45f),
+                            tileShape,
+                        ).background(
+                            if (checkboxSelected) palette.accentSurface else palette.raised,
+                        )
+                } else {
+                    baseModifier
                         .tileOutline(tileShape)
                         .background(
                             tint?.copy(alpha = TINT_WASH)?.compositeOver(palette.raised)
                                 ?: logoTileColor(resolvedPainter, if (options.muted) palette.surface else palette.raised, options.muted),
-                        ),
+                        )
+                }
+            Box(
+                modifier = styledModifier,
                 contentAlignment = Alignment.Center,
             ) {
-                val glyph = LeadingGlyph(artwork.photo, resolvedPainter, resolvedVector, tint)
+                val glyphVector = if (isBoxCheckbox && !checkboxSelected) null else resolvedVector
+                val glyph = LeadingGlyph(artwork.photo, resolvedPainter, glyphVector, tint)
                 ListRowLeadingContent(shown, glyph, if (ring == null) options else options.copy(dense = true), titleColor)
             }
         }
