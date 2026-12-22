@@ -76,7 +76,8 @@ internal suspend fun BudgetEditQueue.settleAfterSend(
             createdAccountId,
         )?.also { settledAsCreatedRecord = true } ?: queue
     }
-    if (!settledAsCreatedRecord) advanceQueueAfterSend(request, moved, outcome, actionOutcome)
+    val heldForReplacedBudget = !outcome.refreshFailed && host.replacedBudgets.report(request.budgetId, actionOutcome.errorCode)
+    if (!settledAsCreatedRecord && !heldForReplacedBudget) advanceQueueAfterSend(request, moved, outcome, actionOutcome)
     if (moved &&
         request.kind in
         setOf(
@@ -152,7 +153,7 @@ private suspend fun BudgetEditQueue.recordStoredOutcome(
         host.repository?.markBudgetMutationRejected(request.operationId, OPERATION_REJECTED_ERROR_CODE)
     } else if (actionOutcome.httpStatus == HttpStatus.CONFLICT) {
         host.repository?.markBudgetMutationConflict(request.operationId, actionOutcome.errorCode ?: "http-409")
-    } else if (actionOutcome.shouldRetry) {
+    } else if (actionOutcome.shouldRetry || host.replacedBudgets.report(request.budgetId, actionOutcome.errorCode)) {
         host.repository?.returnBudgetMutationToQueue(request.operationId, actionOutcome.errorCode ?: "retry-later")
     } else {
         host.repository?.markBudgetMutationRejected(

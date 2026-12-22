@@ -69,6 +69,7 @@ internal fun BudgetEditQueue.waitingDiscardBlock(
     pendingWrites: List<OutboxOperationEntity>,
 ): WaitingDiscardBlock? {
     val move = budgetReorderQueue.moves.firstOrNull { it.operationId == operation.operationId }
+    if (move != null && canLeaveReplacedBudget(operation, move, pendingWrites)) return null
     return when {
         operation.status != QUEUED_STATUS || isSendingBudgetMutation(operation.operationId) -> WaitingDiscardBlock.SENDING
         !budgetQueueLoaded || move == null -> WaitingDiscardBlock.UNVERIFIED
@@ -77,6 +78,15 @@ internal fun BudgetEditQueue.waitingDiscardBlock(
         else -> null
     }
 }
+
+/** An edit to a budget the server no longer has can always go, even after a failed send: no server can have it. */
+private fun BudgetEditQueue.canLeaveReplacedBudget(
+    operation: OutboxOperationEntity,
+    move: QueuedBudgetReorder,
+    pendingWrites: List<OutboxOperationEntity>,
+): Boolean =
+    move.budgetId in host.replacedBudgets && operation.status == QUEUED_STATUS && budgetQueueLoaded &&
+        !isSendingBudgetMutation(operation.operationId) && !addsRecordUsedElsewhere(move, pendingWrites)
 
 /**
  * Discards waiting [operationId] and the changes that depend on it, under the queue lock so the sender can't start it

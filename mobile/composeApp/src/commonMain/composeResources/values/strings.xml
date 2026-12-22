@@ -5470,6 +5470,7 @@
     <string name="setup_for_actual_budget">FOR ACTUAL BUDGET</string>
     <string name="setup_get_started">Connect to Actual</string>
     <string name="setup_keep_tandem_open_for_the">Keep Tandem open for the first download.</string>
+    <string name="setup_kept_changes_notice">Some of your changes never reached Actual. This server no longer has their budget, so Tandem can’t send them. They’re kept in the saved copy marked below. Open it, then Sync Center, to see them. To keep them, enter them again in the new budget.</string>
     <string name="setup_loading_budgets">Loading budgets</string>
     <string name="setup_making_it_yours">Making it yours.</string>
     <string name="setup_need_help_setting_up_the">How Tandem works</string>
@@ -5504,6 +5505,7 @@
     <string name="setup_sample_tracking">Tracking budget</string>
     <string name="setup_sample_tracking_detail">Plan spending and see it against what came in</string>
     <string name="setup_saved_on_this_device">Saved on this device</string>
+    <string name="setup_saved_with_unsent_changes">Saved on this device · has changes that aren’t in Actual</string>
     <plurals name="setup_saving_transactions">
         <item quantity="one">Saving %1$s transaction on this device…</item>
         <item quantity="other">Saving %1$s transactions on this device…</item>

@@ -25,6 +25,7 @@ import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.schedules.setUpcomingLength
 import app.tandemforactual.ui.core.session.schedules.upcomingLength
 import app.tandemforactual.ui.core.state.AppState
@@ -131,20 +132,25 @@ internal fun UpcomingLengthCard(
 ) {
     val length = mobileSession.upcomingLength
     var choosing by remember { mutableStateOf(false) }
+    var saveFailed by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    SurfaceCard {
-        ListRow(
-            stringResource(Res.string.schedules_upcoming_length),
-            null,
-            upcomingLengthLabel(length).resolve(),
-            leading = RowLeading.Icon(Lucide.CalendarClock),
-            onClick = if (state.readOnlyMode) null else ({ choosing = true }),
-        )
+    Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+        SurfaceCard {
+            ListRow(
+                stringResource(Res.string.schedules_upcoming_length),
+                null,
+                upcomingLengthLabel(length).resolve(),
+                leading = RowLeading.Icon(Lucide.CalendarClock),
+                onClick = if (state.readOnlyMode) null else ({ choosing = true }),
+            )
+        }
+        if (saveFailed) budgetActionFeedbackMessage(mobileSession)
     }
     UpcomingLengthDialog(choosing, length, onDismiss = { choosing = false }) { picked ->
         choosing = false
         scope.launch {
-            mobileSession.setUpcomingLength(state.selectedBudgetId, picked, state.encryptedPassword.takeIf { it.isNotBlank() })
+            val password = state.encryptedPassword.takeIf { it.isNotBlank() }
+            saveFailed = !mobileSession.setUpcomingLength(state.selectedBudgetId, picked, password)
         }
     }
 }

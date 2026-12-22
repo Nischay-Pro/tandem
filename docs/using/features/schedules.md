@@ -21,7 +21,7 @@ Account pages and Activity show a **Scheduled** card with the next few, or how m
 
 ## Upcoming length
 
-**Upcoming length** is how many days before its date a scheduled transaction shows in an account's **Scheduled** card. It's Actual's **Change upcoming length** setting, saved in the budget, so changing it in Tandem or Actual changes it for both. The row shows the current length. Tap it, choose a length, then tap **Save**, or **Cancel** to keep the old one. **Save** is off until you choose a different length.
+**Upcoming length** is how many days before its date a scheduled transaction shows in an account's **Scheduled** card. It's Actual's **Change upcoming length** setting, saved in the budget, so changing it in Tandem or Actual changes it for both. The row shows the current length. Tap it, choose a length, then tap **Save**, or **Cancel** to keep the old one. **Save** is off until you choose a different length. Saving needs your server. If it can't be saved, a message under the row says why and the length stays as it was.
 
 - **1 day**, **1 week** (the default), **2 weeks** or **1 month**. **1 month** is the number of days in this month.
 - **End of the current month**: through the last day of this month. On the last day, nothing after today shows.

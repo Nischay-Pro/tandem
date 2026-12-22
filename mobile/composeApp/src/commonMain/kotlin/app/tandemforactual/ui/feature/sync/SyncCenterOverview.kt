@@ -11,6 +11,7 @@ import app.tandemforactual.ui.core.navigation.openNeedsReview
 import app.tandemforactual.ui.core.platform.DeviceConnectivity
 import app.tandemforactual.ui.core.session.SyncRecovery
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.mustKeepCopyOf
 import app.tandemforactual.ui.core.session.syncRecovery
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -28,6 +29,9 @@ internal fun SyncCenterOverview(
     onDownloadAgain: () -> Unit,
 ) {
     val deviceOnline by DeviceConnectivity.online.collectAsState()
+    val keepsCopy = mobileSession.mustKeepCopyOf(state.selectedBudgetId)
+    val recovery =
+        mobileSession.syncRecovery.takeUnless { keepsCopy && it == SyncRecovery.DOWNLOAD_AGAIN } ?: SyncRecovery.CHOOSE_BUDGET
     SyncOverviewCard(
         budgetName = budgetDisplayNameForHeader(state.selectedBudget),
         sample = isDemoBudgetId(state.selectedBudgetId),
@@ -41,9 +45,9 @@ internal fun SyncCenterOverview(
                 serverHost = serverAddressHost(state.serverUrl).takeIf { it.isNotBlank() },
             ),
         syncError = mobileSession.syncError?.resolve(),
-        syncRecovery = mobileSession.syncRecovery,
+        syncRecovery = recovery,
         onRecover = {
-            when (mobileSession.syncRecovery) {
+            when (recovery) {
                 SyncRecovery.SIGN_IN -> navigation.open(AppRoute.SIGN_IN)
                 SyncRecovery.CHECK_SERVER -> navigation.open(AppRoute.SERVER_ADDRESS)
                 SyncRecovery.CHOOSE_BUDGET -> navigation.open(AppRoute.SWITCH_BUDGET)

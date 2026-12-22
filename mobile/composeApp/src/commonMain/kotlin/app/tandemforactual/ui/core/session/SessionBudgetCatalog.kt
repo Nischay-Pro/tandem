@@ -85,6 +85,7 @@ internal suspend fun TandemMobileSession.loadBudgets() {
 private suspend fun TandemMobileSession.loadBudgetCatalog() {
     budgets = apiClient.listBudgets()
     budgetCatalogLoaded = true
+    replacedBudgets.listed()
     budgetCatalogVersion += 1
     isServerReachable = true
     budgetQueue.retryQueuedBudgetReorders()
@@ -122,8 +123,9 @@ internal suspend fun TandemMobileSession.loadCachedBudgets(): List<BudgetCatalog
         return emptyList()
     }
     val otherServers = budgetsFromOtherServers().also { otherServerBudgetIds = it }
+    val vaults = readSettingsPatiently { vaultsWithUnsentEdits() }
     val cached =
-        localRepository.findCachedBudgetIds().filterNot { it in otherServers }.map { budgetId ->
+        (localRepository.findCachedBudgetIds() + vaults).distinct().filterNot { it in otherServers }.map { budgetId ->
             val currencyCode = localRepository.readBudgetDisplaySettings(budgetId)?.currencyCode?.ifEmpty { null }
             BudgetCatalogItem(
                 budgetId = budgetId,
@@ -131,7 +133,7 @@ internal suspend fun TandemMobileSession.loadCachedBudgets(): List<BudgetCatalog
                     sampleBudgetName(budgetId)?.let { getString(it) }
                         ?: currencyCode?.let { getString(Res.string.session_saved_budget_currency, it) }
                         ?: getString(Res.string.session_saved_budget),
-                isEncrypted = false,
+                isEncrypted = budgetId in vaults || budgetId == boundEncryptedBudgetId,
             )
         }
     cachedBudgets = cached

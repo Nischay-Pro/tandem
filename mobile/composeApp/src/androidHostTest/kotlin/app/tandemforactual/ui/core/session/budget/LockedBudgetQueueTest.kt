@@ -39,6 +39,18 @@ class LockedBudgetQueueTest {
         assertFalse(open.isWaitingForPassword())
     }
 
+    @Test
+    fun aBudgetTheServerReplacedLetsAnotherBudgetsEditsGoFirst() {
+        val replaced = edit("replaced-1", "replaced", password = null, encrypted = false)
+        val replacedLater = edit("replaced-2", "replaced", password = null, encrypted = false)
+        val open = edit("open", "open", password = null, encrypted = false)
+        val queue = BudgetReorderQueueState(moves = listOf(replaced, open, replacedLater))
+
+        assertEquals(listOf(open, replaced, replacedLater), queue.withSendableBudgetFirst { it == "replaced" }?.moves)
+        assertNull(queue.withSendableBudgetFirst())
+        assertNull(queue.withSendableBudgetFirst { true })
+    }
+
     private fun edit(
         id: String,
         budgetId: String,

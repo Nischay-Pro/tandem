@@ -50,6 +50,17 @@ can read, see [data and privacy](../concepts/architecture-and-trust.md).
 Both Android and iOS can optionally save the budget password with biometric
 protection and support optional background sync for encrypted budgets.
 
+## After signing in again, or when a budget was reset
+
+If your sign-in expires, waiting changes stay on this device. Sign in to the same server, open the budget again, and they sync.
+
+If the budget itself was reset, replaced or deleted on the server, your waiting changes have nowhere to go. Tandem never sends them to another budget. It keeps them, unsent, in this device's saved copy:
+
+1. **Switch budget**, and the budget list after you sign in, say that some of your changes never reached Actual. The copy that holds them says **Saved on this device · has changes that aren't in Actual**.
+2. Open that copy, then **Sync Center**. **Pending changes** and **Needs review** list what you changed.
+3. Open the new budget and enter those changes again.
+4. To drop a budget change you no longer need from the old copy, open it there and tap **Discard change**.
+
 ## Review a conflict
 
 Actual may have changed or deleted a transaction while this device had another
