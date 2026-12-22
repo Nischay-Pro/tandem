@@ -52,8 +52,9 @@ class BackgroundPlanningSync(
                 !ready(budget, keyring, writeLock)
         if (skip || !planningExchangeLock.tryLock()) return null
         return try {
-            stopIfErasedSince(budget.client.signedInErasures)
-            withTimeoutOrNull(timeLimit) { exchange(budget, access, keyring, writeLock) }
+            val began = budget.client.signedInErasures
+            stopIfErasedSince(began)
+            withTimeoutOrNull(timeLimit) { endedByErase(began) { exchange(budget, access, keyring, writeLock) } }
                 ?.also { LastPlanningSync.save(budget.database, budgetId, it) }
         } finally {
             planningExchangeLock.unlock()

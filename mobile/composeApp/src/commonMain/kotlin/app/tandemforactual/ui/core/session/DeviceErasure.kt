@@ -8,11 +8,10 @@ import app.tandemforactual.data.store.eraseEverything
 import app.tandemforactual.data.store.withoutSyncing
 import app.tandemforactual.ui.core.VAULTS_WITH_UNSENT_EDITS_KEY
 import app.tandemforactual.ui.core.format.uiText
-import app.tandemforactual.ui.core.session.planning.planningExchangeLock
+import app.tandemforactual.ui.core.session.planning.withoutExchanging
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_sign_out_erase_unfinished
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -51,19 +50,20 @@ interface DeviceErasure {
 /**
  * The last part of signing out and erasing, once the screens let go of every budget: empties the database but for
  * [settings], then deletes what's left outside it. What can't be deleted now goes at the next start. No sync of a budget or
- * its plans runs meanwhile, and one that began before can't write a budget back.
+ * its plans runs meanwhile, and one that began before can't write a budget back. When one won't stop, the next start
+ * finishes too.
  */
 internal suspend fun TandemMobileSession.finishErasing(settings: Map<String, String>) =
     withContext(NonCancellable) {
         val erased =
             withoutSyncing {
-                planningExchangeLock.withLock {
+                withoutExchanging { certain ->
                     val emptied =
                         expectedResult {
                             mainStorage?.database?.eraseEverything(settings)
-                            erasure?.databaseEmptied()
+                            if (certain) erasure?.databaseEmptied()
                         }.isSuccess
-                    emptied && eraseOutsideDatabase()
+                    certain && emptied && eraseOutsideDatabase()
                 }
             }
         if (!erased) signOutNotice = uiText(Res.string.session_sign_out_erase_unfinished)
@@ -72,7 +72,7 @@ internal suspend fun TandemMobileSession.finishErasing(settings: Map<String, Str
 
 /** Finishes an erase that was cut short; false while some of it is still here, so no one may sign in yet. */
 internal suspend fun TandemMobileSession.finishPendingErase(): Boolean =
-    erasure?.pending != true || withoutSyncing { planningExchangeLock.withLock { eraseOutsideDatabase() } }
+    erasure?.pending != true || withoutSyncing { withoutExchanging { certain -> certain && eraseOutsideDatabase() } }
 
 /** False while the database still holds budgets too: only the next start can delete it, and needs the mark to know. */
 private suspend fun TandemMobileSession.eraseOutsideDatabase(): Boolean {

@@ -8,7 +8,6 @@ import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.api.client.serverEncryption
 import app.tandemforactual.data.planning.PlanningResetUnsupportedException
 import app.tandemforactual.data.store.budgetErasures
-import app.tandemforactual.data.store.stopIfErasedSince
 import app.tandemforactual.ui.core.session.expectedResult
 import app.tandemforactual.ui.core.session.recoverExpected
 import kotlinx.coroutines.CoroutineScope
@@ -107,13 +106,11 @@ internal class PlanningStartOverController(
         startOverRefusal(encryption, planning.keyFollowsActual(budgetId))?.let { return it }
         val outcome =
             withContext(NonCancellable) {
-                val replaced =
-                    planningExchangeLock.withLock {
-                        stopIfErasedSince(began)
-                        replaceKeys(budgetId, stuckOn)
-                    }
-                if (replaced == PlanningStartOver.DONE) planning.keyring.takeRecoveryKeyPrompt(budgetId)
-                replaced
+                exchangingAlone(began) {
+                    val replaced = replaceKeys(budgetId, stuckOn)
+                    if (replaced == PlanningStartOver.DONE) planning.keyring.takeRecoveryKeyPrompt(budgetId)
+                    replaced
+                }
             }
         if (outcome != PlanningStartOver.UPDATE_SERVER) planning.sync(budgetId, began)
         return outcome

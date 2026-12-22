@@ -10,7 +10,6 @@ import app.tandemforactual.data.planning.PendingPlanningChange
 import app.tandemforactual.data.planning.PlanningKeyMismatchException
 import app.tandemforactual.data.planning.PlanningStore
 import app.tandemforactual.data.planning.PlanningSync
-import app.tandemforactual.data.store.BudgetsErasedException
 import app.tandemforactual.data.store.ReadOnlyReason
 import app.tandemforactual.data.store.WriteLock
 import app.tandemforactual.data.store.budgetErasures
@@ -22,8 +21,11 @@ import app.tandemforactual.ui.core.session.StartOverMark
 import app.tandemforactual.ui.core.session.expectedResult
 import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
@@ -118,8 +120,9 @@ internal class PlanningController private constructor(
     ) {
         try {
             syncUnlessErased(budgetId, began)
-        } catch (_: BudgetsErasedException) {
-            return
+        } catch (error: CancellationException) {
+            currentCoroutineContext().ensureActive()
+            if (budgetErasures.value == began) throw error
         }
     }
 
@@ -131,8 +134,7 @@ internal class PlanningController private constructor(
         var ours = false
         val outcome =
             planningSyncOutcome {
-                planningExchangeLock.withLock {
-                    stopIfErasedSince(began)
+                exchangingAlone(began) {
                     ours = writeLock.claimForSync(budgetId)
                     ours && exchange(database, budgetId)
                 }
@@ -183,8 +185,7 @@ internal class PlanningController private constructor(
             recoverExpected(
                 {
                     var replaced = PlanningKeyReplacement.SYNC_OFF
-                    planningExchangeLock.withLock {
-                        stopIfErasedSince(began)
+                    exchangingAlone(began) {
                         route.run(budgetId) { transport ->
                             replaced =
                                 withContext(Dispatchers.Default) {
@@ -212,8 +213,7 @@ internal class PlanningController private constructor(
         val began = budgetErasures.value
         var opens: Boolean? = null
         expectedResult {
-            planningExchangeLock.withLock {
-                stopIfErasedSince(began)
+            exchangingAlone(began) {
                 route.run(budgetId) { transport ->
                     withContext(Dispatchers.Default) {
                         val sync = planningSync(budgetId, transport)

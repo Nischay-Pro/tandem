@@ -10,6 +10,7 @@ import app.tandemforactual.ui.core.VAULTS_WITH_UNSENT_EDITS_KEY
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.planning.PlanningSyncAccess
 import app.tandemforactual.ui.core.session.planning.PlanningSyncBackend
+import app.tandemforactual.ui.core.session.planning.planningExchangeLock
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.clearErasedBudgets
 import app.tandemforactual.ui.generated.resources.Res
@@ -17,14 +18,19 @@ import app.tandemforactual.ui.generated.resources.session_sign_in_erase_unfinish
 import app.tandemforactual.ui.generated.resources.session_sign_out_erase_unfinished
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import kotlinx.serialization.json.JsonObject
 import org.junit.runner.RunWith
@@ -251,6 +257,55 @@ class DeviceErasureTest {
                 assertEquals(emptyList(), copy.removed)
                 assertEquals(listOf("budget-1"), copy.retired)
             }
+        }
+
+    @Test
+    fun aFolderThatNeverAnswersDoesntHoldUpTheErase() =
+        runBlocking {
+            val rig = signedInRig(FakeErasure())
+            val planning = rig.session.planning
+            val folder = SlowFolder()
+            planning.syncAccess = PlanningSyncAccess(PlanningSyncBackend.FOLDER, folder = "folder-1", openFolder = { folder })
+            val running = async(Dispatchers.Default) { planning.sync("budget-1") }
+            folder.asked.await()
+
+            withTimeout(10_000) { rig.session.finishErasing(emptyMap()) }
+
+            withTimeout(10_000) { running.await() }
+            assertEquals(emptyMap(), rig.preferences.read())
+            assertEquals(emptySet(), rig.repository.localBudgetIds())
+        }
+
+    @Test
+    fun anExchangeThatWontStopLeavesTheRestToTheNextStart() {
+        val erasure = FakeErasure()
+        val rig = runBlocking { signedInRig(erasure).also { assertTrue(it.session.signOutAndClearLocalData()) } }
+
+        runTest { planningExchangeLock.withLock { rig.session.finishErasing(emptyMap()) } }
+
+        assertEquals(uiText(Res.string.session_sign_out_erase_unfinished), rig.session.signOutNotice)
+        assertTrue(erasure.pending)
+        assertFalse(erasure.databaseEmpty)
+    }
+
+    @Test
+    fun itCountsAsSigningOutUntilEverythingIsErased() =
+        runBlocking {
+            val rig = signedInRig(FakeErasure())
+            val during = mutableListOf<Boolean>()
+
+            val signedOut =
+                rig.session.signOutAndClearLocalData {
+                    during += rig.session.isSigningOut
+                    during += rig.session.signOutAndClearLocalData()
+                    rig.session.finishErasing(emptyMap())
+                }
+
+            assertTrue(signedOut)
+            assertEquals(listOf(true, false), during, "it can't be started twice")
+            assertFalse(rig.session.isSigningOut)
+            assertFailsWith<CancellationException> { rig.session.signOutAndClearLocalData { throw CancellationException("Closed") } }
+            assertFalse(rig.session.isSigningOut)
         }
 
     @Test
