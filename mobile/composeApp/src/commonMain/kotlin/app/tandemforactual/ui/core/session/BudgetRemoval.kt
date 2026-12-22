@@ -24,6 +24,7 @@ import app.tandemforactual.ui.generated.resources.session_download_again_unlock_
 import app.tandemforactual.ui.generated.resources.session_remove_budget_blocked
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.withLock
 
 /** Why [budgetId] can't be removed from this device yet, or null when it can. */
 internal suspend fun TandemMobileSession.removeBudgetBlocker(budgetId: String): UiText? =
@@ -129,8 +130,9 @@ internal suspend fun TandemMobileSession.downloadAgainBlocker(
 
 /**
  * Recovers from a reset in Actual: the device's copy is set aside, the budget is downloaded fresh, and edits it could not
- * send are queued again to replay against the new copy. Returns how many unsent edits there were, or null when
- * [downloadAgainBlocker] says it would lose them or they couldn't be stored, and nothing was changed.
+ * send are queued again to replay against the new copy, or kept for review when the old one may have applied them.
+ * Returns how many unsent edits there were, or null when [downloadAgainBlocker] says it would lose them or they couldn't
+ * be stored, and nothing was changed.
  */
 internal suspend fun TandemMobileSession.downloadBudgetAgain(
     budgetId: String,
@@ -139,9 +141,24 @@ internal suspend fun TandemMobileSession.downloadBudgetAgain(
 ): Int? {
     if (downloadAgainBlocker(budgetId, password) != null) return null
     if (boundEncryptedBudgetId == budgetId) applySealedInbox(budgetId, replayPassword(budgetId, password))
+    val unsent =
+        budgetQueue.sendMutex.withLock {
+            schedules.sendMutex.withLock { setCopyAside(budgetId, vault, password) }
+        } ?: return null
+    loadLocalRecords(budgetId)
+    loadBudgets()
+    return unsent
+}
+
+/** The part of [downloadBudgetAgain] that no edit may be sent during, or the old copy could apply it unnoticed. */
+private suspend fun TandemMobileSession.setCopyAside(
+    budgetId: String,
+    vault: EncryptedBudgetVault?,
+    password: String?,
+): Int? {
     copyOnlyChangeCount(budgetId, password, sendFirst = true)
     val unsent = unsentChangeCount(budgetId)
-    val replay = repository?.unsentWrites(budgetId).orEmpty()
+    val replay = repository?.unsentWrites(budgetId) { copyMayHaveApplied(it, password) }.orEmpty()
     val encrypted = boundEncryptedBudgetId == budgetId
     if (encrypted && !storeReplayInNewVault(budgetId, vault, replayPassword(budgetId, password), replay)) {
         syncPresentation =
@@ -155,8 +172,6 @@ internal suspend fun TandemMobileSession.downloadBudgetAgain(
     markVaultUnsentEdits(budgetId, unsent = encrypted && replay.isNotEmpty())
     forgetSealedInboxKeys(budgetId)
     forgetCachedBudget(budgetId)
-    loadLocalRecords(budgetId)
-    loadBudgets()
     return unsent
 }
 

@@ -44,6 +44,7 @@ import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.core.session.shouldKeepBudgetMutationQueued
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -79,26 +80,34 @@ internal class ScheduleActionSender(
                 controller.refreshScheduleActionQueue()
                 continue
             }
-            snapshotFlow {
-                !host.isSigningOut &&
-                    host.authenticatedDevice != null &&
-                    !host.isSyncing &&
-                    !host.isPerformingBudgetAction &&
-                    !isRetryingScheduleAction
-            }.first { it }
-            when (val prepared = prepare(request)) {
-                Prepared.Wait -> {
-                    observedRetrySignal = awaitRetrySignal(observedRetrySignal)
-                }
+            awaitIdleSession()
+            var mustWait = false
+            controller.sendMutex.withLock {
+                when (val prepared = prepare(request)) {
+                    Prepared.Wait -> {
+                        mustWait = true
+                    }
 
-                Prepared.Skip -> {}
+                    Prepared.Skip -> {}
 
-                is Prepared.Ready -> {
-                    pauseUntilRetrySignal = send(request, prepared)
-                    observedRetrySignal = controller.scheduleActionRetrySignal
+                    is Prepared.Ready -> {
+                        pauseUntilRetrySignal = send(request, prepared)
+                        observedRetrySignal = controller.scheduleActionRetrySignal
+                    }
                 }
             }
+            if (mustWait) observedRetrySignal = awaitRetrySignal(observedRetrySignal)
         }
+    }
+
+    private suspend fun awaitIdleSession() {
+        snapshotFlow {
+            !host.isSigningOut &&
+                host.authenticatedDevice != null &&
+                !host.isSyncing &&
+                !host.isPerformingBudgetAction &&
+                !isRetryingScheduleAction
+        }.first { it }
     }
 
     private suspend fun awaitRetrySignal(observed: Int): Int =

@@ -106,7 +106,7 @@ private suspend fun BudgetEditQueue.sendWhenReady(
         }
     if (waitReason == null) {
         snapshotFlow { isCorrectingBudgetMutation || host.isPerformingBudgetAction || host.isSyncing }.first { !it }
-        sendHeadIfStillFirst(request)
+        sendMutex.withLock { sendHeadIfStillFirst(request) }
         return observed
     }
     updateBudgetReorderQueue { it.waitForConnection(request, uiText(waitReason)) }
