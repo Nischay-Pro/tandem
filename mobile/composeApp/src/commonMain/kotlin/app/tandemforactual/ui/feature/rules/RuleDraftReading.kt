@@ -9,10 +9,8 @@ import app.tandemforactual.ui.core.DEFAULT_STAGE
 import app.tandemforactual.ui.core.INFLOW_FIELD
 import app.tandemforactual.ui.core.ISO_DATE
 import app.tandemforactual.ui.core.IS_BETWEEN_OPERATOR
-import app.tandemforactual.ui.core.NOT_ONE_OF_OPERATOR
 import app.tandemforactual.ui.core.NUM1_FIELD
 import app.tandemforactual.ui.core.NUM2_FIELD
-import app.tandemforactual.ui.core.ONE_OF_OPERATOR
 import app.tandemforactual.ui.core.OPTIONS_FIELD
 import app.tandemforactual.ui.core.OP_FIELD
 import app.tandemforactual.ui.core.OR_CONDITIONS_OP
@@ -96,6 +94,7 @@ private fun conditionDraft(
         field.usesAmount -> amountConditionDraft(field, op, value, formatAmount)
         field.usesDate -> dateConditionDraft(field, op, value)
         field.usesIds -> idConditionDraft(field, op, value)
+        op in LIST_OPS -> textListConditionDraft(field, op, value)
         else -> value.stringOrNull()?.let { RuleConditionDraft(field, op, text = it) }
     }
 
@@ -137,13 +136,21 @@ private fun idConditionDraft(
     op: String,
     value: JsonElement,
 ): RuleConditionDraft? =
-    if (op in setOf(ONE_OF_OPERATOR, NOT_ONE_OF_OPERATOR)) {
-        val ids = (value as? JsonArray)?.map { (it as? JsonPrimitive)?.contentOrNull }
-        if (ids == null || null in ids) null else RuleConditionDraft(field, op, ids = ids.filterNotNull())
-    } else {
-        value.stringOrNull()?.let { RuleConditionDraft(field, op, ids = listOf(it)) }
+    when (op) {
+        in BUDGET_OPS -> {
+            RuleConditionDraft(field, op)
+        }
+
+        in LIST_OPS -> {
+            val ids = (value as? JsonArray)?.map { (it as? JsonPrimitive)?.contentOrNull }
+            if (ids == null || null in ids) null else RuleConditionDraft(field, op, ids = ids.filterNotNull())
+        }
+
+        else -> {
+            value.stringOrNull()?.let { RuleConditionDraft(field, op, ids = listOf(it)) }
+        }
     }
 
-private fun JsonElement?.stringOrNull(): String? = (this as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
+internal fun JsonElement?.stringOrNull(): String? = (this as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
 
 private fun JsonElement?.isoDate(): String? = (this as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { ISO_DATE.matches(it) }

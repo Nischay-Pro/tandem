@@ -10,6 +10,8 @@ import app.tandemforactual.ui.core.DEFAULT_STAGE
 import app.tandemforactual.ui.core.DOES_NOT_CONTAIN_OPERATOR
 import app.tandemforactual.ui.core.GTE_OPERATOR
 import app.tandemforactual.ui.core.GT_OPERATOR
+import app.tandemforactual.ui.core.HAS_ANY_TAG_OPERATOR
+import app.tandemforactual.ui.core.HAS_TAGS_OPERATOR
 import app.tandemforactual.ui.core.IMPORTED_PAYEE_COLUMN
 import app.tandemforactual.ui.core.ISAPPROX_OPERATOR
 import app.tandemforactual.ui.core.IS_BETWEEN_OPERATOR
@@ -20,7 +22,9 @@ import app.tandemforactual.ui.core.LT_OPERATOR
 import app.tandemforactual.ui.core.MATCHES_OPERATOR
 import app.tandemforactual.ui.core.NOTES_FIELD
 import app.tandemforactual.ui.core.NOT_ONE_OF_OPERATOR
+import app.tandemforactual.ui.core.OFF_BUDGET_OPERATOR
 import app.tandemforactual.ui.core.ONE_OF_OPERATOR
+import app.tandemforactual.ui.core.ON_BUDGET_OPERATOR
 import app.tandemforactual.ui.core.OPTIONS_FIELD
 import app.tandemforactual.ui.core.OP_FIELD
 import app.tandemforactual.ui.core.PAYEE_FIELD
@@ -66,9 +70,9 @@ internal enum class RuleConditionField(
     val ops: List<String>,
 ) {
     PAYEE(PAYEE_FIELD, Res.string.sync_field_payee, ID_OPS),
-    IMPORTED_PAYEE(IMPORTED_PAYEE_COLUMN, Res.string.sync_history_field_imported_description, TEXT_OPS),
-    NOTES(NOTES_FIELD, Res.string.sync_field_notes, TEXT_OPS),
-    ACCOUNT(ACCOUNT_FIELD, Res.string.sync_field_account, ID_OPS),
+    IMPORTED_PAYEE(IMPORTED_PAYEE_COLUMN, Res.string.sync_history_field_imported_description, TEXT_OPS + LIST_OPS),
+    NOTES(NOTES_FIELD, Res.string.sync_field_notes, TEXT_OPS + TAG_OPS),
+    ACCOUNT(ACCOUNT_FIELD, Res.string.sync_field_account, ID_OPS + BUDGET_OPS),
     CATEGORY(CATEGORY_FIELD, Res.string.sync_field_category, ID_OPS),
     AMOUNT(AMOUNT_FIELD, Res.string.sync_field_amount, AMOUNT_OPS),
     MONEY_OUT(AMOUNT_FIELD, Res.string.schedules_money_out, AMOUNT_OPS),
@@ -76,7 +80,7 @@ internal enum class RuleConditionField(
     DATE(DATE_FIELD, Res.string.sync_field_date, DATE_OPS),
     ;
 
-    val usesIds: Boolean get() = ops === ID_OPS
+    val usesIds: Boolean get() = this in setOf(PAYEE, ACCOUNT, CATEGORY)
     val usesAmount: Boolean get() = ops === AMOUNT_OPS
     val usesDate: Boolean get() = ops === DATE_OPS
 
@@ -84,7 +88,13 @@ internal enum class RuleConditionField(
     fun ops(dateRanges: Boolean): List<String> = if (usesDate && !dateRanges) ops - IS_BETWEEN_OPERATOR else ops
 }
 
-private val ID_OPS = listOf(IS_OPERATOR, IS_NOT_OPERATOR, ONE_OF_OPERATOR, NOT_ONE_OF_OPERATOR)
+/** Actual's list comparisons: one of several ids, or for text, one of several texts. */
+internal val LIST_OPS = listOf(ONE_OF_OPERATOR, NOT_ONE_OF_OPERATOR)
+
+/** Actual's account comparisons that look at the account's budget and take no value. */
+internal val BUDGET_OPS = listOf(ON_BUDGET_OPERATOR, OFF_BUDGET_OPERATOR)
+private val TAG_OPS = listOf(HAS_TAGS_OPERATOR, HAS_ANY_TAG_OPERATOR)
+private val ID_OPS = listOf(IS_OPERATOR, IS_NOT_OPERATOR) + LIST_OPS
 private val TEXT_OPS = listOf(IS_OPERATOR, IS_NOT_OPERATOR, CONTAINS_OPERATOR, DOES_NOT_CONTAIN_OPERATOR, MATCHES_OPERATOR)
 private val AMOUNT_OPS = listOf(IS_OPERATOR, ISAPPROX_OPERATOR, IS_BETWEEN_OPERATOR, GT_OPERATOR, GTE_OPERATOR, LT_OPERATOR, LTE_OPERATOR)
 private val DATE_OPS = listOf(IS_OPERATOR, ISAPPROX_OPERATOR, IS_BETWEEN_OPERATOR, GT_OPERATOR, GTE_OPERATOR, LT_OPERATOR, LTE_OPERATOR)
@@ -167,6 +177,9 @@ internal data class RuleDraft(
     val actions: List<RuleActionDraft> = listOf(RuleActionDraft()),
 )
 
+/** The texts of a text "is one of" condition, typed one per line, without blank lines. */
+internal val RuleConditionDraft.textList: List<String> get() = text.lines().map(String::trim).filter(String::isNotEmpty)
+
 /** Keeps the value that still makes sense when the field or operator changes. */
 internal fun RuleConditionDraft.withField(next: RuleConditionField): RuleConditionDraft =
     when {
@@ -179,5 +192,6 @@ internal fun RuleConditionDraft.withOp(next: String): RuleConditionDraft =
     when {
         next == op -> this
         field.usesIds && next in setOf(IS_OPERATOR, IS_NOT_OPERATOR) -> copy(op = next, ids = ids.take(1))
+        !field.usesIds && op in LIST_OPS && next !in LIST_OPS -> copy(op = next, text = text.lineSequence().first())
         else -> copy(op = next)
     }

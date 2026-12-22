@@ -37,6 +37,37 @@ class RuleApplyOfferTest {
     }
 
     @Test
+    fun theEditorsSavedRuleBecomesTheSameBatchEdits() {
+        val edits =
+            rule(
+                """
+                {"field":"category","op":"set","text":"food"},
+                {"field":"payee","op":"set","text":"cafe"},
+                {"field":"cleared","op":"set","cleared":false},
+                {"op":"link-schedule","text":"rent"}
+                """.trimIndent(),
+            ).ruleBulkEdits()
+        assertEquals(
+            listOf(
+                BulkTransactionEdit.SetCategory("food"),
+                BulkTransactionEdit.SetPayee("cafe"),
+                BulkTransactionEdit.SetCleared(false),
+                BulkTransactionEdit.LinkSchedule("rent"),
+            ),
+            edits,
+        )
+        val draft =
+            RuleDraft(
+                conditions = listOf(RuleConditionDraft(RuleConditionField.PAYEE, ids = listOf("garden"))),
+                actions = listOf(RuleActionDraft(RuleActionKind.SET_CATEGORY, id = "household")),
+            )
+        assertEquals(
+            listOf(BulkTransactionEdit.SetCategory("household")),
+            draft.toRequestBody { null }.getOrThrow().ruleBulkEdits(),
+        )
+    }
+
+    @Test
     fun rulesWithAnActionBatchEditsCantMakeAreNotOffered() {
         assertNull(rule("""{"op":"set","field":"notes","value":"lunch"}""").ruleBulkEdits())
         assertNull(rule("""{"op":"append-notes","value":"lunch"}""").ruleBulkEdits())
