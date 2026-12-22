@@ -175,6 +175,7 @@ class NewerChangesTest {
         otherDevice("schedules", id, "completed", 0L)
         otherDevice("categories", dining, "sort_order", 5L)
         otherDevice("categories", dining, "goal_def", "[]")
+        otherDevice("categories", dining, "cleanup_def", "[]")
         otherDevice("rules", schedule["rule"] as String, "stage", "pre")
         asks { schedules.delete(id) }
         assertEquals(0L, f.one("SELECT tombstone FROM schedules WHERE id = ?", id)!!["tombstone"])

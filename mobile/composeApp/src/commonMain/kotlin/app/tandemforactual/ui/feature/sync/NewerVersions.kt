@@ -35,7 +35,7 @@ import app.tandemforactual.ui.generated.resources.sync_value_none
 import kotlinx.serialization.json.JsonObject
 import org.jetbrains.compose.resources.stringResource
 
-/** The note or name an edit waiting for a choice sets, next to the one Actual has now; empty for any other edit. */
+/** The note or name an edit waiting for a choice sets, next to the one Actual has now; empty for any other edit, or without Actual's. */
 @Composable
 internal fun newerBudgetVersions(
     mutation: QueuedBudgetReorder?,
@@ -43,17 +43,17 @@ internal fun newerBudgetVersions(
     mobileSession: TandemMobileSession,
 ): List<ConflictFieldComparison> {
     val records = mutation?.let { mobileSession.recordsOf(it.kind) } ?: return emptyList()
-    val actual = records.firstOrNull { it.recordId == mutation.itemId }
+    val actual = records.firstOrNull { it.recordId == mutation.itemId } ?: return emptyList()
     val payload = mutationPayload(mutation)
     val none = stringResource(Res.string.sync_value_none)
     val isNote = mutation.kind in noteKinds
     val versions =
         if (isNote) {
-            listOf(payload?.stringValue(NOTE_FIELD), actual?.recordBody()?.stringValue(NOTE_FIELD)).map { note ->
+            listOf(payload?.stringValue(NOTE_FIELD), actual.recordBody()?.stringValue(NOTE_FIELD)).map { note ->
                 note?.let { noteForDisplay(it, state.privacyModeEnabled) }
             }
         } else {
-            listOf(payload?.stringValue(NAME_FIELD) ?: mutation.name, actual?.recordName())
+            listOf(payload?.stringValue(NAME_FIELD) ?: mutation.name, actual.recordName())
         }
     val label = stringResource(if (isNote) Res.string.sync_field_notes else Res.string.sync_history_field_name)
     return listOf(ConflictFieldComparison(label, versions[0] ?: none, versions[1] ?: none))

@@ -177,8 +177,9 @@ private suspend fun BudgetEditQueue.persistMutationOnceRestored(transform: (Budg
         return false
     }
     return budgetQueuePersistenceMutex.withLock {
-        val edited = transform(budgetReorderQueueState).withEditTimes(budgetReorderQueueState, host.nowEpochMillis())
-        val answered = edited.answeredBy(edited.moves - budgetReorderQueueState.moves.toSet()).map { it.operationId }
+        val transformed = transform(budgetReorderQueueState).withEditTimes(budgetReorderQueueState, host.nowEpochMillis())
+        val edited = withoutNeedlessUndos(transformed)
+        val answered = edited.answeredBy(transformed.moves - budgetReorderQueueState.moves.toSet()).map { it.operationId }
         val next = answered.fold(edited) { queue, operationId -> queue.withoutChoice(operationId) }
         val saved =
             recoverExpected({

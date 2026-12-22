@@ -158,8 +158,18 @@ private const val DELETED = "N:1"
 /** A schedule's next date follows from its rule, and every Actual client moves it on by itself. */
 private val DERIVED_DATASETS = setOf("schedules_next_date")
 
-/** Orders are merged with the live one before they're saved, and goals only repeat what templates worked out. */
-private val DERIVED_COLUMNS = setOf("sort_order", "goal", "long_goal")
+/** Orders are merged with the live one before they're saved, goals only repeat what templates worked out, and a bank sync writes balances. */
+private val DERIVED_COLUMNS =
+    setOf(
+        "sort_order",
+        "goal",
+        "long_goal",
+        "balance_current",
+        "balance_available",
+        "balance_limit",
+        "last_sync",
+        "bank_sync_status",
+    )
 
 /** What Actual writes to a row by itself, or for its neighbours, so it's no reason to keep a row being deleted. */
-private val ROW_COLUMNS_ANYONE_WRITES = DERIVED_COLUMNS + setOf(TOMBSTONE, "goal_def", "template_settings", "completed")
+private val ROW_COLUMNS_ANYONE_WRITES = DERIVED_COLUMNS + setOf(TOMBSTONE, "goal_def", "cleanup_def", "template_settings", "completed")

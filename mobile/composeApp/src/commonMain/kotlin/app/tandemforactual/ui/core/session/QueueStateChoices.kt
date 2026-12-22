@@ -38,9 +38,9 @@ internal fun BudgetReorderQueueState.stopForNewerChange(
 internal fun BudgetReorderQueueState.withoutChoice(operationId: String): BudgetReorderQueueState =
     copy(awaitingChoice = awaitingChoice.filterNot { it.operationId == operationId })
 
-/** The edits waiting for a choice that one of [added] sets again, which answers them. */
+/** The edits waiting for a choice that one of [added] sets again or takes back, which answers them. */
 internal fun BudgetReorderQueueState.answeredBy(added: List<QueuedBudgetReorder>): List<QueuedBudgetReorder> =
-    awaitingChoice.filter { choice -> added.any { it.replaces(choice) } }
+    awaitingChoice.filter { choice -> added.any { it.replaces(choice) || it.takesBack(choice) } }
 
 /** Queues [chosen], the person's own version of the edit that waited as [operationId], ahead of the edits held behind it. */
 internal fun BudgetReorderQueueState.enqueueChosen(

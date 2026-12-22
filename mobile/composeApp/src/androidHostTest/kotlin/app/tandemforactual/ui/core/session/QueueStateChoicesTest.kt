@@ -55,6 +55,7 @@ class QueueStateChoicesTest {
         assertFalse(amount("food").staysBehind(amount("rent")))
         assertFalse(amount("food", "2026-12").staysBehind(copy()))
         assertTrue(copy("2026-12").staysBehind(amount("food")), "copying reads the month before")
+        assertTrue(amount("food").staysBehind(copy("2026-12")), "or the copy would read the later amount")
         assertFalse(edit(BudgetReorderKind.SET_CATEGORY_NOTE, "food", null).staysBehind(copy()))
         assertFalse(copy().copy(payloadJson = null).staysBehind(copy()))
     }
@@ -78,6 +79,70 @@ class QueueStateChoicesTest {
         assertEquals(listOf(note, chosen, food), again.moves)
         assertEquals(emptySet(), again.heldMoves())
         assertEquals(emptySet(), stopped.discardOperation(copy.operationId).heldMoves())
+    }
+
+    private fun deleteInto(
+        target: String?,
+        kind: BudgetReorderKind = BudgetReorderKind.DELETE_CATEGORY,
+    ) = edit(kind, "food", null).copy(targetId = target)
+
+    private fun note() = edit(BudgetReorderKind.SET_CATEGORY_NOTE, "food", null)
+
+    private fun templates() = edit(BudgetReorderKind.APPLY_GOAL_TEMPLATES, "2026-11")
+
+    /** What still waits when [first] needs review and [later] were made after it. */
+    private fun heldBehind(
+        first: QueuedBudgetReorder,
+        vararg later: QueuedBudgetReorder,
+    ) = queue(first, *later).stopForNewerChange(first, message).heldMoves().toList()
+
+    @Test
+    fun anAmountMadeAfterADeleteIntoItsCategoryWaitsForTheDelete() {
+        val rent = amount("rent", "2027-03")
+        assertEquals(listOf(rent), heldBehind(deleteInto("rent"), rent))
+        assertEquals(listOf(rent), heldBehind(deleteInto("rent", BudgetReorderKind.DELETE_CATEGORY_GROUP), rent))
+        assertEquals(emptyList(), heldBehind(deleteInto(null), rent), "nothing is moved into another category")
+        val type = edit(BudgetReorderKind.SET_BUDGET_TYPE, "budget-type", null)
+        assertEquals(listOf(rent), heldBehind(type, rent))
+        assertEquals(emptyList(), heldBehind(type, note()))
+    }
+
+    @Test
+    fun aDeleteIntoAnotherCategoryWaitsBehindTheAmountsMadeBeforeIt() {
+        val food = amount("food")
+        val delete = deleteInto("rent")
+        val restore = edit(BudgetReorderKind.RESTORE_CATEGORY, "food", null)
+        assertEquals(listOf(food, delete, restore), heldBehind(copy(), food, delete, restore))
+    }
+
+    @Test
+    fun templatesAndTheNotesTheyReadKeepTheirOrder() {
+        val templates = templates()
+        val note = note()
+        assertEquals(listOf(templates, note), heldBehind(copy(), templates, note))
+        assertEquals(listOf(templates), heldBehind(note, templates))
+        assertEquals(emptyList(), heldBehind(copy(), note))
+    }
+
+    @Test
+    fun noTwoEditsWaitForEachOther() {
+        val kinds = listOf(copy(), copy("2026-12"), templates(), note(), amount("food"), amount("rent", "2026-12"), deleteInto("rent"))
+        for (first in kinds) {
+            for (second in kinds - first) {
+                assertEquals(first.staysBehind(second), second.staysBehind(first), "${first.kind} and ${second.kind}")
+                assertTrue(first !in queue(first, second).stopForNewerChange(first, message).heldMoves())
+                assertEquals(emptySet(), queue(first, second).heldMoves(), "nothing waits once every choice is made")
+            }
+        }
+    }
+
+    @Test
+    fun anUnsentDeleteOrTemplateIsTakenBackWhateverFollowsIt() {
+        assertFalse(amount("rent").buildsOn(deleteInto("rent")))
+        assertFalse(deleteInto("rent").buildsOn(amount("food")))
+        assertFalse(note().buildsOn(templates()))
+        assertTrue(templates().buildsOn(note()))
+        assertTrue(amount("food").buildsOn(copy()))
     }
 
     @Test

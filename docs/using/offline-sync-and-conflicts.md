@@ -107,7 +107,7 @@ Open it from [Sync Center](sync-center.md#fix-sync-problems). For an amount, a n
 
 Tandem doesn't ask when both changes set the same value, when you had already seen the other change, or when you've since changed the same thing again yourself. Then only your last change counts. **Undo** also answers it: your change is dropped, and nothing is sent.
 
-Some changes write several of a month's amounts: **Copy last month**, templates, moving money and holding money. While one of them needs review, your later changes to that month's amounts wait behind it, so they end up in the order you made them. They're sent once you choose.
+Some changes write several of a month's amounts: **Copy last month**, templates, moving money and holding money. While one of them needs review, your later changes to that month's amounts wait behind it, so they end up in the order you made them. Deleting a category or group into another category adds its amounts there in every month, and changing the budget type affects them all, so then your later amounts for any month wait. **Apply templates** and changes to category notes wait for each other too, since templates are read from the notes. The waiting changes are sent once you choose.
 
 Tandem compares when each change was made, so set the date and time automatically on your devices. It can't always tell:
 

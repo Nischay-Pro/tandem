@@ -51,18 +51,48 @@ internal fun QueuedBudgetReorder.replaces(earlier: QueuedBudgetReorder): Boolean
         itemId == earlier.itemId &&
         monthId() == earlier.monthId()
 
-/** Whether this edit, made after [earlier], has to stay behind it: both touch a month's amounts, and one of them writes several. */
-internal fun QueuedBudgetReorder.staysBehind(earlier: QueuedBudgetReorder): Boolean {
-    val amountKinds = monthWideKinds + singleAmountKinds
-    if (budgetId != earlier.budgetId || kind !in amountKinds || earlier.kind !in amountKinds) return false
-    val month = monthId() ?: return false
-    val earlierMonth = earlier.monthId() ?: return false
-    val sameMonth = month == earlierMonth && (kind in monthWideKinds || earlier.kind in monthWideKinds)
-    return sameMonth || (kind in readsEarlierMonths && month > earlierMonth)
+/** Whether this edit moves a deleted category's amounts into another one, in every month, or changes which amounts count. */
+private fun QueuedBudgetReorder.touchesEveryMonth(): Boolean =
+    kind == BudgetReorderKind.SET_BUDGET_TYPE ||
+        (targetId != null && (kind == BudgetReorderKind.DELETE_CATEGORY || kind == BudgetReorderKind.DELETE_CATEGORY_GROUP))
+
+private fun QueuedBudgetReorder.touchesAmounts(): Boolean = kind in monthWideKinds || kind in singleAmountKinds || touchesEveryMonth()
+
+/**
+ * Whether this edit, made after [earlier], has to stay behind it, since sending them the other way round could leave other
+ * amounts. Apart from a restore and its delete, it's the same whichever was made first, so the order always decides.
+ */
+internal fun QueuedBudgetReorder.staysBehind(earlier: QueuedBudgetReorder): Boolean =
+    budgetId == earlier.budgetId &&
+        when {
+            kind == BudgetReorderKind.RESTORE_CATEGORY -> takesBack(earlier)
+            touchesEveryMonth() || earlier.touchesEveryMonth() -> touchesAmounts() && earlier.touchesAmounts()
+            else -> sharesAmountsWith(earlier) || earlier.readsMonthsOf(this) || worksFromNoteOf(earlier) || earlier.worksFromNoteOf(this)
+        }
+
+/** Whether both touch a month's amounts and one of them writes several, or this one reads the months [earlier] writes. */
+private fun QueuedBudgetReorder.sharesAmountsWith(earlier: QueuedBudgetReorder): Boolean {
+    val writesSeveral = kind in monthWideKinds || earlier.kind in monthWideKinds
+    val sameMonth = writesSeveral && touchesAmounts() && earlier.touchesAmounts() && monthId() != null && monthId() == earlier.monthId()
+    return sameMonth || readsMonthsOf(earlier)
 }
 
-/** Whether taking [edit] out would leave this later one working from amounts it no longer has. */
-internal fun QueuedBudgetReorder.buildsOn(edit: QueuedBudgetReorder): Boolean = replaces(edit) || staysBehind(edit)
+private fun QueuedBudgetReorder.readsMonthsOf(other: QueuedBudgetReorder): Boolean {
+    val month = monthId() ?: return false
+    val otherMonth = other.monthId() ?: return false
+    return kind in readsEarlierMonths && other.touchesAmounts() && month > otherMonth
+}
+
+/** Templates are worked out from the categories' notes when they're sent. */
+private fun QueuedBudgetReorder.worksFromNoteOf(other: QueuedBudgetReorder): Boolean =
+    kind == BudgetReorderKind.APPLY_GOAL_TEMPLATES && other.kind == BudgetReorderKind.SET_CATEGORY_NOTE
+
+/**
+ * Whether taking the unsent [edit] out would leave this later one working from amounts or a note it no longer has. A delete
+ * is always taken out: bringing the category back once later amounts are in would be refused.
+ */
+internal fun QueuedBudgetReorder.buildsOn(edit: QueuedBudgetReorder): Boolean =
+    budgetId == edit.budgetId && (replaces(edit) || sharesAmountsWith(edit) || worksFromNoteOf(edit))
 
 /** Whether this edit takes [edit] back. */
 internal fun QueuedBudgetReorder.takesBack(edit: QueuedBudgetReorder): Boolean =

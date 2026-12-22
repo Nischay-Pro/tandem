@@ -7,14 +7,18 @@ import app.tandemforactual.data.actual.CHANGED_ON_ANOTHER_DEVICE
 import app.tandemforactual.data.store.budgetMutationsRejectedWith
 import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.data.store.reasonFor
+import app.tandemforactual.ui.core.DISCARDED_STATUS
 import app.tandemforactual.ui.core.MILLIS_PER_SECOND
 import app.tandemforactual.ui.core.REJECTED_STATUS
+import app.tandemforactual.ui.core.SUPERSEDED_STATUS
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BudgetReorderQueueState
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.heldMoves
 import app.tandemforactual.ui.core.session.stopForNewerChange
+import app.tandemforactual.ui.core.session.takesBack
 import app.tandemforactual.ui.core.session.withUnheldFirst
+import app.tandemforactual.ui.core.session.withdraw
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_mutation_changed_elsewhere
 import kotlinx.coroutines.flow.first
@@ -79,3 +83,22 @@ internal suspend fun BudgetEditQueue.storedChoices(): List<QueuedBudgetReorder> 
         ?.budgetMutationsRejectedWith(CHANGED_ON_ANOTHER_DEVICE)
         .orEmpty()
         .mapNotNull { it.queuedMove() }
+
+/**
+ * [next] without the undos it adds for an edit that was stopped just before, so Actual's newer value stays. The undo of a
+ * hold is two edits, and the first one already answers the choice.
+ */
+internal suspend fun BudgetEditQueue.withoutNeedlessUndos(next: BudgetReorderQueueState): BudgetReorderQueueState {
+    val current = budgetReorderQueueState
+    return (next.moves - current.moves.toSet())
+        .filter { undo -> current.awaitingChoice.any(undo::takesBack) || takesBackAnAnsweredEdit(undo, current) }
+        .fold(next) { queue, undo -> queue.withdraw(undo) }
+}
+
+private suspend fun BudgetEditQueue.takesBackAnAnsweredEdit(
+    undo: QueuedBudgetReorder,
+    current: BudgetReorderQueueState,
+): Boolean {
+    val undone = undo.undoes?.takeIf { id -> current.moves.none { it.operationId == id } } ?: return false
+    return host.repository?.findWrite(undone)?.status in setOf(SUPERSEDED_STATUS, DISCARDED_STATUS)
+}

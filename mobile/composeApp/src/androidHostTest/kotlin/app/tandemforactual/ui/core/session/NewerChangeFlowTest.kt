@@ -20,13 +20,16 @@ import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.ui.core.EMPTY_BUDGET
 import app.tandemforactual.ui.core.session.budget.copyBudgetMonth
+import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryDelete
 import app.tandemforactual.ui.core.session.budget.processQueuedBudgetReorders
 import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
 import app.tandemforactual.ui.core.session.budget.retryBudgetMutation
 import app.tandemforactual.ui.core.session.budget.setBudgetCategoryNote
+import app.tandemforactual.ui.core.session.budget.undoBudgetCategoryDelete
 import app.tandemforactual.ui.feature.budget.components.BudgetMonthTarget
 import app.tandemforactual.ui.feature.budget.components.MoneyMove
 import app.tandemforactual.ui.feature.budget.components.applyMoneyMove
+import app.tandemforactual.ui.feature.budget.components.restoreHeldAmount
 import app.tandemforactual.ui.feature.budget.components.undoMoneyMove
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -119,6 +122,62 @@ class NewerChangeFlowTest {
             assertEquals(emptyList(), session.budgetQueue.budgetReorderQueue.moves)
             assertEquals(300L, assigned(food))
         }
+
+    @Test
+    fun undoingAnEditStoppedAMomentAgoSendsNothing() =
+        withBudget {
+            val edit = assign(food, 200)
+            otherDevice(food, 300)
+            send { stopped(edit) }
+
+            assertTrue(session.applyMoneyMove(target, MoneyMove.SetAssigned(food, 0, 200), EditIdentity(undoes = edit)))
+            assertEquals("superseded", status(edit))
+            assertTrue(session.restoreHeldAmount(target, 10, edit))
+            assertEquals(emptyList(), session.budgetQueue.budgetReorderQueue.let { it.moves + it.awaitingChoice })
+            assertEquals(300L, assigned(food))
+        }
+
+    @Test
+    fun anAmountSetAfterADeleteIntoItsCategoryStaysAsSet() =
+        withBudget {
+            tablet.setBudgetCategoryAmount("budget-1", food, month.toString(), 100, null, "food")
+            val delete = deleteFoodIntoRent()
+            otherDevice(rent, 999)
+            send { stopped(delete) }
+            val later = assign(rent, 500)
+            assertEquals(
+                setOf(later),
+                session.budgetQueue.budgetReorderQueue
+                    .heldMoves()
+                    .map { it.operationId }
+                    .toSet(),
+            )
+
+            choose(delete)
+            send { status(later) == "committed" }
+            assertEquals(500L, assigned(rent))
+        }
+
+    @Test
+    fun undoingAnUnsentDeleteLeavesOnlyTheLaterAmount() =
+        withBudget {
+            val delete = deleteFoodIntoRent()
+            val later = assign(rent, 500)
+            assertTrue(session.budgetQueue.undoBudgetCategoryDelete("budget-1", food, delete, null))
+            assertEquals(
+                listOf(later),
+                session.budgetQueue.budgetReorderQueue.moves
+                    .map { it.operationId },
+            )
+        }
+
+    private suspend fun Rig.deleteFoodIntoRent(): String {
+        time = start + HOUR
+        assertTrue(session.budgetQueue.enqueueBudgetCategoryDelete("budget-1", food, rent, null))
+        return session.budgetQueue.budgetReorderQueue.moves
+            .last()
+            .operationId
+    }
 
     /** Copies last month here, then sets food; another device changes rent. Sending stops the copy and holds the adjustment. */
     private suspend fun Rig.copyThenAdjust(): String {
