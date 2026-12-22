@@ -75,7 +75,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.jetbrains.compose.resources.getString
 
-private val automationWrites = Mutex()
+internal val automationWrites = Mutex()
 
 /** What an automation app sends to add a transaction; every field is text as the app typed it or filled it from variables. */
 data class AutomationTransactionInput(
@@ -161,7 +161,7 @@ suspend fun addAutomatedTransaction(
     source: String,
     todayIso: String,
     nowEpochMs: Long,
-    transactionId: String = "tandem:${Uuid.random()}",
+    transactionId: String = Uuid.random().toString(),
     reviewFirst: Boolean = false,
     writeLock: WriteLock = PreferenceWriteLock(database),
 ): AutomatedTransaction =

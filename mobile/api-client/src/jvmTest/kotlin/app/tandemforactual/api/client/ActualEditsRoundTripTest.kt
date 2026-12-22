@@ -95,6 +95,7 @@ class ActualEditsRoundTripTest {
                 ids += made + ("rule" to rule)
             }
             ids["ruled"] = submitRuledTransaction(budget, checking, id("payee", "Bistro & Bar"), today)
+            ids += addForFileImport(budget, checking, transferPayee(snapshot, id("account", "Savings")), today)
             budget.close()
 
             val fresh = download(client, file.fileId, directory.resolve("fresh.sqlite"))
@@ -232,7 +233,7 @@ private suspend fun submitRuledTransaction(
     bistro: String,
     today: String,
 ): String {
-    val ruled = "tandem:${UUID.randomUUID()}"
+    val ruled = UUID.randomUUID().toString()
     val created =
         budget.submit(
             UUID.randomUUID().toString(),
@@ -252,6 +253,51 @@ private suspend fun submitRuledTransaction(
     check(created.status == app.tandemforactual.data.actual.OperationStatus.COMMITTED)
     budget.sync()
     return ruled
+}
+
+private fun transferPayee(
+    snapshot: ActualSnapshot,
+    account: String,
+): String = snapshot.records.first { it.type == "payee" && it.body["transfer_acct"] == JsonPrimitive(account) }.id
+
+/** Adds what `check-file-import.mjs` then imports bank rows for with Actual's own client. */
+private suspend fun addForFileImport(
+    budget: ActualDirectBudget,
+    checking: String,
+    savingsPayee: String,
+    today: String,
+): Map<String, String> {
+    fun add(
+        amount: Long,
+        payee: String? = null,
+    ) = buildJsonObject {
+        put("account", checking)
+        put("amount", amount)
+        put("date", today)
+        put("payee", payee)
+        put("category", null as String?)
+        put("notes", "file import check")
+        put("cleared", false)
+    }
+
+    fun part(amount: Long) =
+        buildJsonObject {
+            put("amount", amount)
+            put("category", null as String?)
+        }
+    val added =
+        mapOf(
+            "import-plain" to add(-71_001),
+            "import-transfer" to add(-72_002, savingsPayee),
+            "import-split" to JsonObject(add(-73_003) + ("subtransactions" to JsonArray(listOf(part(-70_000), part(-3_003))))),
+        )
+    val ids = added.mapValues { UUID.randomUUID().toString() }
+    added.forEach { (name, patch) ->
+        val created = budget.submit(UUID.randomUUID().toString(), ids.getValue(name), "create", patch, null)
+        check(created.status == app.tandemforactual.data.actual.OperationStatus.COMMITTED)
+    }
+    budget.sync()
+    return ids
 }
 
 private fun writeEdits(

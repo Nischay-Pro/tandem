@@ -16,6 +16,7 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_reconcile_balance_changed
 import app.tandemforactual.ui.generated.resources.session_reconcile_nothing
 import app.tandemforactual.ui.generated.resources.session_reconcile_sync_pending_first
+import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -93,7 +94,7 @@ class AccountReconcileWriteTest {
                 val writes = repository.readPendingWrites("budget-1")
                 assertEquals(listOf("CREATE", "UPDATE"), writes.map { it.action }.sorted())
                 val created = writes.single { it.action == "CREATE" }
-                assertTrue(created.recordId.startsWith("tandem:"))
+                assertEquals(created.recordId, UUID.fromString(created.recordId).toString())
                 val expected =
                     """{"account":"checking","amount":-250,"date":"2026-11-12","payee":null,"category":null,""" +
                         """"notes":"Reconciliation balance adjustment","cleared":true,"reconciled":true,"rules_set_category":true}"""

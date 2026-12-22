@@ -89,3 +89,7 @@ docker run --rm --network host --volume "$repository_root:/workspace" --workdir 
     --tests "*ActualEditsRoundTripTest" --tests "*ActualEncryptedRoundTripTest" \
     --tests "*ActualOpenIdRoundTripTest"
 )
+
+docker run --rm --network host --volume "$repository_root:/workspace" --workdir /workspace \
+  --env ACTUAL_URL="http://127.0.0.1:$port" --env ACTUAL_PASSWORD="$password" \
+  "$node_image" node scripts/actual-fixtures/check-file-import.mjs

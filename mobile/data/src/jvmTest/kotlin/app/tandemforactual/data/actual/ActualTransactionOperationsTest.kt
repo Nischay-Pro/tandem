@@ -38,7 +38,7 @@ class ActualTransactionOperationsTest {
 
         fun account(name: String) = db.first("SELECT id FROM accounts WHERE name = ?", name)?.get("id") as String
 
-        fun id() = "tandem:${UUID.randomUUID()}"
+        fun id() = UUID.randomUUID().toString()
 
         fun submit(
             id: String,
@@ -331,10 +331,9 @@ class ActualTransactionOperationsTest {
                     )
                 }
             assertEquals(OperationStatus.COMMITTED, submit(id, "update", threeLines, reader.transaction(id)).status)
-            val parentId = db.first("SELECT id FROM v_transactions WHERE imported_id = ?", id)?.get("id") ?: id
             assertEquals(
                 listOf(1L, 1L, 1L),
-                db.query("SELECT reconciled FROM v_transactions WHERE parent_id = ?", parentId).map { it["reconciled"] },
+                db.query("SELECT reconciled FROM v_transactions WHERE parent_id = ?", id).map { it["reconciled"] },
             )
         }
 
@@ -458,9 +457,8 @@ class ActualTransactionOperationsTest {
             val child = reader.read("2026-11-21").records.first { it.type == "transaction" && it.body.value("isChild") == true }
             val id = id()
             assertEquals(OperationStatus.COMMITTED, submit(id, "create", create).status)
-            val rowId = db.first("SELECT id FROM v_transactions WHERE imported_id = ?", id)?.get("id")
-            db.execute("UPDATE transactions SET transferred_id = ? WHERE id = ?", child.id, rowId)
-            db.execute("UPDATE transactions SET transferred_id = ?, amount = 1234 WHERE id = ?", rowId, child.id)
+            db.execute("UPDATE transactions SET transferred_id = ? WHERE id = ?", child.id, id)
+            db.execute("UPDATE transactions SET transferred_id = ?, amount = 1234 WHERE id = ?", id, child.id)
             assertEquals(OperationStatus.COMMITTED, submit(id, "delete", JsonObject(emptyMap()), reader.transaction(id)).status)
             assertEquals(JsonNull, checkNotNull(reader.transaction(child.id))["transferId"])
         }
@@ -576,7 +574,7 @@ class ActualTransactionOperationsTest {
         db
             .query(
                 "SELECT account, date, cleared, payee FROM v_transactions WHERE parent_id = ? ORDER BY sort_order DESC",
-                db.first("SELECT id FROM v_transactions WHERE imported_id = ?", id)?.get("id") ?: id,
+                id,
             ).map { listOf(it["account"], (it["date"] as Number).toLong(), it["cleared"], it["payee"]) }
 
     private fun Budget.rejectsBadSplitEdits(

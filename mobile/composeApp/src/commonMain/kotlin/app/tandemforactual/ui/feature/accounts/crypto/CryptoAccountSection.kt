@@ -135,7 +135,7 @@ private suspend fun TandemMobileSession.adjustBalanceWithUndo(
     adjustmentMinor: Long,
 ) {
     val budgetId = state.selectedBudgetId
-    val transactionId = "tandem:${Uuid.random()}"
+    val transactionId = Uuid.random().toString()
     val saved =
         transactions.createTransaction(
             budgetId = budgetId,

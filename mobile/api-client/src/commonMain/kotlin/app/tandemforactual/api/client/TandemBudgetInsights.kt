@@ -85,3 +85,9 @@ suspend fun TandemApiClient.undoBudgetChange(
     changeId: String,
     encryptionPassword: String?,
 ): UndoResult = call { budget(budgetId, encryptionPassword).undoChange(changeId) }
+
+/** The transaction each of [tandemIds], from an earlier version of Tandem, was added as; those not in the budget are left out. */
+suspend fun TandemApiClient.addedTransactionIds(
+    budgetId: String,
+    tandemIds: Set<String>,
+): Map<String, String> = call { budget(budgetId).transactionIds(tandemIds) }

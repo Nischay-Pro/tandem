@@ -1,7 +1,9 @@
 package app.tandemforactual.api.client
 
 import app.tandemforactual.data.actual.ActualTimestamp
+import app.tandemforactual.data.actual.OperationOutcome
 import app.tandemforactual.data.actual.OperationStatus
+import app.tandemforactual.data.actual.TANDEM_ID_PREFIX
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.BudgetChange
 import app.tandemforactual.data.store.BudgetSyncRemote
@@ -55,6 +57,12 @@ class DirectBudgetSyncRemote(
         operation: OutboxOperationEntity,
         encryptionPassword: String?,
     ): RemoteOperationResult = transport { budgets.readOperation(operation, encryptionPassword) }
+
+    override suspend fun transactionIds(
+        budgetId: String,
+        tandemIds: Set<String>,
+        encryptionPassword: String?,
+    ): Map<String, String> = transport { budgets.transactionIds(budgetId, tandemIds, encryptionPassword) }
 
     override suspend fun readTransaction(
         budgetId: String,
@@ -265,7 +273,7 @@ private class DirectBudgetCalls(
                 throw BudgetSyncRemoteException(error.errorCode, error.httpStatus, error, awaitingUpload = true)
             }
         }
-        return result(operation.budgetId, outcome)
+        return result(operation, outcome)
     }
 
     override suspend fun readOperation(
@@ -282,7 +290,19 @@ private class DirectBudgetCalls(
                     RemoteOperationStatus.QUEUED,
                     null,
                 )
-        return result(operation.budgetId, outcome)
+        return result(operation, outcome)
+    }
+
+    /** Syncs first, so a transaction another device already sent is found; one that was never sent keeps its UUID. */
+    override suspend fun transactionIds(
+        budgetId: String,
+        tandemIds: Set<String>,
+        encryptionPassword: String?,
+    ): Map<String, String> {
+        val budget = client.budget(budgetId, encryptionPassword)
+        client.call { budget.sync() }
+        val added = budget.transactionIds(tandemIds)
+        return tandemIds.associateWith { added[it] ?: it.removePrefix(TANDEM_ID_PREFIX) }
     }
 
     override suspend fun readTransaction(
@@ -291,25 +311,25 @@ private class DirectBudgetCalls(
         encryptionPassword: String?,
     ): RemoteTransactionRecord? =
         client.budget(budgetId, encryptionPassword).transactionRecord(transactionId)?.let(BudgetSyncJson::directTransaction)
-
-    private fun result(
-        budgetId: String,
-        outcome: app.tandemforactual.data.actual.OperationOutcome,
-    ) = RemoteOperationResult(
-        operationId = outcome.operationId,
-        budgetId = budgetId,
-        transactionId = outcome.transactionId,
-        status =
-            when (outcome.status) {
-                OperationStatus.COMMITTED -> RemoteOperationStatus.COMMITTED
-                OperationStatus.CONFLICT -> RemoteOperationStatus.CONFLICT
-                OperationStatus.REJECTED -> RemoteOperationStatus.REJECTED
-            },
-        errorCode = outcome.errorCode ?: if (outcome.status == OperationStatus.CONFLICT) "transaction-conflict" else null,
-        conflictType = outcome.conflictType,
-        conflictingFields = outcome.conflictingFields,
-    )
 }
+
+private fun result(
+    operation: OutboxOperationEntity,
+    outcome: OperationOutcome,
+) = RemoteOperationResult(
+    operationId = outcome.operationId,
+    budgetId = operation.budgetId,
+    transactionId = operation.recordId,
+    status =
+        when (outcome.status) {
+            OperationStatus.COMMITTED -> RemoteOperationStatus.COMMITTED
+            OperationStatus.CONFLICT -> RemoteOperationStatus.CONFLICT
+            OperationStatus.REJECTED -> RemoteOperationStatus.REJECTED
+        },
+    errorCode = outcome.errorCode ?: if (outcome.status == OperationStatus.CONFLICT) "transaction-conflict" else null,
+    conflictType = outcome.conflictType,
+    conflictingFields = outcome.conflictingFields,
+)
 
 private fun submitFailure(error: TandemApiException): Exception =
     when {

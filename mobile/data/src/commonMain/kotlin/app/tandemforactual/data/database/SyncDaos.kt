@@ -9,7 +9,8 @@ import kotlinx.coroutines.flow.Flow
 interface OutboxDao :
     OutboxQueries,
     OutboxWrites,
-    OutboxRecovery
+    OutboxRecovery,
+    OutboxTransactionRenames
 
 @Dao
 interface BudgetSyncStateDao {

@@ -12,6 +12,8 @@ pinned Actual server release:
 4. Turns on OpenID at a fresh server of each supported release, with a small
    provider the test runs itself, and signs in: the old kind of return address
    must be refused, the one Tandem listens on accepted, and the token must work.
+5. Imports bank rows with their own ids over an add, a transfer and a split
+   Tandem made, with Actual's own client, and fails if Actual adds any of them again.
 
 CI runs it in the API client job. Run it locally with Docker and the Android SDK:
 
