@@ -19,7 +19,7 @@ struct TandemApp: App {
                 .ignoresSafeArea()
                 .dropDestination(for: URL.self) { urls, _ in
                     guard let url = urls.first(where: StatementDrop.accepts) else { return false }
-                    StatementDrop.open(url)
+                    StatementDrop.openDropped(url)
                     return true
                 }
                 .onOpenURL { url in
@@ -47,6 +47,21 @@ enum StatementDrop {
     /// Kotlin reads the file off the main thread and holds its security-scoped access until the read ends.
     static func open(_ url: URL) {
         IosSharedFilesKt.openSharedStatement(url: url)
+    }
+
+    /// A dropped file is gone once the drop ends, so Kotlin reads a copy in tmp and deletes it when done.
+    static func openDropped(_ url: URL) {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        let name = url.lastPathComponent
+        let copy = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString)-\(name)")
+        do {
+            try FileManager.default.copyItem(at: url, to: copy)
+        } catch {
+            IosSharedFilesKt.openUnreadableStatement(filename: name)
+            return
+        }
+        IosSharedFilesKt.openDroppedStatement(file: copy, filename: name)
     }
 }
 
