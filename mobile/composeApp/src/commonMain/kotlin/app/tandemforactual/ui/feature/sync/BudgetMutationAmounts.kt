@@ -44,6 +44,7 @@ import app.tandemforactual.ui.generated.resources.sync_mutation_title_copy_assig
 import app.tandemforactual.ui.generated.resources.sync_mutation_title_delete_category
 import app.tandemforactual.ui.generated.resources.sync_mutation_title_delete_category_group
 import app.tandemforactual.ui.generated.resources.sync_mutation_title_delete_payee
+import app.tandemforactual.ui.generated.resources.sync_mutation_title_disable_auto_hold
 import app.tandemforactual.ui.generated.resources.sync_mutation_title_group_note
 import app.tandemforactual.ui.generated.resources.sync_mutation_title_hide
 import app.tandemforactual.ui.generated.resources.sync_mutation_title_hold_money
@@ -187,6 +188,7 @@ private val budgetMutationTitleResources =
         "APPLY_GOAL_TEMPLATES" to Res.string.sync_mutation_title_apply_templates,
         "HOLD_BUDGET_NEXT_MONTH" to Res.string.sync_mutation_title_hold_money,
         "RESET_BUDGET_HOLD" to Res.string.sync_mutation_title_reset_hold,
+        "RESET_INCOME_CARRYOVER" to Res.string.sync_mutation_title_disable_auto_hold,
         "MOVE_BUDGET_MONEY" to Res.string.sync_mutation_title_move_money,
         "RENAME_PAYEE" to Res.string.sync_mutation_title_rename_payee,
         "MERGE_PAYEE" to Res.string.sync_mutation_title_merge_payee,

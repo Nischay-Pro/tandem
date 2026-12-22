@@ -439,11 +439,19 @@ class CategoryReorderingTest {
                 encryptionPassword = null,
                 name = "Renamed category",
             )
-        val queued = BudgetReorderQueueState().enqueue(create).enqueue(rename)
+        val copy =
+            rename.copy(
+                kind = BudgetReorderKind.COPY_BUDGET_MONTH,
+                itemId = "2026-12",
+                name = null,
+                payloadJson = """{"month":"2026-12","categoryIds":["groceries","local-category-new"]}""",
+            )
+        val queued = BudgetReorderQueueState().enqueue(create).enqueue(rename).enqueue(copy)
 
         val created = queued.completeCategoryCreate(create, "actual-category-1")
 
-        assertEquals("actual-category-1", created.moves.single().itemId)
+        assertEquals("actual-category-1", created.moves.first().itemId)
+        assertEquals("""{"month":"2026-12","categoryIds":["groceries","actual-category-1"]}""", created.moves.last().payloadJson)
         assertEquals("Renamed category", created.categoryNameOverridesFor("budget")["actual-category-1"])
         assertEquals("actual-category-1", created.resolveCategoryId("budget", "local-category-new"))
     }

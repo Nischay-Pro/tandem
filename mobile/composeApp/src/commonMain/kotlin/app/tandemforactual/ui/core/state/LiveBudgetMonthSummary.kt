@@ -41,6 +41,7 @@ internal data class LiveBudgetMonthSummary(
     val heldForNextMonthMinor: Long? = null,
     val heldForNextMonthPending: Boolean = false,
     val heldByHandMinor: Long? = null,
+    val autoHeldMinor: Long = 0L,
     val totalIncomeMinor: Long? = null,
     val lastMonthOverspentMinor: Long? = null,
     val totalBalanceMinor: Long? = null,
@@ -149,6 +150,7 @@ private class LiveBudgetMonthBuilder(
             heldForNextMonthMinor = totals.heldMinor,
             heldForNextMonthPending = totals.heldPending,
             heldByHandMinor = totals.heldByHandMinor,
+            autoHeldMinor = totals.autoHeldMinor,
             totalIncomeMinor = totals.totalIncomeMinor,
             lastMonthOverspentMinor = totals.lastMonthOverspentMinor,
             totalBalanceMinor = totals.totalBalanceMinor,
@@ -168,18 +170,17 @@ private class LiveBudgetMonthBuilder(
         )
     }
 
+    /** The shown groups. A hidden group's categories are still read, as their budgets count and moves can take them out. */
     fun monthGroups(): List<LiveCategoryGroupSummary> =
         (month[CATEGORY_GROUPS_FIELD] as? JsonArray)
             ?.mapNotNull { element ->
                 val group = element as? JsonObject ?: return@mapNotNull null
-                if (categoryGroupVisibilityOverrides[group.stringValue(ID_FIELD).orEmpty()] ?: group.booleanValue(HIDDEN_FIELD) == true) {
-                    return@mapNotNull null
-                }
                 val groupId = group.stringValue(ID_FIELD)?.takeUnless { it in deletedGroupIds } ?: return@mapNotNull null
                 val categories =
                     (group[CATEGORIES_FIELD] as? JsonArray)
                         ?.mapNotNull { categoryElement -> monthCategory(group, groupId, categoryElement) }
                         .orEmpty()
+                if (categoryGroupVisibilityOverrides[groupId] ?: group.booleanValue(HIDDEN_FIELD) == true) return@mapNotNull null
                 LiveCategoryGroupSummary(
                     id = groupId,
                     name = categoryGroupNameOverrides[groupId] ?: groupNames[groupId] ?: group.stringValue(NAME_FIELD) ?: groupId,

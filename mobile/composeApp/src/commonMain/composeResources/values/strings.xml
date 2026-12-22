@@ -1181,6 +1181,7 @@
     <string name="budget_delete_must_select_category">You must select a category.</string>
     <string name="budget_delete_named">Delete %1$s?</string>
     <string name="budget_delete_template">Delete %1$s</string>
+    <string name="budget_disable_auto_hold">Disable current auto hold</string>
     <string name="budget_edit_amount">Edit %1$s amount</string>
     <string name="budget_edit_category">Edit category</string>
     <string name="budget_edit_category_group">Edit category group</string>
@@ -1237,6 +1238,7 @@
     <string name="budget_heading_assigned">assigned</string>
     <string name="budget_heading_budgeted">budgeted</string>
     <string name="budget_heading_expected">expected</string>
+    <string name="budget_held_next_month">Held for next month</string>
     <string name="budget_hero_assigned_this_month">Assigned this month</string>
     <string name="budget_hero_budgeted_this_month">Budgeted this month</string>
     <string name="budget_hero_received_this_month">Received this month</string>
@@ -1247,6 +1249,8 @@
     <string name="budget_hide_hidden_items">Hide hidden items</string>
     <string name="budget_hide_named">Hide %1$s</string>
     <string name="budget_hold_amount">Hold amount</string>
+    <string name="budget_hold_automatic_detail">Income categories set to hold their money are holding it for next month, so you can’t hold more by hand.</string>
+    <string name="budget_hold_capped">To budget has only %1$s, so that’s what will be held.</string>
     <string name="budget_hold_divide_by_zero">Can’t divide by zero.</string>
     <string name="budget_hold_largest_amount">Largest amount is %1$s.</string>
     <string name="budget_hold_next_month">Hold for next month</string>
@@ -1347,6 +1351,7 @@
     <string name="budget_pref_uses_actual">Uses Actual budget settings</string>
     <string name="budget_pref_when_to_sync">When to sync</string>
     <string name="budget_previous_year">Previous year</string>
+    <string name="budget_projected_savings">Projected savings</string>
     <string name="budget_quick_assign_last_month">Assign last month’s spending</string>
     <string name="budget_quick_budget_last_month">Budget last month’s spending</string>
     <string name="budget_read_locked_keeps">To let Siri and Shortcuts read this budget while it’s locked, and sync it in the background, Tandem keeps its password in this device’s Keychain, usable after the first unlock since restart.</string>
@@ -5074,6 +5079,7 @@
     <string name="session_mutation_failed_rename_payee">Couldn’t rename this payee.</string>
     <string name="session_mutation_failed_reopen_account">Couldn’t reopen this account.</string>
     <string name="session_mutation_failed_reset_budget_hold">Couldn’t reset the next-month hold.</string>
+    <string name="session_mutation_failed_reset_income_carryover">Couldn’t turn off the automatic hold.</string>
     <string name="session_mutation_failed_restore_category">Couldn’t bring back this category.</string>
     <string name="session_mutation_failed_set_budget_type">Couldn’t switch the budget type.</string>
     <string name="session_mutation_failed_set_category_amount">Couldn’t update the assigned amount.</string>
@@ -6392,6 +6398,7 @@
     <string name="sync_mutation_title_delete_category">Delete category · %1$s</string>
     <string name="sync_mutation_title_delete_category_group">Delete category group · %1$s</string>
     <string name="sync_mutation_title_delete_payee">Delete payee · %1$s</string>
+    <string name="sync_mutation_title_disable_auto_hold">Disable auto hold · %1$s</string>
     <string name="sync_mutation_title_group_note">Group note · %1$s</string>
     <string name="sync_mutation_title_hide">Hide · %1$s</string>
     <string name="sync_mutation_title_hold_money">Hold money · %1$s</string>

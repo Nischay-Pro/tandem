@@ -113,6 +113,41 @@ class ChangeSentencesTest {
     }
 
     @Test
+    fun aCopiedMonthNamesEachCategoryItChanged() {
+        val changed =
+            RowChange(
+                "zero_budgets",
+                "202612-cat-1",
+                listOf(field("amount", number(4_500), number(4_000))),
+                mapOf("month" to "202612", "category" to "cat-1"),
+            )
+        val written =
+            RowChange(
+                "zero_budgets",
+                "202612-gone",
+                listOf(field("month", number(202_612)), field("category", CrdtValue.Text("gone")), field("amount", number(700))),
+            )
+        val rollover = changed.copy(fields = listOf(field("carryover", number(1), number(0))))
+        val payee = RowChange("payees", "p", listOf(field("name", CrdtValue.Text("Shop"))))
+        var details = emptyList<List<Pair<String, String>>>()
+        composeTestRule.setContent {
+            val describer = ChangeDescriber(names, state)
+            details = listOf(changed, written, rollover, payee).map { describer.details(it, severalRows = true) }
+        }
+        composeTestRule.waitForIdle()
+
+        assertEquals(
+            listOf(
+                listOf("Groceries in $december" to "${state.maskedCurrency(4_000)} → ${state.maskedCurrency(4_500)}"),
+                listOf("a category in $december" to state.maskedCurrency(700)),
+                listOf("Groceries in $december · Overspending rollover" to "No → Yes"),
+                listOf("Name" to "Shop"),
+            ),
+            details,
+        )
+    }
+
+    @Test
     fun aNoteSaysWhatItBelongsTo() {
         val note = { id: String -> RowChange("notes", id, listOf(field("note", CrdtValue.Text("Hi")))) }
 

@@ -54,6 +54,7 @@ import app.tandemforactual.ui.generated.resources.rules_any_match
 import app.tandemforactual.ui.generated.resources.rules_stage_first
 import app.tandemforactual.ui.generated.resources.rules_stage_last
 import app.tandemforactual.ui.generated.resources.rules_stage_normal
+import app.tandemforactual.ui.generated.resources.session_dot_pair
 import app.tandemforactual.ui.generated.resources.sync_conflict_fields_pair
 import app.tandemforactual.ui.generated.resources.sync_field_account
 import app.tandemforactual.ui.generated.resources.sync_field_amount
@@ -138,6 +139,19 @@ internal class EditedRowSentence(
             else -> columnLabels[column]
         }?.let { stringResource(it) }
 
+    /** [label] in a change to several rows, where a budget's fields say which category and month they belong to. */
+    @Composable
+    fun labelInSet(
+        column: String,
+        row: RowChange,
+    ): String? {
+        if (row.dataset !in BUDGET_AMOUNT_DATASETS) return label(column, row.dataset)
+        if (column in BUDGET_KEY_COLUMNS) return null
+        val field = label(column, row.dataset) ?: return null
+        val subject = budgetSubject(row)
+        return if (column in BUDGET_AMOUNT_COLUMNS) subject else stringResource(Res.string.session_dot_pair, subject, field)
+    }
+
     /** Rule settings in the words the rule editor uses; null for any other value. */
     @Composable
     fun ruleValue(
@@ -189,10 +203,7 @@ internal class EditedRowSentence(
     /** “Changed Groceries in December 2026 from $40.00 to $45.00”, or “Set … to …” when the earlier amount isn't known. */
     @Composable
     private fun budgetAmount(row: RowChange): String {
-        val category = row.current[CATEGORY_FIELD] ?: row.row.substringAfter('-')
-        val month = monthWords(row.current[MONTH_FIELD] ?: row.row.substringBefore('-'))
-        val name = names[category] ?: stringResource(Res.string.sync_history_a_category)
-        val subject = month?.let { stringResource(Res.string.sync_history_budget_subject, name, it) } ?: name
+        val subject = budgetSubject(row)
         val amount =
             row.fields
                 .filter { it.column !in BUDGET_KEY_COLUMNS }
@@ -205,6 +216,15 @@ internal class EditedRowSentence(
             before == null -> stringResource(Res.string.sync_history_budget_set, subject, money(after))
             else -> stringResource(Res.string.sync_history_budget_changed, subject, money(before), money(after))
         }
+    }
+
+    /** “Groceries in December 2026”. */
+    @Composable
+    private fun budgetSubject(row: RowChange): String {
+        val category = row.current[CATEGORY_FIELD] ?: row.row.substringAfter('-')
+        val month = monthWords(row.current[MONTH_FIELD] ?: row.row.substringBefore('-'))
+        val name = names[category] ?: stringResource(Res.string.sync_history_a_category)
+        return month?.let { stringResource(Res.string.sync_history_budget_subject, name, it) } ?: name
     }
 
     /** “Moved the next date of Rent to January 18, 2027”, as a skip does; null when the change wrote no date. */
