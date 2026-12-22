@@ -70,17 +70,29 @@ class SplitPartWritesTest {
     fun aChangeToTheSplitWaitsForItsPartsDeletes() =
         withStoredBudget(records) { repository ->
             repository.enqueueWrite(delete(partIds.first()))
-            val cleared = JsonObject(split + Json.parseToJsonElement(CLEARED).jsonObject).toString()
-            val change =
-                delete(SPLIT).copy(action = LocalWriteAction.UPDATE, patchJson = CLEARED, optimisticJson = cleared)
 
-            assertFailsWith<LocalOperationConflictException> { repository.enqueueWrite(change) }
+            assertFailsWith<LocalOperationConflictException> { repository.enqueueWrite(change(SPLIT, CLEARED)) }
 
             assertEquals(-400L, repository.readAccountBalance(BUDGET_ID, account))
             val record = checkNotNull(repository.findRecord(BUDGET_ID, "transaction", SPLIT))
             assertTrue(record.hasWaitingPart(setOf(partIds.first())))
             assertFalse(record.hasWaitingPart(setOf(SPLIT)))
             assertFalse(record.hasWaitingPart(emptySet()))
+        }
+
+    @Test
+    fun aPartsNewCategoryAndAClearedSplitBothReachActual() =
+        withStoredBudget(records) { repository ->
+            val food = """{"category":"${actual.id("categories", "Groceries")}"}"""
+            repository.enqueueWrite(change(partIds.first(), food))
+            repository.enqueueWrite(change(SPLIT, CLEARED))
+
+            repeat(2) { assertEquals(OperationStatus.COMMITTED, send(checkNotNull(repository.claimNextWrite(BUDGET_ID)))) }
+
+            val part = checkNotNull(reader.transaction(partIds.first()))
+            assertEquals(actual.id("categories", "Groceries"), part.displayString("category"))
+            assertTrue(part.displayBoolean("cleared"))
+            assertTrue(checkNotNull(reader.transaction(SPLIT)).displayBoolean("cleared"))
         }
 
     @Test
@@ -108,14 +120,30 @@ class SplitPartWritesTest {
         val patch =
             """{"account":"$checking","amount":-1000,"date":"2026-11-21","payee":null,"category":null,"notes":null,"cleared":false,""" +
                 """"subtransactions":[{"amount":-600,"category":null},{"amount":-400,"category":null}]}"""
-        val added = operations.submit("add", id, "create", Json.parseToJsonElement(patch).jsonObject, null)
+        val added = operations.submit("add", id, "create", json(patch), null)
         assertEquals(OperationStatus.COMMITTED, added.status, added.toString())
         return checkNotNull(reader.transaction(id))
     }
 
     private fun send(write: OutboxOperationEntity): OperationStatus {
-        val base = Json.parseToJsonElement(checkNotNull(write.baseSnapshotJson)).jsonObject
-        return operations.submit(write.operationId, write.recordId, write.action.lowercase(), JsonObject(emptyMap()), base).status
+        val base = json(checkNotNull(write.baseSnapshotJson))
+        return operations.submit(write.operationId, write.recordId, write.action.lowercase(), json(write.patchJson), base).status
+    }
+
+    private fun json(text: String): JsonObject = Json.parseToJsonElement(text).jsonObject
+
+    private fun change(
+        recordId: String,
+        patch: String,
+    ): LocalWriteRequest {
+        val body = checkNotNull(reader.transaction(recordId))
+        val changed = JsonObject(body + json(patch))
+        return delete(recordId).copy(
+            action = LocalWriteAction.UPDATE,
+            patchJson = patch,
+            optimisticJson = changed.toString(),
+            optimisticProjection = changed.toProjection(),
+        )
     }
 
     private fun delete(recordId: String) =

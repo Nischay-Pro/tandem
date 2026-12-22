@@ -19,7 +19,7 @@ import app.tandemforactual.ui.core.RECONCILED_FIELD
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.toProjection
-import app.tandemforactual.ui.core.session.transactions.waitingTransactionIds
+import app.tandemforactual.ui.core.session.transactions.waitingDeleteIds
 import app.tandemforactual.ui.core.state.UNSYNCED_TRANSACTION_WRITE_STATUSES
 import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.recordBody
@@ -53,7 +53,7 @@ suspend fun markAutomatedTransactionCleared(
             ?: throw AutomationException(AutomationErrorCode.NOT_ON_DEVICE, uiText(Res.string.automation_error_not_on_device))
     val pending = repository.readPendingWrites(budgetId)
     val waiting =
-        record.hasWaitingPart(pending.waitingTransactionIds()) ||
+        record.hasWaitingPart(pending.waitingDeleteIds()) ||
             pending.any {
                 it.recordType == TRANSACTION_RECORD && it.recordId == transactionId && it.status in UNSYNCED_TRANSACTION_WRITE_STATUSES
             }

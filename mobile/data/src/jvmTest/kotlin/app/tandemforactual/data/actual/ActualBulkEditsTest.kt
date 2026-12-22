@@ -127,6 +127,50 @@ class ActualBulkEditsTest {
         }
 
     @Test
+    fun splittingATransactionUndoesToItsWholeAmountAndCategory() =
+        withBudget {
+            val id = create()
+            split(id)
+
+            assertEquals(0, history.undo(history.recent().first()).skipped)
+
+            val whole = checkNotNull(reader.transaction(id))
+            assertEquals(JsonPrimitive(false), whole["isParent"])
+            assertEquals(JsonPrimitive(-1234), whole["amount"])
+            assertEquals(JsonPrimitive(groceries), whole["category"])
+            assertEquals(emptyList(), whole.splitLineIds())
+        }
+
+    @Test
+    fun deletingOnePartOfASplitUndoes() =
+        withBudget {
+            val id = create()
+            split(id)
+            val parts = checkNotNull(reader.transaction(id)).splitLineIds()
+            val deleted = submit(parts.last(), "delete", JsonObject(emptyMap()), target(parts.last()).body)
+            assertEquals(OperationStatus.COMMITTED, deleted.status)
+            assertEquals(1, checkNotNull(reader.transaction(id)).splitLineIds().size)
+
+            history.undo(history.recent().first())
+
+            val restored = checkNotNull(reader.transaction(id))
+            assertEquals(parts, restored.splitLineIds())
+            assertEquals(JsonPrimitive(true), restored["isParent"])
+        }
+
+    private fun Budget.split(id: String) {
+        val lines =
+            listOf(-1000, -234).map { amount ->
+                buildJsonObject {
+                    put("amount", amount)
+                    put("category", groceries)
+                }
+            }
+        val patch = JsonObject(mapOf("subtransactions" to JsonArray(lines)))
+        assertEquals(OperationStatus.COMMITTED, submit(id, "update", patch, target(id).body).status)
+    }
+
+    @Test
     fun writesOfDifferentActionsOrSentFarApartStaySeparateChanges() =
         withBudget {
             val first = create()

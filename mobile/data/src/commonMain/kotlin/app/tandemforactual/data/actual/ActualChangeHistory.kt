@@ -123,6 +123,8 @@ class ActualChangeHistory(
                 val undone = if (row.created) undoCreated(row) else undoFields(row)
                 result = UndoResult(result.reverted + undone.reverted, result.skipped + undone.skipped, result.missing + undone.missing)
             }
+            val stopped = writer.stopEmptySplits(set.rows)
+            result = result.copy(reverted = result.reverted + stopped, skipped = result.skipped - stopped)
         }
         return result
     }
@@ -252,6 +254,26 @@ private fun splitValueBefore(
     val stoppedSplitting = field.column == "isParent" && field.after == CrdtValue.Number(0.0)
     return if (field.column == "error") Restore(null) else Restore(1L).takeIf { stoppedSplitting }
 }
+
+/**
+ * Turns back into one transaction each split in [rows] the undo left without parts, or its amount would count nowhere.
+ * The log can't tell a transaction that was split from a split whose lines were edited, so what is left decides.
+ */
+private fun ActualWriter.stopEmptySplits(rows: List<RowChange>): Int {
+    val empty =
+        rows
+            .filter { row -> row.dataset == "transactions" && !row.created && row.fields.any(::mayHaveStartedSplit) }
+            .mapNotNull { db.first(EMPTY_SPLIT, it.row)?.get("id") as String? }
+    empty.forEach { update("transactions", it, mapOf("isParent" to 0L)) }
+    return empty.size
+}
+
+private fun mayHaveStartedSplit(field: FieldChange): Boolean =
+    field.column == "isParent" && field.before == null && field.after == CrdtValue.Number(1.0)
+
+private const val EMPTY_SPLIT =
+    "SELECT id FROM transactions AS split WHERE id = ? AND isParent = 1 AND tombstone = 0 " +
+        "AND NOT EXISTS (SELECT 1 FROM transactions WHERE parent_id = split.id AND tombstone = 0)"
 
 private val INSERT_COLUMNS =
     mapOf(

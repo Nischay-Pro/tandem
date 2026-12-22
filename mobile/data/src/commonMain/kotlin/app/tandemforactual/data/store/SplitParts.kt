@@ -36,8 +36,8 @@ fun SearchableBudgetTransaction.splitPartIds(): List<String>? {
 }
 
 /**
- * Whether a part this split had when it last synced has a change of its own among [waitingIds]. A change to the split
- * would undo that one on this device and clash with it in Actual, so the part's goes first.
+ * Whether a part this split had when it last synced is among [waitingIds], the transactions whose own changes have to
+ * reach Actual before the split's.
  */
 fun BudgetRecordEntity.hasWaitingPart(waitingIds: Set<String>): Boolean =
     waitingIds.isNotEmpty() && syncedPartIds(remoteJson).any(waitingIds::contains)

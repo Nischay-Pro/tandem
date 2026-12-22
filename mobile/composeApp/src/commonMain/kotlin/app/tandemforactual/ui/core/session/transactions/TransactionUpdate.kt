@@ -105,7 +105,7 @@ internal suspend fun TransactionController.updateTransaction(
         host.reportTransactionWriteMessage(uiText(Res.string.session_budget_data_unavailable))
         return false
     }
-    val editBase = readTransactionEditBase(localRepository, budgetId, transactionId) ?: return false
+    val editBase = readTransactionEditBase(localRepository, budgetId, transactionId, removeSplit) ?: return false
     val requestedAccountId = if (updateDetails) accountId?.takeIf(String::isNotBlank) else null
     if (!validateEditedTransactionAccount(updateDetails, requestedAccountId)) return false
     if (!validateEditedTransactionPayee(updateDetails, payeeId, transactionType, requestedAccountId)) return false
@@ -138,6 +138,7 @@ private suspend fun TransactionController.readTransactionEditBase(
     localRepository: LocalBudgetRepository,
     budgetId: String,
     transactionId: String,
+    removeSplit: Boolean,
 ): TransactionEditBase? {
     val pendingWrites = localRepository.readPendingWrites(budgetId)
     val pendingForRecord = pendingWrites.filter { it.recordType == TRANSACTION_RECORD && it.recordId == transactionId }
@@ -155,7 +156,8 @@ private suspend fun TransactionController.readTransactionEditBase(
         host.reportTransactionWriteMessage(uiText(Res.string.session_transaction_stale_edit))
         return null
     }
-    if (current.hasWaitingPart(pendingWrites.waitingTransactionIds())) {
+    val waitingIds = if (removeSplit) pendingWrites.waitingTransactionIds() else pendingWrites.waitingDeleteIds()
+    if (current.hasWaitingPart(waitingIds)) {
         host.reportTransactionWriteMessage(pendingTransactionEditMessage())
         return null
     }

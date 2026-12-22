@@ -297,6 +297,33 @@ class BulkTransactionEditsTest {
         }
 
     @Test
+    fun aRecategorizedPartHoldsBackOnlyWhatWouldSendOrCopyItsOldCategory() =
+        withBudget {
+            assertTrue(session.transactions.applyBulkEdit(BUDGET, listOf("c1"), BulkTransactionEdit.SetCategory("rent")))
+            assertTrue(session.transactions.applyBulkEdit(BUDGET, listOf("c2"), BulkTransactionEdit.SetCleared(true)))
+            assertEquals(setOf("c1", "p1"), queued().map { it.recordId }.toSet())
+            undo()
+            assertEquals(listOf("c1"), queued().map { it.recordId })
+
+            assertFalse(session.transactions.duplicateTransactions(BUDGET, listOf("c2")))
+            val lines = listOf(SplitEditLine("c1", -500, "food"), SplitEditLine("c2", -400, "rent"))
+            assertFalse(session.transactions.updateSplit(BUDGET, SplitEdit("p1", lines, -900, "", null)))
+            assertFalse(
+                session.transactions.updateTransaction(
+                    budgetId = BUDGET,
+                    transactionId = "p1",
+                    amountText = "9.00",
+                    notes = "",
+                    originalAmountMinor = -900L,
+                    transactionType = SPENDING,
+                    removeSplit = true,
+                ),
+            )
+            assertEquals(pendingTransactionEditMessage(), session.transactionWriteMessage)
+            assertEquals(listOf("c1"), queued().map { it.recordId })
+        }
+
+    @Test
     fun theTransactionLeftOnceEveryPartIsDeletedTakesNoEditUntilTheySync() =
         withBudget {
             assertTrue(session.transactions.deleteTransactionsWithUndo(BUDGET, setOf("c1")))

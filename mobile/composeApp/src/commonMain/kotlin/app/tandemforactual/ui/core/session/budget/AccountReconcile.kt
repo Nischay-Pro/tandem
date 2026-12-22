@@ -16,7 +16,7 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.localStorageFailureMessage
 import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.core.session.toProjection
-import app.tandemforactual.ui.core.session.transactions.waitingTransactionIds
+import app.tandemforactual.ui.core.session.transactions.waitingDeleteIds
 import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_reconcile_balance_changed
@@ -84,11 +84,11 @@ private suspend fun BudgetEdits.saveReconcile(
     clearedChoices: Map<String, Boolean>,
     adjustment: ReconcileAdjustment?,
 ): Boolean {
-    val waitingIds = localRepository.readPendingWrites(budgetId).waitingTransactionIds()
+    val waitingDeletes = localRepository.readPendingWrites(budgetId).waitingDeleteIds()
     val recordsById =
         localRepository
             .findRecordsByIds(budgetId, TRANSACTION_RECORD, ids)
-            .filterNot { it.hasWaitingPart(waitingIds) }
+            .filterNot { it.hasWaitingPart(waitingDeletes) }
             .associateBy(BudgetRecordEntity::recordId)
     val requests = mutableListOf<LocalWriteRequest>()
     val refusal =

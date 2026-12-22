@@ -107,6 +107,19 @@ class SplitPartDeletesTest {
         assertNull(error(id))
     }
 
+    @Test
+    fun undoingAnEditOfASplitsLinesAfterTheLogWasResetKeepsItASplit() {
+        val id = split(-600, -400)
+        fixture.db.execute("DELETE FROM messages_crdt")
+        val (first, second) = partIds(id)
+        resplit(id, buildJsonObject { put("subtransactions", JsonArray(listOf(part(-700, first), part(-300, second)))) })
+
+        undoLast()
+
+        assertEquals(JsonPrimitive(true), transaction(id)["isParent"])
+        assertEquals(2, parts(id).size)
+    }
+
     private fun undoLast(): UndoResult {
         val history = ActualChangeHistory(fixture.edits.writer)
         return history.undo(history.recent(1).single())
