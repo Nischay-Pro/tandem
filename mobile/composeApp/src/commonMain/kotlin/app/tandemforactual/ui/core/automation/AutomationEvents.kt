@@ -7,14 +7,13 @@ import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.OverspentCategory
 import app.tandemforactual.data.store.ReadingOnly
 import app.tandemforactual.data.store.dueSchedules
-import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.newlyOverspentCategories
 import app.tandemforactual.data.store.overspentCategories
+import app.tandemforactual.data.store.queuedBudgetMonth
 import app.tandemforactual.data.store.readBudgetDisplaySettings
 import app.tandemforactual.data.store.unannouncedSchedules
 import app.tandemforactual.ui.core.AMOUNT_FIELD
 import app.tandemforactual.ui.core.AT_FIELD
-import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
 import app.tandemforactual.ui.core.CATEGORY_FIELD
 import app.tandemforactual.ui.core.ID_FIELD
 import app.tandemforactual.ui.core.KIND_FIELD
@@ -157,17 +156,20 @@ fun AutomationEvent.matchesCategory(category: String?): Boolean {
         values[AutomationEventValue.CATEGORY]?.trim().equals(wanted, ignoreCase = true)
 }
 
-/** Over-budget categories this month, from this device's copy only; [category] narrows it to one, blank means any. */
+/**
+ * Over-budget categories this month, from this device's copy with its budget edits waiting to sync; [category] narrows
+ * it to one, blank means any.
+ */
 suspend fun categoriesOverBudget(
     database: TandemDatabase,
     budgetId: String,
     category: String?,
     todayIso: String,
 ): List<OverspentCategory> {
-    val record =
-        LocalBudgetRepository(database, writeLock = ReadingOnly) { 0L }.findRecord(budgetId, BUDGET_MONTH_RECORD, monthIdOf(todayIso))
+    val month =
+        LocalBudgetRepository(database, writeLock = ReadingOnly) { 0L }.queuedBudgetMonth(budgetId, monthIdOf(todayIso))
             ?: return emptyList()
-    val all = overspentCategories(record.localJson ?: record.remoteJson.orEmpty())
+    val all = overspentCategories(month)
     val wanted = automationInput(category) ?: return all
     return all.filter { it.id == wanted || it.name.trim().equals(wanted, ignoreCase = true) }
 }

@@ -1,0 +1,68 @@
+package app.tandemforactual.data.queued
+
+import app.tandemforactual.data.counting.CountingBook
+import app.tandemforactual.data.database.SearchableBudgetTransaction
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+/**
+ * A budget's [edits] still waiting to sync, read as Actual reads the budget once they do, the one model every surface
+ * reads them by. [groupOf] is each category's group, which decides what a group delete takes. A deleted category's rows
+ * go to its transfer category, as Actual's category mapping sends them, and a category deleted without one keeps rows
+ * that count nowhere. Months read as the budget screen's month walk reads them.
+ */
+data class WaitingEdits(
+    val edits: List<QueuedBudgetEdit> = emptyList(),
+    val groupOf: Map<String, String> = emptyMap(),
+) {
+    private val queued = edits.withoutUndoneDeletes()
+    val categoryIds: Set<String> = deletedCategoryIds(queued, groupOf)
+    val groupIds: Set<String> = queued.filter { it.kind == QueuedEditKind.DELETE_CATEGORY_GROUP }.mapTo(HashSet()) { it.itemId }
+    val transfers: Map<String, String> = pendingCategoryTransfers(queued, groupOf)
+    private val none = categoryIds.isEmpty() && groupIds.isEmpty()
+
+    /** [rows] with each deleted category's rows in its transfer category. */
+    fun rows(rows: List<SearchableBudgetTransaction>): List<SearchableBudgetTransaction> =
+        if (transfers.isEmpty()) rows else rows.map { row -> transfers[row.categoryId]?.let { row.copy(categoryId = it) } ?: row }
+
+    /** [book] with the deleted categories and groups gone and their rows moved as [rows] moves them. */
+    fun book(book: CountingBook): CountingBook =
+        if (none) {
+            book
+        } else {
+            book.copy(
+                categories = book.categories - categoryIds,
+                transactions = book.transactions.map { tx -> transfers[tx.categoryId]?.let { tx.copy(categoryId = it) } ?: tx },
+                groupIds = book.groupIds - groupIds,
+            )
+        }
+
+    /** Stored transaction [bodies] with their category moved as [rows] moves it. */
+    fun transactionBodies(bodies: List<JsonObject>): List<JsonObject> =
+        if (transfers.isEmpty()) {
+            bodies
+        } else {
+            bodies.map { body ->
+                transfers[body.raw(CATEGORY_FIELD)]?.let { JsonObject(body + (CATEGORY_FIELD to JsonPrimitive(it))) } ?: body
+            }
+        }
+
+    /** Stored category [bodies] without the deleted ones. */
+    fun categoryBodies(bodies: List<JsonObject>): List<JsonObject> =
+        if (none) bodies else bodies.filter { it.raw(ID_FIELD) !in categoryIds }
+
+    /** Stored category group [bodies] without the deleted ones. */
+    fun groupBodies(bodies: List<JsonObject>): List<JsonObject> = if (none) bodies else bodies.filter { it.raw(ID_FIELD) !in groupIds }
+
+    /** Budget [months], by id, as [queuedMonths] reads them once the edits sync, oldest first. */
+    fun months(months: List<Pair<String, JsonObject>>): List<Pair<String, JsonObject>> = queuedMonths(months, edits)
+}
+
+/** [groupOf] with the groups [edits] move categories to and put new categories in. */
+fun waitingGroupOf(
+    groupOf: Map<String, String>,
+    edits: List<QueuedBudgetEdit>,
+): Map<String, String> = groupOf + edits.filter { it.kind in groupedKinds }.mapNotNull { edit -> edit.groupId?.let { edit.itemId to it } }
+
+private val groupedKinds =
+    setOf(QueuedEditKind.CREATE_CATEGORY, QueuedEditKind.REFRESH_CATEGORY_CREATE, QueuedEditKind.MOVE_CATEGORY_TO_GROUP)

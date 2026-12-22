@@ -1,13 +1,13 @@
 package app.tandemforactual.data.store
 
 import app.tandemforactual.data.counting.AccountClass
+import app.tandemforactual.data.counting.CountedCategory
 import app.tandemforactual.data.counting.CountedFlows
 import app.tandemforactual.data.counting.CountedNetWorth
 import app.tandemforactual.data.counting.Counting
 import app.tandemforactual.data.counting.CountingBook
 import app.tandemforactual.data.counting.CountingCurrency
 import app.tandemforactual.data.counting.CountingSources
-import app.tandemforactual.data.counting.PendingCategoryDeletes
 import app.tandemforactual.data.counting.accountClass
 import app.tandemforactual.data.counting.countingBook
 import app.tandemforactual.data.counting.countingWindow
@@ -18,19 +18,21 @@ import app.tandemforactual.data.planning.SpendingInsights
 import app.tandemforactual.data.planning.TrendBaseline
 import app.tandemforactual.data.planning.TrendReport
 import app.tandemforactual.data.planning.accountKindOf
+import app.tandemforactual.data.queued.WaitingEdits
+import app.tandemforactual.data.queued.waitingGroupOf
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * A budget on this device read for counting under its [plan], so widgets, watches and the assistant count as every
- * screen does. [book] already reads the queued category [deletes] as synced.
+ * screen does. [book] already reads the [waiting] edits as synced.
  */
 class StoredCounting(
     val book: CountingBook,
     val currency: CountingCurrency,
     val plan: CountingPlan,
     val categoryNames: Map<String, String>,
-    val deletes: PendingCategoryDeletes,
+    val waiting: WaitingEdits,
 ) {
     /** Money in and out over [monthId]'s period under the plan's month start, up to [today] while it runs. */
     fun flows(
@@ -49,12 +51,11 @@ class StoredCounting(
     fun netWorth(today: String): CountedNetWorth = Counting.netWorth(book, today, currency, plan.options)
 }
 
-/** [budgetId] as this device holds it, with edits not yet synced and the queued category [deletes], read for counting under [plan]. */
+/** [budgetId] as this device holds it, with edits not yet synced, budget edits included, read for counting under [plan]. */
 suspend fun storedCounting(
     repository: LocalBudgetRepository,
     budgetId: String,
     plan: CountingPlan,
-    deletes: PendingCategoryDeletes = PendingCategoryDeletes(),
 ): StoredCounting {
     val accounts = repository.findRecords(budgetId, "account")
     val categories = repository.findRecords(budgetId, "category")
@@ -63,14 +64,24 @@ suspend fun storedCounting(
     val budgetCurrency = repository.readBudgetDisplaySettings(budgetId)?.currencyCode?.ifEmpty { null } ?: plan.deviceCurrency
     val currencies = plan.accountCurrencies.filterValues { it != budgetCurrency }
     val rows = repository.database.budgetRecordDao().findSearchableTransactions(budgetId)
-    val book = deletes.book(countingBook(rows, sources, accountClassesOf(accounts, plan.chosenKinds, plan.linkedKinds), currencies))
+    val synced = countingBook(rows, sources, accountClassesOf(accounts, plan.chosenKinds, plan.linkedKinds), currencies)
+    val edits = repository.queuedBudgetEdits(budgetId)
+    val waiting = WaitingEdits(edits, waitingGroupOf(synced.categories.values.groupOf(), edits))
+    val book = waiting.book(synced)
     val names =
         categories
-            .filter { it.recordId !in deletes.categoryIds }
+            .filter { it.recordId !in waiting.categoryIds }
             .mapNotNull { record -> record.displayName?.takeIf { it.isNotBlank() }?.let { record.recordId to it } }
             .toMap()
-    return StoredCounting(book, CountingCurrency(budgetCurrency, plan.rates), plan, names, deletes)
+    return StoredCounting(book, CountingCurrency(budgetCurrency, plan.rates), plan, names, waiting)
 }
+
+private fun Collection<CountedCategory>.groupOf(): Map<String, String> =
+    mapNotNull { category ->
+        category.groupId?.let {
+            category.id to it
+        }
+    }.toMap()
 
 /** [month] with what was spent counted by [flows], as every screen counts it; what was budgeted and is left stays the sheet's. */
 fun PeriodMonth.countedBy(flows: CountedFlows): PeriodMonth =

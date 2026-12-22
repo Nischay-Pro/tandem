@@ -2,18 +2,17 @@ package app.tandemforactual.ui.core.automation
 
 import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
-import app.tandemforactual.data.counting.CategoryBudgetMove
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.planning.CountingPlan
 import app.tandemforactual.data.planning.MonthStart
 import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.OverspentCategory
 import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.applyFullSnapshot
 import app.tandemforactual.data.store.replaceBudgetMutationQueue
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.BudgetReorderQueueState
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
-import app.tandemforactual.ui.core.session.budget.storedCategoryDeletes
 import app.tandemforactual.ui.core.session.budgetMutationItem
 import app.tandemforactual.ui.core.session.encodeBudgetReorderQueueMetadata
 import app.tandemforactual.ui.core.session.enqueue
@@ -34,35 +33,29 @@ class AutomationPendingDeletesTest {
         withDatabase { database ->
             val repository = LocalBudgetRepository(database) { 1L }
             repository.applyFullSnapshot(BUDGET, "generation-1", "cursor-1", null, records)
+            assertEquals(listOf("gifts"), categoriesOverBudget(database, BUDGET, null, "2026-12-21").map { it.id })
             val delete = QueuedBudgetReorder(BUDGET, "scope", BudgetReorderKind.DELETE_CATEGORY, "gifts", "travel", emptyList(), null)
             val state = BudgetReorderQueueState().enqueue(delete)
             repository.replaceBudgetMutationQueue(listOf(budgetMutationItem(delete)), encodeBudgetReorderQueueMetadata(state))
 
-            val deletes = repository.storedCategoryDeletes(BUDGET)
-            assertEquals(mapOf("gifts" to "travel"), deletes.transfers)
-            assertEquals(listOf(CategoryBudgetMove(setOf("gifts"), "travel")), deletes.budgetMoves)
+            assertEquals(emptyList<OverspentCategory>(), categoriesOverBudget(database, BUDGET, null, "2026-12-21"))
             val travel = readAutomationBudget(database, BUDGET, AutomationReadInput(category = "travel"), "2026-12-21", PLAN)
             assertEquals(79_138L, travel.spentMinor)
+            assertEquals(150_262L to 229_400L, travel.leftToSpendMinor to travel.budgetedMinor)
             assertEquals(81_638L, readAutomationBudget(database, BUDGET, AutomationReadInput(), "2026-12-21", PLAN).spentMinor)
-            assertEquals(emptyMap(), repository.storedCategoryDeletes("other").transfers)
         }
 
     @Test
-    fun aDeleteBeingSentAndMadeOnThisDeviceReadsTheServerIds() =
+    fun aDeleteBeingSentStillReadsAsSynced() =
         withDatabase { database ->
             val repository = LocalBudgetRepository(database) { 1L }
             repository.applyFullSnapshot(BUDGET, "generation-1", "cursor-1", null, records)
-            val delete =
-                QueuedBudgetReorder(BUDGET, "scope", BudgetReorderKind.DELETE_CATEGORY, "local-gifts", "local-travel", emptyList(), null)
-            val aliases = mapOf("$BUDGET::local-gifts" to "gifts", "$BUDGET::local-travel" to "travel")
-            val state = BudgetReorderQueueState(categoryIdAliases = aliases).enqueue(delete)
+            val delete = QueuedBudgetReorder(BUDGET, "scope", BudgetReorderKind.DELETE_CATEGORY, "gifts", "travel", emptyList(), null)
+            val state = BudgetReorderQueueState().enqueue(delete)
             repository.replaceBudgetMutationQueue(listOf(budgetMutationItem(delete)), encodeBudgetReorderQueueMetadata(state))
             val outbox = database.outboxDao()
             outbox.put(outbox.find(delete.operationId)!!.copy(status = "sending"))
 
-            val deletes = repository.storedCategoryDeletes(BUDGET)
-            assertEquals(mapOf("gifts" to "travel"), deletes.transfers)
-            assertEquals(setOf("gifts"), deletes.categoryIds)
             val travel = readAutomationBudget(database, BUDGET, AutomationReadInput(category = "travel"), "2026-12-21", PLAN)
             assertEquals(79_138L, travel.spentMinor)
         }

@@ -5,14 +5,13 @@ import app.tandemforactual.data.planning.CountingPlan
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.QuestionPeriod
 import app.tandemforactual.data.store.ReadingOnly
-import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.lastQuestionMonth
 import app.tandemforactual.data.store.questionPeriod
+import app.tandemforactual.data.store.queuedBudgetMonth
 import app.tandemforactual.data.store.readBudgetDisplaySettings
 import app.tandemforactual.data.store.upcomingBills
 import app.tandemforactual.ui.core.BALANCE_FIELD
 import app.tandemforactual.ui.core.BUDGETED_FIELD
-import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
 import app.tandemforactual.ui.core.CATEGORIES_FIELD
 import app.tandemforactual.ui.core.CATEGORY_GROUPS_FIELD
 import app.tandemforactual.ui.core.DAY_START
@@ -26,7 +25,6 @@ import app.tandemforactual.ui.core.format.formatShortDate
 import app.tandemforactual.ui.core.format.reportMonthLabel
 import app.tandemforactual.ui.core.format.yearOf
 import app.tandemforactual.ui.core.state.longValue
-import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.automation_answer_bill_amount_on
@@ -195,7 +193,7 @@ private suspend fun overspentAnswer(
     whenText: String,
 ): String {
     val body =
-        LocalBudgetRepository(database, writeLock = ReadingOnly) { 0L }.findRecord(budgetId, BUDGET_MONTH_RECORD, month)?.recordBody()
+        LocalBudgetRepository(database, writeLock = ReadingOnly) { 0L }.queuedBudgetMonth(budgetId, month)
             ?: return getString(Res.string.automation_month_missing, reportMonthLabel(month))
     val over =
         (body[CATEGORY_GROUPS_FIELD] as? JsonArray)

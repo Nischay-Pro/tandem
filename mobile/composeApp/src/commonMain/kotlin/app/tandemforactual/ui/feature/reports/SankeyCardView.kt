@@ -30,7 +30,7 @@ import app.tandemforactual.ui.core.THIN_NODE_SHARE
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
-import app.tandemforactual.ui.core.state.rememberPendingCategoryDeletes
+import app.tandemforactual.ui.core.state.rememberWaitingEdits
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.NoteText
@@ -134,13 +134,13 @@ internal fun rememberSankeyCards(
     pages: List<BudgetDashboardPage>?,
 ): State<Map<String, SankeyCard>> {
     val release = ActualRelease.of(mobileSession.serverVersions?.actual)
-    val deletes = rememberPendingCategoryDeletes(budgetId, mobileSession)
-    return produceState(emptyMap(), budgetId, mobileSession.repository, pages, release, deletes) {
+    val waiting = rememberWaitingEdits(budgetId, mobileSession)
+    return produceState(emptyMap(), budgetId, mobileSession.repository, pages, release, waiting) {
         val repository = mobileSession.repository ?: return@produceState
         val cards = pages.orEmpty().flatMap { it.cards }.filter { it.sankey != null }
         if (cards.isEmpty()) return@produceState
         repository.observeRecords(budgetId, TRANSACTION_RECORD).collect {
-            val budget = repository.readFormulaBudget(budgetId, platformTodayIsoDate(), deletes)
+            val budget = repository.readFormulaBudget(budgetId, platformTodayIsoDate(), waiting)
             value =
                 withContext(Dispatchers.Default) {
                     cards.associate { card -> card.id to sankeyCard(checkNotNull(card.sankey), budget, CARD_MAX_NODES, release) }

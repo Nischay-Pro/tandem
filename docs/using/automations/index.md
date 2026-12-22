@@ -42,7 +42,7 @@ The switch descriptions change to say why the open budget can't be reached:
 Tap **What apps can add and see** for a summary:
 
 - **Add transactions**: amount, payee, category, account, date, notes and cleared state. Actual's rules run on each one, a notification offers **Undo**, Change history names the app, and nothing can be changed or deleted.
-- **Read balances**: left to spend, budgeted, spent and ready to assign (for the budget or one category), each account's balance, and (after background sync) a category over budget, a schedule due today or a failed sync. No transactions, payees or notes, and nothing while app lock or **Hide budget amounts** is on.
+- **Read balances**: left to spend, budgeted, spent and ready to assign (for the budget or one category), each account's balance, and (after background sync) a category over budget, a schedule due today or a failed sync. Budget figures count changes still waiting to sync, as the budget does. No transactions, payees or notes, and nothing while app lock or **Hide budget amounts** is on.
 - **Encrypted budgets**: transactions added while the budget is locked wait, sealed, until you next unlock it. Reads work only while **Schedule background sync** keeps the password on this device (Android) or with **Read while locked** on (iOS).
 
 ### Set up in Tasker or Shortcuts
