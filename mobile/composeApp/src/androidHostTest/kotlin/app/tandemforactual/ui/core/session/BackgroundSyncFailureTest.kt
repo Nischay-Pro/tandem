@@ -1,0 +1,116 @@
+package app.tandemforactual.ui.core.session
+
+import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.data.actual.ActualDatabase
+import app.tandemforactual.data.database.ActualBudgetFiles
+import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.ui.core.ADDRESS_UNREACHABLE_ERROR_CODE
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_api_device_offline
+import app.tandemforactual.ui.generated.resources.session_api_invalid_device_credential
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class BackgroundSyncFailureTest {
+    private val offline =
+        SyncPresentationState().failed(uiText(Res.string.session_api_device_offline), ADDRESS_UNREACHABLE_ERROR_CODE)
+
+    @Test
+    fun anExpiredSignInReplacesAnOlderOfflineError() =
+        withExpiredSession { session ->
+            session.syncPresentation = offline
+
+            assertNull(session.synchronize("budget-1", null, background = true))
+
+            assertEquals(uiText(Res.string.session_api_invalid_device_credential), session.syncError)
+            assertEquals(SyncRecovery.SIGN_IN, session.syncRecovery)
+            assertTrue(session.isServerReachable)
+        }
+
+    @Test
+    fun aBackgroundFailureStaysQuietWithNoErrorShown() =
+        withExpiredSession { session ->
+            assertNull(session.synchronize("budget-1", null, background = true))
+
+            assertNull(session.syncError)
+        }
+
+    @Test
+    fun anotherBudgetsFailureLeavesTheOpenBudgetsErrorAlone() =
+        withExpiredSession { session ->
+            session.syncPresentation = offline
+            session.observedBudgetId = "budget-2"
+
+            assertNull(session.synchronize("budget-1", null, background = true))
+
+            assertEquals(offline, session.syncPresentation)
+        }
+
+    private fun withExpiredSession(block: suspend (TandemMobileSession) -> Unit) =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val preferences = AppPreferencesStore(database)
+                seedCachedBudget(LocalBudgetRepository(database) { 1_000L }, preferences, withPendingWrite = false, saveOwner = false)
+                preferences.putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, firstOwner)
+                val session =
+                    TandemMobileSession(
+                        TandemApiClient(http = expiredServer(), budgetFiles = NoBudgetFiles),
+                        database,
+                        { 1_000L },
+                        memoryCredentialStore(storedSession(FIRST_SERVER, FIRST_PRINCIPAL)),
+                    )
+                session.restoreStoredSession()
+                assertTrue(session.isAuthenticated)
+                block(session)
+                session.stopWork()
+            } finally {
+                database.close()
+            }
+        }
+
+    private fun expiredServer() =
+        HttpClient(
+            MockEngine {
+                respond(
+                    """{"status":"error","reason":"unauthorized","details":"token-expired"}""",
+                    HttpStatusCode.Unauthorized,
+                    headersOf("Content-Type", "application/json"),
+                )
+            },
+        )
+
+    private object NoBudgetFiles : ActualBudgetFiles {
+        override fun open(budgetId: String): ActualDatabase? = null
+
+        override fun install(
+            budgetId: String,
+            bytes: ByteArray,
+        ): ActualDatabase = error("Nothing is downloaded with an expired sign-in")
+
+        override fun remove(budgetId: String) = Unit
+
+        override fun snapshot(
+            budgetId: String,
+            write: (path: String) -> Unit,
+        ): ByteArray = ByteArray(0)
+
+        override fun retire(
+            budgetId: String,
+            label: String,
+        ) = Unit
+    }
+}

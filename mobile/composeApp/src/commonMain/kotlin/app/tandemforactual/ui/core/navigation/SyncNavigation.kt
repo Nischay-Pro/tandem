@@ -12,6 +12,7 @@ internal fun openNeedsReview(
     transactionReview: OutboxOperationEntity?,
     scheduleReview: OutboxOperationEntity?,
     budgetMutationReview: OutboxOperationEntity?,
+    scheduleBudgetReplaced: Boolean = false,
 ): Boolean =
     when {
         transactionReview != null -> {
@@ -21,8 +22,7 @@ internal fun openNeedsReview(
         }
 
         scheduleReview != null -> {
-            state.pendingScheduleToOpenId = scheduleReview.recordId
-            navigation.open(AppRoute.SCHEDULES)
+            openScheduleChange(state, navigation, scheduleReview, scheduleBudgetReplaced)
             true
         }
 
@@ -36,3 +36,19 @@ internal fun openNeedsReview(
             false
         }
     }
+
+/** Opens the schedule [operation] changes, or the change itself when its [budgetReplaced] and it can only be removed. */
+internal fun openScheduleChange(
+    state: AppState,
+    navigation: AppNavigation,
+    operation: OutboxOperationEntity,
+    budgetReplaced: Boolean,
+) {
+    if (budgetReplaced) {
+        state.selectedConflictOperationId = operation.operationId
+        navigation.open(AppRoute.UNCERTAIN_WRITE)
+    } else {
+        state.pendingScheduleToOpenId = operation.recordId
+        navigation.open(AppRoute.SCHEDULES)
+    }
+}

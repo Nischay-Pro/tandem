@@ -24,6 +24,17 @@ internal fun encodeCachedBudgetCatalog(budgets: List<BudgetCatalogItem>): String
         },
     ).toString()
 
+/** The server's [budgets], with the last known names in [previous] of the budgets [saved] here that it no longer lists. */
+internal fun rememberBudgetNames(
+    previous: String,
+    budgets: List<BudgetCatalogItem>,
+    saved: Set<String>,
+): String {
+    val listed = budgets.mapTo(mutableSetOf()) { it.budgetId }
+    val unlisted = decodeCachedBudgetCatalog(previous).filter { it.budgetId in saved && it.budgetId !in listed }
+    return encodeCachedBudgetCatalog(budgets + unlisted)
+}
+
 internal fun decodeCachedBudgetCatalog(value: String): List<BudgetCatalogItem> =
     runCatching {
         Json

@@ -34,6 +34,7 @@ import app.tandemforactual.ui.generated.resources.sync_error_what_went_wrong
 import app.tandemforactual.ui.generated.resources.sync_last_synced_at
 import app.tandemforactual.ui.generated.resources.sync_needs_review
 import app.tandemforactual.ui.generated.resources.sync_now
+import app.tandemforactual.ui.generated.resources.sync_pending_detail_replaced
 import app.tandemforactual.ui.generated.resources.sync_saved_on_this_device
 import app.tandemforactual.ui.generated.resources.sync_status_error_nothing_waiting
 import app.tandemforactual.ui.generated.resources.sync_status_error_title
@@ -153,11 +154,12 @@ private fun syncButtonLabel(
         else -> stringResource(Res.string.sync_now)
     }
 
-/** Whether the server answered, whether the device has any network, and the server's host for naming it. */
+/** Whether the server answered and has the open budget, whether the device has any network, and the server's host for naming it. */
 internal data class SyncConnection(
     val serverReachable: Boolean,
     val deviceOnline: Boolean? = null,
     val serverHost: String? = null,
+    val budgetReplaced: Boolean = false,
 )
 
 @Composable
@@ -249,9 +251,18 @@ private fun syncProblemPresentation(
             SyncStatusPresentation(
                 title = unreachableTitle(connection),
                 detail =
-                    when (waitingCount) {
-                        0 -> stringResource(Res.string.sync_status_offline_nothing_waiting)
-                        else -> pluralStringResource(Res.plurals.sync_status_offline_waiting, waitingCount, waitingCount)
+                    when {
+                        waitingCount == 0 -> {
+                            stringResource(Res.string.sync_status_offline_nothing_waiting)
+                        }
+
+                        connection.budgetReplaced -> {
+                            pluralStringResource(Res.plurals.sync_pending_detail_replaced, waitingCount, waitingCount)
+                        }
+
+                        else -> {
+                            pluralStringResource(Res.plurals.sync_status_offline_waiting, waitingCount, waitingCount)
+                        }
                     },
                 icon = Lucide.CloudOff,
                 color = palette.warning,

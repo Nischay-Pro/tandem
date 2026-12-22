@@ -130,6 +130,26 @@ class BudgetSyncWriteTest : BudgetSyncCoordinatorFixtures() {
         }
 
     @Test
+    fun aWriteTheCopyHoldsCanBeDroppedWhenItCanNeverUpload() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                val remote = FakeBudgetSyncRemote(snapshot(records = listOf(transaction())))
+                val coordinator = BudgetSyncCoordinator(repository, remote)
+                coordinator.synchronize(BUDGET, sendQueuedWrites = false)
+                repository.enqueueWrite(updateRequest())
+                remote.submitError = BudgetSyncRemoteException("file_has_reset", 400, awaitingUpload = true)
+                assertFailsWith<BudgetSyncRemoteException> { coordinator.synchronize(BUDGET) }
+                assertFailsWith<InvalidLocalWriteException> { repository.discardWrite(WRITE_OPERATION) }
+
+                assertEquals("discarded", repository.discardWrite(WRITE_OPERATION, evenIfApplied = true).status)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
     fun writeSavedLocallyButNotUploadedStaysQueued() =
         runBlocking {
             val database = newDatabase()

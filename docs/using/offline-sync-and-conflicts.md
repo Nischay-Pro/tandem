@@ -29,7 +29,7 @@ try now. See [Sync status](sync-status.md) for the labels shown in the app.
 - A category delete with a transfer category says what moves there. A category marked as an expense reads like **Delete · moves its transactions and budget to Rent**. A category marked as income moves its transactions only, whatever group it's in, as in Actual, so it reads **Delete · moves its transactions to Salary**. A group delete names where its categories' transactions and budget go. A delete without a transfer category says only **Delete**.
 - Tap a transaction or budget change to see its status. Tap a schedule action to open it in Schedules.
 - To drop a budget change that hasn't synced yet, open it and tap **Discard change**. See [Discard a waiting budget change](#discard-a-waiting-budget-change).
-- **Sync N changes** sends them now. While the device is offline, the page says the changes sync when you reconnect.
+- **Sync N changes** sends them now. While the device is offline, the page says the changes sync when you reconnect. For a budget that [is no longer on the server](#after-signing-in-again-or-when-a-budget-was-reset), it says they can't sync, and there is no sync button.
 
 When nothing is waiting but some changes need a decision, tap **Review in Sync Center**.
 
@@ -50,6 +50,19 @@ different account cannot use it, and it stays here, hidden, until its owner
 can read, see [data and privacy](../concepts/architecture-and-trust.md).
 Both Android and iOS can optionally save the budget password with biometric
 protection and support optional background sync for encrypted budgets.
+
+## After signing in again, or when a budget was reset
+
+If your sign-in expires, waiting changes stay on this device. Sign in to the same server, open the budget again, and they sync.
+
+If the budget itself was reset, replaced or deleted on the server, your waiting changes have nowhere to go. Tandem never sends them to another budget. It keeps them, unsent, in this device's saved copy:
+
+1. **Switch budget**, and the budget list after you sign in, say that some of your changes didn't finish syncing. The copy that holds them keeps the budget's last known name and says **Saved on this device · has changes that didn't sync**.
+2. Open that copy, then **Sync Center**. **Pending changes** and **Needs review** list what you changed.
+3. Open the new budget. If a change is missing there, enter it again. A change that was being sent when the budget was replaced may already be in it.
+4. Remove the changes you no longer need from the old copy: open one and tap **Discard change** for a budget change, which also takes everything in a new category group, or **Remove edit** for a transaction or schedule change. Tandem warns you when Actual may already have it.
+
+The old copy can't be removed, and **Sign out and erase data** and switching servers stay blocked, until its changes are gone.
 
 ## Review a conflict
 
@@ -139,7 +152,9 @@ A budget change that's **Waiting to sync** has **Discard change** on its review 
 
 The confirmation lists every change that will be discarded. Afterwards the budget figures, the Pending changes list and its counts update at once. When nothing is left, Pending changes says **All caught up.**
 
-**Discard change** is turned off, with a note that says why, when Actual may already have the change: while it's **Syncing**, after Tandem has tried to send it, and while Tandem waits to refresh a change Actual already made. It's also off while another waiting change uses a category, group, payee or account the change adds, such as a waiting transaction in a new category, and while [read-only](security/app-lock.md#lock-editing-read-only-mode) is on.
+In a copy whose budget [is no longer on the server](#after-signing-in-again-or-when-a-budget-was-reset), a change can be discarded even after Tandem has tried to send it. The confirmation then says Actual may already have it.
+
+Otherwise **Discard change** is turned off, with a note that says why, when Actual may already have the change: while it's **Syncing**, after Tandem has tried to send it, and while Tandem waits to refresh a change Actual already made. It's also off while another waiting change uses a category, group, payee or account the change adds, such as a waiting transaction in a new category, and while [read-only](security/app-lock.md#lock-editing-read-only-mode) is on.
 
 A new category group can't be discarded while something outside it depends on it: a waiting transaction in one of its categories, money moved between one of its categories and a category outside the group, or a category moved into or out of it. Moving other groups around together with the new one keeps it too.
 

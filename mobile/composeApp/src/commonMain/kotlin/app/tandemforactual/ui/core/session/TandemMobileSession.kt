@@ -198,6 +198,9 @@ internal class TandemMobileSession(
     var budgetCatalogVersion by mutableStateOf(0)
         internal set
 
+    override val replacedBudgets =
+        ReplacedBudgets { if (isAuthenticated && budgetCatalogLoaded) budgets.mapTo(mutableSetOf()) { it.budgetId } else null }
+
     private var serverReachableState by mutableStateOf(false)
 
     /** Whether any call has told us if the server answers since launch or sign-out. */

@@ -8,7 +8,9 @@ import app.tandemforactual.ui.core.BANK_SYNC_FAILED_ERROR_CODE
 import app.tandemforactual.ui.core.BUDGET_PASSWORD_ATTEMPTS_EXCEEDED
 import app.tandemforactual.ui.core.BUDGET_PASSWORD_INCORRECT_ERROR_CODE
 import app.tandemforactual.ui.core.BUDGET_PASSWORD_REQUIRED_ERROR_CODE
+import app.tandemforactual.ui.core.BUDGET_UNAVAILABLE_ERROR_CODE
 import app.tandemforactual.ui.core.FILE_ACCESS_DENIED_ERROR_CODE
+import app.tandemforactual.ui.core.FILE_HAS_RESET_ERROR_CODE
 import app.tandemforactual.ui.core.IDEMPOTENCY_KEY_REUSED_ERROR_CODE
 import app.tandemforactual.ui.core.IDENTITY_MISMATCH_ERROR_CODE
 import app.tandemforactual.ui.core.INVALID_CREDENTIALS_ERROR_CODE
@@ -140,10 +142,10 @@ private val fixedFailureMessages: Map<String, StringResource> =
         OPERATION_UNCERTAIN_ERROR_CODE to Res.string.session_api_operation_uncertain,
         OPERATION_IN_PROGRESS_ERROR_CODE to Res.string.session_api_operation_in_progress,
         OPERATION_NOT_FOUND_ERROR_CODE to Res.string.session_api_operation_not_found,
-        "file_has_reset" to Res.string.session_api_sync_history_reset,
+        FILE_HAS_RESET_ERROR_CODE to Res.string.session_api_sync_history_reset,
         "out_of_sync" to Res.string.session_api_sync_history_reset,
         "file_has_new_key" to Res.string.session_api_file_has_new_key,
-        "budget_unavailable" to Res.string.session_api_budget_unavailable,
+        BUDGET_UNAVAILABLE_ERROR_CODE to Res.string.session_api_budget_unavailable,
         SCHEDULE_CHANGED_ERROR_CODE to Res.string.session_api_schedule_changed,
         OPERATION_REJECTED_ERROR_CODE to Res.string.session_api_operation_rejected,
         IDEMPOTENCY_KEY_REUSED_ERROR_CODE to Res.string.session_api_idempotency_key_reused,
@@ -229,11 +231,11 @@ internal fun syncRecovery(
             SyncRecovery.CHECK_SERVER
         }
 
-        "not_found", "budget_unavailable" -> {
+        "not_found", BUDGET_UNAVAILABLE_ERROR_CODE -> {
             SyncRecovery.CHOOSE_BUDGET
         }
 
-        "file_has_reset", "file_has_new_key", "out_of_sync" -> {
+        FILE_HAS_RESET_ERROR_CODE, "file_has_new_key", "out_of_sync" -> {
             SyncRecovery.DOWNLOAD_AGAIN
         }
 

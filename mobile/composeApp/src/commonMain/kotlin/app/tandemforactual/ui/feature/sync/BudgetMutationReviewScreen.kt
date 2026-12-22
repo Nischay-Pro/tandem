@@ -19,8 +19,10 @@ import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
+import app.tandemforactual.ui.core.session.REPLACED_BUDGET_ERROR_CODES
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.discardedWith
+import app.tandemforactual.ui.core.session.budget.mayBeInActual
 import app.tandemforactual.ui.core.session.budgetMutationStatusLabel
 import app.tandemforactual.ui.core.session.decodeBudgetReorderQueue
 import app.tandemforactual.ui.core.session.isRefusedOnDevice
@@ -44,6 +46,7 @@ import app.tandemforactual.ui.generated.resources.sync_mutation_outcome_other
 import app.tandemforactual.ui.generated.resources.sync_mutation_outcome_rejected
 import app.tandemforactual.ui.generated.resources.sync_mutation_outcome_rejected_on_device
 import app.tandemforactual.ui.generated.resources.sync_mutation_outcome_reorder_rejected
+import app.tandemforactual.ui.generated.resources.sync_mutation_outcome_replaced
 import app.tandemforactual.ui.generated.resources.sync_mutation_outcome_sending
 import app.tandemforactual.ui.generated.resources.sync_mutation_outcome_uncertain
 import app.tandemforactual.ui.generated.resources.sync_mutation_pending
@@ -57,6 +60,7 @@ import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_queued
 import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_sending
 import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_unknown
 import app.tandemforactual.ui.generated.resources.sync_uncertain_message_queued
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 private fun reviewedBudgetMutation(
@@ -120,6 +124,7 @@ internal fun BudgetMutationReviewScreen(
         DiscardBudgetMutationDialog(
             operation = operation,
             itemName = itemName,
+            mayBeInActual = mobileSession.budgetQueue.mayBeInActual(operation, mobileSession.pendingWrites),
             dropped = discardedChangeTitles(operation, state, mobileSession),
             offReason = discardOffReason(operation, state, mobileSession),
             onDismiss = { confirmDiscard = false },
@@ -222,22 +227,8 @@ internal fun budgetMutationOutcomeExplanation(
     mutation: QueuedBudgetReorder?,
 ): String =
     when {
-        operation.status == REJECTED_STATUS &&
-            operation.lastErrorCode == INVALID_REQUEST_ERROR_CODE &&
-            mutation?.kind == BudgetReorderKind.SET_CATEGORY_AMOUNT -> {
-            stringResource(Res.string.sync_mutation_outcome_not_received)
-        }
-
-        operation.status == REJECTED_STATUS && isRejectedBudgetOrderRequest(operation.lastErrorCode, mutation?.kind) -> {
-            stringResource(Res.string.sync_mutation_outcome_reorder_rejected)
-        }
-
-        operation.status == REJECTED_STATUS && isRefusedOnDevice(operation.lastErrorCode) -> {
-            stringResource(Res.string.sync_mutation_outcome_rejected_on_device)
-        }
-
         operation.status == REJECTED_STATUS -> {
-            stringResource(Res.string.sync_mutation_outcome_rejected)
+            stringResource(rejectedOutcome(operation.lastErrorCode, mutation?.kind))
         }
 
         operation.status == UNCERTAIN_STATUS -> {
@@ -258,5 +249,31 @@ internal fun budgetMutationOutcomeExplanation(
 
         else -> {
             stringResource(Res.string.sync_mutation_outcome_other)
+        }
+    }
+
+private fun rejectedOutcome(
+    errorCode: String?,
+    kind: BudgetReorderKind?,
+): StringResource =
+    when {
+        errorCode == INVALID_REQUEST_ERROR_CODE && kind == BudgetReorderKind.SET_CATEGORY_AMOUNT -> {
+            Res.string.sync_mutation_outcome_not_received
+        }
+
+        isRejectedBudgetOrderRequest(errorCode, kind) -> {
+            Res.string.sync_mutation_outcome_reorder_rejected
+        }
+
+        isRefusedOnDevice(errorCode) -> {
+            Res.string.sync_mutation_outcome_rejected_on_device
+        }
+
+        errorCode in REPLACED_BUDGET_ERROR_CODES -> {
+            Res.string.sync_mutation_outcome_replaced
+        }
+
+        else -> {
+            Res.string.sync_mutation_outcome_rejected
         }
     }

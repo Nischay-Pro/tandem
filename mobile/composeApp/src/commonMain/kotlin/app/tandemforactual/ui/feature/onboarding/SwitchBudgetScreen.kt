@@ -49,6 +49,7 @@ import app.tandemforactual.ui.generated.resources.setup_loading_budgets
 import app.tandemforactual.ui.generated.resources.setup_no_budgets_available
 import app.tandemforactual.ui.generated.resources.setup_on_this_server
 import app.tandemforactual.ui.generated.resources.setup_saved_on_this_device
+import app.tandemforactual.ui.generated.resources.setup_saved_with_unsent_changes
 import app.tandemforactual.ui.generated.resources.setup_sign_in_to_this_server
 import app.tandemforactual.ui.generated.resources.setup_try_again
 import app.tandemforactual.ui.generated.resources.switch_budget_add_server
@@ -96,18 +97,11 @@ internal fun SwitchBudgetScreen(
             AddServerCard(state, mobileSession, navigation)
             return@PageColumn
         }
-        SectionCard(signedInServerTitle(mobileSession)) {
-            budgets.forEachIndexed { index, budget ->
-                if (index > 0) DividerLine()
-                val current = budget.budgetId == state.selectedBudgetId
-                val onServer = mobileSession.budgets.any { it.budgetId == budget.budgetId }
-                SwitchBudgetRow(budget, current, onServer) {
-                    when (switchAction(budget, current, state.encryptedPassword, vaultAvailable)) {
-                        SwitchAction.BACK -> navigation.back()
-                        SwitchAction.UNLOCK -> onPrepareBudgetUnlock(budget)
-                        SwitchAction.OPEN -> onOpenSelectedBudget(budget)
-                    }
-                }
+        SignedInServerBudgets(state, mobileSession, budgets) { budget, action ->
+            when (action) {
+                SwitchAction.BACK -> navigation.back()
+                SwitchAction.UNLOCK -> onPrepareBudgetUnlock(budget)
+                SwitchAction.OPEN -> onOpenSelectedBudget(budget)
             }
         }
         SavedServerSections(mobileSession, openServerBudget)
@@ -126,6 +120,29 @@ internal fun SwitchBudgetScreen(
                     },
                 onAction = onRefreshBudgets,
             )
+        }
+    }
+}
+
+/** The budgets on the signed-in server and the ones saved here, saying which saved ones hold changes it never got. */
+@Composable
+private fun SignedInServerBudgets(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    budgets: List<BudgetCatalogItem>,
+    onChoose: (BudgetCatalogItem, SwitchAction) -> Unit,
+) {
+    val keepingChanges = rememberBudgetsKeepingChanges(mobileSession)
+    val vaultAvailable = LocalEncryptedBudgetVault.current != null
+    KeptChangesNotice(keepingChanges)
+    SectionCard(signedInServerTitle(mobileSession)) {
+        budgets.forEachIndexed { index, budget ->
+            if (index > 0) DividerLine()
+            val current = budget.budgetId == state.selectedBudgetId
+            val onServer = mobileSession.budgets.any { it.budgetId == budget.budgetId }
+            SwitchBudgetRow(budget, current, onServer, budget.budgetId in keepingChanges) {
+                onChoose(budget, switchAction(budget, current, state.encryptedPassword, vaultAvailable))
+            }
         }
     }
 }
@@ -149,11 +166,13 @@ private fun SwitchBudgetRow(
     budget: BudgetCatalogItem,
     current: Boolean,
     onServer: Boolean,
+    keepsChanges: Boolean,
     onClick: () -> Unit,
 ) {
     ListRow(
         budget.name,
         when {
+            keepsChanges -> stringResource(Res.string.setup_saved_with_unsent_changes)
             budget.isEncrypted && !onServer -> stringResource(Res.string.setup_encrypted_saved_on_this_device)
             budget.isEncrypted -> stringResource(Res.string.setup_encrypted)
             !onServer -> stringResource(Res.string.setup_saved_on_this_device)
