@@ -23,8 +23,10 @@ import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
+import platform.Foundation.NSLock
 import platform.Foundation.NSNotificationCenter
 import platform.UIKit.UIApplicationWillEnterForegroundNotification
 import platform.posix.AF_INET
@@ -63,6 +65,9 @@ private const val PORT_HIGH_INDEX = 2
 private const val PORT_LOW_INDEX = 3
 private const val LOW_BYTE = 0xFF
 
+/** How long a connection of our own may take to reach a listener that still works. */
+private const val PROBE_MILLIS = 250
+
 /** IPv6 goes first: when ::1 can't give any port the device has no IPv6, so no other app can hold that side either. */
 internal actual fun openLoopbackServer(): LoopbackServer? {
     repeat(LOOPBACK_PORT_ATTEMPTS) {
@@ -80,6 +85,9 @@ private class PosixLoopbackServer(
     override val port: Int = listeners.first().port
     private val connections = mutableListOf<Connection>()
 
+    /** Held for each turn and to close: a socket stays open while any thread is still using it, even after its close returns. */
+    private val turnLock = NSLock()
+
     @Volatile private var closed = false
 
     @Volatile private var checkListeners = false
@@ -88,33 +96,53 @@ private class PosixLoopbackServer(
         val center = NSNotificationCenter.defaultCenter
         val observer = center.addObserverForName(UIApplicationWillEnterForegroundNotification, null, null) { checkListeners = true }
         try {
-            withContext(Dispatchers.IO) { while (isActive && !closed) takeTurn(reply) }
+            withContext(Dispatchers.IO) {
+                while (isActive && !closed) {
+                    if (!locked { takeTurn(reply) }) delay(LOOPBACK_POLL_MILLIS)
+                }
+            }
         } finally {
             center.removeObserver(observer)
-            closed = true
-            listeners.forEach { it.close() }
-            connections.forEach { close(it.descriptor) }
+            close()
         }
     }
 
-    override fun close() {
-        closed = true
+    override fun close() = locked { closeAll() }
+
+    private inline fun <T> locked(block: () -> T): T {
+        turnLock.lock()
+        try {
+            return block()
+        } finally {
+            turnLock.unlock()
+        }
     }
 
-    private fun takeTurn(reply: (String) -> LoopbackReply) {
+    private fun closeAll() {
+        closed = true
+        listeners.forEach { it.close() }
+        listeners = emptyList()
+        connections.forEach { close(it.descriptor) }
+        connections.clear()
+    }
+
+    /** Handles what has arrived; false when nothing had. */
+    private fun takeTurn(reply: (String) -> LoopbackReply): Boolean {
         if (checkListeners) {
             checkListeners = false
             reopenLostListeners()
         }
-        val ready = readyDescriptors(listeners.map { it.descriptor } + connections.map { it.descriptor })
+        val ready = readyDescriptors(listeners.map { it.descriptor } + connections.map { it.descriptor }, waitMillis = 0)
         listeners.filter { it.descriptor in ready }.forEach(::acceptFrom)
         for (connection in connections.filter { it.descriptor in ready || it.isExpired }) {
+            if (closed) break
             if (connection.isExpired || !connection.read()) {
                 drop(connection)
             } else {
                 connection.request?.let { answer(connection, reply(it)) }
             }
         }
+        return ready.isNotEmpty()
     }
 
     /** iOS may take a listening socket from a suspended app without a word, so each is tried out and put back on its port. */
@@ -129,7 +157,7 @@ private class PosixLoopbackServer(
                 }
             }
         listeners = kept.filterNotNull()
-        if (null in kept) closed = true
+        if (null in kept) closeAll()
     }
 
     private fun acceptFrom(listener: Listener) {
@@ -149,10 +177,11 @@ private class PosixLoopbackServer(
         connection: Connection,
         reply: LoopbackReply,
     ) {
+        connections -= connection
+        if (reply.last) closeAll()
         val bytes = reply.response.encodeToByteArray()
         bytes.usePinned { send(connection.descriptor, it.addressOf(0), bytes.size.convert(), 0) }
-        drop(connection)
-        if (reply.last) closed = true
+        close(connection.descriptor)
     }
 
     private fun drop(connection: Connection) {
@@ -201,7 +230,7 @@ private class Listener(
         withLoopback(family, port) { address, size -> connect(probe, address, size.convert()) }
         val probePort = portOf(probe)
         var reached = false
-        while (!reached && descriptor in readyDescriptors(listOf(descriptor))) {
+        while (!reached && descriptor in readyDescriptors(listOf(descriptor), PROBE_MILLIS)) {
             val arrived = accept(descriptor, null, null)
             if (arrived < 0) break
             reached = peerPortOf(arrived) == probePort
@@ -282,14 +311,17 @@ private fun readPort(ask: (CPointer<sockaddr>, CPointer<socklen_tVar>) -> Int): 
         (bytes[PORT_HIGH_INDEX].toInt() shl Byte.SIZE_BITS) or bytes[PORT_LOW_INDEX].toInt()
     }
 
-/** Which of [descriptors] have something to accept, read or report, waiting a moment for the first. */
-private fun readyDescriptors(descriptors: List<Int>): Set<Int> =
+/** Which of [descriptors] have something to accept, read or report, waiting up to [waitMillis] for the first. */
+private fun readyDescriptors(
+    descriptors: List<Int>,
+    waitMillis: Int,
+): Set<Int> =
     memScoped {
         val polled = allocArray<pollfd>(descriptors.size)
         descriptors.forEachIndexed { index, descriptor ->
             polled[index].fd = descriptor
             polled[index].events = POLLIN.convert()
         }
-        poll(polled, descriptors.size.convert(), LOOPBACK_POLL_MILLIS)
+        poll(polled, descriptors.size.convert(), waitMillis)
         descriptors.filterIndexedTo(mutableSetOf()) { index, _ -> polled[index].revents.toInt() != 0 }
     }
