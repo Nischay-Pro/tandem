@@ -13,6 +13,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.structuralEqualityPolicy
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.store.observeAccountBalances
+import app.tandemforactual.data.store.observeRecord
 import app.tandemforactual.data.store.observeRecords
 import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
 import app.tandemforactual.ui.core.format.MissingNames
@@ -57,6 +58,8 @@ import app.tandemforactual.ui.core.state.withPendingActivity
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.schedules_unnamed
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
@@ -284,8 +287,11 @@ internal fun LiveBudgetMonthEffect(
     if (selected != thisMonth) {
         val repository = mobileSession.repository
         val record by
-            remember(repository, budgetId, thisMonth) {
-                repository?.observeRecord(budgetId, BUDGET_MONTH_RECORD, thisMonth) ?: flowOf(null)
+            remember(repository, budgetId, thisMonth, mobileSession.authenticatedDevice?.principalId) {
+                flow {
+                    val owned = repository?.takeIf { mobileSession.isCurrentIdentityCacheOwner() }
+                    emitAll(owned?.observeRecord(budgetId, BUDGET_MONTH_RECORD, thisMonth) ?: flowOf(null))
+                }
             }.collectAsState(null)
         BudgetMonthSummaryEffect(state, mobileSession, thisMonth, record) { summary -> summary?.let { shell.currentBudgetMonth = it } }
     }
@@ -316,6 +322,7 @@ private fun BudgetMonthSummaryEffect(
     LaunchedEffect(
         monthHistory,
         record,
+        state.selectedBudgetId,
         mobileSession.categoryRecords,
         mobileSession.categoryGroupRecords,
         edits,

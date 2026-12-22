@@ -79,8 +79,8 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The reimbursement row on a purchase's detail screen, with a dialog to say who owes what. One tracked on a single part of
- * a split, among [splitPartIds], shows on the whole. Saves run in the session's scope, so they finish after the screen closes.
+ * The reimbursement row on a purchase's detail screen, with a dialog to say who owes what. Those tracked on single parts of
+ * a split, among [splitPartIds], all show on the whole. Saves run in the session's scope, so they finish after the screen closes.
  */
 @Composable
 internal fun ReimbursementCard(
@@ -92,32 +92,46 @@ internal fun ReimbursementCard(
     val amount = state.selectedTransactionAmountMinor ?: return
     if (amount >= 0 || state.selectedTransactionIsTransfer) return
     val budgetId = state.selectedBudgetId
-    val existing =
-        (listOf(state.selectedTransactionRecordId) + splitPartIds).firstNotNullOfOrNull { id ->
+    val wholeId = state.selectedTransactionRecordId
+    val tracked =
+        (listOf(wholeId) + splitPartIds).mapNotNull { id ->
             mobileSession.planning.reimbursements.firstOrNull { it.transactionId == id }
         }
-    var editing by remember(state.selectedTransactionRecordId) { mutableStateOf(false) }
+    var editingId by remember(wholeId) { mutableStateOf<String?>(null) }
     val purchase = stringResource(Res.string.reimbursement_purchase)
     val save: (Reimbursement, StringResource) -> Unit = { item, message ->
-        editing = false
+        editingId = null
         mobileSession.sessionScope.launch {
             mobileSession.saveReimbursementWithUndo(budgetId, item, uiText(message, item.description ?: purchase))
         }
     }
     SectionCard(title = "") {
-        ReimbursementSummaryRow(state, existing) { editing = true }
-        if (existing != null) TrackedReimbursementRows(state.readOnlyMode, existing, navigation, save)
+        if (tracked.isEmpty()) ReimbursementSummaryRow(state, null) { editingId = wholeId }
+        tracked.forEach { item ->
+            ReimbursementSummaryRow(state, item) { editingId = item.transactionId }
+            DividerLine()
+            MarkReimbursementRow(state.readOnlyMode, item, save)
+            DividerLine()
+        }
+        if (tracked.isNotEmpty()) {
+            ListRow(
+                stringResource(Res.string.reimbursement_see_all),
+                leading = RowLeading.Icon(Lucide.HandCoins),
+                onClick = { navigation.open(AppRoute.REIMBURSEMENTS) },
+            )
+        }
     }
     val remove: (Reimbursement) -> Unit = { item ->
-        editing = false
+        editingId = null
         mobileSession.sessionScope.launch {
             val message = uiText(Res.string.reimbursement_removed, item.description ?: purchase)
             mobileSession.removeReimbursementWithUndo(budgetId, item.transactionId, message)
         }
     }
-    if (editing) {
+    editingId?.let { id ->
+        val existing = tracked.firstOrNull { it.transactionId == id }
         val actions = ReimbursementDialogActions(save, existing?.let { item -> { remove(item) } })
-        ReimbursementDialog(state, mobileSession, amount, existing, actions) { editing = false }
+        ReimbursementDialog(state, mobileSession, amount, existing, actions) { editingId = null }
     }
 }
 
@@ -151,13 +165,11 @@ private class ReimbursementDialogActions(
 )
 
 @Composable
-private fun TrackedReimbursementRows(
+private fun MarkReimbursementRow(
     readOnly: Boolean,
     item: Reimbursement,
-    navigation: AppNavigation,
     save: (Reimbursement, StringResource) -> Unit,
 ) {
-    DividerLine()
     ListRow(
         stringResource(if (item.received) Res.string.reimbursement_mark_owed else Res.string.reimbursement_mark_paid_back),
         leading = RowLeading.Icon(if (item.received) Lucide.Undo2 else Lucide.CircleCheck),
@@ -174,12 +186,6 @@ private fun TrackedReimbursementRows(
                     }
                 }
             },
-    )
-    DividerLine()
-    ListRow(
-        stringResource(Res.string.reimbursement_see_all),
-        leading = RowLeading.Icon(Lucide.HandCoins),
-        onClick = { navigation.open(AppRoute.REIMBURSEMENTS) },
     )
 }
 

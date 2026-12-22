@@ -3,9 +3,11 @@ package app.tandemforactual.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
@@ -112,16 +114,32 @@ class ReimbursementTrackingTest {
     }
 
     @Test
-    fun oneTrackedOnAPartShowsOnTheWholeSplit() {
-        runBlocking { session.planning.saveReimbursement(BUDGET, tracked.copy(transactionId = "part")) }
+    fun everyOneTrackedOnAPartCanBeChangedFromTheWholeSplit() {
+        val first = tracked.copy(transactionId = "first", from = "Sam")
+        val second = tracked.copy(transactionId = "second", from = "Alex")
+        runBlocking { listOf(first, second).forEach { session.planning.saveReimbursement(BUDGET, it) } }
         with(session.planning) { databases.scope().observe(BUDGET) }
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                ReimbursementCard(state, session, navigation, splitPartIds = listOf("other", "part"))
+                ReimbursementCard(state, session, navigation, splitPartIds = listOf("other", "first", "second"))
             }
         }
 
-        composeTestRule.waitUntil(5_000) { session.planning.reimbursements.isNotEmpty() }
+        composeTestRule.waitUntil(5_000) { session.planning.reimbursements.size == 2 }
+        composeTestRule.onAllNodesWithText("Reimbursement pending").assertCountEquals(2)
+        composeTestRule.onNodeWithText("Expect a reimbursement").assertDoesNotExist()
+        composeTestRule.onNodeWithText("See all reimbursements").assertExists()
+
+        composeTestRule.onAllNodesWithText("Mark paid back")[1].performClick()
+        waitForSave(Res.string.reimbursement_marked_received) {
+            session.planning.reimbursements
+                .filter { it.received }
+                .map { it.transactionId } == listOf("second")
+        }
+
+        composeTestRule.onNodeWithText("Reimbursement received").performClick()
+        composeTestRule.onNodeWithText("Stop tracking").performClick()
+        waitForSave(Res.string.reimbursement_removed) { session.planning.reimbursements == listOf(first) }
         composeTestRule.onNodeWithText("Reimbursement pending").assertExists()
     }
 
