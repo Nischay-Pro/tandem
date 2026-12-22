@@ -42,6 +42,7 @@ private suspend fun BudgetEditQueue.takeBack(
             val waiting = moves.firstOrNull { it.operationId == operationId }
             when {
                 waiting == null -> dropRefused(repository, operationId)
+                isSendingBudgetMutation(operationId) -> false
                 moves.dropWhile { it != waiting }.drop(1).any { it.buildsOn(waiting) } -> false
                 else -> withdrawNeverSent(repository, waiting)
             }

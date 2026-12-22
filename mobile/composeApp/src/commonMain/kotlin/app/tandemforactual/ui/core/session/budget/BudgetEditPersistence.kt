@@ -4,12 +4,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.api.client.budgetEditApplied
-import app.tandemforactual.data.actual.CHANGED_ON_ANOTHER_DEVICE
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetMutationOutboxItem
 import app.tandemforactual.data.store.LocalBudgetMutationQueueSnapshot
-import app.tandemforactual.data.store.budgetMutationsRejectedWith
 import app.tandemforactual.data.store.recoverInterruptedBudgetMutations
 import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
@@ -17,7 +15,6 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BUDGET_QUEUE_RESTORE_ERROR
 import app.tandemforactual.ui.core.session.BudgetMutationQueuePersistence
 import app.tandemforactual.ui.core.session.BudgetReorderQueueState
-import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.answeredBy
 import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
 import app.tandemforactual.ui.core.session.decodeBudgetReorderQueue
@@ -90,12 +87,6 @@ private suspend fun BudgetEditQueue.loadStoredQueue(persistence: BudgetMutationQ
     budgetReorderQueueState = restoredState.copy(awaitingChoice = storedChoices())
     budgetQueueLoaded = true
 }
-
-private suspend fun BudgetEditQueue.storedChoices(): List<QueuedBudgetReorder> =
-    host.repository
-        ?.budgetMutationsRejectedWith(CHANGED_ON_ANOTHER_DEVICE)
-        .orEmpty()
-        .mapNotNull { it.queuedMove() }
 
 private fun LocalBudgetMutationQueueSnapshot.toQueueState(): BudgetReorderQueueState {
     val metadata = decodeBudgetReorderQueue(metadataJson)

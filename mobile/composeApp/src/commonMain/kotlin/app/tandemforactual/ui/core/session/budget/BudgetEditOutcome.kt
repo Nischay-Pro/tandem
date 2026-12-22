@@ -364,8 +364,6 @@ private suspend fun BudgetEditQueue.advanceQueueAfterSend(
         updateBudgetReorderQueue { it.waitForConnection(request, uiText(Res.string.session_queue_sign_in_to_send)) }
     } else if (actionOutcome.shouldRetry || !host.isServerReachable || !host.apiClient.isAuthenticated) {
         updateBudgetReorderQueue { it.waitForConnection(request, uiText(Res.string.session_queue_waiting_recovery)) }
-    } else if (actionOutcome.errorCode == CHANGED_ON_ANOTHER_DEVICE) {
-        settleStoppedByNewerChange(request)
     } else {
         failRejected(request, actionOutcome)
     }
@@ -376,6 +374,7 @@ private suspend fun BudgetEditQueue.failRejected(
     request: QueuedBudgetReorder,
     actionOutcome: BudgetActionOutcome,
 ) {
+    if (actionOutcome.errorCode == CHANGED_ON_ANOTHER_DEVICE) return settleStoppedByNewerChange(request)
     val failure = queuedMutationFailureMessage(request.kind, actionOutcome.errorCode)
     updateBudgetReorderQueue { it.failHeadAfterSend(request, failure, storedRejected = true) }
     if (request.kind == BudgetReorderKind.RESTORE_CATEGORY) {

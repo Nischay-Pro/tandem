@@ -3,6 +3,8 @@ package app.tandemforactual.ui.core.session.budget
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import app.tandemforactual.data.actual.CHANGED_ON_ANOTHER_DEVICE
+import app.tandemforactual.data.store.budgetMutationsRejectedWith
 import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.data.store.reasonFor
 import app.tandemforactual.ui.core.MILLIS_PER_SECOND
@@ -70,3 +72,10 @@ internal suspend fun BudgetEditQueue.settleStoppedByNewerChange(request: QueuedB
     }
     if (waits) clearBudgetReorderMessageAfterDelay(request.budgetId, request.scopeId, message)
 }
+
+/** The stopped edits still waiting for a choice from before Tandem was opened. */
+internal suspend fun BudgetEditQueue.storedChoices(): List<QueuedBudgetReorder> =
+    host.repository
+        ?.budgetMutationsRejectedWith(CHANGED_ON_ANOTHER_DEVICE)
+        .orEmpty()
+        .mapNotNull { it.queuedMove() }
