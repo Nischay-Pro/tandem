@@ -46,7 +46,10 @@ class TandemApiClient(
     internal val plainHttp: HttpClient get() = http
     internal val budgetMutex = processBudgetMutex
     internal var server: ActualServerClient? = null
-    internal var signedInErasures = budgetErasures.value
+
+    /** The [budgetErasures] this client signed in after; once it changes, that sign-in opens no budget any more. */
+    var signedInErasures = budgetErasures.value
+        internal set
     internal var serverUrl: String? = null
     internal var localServerUrl: String? = null
     internal var signedOutServerUrl: String? = null

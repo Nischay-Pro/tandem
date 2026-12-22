@@ -259,9 +259,6 @@ internal class TandemMobileSession(
     /** Budgets kept here that no current sign-in owns and the server doesn't list, so nobody can send their edits. */
     internal var abandonedBudgetIds: Set<String> = emptySet()
 
-    /** Whether the last erase couldn't empty the database, which only a restart can make up for. */
-    internal var databaseKeptInErase = false
-
     internal val personMutex = Mutex()
 
     /** Held while who is signed in and which budgets are theirs change together, never around a request. Taken before the client's own lock. */

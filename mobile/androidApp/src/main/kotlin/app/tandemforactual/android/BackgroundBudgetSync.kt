@@ -245,7 +245,7 @@ class BackgroundBudgetSyncWorker(
         progress.show(R.string.progress_syncing_budget)
         if (password != null) applyBackgroundSealedInbox(applicationContext, database, budgetDatabase, budgetId, password)
         val repository = LocalBudgetRepository(budgetDatabase, writeLock = open.writeLock) { System.currentTimeMillis() }
-        val coordinator = BudgetSyncCoordinator(repository, DirectBudgetSyncRemote(sessionClient))
+        val coordinator = BudgetSyncCoordinator(repository, DirectBudgetSyncRemote(sessionClient), sessionClient.signedInErasures)
         var summary = sessionClient.withExclusiveSession { coordinator.synchronize(budgetId, password) }
         val banksSynced =
             syncBanksIfDue(

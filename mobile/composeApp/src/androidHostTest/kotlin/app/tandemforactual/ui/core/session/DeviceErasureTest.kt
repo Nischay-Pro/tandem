@@ -1,9 +1,14 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.data.planning.PlanningFolder
+import app.tandemforactual.data.planning.PlanningStore
+import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.data.store.claimBudgets
 import app.tandemforactual.data.store.findCachedBudgetIds
+import app.tandemforactual.data.store.localBudgetIds
 import app.tandemforactual.ui.core.VAULTS_WITH_UNSENT_EDITS_KEY
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.planning.PlanningSyncAccess
 import app.tandemforactual.ui.core.session.planning.PlanningSyncBackend
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.clearErasedBudgets
@@ -15,7 +20,13 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
+import kotlinx.serialization.json.JsonObject
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
@@ -27,10 +38,11 @@ class DeviceErasureTest {
     ) : DeviceErasure {
         override var pending = false
         override var leftoversChecked = false
-        var databaseEmpty = false
+        override var databaseEmpty = false
         var finished = 0
 
         override fun begin() {
+            databaseEmpty = false
             pending = true
         }
 
@@ -131,6 +143,65 @@ class DeviceErasureTest {
             assertEquals(0, erasure.finished)
         }
 
+    @Test
+    fun afterARestartTheMarkStaysWhileTheOldDatabaseMayStillBeThere() =
+        runBlocking {
+            val erasure = FakeErasure().apply { begin() }
+            val rig = PeopleRig(erasure = erasure)
+
+            assertFalse(rig.signIn(ANA))
+            assertTrue(erasure.pending)
+
+            erasure.databaseEmptied()
+            assertTrue(rig.signIn(ANA))
+            assertFalse(erasure.pending)
+        }
+
+    /** A planning folder that answers only once [answer] is given. */
+    private class SlowFolder : PlanningFolder {
+        val asked = CompletableDeferred<Unit>()
+        val answer = CompletableDeferred<Unit>()
+
+        override suspend fun list(): List<String> {
+            asked.complete(Unit)
+            answer.await()
+            return emptyList()
+        }
+
+        override suspend fun read(name: String): ByteArray? = null
+
+        override suspend fun write(
+            name: String,
+            bytes: ByteArray,
+        ) = Unit
+
+        override suspend fun delete(name: String) = Unit
+    }
+
+    @Test
+    fun aPlanningSyncUnderWayAndOneWaitingWriteNothingBack() =
+        runBlocking {
+            val rig = signedInRig(FakeErasure())
+            val planning = rig.session.planning
+            PlanningStore(rig.database.planningRecordDao(), "budget-1", planning.keyring.cipherFor("budget-1")) { 1L }
+                .put("goal-1", SavingsGoal.TYPE, JsonObject(emptyMap()))
+            val folder = SlowFolder()
+            planning.syncAccess = PlanningSyncAccess(PlanningSyncBackend.FOLDER, folder = "folder-1", openFolder = { folder })
+            val running = async(Dispatchers.Default) { planning.sync("budget-1") }
+            folder.asked.await()
+            val waiting = async { planning.sync("budget-1") }
+            yield()
+
+            val erase = async { rig.session.finishErasing(mapOf("theme" to "dark")) }
+            yield()
+            folder.answer.complete(Unit)
+            listOf(running, waiting, erase).awaitAll()
+
+            assertEquals(emptyList(), rig.database.planningRecordDao().all("budget-1"))
+            assertEquals(emptySet(), rig.repository.localBudgetIds())
+            assertEquals(mapOf("theme" to "dark"), rig.preferences.read())
+        }
+
     /** What an erase by an earlier version left in the settings. */
     private suspend fun PeopleRig.erasedBefore() = preferences.putValue(VAULTS_WITH_UNSENT_EDITS_KEY, "")
 
@@ -180,6 +251,24 @@ class DeviceErasureTest {
                 assertEquals(emptyList(), copy.removed)
                 assertEquals(listOf("budget-1"), copy.retired)
             }
+        }
+
+    @Test
+    fun withAnEncryptedBudgetHereNoCopyLooksLeftBehind() =
+        runBlocking {
+            val copy = ChangedCopy()
+            val erasure = FakeErasure(copies = setOf("budget-1", "budget-2"))
+            val vault =
+                object : EncryptedBudgetVault by LockedVault {
+                    override fun hasStore(budgetId: String) = budgetId == "budget-2"
+                }
+            val rig = PeopleRig(budgetFiles = copy, vault = vault, erasure = erasure)
+            rig.erasedBefore()
+
+            rig.session.removeLeftoverCopies()
+
+            assertEquals(emptyList(), copy.removed + copy.retired)
+            assertTrue(erasure.leftoversChecked)
         }
 
     @Test

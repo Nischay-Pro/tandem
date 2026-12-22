@@ -6,6 +6,7 @@ import androidx.work.Operation
 import androidx.work.WorkManager
 import app.tandemforactual.android.tasker.AutomationCalls
 import app.tandemforactual.android.tasker.TaskerKey
+import app.tandemforactual.android.watch.WATCH_LINK_STORE
 import app.tandemforactual.android.watch.unlinkWatches
 import app.tandemforactual.ui.core.session.DeviceCredentialStore
 import app.tandemforactual.ui.core.session.DeviceErasure
@@ -17,14 +18,14 @@ import java.security.ProviderException
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 
 /** Deletes every file and saved secret that holds something of a budget, wherever Android keeps it. */
 internal class AndroidDeviceErasure(
     context: Context,
     private val stores: List<DeviceCredentialStore> = credentialStores(context),
     private val stopWork: (Context) -> Unit = ::stopBudgetWork,
-    private val unlink: (Context) -> Unit = { platformWork.launch { unlinkWatches(it) } },
+    private val unlink: (Context) -> Boolean = ::unlinkOrForgetWatches,
 ) : DeviceErasure {
     private val appContext = context.applicationContext
     private val mark = File(appContext.noBackupFilesDir, "erase-pending")
@@ -50,12 +51,11 @@ internal class AndroidDeviceErasure(
         if (!mark.delete()) mark.delete()
     }
 
+    override val databaseEmpty: Boolean get() = databaseGone.exists()
+
     override fun databaseEmptied() = write(databaseGone)
 
-    override fun finish(): Boolean {
-        unlink(appContext)
-        return deleteAll() && (!mark.exists() || mark.delete())
-    }
+    override fun finish(): Boolean = deleteAll() && (!mark.exists() || mark.delete())
 
     /**
      * Finishes an erase that was cut short, before anything opens, and returns whether there was one. The main database goes
@@ -63,8 +63,8 @@ internal class AndroidDeviceErasure(
      */
     fun finishInterrupted(): Boolean {
         if (!pending) return false
-        if (!databaseGone.exists()) databases { it.startsWith(MAIN_DATABASE) }.forEach { it.delete() }
-        val emptied = databaseGone.exists() || databases { it.startsWith(MAIN_DATABASE) }.isEmpty()
+        if (!databaseEmpty) databases { it.startsWith(MAIN_DATABASE) }.forEach { it.delete() }
+        val emptied = databaseEmpty || databases { it.startsWith(MAIN_DATABASE) }.isEmpty()
         if (emptied && attempt { databaseEmptied() }) finish() else deleteAll()
         return true
     }
@@ -74,7 +74,7 @@ internal class AndroidDeviceErasure(
         val emptied = PREFERENCES.map(::emptyPreferences)
         val files = folders().flatMap { it.listFiles().orEmpty().toList() } + databases { it.startsWith(VAULT_PREFIX) }
         val deleted = files.map { it.deleteRecursively() }
-        return (forgotten + emptied + deleted).all { it }
+        return (forgotten + emptied + deleted + unlink(appContext)).all { it }
     }
 
     override fun copiedBudgetIds(): Set<String> =
@@ -143,6 +143,10 @@ private inline fun attempt(work: () -> Unit): Boolean =
     } catch (_: IllegalArgumentException) {
         false
     }
+
+/** Links that can't be read are forgotten instead, so their watches can't connect again either. */
+private fun unlinkOrForgetWatches(context: Context): Boolean =
+    runBlocking { unlinkWatches(context) } || forget(AndroidDeviceCredentialStore(context, WATCH_LINK_STORE))
 
 /** Cancels sync, backups and uploads, and waits a moment for what's running to stop. */
 private fun stopBudgetWork(context: Context) {

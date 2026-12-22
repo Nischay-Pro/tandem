@@ -26,9 +26,19 @@ class AndroidDeviceErasureTest {
     private val secrets = Secrets()
     private var stopped = 0
     private var unlinked = 0
+    private var unlinks = true
     private val erasure = erasure()
 
-    private fun erasure() = AndroidDeviceErasure(context, listOf(secrets), stopWork = { stopped += 1 }, unlink = { unlinked += 1 })
+    private fun erasure() =
+        AndroidDeviceErasure(
+            context,
+            listOf(secrets),
+            stopWork = { stopped += 1 },
+            unlink = {
+                unlinked += 1
+                unlinks
+            },
+        )
 
     private class Secrets : DeviceCredentialStore {
         var saved: String? = "budget"
@@ -136,6 +146,18 @@ class AndroidDeviceErasureTest {
         secrets.fails = false
         assertTrue(erasure.finish())
         assertFalse(erasure.pending)
+    }
+
+    @Test
+    fun theMarkStaysUntilEveryWatchIsUnlinked() {
+        unlinks = false
+        erasure.begin()
+
+        assertFalse(erasure.finish())
+        assertTrue(erasure.pending)
+
+        unlinks = true
+        assertTrue(erasure.finish())
     }
 
     @Test

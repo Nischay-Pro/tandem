@@ -254,7 +254,7 @@ private suspend fun syncWithBanks(
     budgetId: String,
     password: String?,
 ): BudgetSyncSummary {
-    val coordinator = BudgetSyncCoordinator(repository, DirectBudgetSyncRemote(client))
+    val coordinator = BudgetSyncCoordinator(repository, DirectBudgetSyncRemote(client), client.signedInErasures)
     val summary = client.withExclusiveSession { coordinator.synchronize(budgetId, password) }
     if (!client.claimDueBankSync(budgetId, password, AppPreferencesStore(database), Clock.System.now().toEpochMilliseconds())) {
         return summary

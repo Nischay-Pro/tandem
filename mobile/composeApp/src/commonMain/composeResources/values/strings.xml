@@ -4785,7 +4785,8 @@
     <string name="server_disconnected">Disconnected</string>
     <string name="server_erase">Erase</string>
     <string name="server_erase_abandoned">A budget saved here has changes Actual never got, and no current sign-in owns it. Erasing deletes them for good.</string>
-    <string name="server_erase_confirm_message">This signs out, deletes every saved budget from this device, unlinks Wear OS watches and turns automation off. Your budgets in Actual, backups you saved to a folder or WebDAV, how Tandem looks, and your server addresses stay.</string>
+    <string name="server_erase_confirm_message">This signs out, deletes every saved budget from this device and turns automation off. Your budgets in Actual, backups and plans you saved to a folder or WebDAV, your settings and your server addresses stay.</string>
+    <string name="server_erase_confirm_message_watches">This signs out, deletes every saved budget from this device, unlinks Wear OS watches and turns automation off. Your budgets in Actual, backups and plans you saved to a folder or WebDAV, your settings and your server addresses stay.</string>
     <string name="server_erase_confirm_title">Sign out and erase data?</string>
     <string name="server_erase_other_people">Budgets saved under another sign-in are also on this device. Erasing deletes those copies too.</string>
     <string name="server_erasing">Erasing…</string>

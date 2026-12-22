@@ -8,6 +8,7 @@ import app.tandemforactual.data.planning.PlanningFolder
 import app.tandemforactual.data.planning.PlanningSync
 import app.tandemforactual.data.store.WriteLock
 import app.tandemforactual.data.store.reasonFor
+import app.tandemforactual.data.store.stopIfErasedSince
 import app.tandemforactual.ui.core.session.DeviceCredentialStore
 import app.tandemforactual.ui.core.session.PlanningKeyring
 import app.tandemforactual.ui.core.session.expectedResult
@@ -50,13 +51,13 @@ class BackgroundPlanningSync(
                 password?.isFailure == true ||
                 !ready(budget, keyring, writeLock)
         if (skip || !planningExchangeLock.tryLock()) return null
-        val status =
-            try {
-                withTimeoutOrNull(timeLimit) { exchange(budget, access, keyring, writeLock) }
-            } finally {
-                planningExchangeLock.unlock()
-            }
-        return status?.also { LastPlanningSync.save(budget.database, budgetId, it) }
+        return try {
+            stopIfErasedSince(budget.client.signedInErasures)
+            withTimeoutOrNull(timeLimit) { exchange(budget, access, keyring, writeLock) }
+                ?.also { LastPlanningSync.save(budget.database, budgetId, it) }
+        } finally {
+            planningExchangeLock.unlock()
+        }
     }
 
     /** Whether the budget is writable and its planning key readable now; a locked device or key is left for later. */

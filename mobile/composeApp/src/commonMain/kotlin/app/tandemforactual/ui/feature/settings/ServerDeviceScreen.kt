@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import app.tandemforactual.api.client.AuthenticatedDevice
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.platform.LocalWatchLinking
 import app.tandemforactual.ui.core.platform.usesPostQuantumTls
 import app.tandemforactual.ui.core.security.DeviceAuthenticator
 import app.tandemforactual.ui.core.security.LocalBackgroundBudgetKeyStore
@@ -73,6 +74,7 @@ import app.tandemforactual.ui.generated.resources.server_disconnected
 import app.tandemforactual.ui.generated.resources.server_erase
 import app.tandemforactual.ui.generated.resources.server_erase_abandoned
 import app.tandemforactual.ui.generated.resources.server_erase_confirm_message
+import app.tandemforactual.ui.generated.resources.server_erase_confirm_message_watches
 import app.tandemforactual.ui.generated.resources.server_erase_confirm_title
 import app.tandemforactual.ui.generated.resources.server_erase_other_people
 import app.tandemforactual.ui.generated.resources.server_erasing
@@ -437,7 +439,7 @@ private fun EraseDataConfirmation(
     val ready = check
     DestructiveConfirmationDialog(
         title = stringResource(Res.string.server_erase_confirm_title),
-        message = stringResource(Res.string.server_erase_confirm_message),
+        message = eraseMessage(),
         confirmLabel = stringResource(Res.string.server_erase),
         dismissLabel = stringResource(Res.string.setup_cancel),
         enabled = ready != null && ready.blocker == null && !mobileSession.isSigningOut,
@@ -480,6 +482,13 @@ private fun EraseDataConfirmation(
             onSignOut()
         },
     )
+}
+
+/** What erasing deletes, turns off and leaves; only Android links watches of its own. */
+@Composable
+private fun eraseMessage(): String {
+    val linksWatches = LocalWatchLinking.current?.canLink == true
+    return stringResource(if (linksWatches) Res.string.server_erase_confirm_message_watches else Res.string.server_erase_confirm_message)
 }
 
 private data class EraseCheck(

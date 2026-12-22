@@ -43,6 +43,8 @@ internal class IosDeviceErasure(
         if (!delete(mark)) delete(mark)
     }
 
+    override val databaseEmpty: Boolean get() = files.fileExistsAtPath(databaseGone)
+
     override fun databaseEmptied() = write(databaseGone)
 
     override fun finish(): Boolean = deleteAll() && delete(mark)
@@ -61,7 +63,7 @@ internal class IosDeviceErasure(
      */
     fun finishInterrupted(): Boolean {
         if (!pending) return false
-        val emptied = files.fileExistsAtPath(databaseGone) || named { it.startsWith(MAIN_DATABASE) }.map(::delete).all { it }
+        val emptied = databaseEmpty || named { it.startsWith(MAIN_DATABASE) }.map(::delete).all { it }
         if (emptied && files.createFileAtPath(databaseGone, contents = null, attributes = null)) finish() else deleteAll()
         return true
     }

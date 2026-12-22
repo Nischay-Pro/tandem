@@ -34,10 +34,14 @@ data class BudgetSyncSummary(
     val operationStatusErrorCode: String? = null,
 )
 
-/** Coordinates one local budget with the Tandem snapshot, change feed, and durable write journal. */
+/**
+ * Coordinates one local budget with the Tandem snapshot, change feed, and durable write journal. Work that syncs more than
+ * once passes the [budgetErasures] it started with, so none of its syncs outlives an erase.
+ */
 class BudgetSyncCoordinator(
     private val repository: LocalBudgetRepository,
     private val remote: BudgetSyncRemote,
+    private val erasuresAtStart: Int? = null,
 ) {
     private val reader = BudgetSyncReader(repository, remote)
     private val writes = BudgetWriteSync(repository, remote)
@@ -53,7 +57,7 @@ class BudgetSyncCoordinator(
         sendQueuedWrites: Boolean = true,
         reconcileUncertainOperationId: String? = null,
     ): BudgetSyncSummary {
-        val began = budgetErasures.value
+        val began = erasuresAtStart ?: budgetErasures.value
         return processSyncMutex.withLock {
             stopIfErasedSince(began)
             refuseOtherServer(budgetId, claim = true)
