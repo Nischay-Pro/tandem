@@ -47,6 +47,7 @@
         "incomeAvailable": 0,
         "lastMonthOverspent": 0,
         "forNextMonth": 0,
+        "heldByHand": 0,
         "totalBudgeted": 0,
         "toBudget": 0,
         "fromLastMonth": 0,
@@ -110,7 +111,8 @@
                 "is_income": true,
                 "hidden": false,
                 "group_id": "2E1F5BDB-209B-43F9-AF2C-3CE28E380C00",
-                "received": 0
+                "received": 0,
+                "carryover": false
               },
               {
                 "id": "506e8d9d-7ed0-4397-84e4-07a9185dc6b2",
@@ -118,14 +120,15 @@
                 "is_income": true,
                 "hidden": false,
                 "group_id": "2E1F5BDB-209B-43F9-AF2C-3CE28E380C00",
-                "received": 0
+                "received": 0,
+                "carryover": false
               }
             ],
             "received": 0
           }
         ]
       },
-      "revision": "05ce49de9cefb77509d085d3950c736eaec3b64737c4f32fc88c7e08031e5501"
+      "revision": "06bced79da0b07ec855a89c17bf050045018fda9cd4ed8475efc59f8837470e6"
     },
     {
       "type": "budget-month",
@@ -135,6 +138,7 @@
         "incomeAvailable": 0,
         "lastMonthOverspent": 0,
         "forNextMonth": 0,
+        "heldByHand": 0,
         "totalBudgeted": 0,
         "toBudget": 0,
         "fromLastMonth": 0,
@@ -198,7 +202,8 @@
                 "is_income": true,
                 "hidden": false,
                 "group_id": "2E1F5BDB-209B-43F9-AF2C-3CE28E380C00",
-                "received": 0
+                "received": 0,
+                "carryover": false
               },
               {
                 "id": "506e8d9d-7ed0-4397-84e4-07a9185dc6b2",
@@ -206,14 +211,15 @@
                 "is_income": true,
                 "hidden": false,
                 "group_id": "2E1F5BDB-209B-43F9-AF2C-3CE28E380C00",
-                "received": 0
+                "received": 0,
+                "carryover": false
               }
             ],
             "received": 0
           }
         ]
       },
-      "revision": "5e749495e889dab2da96758865c547272cc8a7877d5cc9372e9c1c7cc653f47f"
+      "revision": "97456918ab4109614c4200e562fbd8dd04412dede43a2d916046be27f5719170"
     },
     {
       "type": "budget-month",
@@ -223,6 +229,7 @@
         "incomeAvailable": 0,
         "lastMonthOverspent": 0,
         "forNextMonth": 0,
+        "heldByHand": 0,
         "totalBudgeted": 0,
         "toBudget": 0,
         "fromLastMonth": 0,
@@ -286,7 +293,8 @@
                 "is_income": true,
                 "hidden": false,
                 "group_id": "2E1F5BDB-209B-43F9-AF2C-3CE28E380C00",
-                "received": 0
+                "received": 0,
+                "carryover": false
               },
               {
                 "id": "506e8d9d-7ed0-4397-84e4-07a9185dc6b2",
@@ -294,14 +302,15 @@
                 "is_income": true,
                 "hidden": false,
                 "group_id": "2E1F5BDB-209B-43F9-AF2C-3CE28E380C00",
-                "received": 0
+                "received": 0,
+                "carryover": false
               }
             ],
             "received": 0
           }
         ]
       },
-      "revision": "cafbdbaecac4664326f8b5e9ee1e84a786675d75ea200221262e03be010ec26a"
+      "revision": "c0c42ecbe96049dcec171600d29f7018b759972bc6349e3c6e9be2b1a67e0eb1"
     },
     {
       "type": "budget-month",
@@ -311,6 +320,7 @@
         "incomeAvailable": 0,
         "lastMonthOverspent": 0,
         "forNextMonth": 0,
+        "heldByHand": 0,
         "totalBudgeted": 0,
         "toBudget": 0,
         "fromLastMonth": 0,
@@ -374,7 +384,8 @@
                 "is_income": true,
                 "hidden": false,
                 "group_id": "2E1F5BDB-209B-43F9-AF2C-3CE28E380C00",
-                "received": 0
+                "received": 0,
+                "carryover": false
               },
               {
                 "id": "506e8d9d-7ed0-4397-84e4-07a9185dc6b2",
@@ -382,14 +393,15 @@
                 "is_income": true,
                 "hidden": false,
                 "group_id": "2E1F5BDB-209B-43F9-AF2C-3CE28E380C00",
-                "received": 0
+                "received": 0,
+                "carryover": false
               }
             ],
             "received": 0
           }
         ]
       },
-      "revision": "66fc0255a5467e2784bf3c99dfcc4fe38ac4cc562eb360c5877053cde659c2b8"
+      "revision": "dfb123b0525c2f2b2a5e9659a958a62b6cc90828c52104d6f99df2e555490475"
     },
     {
       "type": "budget-month",
@@ -399,6 +411,7 @@
         "incomeAvailable": 0,
         "lastMonthOverspent": 0,
         "forNextMonth": 0,
+        "heldByHand": 0,
         "totalBudgeted": 0,
         "toBudget": 0,
         "fromLastMonth": 0,
@@ -462,7 +475,8 @@
                 "is_income": true,
                 "hidden": false,
                 "group_id": "2E1F5BDB-209B-43F9-AF2C-3CE28E380C00",
-                "received": 0
+                "received": 0,
+                "carryover": false
               },
               {
                 "id": "506e8d9d-7ed0-4397-84e4-07a9185dc6b2",
@@ -470,14 +484,15 @@
                 "is_income": true,
                 "hidden": false,
                 "group_id": "2E1F5BDB-209B-43F9-AF2C-3CE28E380C00",
-                "received": 0
+                "received": 0,
+                "carryover": false
               }
             ],
             "received": 0
           }
         ]
       },
-      "revision": "c430c3b03ad8962cd406b1b117c2b8c48afd06c9b3319ed30fe4cc0dfca2d870"
+      "revision": "b6c084a7149934660a72635c189d06433dbf4cfd14769d65b74e207f888cec29"
     },
     {
       "type": "budget-month",
@@ -487,6 +502,7 @@
         "incomeAvailable": 0,
         "lastMonthOverspent": 0,
         "forNextMonth": 0,
+        "heldByHand": 0,
         "totalBudgeted": 0,
         "toBudget": 0,
         "fromLastMonth": 0,
@@ -550,7 +566,8 @@
                 "is_income": true,
                 "hidden": false,
                 "group_id": "2E1F5BDB-209B-43F9-AF2C-3CE28E380C00",
-                "received": 0
+                "received": 0,
+                "carryover": false
               },
               {
                 "id": "506e8d9d-7ed0-4397-84e4-07a9185dc6b2",
@@ -558,14 +575,15 @@
                 "is_income": true,
                 "hidden": false,
                 "group_id": "2E1F5BDB-209B-43F9-AF2C-3CE28E380C00",
-                "received": 0
+                "received": 0,
+                "carryover": false
               }
             ],
             "received": 0
           }
         ]
       },
-      "revision": "2ef5a34b242ddcd9a649c6126289dccb67c7d3056f5e547ee54b07416089e57b"
+      "revision": "436fdf4bae16ee8e9a34dbdbe57d0765ecc522522150062273c347c17d4460dc"
     },
     {
       "type": "budget-month",
@@ -575,6 +593,7 @@
         "incomeAvailable": 0,
         "lastMonthOverspent": 0,
         "forNextMonth": 0,
+        "heldByHand": 0,
         "totalBudgeted": 0,
         "toBudget": 0,
         "fromLastMonth": 0,
@@ -638,7 +657,8 @@
                 "is_income": true,
                 "hidden": false,
                 "group_id": "2E1F5BDB-209B-43F9-AF2C-3CE28E380C00",
-                "received": 0
+                "received": 0,
+                "carryover": false
               },
               {
                 "id": "506e8d9d-7ed0-4397-84e4-07a9185dc6b2",
@@ -646,14 +666,15 @@
                 "is_income": true,
                 "hidden": false,
                 "group_id": "2E1F5BDB-209B-43F9-AF2C-3CE28E380C00",
-                "received": 0
+                "received": 0,
+                "carryover": false
               }
             ],
             "received": 0
           }
         ]
       },
-      "revision": "eeae6075b437da35dd74034048ce4eb3cfdb6f237dfcb040e98f75efc726d7a4"
+      "revision": "0d6044b74a52e867556568708ccc9d159f4430f7ee93b2ca7959c6b6ac49bb45"
     },
     {
       "type": "budget-month",
@@ -663,6 +684,7 @@
         "incomeAvailable": 0,
         "lastMonthOverspent": 0,
         "forNextMonth": 0,
+        "heldByHand": 0,
         "totalBudgeted": 0,
         "toBudget": 0,
         "fromLastMonth": 0,
@@ -726,7 +748,8 @@
                 "is_income": true,
                 "hidden": false,
                 "group_id": "2E1F5BDB-209B-43F9-AF2C-3CE28E380C00",
-                "received": 0
+                "received": 0,
+                "carryover": false
               },
               {
                 "id": "506e8d9d-7ed0-4397-84e4-07a9185dc6b2",
@@ -734,14 +757,15 @@
                 "is_income": true,
                 "hidden": false,
                 "group_id": "2E1F5BDB-209B-43F9-AF2C-3CE28E380C00",
-                "received": 0
+                "received": 0,
+                "carryover": false
               }
             ],
             "received": 0
           }
         ]
       },
-      "revision": "e64ea7628791c0e14121969f5025ff6ede7868ba7e7a9a7f9dbab688e6e62cf9"
+      "revision": "f59ccf0d44f6cb9418068e2e7ce3b56d8bc736bb21743a59b543aefde9e8335e"
     },
     {
       "type": "budget-month",
@@ -751,6 +775,7 @@
         "incomeAvailable": 0,
         "lastMonthOverspent": 0,
         "forNextMonth": 0,
+        "heldByHand": 0,
         "totalBudgeted": 0,
         "toBudget": 0,
         "fromLastMonth": 0,
@@ -814,7 +839,8 @@
                 "is_income": true,
                 "hidden": false,
                 "group_id": "2E1F5BDB-209B-43F9-AF2C-3CE28E380C00",
-                "received": 0
+                "received": 0,
+                "carryover": false
               },
               {
                 "id": "506e8d9d-7ed0-4397-84e4-07a9185dc6b2",
@@ -822,14 +848,15 @@
                 "is_income": true,
                 "hidden": false,
                 "group_id": "2E1F5BDB-209B-43F9-AF2C-3CE28E380C00",
-                "received": 0
+                "received": 0,
+                "carryover": false
               }
             ],
             "received": 0
           }
         ]
       },
-      "revision": "a39416fd4c0466a0f084d3134ff407bfff3efde76e59478ad67a2aeff934fbfc"
+      "revision": "e949f2cb96c24e3230a7fc159877345984d287b81af6eaf68679c56093da1976"
     },
     {
       "type": "budget-month",
@@ -839,6 +866,7 @@
         "incomeAvailable": 0,
         "lastMonthOverspent": 0,
         "forNextMonth": 0,
+        "heldByHand": 0,
         "totalBudgeted": 0,
         "toBudget": 0,
         "fromLastMonth": 0,
@@ -902,7 +930,8 @@
                 "is_income": true,
                 "hidden": false,
                 "group_id": "2E1F5BDB-209B-43F9-AF2C-3CE28E380C00",
-                "received": 0
+                "received": 0,
+                "carryover": false
               },
               {
                 "id": "506e8d9d-7ed0-4397-84e4-07a9185dc6b2",
@@ -910,14 +939,15 @@
                 "is_income": true,
                 "hidden": false,
                 "group_id": "2E1F5BDB-209B-43F9-AF2C-3CE28E380C00",
-                "received": 0
+                "received": 0,
+                "carryover": false
               }
             ],
             "received": 0
           }
         ]
       },
-      "revision": "f096040866b96848e80acfa778198dc32035323f34ee41d75cbba769f916e6ed"
+      "revision": "2739a6303fdfe2af5e2d3a6c4419c7417360c32628876380a3eb81062679a296"
     },
     {
       "type": "budget-month",
@@ -927,6 +957,7 @@
         "incomeAvailable": 0,
         "lastMonthOverspent": 0,
         "forNextMonth": 0,
+        "heldByHand": 0,
         "totalBudgeted": 0,
         "toBudget": 0,
         "fromLastMonth": 0,
@@ -990,7 +1021,8 @@
                 "is_income": true,
                 "hidden": false,
                 "group_id": "2E1F5BDB-209B-43F9-AF2C-3CE28E380C00",
-                "received": 0
+                "received": 0,
+                "carryover": false
               },
               {
                 "id": "506e8d9d-7ed0-4397-84e4-07a9185dc6b2",
@@ -998,14 +1030,15 @@
                 "is_income": true,
                 "hidden": false,
                 "group_id": "2E1F5BDB-209B-43F9-AF2C-3CE28E380C00",
-                "received": 0
+                "received": 0,
+                "carryover": false
               }
             ],
             "received": 0
           }
         ]
       },
-      "revision": "e3154d818e046c8d5bf200c18c68aa554d721aacd325e1c06c3442b982aa589a"
+      "revision": "d456e8384ad2f68bbc91fe9f70529a695fda9374778571017aa20ce1fb479104"
     },
     {
       "type": "budget-month",
@@ -1015,6 +1048,7 @@
         "incomeAvailable": 0,
         "lastMonthOverspent": 0,
         "forNextMonth": 0,
+        "heldByHand": 0,
         "totalBudgeted": 0,
         "toBudget": 0,
         "fromLastMonth": 0,
@@ -1078,7 +1112,8 @@
                 "is_income": true,
                 "hidden": false,
                 "group_id": "2E1F5BDB-209B-43F9-AF2C-3CE28E380C00",
-                "received": 0
+                "received": 0,
+                "carryover": false
               },
               {
                 "id": "506e8d9d-7ed0-4397-84e4-07a9185dc6b2",
@@ -1086,14 +1121,15 @@
                 "is_income": true,
                 "hidden": false,
                 "group_id": "2E1F5BDB-209B-43F9-AF2C-3CE28E380C00",
-                "received": 0
+                "received": 0,
+                "carryover": false
               }
             ],
             "received": 0
           }
         ]
       },
-      "revision": "1c884cda479943fa9ce35aef39c594f61f282afaf8aa4062090b20b3cfac5e29"
+      "revision": "6a02028ed017b2ac3c5d66dfeb8195d903e59a8582437ade4eb99e68358856af"
     },
     {
       "type": "budget-month",
@@ -1103,6 +1139,7 @@
         "incomeAvailable": 0,
         "lastMonthOverspent": 0,
         "forNextMonth": 0,
+        "heldByHand": 0,
         "totalBudgeted": 0,
         "toBudget": 0,
         "fromLastMonth": 0,
@@ -1166,7 +1203,8 @@
                 "is_income": true,
                 "hidden": false,
                 "group_id": "2E1F5BDB-209B-43F9-AF2C-3CE28E380C00",
-                "received": 0
+                "received": 0,
+                "carryover": false
               },
               {
                 "id": "506e8d9d-7ed0-4397-84e4-07a9185dc6b2",
@@ -1174,14 +1212,15 @@
                 "is_income": true,
                 "hidden": false,
                 "group_id": "2E1F5BDB-209B-43F9-AF2C-3CE28E380C00",
-                "received": 0
+                "received": 0,
+                "carryover": false
               }
             ],
             "received": 0
           }
         ]
       },
-      "revision": "cb755c9e37cb3cf0e0349ea28887bf6a74281480c0bd12787d67cedc5e2ad5ad"
+      "revision": "e0cd8f1dc3153c085acbbde3978cae3480ec1e7581280c537d4b08a213ae7e57"
     },
     {
       "type": "budget-month",
@@ -1191,6 +1230,7 @@
         "incomeAvailable": 0,
         "lastMonthOverspent": 0,
         "forNextMonth": 0,
+        "heldByHand": 0,
         "totalBudgeted": 0,
         "toBudget": 0,
         "fromLastMonth": 0,
@@ -1254,7 +1294,8 @@
                 "is_income": true,
                 "hidden": false,
                 "group_id": "2E1F5BDB-209B-43F9-AF2C-3CE28E380C00",
-                "received": 0
+                "received": 0,
+                "carryover": false
               },
               {
                 "id": "506e8d9d-7ed0-4397-84e4-07a9185dc6b2",
@@ -1262,14 +1303,15 @@
                 "is_income": true,
                 "hidden": false,
                 "group_id": "2E1F5BDB-209B-43F9-AF2C-3CE28E380C00",
-                "received": 0
+                "received": 0,
+                "carryover": false
               }
             ],
             "received": 0
           }
         ]
       },
-      "revision": "75fb067023da29be9a1c715961c505119bfed437cceaf585a8e4cba1e0f37ec3"
+      "revision": "7a48e0070ffd89240ce1cf066eae1158add8f15dcb6d4b1ca59f602056b3322f"
     },
     {
       "type": "budget-month",
@@ -1279,6 +1321,7 @@
         "incomeAvailable": 0,
         "lastMonthOverspent": 0,
         "forNextMonth": 0,
+        "heldByHand": 0,
         "totalBudgeted": 0,
         "toBudget": 0,
         "fromLastMonth": 0,
@@ -1342,7 +1385,8 @@
                 "is_income": true,
                 "hidden": false,
                 "group_id": "2E1F5BDB-209B-43F9-AF2C-3CE28E380C00",
-                "received": 0
+                "received": 0,
+                "carryover": false
               },
               {
                 "id": "506e8d9d-7ed0-4397-84e4-07a9185dc6b2",
@@ -1350,14 +1394,15 @@
                 "is_income": true,
                 "hidden": false,
                 "group_id": "2E1F5BDB-209B-43F9-AF2C-3CE28E380C00",
-                "received": 0
+                "received": 0,
+                "carryover": false
               }
             ],
             "received": 0
           }
         ]
       },
-      "revision": "f943a96c0602581d816d657e08b131e5733f7663862343d3eb9361b53352c094"
+      "revision": "48f75b32f962370f99e47aa00c53c2661082c099f9982bc474e70ffed097e1e4"
     },
     {
       "type": "category",

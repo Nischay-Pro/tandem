@@ -5910,6 +5910,10 @@
     <string name="sync_deleted_transaction">Deleted transaction</string>
     <string name="sync_done">Done</string>
     <string name="sync_download_again_confirm">Download again</string>
+    <plurals name="sync_download_again_copy_only">
+        <item quantity="one">%1$d change is saved only on this device. Tandem tries to send it to Actual first. If it can’t, the change stays in the copy it sets aside.</item>
+        <item quantity="other">%1$d changes are saved only on this device. Tandem tries to send them to Actual first. If it can’t, the changes stay in the copy it sets aside.</item>
+    </plurals>
     <string name="sync_download_again_dismiss">Keep this copy</string>
     <string name="sync_download_again_lead">Tandem sets this device’s copy aside and downloads a fresh one from Actual.</string>
     <string name="sync_download_again_nothing_unsent">Everything here is already in Actual.</string>
@@ -6435,6 +6439,7 @@
     <string name="sync_rejected_reason_default">Actual kept the previous value. Review the edit and try again.</string>
     <string name="sync_rejected_reason_payee_not_found">This payee no longer exists in Actual. Choose another payee and try again.</string>
     <string name="sync_rejected_reason_split_child">Actual manages this part through the full transaction. Update the full transaction in Actual.</string>
+    <string name="sync_rejected_reason_split_transfer">A part of this split pays another account. Tandem can’t add a transfer inside a split, so choose another payee for that part, or add it in Actual.</string>
     <string name="sync_rejected_remove_message">Remove the rejected edit for %1$s (%2$s) from this device? Actual kept the previous value.</string>
     <string name="sync_rejected_remove_title">Remove this edit?</string>
     <string name="sync_rejected_this_transaction">this transaction</string>
@@ -6702,6 +6707,10 @@
     <string name="transactions_date_before_minimum">Choose a date on or after %1$s.</string>
     <string name="transactions_date_confirm_future">Confirm this future date before saving.</string>
     <string name="transactions_date_invalid">Choose a valid transaction date.</string>
+    <string name="transactions_delete_cancel">Cancel</string>
+    <string name="transactions_delete_confirm">Delete</string>
+    <string name="transactions_delete_confirm_message">Are you sure you want to delete the transaction?</string>
+    <string name="transactions_delete_confirm_title">Confirm delete</string>
     <string name="transactions_divide_by_zero">Can’t divide by zero.</string>
     <string name="transactions_duplicate_reference">A payment with reference %1$s was already added. Check this isn’t a duplicate.</string>
     <string name="transactions_duplicate_reference_on">A payment with reference %1$s was already added on %2$s. Check this isn’t a duplicate.</string>

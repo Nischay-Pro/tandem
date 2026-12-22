@@ -74,13 +74,29 @@ class PendingCategoryDeletesTest {
                 record("category", "bonus", json = """{"id":"bonus","cat_group":"income"}"""),
                 record("category", "food", json = """{"id":"food","cat_group":"everyday"}"""),
             )
-        val groups = listOf(record("category-group", "income", json = """{"id":"income","is_income":1}"""), record("category-group", "fun"))
-
-        val deletes = state.pendingCategoryDeletesFor("budget", categories, groups)
+        val deletes = state.pendingCategoryDeletesFor("budget", categories)
 
         assertEquals(setOf("travel", "bonus"), deletes.categoryIds)
         assertEquals(listOf(CategoryBudgetMove(setOf("travel", "bonus"), "food")), deletes.budgetMoves)
-        assertEquals(PendingCategoryDeletes(), state.pendingCategoryDeletesFor("nobody", categories, groups))
+        assertEquals(PendingCategoryDeletes(), state.pendingCategoryDeletesFor("nobody", categories))
+    }
+
+    @Test
+    fun aCategorysOwnIncomeFlagKeepsItsBudgetWhateverItsGroup() {
+        val state =
+            listOf(
+                delete("refund", "rent"),
+                delete("bonus", "salary"),
+            ).fold(BudgetReorderQueueState()) { queue, next -> queue.enqueue(next) }
+        val categories =
+            listOf(
+                record("category", "refund", json = """{"id":"refund","cat_group":"everyday","is_income":1}"""),
+                record("category", "bonus", json = """{"id":"bonus","cat_group":"income"}"""),
+            )
+
+        val deletes = state.pendingCategoryDeletesFor("budget", categories)
+
+        assertEquals(listOf(CategoryBudgetMove(emptySet(), "rent"), CategoryBudgetMove(setOf("bonus"), "salary")), deletes.budgetMoves)
     }
 
     private val groupOf = mapOf("gifts" to "fun", "party" to "fun", "travel" to "fun", "food" to "everyday", "bonus" to "income")

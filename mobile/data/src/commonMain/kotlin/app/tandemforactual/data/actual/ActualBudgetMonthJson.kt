@@ -21,7 +21,8 @@ internal fun budgetMonthJson(
         put("month", JsonPrimitive(month))
         put("incomeAvailable", value("available-funds"))
         put("lastMonthOverspent", value("last-month-overspent"))
-        put("forNextMonth", value("buffered"))
+        put("forNextMonth", value("buffered-selected"))
+        put("heldByHand", value("buffered"))
         put("totalBudgeted", value("total-budgeted"))
         put("toBudget", value("to-budget"))
         put("fromLastMonth", value("from-last-month"))
@@ -39,7 +40,11 @@ internal fun budgetMonthJson(
                             JsonArray(
                                 group.categories.map { cat ->
                                     JsonObject(
-                                        cat.external() + ("received" to value("sum-amount-${cat.id}")),
+                                        cat.external() +
+                                            linkedMapOf(
+                                                "received" to value("sum-amount-${cat.id}"),
+                                                "carryover" to cellJson(cells["carryover-${cat.id}"] ?: false),
+                                            ),
                                     )
                                 },
                             )

@@ -6,7 +6,6 @@ import app.tandemforactual.data.store.LocalBudgetMutationQueueSnapshot
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.findRecords
 import app.tandemforactual.data.store.peekBudgetMutationQueue
-import app.tandemforactual.ui.core.CATEGORY_GROUP_RECORD
 import app.tandemforactual.ui.core.CATEGORY_RECORD
 import app.tandemforactual.ui.core.session.BudgetReorderQueueState
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
@@ -39,5 +38,5 @@ internal suspend fun LocalBudgetRepository.storedCategoryDeletes(budgetId: Strin
         .filterNotNull()
         .fold(BudgetReorderQueueState()) { state, move -> state.enqueue(move) }
         .copy(categoryGroupIdAliases = metadata.categoryGroupIdAliases, categoryIdAliases = metadata.categoryIdAliases)
-        .pendingCategoryDeletesFor(budgetId, findRecords(budgetId, CATEGORY_RECORD), findRecords(budgetId, CATEGORY_GROUP_RECORD))
+        .pendingCategoryDeletesFor(budgetId, findRecords(budgetId, CATEGORY_RECORD))
 }

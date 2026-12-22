@@ -40,14 +40,15 @@ internal fun widgetBudget(preferences: Map<String, String>): WidgetBudget? {
 }
 
 /** Ready to assign and net spending this month from an Actual budget month record; refunds beyond spending count as zero. */
-fun budgetMonthTotals(budgetMonthJson: String): Pair<Long?, Long?> {
-    val month = budgetMonth(budgetMonthJson) ?: return null to null
-    return month.long("toBudget") to month.long("totalSpent")?.let { (-it).coerceAtLeast(0) }
-}
+fun budgetMonthTotals(budgetMonthJson: String): Pair<Long?, Long?> = budgetMonth(budgetMonthJson)?.let(::monthTotals) ?: (null to null)
+
+private fun monthTotals(month: JsonObject): Pair<Long?, Long?> =
+    month.long("toBudget") to month.long("totalSpent")?.let { (-it).coerceAtLeast(0) }
 
 /** A tracking month's savings, Actual's `real-saved`: income received less net spending. */
-fun trackingSavedMinor(budgetMonthJson: String): Long? {
-    val month = budgetMonth(budgetMonthJson) ?: return null
+fun trackingSavedMinor(budgetMonthJson: String): Long? = budgetMonth(budgetMonthJson)?.let(::savedMinor)
+
+private fun savedMinor(month: JsonObject): Long? {
     val income = month.long("totalIncome") ?: return null
     val spent = month.long("totalSpent") ?: return null
     return income + spent
@@ -57,7 +58,10 @@ private fun budgetMonth(json: String): JsonObject? = runCatching { Json.parseToJ
 
 private fun JsonObject.long(name: String): Long? = (this[name] as? JsonPrimitive)?.longOrNull
 
-/** Null when no budget is open. Amounts are for the month of [todayIso] and stay hidden while app lock, privacy mode or encryption protects the budget. */
+/**
+ * Null when no budget is open. Amounts are for the month of [todayIso], with budget edits still waiting to sync, and stay
+ * hidden while app lock, privacy mode or encryption protects the budget.
+ */
 suspend fun budgetWidgetSummary(
     repository: LocalBudgetRepository,
     preferences: Map<String, String>,
@@ -67,11 +71,10 @@ suspend fun budgetWidgetSummary(
     if (budget.amountsHidden) {
         return BudgetWidgetSummary(budget.name, null, null, amountsHidden = true, displaySettings = null, locked = budget.locked)
     }
-    val record = repository.findRecord(budget.id, "budget-month", todayIso.take(CivilCalendar.MONTH_TEXT_LENGTH))
-    val json = record?.localJson ?: record?.remoteJson
-    val (ready, spent) = json?.let(::budgetMonthTotals) ?: (null to null)
+    val month = repository.queuedBudgetMonth(budget.id, todayIso.take(CivilCalendar.MONTH_TEXT_LENGTH))
+    val (ready, spent) = month?.let(::monthTotals) ?: (null to null)
     val settings = repository.readBudgetDisplaySettings(budget.id)
     val tracking = settings?.budgetType == "tracking"
-    val headline = if (tracking) json?.let(::trackingSavedMinor) else ready
+    val headline = if (tracking) month?.let(::savedMinor) else ready
     return BudgetWidgetSummary(budget.name, headline, spent, amountsHidden = false, displaySettings = settings, tracking = tracking)
 }

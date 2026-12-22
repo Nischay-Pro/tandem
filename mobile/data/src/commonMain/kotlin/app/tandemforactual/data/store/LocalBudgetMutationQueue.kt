@@ -2,6 +2,15 @@ package app.tandemforactual.data.store
 
 import androidx.room3.withWriteTransaction
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.data.queued.BUDGET_MONTH_RECORD
+import app.tandemforactual.data.queued.QueuedBudgetEdit
+import app.tandemforactual.data.queued.budgetMutationOperationOrder
+import app.tandemforactual.data.queued.monthBody
+import app.tandemforactual.data.queued.monthWalkStart
+import app.tandemforactual.data.queued.orderBudgetMutations
+import app.tandemforactual.data.queued.queuedBudgetEdit
+import app.tandemforactual.data.queued.withQueuedEdits
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.put
 
 suspend fun LocalBudgetRepository.readBudgetMutationQueue(): LocalBudgetMutationQueueSnapshot {
@@ -17,12 +26,37 @@ suspend fun LocalBudgetRepository.peekBudgetMutationQueue(): LocalBudgetMutation
 
 private suspend fun LocalBudgetRepository.budgetMutationQueue(includeSending: Boolean): LocalBudgetMutationQueueSnapshot {
     val outbox = database.outboxDao()
-    val queued = if (includeSending) SENDING_STATUSES else setOf(LocalWriteStatus.QUEUED.name.lowercase())
-    val statuses = queued + REVIEW_STATUSES
+    val statuses = if (includeSending) WAITING_STATUSES else REVIEW_STATUSES + LocalWriteStatus.QUEUED.name.lowercase()
     return LocalBudgetMutationQueueSnapshot(
         items = outbox.findByRecordType(BUDGET_MUTATION_RECORD_TYPE).filter { it.status in statuses },
         metadataJson = outbox.find(BUDGET_MUTATION_METADATA_OPERATION_ID)?.patchJson,
     )
+}
+
+/** [budgetId]'s budget edits still waiting to sync, in the order Actual will apply them. Reads only the queue, never changing it. */
+suspend fun LocalBudgetRepository.queuedBudgetEdits(budgetId: String): List<QueuedBudgetEdit> {
+    val outbox = database.outboxDao()
+    val rows = outbox.findByRecordType(BUDGET_MUTATION_RECORD_TYPE).filter { it.budgetId == budgetId && it.status in WAITING_STATUSES }
+    if (rows.isEmpty()) return emptyList()
+    val order = budgetMutationOperationOrder(outbox.find(BUDGET_MUTATION_METADATA_OPERATION_ID)?.patchJson)
+    return orderBudgetMutations(rows, order, OutboxOperationEntity::operationId, OutboxOperationEntity::createdAtEpochMs)
+        .mapNotNull { queuedBudgetEdit(it.operationId, it.patchJson) }
+}
+
+/**
+ * [monthId] of [budgetId] as the app shows it, with the budget edits still waiting to sync applied as Actual will apply
+ * them, or null when the device doesn't have the month. Earlier months are read only when a queued edit reaches
+ * [monthId] from one of them.
+ */
+suspend fun LocalBudgetRepository.queuedBudgetMonth(
+    budgetId: String,
+    monthId: String,
+): JsonObject? {
+    val month = findRecord(budgetId, BUDGET_MONTH_RECORD, monthId)?.monthBody() ?: return null
+    val edits = queuedBudgetEdits(budgetId)
+    if (edits.isEmpty()) return month
+    val history = if (monthWalkStart(edits, monthId) != null) findRecords(budgetId, BUDGET_MONTH_RECORD) else emptyList()
+    return month.withQueuedEdits(monthId, edits, history)
 }
 
 /**
@@ -48,6 +82,7 @@ suspend fun LocalBudgetRepository.hasPendingRecordCreate(budgetId: String): Bool
 private val RECORD_CREATE_ACTIONS = setOf("CREATE_CATEGORY", "CREATE_PAYEE", "CREATE_ACCOUNT")
 private val SENDING_STATUSES = setOf("queued", "sending")
 private val REVIEW_STATUSES = setOf("uncertain", "conflict")
+private val WAITING_STATUSES = SENDING_STATUSES + REVIEW_STATUSES
 
 /** While the budget is read-only the queue can still be rewritten or shortened, but never gain a new mutation. */
 suspend fun LocalBudgetRepository.replaceBudgetMutationQueue(

@@ -22,13 +22,14 @@ import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
 import app.tandemforactual.ui.core.MONTH_LENGTH
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.applyBudgetTemplate
+import app.tandemforactual.ui.core.session.budget.queuedMonthHistory
+import app.tandemforactual.ui.core.session.budget.queuedMonthSummary
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.AutoAssignChange
 import app.tandemforactual.ui.core.state.AutoAssignRule
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.formatCurrency
-import app.tandemforactual.ui.core.state.liveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.maskAmount
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.monthBefore
@@ -158,13 +159,14 @@ private suspend fun loadHistory(
     mobileSession: TandemMobileSession,
 ): List<LiveBudgetMonthSummary> {
     val repository = mobileSession.repository ?: return emptyList()
-    var monthId = state.selectedMonthId.takeIf { it.length >= MONTH_LENGTH } ?: return emptyList()
-    return buildList {
-        repeat(ASSIGN_HISTORY_MONTHS) {
-            monthId = monthBefore(monthId)
-            val record = repository.findRecord(state.selectedBudgetId, BUDGET_MONTH_RECORD, monthId)
-            liveBudgetMonthSummary(record, mobileSession.categoryRecords, mobileSession.categoryGroupRecords)?.let(::add)
-        }
+    val selected = state.selectedMonthId.takeIf { it.length >= MONTH_LENGTH } ?: return emptyList()
+    val budgetId = state.selectedBudgetId
+    val queue = mobileSession.budgetQueue
+    val monthIds = generateSequence(monthBefore(selected), ::monthBefore).take(ASSIGN_HISTORY_MONTHS).toList()
+    val history = queue.queuedMonthHistory(repository, budgetId, monthIds)
+    return monthIds.mapNotNull { monthId ->
+        val record = history.firstOrNull { it.recordId == monthId } ?: repository.findRecord(budgetId, BUDGET_MONTH_RECORD, monthId)
+        queue.queuedMonthSummary(budgetId, record, mobileSession.categoryRecords, mobileSession.categoryGroupRecords, history)
     }
 }
 

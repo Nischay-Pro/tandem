@@ -55,8 +55,7 @@ internal fun BudgetEditQueue.pendingCategoryTransfersFor(
 internal fun BudgetEditQueue.pendingCategoryDeletesFor(
     budgetId: String,
     categoryRecords: List<BudgetRecordEntity>,
-    groupRecords: List<BudgetRecordEntity>,
-): PendingCategoryDeletes = budgetReorderQueue.pendingCategoryDeletesFor(budgetId, categoryRecords, groupRecords)
+): PendingCategoryDeletes = budgetReorderQueue.pendingCategoryDeletesFor(budgetId, categoryRecords)
 
 internal fun BudgetEditQueue.pendingCategoryGroupCreatesFor(budgetId: String): List<LiveCategoryGroupSummary> =
     budgetReorderQueue.pendingCategoryGroupCreatesFor(budgetId)

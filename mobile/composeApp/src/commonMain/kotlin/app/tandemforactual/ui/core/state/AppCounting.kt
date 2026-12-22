@@ -246,7 +246,7 @@ internal fun rememberAppCounting(
 
 /** [budgetId]'s queued category and group deletes, read as counting reads them once they sync. */
 internal fun TandemMobileSession.pendingCategoryDeletesFor(budgetId: String): PendingCategoryDeletes =
-    budgetQueue.pendingCategoryDeletesFor(budgetId, categoryRecords, categoryGroupRecords)
+    budgetQueue.pendingCategoryDeletesFor(budgetId, categoryRecords)
 
 /** [pendingCategoryDeletesFor] kept current as the queue and the budget's categories change. */
 @Composable

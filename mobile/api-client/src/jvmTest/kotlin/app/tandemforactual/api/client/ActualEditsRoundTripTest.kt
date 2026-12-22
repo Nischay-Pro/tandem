@@ -87,7 +87,7 @@ class ActualEditsRoundTripTest {
             val ids = linkedMapOf<String, String>()
             val tag = UUID.randomUUID().toString().take(6)
             val scheduleId = snapshot.records.first { it.type == "schedule" }.id
-            budget.edit(today) { edits ->
+            budget.edit(today, null) { edits ->
                 val made = editStructure(edits, tag, checking, groceries, month, next)
                 val rule = edits.createRule(clearEditNotesRule())
                 ids["schedule"] = scheduleId

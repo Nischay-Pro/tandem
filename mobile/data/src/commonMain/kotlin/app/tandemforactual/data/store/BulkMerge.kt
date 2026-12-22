@@ -65,14 +65,14 @@ fun bulkDuplicateSources(selected: List<BulkTarget>): List<BulkTarget> {
     return sources.values.toList()
 }
 
-/** The create patch for a copy of [source]: its fields, and its lines when it is split. */
+/** The create patch for a copy of [source]: its fields, and its lines when it is split; uncleared, as Actual's duplicate is. */
 fun bulkDuplicatePatch(source: JsonObject): JsonObject =
     buildJsonObject {
         val lines = (source["subtransactions"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
         for (field in listOf("account", "amount", "date", "payee", "category", "notes")) {
             put(field, source[field].orJsonNull())
         }
-        put("cleared", JsonPrimitive(source.bulkFlag("cleared")))
+        put("cleared", JsonPrimitive(false))
         if (lines.isNotEmpty()) {
             put("category", JsonNull)
             put(

@@ -3,6 +3,9 @@ package app.tandemforactual.ui.feature.transactions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -33,7 +36,7 @@ class EditTransactionActionsTest {
 
     @Test
     @Config(qualifiers = "w411dp-h891dp")
-    fun cancelAndSaveStayInTheBarAndDeleteSitsAtTheEndOfTheForm() {
+    fun cancelAndSaveStayInTheBarAndDeleteAsksFirstAtTheEndOfTheForm() {
         var backs = 0
         var deletes = 0
         val state =
@@ -74,6 +77,15 @@ class EditTransactionActionsTest {
         assertEquals(1, backs)
 
         composeTestRule.onNodeWithText("Delete").performScrollTo().performClick()
+        assertEquals(0, deletes)
+        composeTestRule.onNodeWithText("Are you sure you want to delete the transaction?").assertIsDisplayed()
+        composeTestRule.onNode(hasText("Cancel") and hasAnyAncestor(isDialog())).performClick()
+        composeTestRule.onNode(isDialog()).assertDoesNotExist()
+        assertEquals(0, deletes)
+        assertEquals(1, backs)
+
+        composeTestRule.onNodeWithText("Delete").performScrollTo().performClick()
+        composeTestRule.onNode(hasText("Delete") and hasAnyAncestor(isDialog())).performClick()
         assertEquals(1, deletes)
     }
 }

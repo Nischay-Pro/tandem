@@ -445,6 +445,15 @@ class LocalOperationQueuesTest : LocalBudgetRepositoryFixtures() {
                 val recovered = assertNotNull(database.outboxDao().find(leftover.operationId))
                 assertEquals("uncertain", recovered.status)
                 assertEquals("process-restarted-during-send", recovered.lastErrorCode)
+
+                // A send the device's copy already applied goes back to the queue, so resending it only completes it.
+                val applied = mutation.copy(operationId = "budget-mutation-applied", createdAtEpochMs = 102L)
+                repository.replaceBudgetMutationQueue(listOf(applied), """{"operationOrder":["${applied.operationId}"]}""")
+                assertTrue(repository.beginBudgetMutation(applied.operationId))
+                assertEquals(0, repository.recoverInterruptedBudgetMutations { it.operationId == applied.operationId })
+                val requeued = assertNotNull(database.outboxDao().find(applied.operationId))
+                assertEquals("queued", requeued.status)
+                assertEquals("applied-before-restart", requeued.lastErrorCode)
             } finally {
                 database.close()
             }

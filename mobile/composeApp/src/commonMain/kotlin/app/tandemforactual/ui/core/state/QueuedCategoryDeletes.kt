@@ -43,15 +43,15 @@ internal fun pendingCategoryDeletes(
 /**
  * [budgetId]'s queued deletes as [pendingCategoryDeletes] reads them, each category in its group from [categoryRecords]
  * and each id made on this device read as the server id the queue's aliases give it, as the budget screen reads them.
+ * A category is income by its own flag, whatever its group, as Actual's deleteCategory checks.
  */
 internal fun BudgetReorderQueueState.pendingCategoryDeletesFor(
     budgetId: String,
     categoryRecords: List<BudgetRecordEntity>,
-    groupRecords: List<BudgetRecordEntity>,
 ): PendingCategoryDeletes {
     val queued = moves.filter { it.budgetId == budgetId }
     if (queued.none { it.kind in budgetDeleteKinds }) return PendingCategoryDeletes()
-    val sources = countingSources(categoryRecords, groupRecords, emptyList(), emptyList())
+    val sources = countingSources(categoryRecords, emptyList(), emptyList(), emptyList())
     val categories = countingBook(sources, emptyMap(), emptyMap()).categories
     val incomeIds = categories.values.filter { it.income }.mapTo(HashSet()) { it.id }
     val resolved = queued.map { resolvedDelete(budgetId, it) }

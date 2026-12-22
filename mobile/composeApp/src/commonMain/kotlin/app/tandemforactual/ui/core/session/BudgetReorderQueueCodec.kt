@@ -1,5 +1,7 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.data.queued.budgetMutationOperationOrder
+import app.tandemforactual.data.queued.orderBudgetMutations
 import app.tandemforactual.ui.core.BASE_ORDER_FIELD
 import app.tandemforactual.ui.core.BUDGET_ID_FIELD
 import app.tandemforactual.ui.core.IS_INCOME_FIELD
@@ -58,32 +60,14 @@ internal fun encodeBudgetReorderQueueMetadata(state: BudgetReorderQueueState): S
         put("operationOrder", buildJsonArray { state.moves.forEach { add(JsonPrimitive(it.operationId)) } })
     }.toString()
 
-internal fun decodeBudgetReorderQueueOperationOrder(encoded: String?): List<String> =
-    encoded
-        ?.let {
-            runCatching {
-                (
-                    kotlinx.serialization.json.Json
-                        .parseToJsonElement(it)
-                        .jsonObject["operationOrder"] as? JsonArray
-                )?.mapNotNull { value -> (value as? JsonPrimitive)?.contentOrNull }
-                    .orEmpty()
-            }.getOrNull()
-        }.orEmpty()
+internal fun decodeBudgetReorderQueueOperationOrder(encoded: String?): List<String> = budgetMutationOperationOrder(encoded)
 
 internal fun <T> orderBudgetMutationQueueItems(
     items: List<T>,
     operationOrder: List<String>,
     operationId: (T) -> String,
     createdAtEpochMs: (T) -> Long,
-): List<T> {
-    val sequenceById = operationOrder.withIndex().associate { it.value to it.index }
-    return items.sortedWith(
-        compareBy<T> { sequenceById[operationId(it)] ?: Int.MAX_VALUE }
-            .thenBy(createdAtEpochMs)
-            .thenBy(operationId),
-    )
-}
+): List<T> = orderBudgetMutations(items, operationOrder, operationId, createdAtEpochMs)
 
 internal fun decodeBudgetReorderQueue(encoded: String?): BudgetReorderQueueState {
     val body =

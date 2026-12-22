@@ -39,7 +39,9 @@ import app.tandemforactual.ui.core.session.budget.setBudgetCategoryNote
 import app.tandemforactual.ui.core.session.budget.setBudgetMonthNote
 import app.tandemforactual.ui.core.session.budget.statementLedger
 import app.tandemforactual.ui.core.session.transactions.deleteTransactionsWithUndo
+import app.tandemforactual.ui.core.session.transactions.deletesUndoable
 import app.tandemforactual.ui.core.session.transactions.undoNoticeActionLabel
+import app.tandemforactual.ui.core.session.transactions.undoNoticeRoute
 import app.tandemforactual.ui.core.session.transactions.undoTransactionDeletes
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppRouteEntry
@@ -87,6 +89,8 @@ class SessionBudgetWritesTest {
                 assertEquals(pluralUiText(Res.plurals.session_transactions_deleted, 1, "1"), notice.message)
                 assertEquals(setOf("txn-1"), notice.transactionIds)
                 assertTrue(repository.readPendingWrites("budget-1").any { it.action == "DELETE" && it.status == "queued" })
+                assertTrue(session.transactions.deletesUndoable(notice))
+                assertNull(undoNoticeRoute(notice, deletesUndoable = true))
 
                 session.transactions.undoTransactionDeletes(notice)
                 assertNull(session.transactions.undoNotice)
@@ -100,6 +104,14 @@ class SessionBudgetWritesTest {
                         "budget-1",
                     ).filter { it.status == "queued" }
                     .forEach { repository.discardWrite(it.operationId) }
+                session.loadLocalRecords("budget-1")
+                assertFalse(session.transactions.deletesUndoable(second))
+                assertFalse(session.transactions.deletesUndoable(second.copy(budgetId = "budget-2")))
+                assertEquals(uiText(Res.string.route_change_history), undoNoticeActionLabel(second, deletesUndoable = false))
+                assertEquals(AppRoute.CHANGE_HISTORY, undoNoticeRoute(second, deletesUndoable = false))
+                val archived = UndoNotice(11, "Archived".asUiText(), "budget-1", setOf("txn-1"), undo = {})
+                assertEquals(uiText(Res.string.session_undo), undoNoticeActionLabel(archived, deletesUndoable = false))
+                assertNull(undoNoticeRoute(archived, deletesUndoable = false))
                 session.transactions.undoTransactionDeletes(second)
                 val failed = assertNotNull(session.transactions.undoNotice)
                 assertEquals(uiText(Res.string.session_undo_already_synced), failed.message)

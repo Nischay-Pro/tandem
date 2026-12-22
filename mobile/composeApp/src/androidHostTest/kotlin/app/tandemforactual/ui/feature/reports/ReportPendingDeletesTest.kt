@@ -46,7 +46,7 @@ class ReportPendingDeletesTest {
         BudgetReorderQueueState()
             .enqueue(
                 QueuedBudgetReorder("budget", "budget-2026-12", BudgetReorderKind.DELETE_CATEGORY, "gifts", transferTo, emptyList(), null),
-            ).pendingCategoryDeletesFor("budget", categories, groups)
+            ).pendingCategoryDeletesFor("budget", categories)
 
     private fun counting(transferTo: String? = "travel") =
         appCounting(rows, records, emptyMap(), "USD", emptyList(), MonthStart(1, false), deletes = queued(transferTo))

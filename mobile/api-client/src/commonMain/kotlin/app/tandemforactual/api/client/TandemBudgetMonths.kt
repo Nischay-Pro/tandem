@@ -10,7 +10,6 @@ import app.tandemforactual.data.actual.setBudgetAmount
 import app.tandemforactual.data.actual.setBudgetCarryover
 import app.tandemforactual.data.actual.undoMoveMoney
 
-@Suppress("UNUSED_PARAMETER")
 suspend fun TandemApiClient.setBudgetCategoryAmount(
     budgetId: String,
     categoryId: String,
@@ -18,9 +17,8 @@ suspend fun TandemApiClient.setBudgetCategoryAmount(
     amountMinor: Long,
     encryptionPassword: String?,
     idempotencyKeyOverride: String? = null,
-) = edit(budgetId, encryptionPassword) { it.setBudgetAmount(categoryId, month, amountMinor) }
+) = editOnce(budgetId, encryptionPassword, idempotencyKeyOverride) { it.setBudgetAmount(categoryId, month, amountMinor) }
 
-@Suppress("UNUSED_PARAMETER")
 suspend fun TandemApiClient.setBudgetCategoryCarryover(
     budgetId: String,
     categoryId: String,
@@ -28,15 +26,14 @@ suspend fun TandemApiClient.setBudgetCategoryCarryover(
     enabled: Boolean,
     encryptionPassword: String?,
     idempotencyKeyOverride: String? = null,
-) = edit(budgetId, encryptionPassword) { it.setBudgetCarryover(categoryId, month, enabled) }
+) = editOnce(budgetId, encryptionPassword, idempotencyKeyOverride) { it.setBudgetCarryover(categoryId, month, enabled) }
 
-@Suppress("UNUSED_PARAMETER")
 suspend fun TandemApiClient.copyBudgetMonth(
     budgetId: String,
     month: String,
     encryptionPassword: String?,
     idempotencyKeyOverride: String? = null,
-) = edit(budgetId, encryptionPassword) { it.copyBudgetMonth(month) }
+) = editOnce(budgetId, encryptionPassword, idempotencyKeyOverride) { it.copyBudgetMonth(month) }
 
 /** The amounts [copyBudgetMonth] would write into [month], by category, read from the device's copy. */
 suspend fun TandemApiClient.budgetMonthCopy(
@@ -45,33 +42,29 @@ suspend fun TandemApiClient.budgetMonthCopy(
     encryptionPassword: String?,
 ): Map<String, Long> = call { budget(budgetId, encryptionPassword).copiedBudgets(month) }
 
-@Suppress("UNUSED_PARAMETER")
 suspend fun TandemApiClient.applyBudgetTemplate(
     budgetId: String,
     month: String,
     assignments: List<Pair<String, Long>>,
     encryptionPassword: String?,
     idempotencyKeyOverride: String? = null,
-) = edit(budgetId, encryptionPassword) { it.applyBudgetTemplate(month, assignments) }
+) = editOnce(budgetId, encryptionPassword, idempotencyKeyOverride) { it.applyBudgetTemplate(month, assignments) }
 
-@Suppress("UNUSED_PARAMETER")
 suspend fun TandemApiClient.holdBudgetForNextMonth(
     budgetId: String,
     month: String,
     amountMinor: Long,
     encryptionPassword: String?,
     idempotencyKeyOverride: String? = null,
-) = edit(budgetId, encryptionPassword) { it.holdBudgetForNextMonth(month, amountMinor) }
+) = editOnce(budgetId, encryptionPassword, idempotencyKeyOverride) { it.holdBudgetForNextMonth(month, amountMinor) }
 
-@Suppress("UNUSED_PARAMETER")
 suspend fun TandemApiClient.resetBudgetHold(
     budgetId: String,
     month: String,
     encryptionPassword: String?,
     idempotencyKeyOverride: String? = null,
-) = edit(budgetId, encryptionPassword) { it.resetBudgetHold(month) }
+) = editOnce(budgetId, encryptionPassword, idempotencyKeyOverride) { it.resetBudgetHold(month) }
 
-@Suppress("UNUSED_PARAMETER")
 suspend fun TandemApiClient.moveMoneyBetweenCategories(
     budgetId: String,
     month: String,
@@ -81,11 +74,14 @@ suspend fun TandemApiClient.moveMoneyBetweenCategories(
     encryptionPassword: String?,
     idempotencyKeyOverride: String? = null,
     noteAmount: String? = null,
-) = edit(budgetId, encryptionPassword) { it.moveMoney(month, fromCategoryId, toCategoryId, amountMinor, noteAmount) }
+) = editOnce(budgetId, encryptionPassword, idempotencyKeyOverride) {
+    it.moveMoney(month, fromCategoryId, toCategoryId, amountMinor, noteAmount)
+}
 
 suspend fun TandemApiClient.undoMoneyMove(
     budgetId: String,
     month: String,
     moved: MovedMoney,
     encryptionPassword: String?,
-) = edit(budgetId, encryptionPassword) { it.undoMoveMoney(month, moved) }
+    idempotencyKeyOverride: String? = null,
+) = editOnce(budgetId, encryptionPassword, idempotencyKeyOverride) { it.undoMoveMoney(month, moved) }
