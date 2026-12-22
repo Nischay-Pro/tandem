@@ -1,14 +1,17 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.auth
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.platform.AppPresence
+import app.tandemforactual.ui.core.platform.elapsedMillisSinceBoot
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
-import kotlin.time.TimeSource
 
 internal const val UNLOCK_ATTEMPTS_BEFORE_WAIT = 5
 
@@ -20,13 +23,8 @@ internal fun unlockWaitMillis(failures: Int): Long {
     return UNLOCK_WAIT_STEPS_MILLIS[step.coerceAtMost(UNLOCK_WAIT_STEPS_MILLIS.lastIndex)]
 }
 
-private fun monotonicElapsedMillis(): () -> Long {
-    val processStarted = TimeSource.Monotonic.markNow()
-    return { processStarted.elapsedNow().inWholeMilliseconds }
-}
-
 internal class AppLockState(
-    private val monotonicMillis: () -> Long = monotonicElapsedMillis(),
+    private val monotonicMillis: () -> Long = ::elapsedMillisSinceBoot,
 ) {
     var unlocked by mutableStateOf(false)
         private set
@@ -53,6 +51,25 @@ internal class AppLockState(
     fun unlock() {
         unlocked = true
         backgroundedAt = -1L
+    }
+}
+
+/** Locks as the app returns after longer than the chosen delay, before a frame can show what was open. */
+@Composable
+internal fun LockOnReturn(
+    presence: AppPresence,
+    state: AppState,
+    lockState: AppLockState,
+) {
+    DisposableEffect(presence, state, lockState) {
+        val follow: (Boolean) -> Unit = { onScreen ->
+            val locks = lockState.timeoutLocks
+            lockState.onForegroundChanged(onScreen, state.appLockDelay.millis)
+            if (lockState.timeoutLocks != locks && state.selectedBudgetEncrypted) state.encryptedPassword = ""
+        }
+        follow(presence.onScreen)
+        val stop = presence.listen(follow)
+        onDispose { stop() }
     }
 }
 
