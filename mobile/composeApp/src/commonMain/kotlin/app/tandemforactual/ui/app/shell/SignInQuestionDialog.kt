@@ -41,7 +41,7 @@ internal fun SignInQuestionDialog(
         onCancel = { scope.launch { mobileSession.declineSignIn() } },
         onContinue = {
             scope.launch {
-                val signedIn = mobileSession.continueSignIn()
+                val signedIn = mobileSession.holdSignInPage({ it }) { continueSignIn() }
                 if (signedIn || route != AppRoute.SIGN_IN) state.serverUrl = cleanServerAddress(question.atRisk.serverUrl)
                 if (signedIn) {
                     state.actualPassword = ""

@@ -117,7 +117,7 @@ internal fun SignInScreen(
             if (serverAddressIsValid(state.serverUrl)) SignInTransportWarning(state.serverUrl)
             if (loginMethods != null && mobileSession.signInError == null) ServerReachableNote()
             SignInOptions(state, mobileSession, modes.password, modes.openId, recovery) {
-                if (!mobileSession.isSigningIn && state.actualPassword.isNotBlank()) onSignIn()
+                if (!mobileSession.isSignInBusy && state.actualPassword.isNotBlank()) onSignIn()
             }
         },
         actions = {

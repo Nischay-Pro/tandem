@@ -117,13 +117,15 @@ private fun clearSelection(state: AppState) {
     state.budgetDisplaySettings = null
 }
 
-/** Finishes a sign-in with its page held as it is; one that [succeeded] leaves it held until [ReleaseSignInPage] sees it gone. */
+/**
+ * Finishes a sign-in with its page, if one is on screen, held as it is. One that [succeeded] leaves it held until
+ * [ReleaseSignInPage] sees it gone.
+ */
 internal suspend fun <T> TandemMobileSession.holdSignInPage(
-    onSignInPage: Boolean,
     succeeded: (T) -> Boolean,
     finish: suspend TandemMobileSession.() -> T,
 ): T {
-    isFinishingSignIn = onSignInPage
+    isFinishingSignIn = signInPagesShown > 0
     var leaving = false
     try {
         return finish().also { leaving = succeeded(it) }
@@ -132,11 +134,15 @@ internal suspend fun <T> TandemMobileSession.holdSignInPage(
     }
 }
 
-/** Ends the hold on the sign-in page once it has left the screen, its closing animation included. */
+/** Tells that a sign-in page is on screen, and ends the hold on it once it has left, its closing animation included. */
 @Composable
 internal fun ReleaseSignInPage(mobileSession: TandemMobileSession) {
     DisposableEffect(mobileSession) {
-        onDispose { mobileSession.isFinishingSignIn = false }
+        mobileSession.signInPagesShown += 1
+        onDispose {
+            mobileSession.signInPagesShown -= 1
+            if (mobileSession.signInPagesShown == 0) mobileSession.isFinishingSignIn = false
+        }
     }
 }
 
@@ -167,9 +173,8 @@ internal fun OpenIdReturnEffect(
         OpenIdReturns.answer.collect { answer ->
             if (answer != null) {
                 OpenIdReturns.take(answer)
-                val onSignInPage = shell.backStack.lastOrNull()?.route == AppRoute.SIGN_IN
                 val outcome =
-                    mobileSession.holdSignInPage(onSignInPage, { it != OpenIdReturn.FAILED }) {
+                    mobileSession.holdSignInPage({ it != OpenIdReturn.FAILED }) {
                         completeOpenIdReturn(state.serverUrl, answer.token, answer.state)
                     }
                 if (outcome != OpenIdReturn.FAILED) finishSignIn(state, navigation, added = outcome == OpenIdReturn.ADDED_SERVER)

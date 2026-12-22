@@ -234,6 +234,9 @@ internal class TandemMobileSession(
     var isFinishingSignIn by mutableStateOf(false)
         internal set
 
+    /** How many sign-in pages are on screen, as one may still be closing while another opens; none behind the lock screen. */
+    internal var signInPagesShown = 0
+
     /** Whether another sign-in has to wait for the one on the page. */
     val isSignInBusy: Boolean get() = isSigningIn || isFinishingSignIn
 
