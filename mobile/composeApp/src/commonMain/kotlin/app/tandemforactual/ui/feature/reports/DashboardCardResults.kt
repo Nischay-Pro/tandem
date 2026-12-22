@@ -24,33 +24,50 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * The dashboard cards [select] picks, each worked out by [compute] from this device's budget, again whenever its
- * transactions change. Amounts in other currencies go through the counting module's converter.
+ * The budget every card on [pages] reads, with the budget edits waiting to sync, read once for all of them and again
+ * whenever its transactions change; null while it loads or when no card is shown.
+ */
+@Composable
+internal fun rememberDashboardBudget(
+    budgetId: String,
+    mobileSession: TandemMobileSession,
+    pages: List<BudgetDashboardPage>?,
+): State<FormulaBudget?> {
+    val waiting = rememberWaitingEdits(budgetId, mobileSession)
+    val needed = pages.orEmpty().any { it.cards.isNotEmpty() }
+    return produceState<FormulaBudget?>(null, budgetId, mobileSession.repository, needed, waiting) {
+        val repository = mobileSession.repository ?: return@produceState
+        if (!needed) return@produceState
+        repository.observeRecords(budgetId, TRANSACTION_RECORD).collect {
+            value = repository.readFormulaBudget(budgetId, platformTodayIsoDate(), waiting)
+        }
+    }
+}
+
+/**
+ * The dashboard cards [select] picks, each worked out by [compute] from the dashboard's [budget]. Amounts in other
+ * currencies go through the counting module's converter.
  */
 @Composable
 internal fun <M : Any, T> rememberDashboardCards(
     state: AppState,
     mobileSession: TandemMobileSession,
     pages: List<BudgetDashboardPage>?,
+    budget: FormulaBudget?,
     select: (BudgetDashboardCard) -> M?,
     compute: (M, FormulaBudget, SummaryCurrencies) -> T,
 ): State<Map<String, T>> {
-    val budgetId = state.selectedBudgetId
     val planning = mobileSession.planning
     val currencyCode = state.budgetCurrencyCode
     val currencies =
         remember(currencyCode, planning.exchangeRates, planning.accountCurrencies) {
             SummaryCurrencies(CountingCurrency(currencyCode, planning.exchangeRates), planning.accountCurrencies)
         }
-    val waiting = rememberWaitingEdits(budgetId, mobileSession)
-    return produceState(emptyMap(), budgetId, mobileSession.repository, pages, currencies, compute, waiting) {
-        val repository = mobileSession.repository ?: return@produceState
+    return produceState(emptyMap(), pages, budget, currencies, compute) {
+        val loaded = budget ?: return@produceState
         val cards = pages.orEmpty().flatMap { it.cards }.mapNotNull { card -> select(card)?.let { card.id to it } }
         if (cards.isEmpty()) return@produceState
-        repository.observeRecords(budgetId, TRANSACTION_RECORD).collect {
-            val budget = repository.readFormulaBudget(budgetId, platformTodayIsoDate(), waiting)
-            value = withContext(Dispatchers.Default) { cards.associate { (id, meta) -> id to compute(meta, budget, currencies) } }
-        }
+        value = withContext(Dispatchers.Default) { cards.associate { (id, meta) -> id to compute(meta, loaded, currencies) } }
     }
 }
 

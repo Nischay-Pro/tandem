@@ -41,14 +41,14 @@ import kotlinx.coroutines.sync.withLock
 
 /**
  * The open budget as the counting module reads it, with the one converter and the counting choices every total uses.
- * [waiting] are the budget edits waiting to sync, which [book] already reads as synced, for budgets read beside it.
+ * [deletes] are the deletes waiting to sync, which [book] already reads as synced.
  */
 internal data class AppCounting(
     val book: CountingBook,
     val currency: CountingCurrency,
     val options: CountingOptions,
     val monthStart: MonthStart,
-    val waiting: WaitingEdits = WaitingEdits(),
+    val deletes: WaitingEdits = WaitingEdits(),
 ) {
     fun window(
         monthId: String,
@@ -87,7 +87,7 @@ internal class CountingInputs(
     val monthStart: MonthStart,
     val today: String,
     val setup: CountingSetup = ACTUAL_COUNTING,
-    val waiting: WaitingEdits = WaitingEdits(),
+    val deletes: WaitingEdits = WaitingEdits(),
 ) {
     /** Whether [other] is built from the very same loaded lists, by identity; accounts, derived per screen, compare by value. */
     fun sameAs(other: CountingInputs?): Boolean =
@@ -101,10 +101,10 @@ internal class CountingInputs(
             monthStart == other.monthStart &&
             today == other.today &&
             setup == other.setup &&
-            waiting == other.waiting
+            deletes == other.deletes
 
     fun build(): BuiltCounting {
-        val counting = appCounting(rows, records, accountCurrencies, budgetCurrency, rates, monthStart, setup, waiting)
+        val counting = appCounting(rows, records, accountCurrencies, budgetCurrency, rates, monthStart, setup, deletes)
         return BuiltCounting(budgetId, counting, today, counting.balances(today), counting.forecastStart(today))
     }
 }
@@ -171,7 +171,7 @@ internal class AppCountingHolder(
 
 /**
  * [rows] and the budget's records read for counting, in [budgetCurrency] with [rates], under the budget's [setup], as
- * they stand once the [waiting] edits sync.
+ * they stand once the waiting [deletes] sync.
  */
 internal fun appCounting(
     rows: List<SearchableBudgetTransaction>,
@@ -181,10 +181,10 @@ internal fun appCounting(
     rates: List<ExchangeRate>,
     monthStart: MonthStart,
     setup: CountingSetup = ACTUAL_COUNTING,
-    waiting: WaitingEdits = WaitingEdits(),
+    deletes: WaitingEdits = WaitingEdits(),
 ): AppCounting =
     AppCounting(
-        waiting.book(
+        deletes.book(
             countingBook(
                 rows,
                 records.sources(),
@@ -195,7 +195,7 @@ internal fun appCounting(
         CountingCurrency(budgetCurrency, rates),
         setup.options,
         monthStart,
-        waiting,
+        deletes,
     )
 
 /** The open budget's shared counting and today's balances, or null until its transactions have loaded and it has been built. */
@@ -213,7 +213,7 @@ internal fun rememberBuiltCounting(
                 mobileSession.budgetQueue.accountRecordsWithQueuedEdits(budgetId, mobileSession.accountRecords)
             }
         }.value
-    val waiting = rememberWaitingEdits(budgetId, mobileSession)
+    val deletes = rememberWaitingDeletes(budgetId, mobileSession)
     val rows = rememberBudgetTransactions(state, mobileSession) ?: return holder.valueFor(budgetId)
     val inputs =
         CountingInputs(
@@ -231,7 +231,7 @@ internal fun rememberBuiltCounting(
             state.monthStart,
             today,
             mobileSession.planning.countingSetup(),
-            waiting,
+            deletes,
         )
     SideEffect { holder.load(inputs) }
     return holder.valueFor(budgetId)
@@ -255,4 +255,14 @@ internal fun rememberWaitingEdits(
 ): WaitingEdits =
     remember(mobileSession, budgetId) {
         derivedStateOf(structuralEqualityPolicy()) { mobileSession.waitingEditsFor(budgetId) }
+    }.value
+
+/** The deletes among [rememberWaitingEdits], which change only when a delete is queued, sent or undone. */
+@Composable
+internal fun rememberWaitingDeletes(
+    budgetId: String,
+    mobileSession: TandemMobileSession,
+): WaitingEdits =
+    remember(mobileSession, budgetId) {
+        derivedStateOf(structuralEqualityPolicy()) { mobileSession.waitingEditsFor(budgetId).deletes() }
     }.value

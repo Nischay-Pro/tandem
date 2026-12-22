@@ -21,7 +21,10 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.recordMonths
 import app.tandemforactual.ui.core.state.rememberAppCounting
 import app.tandemforactual.ui.core.state.rememberBudgetTransactions
+import app.tandemforactual.ui.core.state.rememberWaitingEdits
 import app.tandemforactual.ui.core.tags.rememberBudgetTags
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** What custom reports run over: the budget's rows and counting, the server's release and the [extras] they read. */
 internal class CustomReportInputs(
@@ -46,12 +49,23 @@ internal fun rememberCustomReportInputs(
         repository.observeRecords(state.selectedBudgetId, BUDGET_MONTH_RECORD).collect { value = it }
     }
     val weekStart = state.budgetDisplaySettings?.firstDayOfWeekIdx ?: SUNDAY
-    val waiting = counting?.waiting ?: WaitingEdits()
-    val extras = remember(tags, months, weekStart, waiting) { ReportExtras(tags, reportBudgets(months, waiting), weekStart) }
+    val waiting = rememberWaitingEdits(state.selectedBudgetId, mobileSession)
+    val budgets by produceState<WalkedBudgets?>(null, months, waiting) {
+        value = WalkedBudgets(months, waiting, withContext(Dispatchers.Default) { reportBudgets(months, waiting) })
+    }
+    val current = budgets?.takeIf { it.months === months && it.waiting == waiting }?.budgets
+    val extras = remember(tags, current, weekStart) { current?.let { ReportExtras(tags, it, weekStart) } }
     return remember(records, counting, release, extras) {
-        if (records != null && counting != null) CustomReportInputs(records, counting, release, extras) else null
+        if (records != null && counting != null && extras != null) CustomReportInputs(records, counting, release, extras) else null
     }
 }
+
+/** [budgets] worked out in the background from [months] with the [waiting] edits, so a stale result is never shown. */
+private class WalkedBudgets(
+    val months: List<BudgetRecordEntity>,
+    val waiting: WaitingEdits,
+    val budgets: ReportBudgets,
+)
 
 /** The budgeted amounts and budget order of the months among [records] still in the budget, with the [waiting] edits. */
 internal fun reportBudgets(

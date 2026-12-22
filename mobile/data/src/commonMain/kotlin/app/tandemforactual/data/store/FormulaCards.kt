@@ -8,6 +8,8 @@ import app.tandemforactual.data.formula.FormulaOutcome
 import app.tandemforactual.data.formula.FormulaValue
 import app.tandemforactual.data.queued.BUDGET_MONTH_RECORD
 import app.tandemforactual.data.queued.WaitingEdits
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -71,7 +73,7 @@ suspend fun LocalBudgetRepository.readFormulaBudget(
         categoryGroups = waiting.groupBodies(bodies.getValue("category-group")),
         payees = bodies.getValue("payee"),
         accounts = bodies.getValue("account"),
-        budgetMonths = waiting.months(months).map { it.second },
+        budgetMonths = withContext(Dispatchers.Default) { waiting.months(months).map { it.second } },
         today = todayIso,
     )
 }

@@ -13,6 +13,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.actual.jsMathRound
+import app.tandemforactual.data.formula.FormulaBudget
 import app.tandemforactual.data.store.BudgetDashboardCard
 import app.tandemforactual.data.store.BudgetDashboardPage
 import app.tandemforactual.data.store.BudgetDisplaySettings
@@ -126,12 +127,13 @@ internal fun summaryColor(
         else -> palette.muted
     }
 
-/** Every summary card on the dashboards worked out from this device's budget, again whenever its transactions change. */
+/** Every summary card on the dashboards worked out from the dashboard's [budget]. */
 @Composable
 internal fun rememberSummaryCards(
     state: AppState,
     mobileSession: TandemMobileSession,
     pages: List<BudgetDashboardPage>?,
-): State<Map<String, SummaryCard>> = rememberDashboardCards(state, mobileSession, pages, { it.summary }, ::summaryCard)
+    budget: FormulaBudget?,
+): State<Map<String, SummaryCard>> = rememberDashboardCards(state, mobileSession, pages, budget, { it.summary }, ::summaryCard)
 
 private val SUMMARY_SKELETON_HEIGHT = 48.dp

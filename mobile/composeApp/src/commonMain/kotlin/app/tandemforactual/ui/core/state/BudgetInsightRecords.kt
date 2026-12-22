@@ -31,12 +31,12 @@ internal fun rememberBudgetTransactions(
     LaunchedEffect(budgetId, mobileSession.databaseGeneration) {
         if (budgetId.isNotBlank()) mobileSession.observeActivitySearchRecords(budgetId)
     }
-    val waiting = rememberWaitingEdits(budgetId, mobileSession)
+    val deletes = rememberWaitingDeletes(budgetId, mobileSession)
     val rows =
         mobileSession.activitySearchRecords.takeIf {
             mobileSession.activitySearchRecordsBudgetId == budgetId && budgetId.isNotBlank()
         }
-    return remember(rows, waiting) { rows?.let(waiting::rows) }
+    return remember(rows, deletes) { rows?.let(deletes::rows) }
 }
 
 @Composable
