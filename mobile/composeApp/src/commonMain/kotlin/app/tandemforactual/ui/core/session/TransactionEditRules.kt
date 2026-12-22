@@ -13,6 +13,7 @@ import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.DATE_FIELD
 import app.tandemforactual.ui.core.NOTES_FIELD
 import app.tandemforactual.ui.core.PAYEE_FIELD
+import app.tandemforactual.ui.core.PAYEE_NAME_COLUMN
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.SUBTRANSACTIONS_FIELD
 import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
@@ -69,9 +70,10 @@ internal fun queuedTransactionCreateToEdit(pendingWrites: List<OutboxOperationEn
             it.serverOperationId == null
     }
 
-/** This queued create with [edit] on top. It keeps what the local record can't show, such as a new payee's name. */
+/** This queued create with [edit] on top. It keeps what the local record can't show, such as a new payee's name until the payee changes. */
 internal fun OutboxOperationEntity.editedCreatePatch(edit: JsonObject): JsonObject {
-    val edited = createInput(Json.parseToJsonElement(patchJson).jsonObject) + edit
+    val queued = createInput(Json.parseToJsonElement(patchJson).jsonObject)
+    val edited = (if (PAYEE_FIELD in edit) queued - PAYEE_NAME_COLUMN else queued) + edit
     val unsplit = (edited[SUBTRANSACTIONS_FIELD] as? JsonArray)?.isEmpty() == true
     return JsonObject(if (unsplit) edited - SUBTRANSACTIONS_FIELD else edited)
 }

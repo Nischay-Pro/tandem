@@ -185,8 +185,13 @@ class LocalWriteEditsTest : LocalBudgetRepositoryFixtures() {
                 val created = repository.enqueueWrite(createRequest()).operation
                 assertFailsWith<InvalidLocalWriteException> { repository.retryRejectedCreate(created.operationId) }
                 repository.claimNextWrite(BUDGET)
-                val rejected = repository.markWriteRejected(created.operationId, "invalid_request")
+                repository.markWriteUncertain(created.operationId, "process-restarted-during-send")
+                repository.retryUncertainWrite(created.operationId)
+                repository.claimNextWrite(BUDGET)
+                val rejected = repository.markWriteRejected(created.operationId, INVALID_REQUEST)
+                assertEquals(created.operationId, rejected.serverOperationId)
                 assertTrue(rejected.isRetryableRejectedCreate())
+                assertFalse(rejected.copy(lastErrorCode = "account-closed").isRetryableRejectedCreate())
                 assertFalse(rejected.copy(action = LocalWriteAction.UPDATE.name).isRetryableRejectedCreate())
                 assertFalse(rejected.copy(patchJson = """{"amount":1200}""").isRetryableRejectedCreate())
                 assertNull(repository.findRecord(BUDGET, "transaction", "txn-local")?.localJson)
@@ -195,6 +200,7 @@ class LocalWriteEditsTest : LocalBudgetRepositoryFixtures() {
 
                 assertEquals("queued", queued.status)
                 assertNull(queued.lastErrorCode)
+                assertNull(queued.serverOperationId)
                 assertEquals("""{"amount":1200}""", queued.patchJson)
                 val record = assertNotNull(repository.findRecord(BUDGET, "transaction", "txn-local"))
                 assertEquals(created.optimisticJson, record.localJson)

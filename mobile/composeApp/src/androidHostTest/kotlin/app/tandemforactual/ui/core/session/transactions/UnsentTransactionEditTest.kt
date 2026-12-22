@@ -1,5 +1,7 @@
 package app.tandemforactual.ui.core.session.transactions
 
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.tandemforactual.data.actual.ActualBudgetEdits
 import app.tandemforactual.data.actual.ActualBudgetReader
@@ -18,23 +20,30 @@ import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.claimNextWrite
 import app.tandemforactual.data.store.findRecord
-import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.data.store.markWriteRejected
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.data.store.remapPendingPayeeReferences
+import app.tandemforactual.ui.app.shell.BudgetActions
 import app.tandemforactual.ui.core.EMPTY_BUDGET
+import app.tandemforactual.ui.core.INVALID_REQUEST_ERROR_CODE
 import app.tandemforactual.ui.core.SPENDING
 import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.automation.AutomationAmountFormat
 import app.tandemforactual.ui.core.automation.AutomationTransactionInput
 import app.tandemforactual.ui.core.automation.addAutomatedTransaction
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.budget.createBudgetPayee
 import app.tandemforactual.ui.core.session.cachedRecord
 import app.tandemforactual.ui.core.session.newDatabase
 import app.tandemforactual.ui.core.session.seedOwnedBudget
 import app.tandemforactual.ui.core.session.signedOutSession
+import app.tandemforactual.ui.core.state.AppNavigation
+import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.NewSplitPart
+import app.tandemforactual.ui.core.state.SplitEditLine
 import app.tandemforactual.ui.core.state.TransactionSplitDraft
 import app.tandemforactual.ui.core.state.findSplit
+import app.tandemforactual.ui.design.feedback.TandemHaptics
 import java.io.File
 import java.util.UUID
 import kotlin.math.abs
@@ -43,6 +52,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -57,6 +69,10 @@ import org.robolectric.RobolectricTestRunner
 /** New transactions changed before they sync, sent to a real Actual budget as the next sync would. */
 @RunWith(RobolectricTestRunner::class)
 class UnsentTransactionEditTest {
+    private object NoHaptics : HapticFeedback {
+        override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) = Unit
+    }
+
     private class ActualBudget(
         path: String,
     ) {
@@ -75,6 +91,8 @@ class UnsentTransactionEditTest {
             sql: String,
             arg: String,
         ) = checkNotNull(db.first(sql, arg))["value"] as String
+
+        fun createPayee(name: String): String = edits.createPayee(name)
 
         fun transaction(id: String): JsonObject = checkNotNull(ActualBudgetReader(db).transaction(id))
 
@@ -110,7 +128,8 @@ class UnsentTransactionEditTest {
         val repository: LocalBudgetRepository,
         val session: TandemMobileSession,
     ) {
-        suspend fun queued(): OutboxOperationEntity = repository.readPendingWrites(BUDGET).single { it.status == "queued" }
+        suspend fun queued(): OutboxOperationEntity =
+            repository.readPendingWrites(BUDGET).single { it.recordType == "transaction" && it.status == "queued" }
 
         suspend fun send(): JsonObject = actual.apply(checkNotNull(repository.claimNextWrite(BUDGET)))
 
@@ -147,6 +166,7 @@ class UnsentTransactionEditTest {
             payeeId: String? = actual.shop,
             categoryId: String? = actual.food,
             removeSplit: Boolean = false,
+            shownAmount: Long? = null,
         ) {
             val write = queued()
             val saved =
@@ -155,7 +175,7 @@ class UnsentTransactionEditTest {
                     transactionId = write.recordId,
                     amountText = amount,
                     notes = notes,
-                    originalAmountMinor = checkNotNull(write.optimisticAmountMinor),
+                    originalAmountMinor = shownAmount ?: checkNotNull(write.optimisticAmountMinor),
                     transactionType = type,
                     accountId = actual.checking,
                     payeeId = payeeId,
@@ -170,6 +190,19 @@ class UnsentTransactionEditTest {
 
         suspend fun editSplit(edit: SplitEdit) =
             assertTrue(session.transactions.updateSplit(BUDGET, edit), session.transactionWriteMessage?.toString())
+
+        /** Fails the queued add as an older build did after an edit, then asks for it to be sent again. */
+        suspend fun rejectAndRetry() {
+            val write = holdWholeRecord()
+            repository.claimNextWrite(BUDGET)
+            repository.markWriteRejected(write.operationId, INVALID_REQUEST_ERROR_CODE)
+            assertNull(repository.findRecord(BUDGET, "transaction", write.recordId)?.localJson)
+
+            session.conflicts.retryUncertainWrite(BUDGET, write.operationId, null)
+
+            assertEquals(write.operationId, queued().operationId)
+            assertNotNull(repository.findRecord(BUDGET, "transaction", write.recordId)?.localJson)
+        }
 
         /** Leaves the queued add as editing it used to: its patch is the whole local record. */
         suspend fun holdWholeRecord(): OutboxOperationEntity {
@@ -295,6 +328,7 @@ class UnsentTransactionEditTest {
 
             assertTrue(session.transactions.duplicateTransactions(BUDGET, listOf("received")))
             edit("35.00", "in", type = TRANSFER, payeeId = actual.toSavings, categoryId = null)
+            edit("35.00", "in twice", type = TRANSFER, payeeId = actual.toSavings, categoryId = null, shownAmount = -3_500L)
             val received = send()
             assertEquals(JsonPrimitive(3_500), received["amount"])
             assertEquals(JsonPrimitive(-3_500), actual.transaction(received.text("transferId"))["amount"])
@@ -332,22 +366,135 @@ class UnsentTransactionEditTest {
         }
 
     @Test
-    fun anAddRejectedForItsWholeRecordComesBackAndSends() =
+    fun aRejectedAddWithAnExistingPayeeComesBackAndSends() =
         withPhone {
-            val id = add()
-            val write = holdWholeRecord()
-            repository.claimNextWrite(BUDGET)
-            repository.markWriteRejected(write.operationId, "invalid_request")
-            assertNull(repository.findRecord(BUDGET, "transaction", id)?.localJson)
+            add()
+            edit("10.50", "edited")
+            rejectAndRetry()
 
-            session.conflicts.retryUncertainWrite(BUDGET, write.operationId, null)
-
-            assertEquals("queued", repository.findWrite(write.operationId)?.status)
-            assertNotNull(repository.findRecord(BUDGET, "transaction", id)?.localJson)
             val sent = send()
-            assertEquals(JsonPrimitive(-1_000), sent["amount"])
-            assertEquals(JsonPrimitive("before"), sent["notes"])
+            assertEquals(JsonPrimitive(-1_050), sent["amount"])
+            assertEquals(JsonPrimitive("edited"), sent["notes"])
+            assertEquals(JsonPrimitive(actual.shop), sent["payee"])
             assertEquals(JsonPrimitive(actual.food), sent["category"])
+        }
+
+    @Test
+    fun aRejectedAddWithAPayeeTypedByNameComesBackAndSends() =
+        withPhone {
+            val typed = checkNotNull(session.budgetEdits.createBudgetPayee(BUDGET, "Night market", null))
+            add(payeeId = typed)
+            edit("10.50", "edited", payeeId = typed)
+            holdWholeRecord()
+            val created = actual.createPayee("Night market")
+            repository.remapPendingPayeeReferences(BUDGET, typed, created)
+            rejectAndRetry()
+
+            val sent = send()
+            assertEquals(JsonPrimitive(created), sent["payee"])
+            assertEquals(JsonPrimitive("edited"), sent["notes"])
+        }
+
+    @Test
+    fun aRejectedAutomationAddKeepsItsNewPayeesName() =
+        withPhone {
+            val input =
+                AutomationTransactionInput(
+                    amount = "-4.20",
+                    payee = "Night market",
+                    account = "Checking",
+                    amountFormat = AutomationAmountFormat.PLAIN,
+                )
+            addAutomatedTransaction(database, BUDGET, input, "test", TODAY, NOW)
+            session.loadLocalRecords(BUDGET)
+            edit("5.00", "edited", payeeId = null, categoryId = null)
+            rejectAndRetry()
+
+            val sent = send()
+            assertEquals("Night market", actual.text("SELECT name AS value FROM payees WHERE id = ?", sent.text("payee")))
+            assertEquals(JsonPrimitive("edited"), sent["notes"])
+        }
+
+    @Test
+    fun aRejectedTwoPartSplitComesBackAndSends() =
+        withPhone {
+            val id = add(categoryId = null, splitLines = parts())
+            val lines = listOf(SplitEditLine(null, -700L, actual.food, "milk"), SplitEditLine(null, -300L, actual.bills))
+            editSplit(SplitEdit(id, lines, -1_000L, "edited", actual.shop))
+            rejectAndRetry()
+
+            val sent = send()
+            assertEquals(JsonPrimitive(true), sent["isParent"])
+            assertEquals(JsonPrimitive("edited"), sent["notes"])
+            val sentParts = sent.getValue("subtransactions").jsonArray.map { it.jsonObject }
+            assertEquals(
+                setOf(JsonPrimitive(actual.food) to JsonPrimitive(-700), JsonPrimitive(actual.bills) to JsonPrimitive(-300)),
+                sentParts.map { it["category"] to it["amount"] }.toSet(),
+            )
+            assertEquals(JsonPrimitive("milk"), sentParts.single { it["category"] == JsonPrimitive(actual.food) }["notes"])
+        }
+
+    @Test
+    fun clearingThePayeeDoesNotBringBackANewPayeesName() =
+        withPhone {
+            suspend fun addNamed(): String {
+                val input =
+                    AutomationTransactionInput(
+                        amount = "-4.20",
+                        payee = "Night market",
+                        account = "Checking",
+                        amountFormat = AutomationAmountFormat.PLAIN,
+                    )
+                return addAutomatedTransaction(database, BUDGET, input, "test", TODAY, NOW)
+                    .transactionId
+                    .also { session.loadLocalRecords(BUDGET) }
+            }
+            addNamed()
+            edit("4.20", "picked", categoryId = null)
+            edit("4.20", "cleared", payeeId = null, categoryId = null)
+            assertEquals(JsonNull, send()["payee"])
+
+            val id = addNamed()
+            for (payeeId in listOf(actual.shop, null)) {
+                assertTrue(session.transactions.applyBulkEdit(BUDGET, listOf(id), BulkTransactionEdit.SetPayee(payeeId)))
+            }
+            assertEquals(JsonNull, send()["payee"])
+        }
+
+    @Test
+    fun savingAnIncomingTransferTwiceFromOneScreenKeepsItsDirection() =
+        withPhone {
+            assertTrue(session.transactions.duplicateTransactions(BUDGET, listOf("received")))
+            val state =
+                AppState().apply {
+                    selectedBudgetId = BUDGET
+                    selectedTransactionRecordId = queued().recordId
+                    selectedTransactionAmountMinor = 3_000L
+                    selectedTransactionPayeeId = actual.toSavings
+                    newTransactionPayeeId = actual.toSavings
+                    newTransactionAccountId = actual.checking
+                    transactionDate = TODAY
+                    transactionType = TRANSFER
+                }
+            val navigation =
+                AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {})
+            val job = Job()
+            val scope = CoroutineScope(currentCoroutineContext() + job)
+            val actions = BudgetActions(state, session, navigation, scope, TandemHaptics(NoHaptics, enabled = true))
+            for (notes in listOf("once", "twice")) {
+                state.transactionAmount = "35.00"
+                state.transactionNotes = notes
+                val results = mutableListOf<Boolean>()
+                actions.saveTransaction(null) { results += it }
+                job.children.forEach { it.join() }
+                assertEquals(listOf(true), results, session.transactionWriteMessage?.toString())
+                assertEquals(3_500L, state.selectedTransactionAmountMinor)
+            }
+            job.cancel()
+
+            val sent = send()
+            assertEquals(JsonPrimitive(3_500), sent["amount"])
+            assertEquals(JsonPrimitive("twice"), sent["notes"])
         }
 
     private fun Phone.parts() = listOf(NewSplitPart(-600L, actual.food, "milk", actual.shop), NewSplitPart(-400L, actual.bills))

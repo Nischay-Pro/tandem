@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core
 
 import app.tandemforactual.data.actual.ACTUAL_TO_BUDGET_ID
+import app.tandemforactual.data.store.INVALID_REQUEST
 import app.tandemforactual.watch.HIDDEN_AMOUNT as WATCH_HIDDEN_AMOUNT
 
 internal const val MONTHS_PER_YEAR = 12
@@ -278,7 +279,7 @@ internal const val DISCARDED_BY_USER_ERROR_CODE = "discarded-by-user"
 internal const val IDEMPOTENCY_KEY_REUSED_ERROR_CODE = "idempotency_key_reused"
 internal const val INVALID_CREDENTIALS_ERROR_CODE = "invalid_credentials"
 internal const val INVALID_DEVICE_CREDENTIAL_ERROR_CODE = "invalid_device_credential"
-internal const val INVALID_REQUEST_ERROR_CODE = "invalid_request"
+internal const val INVALID_REQUEST_ERROR_CODE = INVALID_REQUEST
 internal const val NETWORK_ERROR_CODE = "network-error"
 internal const val OPERATION_IN_PROGRESS_ERROR_CODE = "operation_in_progress"
 internal const val OPERATION_NOT_FOUND_ERROR_CODE = "operation_not_found"
@@ -334,6 +335,7 @@ internal const val BALANCE_CURRENT_COLUMN = "balance_current"
 internal const val CAT_GROUP_COLUMN = "cat_group"
 internal const val GROUP_ID_COLUMN = "group_id"
 internal const val IMPORTED_PAYEE_COLUMN = "imported_payee"
+internal const val PAYEE_NAME_COLUMN = "payee_name"
 internal const val IS_INCOME_COLUMN = "is_income"
 internal const val TRANSFER_ACCT_COLUMN = "transfer_acct"
 internal const val IS_CHILD_COLUMN = "is_child"

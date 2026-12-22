@@ -142,7 +142,10 @@ suspend fun LocalBudgetRepository.restoreDiscardedCreate(operationId: String): O
     }
 }
 
-/** Queues a rejected new transaction again, as a create Actual takes, and shows it again. */
+/**
+ * Queues a rejected new transaction again, as a create Actual takes, and shows it again. The refusal wrote nothing, so
+ * it can be changed or removed like any unsent one.
+ */
 suspend fun LocalBudgetRepository.retryRejectedCreate(operationId: String): OutboxOperationEntity {
     requireWritableOperation(operationId)
     return database.withWriteTransaction {
@@ -155,6 +158,7 @@ suspend fun LocalBudgetRepository.retryRejectedCreate(operationId: String): Outb
             operation.copy(
                 patchJson = createInput(Json.parseToJsonElement(operation.patchJson).jsonObject).toString(),
                 status = LocalWriteStatus.QUEUED.name.lowercase(),
+                serverOperationId = null,
                 lastErrorCode = null,
                 updatedAtEpochMs = now(),
             )

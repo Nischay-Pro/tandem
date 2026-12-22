@@ -5,6 +5,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.ui.core.INVALID_REQUEST_ERROR_CODE
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.pendingTransactionWrite
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -25,9 +26,13 @@ class RejectedWriteScreenTest {
 
     private val retried = mutableListOf<String>()
 
-    private fun show(patchJson: String) {
+    private fun show(
+        patchJson: String,
+        errorCode: String = INVALID_REQUEST_ERROR_CODE,
+    ) {
         val session = TandemMobileSession(TandemApiClient(), null, { 0L })
-        session.pendingWrites = listOf(pendingTransactionWrite(action = "CREATE", status = "rejected").copy(patchJson = patchJson))
+        val rejected = pendingTransactionWrite(action = "CREATE", status = "rejected")
+        session.pendingWrites = listOf(rejected.copy(patchJson = patchJson, lastErrorCode = errorCode))
         val navigation =
             AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {})
         composeTestRule.setContent {
@@ -54,6 +59,16 @@ class RejectedWriteScreenTest {
     @Test
     fun otherRejectedTransactionsCanOnlyBeRemoved() {
         show("""{"amount":-500}""")
+        assertOnlyRemove()
+    }
+
+    @Test
+    fun aWholeRecordRefusedForItsAccountCanOnlyBeRemoved() {
+        show("""{"id":"transaction-1","amount":-500}""", "account-closed")
+        assertOnlyRemove()
+    }
+
+    private fun assertOnlyRemove() {
         composeTestRule.onNodeWithText("Remove edit").assertExists()
         composeTestRule.onNodeWithText("Try again").assertDoesNotExist()
     }

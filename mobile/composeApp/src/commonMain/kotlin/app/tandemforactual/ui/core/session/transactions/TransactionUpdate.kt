@@ -111,7 +111,7 @@ internal suspend fun TransactionController.updateTransaction(
     val requestedCategoryId = categoryId.takeUnless { transactionType == TRANSFER || isOffBudget(requestedAccountId) }
     if (!validateEditedTransactionCategory(updateDetails, requestedCategoryId)) return false
     val wasTransfer = isTransferRecord(editBase.base, editBase.queuedCreate, host.payeeRecords)
-    val signedAmount = signedEditAmount(transactionType, enteredAmount, originalAmountMinor, wasTransfer)
+    val signedAmount = signedEditAmount(transactionType, enteredAmount, editBase.savedAmount(originalAmountMinor), wasTransfer)
     val details = editDetails(updateDetails, requestedAccountId, payeeId, requestedCategoryId, dateValidation?.date)
     val patch = buildTransactionEditPatch(editBase.base, signedAmount, editBase.current.amountMinor, notes, details, removeSplit)
     if (patch.isEmpty()) return resolveNoOpTransactionEdit(localRepository, budgetId, editBase)
@@ -127,6 +127,9 @@ private class TransactionEditBase(
     val base: JsonObject,
 ) {
     val editingLocalCreate get() = queuedCreate != null
+
+    /** An unsent transaction's direction is the one saved, whatever the screen still shows. */
+    fun savedAmount(shown: Long): Long = if (editingLocalCreate) current.amountMinor ?: shown else shown
 }
 
 private suspend fun TransactionController.readTransactionEditBase(
