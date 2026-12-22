@@ -118,6 +118,8 @@ class SummaryCardsTest {
     @Test
     fun unsupportedFiltersTypesAndBackwardRangesAreFlagged() {
         assertNull(summaryCard(meta("""{"conditions":[{"field":"payee_name","op":"is","value":"x"}]}"""), budget(), usd).value)
+        assertNull(summaryCard(meta("""{"conditions":[{"field":"account_group","op":"is","value":"g"}]}"""), budget(), usd).value)
+        assertNull(summaryCard(meta("""{"conditions":[{"field":"payee","op":"soundsLike","value":"x"}]}"""), budget(), usd).value)
         assertNull(summaryCard(meta("{}", "5"), budget(), usd).value)
         val backward = summaryCard(meta("""{"timeFrame":{"start":"2026-05","end":"2026-02","mode":"static"}}"""), budget(), usd)
         assertTrue(backward.value!!.isNaN())

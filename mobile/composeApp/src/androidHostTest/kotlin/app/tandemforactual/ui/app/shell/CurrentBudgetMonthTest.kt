@@ -3,11 +3,13 @@ package app.tandemforactual.ui.app.shell
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.store.claimBudgets
 import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.core.format.currentMonthId
 import app.tandemforactual.ui.core.session.ANA
 import app.tandemforactual.ui.core.session.PeopleRig
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.ownerOf
 import app.tandemforactual.ui.core.session.restoreStoredSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
@@ -15,6 +17,7 @@ import app.tandemforactual.ui.core.state.record
 import app.tandemforactual.ui.feature.reports.shiftReportMonthId
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -98,15 +101,18 @@ class CurrentBudgetMonthTest {
 
     @Test
     fun thisMonthIsReadForASavedSignInWithTheServerOutOfReach() {
-        val rig = PeopleRig(databases.open().also(::store))
+        val rig = PeopleRig(databases.open())
         val reopened =
             runBlocking {
-                rig.signIn(ANA)
+                assertTrue(rig.signIn(ANA))
+                store(rig.database)
+                rig.preferences.claimBudgets(ownerOf(ANA), listOf("budget"))
                 PeopleRig(rig.database, savedSession = assertNotNull(rig.credentials.read())).apply {
                     server.answers = false
                     session.restoreStoredSession()
                 }
             }
+        assertTrue(runBlocking { reopened.session.isCurrentIdentityCacheOwner() })
         state.selectedMonthId = nextMonth
         show(reopened.session)
 

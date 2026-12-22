@@ -52,34 +52,47 @@ suspend fun uncategorizedAlert(
     policy: NotificationPolicy,
     minuteOfDay: Int,
     formatAmount: (Long) -> String,
-): LocalAlert? {
+): LocalAlert? = checkUncategorized(repository, preferences, budgetId, today, policy, minuteOfDay, formatAmount).record(preferences)
+
+/** [uncategorizedAlert] without saving anything yet, so a caller can stop it while it reads. */
+suspend fun checkUncategorized(
+    repository: LocalBudgetRepository,
+    preferences: AppPreferencesStore,
+    budgetId: String,
+    today: String,
+    policy: NotificationPolicy,
+    minuteOfDay: Int,
+    formatAmount: (Long) -> String,
+): CheckedAlert {
     val waiting = waitingForCategory(repository, budgetId, today)
     val key = "internal:announced-uncategorized:$budgetId"
     val announced = preferences.announcedIds(key)
     val held = announced != null && policy.holds(AlertKind.UNCATEGORIZED, minuteOfDay)
-    preferences.putValue(key, waiting.filter { !held || it.recordId in announced }.joinToString(",") { it.recordId })
+    val seen = waiting.filter { !held || it.recordId in announced }.joinToString(",") { it.recordId }
     val fresh =
         announced
             ?.takeIf { policy.allows(AlertKind.UNCATEGORIZED, minuteOfDay) }
-            ?.let { seen -> waiting.filterNot { it.recordId in seen } }
+            ?.let { known -> waiting.filterNot { it.recordId in known } }
             .orEmpty()
-    return when {
-        fresh.isEmpty() -> {
-            null
-        }
+    val alert =
+        when {
+            fresh.isEmpty() -> {
+                null
+            }
 
-        fresh.size > 1 -> {
-            LocalAlert(
-                AlertKind.UNCATEGORIZED,
-                "New transactions to categorize",
-                "${fresh.size} new transactions need a category.",
-            )
-        }
+            fresh.size > 1 -> {
+                LocalAlert(
+                    AlertKind.UNCATEGORIZED,
+                    "New transactions to categorize",
+                    "${fresh.size} new transactions need a category.",
+                )
+            }
 
-        else -> {
-            uncategorizedTransactionAlert(repository, budgetId, fresh.single(), policy, formatAmount)
+            else -> {
+                uncategorizedTransactionAlert(repository, budgetId, fresh.single(), policy, formatAmount)
+            }
         }
-    }
+    return CheckedAlert(alert, key, seen)
 }
 
 /** The rows from the last couple of weeks that still need a category, as counting decides it, newest first. */

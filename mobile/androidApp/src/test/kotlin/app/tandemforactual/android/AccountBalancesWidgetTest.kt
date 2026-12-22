@@ -43,6 +43,25 @@ class AccountBalancesWidgetTest {
     }
 
     @Test
+    fun widgetsAreMeasuredAtTheSizesTheLauncherShows() {
+        val shown = listOf(SizeF(164f, 135f), SizeF(300f, 120f))
+        val sizes = widgetLayoutSizes(shown + SizeF(0f, 0f))
+
+        assertEquals(shown, sizes.take(2))
+        assertEquals(16, sizes.size)
+        assertEquals(listWidgetSizes, widgetLayoutSizes(emptyList()))
+    }
+
+    @Test
+    fun theDefaultSizeShowsBalances() {
+        val balances = listOf(WidgetAccountBalance("cash", "Cash wallet", 4_050), WidgetAccountBalance("card", "Rewards card", -2_575))
+        val summary = AccountBalancesWidgetSummary("Home", balances, false, null)
+        val shown = spokenText(accountBalancesViews(context, 0, summary, SizeF(180f, 180f)).apply(context, FrameLayout(context)))
+
+        assertTrue(shown.containsAll(listOf("Cash wallet", "Rewards card")))
+    }
+
+    @Test
     fun talkBackNeverHearsAnAmountTheWidgetHides() {
         val open = AccountBalancesWidgetSummary("Home", List(6) { WidgetAccountBalance("a$it", "Account $it", -4_050) }, false, null)
         val read = { summary: AccountBalancesWidgetSummary ->

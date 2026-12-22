@@ -12,12 +12,17 @@ import android.util.SizeF
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
+import androidx.core.os.BundleCompat
 
 /** The sizes, in dp, widgets lay out for on Android 12+; the launcher shows the largest that fits, so text never measures too wide. */
 internal val listWidgetSizes: List<SizeF> =
     listOf(110f, 180f, 250f, 320f).flatMap { width -> listOf(110f, 180f, 250f, 340f).map { height -> SizeF(width, height) } }
 
-/** A widget's views for each of [listWidgetSizes], or for the size the launcher reports before Android 12. */
+/** The [reported] sizes the launcher shows the widget at, measured exactly, then as many of [listWidgetSizes] as Android takes. */
+internal fun widgetLayoutSizes(reported: List<SizeF>): List<SizeF> =
+    (reported.filter { it.width > 0 && it.height > 0 } + listWidgetSizes).distinct().take(MAX_WIDGET_SIZES)
+
+/** A widget's views for each of [widgetLayoutSizes], or for the size the launcher reports before Android 12. */
 internal fun sizedWidgetViews(
     manager: AppWidgetManager,
     id: Int,
@@ -25,8 +30,11 @@ internal fun sizedWidgetViews(
     fallbackHeightDp: Float,
     build: (SizeF) -> RemoteViews,
 ): RemoteViews {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) return RemoteViews(listWidgetSizes.associateWith(build))
     val options = manager.getAppWidgetOptions(id)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val reported = BundleCompat.getParcelableArrayList(options, AppWidgetManager.OPTION_APPWIDGET_SIZES, SizeF::class.java)
+        return RemoteViews(widgetLayoutSizes(reported.orEmpty()).associateWith(build))
+    }
     val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
     val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
     return build(if (width == 0 || height == 0) SizeF(fallbackWidthDp, fallbackHeightDp) else SizeF(width.toFloat(), height.toFloat()))
@@ -174,6 +182,9 @@ private fun widgetPaint(
         textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, context.resources.displayMetrics)
         typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
     }
+
+/** The most sizes one RemoteViews takes. */
+private const val MAX_WIDGET_SIZES = 16
 
 /** Wraps a little narrower than the TextView, so a line that only just fits on screen counts as wrapping. */
 internal const val WRAP_SLACK_DP = 4f

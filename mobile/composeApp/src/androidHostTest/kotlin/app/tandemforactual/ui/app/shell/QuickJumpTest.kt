@@ -127,6 +127,12 @@ class QuickJumpTest {
     }
 
     @Test
+    fun accentsDoNotCount() {
+        assertEquals(quickJumpScore("cafe", "cafe"), quickJumpScore("cafe", "Café"))
+        assertEquals(quickJumpScore("cafe", "cafe"), quickJumpScore("CAFÉ", "Café"))
+    }
+
+    @Test
     fun noMatchSaysSo() {
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {

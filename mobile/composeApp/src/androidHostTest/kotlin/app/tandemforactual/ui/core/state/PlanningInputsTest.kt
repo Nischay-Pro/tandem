@@ -1,9 +1,11 @@
 package app.tandemforactual.ui.core.state
 
+import androidx.compose.runtime.saveable.SaverScope
 import app.tandemforactual.data.planning.GoalSplit
 import app.tandemforactual.data.planning.PayoffStrategy
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 
 class PlanningInputsTest {
     private val typed =
@@ -37,6 +39,13 @@ class PlanningInputsTest {
     fun inputsSurviveTheAppBeingRestored() {
         val byBudget = mapOf("first" to typed, "second" to PlanningInputs())
         assertEquals(byBudget, decodePlanningInputs(encodePlanningInputs(byBudget)))
+    }
+
+    @Test
+    fun theAppStateSaverKeepsEveryBudgetsInputs() {
+        val state = AppState().apply { planningInputsByBudget = mapOf("first" to typed, "second" to PlanningInputs(extraMoney = "20")) }
+        val saved = with(AppState.Saver) { SaverScope { true }.save(state) }
+        assertEquals(state.planningInputsByBudget, AppState.Saver.restore(assertNotNull(saved))?.planningInputsByBudget)
     }
 
     @Test

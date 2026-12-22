@@ -13,6 +13,8 @@ import app.tandemforactual.ui.generated.resources.budget_template_describe_cap_d
 import app.tandemforactual.ui.generated.resources.budget_template_describe_cap_keep
 import app.tandemforactual.ui.generated.resources.budget_template_describe_cap_week
 import app.tandemforactual.ui.generated.resources.budget_template_describe_cap_week_keep
+import app.tandemforactual.ui.generated.resources.budget_template_describe_limit
+import app.tandemforactual.ui.generated.resources.budget_template_describe_other
 import app.tandemforactual.ui.generated.resources.budget_template_describe_periodic_day
 import app.tandemforactual.ui.generated.resources.budget_template_describe_periodic_days
 import app.tandemforactual.ui.generated.resources.budget_template_describe_periodic_month
@@ -21,8 +23,10 @@ import app.tandemforactual.ui.generated.resources.budget_template_describe_perio
 import app.tandemforactual.ui.generated.resources.budget_template_describe_periodic_weeks
 import app.tandemforactual.ui.generated.resources.budget_template_describe_periodic_year
 import app.tandemforactual.ui.generated.resources.budget_template_describe_periodic_years
+import app.tandemforactual.ui.generated.resources.budget_template_describe_refill
 import app.tandemforactual.ui.generated.resources.budget_template_describe_simple_monthly_cap
 import app.tandemforactual.ui.generated.resources.budget_template_describe_simple_top_up
+import app.tandemforactual.ui.generated.resources.budget_template_describe_weekly_average
 import app.tandemforactual.ui.generated.resources.retirement_pensions_a_month
 
 internal fun simpleWords(
@@ -52,6 +56,22 @@ private fun capWords(
     return resource?.let { uiText(it, amount) } ?: amount.asUiText()
 }
 
+internal fun weeklyAverageWords(template: GoalTemplate): UiText =
+    pluralUiText(Res.plurals.budget_template_describe_weekly_average, template.numWeeks, template.numWeeks)
+
+/** The kinds only Actual's automations editor makes; one Tandem doesn't know says only where it was set. */
+internal fun automationWords(
+    template: GoalTemplate,
+    money: (Double) -> String,
+): UiText {
+    val limit = template.limit
+    return when {
+        template.type == "limit" && limit != null -> uiText(Res.string.budget_template_describe_limit, capWords(limit, money))
+        template.type == "refill" -> uiText(Res.string.budget_template_describe_refill)
+        else -> uiText(Res.string.budget_template_describe_other)
+    }
+}
+
 private val PERIODIC_WORDS =
     mapOf(
         "day" to (Res.string.budget_template_describe_periodic_day to Res.plurals.budget_template_describe_periodic_days),
@@ -64,6 +84,9 @@ internal fun periodicWords(
     template: GoalTemplate,
     money: (Double) -> String,
 ): UiText {
+    if (template.starting.isEmpty() && template.period == "month" && template.periodCount == 1) {
+        return uiText(Res.string.retirement_pensions_a_month, money(template.amount))
+    }
     val (one, many) = PERIODIC_WORDS[template.period] ?: PERIODIC_WORDS.getValue("month")
     val count = template.periodCount
     return if (count == 1) {

@@ -2,6 +2,7 @@ package app.tandemforactual.api.client
 
 import app.tandemforactual.data.actual.ActualBudgetKey
 import app.tandemforactual.data.actual.ActualDatabase
+import app.tandemforactual.data.actual.ActualKeyCheck
 import app.tandemforactual.data.database.ActualBudgetFiles
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -114,7 +115,13 @@ private suspend fun TandemApiClient.reopen(
 private fun TandemApiClient.unlock(
     budgetId: String,
     info: ActualKeyInfo,
-): ActualBudgetKey = unlockBudgetKey(budgetPasswords, budgetId, info)
+): ActualBudgetKey =
+    try {
+        info.unlock(budgetPasswords[budgetId])
+    } catch (error: TandemApiException) {
+        budgetPasswords.remove(budgetId)
+        throw error
+    }
 
 /** The device copy's database when it can still be read, otherwise closed and null. */
 private fun readableOrClosed(db: ActualDatabase): ActualDatabase? =
@@ -125,25 +132,16 @@ private fun readableOrClosed(db: ActualDatabase): ActualDatabase? =
         db
     }
 
-/** Derives the budget key from its password and checks it against Actual's test message. */
-private fun unlockBudgetKey(
-    budgetPasswords: MutableMap<String, String>,
-    budgetId: String,
-    info: ActualKeyInfo,
-): ActualBudgetKey {
-    val password = budgetPasswords[budgetId] ?: throw TandemApiException("budget_password_required")
-    val (keyId, test) = keyCheck(info)
-    val key = ActualBudgetKey.derive(keyId, password, info.salt.orEmpty())
-    if (!key.opens(test)) {
-        budgetPasswords.remove(budgetId)
-        throw TandemApiException("budget_password_incorrect")
-    }
-    return key
+/** Derives the budget key from its password, the way it was made, and checks it against Actual's test message. */
+internal fun ActualKeyInfo.unlock(password: String?): ActualBudgetKey {
+    val (keyId, check) = keyCheck()
+    if (password.isNullOrEmpty()) throw TandemApiException("budget_password_required")
+    return check.unlock(keyId, password) ?: throw TandemApiException("budget_password_incorrect")
 }
 
-private fun keyCheck(info: ActualKeyInfo): Pair<String, String> {
-    val keyId = info.id
-    val test = info.test
-    if (keyId == null || test == null) throw TandemApiException("encrypted_budget")
-    return keyId to test
+private fun ActualKeyInfo.keyCheck(): Pair<String, ActualKeyCheck> {
+    val keyId = id
+    val message = test
+    if (keyId == null || message == null) throw TandemApiException("encrypted_budget")
+    return keyId to (ActualKeyCheck.parse(message, salt.orEmpty()) ?: throw TandemApiException(BUDGET_KEY_UNSUPPORTED_ERROR))
 }

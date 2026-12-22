@@ -8,6 +8,7 @@ import app.tandemforactual.ui.generated.resources.auth_password_kept_for_unsent_
 import app.tandemforactual.ui.generated.resources.auth_saved_password_stopped_working
 import app.tandemforactual.ui.generated.resources.auth_too_many_attempts
 import app.tandemforactual.ui.generated.resources.auth_unlock_needs_connection
+import app.tandemforactual.ui.generated.resources.session_api_budget_key_unsupported
 import app.tandemforactual.ui.generated.resources.unlock_budget_password_rejected
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -41,6 +42,10 @@ class VaultUnlockErrorTest {
         assertEquals(
             uiText(Res.string.auth_unlock_needs_connection),
             vaultUnlockError(EncryptedBudgetUnlockResult.NEEDS_CONNECTION, fromBiometrics = false),
+        )
+        assertEquals(
+            uiText(Res.string.session_api_budget_key_unsupported),
+            vaultUnlockError(EncryptedBudgetUnlockResult.NEEDS_TANDEM_UPDATE, fromBiometrics = true),
         )
         assertEquals(
             uiText(Res.string.auth_password_check_failed),

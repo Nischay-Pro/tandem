@@ -23,6 +23,9 @@ regexes = [
   '''^aHR0cHM6Ly9icmlkZ2U=$''',
   '''^4f0c6a1e-2b1d-4c51-9d4e-1a2b3c4d5e6f$''',
   '''^enrpLX31X8XrJ/bPJQxKkA==$''',
+  '''^BYzuaAtJ\+gCvEI2r8MSP5oDKG0MCicdzp3u7noaAnoo=$''',
+  '''^voS\+FhqpNyXvDEhb7zVYtYUHdSkJe/XWqC4oi6WYGXA=$''',
+  '''^zMnsFUFIIVrVq4zl5bBlBQ==$''',
   '''^operation-key-1$''',
 ]
 

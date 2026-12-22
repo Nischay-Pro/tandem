@@ -52,8 +52,18 @@ If the password doesn't open the budget, Tandem says why:
 - **That budget encryption password doesn't open this device's copy, which has changes Actual doesn't have yet.** If the password changed in Actual, enter the one the budget had before, so those changes aren't lost.
 - **Connect to the internet to unlock this budget for the first time.** Tandem checks a new password with Actual. After one online unlock, the same password also opens the budget offline.
 - **Too many incorrect passwords. Try again in a few minutes.**
+- **Tandem can't read this budget's encryption key. Update Tandem, then try again.** The password isn't the problem. A newer Actual made the key in a way this version of Tandem doesn't know, or the key on the server is damaged. Your saved password is kept.
 
 After 5 wrong passwords in a row, Tandem makes you wait 30 seconds before the next try, and the button counts down (**Try again in** a number of seconds). Each further 5 wrong tries waits longer: 2 minutes, then 10 minutes, then 30 minutes. A correct password resets the count.
+
+### After a new encryption key in Actual
+
+Actual can ask you to make a new encryption key for a budget. Doing that replaces the budget on your server, so this device's copy can't sync any more:
+
+1. Open **Switch budget** and pick the budget again. Tandem asks for the password because it's a new key: enter the one chosen when the key was made, even if you unlocked the old copy with another.
+2. Changes that were still waiting stay in the old copy, unsent. See [When a budget was reset](../offline-sync-and-conflicts.md#after-signing-in-again-or-when-a-budget-was-reset).
+
+New keys take longer to check than older ones, so unlocking can take a little longer on an older device.
 
 ## Lock budget
 

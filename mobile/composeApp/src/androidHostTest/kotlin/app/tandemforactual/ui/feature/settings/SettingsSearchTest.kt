@@ -5,6 +5,8 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.design.rows.RowJump
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.about_crash_reports_delete
+import app.tandemforactual.ui.generated.resources.about_crash_reports_share
 import app.tandemforactual.ui.generated.resources.appearance_use_device_setting
 import app.tandemforactual.ui.generated.resources.automation_apps_title
 import app.tandemforactual.ui.generated.resources.automation_setup_shortcuts_title
@@ -20,22 +22,40 @@ import app.tandemforactual.ui.generated.resources.backup_save_to
 import app.tandemforactual.ui.generated.resources.backup_schedule_title
 import app.tandemforactual.ui.generated.resources.backup_webdav_upload
 import app.tandemforactual.ui.generated.resources.budget_read_locked_title
+import app.tandemforactual.ui.generated.resources.budget_sync_locked_title
 import app.tandemforactual.ui.generated.resources.budget_widget_amounts_title
 import app.tandemforactual.ui.generated.resources.export_csv_row
 import app.tandemforactual.ui.generated.resources.export_section
+import app.tandemforactual.ui.generated.resources.home_layout_reset
+import app.tandemforactual.ui.generated.resources.local_data_delete_from_server
+import app.tandemforactual.ui.generated.resources.local_data_other_attention
+import app.tandemforactual.ui.generated.resources.notification_capture_apps
 import app.tandemforactual.ui.generated.resources.notification_capture_title
 import app.tandemforactual.ui.generated.resources.notifications_app_icon_badge
 import app.tandemforactual.ui.generated.resources.notifications_break_through_focus
+import app.tandemforactual.ui.generated.resources.notifications_encrypted_details
+import app.tandemforactual.ui.generated.resources.planning_sync_change_folder
+import app.tandemforactual.ui.generated.resources.planning_sync_change_webdav
+import app.tandemforactual.ui.generated.resources.recovery_key_qr_show
 import app.tandemforactual.ui.generated.resources.recovery_key_title
+import app.tandemforactual.ui.generated.resources.server_check_connection
 import app.tandemforactual.ui.generated.resources.server_checked_at
 import app.tandemforactual.ui.generated.resources.server_checked_just_now
 import app.tandemforactual.ui.generated.resources.server_checking
+import app.tandemforactual.ui.generated.resources.server_network_security
+import app.tandemforactual.ui.generated.resources.server_sign_in_again
+import app.tandemforactual.ui.generated.resources.server_sign_out_locally
 import app.tandemforactual.ui.generated.resources.settings_appearance
 import app.tandemforactual.ui.generated.resources.settings_budget_preferences
 import app.tandemforactual.ui.generated.resources.settings_export_backup
 import app.tandemforactual.ui.generated.resources.settings_language
 import app.tandemforactual.ui.generated.resources.settings_month_starts_on
+import app.tandemforactual.ui.generated.resources.settings_receipts_age
 import app.tandemforactual.ui.generated.resources.settings_receipts_backups
+import app.tandemforactual.ui.generated.resources.settings_receipts_colour
+import app.tandemforactual.ui.generated.resources.settings_receipts_delete_all
+import app.tandemforactual.ui.generated.resources.settings_receipts_limit
+import app.tandemforactual.ui.generated.resources.settings_receipts_quality
 import app.tandemforactual.ui.generated.resources.settings_receipts_title
 import app.tandemforactual.ui.generated.resources.settings_reports_and_insights
 import app.tandemforactual.ui.generated.resources.settings_reset_personalization
@@ -140,10 +160,10 @@ class SettingsSearchTest {
     @Test
     fun rowsOnlySomeDevicesShowAreFoundOnlyOnThoseDevices() {
         val titles = { platform: SettingsSearchPlatform ->
-            settingsIndex(SettingsSearchScope(false, true, false, true, false, platform)).map { it.title }
+            settingsIndex(SettingsSearchScope(false, true, false, true, false, platform.shortcuts, platform)).map { it.title }
         }
         val none = titles(SettingsSearchPlatform(false, false, false, false, false))
-        val all = titles(SettingsSearchPlatform(true, true, true, true, true))
+        val all = titles(SettingsSearchPlatform(true, true, true, true, true, true))
         val platformOnly =
             listOf(
                 Res.string.notifications_app_icon_badge,
@@ -248,7 +268,9 @@ class SettingsSearchTest {
     @Test
     fun aRowShownOnlyWhileASwitchIsOnJumpsToThatSwitchOnTheSamePage() {
         val index =
-            settingsIndex(SettingsSearchScope(false, true, false, true, false, SettingsSearchPlatform(true, true, true, true, true)))
+            settingsIndex(
+                SettingsSearchScope(true, true, true, true, true, true, SettingsSearchPlatform(true, true, false, true, true, true)),
+            )
         val revealed = index.filter { revealingRow(it.title) != null }
         assertEquals(
             setOf(
@@ -258,6 +280,25 @@ class SettingsSearchTest {
                 Res.string.notifications_break_through_focus,
                 Res.string.appearance_use_device_setting,
                 Res.string.budget_widget_amounts_title,
+                Res.string.server_check_connection,
+                Res.string.server_network_security,
+                Res.string.server_sign_in_again,
+                Res.string.server_sign_out_locally,
+                Res.string.local_data_delete_from_server,
+                Res.string.local_data_other_attention,
+                Res.string.planning_sync_change_webdav,
+                Res.string.planning_sync_change_folder,
+                Res.string.home_layout_reset,
+                Res.string.about_crash_reports_share,
+                Res.string.about_crash_reports_delete,
+                Res.string.recovery_key_qr_show,
+                Res.string.notification_capture_apps,
+                Res.string.settings_receipts_quality,
+                Res.string.settings_receipts_colour,
+                Res.string.settings_receipts_age,
+                Res.string.settings_receipts_limit,
+                Res.string.settings_receipts_backups,
+                Res.string.settings_receipts_delete_all,
             ),
             revealed.map { it.title }.toSet(),
         )
@@ -266,6 +307,23 @@ class SettingsSearchTest {
             assertTrue(index.any { it.title == switch && it.route == row.route }, "${row.title.key} reveals from ${switch?.key}")
         }
         assertNull(revealingRow(Res.string.backup_now))
+    }
+
+    @Test
+    fun rowsOnlyAnEncryptedBudgetShowsAreFoundOnlyWithOneOpen() {
+        val titles = { encrypted: Boolean ->
+            settingsIndex(SettingsSearchScope(false, true, false, true, false, encrypted)).map { it.title }
+        }
+        val rows = listOf(Res.string.budget_widget_amounts_title, Res.string.notifications_encrypted_details)
+        assertTrue(rows.none { it in titles(false) })
+        assertTrue(rows.all { it in titles(true) })
+        assertEquals(listOf(1, 1), listOf(false, true).map { on -> titles(on).count { it == Res.string.budget_sync_locked_title } })
+    }
+
+    @Test
+    fun searchIgnoresAccents() {
+        val found = matchSettings(listOf(entry("Sécurité", "Réglages")), "securite reglages")
+        assertEquals(listOf("Sécurité"), found.map { it.title })
     }
 
     @Test

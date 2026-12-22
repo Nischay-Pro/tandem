@@ -60,7 +60,7 @@ internal fun HiddenSelectionEffect(ctx: ShellContext) {
     }
 }
 
-/** Drops what the last person typed on every budget's planning screens once the budgets are someone else's, open or not. */
+/** Drops the last person's planning inputs and the budgets named to Shortcuts once the budgets are someone else's, open or not. */
 @Composable
 internal fun OwnerChangeEffect(
     state: AppState,
@@ -70,6 +70,7 @@ internal fun OwnerChangeEffect(
     DisposableEffect(state, mobileSession, onBudgetOwnerChanged) {
         mobileSession.onOwnerChanged = {
             state.planningInputsByBudget = emptyMap()
+            state.automationBudgets = ""
             onBudgetOwnerChanged?.invoke()
         }
         onDispose { mobileSession.onOwnerChanged = {} }

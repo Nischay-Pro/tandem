@@ -573,6 +573,25 @@ class ActivitySearchTest {
     }
 
     @Test
+    fun searchIgnoresAccentsInPayeesNotesAndCategoriesAsActualDoes() {
+        val cafe = record(payee = "Café Ñandú")
+        val bakery = record(payee = "Straße Bäckerei")
+        listOf("cafe", "NANDU", "café").forEach { query ->
+            assertTrue(matchesActivitySearch(cafe, query, emptyList()), query)
+            listOf(ActivitySearchField.ANY_CONTAINS, ActivitySearchField.PAYEE_CONTAINS).forEach { field ->
+                val contains = ActivitySearchFilter(field, query, query.asUiText())
+                assertTrue(matchesActivitySearch(cafe, "", listOf(contains)), "$field $query")
+                assertFalse(matchesActivitySearch(bakery, "", listOf(contains)), "$field $query")
+            }
+        }
+        assertTrue(matchesActivitySearch(bakery, "strasse", emptyList()))
+        val noted = cafe.copy(notes = "Crème brûlée", category = "Épicerie")
+        val notes = ActivitySearchFilter(ActivitySearchField.NOTES_CONTAIN, "creme brulee", "creme brulee".asUiText())
+        assertTrue(matchesActivitySearch(noted, "", listOf(notes)))
+        assertTrue(matchesActivitySearch(noted, "epicerie", emptyList()))
+    }
+
+    @Test
     fun preparedSearchNormalizesQueryAndParsesFilterAmountsOnce() {
         val transaction = record(payee = "Panera Bread", amount = -5_000)
         val outflow = ActivitySearchFilter(ActivitySearchField.OUTFLOW_IS, "5000", "Outflow is $50.00".asUiText())

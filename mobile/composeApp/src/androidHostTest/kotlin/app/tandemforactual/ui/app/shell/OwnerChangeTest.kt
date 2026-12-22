@@ -23,7 +23,11 @@ class OwnerChangeTest {
     val composeTestRule = createComposeRule()
 
     private val typed = mapOf("budget-1" to PlanningInputs(extraMoney = "150"), "budget-2" to PlanningInputs(goalMonthly = "200"))
-    private val state = AppState().apply { planningInputsByBudget = typed }
+    private val state =
+        AppState().apply {
+            planningInputsByBudget = typed
+            automationBudgets = "named"
+        }
     private var ownerChanges = 0
 
     /** Ana's sign-in has run out, with inputs typed and no budget open. */
@@ -48,6 +52,7 @@ class OwnerChangeTest {
         runBlocking { assertTrue(rig.signIn(BEN)) }
 
         assertEquals(emptyMap(), state.planningInputsByBudget)
+        assertEquals("", state.automationBudgets)
         assertEquals(1, ownerChanges)
     }
 
@@ -58,6 +63,7 @@ class OwnerChangeTest {
         runBlocking { assertTrue(rig.signIn(ANA, token = "token-ana-again")) }
 
         assertEquals(typed, state.planningInputsByBudget)
+        assertEquals("named", state.automationBudgets)
         assertEquals(0, ownerChanges)
     }
 

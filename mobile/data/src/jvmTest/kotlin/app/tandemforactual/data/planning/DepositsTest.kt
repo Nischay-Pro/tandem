@@ -3,6 +3,7 @@ package app.tandemforactual.data.planning
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 class DepositsTest {
     private val monthly = DepositTerms("d", "fd", 1_200, Compounding.MONTHLY, 0, "2027-11-28")
@@ -13,6 +14,8 @@ class DepositsTest {
         val bare = DepositTerms.fromJson("e", JsonObject(emptyMap()))
         assertEquals(DepositTerms("e", "", 0, Compounding.MONTHLY, 0, null), bare)
         assertEquals(bare, DepositTerms.fromJson("e", bare.toJson()))
+        val damaged = JsonObject(monthly.toJson().mapValues { JsonPrimitive("\"8") })
+        assertEquals(0, DepositTerms.fromJson("d", damaged).monthlyContributionMinor)
     }
 
     @Test

@@ -96,6 +96,8 @@ When the settings never produce another date, you see **No upcoming dates**.
 
 With **Add automatically** on, the transaction is added on its date, the next time Tandem syncs. Tandem runs this once a day, after a successful sync, the same way Actual does. If some dates were missed, it adds each missed one. Nothing is added for closed accounts, or while [read-only](../security/app-lock.md#lock-editing-read-only-mode) is on.
 
+There is one exception. Tandem doesn't add a schedule whose rule is missing or uses something it doesn't know, such as a condition from a newer Actual, because the rule's changes, such as its category, would be left out. The schedule and its row on the account's page say so, and it shows as overdue after its date. Open Actual to post it, or use **Post now** once it's due, which adds it without the rule's changes. After **Post now**, the next date doesn't move until you open Actual.
+
 With it off, the schedule waits for a matching transaction from your bank or one you add, or for **Post now**.
 
 ## Bills due in the next month

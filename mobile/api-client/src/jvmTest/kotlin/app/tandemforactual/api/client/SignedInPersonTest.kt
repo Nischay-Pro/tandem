@@ -140,6 +140,18 @@ class SignedInPersonTest {
         }
 
     @Test
+    fun anExpiredSignInCanStillAskWhetherPeopleAreKeptApart(): Unit =
+        runBlocking {
+            assertEquals("sign_in_required", assertFailsWith<TandemApiException> { client.keepsPeopleApart() }.errorCode)
+            client.restoreStoredSession(savedBefore)
+            account = null
+
+            assertTrue(client.keepsPeopleApart())
+            openId = false
+            assertFalse(client.keepsPeopleApart())
+        }
+
+    @Test
     fun backgroundWorkGoesOnAfterAnUpdateUnlessTheServerNamesAPerson(): Unit =
         runBlocking {
             assertNull(client.restoreBackgroundSession(savedBefore))

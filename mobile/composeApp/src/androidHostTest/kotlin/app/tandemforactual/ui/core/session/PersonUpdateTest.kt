@@ -73,6 +73,21 @@ class PersonUpdateTest {
         }
 
     @Test
+    fun aPasswordSignInKeepsItsBudgetOnAServerThatStillHasOpenIdSetUp() =
+        runBlocking {
+            val rig = PeopleRig(savedSession = signedInBefore)
+            rig.server.savedTokenOf = PASSWORD_ACCOUNT
+            rig.server.admins = setOf(PASSWORD_ACCOUNT)
+            rig.updateFromOlderVersion(withPendingWrite = true)
+
+            rig.session.loadBudgets()
+
+            assertEquals(ownerOf(PASSWORD_ACCOUNT), rig.savedOwner())
+            assertEquals(listOf("budget-1"), rig.shownBudgets())
+            assertEquals(emptyList(), rig.session.heldBudgets)
+        }
+
+    @Test
     fun aSharedBudgetMadeSinceTheLastSignInStaysOpen() =
         runBlocking {
             val rig = PeopleRig(savedSession = signedInBefore.replace("[\"budget-1\"]", "[]"))

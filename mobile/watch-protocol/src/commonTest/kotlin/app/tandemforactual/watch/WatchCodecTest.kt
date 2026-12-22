@@ -72,6 +72,17 @@ class WatchCodecTest {
     }
 
     @Test
+    fun numbersWithAnUnclosedQuoteAreIgnored() {
+        val quoted = """{"v":1,"st":"ok","bn":"Home","at":"\"8"}"""
+        val cutShort = """{"v":1,"st":"ok","bn":"Home","at":"8"""
+        val queue = """[{"e":{"id":"a","a":"\"8","at":1}}]"""
+
+        assertNull(WatchCodec.decodeSummary(quoted.encodeToByteArray()))
+        assertNull(WatchCodec.decodeSummary(cutShort.encodeToByteArray()))
+        assertTrue(WatchCodec.decodeQueue(queue).isEmpty())
+    }
+
+    @Test
     fun aSummaryThatCannotFitKeepsOnlyItsShortenedName() {
         val oversized =
             summary(nameLength = 40).copy(

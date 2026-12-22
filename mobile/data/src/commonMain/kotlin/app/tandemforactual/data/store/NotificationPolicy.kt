@@ -1,6 +1,5 @@
 package app.tandemforactual.data.store
 
-import app.tandemforactual.data.actual.ActualDates
 import app.tandemforactual.data.database.BudgetRecordEntity
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -101,7 +100,7 @@ data class NotificationPolicy(
 fun NotificationPolicy.forBudget(
     alert: LocalAlert,
     encrypted: Boolean,
-): LocalAlert = if (!encrypted || encryptedDetails) alert else alert.copy(message = privateAlertMessage(alert.kind))
+): LocalAlert = if (!encrypted || encryptedDetails) alert else alert.copy(message = privateAlertMessage(alert.kind, alert.dueToday))
 
 /** The overspending message for a budget, kept generic for an encrypted one as [forBudget] does. */
 fun NotificationPolicy.overspendingForBudget(
@@ -109,10 +108,13 @@ fun NotificationPolicy.overspendingForBudget(
     encrypted: Boolean,
 ): String? = message?.takeIf { !encrypted || encryptedDetails } ?: message?.let { privateAlertMessage(AlertKind.OVERSPENDING) }
 
-private fun privateAlertMessage(kind: AlertKind): String =
+private fun privateAlertMessage(
+    kind: AlertKind,
+    dueToday: Boolean = false,
+): String =
     when (kind) {
         AlertKind.OVERSPENDING -> "A category is over budget this month."
-        AlertKind.UPCOMING_BILLS -> "A bill is due soon."
+        AlertKind.UPCOMING_BILLS -> if (dueToday) "A bill is due today." else "A bill is due soon."
         AlertKind.CARD_DUE -> "A card payment is due soon."
         AlertKind.LARGE_TRANSACTION, AlertKind.UNCATEGORIZED -> "New transaction to review."
         AlertKind.BANK_SYNC_FAILURE -> "A bank connection needs attention."
@@ -127,54 +129,8 @@ data class LocalAlert(
     val message: String,
     /** A bill due today the person asked to break through Focus. */
     val urgent: Boolean = false,
+    val dueToday: Boolean = false,
 )
-
-/** The schedules in [due] not yet announced under [key]; remembers [due] as announced. */
-suspend fun unannouncedSchedules(
-    preferences: AppPreferencesStore,
-    key: String,
-    due: List<DueSchedule>,
-): List<DueSchedule> {
-    val announced = preferences.announcedIds(key).orEmpty()
-    preferences.putValue(key, due.joinToString(",") { it.key })
-    return due.filterNot { it.key in announced }
-}
-
-/**
- * Schedules due from today through [NotificationPolicy.billLeadDays] days ahead that haven't been announced for that
- * date yet. A skipped or moved schedule announces again for its new date.
- */
-suspend fun upcomingBillsAlert(
-    repository: LocalBudgetRepository,
-    preferences: AppPreferencesStore,
-    budgetId: String,
-    today: String,
-    policy: NotificationPolicy,
-    formatAmount: (Long) -> String,
-): LocalAlert? {
-    val due = dueBills(repository, budgetId, today, ActualDates.addDays(today, policy.billLeadDays))
-    val fresh = unannouncedSchedules(preferences, "internal:announced-bills:$budgetId", due)
-    if (fresh.isEmpty()) return null
-    val message =
-        if (fresh.size == 1) {
-            val only = fresh.single()
-            val money =
-                only.amountMinor
-                    ?.takeUnless { policy.hideAmounts }
-                    ?.let { " for ${formatAmount(kotlin.math.abs(it))}" }
-                    .orEmpty()
-            "${only.name} is due soon$money."
-        } else {
-            "${fresh[0].name} and ${fresh.size - 1} more are due in the next ${policy.billLeadDays} days."
-        }
-    return LocalAlert(
-        AlertKind.UPCOMING_BILLS,
-        "Upcoming schedules",
-        message,
-        urgent =
-            policy.timeSensitiveBills && fresh.any { it.date == today },
-    )
-}
 
 internal suspend fun AppPreferencesStore.announcedIds(key: String): Set<String>? =
     read()[key]

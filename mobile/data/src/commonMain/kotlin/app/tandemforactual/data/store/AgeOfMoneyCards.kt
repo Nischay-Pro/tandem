@@ -10,7 +10,7 @@ import app.tandemforactual.data.formula.FormulaBudget
 import app.tandemforactual.data.formula.ReportConditions
 import app.tandemforactual.data.formula.ReportMatch
 import app.tandemforactual.data.formula.ReportTransaction
-import app.tandemforactual.data.formula.UnsupportedFormulaException
+import app.tandemforactual.data.formula.UnsupportedFilterException
 
 /** Which way an Age of Money card's line last moved: by more than two days either way, or not. */
 enum class AgeOfMoneyTrend {
@@ -55,7 +55,7 @@ fun ageOfMoneyCard(
     val match: ReportMatch =
         try {
             ReportConditions.matcher(meta.conditions, meta.conditionsOp)
-        } catch (_: UnsupportedFormulaException) {
+        } catch (_: UnsupportedFilterException) {
             return AgeOfMoneyCardData(start, end, meta.granularity, null, null, AgeOfMoneyTrend.STABLE, false, emptySet())
         }
     val transfers = AgeOfMoneyTransfers(budget, meta)

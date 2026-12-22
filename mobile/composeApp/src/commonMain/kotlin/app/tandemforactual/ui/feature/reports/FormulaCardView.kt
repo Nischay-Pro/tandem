@@ -25,6 +25,7 @@ import app.tandemforactual.ui.design.theme.TandemPalette
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.money_flow_card_unsupported
 import app.tandemforactual.ui.generated.resources.reports_dashboard_formula_error
 import app.tandemforactual.ui.generated.resources.reports_dashboard_formula_start
 import app.tandemforactual.ui.generated.resources.reports_dashboard_formula_unsupported
@@ -64,6 +65,10 @@ internal fun FormulaResultText(
         NoteText(stringResource(Res.string.reports_dashboard_formula_unsupported, outcome.function))
         return
     }
+    if (outcome is FormulaOutcome.UnsupportedFilter) {
+        NoteText(stringResource(Res.string.money_flow_card_unsupported))
+        return
+    }
     val text = outcomeText(outcome, displaySettings)
     val palette = tandemPalette
     val color = formulaColor(current.color, palette) ?: if (outcome is FormulaOutcome.Failed) palette.negative else palette.text
@@ -96,7 +101,7 @@ private fun outcomeText(
                 ?: stringResource(Res.string.reports_dashboard_formula_start)
         }
 
-        is FormulaOutcome.Unsupported -> {
+        is FormulaOutcome.Unsupported, is FormulaOutcome.UnsupportedFilter -> {
             ""
         }
     }
