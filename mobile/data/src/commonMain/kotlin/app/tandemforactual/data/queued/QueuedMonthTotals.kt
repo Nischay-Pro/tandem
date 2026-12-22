@@ -80,6 +80,7 @@ private class QueuedMonthPatch(
 
     fun patched(): JsonObject {
         val groups = month.objects(CATEGORY_GROUPS_FIELD).map(::group)
+        if (envelope) assignedDelta += pendingBudgets()
         val totals = queuedMonthTotals(month, changes, assignedDelta, TotalsChange(budgeted, spent, balance).takeUnless { envelope })
         val figures =
             listOf(
@@ -94,6 +95,19 @@ private class QueuedMonthPatch(
                 LAST_MONTH_OVERSPENT_FIELD to totals.lastMonthOverspentMinor,
             ).mapNotNull { (field, value) -> value?.let { field to JsonPrimitive(it) } }
         return JsonObject(month + figures + (CATEGORY_GROUPS_FIELD to JsonArray(groups)))
+    }
+
+    fun pendingBudgets(): Long {
+        val synced =
+            month
+                .objects(CATEGORY_GROUPS_FIELD)
+                .flatMap { it.objects(CATEGORIES_FIELD) }
+                .mapNotNull { it.text(ID_FIELD) }
+                .toSet()
+        return changes.edits.merged
+            .filterKeys { it !in synced && it !in changes.deleted }
+            .values
+            .sum()
     }
 
     fun group(group: JsonObject): JsonObject {

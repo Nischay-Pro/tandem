@@ -83,6 +83,10 @@ class QueuedMonthTest {
 
         assertEquals(4_000L, month.number("toBudget"))
         assertEquals(49_000L, month.number("incomeAvailable"))
+
+        val queued = listOf(set("new", "2026-12", 1_000), set("gone", "2026-12", 500), delete("gone", null))
+        val shown = december.withQueuedEdits("2026-12", queued, emptyList())
+        assertEquals(listOf(4_000L, -46_000L, 27_000L), shown.totals())
     }
 
     @Test
