@@ -20,6 +20,7 @@ import app.tandemforactual.ui.generated.resources.plans_at_risk_confirm
 import app.tandemforactual.ui.generated.resources.plans_at_risk_keep
 import app.tandemforactual.ui.generated.resources.plans_at_risk_locked
 import app.tandemforactual.ui.generated.resources.plans_at_risk_message
+import app.tandemforactual.ui.generated.resources.plans_at_risk_old_copy
 import app.tandemforactual.ui.generated.resources.plans_at_risk_other_sign_in
 import app.tandemforactual.ui.generated.resources.plans_at_risk_title
 import app.tandemforactual.ui.generated.resources.session_saved_budget
@@ -49,10 +50,16 @@ internal fun PlansAtRiskDialog(
             atRisk.lockedBudgetIds.forEach { budgetId ->
                 InlineMessage(stringResource(Res.string.plans_at_risk_locked, savedBudgetName(state, budgetId)), InlineMessageKind.WARNING)
             }
+            atRisk.setAsideBudgetIds.forEach { budgetId ->
+                InlineMessage(
+                    stringResource(Res.string.plans_at_risk_old_copy, savedBudgetName(state, budgetId)),
+                    InlineMessageKind.WARNING,
+                )
+            }
             if (atRisk.hiddenBudgetIds.isNotEmpty()) {
                 InlineMessage(stringResource(Res.string.plans_at_risk_other_sign_in), InlineMessageKind.WARNING)
             }
-            InlineMessage(stringResource(Res.string.plans_at_risk_keep), InlineMessageKind.INFO)
+            if (atRisk.canBeKept) InlineMessage(stringResource(Res.string.plans_at_risk_keep), InlineMessageKind.INFO)
         },
         onDismissRequest = onCancel,
         onConfirm = onContinue,

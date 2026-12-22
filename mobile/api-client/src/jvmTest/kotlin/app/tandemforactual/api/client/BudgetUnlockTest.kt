@@ -53,6 +53,20 @@ class BudgetUnlockTest {
         }
 
     @Test
+    fun aPasswordCanBeCheckedAgainstTheServersKey(): Unit =
+        runBlocking {
+            val client = signedIn(TempBudgetFiles())
+            assertEquals(false, client.opensServerCopy("locked", "nope"))
+            assertEquals(true, client.opensServerCopy("locked", "secret"))
+            assertNull(client.opensServerCopy("group", "secret"), "it isn't encrypted")
+            assertNull(client.opensServerCopy("missing", "secret"))
+            assertEquals(0, server.downloads.get())
+            server.unreachableHosts += "budget.example"
+            val offline = assertFailsWith<TandemApiException> { client.opensServerCopy("locked", "secret") }
+            assertEquals("address_unreachable", offline.errorCode)
+        }
+
+    @Test
     fun aKeyTandemCantReadIsNotCalledAWrongPassword(): Unit =
         runBlocking {
             val files = TempBudgetFiles()

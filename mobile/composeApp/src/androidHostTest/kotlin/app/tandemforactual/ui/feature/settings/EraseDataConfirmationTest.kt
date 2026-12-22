@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.feature.settings
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -21,6 +22,7 @@ import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.EncryptedBudgetVault
 import app.tandemforactual.ui.core.session.LockedVault
+import app.tandemforactual.ui.core.session.SetAsideVault
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.eraseLossSummary
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -110,6 +112,14 @@ class EraseDataConfirmationTest {
         show(vault = LockedVault)
 
         awaitText("An encrypted budget is locked, so Tandem can’t tell whether it has plans.")
+    }
+
+    @Test
+    fun erasingSaysAnOldCopyGoesToo() {
+        show(vault = SetAsideVault)
+
+        awaitText("An encrypted budget has an old copy on this device that Tandem can’t open.")
+        composeTestRule.onAllNodesWithText("is locked", substring = true).assertCountEquals(0)
     }
 
     @Test
