@@ -178,7 +178,7 @@ Tandem refuses to add a server that lists a budget this device already has from 
 
 To remove a saved server, tap **Remove server** under its budgets, then **Remove**. Tandem signs out of it and erases its budgets from this device, encrypted copies included. They stay on the server. If one of them has changes the server doesn't have yet, switch to that server to send them first.
 
-**Sign out** in **Settings → Server and device** unlinks only the server you're using. The others stay saved on **Switch budget**. If you then sign in to a server that isn't saved, or open a budget on a saved one, Tandem erases the budgets from the server you signed out of, as it does when you change accounts. It erases them only once the new sign-in has worked. **Sign out and erase data** signs this device out of every server and removes all their budgets.
+**Sign out** in **Settings → Server and device** unlinks only the server you're using. The others stay saved on **Switch budget**. If you then sign in to a server that isn't saved, or open a budget on a saved one, Tandem erases the budgets from the server you signed out of. Someone else signing in to the same server erases nothing: [each person's budgets stay hidden](../security/server-connections.md#several-people-on-one-device) until they sign in again. It erases them only once the new sign-in has worked. **Sign out and erase data** signs this device out of every server and removes all their budgets.
 
 ### Create a budget
 

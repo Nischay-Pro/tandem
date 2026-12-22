@@ -70,6 +70,8 @@ internal fun fakeServer(
 
                 path.endsWith("/account/validate") -> """{"status":"ok","data":{"validated":true}}"""
 
+                path.endsWith("/account/login-methods") -> """{"status":"ok","methods":[{"method":"password","active":1}]}"""
+
                 path.endsWith("/sync/list-user-files") -> """{"status":"ok","data":[$files]}"""
 
                 else -> """{"status":"ok","data":{}}"""

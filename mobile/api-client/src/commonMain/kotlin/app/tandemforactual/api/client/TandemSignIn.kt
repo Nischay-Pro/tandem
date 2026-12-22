@@ -1,7 +1,9 @@
 package app.tandemforactual.api.client
 
+import app.tandemforactual.data.store.sharedPrincipal
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.json.JsonObject
 
 suspend fun TandemApiClient.readActualLoginMethods(serverUrl: String): ActualLoginMethods {
     val client = ActualServerClient(serverHttp, parse(serverUrl).toString())
@@ -55,16 +57,19 @@ suspend fun TandemApiClient.signInWithToken(
         closeBudgets()
         val client = connect(serverUrl)
         client.token = token.trim()
-        if (!call { client.validate() }) throw TandemApiException("invalid_credentials", HttpStatusCode.Unauthorized.value)
-        signedIn(serverUrl, client)
+        val account =
+            call { client.signedInAccount() } ?: throw TandemApiException("invalid_credentials", HttpStatusCode.Unauthorized.value)
+        signedIn(serverUrl, client, account)
     }
 
 private suspend fun TandemApiClient.signedIn(
     serverUrl: String,
     client: ActualServerClient,
+    account: JsonObject? = null,
 ): AuthenticatedDevice {
+    val principalId = call { client.principal(sharedPrincipal(parse(serverUrl).host), account) }
     val budgetIds = call { client.listFiles() }.filter { !it.deleted }.mapNotNull { it.groupId }
-    return AuthenticatedDevice(deviceId = newId(), principalId = "actual:${parse(serverUrl).host}", budgetIds = budgetIds)
+    return AuthenticatedDevice(deviceId = newId(), principalId = principalId, budgetIds = budgetIds)
         .also { device = it }
 }
 

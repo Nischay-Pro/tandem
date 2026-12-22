@@ -7,6 +7,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.intOrNull
@@ -57,7 +58,7 @@ suspend fun ActualServerClient.startOpenId(returnUrl: String): String {
             contentType(ContentType.Application.Json)
             setBody(
                 buildJsonObject {
-                    put("loginMethod", "openid")
+                    put("loginMethod", OPEN_ID_METHOD)
                     put("returnUrl", returnUrl)
                 }.toString(),
             )
@@ -66,14 +67,16 @@ suspend fun ActualServerClient.startOpenId(returnUrl: String): String {
         ?: throw ActualServerException("openid-unavailable", response.status.value)
 }
 
-suspend fun ActualServerClient.validate(): Boolean {
+suspend fun ActualServerClient.validate(): Boolean = signedInAccount() != null
+
+/** The account the server says is signed in, or null when it no longer accepts the sign-in. */
+internal suspend fun ActualServerClient.signedInAccount(): JsonObject? {
     val response = http.get("$base/account/validate") { auth() }
-    if (response.status == HttpStatusCode.Unauthorized || response.status == HttpStatusCode.Forbidden) return false
+    if (response.status == HttpStatusCode.Unauthorized || response.status == HttpStatusCode.Forbidden) return null
     return try {
-        json(response)
-        true
+        json(response)["data"] as? JsonObject ?: JsonObject(emptyMap())
     } catch (error: ActualServerException) {
-        if (response.status.isSuccess() && error.reason in setOf("unauthorized", "token-expired")) false else throw error
+        if (response.status.isSuccess() && error.reason in setOf("unauthorized", "token-expired")) null else throw error
     }
 }
 

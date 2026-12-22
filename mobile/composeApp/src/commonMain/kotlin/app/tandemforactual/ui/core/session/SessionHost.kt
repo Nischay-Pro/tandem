@@ -119,6 +119,12 @@ internal interface SessionRecordsHost {
 
     suspend fun isCurrentIdentityCacheOwner(): Boolean
 
+    /** Runs [send] with the client to itself, as the person who owns [budgetId] here; throws when someone else is signed in. */
+    suspend fun <T> sendForBudget(
+        budgetId: String,
+        send: suspend () -> T,
+    ): T
+
     suspend fun activeBudgetCacheOwner(): String?
 
     suspend fun budgetCacheOwnerForLocalEdit(): String?

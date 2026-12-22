@@ -5,6 +5,7 @@ import androidx.compose.runtime.snapshotFlow
 import app.tandemforactual.data.store.beginBudgetMutation
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.reasonFor
+import app.tandemforactual.data.store.serverReasonFor
 import app.tandemforactual.ui.core.COMMITTED_STATUS
 import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.DISCARDED_STATUS
@@ -97,6 +98,7 @@ private suspend fun BudgetEditQueue.sendWhenReady(
             budgetReorderRetrySignal
         }
     val readOnly = host.writeLock.reasonFor(request.budgetId) != null
+    if (readOnly && passOverBudgetElsewhere(request.budgetId)) return observed
     val waitReason =
         when {
             readOnly -> Res.string.session_queue_waiting_read_only
@@ -111,12 +113,34 @@ private suspend fun BudgetEditQueue.sendWhenReady(
     }
     updateBudgetReorderQueue { it.waitForConnection(request, uiText(waitReason)) }
     if (readOnly) {
-        while (host.writeLock.reasonFor(request.budgetId) != null) delay(READ_ONLY_RECHECK_MILLIS)
+        awaitWritable(request.budgetId)
     } else {
         observed = snapshotFlow { budgetReorderRetrySignal }.first { it != observed }
     }
     updateBudgetReorderQueue { it.resumeAfterConnection() }
     return observed
+}
+
+private suspend fun BudgetEditQueue.awaitWritable(budgetId: String) {
+    while (host.writeLock.reasonFor(budgetId) != null && !passOverBudgetElsewhere(budgetId)) delay(READ_ONLY_RECHECK_MILLIS)
+}
+
+/** Puts a budget that can send first while [budgetId] is kept under another sign-in; false when that isn't so or none can. */
+internal suspend fun BudgetEditQueue.passOverBudgetElsewhere(budgetId: String): Boolean {
+    if (host.writeLock.serverReasonFor(budgetId) == null) return false
+    val ready =
+        budgetReorderQueue.moves
+            .distinctBy { it.budgetId }
+            .firstOrNull {
+                !it.isWaitingForPassword() && it.budgetId !in host.replacedBudgets && host.writeLock.reasonFor(it.budgetId) == null
+            }
+            ?: return false
+    budgetQueuePersistenceMutex.withLock {
+        val (readyMoves, otherMoves) = budgetReorderQueueState.moves.partition { it.budgetId == ready.budgetId }
+        budgetReorderQueueState = budgetReorderQueueState.copy(moves = readyMoves + otherMoves)
+    }
+    persistCurrentBudgetReorderQueue()
+    return true
 }
 
 private suspend fun BudgetEditQueue.moveSendableBudgetFirst() {
