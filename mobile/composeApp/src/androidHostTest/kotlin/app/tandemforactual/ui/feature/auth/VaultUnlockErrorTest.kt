@@ -3,11 +3,13 @@ package app.tandemforactual.ui.feature.auth
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.EncryptedBudgetUnlockResult
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.auth_other_password_wrong
 import app.tandemforactual.ui.generated.resources.auth_password_check_failed
-import app.tandemforactual.ui.generated.resources.auth_password_kept_for_unsent_edits
+import app.tandemforactual.ui.generated.resources.auth_password_rejected_changes_kept
 import app.tandemforactual.ui.generated.resources.auth_saved_password_stopped_working
 import app.tandemforactual.ui.generated.resources.auth_too_many_attempts
 import app.tandemforactual.ui.generated.resources.auth_unlock_needs_connection
+import app.tandemforactual.ui.generated.resources.auth_unlock_needs_sign_in
 import app.tandemforactual.ui.generated.resources.session_api_budget_key_unsupported
 import app.tandemforactual.ui.generated.resources.unlock_budget_password_rejected
 import kotlin.test.Test
@@ -32,8 +34,18 @@ class VaultUnlockErrorTest {
         assertEquals(uiText(Res.string.auth_saved_password_stopped_working), vaultUnlockError(wrong, fromBiometrics = true))
         assertEquals(uiText(Res.string.unlock_budget_password_rejected), vaultUnlockError(wrong, fromBiometrics = false))
         assertEquals(
-            uiText(Res.string.auth_password_kept_for_unsent_edits),
+            uiText(Res.string.auth_password_rejected_changes_kept),
             vaultUnlockError(EncryptedBudgetUnlockResult.VAULT_KEPT_FOR_UNSENT_EDITS, fromBiometrics = false),
+        )
+        assertNull(vaultUnlockError(EncryptedBudgetUnlockResult.NEEDS_VAULT_PASSWORD, fromBiometrics = false))
+        assertNull(vaultUnlockError(EncryptedBudgetUnlockResult.NEEDS_VAULT_PASSWORD_FOR_PLANS, fromBiometrics = false))
+        assertEquals(
+            uiText(Res.string.auth_unlock_needs_sign_in),
+            vaultUnlockError(EncryptedBudgetUnlockResult.NEEDS_SIGN_IN, fromBiometrics = false),
+        )
+        assertEquals(
+            uiText(Res.string.auth_other_password_wrong),
+            vaultUnlockError(EncryptedBudgetUnlockResult.VAULT_PASSWORD_WRONG, fromBiometrics = false),
         )
         assertEquals(
             uiText(Res.string.auth_too_many_attempts),

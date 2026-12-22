@@ -17,12 +17,15 @@ import app.tandemforactual.data.planning.PlanningCipher
 import app.tandemforactual.data.planning.PlanningStore
 import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.ui.TestDatabases
+import app.tandemforactual.ui.core.session.PlansAtRisk
+import app.tandemforactual.ui.core.session.SetAsideVault
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
+import app.tandemforactual.ui.feature.onboarding.PlansAtRiskDialog
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -31,6 +34,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
+private const val OLD_COPY_WARNING = "Home has an old copy on this device that Tandem can’t open. It’s deleted too."
 private const val DELETE_WARNING = "This budget has goals, debts or other plans saved only on this device"
 
 @RunWith(RobolectricTestRunner::class)
@@ -43,6 +47,7 @@ class PlansSavedOnlyHereTest {
 
     private val database = databases.open()
     private val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
+    private val oldCopySession = TandemMobileSession(TandemApiClient(), database, { 1_000L }, budgetVault = SetAsideVault)
     private val state =
         AppState().apply {
             selectedBudgetId = "budget-1"
@@ -99,5 +104,32 @@ class PlansSavedOnlyHereTest {
             composeTestRule.onAllNodes(hasText("Delete") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
         }
         composeTestRule.onAllNodesWithText(DELETE_WARNING, substring = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun removingABudgetFromTheDeviceSaysItsOldCopyGoesToo() {
+        show { LocalDataScreen(state, oldCopySession, navigation) }
+
+        composeTestRule.onNodeWithText("Remove from this device").performScrollTo().performClick()
+
+        awaitText(OLD_COPY_WARNING)
+    }
+
+    @Test
+    fun deletingABudgetFromTheServerSaysItsOldCopyGoesToo() {
+        show { DeleteFromServerCard(state, oldCopySession, navigation) }
+
+        composeTestRule.onNodeWithText("Delete from server").performClick()
+
+        awaitText(OLD_COPY_WARNING)
+    }
+
+    @Test
+    fun signingInSuggestsNoBackupWhenOnlyAnOldCopyIsLost() {
+        val atRisk = PlansAtRisk("https://new.example.test", emptyList(), emptySet(), setOf("budget-1"), emptySet())
+        show { PlansAtRiskDialog(state, atRisk, onCancel = {}, onContinue = {}) }
+
+        awaitText(OLD_COPY_WARNING)
+        composeTestRule.onAllNodesWithText("back up each budget first", substring = true).assertCountEquals(0)
     }
 }

@@ -1,0 +1,87 @@
+package app.tandemforactual.ui.core.session
+
+import androidx.sqlite.driver.AndroidSQLiteDriver
+import app.tandemforactual.data.actual.ActualBudgetKey
+import app.tandemforactual.data.actual.ActualDatabase
+import app.tandemforactual.data.actual.ActualKeyCheck
+import app.tandemforactual.data.actual.ActualTimestamp
+import app.tandemforactual.data.actual.MerkleTrie
+import app.tandemforactual.data.actual.MessageEnvelope
+import app.tandemforactual.data.actual.SyncProtocol
+import app.tandemforactual.data.actual.SyncResponse
+import app.tandemforactual.data.actual.ZipArchive
+import app.tandemforactual.data.database.ActualBudgetFiles
+import app.tandemforactual.ui.core.EMPTY_BUDGET
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.content.OutgoingContent
+import java.io.File
+import java.util.Base64
+
+/** An Actual server with one empty budget, encrypted with [SEALED_COPY_PASSWORD], that downloads and syncs. */
+internal class EncryptedActualServer {
+    private val key =
+        ActualBudgetKey.derive("key-1", SEALED_COPY_PASSWORD, "c2FsdC1mb3ItdGFuZGVt", ActualKeyCheck.LEGACY_ITERATIONS)
+    private val budget =
+        key.encrypt(ZipArchive.write(mapOf("db.sqlite" to File("src/commonMain/composeResources/$EMPTY_BUDGET").readBytes())))
+    private val messages = linkedMapOf<String, MessageEnvelope>()
+    private var merkle = MerkleTrie.fromJson("{}")
+
+    val http =
+        HttpClient(
+            MockEngine { request ->
+                val meta = """{"keyId":"key-1","iv":"${b64(budget.iv)}","authTag":"${b64(budget.authTag)}"}"""
+                val file = """"fileId":"file-1","groupId":"budget-1","name":"Home""""
+                when (request.url.encodedPath) {
+                    "/sync/sync" -> respond(sync((request.body as OutgoingContent.ByteArrayContent).bytes()))
+                    "/sync/download-user-file" -> respond(budget.data)
+                    "/sync/list-user-files" -> respond(ok("""[{$file,"encryptKeyId":"key-1"}]"""))
+                    "/sync/get-user-file-info" -> respond(ok("""{$file,"encryptMeta":$meta}"""))
+                    "/sync/user-get-key" -> respond(ok(SealedCopy.sealedKeyInfo("budget-1")))
+                    else -> respond(ok("{}"))
+                }
+            },
+        )
+
+    private fun ok(data: String) = """{"status":"ok","methods":[{"method":"password"}],"data":$data}"""
+
+    private fun b64(bytes: ByteArray) = Base64.getEncoder().encodeToString(bytes)
+
+    @Synchronized
+    private fun sync(body: ByteArray): ByteArray {
+        val sent = SyncProtocol.decodeRequest(body)
+        for (message in sent.messages) {
+            if (messages.putIfAbsent(message.timestamp, message) == null) {
+                merkle = merkle.insert(checkNotNull(ActualTimestamp.parse(message.timestamp)))
+            }
+        }
+        val known = sent.messages.map { it.timestamp }.toSet()
+        val missing = messages.values.filter { it.timestamp > sent.since && it.timestamp !in known }
+        return SyncProtocol.encode(SyncResponse(missing, merkle.prune().toJson().toString()))
+    }
+}
+
+/** Keeps downloaded copies as plain files, but treats them as sealed. */
+internal class SealedFilesOnDisk : ActualBudgetFiles by SealedCopy {
+    private val keyInfo = mutableMapOf<String, String>()
+    private val files = mutableMapOf<String, File>()
+
+    override fun sealedKeyInfo(budgetId: String): String? = keyInfo[budgetId]
+
+    override fun openSealed(
+        budgetId: String,
+        key: ByteArray,
+    ): ActualDatabase? = files[budgetId]?.let { ActualDatabase(AndroidSQLiteDriver().open(it.path)) }
+
+    override fun installSealed(
+        budgetId: String,
+        bytes: ByteArray,
+        key: ByteArray,
+        keyInfo: String,
+    ): ActualDatabase {
+        files[budgetId] = File.createTempFile("sealed", ".sqlite").apply { writeBytes(bytes) }
+        this.keyInfo[budgetId] = keyInfo
+        return checkNotNull(openSealed(budgetId, key))
+    }
+}
