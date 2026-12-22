@@ -36,6 +36,7 @@ import app.tandemforactual.ui.design.sheets.ConfirmedDestructiveButton
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmation
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
+import app.tandemforactual.ui.design.sheets.rememberFormDiscardGuard
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -132,7 +133,6 @@ internal fun CryptoHoldingSheet(
     onDismiss: () -> Unit,
     onSave: suspend (CryptoHolding?) -> Boolean,
 ) {
-    val settings = state.budgetDisplaySettings
     var draft by rememberSaveable(holding?.id, visible, stateSaver = CryptoDraftSaver) {
         mutableStateOf(
             CryptoDraft(
@@ -140,7 +140,7 @@ internal fun CryptoHoldingSheet(
                 holding?.symbol.orEmpty(),
                 holding?.name.orEmpty(),
                 holding?.quantity.orEmpty(),
-                holding?.manualValueMinor?.let { formatAmount(it, settings) }.orEmpty(),
+                holding?.manualValueMinor?.let { formatAmount(it, state.budgetDisplaySettings) }.orEmpty(),
                 holding?.accountId.orEmpty(),
             ),
         )
@@ -152,9 +152,10 @@ internal fun CryptoHoldingSheet(
     val save: (CryptoHolding?) -> Unit = { saved ->
         submit.attempt { if (!onSave(saved)) error = Res.string.holding_sheet_change_failed }
     }
-    TandemTaskSheet(visible = visible, onDismissRequest = onDismiss, onDismissed = {}) {
+    val close = rememberFormDiscardGuard(holding?.id to visible, listOf(draft), saved = true, onDismiss)
+    TandemTaskSheet(visible = visible, onDismissRequest = close, onDismissed = {}) {
         SheetCard(
-            header = { TandemModalHeader(holding?.name ?: stringResource(Res.string.crypto_sheet_new), onClose = onDismiss) },
+            header = { TandemModalHeader(holding?.name ?: stringResource(Res.string.crypto_sheet_new), onClose = close) },
             actions = {
                 CryptoSheetActions(removable = holding != null, submit.running, onRemove = { save(null) }) {
                     val result = cryptoHoldingFrom(holding, draft, state.budgetDisplaySettings)

@@ -34,7 +34,7 @@ To leave without saving, tap **Cancel** or go back. If you've typed something, T
 
 ### Payee
 
-**Choose payee** opens your payee list. When you have more than eight payees, a search field and a **Recent** section with the payees you used most recently appear at the top.
+**Choose payee** opens your payee list. When you have more than eight payees, a search field and a **Recent** section with the payees you used most recently appear at the top. The rest follow under **Payees**, also while you search.
 
 - Pick **No payee** to leave it empty.
 - Type a name that isn't in the list, then tap **Add** with that name, or press Done on the keyboard, to create the payee.

@@ -32,6 +32,7 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
+import app.tandemforactual.ui.design.sheets.rememberFormDiscardGuard
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.templates.ToggleRow
@@ -76,7 +77,6 @@ internal fun DebtTermsSheet(
     onSave: (DebtTerms) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val palette = tandemPalette
     var apr by remember(account) { mutableStateOf(terms?.aprBasisPoints?.let { formatRateBasisPoints(it).removeSuffix("%") }.orEmpty()) }
     var minimum by remember(account) { mutableStateOf(terms?.minimumPaymentMinor?.let { formatAmount(it, settings) }.orEmpty()) }
     var dueDay by remember(account) { mutableStateOf(terms?.dueDay?.toString().orEmpty()) }
@@ -88,9 +88,11 @@ internal fun DebtTermsSheet(
     var debtCategoryId by remember(account) { mutableStateOf(terms?.debtCategoryId) }
     var choosingCategory by remember { mutableStateOf(false) }
     var error by remember(account) { mutableStateOf<StringResource?>(null) }
-    TandemTaskSheet(visible = account != null, onDismissRequest = onDismiss, onDismissed = {}) {
+    val fields = listOf(apr, minimum, dueDay, closeDay, limit, kind, paysInFull, keepPrivate, debtCategoryId)
+    val close = rememberFormDiscardGuard(account, fields, onDiscard = onDismiss)
+    TandemTaskSheet(visible = account != null, onDismissRequest = close, onDismissed = {}) {
         SheetCard(
-            header = { TandemModalHeader(account?.name.orEmpty(), onClose = onDismiss) },
+            header = { TandemModalHeader(account?.name.orEmpty(), onClose = close) },
             actions = {
                 TandemActionButton(stringResource(Res.string.debt_terms_save), TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth()) {
                     if (account == null) return@TandemActionButton
@@ -103,7 +105,7 @@ internal fun DebtTermsSheet(
         ) {
             Text(
                 stringResource(Res.string.debt_terms_intro),
-                color = palette.muted,
+                color = tandemPalette.muted,
                 fontSize = TandemTypography.compactBody,
             )
             DebtKindPills(kind, paysInFull, { kind = it }, { paysInFull = it })

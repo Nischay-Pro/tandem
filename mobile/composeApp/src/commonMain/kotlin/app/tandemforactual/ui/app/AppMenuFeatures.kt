@@ -81,7 +81,10 @@ internal fun MenuFeatures(
         TextFieldOptions(placeholder = stringResource(Res.string.menu_find_feature_placeholder), leadingIcon = Lucide.Search),
     )
     if (query.isNotBlank()) {
-        val texts = items.associateWith { "${it.label.resolve()} ${it.hint?.resolve().orEmpty()}" }
+        val texts =
+            items.associateWith { item ->
+                listOfNotNull(item.label, item.hint, item.searchWords).map { it.resolve() }.joinToString(" ")
+            }
         MenuSearchResults(searchMenu(items, query) { texts.getValue(it) }, query, pins, togglePin.takeIf { editing })
         return
     }

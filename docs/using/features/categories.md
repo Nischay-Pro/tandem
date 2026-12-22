@@ -49,6 +49,8 @@ Refunds count against spending, so a category's spending never goes below zero.
 
 Tap **Edit**, or anywhere on the note, to change it. Links in a note open in the browser, and `#tags` show as chips in their colors. See [Tags](tags.md).
 
+If the note changes in Actual or on another device while you have it open, the editor shows the new note, as Actual does. If you've already typed something, your text stays, and **Save** first shows the newer note and asks: **Replace it** saves yours over it, **Keep editing** goes back. Account notes, group notes and month notes work the same way.
+
 ## Essentials
 
 Essentials are the categories you want in view first, such as rent, groceries and bills. Tap **Add to Essentials** at the bottom of a category's page, and it shows in the **Essentials** section at the top of Budget. Tap **Remove from Essentials** to take it out. Each shows its balance, or for an income category what was received, as its row on Budget does.
@@ -72,7 +74,7 @@ Tap **Where is this used?** to see the transactions and rules that use the categ
 To delete it:
 
 1. In **Edit category**, tap **Delete**.
-2. If the category has transactions, or a budgeted amount in any month, the dialog asks where they go, as Actual does. Tap **Move transactions to** and pick another category from the category picker, grouped and ordered like the budget in Actual. As in Actual, the picker shows no balances. Actual requires a category here, so there's no way to leave them unassigned. Only categories of the same kind are offered: income for an income category, spending for a spending one. Hidden categories and the categories of hidden groups are offered too, marked **(hidden)**. If a sync deletes the category you picked while the dialog is open, Tandem clears it and asks you to choose again.
+2. If the category has transactions, or a budgeted amount in any month, including one still waiting to sync, the dialog asks where they go, as Actual does. Tap **Move transactions to** and pick another category from the category picker, grouped and ordered like the budget in Actual. As in Actual, the picker shows no balances. Actual requires a category here, so there's no way to leave them unassigned. Only categories of the same kind are offered: income for an income category, spending for a spending one. Hidden categories and the categories of hidden groups are offered too, marked **(hidden)**. If a sync deletes the category you picked while the dialog is open, Tandem clears it and asks you to choose again.
 3. Tap **Delete**, or **Cancel**. As in Actual, there's no second confirmation. With nothing to move, there's no message under the **Delete** _name_? title, as in Actual.
 
 The notice then offers **Undo**. A delete that hasn't been sent yet is simply dropped. Otherwise Tandem sends an undo after the delete, which brings the category back as it was, with its budget amounts, its transactions and its icon, and takes the moved budget amounts back out of the other category. If you tap **Undo** while the delete is still being sent, the category and the amounts it moved show as they were right away, without waiting for the undo to sync. If anything the delete changed was edited since, even by another device whose change arrives later, or Tandem restarted before sending the undo, Undo changes nothing and the category stays deleted. **Pending changes** then lists the undo as rejected and says why.
@@ -95,7 +97,7 @@ Each category shows a line such as what it spent and what's left. Tap one to ope
 1. On the group's page, tap the pencil next to the month.
 2. Change the name and tap **Save**. **Save** stays dimmed until the name changes. A new icon applies as soon as you pick it.
 
-To delete the group, tap **Delete group** in the same dialog. The group's categories are deleted too. If any of them has transactions, or a budgeted amount in any month, Tandem asks where they go, as Actual does: tap **Move transactions to** and pick a category in another group of the same kind, hidden ones included. Budget amounts and transaction history move there, and show there before the delete syncs. A group with nothing to move doesn't ask, and there's no message under the dialog's title, as in Actual. If the category you picked is deleted by a sync meanwhile, Tandem clears it and asks again.
+To delete the group, tap **Delete group** in the same dialog. The group's categories are deleted too. If any of them has transactions, or a budgeted amount in any month, including one still waiting to sync, Tandem asks where they go, as Actual does: tap **Move transactions to** and pick a category in another group of the same kind, hidden ones included. Budget amounts and transaction history move there, and show there before the delete syncs. A group with nothing to move doesn't ask, and there's no message under the dialog's title, as in Actual. If the category you picked is deleted by a sync meanwhile, Tandem clears it and asks again.
 
 Then tap **Delete**, or **Cancel**. The dialog also shows where the group is used.
 

@@ -95,6 +95,7 @@ internal fun ScheduledOccurrencesCard(
     if (occurrences.isEmpty()) return
     val dateLabels = transactionDateLabels()
     val sheet = rememberScheduleActionsSheetState(state.selectedBudgetId)
+    val shown = occurrences.take(SHOWN_OCCURRENCES)
     val missed = occurrences.count { it.status == OccurrenceStatus.MISSED }
     val missedLabel = stringResource(Res.string.scheduled_missed)
     SectionCard(
@@ -102,12 +103,12 @@ internal fun ScheduledOccurrencesCard(
         if (missed > 0) {
             pluralStringResource(Res.plurals.scheduled_missed_count, missed, missed)
         } else {
-            stringResource(Res.string.scheduled_next_count, occurrences.size)
+            stringResource(Res.string.scheduled_next_count, shown.size)
         },
         action = stringResource(Res.string.section_see_all),
         onClick = { navigation.open(AppRoute.SCHEDULES) },
     ) {
-        occurrences.take(SHOWN_OCCURRENCES).forEachIndexed { index, occurrence ->
+        shown.forEachIndexed { index, occurrence ->
             if (index > 0) DividerLine()
             ListRow(
                 occurrence.schedule.name,

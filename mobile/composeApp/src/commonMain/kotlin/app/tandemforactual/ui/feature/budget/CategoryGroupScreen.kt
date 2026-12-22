@@ -26,6 +26,7 @@ import app.tandemforactual.ui.core.session.DragReorderState
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.budgetReorderMovesFor
 import app.tandemforactual.ui.core.session.budget.budgetReorderStatus
+import app.tandemforactual.ui.core.session.budget.categoryGroupIdOverridesFor
 import app.tandemforactual.ui.core.session.budget.categoryGroupVisibilityOverridesFor
 import app.tandemforactual.ui.core.session.budget.categoryVisibilityOverridesFor
 import app.tandemforactual.ui.core.session.budget.deletedCategoryIdsFor
@@ -41,6 +42,7 @@ import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.booleanValue
+import app.tandemforactual.ui.core.state.categoryGroupIds
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.core.usage.UsageLinks
@@ -69,6 +71,7 @@ import app.tandemforactual.ui.feature.budget.components.hiddenCategoryItems
 import app.tandemforactual.ui.feature.budget.components.liveDestinationId
 import app.tandemforactual.ui.feature.budget.components.rememberCategoryGroupScreenState
 import app.tandemforactual.ui.feature.budget.components.rememberDeleteDestinations
+import app.tandemforactual.ui.feature.budget.components.rememberWaitingBudget
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_add_category
 import app.tandemforactual.ui.generated.resources.budget_cancel
@@ -299,7 +302,11 @@ private fun DeleteCategoryGroupDialog(
     scope: CoroutineScope,
 ) {
     val usage = rememberRecordUsage(mobileSession, state.selectedBudgetId, UsageSubject.CATEGORY_GROUP, group.id)
-    val needsTransfer = deleteNeedsTransfer(usage) ?: return
+    val moved = mobileSession.budgetQueue.categoryGroupIdOverridesFor(state.selectedBudgetId)
+    val inGroup = categoryGroupIds(mobileSession.categoryRecords, moved).filterValues { it == group.id }.keys
+    val deleted = mobileSession.budgetQueue.deletedCategoryIdsFor(state.selectedBudgetId)
+    val waiting = rememberWaitingBudget(mobileSession, state.selectedBudgetId, inGroup - deleted + group.categories.map { it.id })
+    val needsTransfer = deleteNeedsTransfer(usage, waiting) ?: return
     val destinations = rememberDeleteDestinations(state, mobileSession, groups, group.isIncome, group.id, null)
     var showError by rememberSaveable(group.id) { mutableStateOf(false) }
     val destinationId = liveDestinationId(destinations, screen.deleteGroupDestinationId).takeIf { needsTransfer }

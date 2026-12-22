@@ -43,7 +43,7 @@ internal fun menuSections(
     val pins = decodeMenuPins(raw)
     val alerts = items.filter { it.hintIsAlert && it.id !in pins }
     val pinned = items.filter { it.id in pins }.sortedBy { pins.indexOf(it.id) }
-    return MenuSections(alerts + pinned, items.filterNot { it.id in pins || it.hintIsAlert })
+    return MenuSections(alerts + pinned, items.filterNot { it.id in pins || it.hintIsAlert || it.searchWords != null })
 }
 
 internal fun searchMenu(

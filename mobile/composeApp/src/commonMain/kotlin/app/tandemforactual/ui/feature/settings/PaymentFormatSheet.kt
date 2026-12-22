@@ -56,6 +56,7 @@ import app.tandemforactual.ui.design.sheets.ConfirmedDestructiveButton
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmation
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
+import app.tandemforactual.ui.design.sheets.rememberFormDiscardGuard
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.templates.ToggleRow
@@ -122,10 +123,11 @@ internal fun PaymentFormatSheet(
         }
     val scope = rememberCoroutineScope()
     val budgetId = state.selectedBudgetId
-    TandemTaskSheet(visible = true, onDismissRequest = onClose, onDismissed = {}) {
+    val close = rememberFormDiscardGuard(initial.id, listOf(name, sample, pattern), onDiscard = onClose)
+    TandemTaskSheet(visible = true, onDismissRequest = close, onDismissed = {}) {
         SheetCard(
             maxWidth = 560.dp,
-            header = { TandemModalHeader(title = stringResource(Res.string.payment_format_title), onClose = onClose) },
+            header = { TandemModalHeader(title = stringResource(Res.string.payment_format_title), onClose = close) },
             actions = {
                 FormatActions(existing, problem == null, editable = !state.readOnlyMode, onDelete = {
                     scope.launch { if (mobileSession.planning.deletePaymentFormat(budgetId, initial.id)) onClose() else failed = true }
