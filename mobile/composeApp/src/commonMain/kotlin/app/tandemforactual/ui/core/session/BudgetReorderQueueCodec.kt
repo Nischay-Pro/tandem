@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.data.json.longOrNull
 import app.tandemforactual.data.queued.budgetMutationOperationOrder
 import app.tandemforactual.data.queued.orderBudgetMutations
 import app.tandemforactual.ui.core.BASE_ORDER_FIELD
@@ -17,7 +18,6 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 
 internal fun encodeBudgetReorderQueue(state: BudgetReorderQueueState): String =
