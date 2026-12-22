@@ -33,7 +33,7 @@ internal fun BudgetEditQueue.queuedMonthSummary(
         pendingCategoryCreatesFor(budgetId),
         record?.let { pendingCategoryBudgetOverrides(budgetId, it.recordId) }.orEmpty(),
         record?.let { pendingCategoryCarryoverOverrides(budgetId, it.recordId) }.orEmpty(),
-        pendingBudgetMutationsFor(budgetId),
+        countedMutationsFor(budgetId),
         history,
     )
 
@@ -43,6 +43,6 @@ internal suspend fun BudgetEditQueue.queuedMonthHistory(
     budgetId: String,
     monthIds: List<String>,
 ): List<BudgetRecordEntity> {
-    val pending = pendingBudgetMutationsFor(budgetId)
+    val pending = countedMutationsFor(budgetId)
     return if (monthIds.any { monthWalkStart(pending, it) != null }) repository.findRecords(budgetId, BUDGET_MONTH_RECORD) else emptyList()
 }

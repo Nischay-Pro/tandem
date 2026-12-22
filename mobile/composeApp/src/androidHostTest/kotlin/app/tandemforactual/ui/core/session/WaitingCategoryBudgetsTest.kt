@@ -1,7 +1,9 @@
 package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.ui.core.BUDGET_MUTATION_RECORD
 import app.tandemforactual.ui.core.TO_BUDGET_ID
+import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.session.budget.hasWaitingBudget
 import kotlin.test.Test
 import kotlin.test.assertFalse
@@ -33,9 +35,15 @@ class WaitingCategoryBudgetsTest {
         vararg moves: QueuedBudgetReorder,
         budgetId: String = "budget-1",
         categoryId: String = "gym",
+        unknown: QueuedBudgetReorder? = null,
     ): Boolean {
         val session = TandemMobileSession(TandemApiClient(), null, { 0L })
         session.budgetQueue.budgetReorderQueueState = moves.fold(BudgetReorderQueueState()) { state, move -> state.enqueue(move) }
+        session.pendingWrites =
+            listOfNotNull(unknown).map { move ->
+                pendingTransactionWrite(action = move.kind.name, status = UNCERTAIN_STATUS)
+                    .copy(operationId = move.operationId, recordType = BUDGET_MUTATION_RECORD)
+            }
         return session.budgetQueue.hasWaitingBudget(budgetId, setOf(categoryId, "spare"))
     }
 
@@ -48,6 +56,15 @@ class WaitingCategoryBudgetsTest {
         assertTrue(waiting(amount(500, "2026-11"), amount(0)))
         assertFalse(waiting(amount(500), categoryId = "rent"))
         assertFalse(waiting(amount(500), budgetId = "budget-2"))
+    }
+
+    @Test
+    fun anUnknownMoveCountsWhetherOrNotActualHasIt() {
+        val out = moveMoney("gym", "rent")
+        val back = moveMoney("rent", "gym")
+        assertFalse(waiting(out, back))
+        assertTrue(waiting(out, back, unknown = out), "without the unknown move the other leaves money there")
+        assertTrue(waiting(out, unknown = out))
     }
 
     @Test
