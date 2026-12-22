@@ -145,9 +145,11 @@ class ActualCardPayments(
         date: String,
     ): CardPaymentCandidate? {
         val day = ActualDates.dayNumber(ActualDates.toInt(date))
+        TandemFileImports(db)
         return db
             .query(
-                "SELECT t.id, t.date, t.amount, t.imported_id, p.name AS payee_name FROM v_transactions t " +
+                "SELECT t.id, t.date, t.amount, t.imported_id, t.id $READ_FROM_A_FILE AS from_file, p.name AS payee_name " +
+                    "FROM v_transactions t " +
                     "LEFT JOIN payees p ON p.id = t.payee WHERE t.account = ? AND t.amount = ? AND t.date >= ? AND t.date <= ? " +
                     "AND $UNLINKED ORDER BY t.id",
                 accountId,
@@ -155,7 +157,7 @@ class ActualCardPayments(
                 ActualDates.toInt(ActualDates.addDays(date, -MATCH_DAYS)),
                 ActualDates.toInt(ActualDates.addDays(date, MATCH_DAYS)),
             ).map { row ->
-                val imported = (row["imported_id"] as String?)?.let(::isTandemId) == false
+                val imported = truthy(row["from_file"]) || (row["imported_id"] as String?)?.let(::isTandemId) == false
                 CardPaymentCandidate(
                     row["id"] as String,
                     accountId,
