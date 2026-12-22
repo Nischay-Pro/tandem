@@ -7,6 +7,7 @@ import app.tandemforactual.ui.core.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.format.pluralUiText
+import app.tandemforactual.ui.core.format.roundForDisplay
 import app.tandemforactual.ui.core.format.transactionAmountInputError
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
@@ -17,14 +18,17 @@ import app.tandemforactual.ui.generated.resources.automation_amount_whole
 import app.tandemforactual.ui.generated.resources.automation_amount_zero
 import app.tandemforactual.ui.generated.resources.session_amount_largest
 
-/** The amount in minor units, read with the keypad's strict parser; the sign must be given, `-` for money out. */
+/**
+ * The amount in minor units, read with the app's strict parser; the sign must be given, `-` for money out. More decimals than
+ * the budget's currency has are refused.
+ */
 internal fun automationAmount(
     text: String?,
     settings: BudgetDisplaySettings?,
 ): Long {
     val value = signedAmountText(text)
     val amount =
-        parseAmountMinorUnits(value, settings)
+        parseAmountMinorUnits(value, settings)?.takeIf { roundForDisplay(it, settings?.currencyFractionDigits ?: 2) == it }
             ?: throw AutomationException(AutomationErrorCode.AMOUNT, transactionAmountInputError(value, settings))
     return checkedAmount(amount, settings)
 }

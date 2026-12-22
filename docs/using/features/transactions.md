@@ -69,12 +69,14 @@ A spending or income transaction in an on-budget account needs a category before
 The amount keypad opens when you add a transaction. Tap the amount to open it again, or tap anywhere else on the form to close it. In a wide window the keypad sits beside the form. In a short window it starts closed.
 
 - Digits fill in from the right, so `1`, `2`, `5`, `0` gives `12.50`.
-- Tap the decimal key to type a plain decimal instead: `1`, `2`, decimal key, `5` also gives `12.50`. A budget without decimals has no decimal key.
+- Tap the decimal key to type a plain decimal instead: `1`, `2`, decimal key, `5` also gives `12.50`. A budget without decimals has no decimal key, and digits are whole units: `1`, `5`, `0`, `0` gives ¥1,500.
 - Tap delete to remove the last digit. Long-press it to clear the amount.
 - Use **+**, **−**, **×** and **÷** to work out a sum, then **=** to put the result in the amount. The sum so far shows above the amount, such as `3.00 +`. The tick key works out any waiting sum and closes the keypad.
 - A sum is worked out from left to right. Once any number in it has a decimal key, every number in it is a plain decimal: `3 + .21` gives `3.21` and `12 + 3.5` gives `15.50`. Without one, digits fill in from the right, so `100 + 250` gives `3.50`. A sum keeps its sign as it goes, so `3. − 5 + 1` gives `1.00`: 3 − 5 is −2, plus 1 is −1, and the amount shows its size.
 - Tapping away from the keypad works out a waiting sum. Saving with a sum waiting works it out and saves in the same tap when the result passes the form's usual checks. If it doesn't, such as a split that no longer adds up, nothing is saved and the form shows why. If a sum can't be worked out, such as dividing by zero, the keypad stays open with the reason and nothing is saved.
 - With a hardware keyboard, type digits, `.` or `,`, `+`, `-`, `*`, `/` and `=`.
+
+In a budget without decimals, such as yen, an imported amount can still have a stored fraction. Lists round it, as Actual does, but the amount field shows it, such as `1,500.50`, so opening and saving never changes it.
 
 Amounts are always positive. The type decides whether money goes out or comes in. If you go over the largest amount Tandem accepts, it tells you what that is.
 

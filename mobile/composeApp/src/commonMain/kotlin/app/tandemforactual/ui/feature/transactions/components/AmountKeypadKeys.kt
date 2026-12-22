@@ -52,6 +52,8 @@ private fun TransactionAmountEntryState.currentOperand(target: AmountTarget): Am
         expression.operands.lastOrNull() ?: AmountOperand.Set(target.read())
     }
 
+private fun AmountTarget.total(sum: AmountExpression): Long? = sum.evaluate(fractionDigits)?.takeIf { it in -largestAmount..largestAmount }
+
 /** Edits the number being typed; a "." anywhere switches the whole sum to decimal mode, which [AmountExpression] reads. */
 private fun TransactionAmountEntryState.typeIntoAmount(
     target: AmountTarget,
@@ -60,8 +62,8 @@ private fun TransactionAmountEntryState.typeIntoAmount(
     val text = if (enterNewOperand || amountSelected) "" else currentOperand(target).typedText()
     val typed = edit(text) ?: return
     val next = expression.withLastOperand(AmountOperand.Typed(typed))
-    val amounts = next.amounts(target.fractionDigits)
-    if (amounts == null) {
+    val amount = next.amounts(target.fractionDigits)?.last()?.takeIf { it <= target.largestAmount }
+    if (amount == null) {
         amountEntryMessage = target.largestAmountMessage()
         return
     }
@@ -69,7 +71,7 @@ private fun TransactionAmountEntryState.typeIntoAmount(
     amountSelected = false
     enterNewOperand = false
     amountEntryMessage = null
-    target.write(amounts.last())
+    target.write(amount)
 }
 
 private fun TransactionAmountEntryState.chooseAmountOperator(
@@ -84,7 +86,7 @@ private fun TransactionAmountEntryState.chooseAmountOperator(
         return
     }
     val started = if (current.operands.isEmpty()) AmountExpression(listOf(AmountOperand.Set(target.read()))) else current
-    val total = started.evaluate(target.fractionDigits)
+    val total = target.total(started)
     if (total == null) {
         showCalculatorError(target, started)
         return
@@ -99,7 +101,7 @@ internal fun TransactionAmountEntryState.finishAmountSum(target: AmountTarget): 
     amountSelected = false
     val sum = expression
     if (sum.operands.isNotEmpty()) {
-        val total = sum.evaluate(target.fractionDigits)
+        val total = target.total(sum)
         if (total == null) {
             showCalculatorError(target, sum)
             return false

@@ -207,7 +207,8 @@ class LocaleFormattingTest {
             assertEquals("¥1,500", platformFormatCurrency(150_000, jpy))
             assertEquals("1,500", platformFormatDecimal(150_000, jpy))
             assertEquals(150_000L, platformParseDecimalMinorUnits("1,500", jpy))
-            assertEquals(null, platformParseDecimalMinorUnits("1,500.5", jpy))
+            assertEquals(150_050L, platformParseDecimalMinorUnits("1,500.5", jpy))
+            assertEquals("1,500.50", platformFormatDecimal(150_050, jpy))
 
             val clp =
                 displaySettings(
@@ -337,10 +338,13 @@ class LocaleFormattingTest {
 
         assertEquals(uiText(Res.string.transactions_amount_use_period, "12.00"), transactionAmountInputError("12,50", us))
         assertEquals(uiText(Res.string.transactions_amount_use_comma, "12,00"), transactionAmountInputError("12.50", germany))
-        assertEquals(uiText(Res.string.transactions_amount_whole_only), transactionAmountInputError("12.50", yen))
+        assertEquals(uiText(Res.string.transactions_amount_whole_only), transactionAmountInputError("12.505", yen))
         assertEquals(uiText(Res.string.transactions_amount_too_many_decimals, "12.00"), transactionAmountInputError("45.006", us))
         assertEquals(uiText(Res.string.transactions_amount_too_many_decimals, "12,00"), transactionAmountInputError("45,006", germany))
         assertEquals(uiText(Res.string.transactions_amount_format_hint), transactionAmountInputError("45.0a", us))
+        assertEquals(uiText(Res.string.transactions_amount_format_hint), transactionAmountInputError("12,50", null))
+        val unset = us.copy(numberFormat = null)
+        assertEquals(uiText(Res.string.transactions_amount_use_period, "12.00"), transactionAmountInputError("12,50", unset))
     }
 
     @Test
@@ -378,7 +382,7 @@ class LocaleFormattingTest {
         assertEquals(123_456_789L, platformParseDecimalMinorUnits("1,234,567.89", indian))
         assertNull(platformParseDecimalMinorUnits("12,34.56", indian))
         assertEquals(12_345_600L, platformParseDecimalMinorUnits("123,456", displaySettings("JPY", "comma-dot", "¥", 0)))
-        assertNull(platformParseDecimalMinorUnits("123.45", displaySettings("JPY", "comma-dot", "¥", 0)))
+        assertNull(platformParseDecimalMinorUnits("123.456", displaySettings("JPY", "comma-dot", "¥", 0)))
     }
 
     @Test
@@ -416,9 +420,10 @@ class LocaleFormattingTest {
                 )
 
                 if (fractionDigits == 0) {
-                    assertNull(
+                    assertEquals(
+                        1_234L,
                         platformParseDecimalMinorUnits("12${decimalMark}34", settings),
-                        "$numberFormat rejects decimal mark for whole currency",
+                        "$numberFormat keeps a stored fraction in a whole currency",
                     )
                 } else {
                     assertTypedDecimals(numberFormat, fractionDigits, decimalMark, groupingMark, settings)
@@ -471,8 +476,7 @@ class LocaleFormattingTest {
             listOf(0, 2, 3).forEach { fractionDigits ->
                 val settings = displaySettings("USD", numberFormat, currencyFractionDigits = fractionDigits)
                 repeat(64) { sample ->
-                    val step = if (fractionDigits == 0) 100L else 1L
-                    val amountMinor = random.nextLong(0L, 1_000_000_000_000L) / step * step
+                    val amountMinor = random.nextLong(0L, 1_000_000_000_000L)
                     val formatted = platformFormatDecimal(amountMinor, settings)
 
                     assertEquals(

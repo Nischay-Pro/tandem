@@ -49,8 +49,8 @@ class DisplayRoundingTest {
             assertEquals("$0.00", platformFormatCurrency(0, usd))
             assertEquals("¥0", platformFormatCurrency(-49, yen))
             assertEquals("-¥1", platformFormatCurrency(-50, yen))
-            assertEquals("1,501", platformFormatDecimal(150_050, yen))
-            assertEquals("0", platformFormatDecimal(-40, yen))
+            assertEquals("1,500.50", platformFormatDecimal(150_050, yen))
+            assertEquals("-0.40", platformFormatDecimal(-40, yen))
         }
     }
 
