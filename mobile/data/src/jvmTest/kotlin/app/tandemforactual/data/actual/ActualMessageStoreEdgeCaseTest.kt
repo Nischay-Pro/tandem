@@ -9,6 +9,21 @@ import kotlin.test.assertTrue
 
 class ActualMessageStoreEdgeCaseTest {
     @Test
+    fun aCopysOwnIdIsNeverMadeUp() {
+        val db = crdtDb().db
+        try {
+            assertNull(db.savedNode())
+            val whole = """{"timestamp":"${ActualTimestamp(1, 0, "aa")}"}"""
+            for ((clock, node) in mapOf("{" to null, "{}" to null, whole to "00000000000000aa")) {
+                db.execute("INSERT OR REPLACE INTO messages_clock (id, clock) VALUES (1, ?)", clock)
+                assertEquals(node, db.savedNode())
+            }
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun countsOnlyThisDevicesMessagesAfterARow() {
         val store = crdtDb()
         try {

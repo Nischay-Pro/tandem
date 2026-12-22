@@ -108,7 +108,7 @@ class PersonReplacedBudgetsTest {
     @Test
     fun aReplacedCopysEditsHoldUpErasingUntilTheirOwnerRemovesThem() =
         withReplacedBudgetOf(ANA) { rig ->
-            assertEquals(uiText(Res.string.session_sign_out_blocked_pending), rig.session.signOutBlocker())
+            assertEquals(Res.string.session_sign_out_blocked_pending, rig.session.signOutBlocker().resource())
             rig.session.forgetDevice()
             rig.signIn(BEN)
             assertEquals(emptySet(), rig.session.abandonedBudgetIds)

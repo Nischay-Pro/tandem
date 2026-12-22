@@ -3,12 +3,15 @@ package app.tandemforactual.ui.feature.settings
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.data.database.ActualBudgetFiles
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.planning.PRIVATE
@@ -17,9 +20,12 @@ import app.tandemforactual.data.planning.PlanningStore
 import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.data.planning.SharedBill
 import app.tandemforactual.data.planning.UnsyncedPlanningRecord
+import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.data.store.claimBudgets
 import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.ChangedCopy
 import app.tandemforactual.ui.core.session.EncryptedBudgetVault
 import app.tandemforactual.ui.core.session.LockedVault
 import app.tandemforactual.ui.core.session.SetAsideVault
@@ -63,8 +69,9 @@ class EraseDataConfirmationTest {
     private fun show(
         state: AppState = AppState().apply { selectedBudgetId = "budget-1" },
         vault: EncryptedBudgetVault? = null,
+        copy: ActualBudgetFiles? = null,
     ) {
-        val session = TandemMobileSession(TandemApiClient(), database, { 1_000L }, budgetVault = vault)
+        val session = TandemMobileSession(TandemApiClient(budgetFiles = copy), database, { 1_000L }, budgetVault = vault)
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
                 ServerDeviceScreen(state, "Pixel", session, navigation, onForgetDevice = {}, onForgetDeviceLocally = {})
@@ -111,7 +118,7 @@ class EraseDataConfirmationTest {
     fun erasingSaysALockedEncryptedBudgetCantBeChecked() {
         show(vault = LockedVault)
 
-        awaitText("An encrypted budget is locked, so Tandem can’t tell whether it has plans.")
+        awaitText("An encrypted budget is locked, so Tandem can’t tell whether it has plans or unsent changes.")
     }
 
     @Test
@@ -127,9 +134,40 @@ class EraseDataConfirmationTest {
         runBlocking { database.outboxDao().put(queuedWrite()) }
         show()
 
-        awaitText("Sync or resolve pending changes before signing out.")
+        awaitText(BLOCKED)
         composeTestRule.onNodeWithText("Erase").assertIsNotEnabled()
     }
+
+    @Test
+    fun changesOnlyTheCopyHoldsBlockErasingWithTheSameMessage() {
+        claimBudget()
+        show(copy = ChangedCopy())
+
+        awaitText(BLOCKED)
+        composeTestRule.onNodeWithText("Erase").assertIsNotEnabled()
+        composeTestRule.onNodeWithText(MAYBE_UNSENT, substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun aCopyThatCantTellIsMentionedBeforeErasing() {
+        show(copy = ChangedCopy(exact = false))
+
+        awaitText(MAYBE_UNSENT)
+        composeTestRule.onNodeWithText("Erase").assertIsEnabled()
+    }
+
+    @Test
+    fun aCopyActualHasAllOfAddsNoWarning() {
+        claimBudget()
+        show(copy = ChangedCopy(changes = 0))
+
+        composeTestRule.waitUntil(5_000) {
+            composeTestRule.onAllNodes(hasText("Erase") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.onNodeWithText(MAYBE_UNSENT, substring = true).assertDoesNotExist()
+    }
+
+    private fun claimBudget() = runBlocking { AppPreferencesStore(database).claimBudgets("owner", listOf("budget-1")) }
 
     @Test
     fun summaryNamesKindsAndPointsAtOtherBudgets() {
@@ -179,4 +217,9 @@ class EraseDataConfirmationTest {
             createdAtEpochMs = 1L,
             updatedAtEpochMs = 1L,
         )
+
+    private companion object {
+        const val BLOCKED = "Some changes haven’t reached Actual yet."
+        const val MAYBE_UNSENT = "Some changes may be saved only on this device and would be deleted for good."
+    }
 }

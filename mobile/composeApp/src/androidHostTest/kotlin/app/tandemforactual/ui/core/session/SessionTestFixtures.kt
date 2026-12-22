@@ -15,8 +15,10 @@ import app.tandemforactual.data.store.LocalWriteRequest
 import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.applyFullSnapshot
 import app.tandemforactual.data.store.enqueueWrite
+import app.tandemforactual.ui.core.format.UiText
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import org.jetbrains.compose.resources.StringResource
 
 internal fun newDatabase(): TandemDatabase =
     Room
@@ -267,3 +269,6 @@ internal class InMemoryBudgetMutationQueuePersistence(
             updatedAtEpochMs = item.createdAtEpochMs,
         )
 }
+
+/** Which message this is, whatever it names. */
+internal fun UiText?.resource(): StringResource? = (this as? UiText.Resource)?.resource

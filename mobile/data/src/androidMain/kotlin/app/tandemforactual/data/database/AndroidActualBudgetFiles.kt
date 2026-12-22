@@ -76,34 +76,12 @@ class AndroidActualBudgetFiles(
             try {
                 staging.writeBytes(bytes)
                 paths.removeCopies(budgetId)
-                seal(budgetId, staging, key, keyInfo)
+                paths.seal(budgetId, staging, key, keyInfo, requiredSealedDriver)
             } finally {
                 deleteWithSidecars(staging)
             }
             checkNotNull(openSealed(budgetId, key)) { "Could not open the encrypted budget copy." }
         }
-
-    /** Copies the plaintext database at [source] into the budget's encrypted file, then records [keyInfo] beside it. */
-    private fun seal(
-        budgetId: String,
-        source: File,
-        key: ByteArray,
-        keyInfo: String,
-    ) {
-        val sealed = paths.sealedFile(budgetId)
-        val next = File(sealed.path + ".new")
-        deleteWithSidecars(next)
-        val plain = ActualDatabase(requiredSealedDriver("").open(source.absolutePath))
-        try {
-            SealedBudgetSql.exportSealed(plain, next.absolutePath, key)
-        } finally {
-            plain.close()
-        }
-        deleteWithSidecars(sealed)
-        check(next.renameTo(sealed)) { "Could not save the encrypted budget copy." }
-        deleteWithSidecars(next)
-        writeAtomically(paths.keyInfoFile(budgetId)) { it.write(keyInfo.encodeToByteArray()) }
-    }
 
     override fun exportPlain(
         budgetId: String,
@@ -136,6 +114,14 @@ class AndroidActualBudgetFiles(
         budgetId: String,
         label: String,
     ) = synchronized(lock) { paths.retire(budgetId, label) }
+
+    override fun setAsideCopies(budgetId: String): List<SetAsideCopy> =
+        paths.retiredCopies(budgetId).map { copy ->
+            SetAsideCopy(File(copy.path + ".key").takeIf { it.isFile }?.readText()) { key ->
+                val from = if (key == null) driver else requiredSealedDriver(SealedBudgetSql.rawKey(key))
+                ActualDatabase(from.open(copy.absolutePath))
+            }
+        }
 }
 
 private class AndroidBudgetPaths(
@@ -200,6 +186,29 @@ private class AndroidBudgetPaths(
         ensureRoot()
         root.listFiles { candidate -> candidate.name.contains(STAGING) }?.forEach(::deleteWithSidecars)
     }
+}
+
+/** Copies the plaintext database at [source] into the budget's encrypted file, then records [keyInfo] beside it. */
+private fun AndroidBudgetPaths.seal(
+    budgetId: String,
+    source: File,
+    key: ByteArray,
+    keyInfo: String,
+    sealedDriver: (rawKey: String) -> SQLiteDriver,
+) {
+    val sealed = sealedFile(budgetId)
+    val next = File(sealed.path + ".new")
+    deleteWithSidecars(next)
+    val plain = ActualDatabase(sealedDriver("").open(source.absolutePath))
+    try {
+        SealedBudgetSql.exportSealed(plain, next.absolutePath, key)
+    } finally {
+        plain.close()
+    }
+    deleteWithSidecars(sealed)
+    check(next.renameTo(sealed)) { "Could not save the encrypted budget copy." }
+    deleteWithSidecars(next)
+    writeAtomically(keyInfoFile(budgetId)) { it.write(keyInfo.encodeToByteArray()) }
 }
 
 private fun deleteWithSidecars(file: File) {

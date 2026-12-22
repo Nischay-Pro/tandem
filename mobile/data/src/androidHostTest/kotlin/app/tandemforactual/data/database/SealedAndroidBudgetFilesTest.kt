@@ -67,7 +67,14 @@ class SealedAndroidBudgetFilesTest {
         files.installSealed("budget-1", sqlite("second"), key, "info").close()
         files.retire("budget-1", "reset-2")
         assertFalse(backup("budget-1-reset-1.sqlite.key").exists())
+        val setAside = files.setAsideCopies("budget-1").single()
+        assertEquals("info", setAside.keyInfo)
+        setAside.open(key).run {
+            assertEquals("second", first("SELECT v FROM t")!!["v"])
+            close()
+        }
         files.remove("budget-1")
+        assertTrue(files.setAsideCopies("budget-1").isEmpty())
         assertFalse(backup("budget-1-reset-2.sqlite").exists())
     }
 

@@ -177,12 +177,13 @@ internal suspend fun TandemMobileSession.pendingWorkBlocker(
     if (!budgetQueue.restoreBudgetReorderQueue()) {
         return uiText(messages.unverified)
     }
-    if (budgetQueue.budgetReorderQueue.moves.any { it.budgetId !in ignoring }) {
-        return uiText(messages.pending)
-    }
-    val unsentWrites = listOfNotNull(mainStorage, budgetStorage).flatMap { it.repository.budgetsWithUnresolvedWrites() }
-    if ((unsentWrites - ignoring).isNotEmpty()) {
-        return uiText(messages.pending)
+    val waiting =
+        budgetQueue.budgetReorderQueue.moves.map { it.budgetId } +
+            listOfNotNull(mainStorage, budgetStorage).flatMap { it.repository.budgetsWithUnresolvedWrites() } +
+            changedCopies(localBudgetIdsOnDevice() + budgetServerMap().keys - ignoring).waiting
+    val unsent = waiting.toSet() - ignoring
+    if (unsent.isNotEmpty()) {
+        return uiText(messages.pending, budgetNames(unsent))
     }
     if ((vaultsWithUnsentEdits() - setOfNotNull(boundEncryptedBudgetId) - ignoring).isNotEmpty()) {
         return uiText(messages.lockedVault)
