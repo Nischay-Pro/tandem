@@ -75,8 +75,8 @@ class PlanningBackupRestoreTest {
         session: TandemMobileSession,
         scope: CoroutineScope,
         reports: MutableList<Pair<UiText, InlineMessageKind>>,
-        restoreBudget: suspend (OpenedBackup.Contents, String, String?) -> RestoredBudget = { _, _, _ -> error("Not restoring a budget") },
         uploads: Boolean = false,
+        restoreBudget: suspend (OpenedBackup.Contents, String, String?) -> RestoredBudget = { _, _, _ -> error("Not restoring a budget") },
     ) = BackupFlow(
         home,
         session,
@@ -270,7 +270,7 @@ class PlanningBackupRestoreTest {
                 val wait = CompletableDeferred<RestoredBudget>()
                 val reports = mutableListOf<Pair<UiText, InlineMessageKind>>()
                 val session = TandemMobileSession(TandemApiClient(), null, { 100L })
-                val flow = flow(session, this, reports, { _, _, _ -> wait.await() }, uploads)
+                val flow = flow(session, this, reports, uploads) { _, _, _ -> wait.await() }
                 flow.onPicked(BudgetBackupFile.build(TEST_DATABASE, """{"id":"b1"}""", null, null))
                 flow.settle()
                 flow.confirmRestore("secret")
