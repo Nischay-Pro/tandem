@@ -6,13 +6,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
-fun ActualBudgetReader.schedules(): List<JsonObject> {
-    val schedules = ActualRecurringRecords(db)
-    val rules = schedules.rules()
-    schedules.refreshJsonPaths(rules)
-    val readable = rules.mapTo(HashSet()) { it["id"] }
-    return schedules.rows().map { if (it["rule"] in readable) it else JsonObject(it + (RULE_UNREADABLE_FIELD to JsonPrimitive(true))) }
-}
+fun ActualBudgetReader.schedules(): List<JsonObject> = ActualRecurringRecords(db).let { it.schedules(it.rules()) }
 
 /** Set on a schedule whose rule is missing or uses something Tandem doesn't know, so Tandem doesn't add it automatically. */
 const val RULE_UNREADABLE_FIELD = "rule_unreadable"
@@ -37,6 +31,13 @@ internal class ActualRecurringRecords(
             db.query("SELECT * FROM rules WHERE conditions IS NOT NULL AND actions IS NOT NULL AND tombstone = 0"),
             mappings,
         )
+    }
+
+    /** Every schedule, read through the loaded [rules] and marked with [RULE_UNREADABLE_FIELD] when its own isn't one of them. */
+    fun schedules(rules: List<JsonObject>): List<JsonObject> {
+        refreshJsonPaths(rules)
+        val readable = rules.mapTo(HashSet()) { it["id"] }
+        return rows().map { if (it["rule"] in readable) it else JsonObject(it + (RULE_UNREADABLE_FIELD to JsonPrimitive(true))) }
     }
 
     fun rows(id: String? = null): List<JsonObject> =
@@ -68,7 +69,7 @@ internal class ActualRecurringRecords(
         if (length == null) this else JsonObject(this + (CUSTOM_UPCOMING_LENGTH_FIELD to JsonPrimitive(length)))
 
     /** Actual keeps `schedules_json_paths` locally, rebuilt from the rules each time a budget loads. */
-    fun refreshJsonPaths(rules: List<JsonObject>) {
+    private fun refreshJsonPaths(rules: List<JsonObject>) {
         db.transaction {
             rules.forEach { rule ->
                 val scheduleId =

@@ -415,15 +415,16 @@ class ActualPostingTest {
         f.db.execute("UPDATE rules SET conditions = ? WHERE id = ?", withUnknown, ruleId)
         f.db.execute("UPDATE schedules SET posts_transaction = 1 WHERE id = ?", id)
         f.today = "2026-12-02"
-        val unreadable = {
-            val schedule = f.schedules.schedules().first { it.value("id") == id }
-            schedule.value(RULE_UNREADABLE_FIELD)
+        val marks = {
+            val edited = f.schedules.schedules().first { it.value("id") == id }
+            val shown = ActualBudgetReader(f.db).read(f.today).records.first { it.type == "schedule" && it.id == id }
+            listOf(edited, shown.body).map { it.value(RULE_UNREADABLE_FIELD) }
         }
-        assertEquals(true, unreadable())
+        assertEquals(listOf<Any?>(true, true), marks())
         f.schedules.runService(syncSuccess = true)
         assertEquals(0L, f.db.first("SELECT count(*) AS n FROM v_transactions_internal_alive WHERE schedule = ?", id)!!["n"])
         f.db.execute("UPDATE rules SET conditions = ? WHERE id = ?", conditions, ruleId)
-        assertNull(unreadable())
+        assertEquals(listOf<Any?>(null, null), marks())
         f.schedules.runService(syncSuccess = true)
         assertEquals(1L, f.db.first("SELECT count(*) AS n FROM v_transactions_internal_alive WHERE schedule = ?", id)!!["n"])
     }
