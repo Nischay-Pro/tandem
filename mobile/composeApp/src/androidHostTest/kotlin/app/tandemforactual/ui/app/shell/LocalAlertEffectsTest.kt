@@ -4,12 +4,14 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.actual.ActualDates
 import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.store.AlertKind
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.LocalAlert
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.applyFullSnapshot
+import app.tandemforactual.data.store.claimBudgets
 import app.tandemforactual.data.store.findRecords
 import app.tandemforactual.data.store.readSyncCheckpoint
 import app.tandemforactual.data.store.readSyncState
@@ -100,7 +102,19 @@ class LocalAlertEffectsTest {
 
     private fun show() = composeTestRule.setContent { LocalAlertEffects({ posted += it }, state, session, store) }
 
-    private fun awaitPosted(count: Int) = composeTestRule.waitUntil(5_000) { posted.size >= count }
+    /** Settles the composition on every look: [posted] isn't read from it, so waiting alone never runs the effects. */
+    private fun awaitPosted(count: Int) =
+        composeTestRule.waitUntil(5_000) {
+            composeTestRule.waitForIdle()
+            posted.size >= count
+        }
+
+    /** Gives a check that shouldn't have started time to read, save and post. */
+    private fun settle() =
+        repeat(SETTLE_LOOKS) {
+            composeTestRule.waitForIdle()
+            Thread.sleep(SETTLE_MILLIS)
+        }
 
     @Test
     fun aSavedCopyAnnouncesNothingUntilASyncFinishes() {
@@ -108,7 +122,7 @@ class LocalAlertEffectsTest {
         state.selectedBudgetId = FIRST
         show()
         load(FIRST)
-        composeTestRule.waitForIdle()
+        settle()
         assertEquals(emptyList(), posted.toList())
 
         save(FIRST, bill("Rent", completed = true), bill("Gym"))
@@ -135,7 +149,7 @@ class LocalAlertEffectsTest {
         save(FIRST, bill("Rent"), bill("Gym"))
         load(FIRST)
         awaitPosted(2)
-        composeTestRule.waitForIdle()
+        settle()
 
         assertEquals(listOf("Rent", "Gym"), posted.map { it.message.substringBefore(' ') })
     }
@@ -145,6 +159,42 @@ class LocalAlertEffectsTest {
 
     @Test
     fun switchingToALockedEncryptedBudgetKeepsWhatItAlreadyAnnounced() = switching(from = main, to = vault)
+
+    @Test
+    fun aSyncedBudgetLoadedAsTheAppLoadsItAnnouncesItsBillsAndTransactions() {
+        state.uncategorizedAlerts = true
+        save(FIRST, bill("Rent"), spending = listOf("seen", "fresh"))
+        runBlocking { store.putValue("internal:announced-uncategorized:$FIRST", "seen") }
+        state.selectedBudgetId = FIRST
+        show()
+
+        runBlocking { session.loadLocalRecords(FIRST) }
+        finishSync(FIRST)
+        awaitPosted(2)
+
+        assertEquals(setOf(AlertKind.UPCOMING_BILLS, AlertKind.UNCATEGORIZED), posted.map { it.kind }.toSet())
+    }
+
+    @Test
+    fun anotherPersonsBudgetIsNeverReadOrAnnounced() {
+        save(FIRST, bill("Rent"))
+        runBlocking {
+            store.putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, "me")
+            store.claimBudgets("partner", listOf(FIRST))
+        }
+        state.selectedBudgetId = FIRST
+        show()
+        load(FIRST)
+        finishSync(FIRST)
+        settle()
+
+        runBlocking { store.putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, "partner") }
+        save(FIRST, bill("Rent", completed = true), bill("Gym"))
+        load(FIRST)
+        awaitPosted(1)
+
+        assertEquals(listOf("Gym"), posted.map { it.message.substringBefore(' ') })
+    }
 
     @Test
     fun anUnlockedBudgetWaitsForItsNextSync() {
@@ -162,7 +212,7 @@ class LocalAlertEffectsTest {
             session.bindEncryptedBudgetDatabase(FIRST, reopened)
         }
         load(FIRST, reopened)
-        composeTestRule.waitForIdle()
+        settle()
         assertFalse(session.syncComplete(FIRST))
 
         save(FIRST, bill("Rent"), bill("Gym", completed = true), bill("Water"), database = reopened)
@@ -186,7 +236,7 @@ class LocalAlertEffectsTest {
 
         finishSync(SECOND)
         select(SECOND)
-        composeTestRule.waitForIdle()
+        settle()
         save(SECOND, spending = listOf("seen", "fresh"))
         load(SECOND)
         awaitPosted(1)
@@ -209,7 +259,7 @@ class LocalAlertEffectsTest {
 
         finishSync(SECOND)
         select(SECOND)
-        composeTestRule.waitForIdle()
+        settle()
         save(SECOND, bill("Water"), bill("Gym"), database = to)
         load(SECOND, to)
         awaitPosted(2)
@@ -220,5 +270,7 @@ class LocalAlertEffectsTest {
     private companion object {
         const val FIRST = "budget-first"
         const val SECOND = "budget-second"
+        const val SETTLE_LOOKS = 20
+        const val SETTLE_MILLIS = 10L
     }
 }

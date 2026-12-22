@@ -20,6 +20,7 @@ import app.tandemforactual.ui.core.format.platformMinuteOfDay
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.hasLoadedBudget
+import app.tandemforactual.ui.core.session.mayShowBudget
 import app.tandemforactual.ui.core.session.syncComplete
 import app.tandemforactual.ui.core.state.AppState
 import kotlinx.coroutines.NonCancellable
@@ -41,7 +42,7 @@ internal fun LocalAlertEffects(
     val bankLinks = mobileSession.banking.linkedAccountsForBudget(budgetId)
     LaunchedEffect(budgetId, bankLinks, store) {
         if (bankLinks.isEmpty() || store == null) return@LaunchedEffect
-        turn.withLock {
+        turn.ifShown(mobileSession, budgetId) {
             val failing = bankLinks.filter { it.failure != null }.map { it.name }
             val policy = state.notificationPolicy
             announce(post, policy, state.selectedBudgetEncrypted) {
@@ -52,12 +53,12 @@ internal fun LocalAlertEffects(
     val synced = mobileSession.showsSyncedCopy(budgetId)
     LaunchedEffect(budgetId, synced, mobileSession.transactionRecords, store) {
         if (!synced || store == null || mobileSession.transactionRecords.isEmpty()) return@LaunchedEffect
-        turn.withLock { announceUncategorized(post, state, mobileSession, store) }
+        turn.ifShown(mobileSession, budgetId) { announceUncategorized(post, state, mobileSession, store) }
     }
     val syncedAt = mobileSession.localSyncState?.lastSyncedAtEpochMs
     LaunchedEffect(budgetId, synced, syncedAt, store) {
         if (!synced || store == null) return@LaunchedEffect
-        turn.withLock { announceBills(post, state, mobileSession, store) }
+        turn.ifShown(mobileSession, budgetId) { announceBills(post, state, mobileSession, store) }
     }
 }
 
@@ -67,6 +68,13 @@ internal fun LocalAlertEffects(
  */
 private fun TandemMobileSession.showsSyncedCopy(budgetId: String): Boolean =
     syncComplete(budgetId) && hasLoadedBudget(budgetId) && budgetDisplaySettingsBudgetId == budgetId
+
+/** Runs one [check] at a time, and only on a budget kept for whoever is signed in now. */
+private suspend fun Mutex.ifShown(
+    mobileSession: TandemMobileSession,
+    budgetId: String,
+    check: suspend () -> Unit,
+) = withLock { if (mobileSession.mayShowBudget(budgetId)) check() }
 
 /**
  * Saves what [record] announces and shows it, without stopping in between: cut off there, an alert would count as given
