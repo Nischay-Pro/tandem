@@ -17,6 +17,7 @@ import app.tandemforactual.ui.core.session.SavedServer
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.beginAddingServer
 import app.tandemforactual.ui.core.session.clearServerSwitchError
+import app.tandemforactual.ui.core.session.mayShowBudget
 import app.tandemforactual.ui.core.session.savedServerBudgetIds
 import app.tandemforactual.ui.core.session.switchToSavedServer
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -87,7 +88,7 @@ internal fun SwitchBudgetScreen(
         if (mobileSession.isAuthenticated) onRefreshBudgets()
     }
     PageColumn {
-        mobileSession.serverSwitchError?.let { InlineMessage(it.resolve(), InlineMessageKind.ERROR) }
+        SwitchBudgetNotices(mobileSession)
         if (budgets.isEmpty()) {
             NoBudgets(mobileSession, navigation, onRefreshBudgets) {
                 NewBudgetOption(state, mobileSession, scope, onOpenSelectedBudget)
@@ -268,7 +269,7 @@ private fun rememberServerBudgetOpener(
     val scope = rememberCoroutineScope()
     return { server, budget ->
         scope.launch {
-            if (mobileSession.switchToSavedServer(server)) {
+            if (mobileSession.switchToSavedServer(server) && mobileSession.mayShowBudget(budget.budgetId)) {
                 if (switchAction(budget, false, "", vaultAvailable) == SwitchAction.UNLOCK) {
                     onPrepareBudgetUnlock(budget)
                 } else {
@@ -277,4 +278,10 @@ private fun rememberServerBudgetOpener(
             }
         }
     }
+}
+
+@Composable
+private fun SwitchBudgetNotices(mobileSession: TandemMobileSession) {
+    mobileSession.serverSwitchError?.let { InlineMessage(it.resolve(), InlineMessageKind.ERROR) }
+    HeldBudgetNotices(mobileSession)
 }

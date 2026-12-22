@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.feature.reports
 
+import app.tandemforactual.data.counting.PendingCategoryDeletes
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.ui.core.ASSIGNED_FIELD
 import app.tandemforactual.ui.core.BUDGETED_FIELD
@@ -49,6 +50,7 @@ internal fun monthlyMoneyPoints(
 /**
  * Each category's assigned and net spent over [window]. Spent is the counting module's [spending] for the window, and
  * assigned follows the same rules: income and deleted categories never count, hidden ones only when [countHidden].
+ * Budgets the queued category [deletes] move count in their transfer categories.
  */
 internal fun budgetedSpentPoints(
     budgetMonthRecords: List<BudgetRecordEntity>,
@@ -56,13 +58,14 @@ internal fun budgetedSpentPoints(
     window: ReportWindow,
     categoryNames: Map<String, String>,
     countHidden: Boolean,
+    deletes: PendingCategoryDeletes = PendingCategoryDeletes(),
 ): List<BudgetedSpentPoint> {
     val selectedMonthIds = window.monthIds.toSet()
     val totals = BudgetedTotals(categoryNames, countHidden)
     budgetMonthRecords
         .asSequence()
         .filter { window.covers(it.recordId, selectedMonthIds) && !it.localDeleted && !it.remoteDeleted }
-        .mapNotNull { record -> record.recordBody()?.get(CATEGORY_GROUPS_FIELD) as? JsonArray }
+        .mapNotNull { record -> record.recordBody()?.let(deletes::month)?.get(CATEGORY_GROUPS_FIELD) as? JsonArray }
         .flatMap { it.asSequence() }
         .mapNotNull { it as? JsonObject }
         .forEach(totals::add)

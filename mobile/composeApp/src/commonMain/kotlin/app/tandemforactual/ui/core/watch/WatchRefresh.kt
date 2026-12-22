@@ -12,8 +12,8 @@ import app.tandemforactual.watch.WatchSummary
 
 /**
  * Sends the watch what it should show while Tandem isn't open, through [publish]. With app lock set to update the watch
- * only after an unlock, only a refresh right after an unlocked session ([afterUnlock]) sends anything, and an encrypted
- * budget then shows Locked. Otherwise an encrypted budget that can't be read in the background leaves the watch on the
+ * only after an unlock, only a refresh right after an unlocked session ([afterUnlock]) sends numbers, and an encrypted
+ * budget then shows Locked; a watch whose budget is no longer open here is cleared at once. Otherwise an encrypted budget that can't be read in the background leaves the watch on the
  * numbers it last got for that budget.
  */
 suspend fun refreshWatch(
@@ -27,7 +27,7 @@ suspend fun refreshWatch(
     val preferences = AppPreferencesStore(database).read()
     val waitsForUnlock =
         preferences[BIOMETRIC_LOCK_ENABLED_KEY]?.toBooleanStrictOrNull() == true && WatchSettings.from(preferences).summaryAfterUnlock
-    if (!afterUnlock && waitsForUnlock) return
+    if (!afterUnlock && waitsForUnlock && sharedBudgetId(preferences) != null) return
     val summary = watchSummary(database, preferences, todayIso, nowEpochMs, openBudget)
     val keepsShown =
         summary?.state == WatchState.LOCKED &&

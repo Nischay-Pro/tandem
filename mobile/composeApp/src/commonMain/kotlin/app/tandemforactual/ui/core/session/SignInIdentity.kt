@@ -7,6 +7,7 @@ import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.budgetsWithUnresolvedWrites
 import app.tandemforactual.data.store.clearAllLocalData
 import app.tandemforactual.data.store.forgetBudgetServers
+import app.tandemforactual.data.store.sameActualServer
 import app.tandemforactual.data.store.serverIdentity
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
@@ -23,7 +24,7 @@ internal suspend fun TandemMobileSession.acceptAuthenticatedIdentity(
     device: AuthenticatedDevice,
     previousSession: String?,
 ): Boolean {
-    authenticatedDevice = device
+    ownerMutex.withLock { authenticatedDevice = device }
     val store = preferencesStore
     val refusal = store?.let { claimBudgetCache(it, device) }
     if (refusal != null) {
@@ -47,8 +48,19 @@ private suspend fun TandemMobileSession.claimBudgetCache(
     removeSampleBudgets()
     val owner = serverIdentity(serverUrl, device.principalId)
     if (!adoptLocalBudgets(store, owner)) return Res.string.session_sign_in_pending_other_account
-    store.putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, owner)
+    val previous = ownerMutex.withLock { store.activeServer().also { store.putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, owner) } }
+    if (previous != null && previous != owner) closeBudgetsOfPreviousOwner()
     return null
+}
+
+/** Closes what the last person had open, an unlocked encrypted budget included, here and in widgets, watch and notifications. */
+internal suspend fun TandemMobileSession.closeBudgetsOfPreviousOwner() {
+    unbindEncryptedBudgetDatabase()
+    forgetEncryptionPasswords()
+    replacedBudgets.forget()
+    transactions.undoNotices.forEach { transactions.dismissUndoNotice(it.id) }
+    clearCachedBudgetPresentation()
+    onOwnerChanged()
 }
 
 /** Readies the budgets for [owner] to sign in: [budgetsToErase] go. False when one has changes its server lacks. */
@@ -62,8 +74,9 @@ internal suspend fun TandemMobileSession.adoptLocalBudgets(
 }
 
 /**
- * Budgets from a server that is neither [owner] nor saved, as signing in to another account always erased. Null when
- * one has changes its server doesn't have yet. None while the saved servers can't be read.
+ * Budgets from a server that is neither [owner]'s nor saved, as signing in to another server always erased. Another
+ * person's budgets on a kept server stay, hidden until they sign in again. Null when one to erase has changes its server
+ * doesn't have yet. None while the saved servers can't be read.
  */
 internal suspend fun TandemMobileSession.budgetsToErase(
     store: AppPreferencesStore,
@@ -77,7 +90,7 @@ internal suspend fun TandemMobileSession.budgetsToErase(
     val erase =
         (localBudgetIdsOnDevice() + servers.keys).filterTo(mutableSetOf()) { budgetId ->
             val server = servers[budgetId] ?: previous
-            server == null || server !in kept
+            server == null || kept.none { sameActualServer(it, server) }
         }
     return erase.takeUnless { hasUnsentChanges(it) }
 }
@@ -101,7 +114,7 @@ internal suspend fun TandemMobileSession.eraseBudgets(
     clearCachedBudgetPresentation()
 }
 
-private suspend fun TandemMobileSession.hasUnsentChanges(budgetIds: Set<String>): Boolean =
+internal suspend fun TandemMobileSession.hasUnsentChanges(budgetIds: Set<String>): Boolean =
     budgetQueue.budgetReorderQueue.moves.any { it.budgetId in budgetIds } ||
         listOfNotNull(mainStorage?.repository, repository).any { repository ->
             repository.budgetsWithUnresolvedWrites().any { it in budgetIds }

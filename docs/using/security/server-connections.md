@@ -14,6 +14,25 @@ When you enter your Actual server address, Tandem shows **Checking sign-in optio
 
 If the server uses another sign-in method, Tandem says **Tandem can't use this sign-in method. Change Actual to password or OpenID.** If the server has no password yet, open it in a browser to set one first.
 
+### Several people on one device
+
+When your Actual server uses OpenID, each person who signs in to Tandem on a shared device has their own saved budgets. Tandem goes by the ID your server gives each person, so a changed name makes no difference.
+
+- You see, open and sync only the budgets saved under your own sign-in. That covers **Switch budget**, search, widgets, watches, notifications, shortcuts and background sync.
+- When you [sign out](server-and-device.md#sign-out), your budgets are hidden, as in Actual, and disappear from widgets, watches and notifications at once. They and your waiting changes stay on the device and come back when you sign in again, including a [copy your server no longer has](../offline-sync-and-conflicts.md). If your sign-in only expired, or there's no connection, they stay visible.
+- When someone else signs in, your budgets stay hidden and your changes are never sent under their sign-in.
+- If you can both open a budget, it opens only for the person who saved it here. The other person sees a note with its name on **Switch budget**. To hand it over, the first person signs in, lets it sync, and removes it with **Settings → Local data and storage → Remove from this device**.
+- An API key counts as a sign-in of its own, because the server doesn't say whose it is. If you replace the key, Tandem asks whether the budgets saved with the old one are yours.
+- A server that uses only a password has one sign-in, so everyone who knows the password shares the same saved budgets. They stay visible after signing out.
+
+#### When Tandem asks whose a budget is
+
+Sometimes Tandem can't tell who saved a budget: it was saved by an earlier version, or by someone your server no longer has, such as after OpenID was turned off and on again. Your own budgets carry on as before when you update and are still signed in. Any other stays closed, nothing is deleted, and **Switch budget** asks about it if your server lists it for you.
+
+Tap **It was me** only if you saved it, then confirm with **Yes, it was me**. Changes still waiting there then sync under your sign-in, and goals, debts, retirement and other plans saved only on that device become yours.
+
+After you update from a version that didn't record this, scheduled background sync on an OpenID server waits until you've opened Tandem once with the server reachable. On a password-only server it carries on.
+
 ## Custom HTTP headers (Cloudflare Access, Authelia, Authentik, and more)
 
 If your Actual server sits behind an access proxy that requires its own headers, such as **Cloudflare Access** service tokens (`CF-Access-Client-Id` and `CF-Access-Client-Secret`), **Authelia**, **Authentik** or a custom reverse-proxy secret, give Tandem those headers. Tandem can't fill in the proxy's login page itself, so ask whoever set it up for a service token. These headers aren't your Actual password.

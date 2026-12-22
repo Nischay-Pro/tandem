@@ -104,15 +104,24 @@ internal fun openIdToken(
     port: Int,
     state: String,
 ): String? {
-    val lines = request.split("\r\n")
+    val lines = request.split(LINE_END)
     if (lines.none { it.equals("Host: localhost:$port", ignoreCase = true) }) return null
     val expected = Regex("GET /${Regex.escape(state)}/openid-cb\\?token=([A-Za-z0-9_.-]{8,256}) HTTP/1\\.[01]")
     return expected.matchEntire(lines.first())?.groupValues?.get(1)
 }
 
-private const val BACK_TO_TANDEM_RESPONSE =
-    "HTTP/1.1 302 Found\r\nLocation: app.tandemforactual://signin/complete\r\nCache-Control: no-store\r\n" +
-        "Referrer-Policy: no-referrer\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+private val BACK_TO_TANDEM_RESPONSE =
+    emptyResponse("302 Found", "Location: app.tandemforactual://signin/complete", "Referrer-Policy: no-referrer")
 
-private const val NOT_FOUND_RESPONSE =
-    "HTTP/1.1 404 Not Found\r\nCache-Control: no-store\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+private val NOT_FOUND_RESPONSE = emptyResponse("404 Not Found")
+
+/** A response without a page, which the browser must not keep. */
+private fun emptyResponse(
+    status: String,
+    vararg headers: String,
+): String {
+    val always = listOf("Cache-Control: no-store", "Content-Length: 0", "Connection: close")
+    return (listOf("HTTP/1.1 $status") + headers + always).joinToString(LINE_END, postfix = LINE_END + LINE_END)
+}
+
+private const val LINE_END = "\r\n"

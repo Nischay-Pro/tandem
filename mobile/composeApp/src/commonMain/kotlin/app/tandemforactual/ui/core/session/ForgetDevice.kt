@@ -13,6 +13,7 @@ internal suspend fun TandemMobileSession.forgetDevice() {
     deviceRevocationError = null
     isRevokingDevice = true
     try {
+        val owner = ownerToHide()
         try {
             apiClient.revokeCurrentDevice()
         } catch (error: CancellationException) {
@@ -26,7 +27,7 @@ internal suspend fun TandemMobileSession.forgetDevice() {
             deviceRevocationError = uiText(Res.string.session_check_connection_try_again)
             return
         }
-        clearDeviceSession()
+        clearDeviceSession(owner)
     } finally {
         isRevokingDevice = false
     }
@@ -35,21 +36,28 @@ internal suspend fun TandemMobileSession.forgetDevice() {
 internal suspend fun TandemMobileSession.forgetDeviceLocally() {
     if (authenticatedDevice == null || isRevokingDevice) return
     deviceRevocationError = null
-    clearDeviceSession()
+    clearDeviceSession(ownerToHide())
 }
 
 internal fun TandemApiException.deviceAlreadyForgotten(): Boolean =
     httpStatus == HttpStatus.UNAUTHORIZED || httpStatus == HttpStatus.NOT_FOUND
 
-internal suspend fun TandemMobileSession.clearDeviceSession() {
+private suspend fun TandemMobileSession.clearDeviceSession(hiding: String?) {
+    hiding?.let { hideBudgetsOf(it) }
     cancelActualOpenIdSignIn()
     apiClient.forgetSession()
     authenticatedDevice = null
     budgets = emptyList()
+    heldBudgets = emptyList()
     budgetCatalogLoaded = false
     forgetServerReachability()
     budgetError = null
     clearStoredCredential()
+    if (hiding != null) {
+        closeBudgetsOfPreviousOwner()
+        loadCachedBudgets()
+        hiddenSignOuts += 1
+    }
 }
 
 /** Back to not knowing whether the server answers, so nothing reports it unreachable before the next attempt. */

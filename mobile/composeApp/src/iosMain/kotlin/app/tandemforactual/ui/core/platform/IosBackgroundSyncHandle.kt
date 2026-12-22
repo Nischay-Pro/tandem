@@ -7,7 +7,7 @@ import app.tandemforactual.api.client.TrustedCertificates
 import app.tandemforactual.api.client.claimDueBankSync
 import app.tandemforactual.api.client.forgetSession
 import app.tandemforactual.api.client.listBudgets
-import app.tandemforactual.api.client.restoreStoredSession
+import app.tandemforactual.api.client.restoreBackgroundSession
 import app.tandemforactual.api.client.runBudgetBankSync
 import app.tandemforactual.api.client.storedSessionIsActive
 import app.tandemforactual.api.client.withExclusiveSession
@@ -167,13 +167,11 @@ private class BackgroundSyncRun(
                 writeLock = PreferenceWriteLock(database),
             )
         apiClient = sessionClient
-        val authenticatedDevice = sessionClient.restoreStoredSession(storedSession)
         val budget =
-            if (budgetId in authenticatedDevice.budgetIds) {
-                sessionClient.listBudgets().firstOrNull { it.budgetId == budgetId }
-            } else {
-                null
-            }
+            sessionClient
+                .restoreBackgroundSession(storedSession)
+                ?.takeIf { budgetId in it.budgetIds }
+                ?.let { sessionClient.listBudgets().firstOrNull { budget -> budget.budgetId == budgetId } }
         if (budget == null) return skipped()
         val choices =
             SyncAlertChoices(

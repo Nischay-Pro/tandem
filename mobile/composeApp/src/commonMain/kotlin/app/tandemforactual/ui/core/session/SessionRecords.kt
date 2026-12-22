@@ -27,7 +27,7 @@ internal fun TandemMobileSession.isObservedBudget(budgetId: String): Boolean = o
 internal suspend fun TandemMobileSession.loadCachedBudgetRecords(budgetId: String) {
     if (!isObservedBudget(budgetId)) return
     val localRepository = repository ?: return
-    if (!isCurrentIdentityCacheOwner()) {
+    if (!mayShowBudget(budgetId)) {
         clearCachedBudgetPresentation()
         return
     }
@@ -55,6 +55,8 @@ internal suspend fun TandemMobileSession.loadCachedBudgetRecords(budgetId: Strin
 internal fun TandemMobileSession.clearCachedBudgetRecords() {
     budgets = emptyList()
     cachedBudgets = emptyList()
+    heldBudgets = emptyList()
+    abandonedBudgetIds = emptySet()
     budgetCatalogLoaded = false
     budgetCatalogVersion += 1
     hasCachedSnapshot = false

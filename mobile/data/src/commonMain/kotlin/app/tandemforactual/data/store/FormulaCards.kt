@@ -1,6 +1,7 @@
 package app.tandemforactual.data.store
 
 import app.tandemforactual.data.actual.formatNumber
+import app.tandemforactual.data.counting.PendingCategoryDeletes
 import app.tandemforactual.data.formula.FormulaBudget
 import app.tandemforactual.data.formula.FormulaEvaluator
 import app.tandemforactual.data.formula.FormulaNumberFormat
@@ -55,19 +56,20 @@ private fun staticFontSize(saved: JsonElement?): Double {
     return size.coerceIn(MIN_FONT_SIZE, MAX_FONT_SIZE)
 }
 
-/** The budget data formula cards read, from the records on this device, for [todayIso]. */
+/** The budget data formula cards read, from the records on this device with the queued category [deletes], for [todayIso]. */
 suspend fun LocalBudgetRepository.readFormulaBudget(
     budgetId: String,
     todayIso: String,
+    deletes: PendingCategoryDeletes = PendingCategoryDeletes(),
 ): FormulaBudget {
     val bodies = FORMULA_RECORD_TYPES.associateWith { type -> findRecords(budgetId, type).mapNotNull { it.body() } }
     return FormulaBudget(
-        transactions = bodies.getValue("transaction"),
-        categories = bodies.getValue("category"),
-        categoryGroups = bodies.getValue("category-group"),
+        transactions = deletes.transactionBodies(bodies.getValue("transaction")),
+        categories = deletes.categoryBodies(bodies.getValue("category")),
+        categoryGroups = deletes.groupBodies(bodies.getValue("category-group")),
         payees = bodies.getValue("payee"),
         accounts = bodies.getValue("account"),
-        budgetMonths = bodies.getValue("budget-month"),
+        budgetMonths = bodies.getValue("budget-month").map(deletes::month),
         today = todayIso,
     )
 }

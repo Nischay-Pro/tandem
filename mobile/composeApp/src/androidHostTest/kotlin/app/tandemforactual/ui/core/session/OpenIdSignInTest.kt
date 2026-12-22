@@ -74,7 +74,7 @@ class OpenIdSignInTest {
         fun request(
             line: String,
             host: String = "localhost:49152",
-        ) = openIdToken("$line\r\nAccept: */*\r\nHost: $host\r\n\r\n", 49152, STATE)
+        ) = openIdToken(listOf(line, "Accept: */*", "Host: $host", "", "").joinToString("\r\n"), 49152, STATE)
         val path = "/$STATE/openid-cb?token=$TOKEN"
 
         assertEquals(TOKEN, request("GET $path HTTP/1.1"))

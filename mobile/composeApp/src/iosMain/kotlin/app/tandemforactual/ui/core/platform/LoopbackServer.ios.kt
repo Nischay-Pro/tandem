@@ -55,12 +55,12 @@ import platform.posix.sockaddr_in6
 import platform.posix.socket
 import platform.posix.socklen_tVar
 
-private const val READ_BYTES = 4_096
 private const val IPV4_FIRST_BYTE: Byte = 127
 private const val IPV4_LAST_INDEX = 3
 private const val IPV6_LAST_INDEX = 15
 private const val PORT_HIGH_INDEX = 2
 private const val PORT_LOW_INDEX = 3
+private const val LOW_BYTE = 0xFF
 
 /** IPv6 goes first: when ::1 can't give any port the device has no IPv6, so no other app can hold that side either. */
 internal actual fun openLoopbackServer(): LoopbackServer? {
@@ -169,8 +169,8 @@ private class Connection(
 
     /** Reads what has arrived; false when the browser hung up or sent too much. */
     fun read(): Boolean {
-        val buffer = ByteArray(READ_BYTES)
-        val count = buffer.usePinned { recv(descriptor, it.addressOf(0), READ_BYTES.convert(), 0) }.toInt()
+        val buffer = ByteArray(LOOPBACK_READ_BYTES)
+        val count = buffer.usePinned { recv(descriptor, it.addressOf(0), LOOPBACK_READ_BYTES.convert(), 0) }.toInt()
         if (count > 0) received += buffer.decodeToString(0, count)
         return count > 0 && received.length <= LOOPBACK_REQUEST_BYTES
     }
@@ -224,7 +224,7 @@ private fun withLoopback(
     use: (CPointer<sockaddr>, Long) -> Int,
 ): Int =
     memScoped {
-        val networkPort = (((port and 0xFF) shl 8) or (port shr 8)).toUShort()
+        val networkPort = (((port and LOW_BYTE) shl Byte.SIZE_BITS) or (port shr Byte.SIZE_BITS)).toUShort()
         if (family == AF_INET6) {
             val size = sizeOf<sockaddr_in6>()
             val address = alloc<sockaddr_in6>()
@@ -257,7 +257,7 @@ private fun portOf(descriptor: Int): Int =
         size.value = sizeOf<sockaddr_in6>().convert()
         if (getsockname(descriptor, address.ptr.reinterpret(), size.ptr) != 0) return 0
         val bytes = address.ptr.reinterpret<UByteVar>()
-        (bytes[PORT_HIGH_INDEX].toInt() shl 8) or bytes[PORT_LOW_INDEX].toInt()
+        (bytes[PORT_HIGH_INDEX].toInt() shl Byte.SIZE_BITS) or bytes[PORT_LOW_INDEX].toInt()
     }
 
 /** Which of [descriptors] have something to accept, read or report, waiting a moment for the first. */

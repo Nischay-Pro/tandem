@@ -103,19 +103,17 @@ private class SocketLoopbackServer(
 /** The request line and headers, or null when they don't come whole and in time. */
 private fun Socket.request(): String? {
     val started = TimeSource.Monotonic.markNow()
-    val buffer = ByteArray(LOOPBACK_REQUEST_BYTES)
-    var length = 0
-    return try {
+    val buffer = ByteArray(LOOPBACK_READ_BYTES)
+    var text = ""
+    try {
         soTimeout = LOOPBACK_REQUEST_MILLIS.toInt()
-        while (length < buffer.size && started.elapsedNow().inWholeMilliseconds < LOOPBACK_REQUEST_MILLIS) {
-            val read = getInputStream().read(buffer, length, buffer.size - length)
-            if (read < 0) return null
-            length += read
-            val text = buffer.decodeToString(0, length)
-            if (text.endsWith(LOOPBACK_REQUEST_END)) return text
+        while (text.length < LOOPBACK_REQUEST_BYTES && started.elapsedNow().inWholeMilliseconds < LOOPBACK_REQUEST_MILLIS) {
+            val read = getInputStream().read(buffer)
+            if (read > 0) text += buffer.decodeToString(0, read)
+            if (read < 0 || text.endsWith(LOOPBACK_REQUEST_END)) break
         }
-        null
     } catch (_: IOException) {
-        null
+        return null
     }
+    return text.takeIf { it.endsWith(LOOPBACK_REQUEST_END) }
 }

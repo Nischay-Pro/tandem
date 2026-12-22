@@ -77,7 +77,7 @@ internal suspend fun TandemMobileSession.observeLocalRecords(budgetId: String) {
 
 private suspend fun TandemMobileSession.observeLocalRecordsOf(budgetId: String) {
     val localRepository = repository ?: return
-    if (!isCurrentIdentityCacheOwner()) {
+    if (!mayShowBudget(budgetId)) {
         clearCachedBudgetPresentation()
         return
     }
@@ -136,7 +136,7 @@ internal suspend fun TandemMobileSession.observeSelectedBudgetMonth(
     selectedBudgetMonthObservationKey = observationKey
     selectedBudgetMonthRecord = null
     isLoadingSelectedBudgetMonth = true
-    val localRepository = repository?.takeIf { budgetId.isNotBlank() && monthId.isNotBlank() && isCurrentIdentityCacheOwner() }
+    val localRepository = repository?.takeIf { budgetId.isNotBlank() && monthId.isNotBlank() && mayShowBudget(budgetId) }
     if (localRepository == null) {
         isLoadingSelectedBudgetMonth = false
         return
@@ -156,7 +156,7 @@ internal suspend fun TandemMobileSession.observeActivitySearchRecords(budgetId: 
         activitySearchRecordsBudgetId = budgetId
         return
     }
-    if (!isCurrentIdentityCacheOwner()) {
+    if (!mayShowBudget(budgetId)) {
         activitySearchRecords = emptyList()
         activitySearchRecordsBudgetId = budgetId
         return

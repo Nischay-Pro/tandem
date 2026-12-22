@@ -52,4 +52,6 @@ internal class ShellEnvironment(
     val onAutomaticBackupSettingsChanged: ((AutomaticBackupSettings) -> Unit)? = null,
     /** Sign-ins to the other servers this device stays signed in to. */
     val savedServerStore: DeviceCredentialStore? = null,
+    /** Clears notifications, widgets, the watch and search once the open budget's owner is no longer signed in. */
+    val onBudgetOwnerChanged: (() -> Unit)? = null,
 )
