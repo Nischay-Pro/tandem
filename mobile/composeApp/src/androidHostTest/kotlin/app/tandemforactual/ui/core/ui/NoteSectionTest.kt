@@ -2,10 +2,12 @@ package app.tandemforactual.ui.core.ui
 
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
@@ -48,6 +50,17 @@ class NoteSectionTest {
         assertTrue(bounds.bottom - bounds.top < MIN_TOUCH_TARGET)
         edit.performClick()
         composeTestRule.onNodeWithText("May 2026").assertExists()
+    }
+
+    @Test
+    fun cancellingAChangedNoteAsksFirst() {
+        show(readOnly = false)
+        composeTestRule.onNodeWithText("Edit", useUnmergedTree = true).performClick()
+        composeTestRule.onNode(hasSetTextAction()).performTextInput("Also water. ")
+        composeTestRule.onNodeWithText("Cancel").performClick()
+        composeTestRule.onNodeWithText("Discard changes?").assertExists()
+        composeTestRule.onNodeWithText("Discard").performClick()
+        composeTestRule.onNodeWithText("May 2026").assertDoesNotExist()
     }
 
     @Test

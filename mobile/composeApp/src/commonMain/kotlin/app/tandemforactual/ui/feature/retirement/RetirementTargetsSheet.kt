@@ -31,6 +31,7 @@ import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
+import app.tandemforactual.ui.design.sheets.rememberFormDiscardGuard
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -118,9 +119,10 @@ internal fun RetirementTargetsSheet(
     var salary by remember(visible) { mutableStateOf(targets.salaryMinor?.let { formatAmount(it, settings) }.orEmpty()) }
     var invalid by remember(visible) { mutableStateOf(false) }
     val decimal = TextFieldOptions(keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-    TandemTaskSheet(visible = visible, onDismissRequest = onDismiss, onDismissed = {}) {
+    val close = rememberFormDiscardGuard(visible, listOf(rate, salary), onDismiss)
+    TandemTaskSheet(visible = visible, onDismissRequest = close, onDismissed = {}) {
         SheetCard(
-            header = { TandemModalHeader(stringResource(Res.string.retirement_targets_title), onClose = onDismiss) },
+            header = { TandemModalHeader(stringResource(Res.string.retirement_targets_title), onClose = close) },
             actions = {
                 TandemActionButton(
                     stringResource(Res.string.retirement_outlook_save),

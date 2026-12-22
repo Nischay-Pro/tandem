@@ -33,6 +33,7 @@ import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
+import app.tandemforactual.ui.design.sheets.rememberDiscardChangesGuard
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -153,10 +154,11 @@ private fun NoteEditSheet(
 ) {
     val scope = rememberCoroutineScope()
     val busy = mobileSession.isPerformingBudgetAction
-    TandemTaskSheet(visible = visible, onDismissRequest = { if (!busy) onClose() }, onDismissed = {}) {
+    val close = rememberDiscardChangesGuard(!unchanged, onClose)
+    TandemTaskSheet(visible = visible, onDismissRequest = { if (!busy) close() }, onDismissed = {}) {
         SheetCard(
             maxWidth = 520.dp,
-            header = { TandemModalHeader(editor.title, onClose, enabled = !busy, leadingIcon = Lucide.NotebookPen) },
+            header = { TandemModalHeader(editor.title, close, enabled = !busy, leadingIcon = Lucide.NotebookPen) },
             actions = {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                     TandemActionButton(
@@ -164,7 +166,7 @@ private fun NoteEditSheet(
                         TandemActionButtonTone.NEUTRAL,
                         Modifier.weight(1f),
                         enabled = !busy,
-                    ) { onClose() }
+                    ) { close() }
                     TandemActionButton(
                         stringResource(Res.string.debt_terms_save),
                         TandemActionButtonTone.PRIMARY,

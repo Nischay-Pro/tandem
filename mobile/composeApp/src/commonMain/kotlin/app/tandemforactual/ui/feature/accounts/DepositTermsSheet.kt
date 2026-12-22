@@ -37,6 +37,7 @@ import app.tandemforactual.ui.design.sheets.ConfirmedDestructiveButton
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmation
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
+import app.tandemforactual.ui.design.sheets.rememberFormDiscardGuard
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -109,9 +110,10 @@ internal fun DepositTermsSheet(
     val save: (DepositTerms?) -> Unit = { saved ->
         submit.attempt { if (!onSave(saved)) error = Res.string.deposit_terms_change_failed }
     }
-    TandemTaskSheet(visible = visible, onDismissRequest = onDismiss, onDismissed = {}) {
+    val close = rememberFormDiscardGuard(terms?.id to visible, listOf(rate, compounding, contribution, maturesOn), onDismiss)
+    TandemTaskSheet(visible = visible, onDismissRequest = close, onDismissed = {}) {
         SheetCard(
-            header = { TandemModalHeader(account.name, onClose = onDismiss) },
+            header = { TandemModalHeader(account.name, onClose = close) },
             actions = {
                 DepositTermsActions(canRemove = terms != null, saving = submit.running, onRemove = { save(null) }) {
                     val id = terms?.id ?: Uuid.random().toString()

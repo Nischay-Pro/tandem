@@ -3093,6 +3093,7 @@
     </plurals>
     <string name="read_only_alert_title">Read-only is on</string>
     <string name="read_only_change_not_saved">Read-only is on — this change wasn’t saved.</string>
+    <string name="read_only_confirm_automation_apps">Automation apps, the watch and notification actions can’t add or change anything.</string>
     <string name="read_only_confirm_automations">Automations, Siri, the watch and notification actions can’t add or change anything.</string>
     <string name="read_only_confirm_background">Bank sync and automatic clean-ups pause on this device.</string>
     <string name="read_only_confirm_bank_history">Banks only keep a limited history for bank sync (GoCardless access lasts 90 days), so if read-only stays on for a long time, the oldest missed transactions may not be fetchable afterwards.</string>
@@ -5372,6 +5373,7 @@
     <string name="settings_search_keywords_connected">bank icons exchange rates internet network</string>
     <string name="settings_search_keywords_export">backup restore csv passphrase automatic webdav folder</string>
     <string name="settings_search_keywords_local_data">storage cache erase delete offline copy</string>
+    <string name="settings_search_keywords_lock_editing">read-only read only mode readonly block stop prevent changes edits</string>
     <string name="settings_search_keywords_month_start">payday pay period weekend</string>
     <string name="settings_search_keywords_permissions">allow access battery background refresh local network notifications</string>
     <string name="settings_search_keywords_receipts">receipt photos pictures images scan camera size greyscale grayscale colour color delete older storage limit</string>

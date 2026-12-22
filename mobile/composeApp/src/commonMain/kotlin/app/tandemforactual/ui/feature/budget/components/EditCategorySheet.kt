@@ -53,6 +53,7 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.rowsAmongFields
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
+import app.tandemforactual.ui.design.sheets.rememberFormDiscardGuard
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -90,9 +91,11 @@ internal fun EditCategorySheet(
     sheets: CategoryDetailSheetState,
     scope: CoroutineScope,
 ) {
+    val fields = listOf(sheets.editName, sheets.editCategoryGroupId, sheets.selectedIconChoice)
+    val close = rememberFormDiscardGuard(visible, fields) { sheets.showEditDialog = false }
     TandemTaskSheet(
         visible = visible,
-        onDismissRequest = { if (!mobileSession.isPerformingBudgetAction) sheets.showEditDialog = false },
+        onDismissRequest = { if (!mobileSession.isPerformingBudgetAction) close() },
         onDismissed = {},
     ) {
         if (category != null) {
@@ -109,7 +112,7 @@ internal fun EditCategorySheet(
                 ) {
                     TandemModalHeader(
                         title = stringResource(Res.string.budget_edit_category),
-                        onClose = { sheets.showEditDialog = false },
+                        onClose = close,
                         enabled = !mobileSession.isPerformingBudgetAction,
                         leadingIcon = Lucide.Pencil,
                     )
@@ -126,7 +129,7 @@ internal fun EditCategorySheet(
                         CategoryIconPicker(state, category, sheets)
                         budgetActionFeedbackMessage(mobileSession)
                     }
-                    EditCategoryActions(state, mobileSession, liveBudgetMonth, category, selectedGroup, sheets, scope)
+                    EditCategoryActions(state, mobileSession, liveBudgetMonth, category, selectedGroup, sheets, scope, close)
                 }
             }
         }
@@ -241,6 +244,7 @@ private fun EditCategoryActions(
     selectedGroup: LiveCategoryGroupSummary?,
     sheets: CategoryDetailSheetState,
     scope: CoroutineScope,
+    onCancel: () -> Unit,
 ) {
     val nameAvailable = rememberCategoryRenameClash(mobileSession, liveBudgetMonth, category, sheets) == null
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
@@ -254,7 +258,8 @@ private fun EditCategoryActions(
                 TandemActionButtonTone.NEUTRAL,
                 modifier = Modifier.weight(1f),
                 enabled = true,
-            ) { sheets.showEditDialog = false }
+                onClick = onCancel,
+            )
             TandemActionButton(
                 stringResource(Res.string.budget_save),
                 TandemActionButtonTone.PRIMARY,

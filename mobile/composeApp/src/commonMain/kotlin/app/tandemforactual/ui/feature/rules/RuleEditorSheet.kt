@@ -144,7 +144,8 @@ private fun RuleEditorContent(
     val unsupported = ruleId.isNotBlank() && record != null && existing == null
     val initial = existing ?: RuleDraft()
     var draft by remember(ruleId, existing == null) { mutableStateOf(initial) }
-    SideEffect { onHasChanges(!unsupported && draft != initial) }
+    val hasChanges = !unsupported && draft != initial
+    SideEffect { onHasChanges(hasChanges) }
     var confirmDelete by remember(ruleId) { mutableStateOf(false) }
     val busy = mobileSession.isPerformingBudgetAction
     val canAct = mobileSession.canEditRules && !state.readOnlyMode && !busy

@@ -78,6 +78,13 @@ class ScheduledOccurrencesCardTest {
                 """{"serverUrl":"https://old.example.test","principalId":"principal-old"}""",
             )
         }
+        show(occurrences)
+        composeTestRule.onNodeWithText("Rent").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("Post now").assertExists()
+    }
+
+    private fun show(occurrences: List<ScheduledOccurrence>) {
         val navigation =
             AppNavigation(
                 open = { routes.add(it) },
@@ -95,9 +102,6 @@ class ScheduledOccurrencesCardTest {
                 ScheduledOccurrencesCard(state, session, navigation, occurrences)
             }
         }
-        composeTestRule.onNodeWithText("Rent").performClick()
-        composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText("Post now").assertExists()
     }
 
     private fun awaitQueued(): OutboxOperationEntity {
@@ -107,6 +111,15 @@ class ScheduledOccurrencesCardTest {
 
     private fun awaitSheetClosed() {
         composeTestRule.waitUntil(5_000) { composeTestRule.onAllNodes(hasText("Post now")).fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test
+    fun theHeadingCountsTheRowsItLists() {
+        show((1..6).map { ScheduledOccurrence(rent.copy(id = "bill-$it", name = "Bill $it"), "2099-01-0$it", OccurrenceStatus.UPCOMING) })
+
+        composeTestRule.onNodeWithText("Next 5").assertExists()
+        composeTestRule.onNodeWithText("Bill 5").assertExists()
+        composeTestRule.onNodeWithText("Bill 6").assertDoesNotExist()
     }
 
     @Test

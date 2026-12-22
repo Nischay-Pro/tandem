@@ -11,6 +11,7 @@ import app.tandemforactual.data.store.heldWriteCount
 import app.tandemforactual.data.store.isLocked
 import app.tandemforactual.data.store.readOnlyNoticeAfterSync
 import app.tandemforactual.data.store.recordReadOnlyRefusal
+import app.tandemforactual.ui.core.automation.automationViaShortcuts
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.load
 import app.tandemforactual.ui.core.format.pluralUiText
@@ -23,6 +24,7 @@ import app.tandemforactual.ui.generated.resources.read_only_alert_open
 import app.tandemforactual.ui.generated.resources.read_only_alert_refused
 import app.tandemforactual.ui.generated.resources.read_only_alert_title
 import app.tandemforactual.ui.generated.resources.read_only_change_not_saved
+import app.tandemforactual.ui.generated.resources.read_only_confirm_automation_apps
 import app.tandemforactual.ui.generated.resources.read_only_confirm_automations
 import app.tandemforactual.ui.generated.resources.read_only_confirm_background
 import app.tandemforactual.ui.generated.resources.read_only_confirm_bank_history
@@ -103,11 +105,12 @@ internal fun readOnlyAlertMessage(counts: ReadOnlyNoticeCounts): List<UiText> =
 internal fun readOnlyConfirmationLines(
     pendingWrites: Int,
     hasBankLinks: Boolean,
+    viaShortcuts: Boolean = automationViaShortcuts,
 ): List<UiText> =
     listOfNotNull(
         pendingWrites.takeIf { it > 0 }?.let { pluralUiText(Res.plurals.read_only_confirm_pending, it, it) },
         uiText(Res.string.read_only_confirm_schedules),
         uiText(Res.string.read_only_confirm_background),
-        uiText(Res.string.read_only_confirm_automations),
+        uiText(if (viaShortcuts) Res.string.read_only_confirm_automations else Res.string.read_only_confirm_automation_apps),
         uiText(Res.string.read_only_confirm_bank_history).takeIf { hasBankLinks },
     )

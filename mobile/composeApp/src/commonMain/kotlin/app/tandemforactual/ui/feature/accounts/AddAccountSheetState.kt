@@ -32,6 +32,9 @@ internal class AddAccountSheetState(
     /** The kind picked, else one guessed from the name so far. */
     val kind: AccountKind? get() = AccountKind.fromKey(kindKey) ?: guessAccountKind(name)
 
+    val hasChanges: Boolean
+        get() = offBudget || listOf(name, balance, groupId, kindKey).any(String::isNotBlank)
+
     fun open(mobileSession: TandemMobileSession) {
         name = ""
         offBudget = false

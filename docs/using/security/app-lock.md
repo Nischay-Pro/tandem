@@ -79,7 +79,7 @@ While it's on, you can browse budgets, accounts and reports freely, and syncing 
 - Scheduled transactions aren't posted from this device.
 - Bank sync and automatic clean-ups, such as receipt photo clean-ups and exchange-rate updates, pause.
 - Transactions sealed for a locked encrypted budget stay sealed until read-only is off.
-- Automations, Siri, Shortcuts, the watch and notification actions such as **Undo** are refused.
+- Automations (Siri and Shortcuts on iOS, apps such as Tasker on Android), the watch and notification actions such as **Undo** are refused.
 
 A change you try in the app shows **Read-only is on — this change wasn't saved.**, with **Turn off** to open the setting. Changes refused outside the app, and changes a background sync left waiting, are summed up in one **Read-only is on** notification that updates in place. Tap it to open the setting.
 

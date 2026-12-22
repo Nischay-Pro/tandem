@@ -511,6 +511,8 @@ surfaces:
     docs: using/features/navigation.md#minimal-mode-vs-advanced-mode
   settings-entry:recovery_key_title:
     docs: using/features/settings.md#privacy-and-security
+  settings-entry:security_lock_editing:
+    docs: using/security/app-lock.md#lock-editing-read-only-mode
   settings-entry:settings_about:
     docs: using/features/settings.md#about-help-and-licenses
   settings-entry:settings_appearance:

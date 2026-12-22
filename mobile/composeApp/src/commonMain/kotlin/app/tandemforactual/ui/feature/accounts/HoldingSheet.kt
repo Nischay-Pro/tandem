@@ -33,6 +33,7 @@ import app.tandemforactual.ui.design.sheets.ConfirmedDestructiveButton
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmation
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
+import app.tandemforactual.ui.design.sheets.rememberFormDiscardGuard
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -203,9 +204,10 @@ internal fun HoldingSheet(
     val save: (Holding?) -> Unit = { saved ->
         submit.attempt { if (!onSave(saved)) error = Res.string.holding_sheet_change_failed }
     }
-    TandemTaskSheet(visible = visible, onDismissRequest = onDismiss, onDismissed = {}) {
+    val close = rememberFormDiscardGuard(holding?.id to visible, listOf(draft), onDismiss)
+    TandemTaskSheet(visible = visible, onDismissRequest = close, onDismissed = {}) {
         SheetCard(
-            header = { TandemModalHeader(holding?.name ?: stringResource(Res.string.holding_sheet_new), onClose = onDismiss) },
+            header = { TandemModalHeader(holding?.name ?: stringResource(Res.string.holding_sheet_new), onClose = close) },
             actions = {
                 HoldingSheetActions(removable = holding != null, submit.running, onRemove = { save(null) }) {
                     val result = holdingFrom(holding, accountId, accountCurrency, draft, state.budgetDisplaySettings, today)
