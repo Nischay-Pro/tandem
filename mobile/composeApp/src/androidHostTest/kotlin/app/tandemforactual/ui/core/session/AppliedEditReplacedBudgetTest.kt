@@ -29,6 +29,7 @@ import app.tandemforactual.ui.core.SCHEDULE_ACTION_RECORD
 import app.tandemforactual.ui.core.SENDING_STATUS
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationsFor
+import app.tandemforactual.ui.core.session.budget.persistCurrentBudgetReorderQueue
 import app.tandemforactual.ui.core.session.budget.processQueuedBudgetReorders
 import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
 import app.tandemforactual.ui.core.session.budget.retryBudgetMutation
@@ -232,7 +233,8 @@ class AppliedEditReplacedBudgetTest {
         }
     }
 
-    private suspend fun TandemMobileSession.settleAsMoved() =
+    /** Settles a send as the sender does, saving the queue at the end: saves started before that may still hold the edit. */
+    private suspend fun TandemMobileSession.settleAsMoved() {
         budgetQueue.settleAfterSend(
             request = budgetQueue.pendingBudgetMutationsFor("budget-1").single(),
             moved = true,
@@ -243,6 +245,8 @@ class AppliedEditReplacedBudgetTest {
             createdPayeeId = null,
             createdAccountId = null,
         )
+        budgetQueue.persistCurrentBudgetReorderQueue()
+    }
 
     @Test
     fun downloadingAgainWaitsForAnEditBeingSent() =
