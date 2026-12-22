@@ -1,5 +1,8 @@
 package app.tandemforactual.ui.app
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.core.APP_LINK_PREFIX
 import app.tandemforactual.ui.core.MOVE_MONEY_SHORTCUT
 import app.tandemforactual.ui.core.NEW_TRANSACTION_SHORTCUT
@@ -84,6 +87,9 @@ object QuickActionEvents {
     internal val sharedText = Handoff<String>()
     internal val sharedReceiptPhoto = Handoff<String>()
     internal val sharedStatement = Handoff<PickedStatementFile>()
+
+    /** A statement opened in Tandem is still being read; Accounts says so until it arrives or fails. */
+    internal var readingStatement by mutableStateOf(false)
     internal val quickAddDraft = Handoff<QuickAddDraft>()
     internal val requestedAccountId = Handoff<String>()
     internal val moveMoneyDraft = Handoff<MoveMoneyDraft>()

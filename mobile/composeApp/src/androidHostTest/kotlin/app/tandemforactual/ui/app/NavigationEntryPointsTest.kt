@@ -45,6 +45,7 @@ import app.tandemforactual.ui.generated.resources.route_settings
 import com.composables.icons.lucide.ChartPie
 import com.composables.icons.lucide.Landmark
 import com.composables.icons.lucide.Lucide
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -67,6 +68,11 @@ class NavigationEntryPointsTest {
             selectedBudget = "Family budget"
             interfaceMode = InterfaceMode.ADVANCED
         }
+
+    @AfterTest
+    fun stopReadingStatement() {
+        QuickActionEvents.readingStatement = false
+    }
 
     private fun show(content: @Composable () -> Unit) {
         composeTestRule.setContent {
@@ -169,6 +175,20 @@ class NavigationEntryPointsTest {
         show { LazyColumn { pendingStatementItem(state) } }
 
         composeTestRule.onNodeWithText("Choose the account to import statement.csv into.").assertExists()
+    }
+
+    @Test
+    fun aStatementStillBeingReadSaysSoUntilItArrives() {
+        state.pendingStatementFile = PickedStatementFile("statement.csv", "")
+        QuickActionEvents.readingStatement = true
+        show { LazyColumn { pendingStatementItem(state) } }
+
+        composeTestRule.onNodeWithText("Reading statement…").assertExists()
+        composeTestRule.onNodeWithText("Choose the account to import statement.csv into.").assertDoesNotExist()
+
+        QuickActionEvents.readingStatement = false
+        composeTestRule.onNodeWithText("Choose the account to import statement.csv into.").assertExists()
+        composeTestRule.onNodeWithText("Reading statement…").assertDoesNotExist()
     }
 
     @Test
