@@ -59,13 +59,16 @@ final class IosBackgroundSyncScheduler {
         if !registered {
             NSLog("Tandem background refresh registration failed. Check the iOS task identifier and background mode.")
         }
-        scheduleIfEnabled()
+        if !keepPendingSyncSoon() {
+            scheduleIfEnabled()
+        }
     }
 
     func update(enabled: Bool, unmeteredOnly: Bool, budgetId: String) {
         let shouldSchedule = enabled && !budgetId.isEmpty
         defaults.set(shouldSchedule, forKey: enabledKey)
         defaults.set(unmeteredOnly, forKey: unmeteredOnlyKey)
+        guard !keepPendingSyncSoon() else { return }
         taskScheduler.cancel(identifier: taskIdentifier)
         if shouldSchedule {
             schedule()
@@ -76,6 +79,13 @@ final class IosBackgroundSyncScheduler {
     func requestAfterAutomation() {
         defaults.set(true, forKey: afterAutomationKey)
         submitSoon()
+    }
+
+    /// iOS keeps one request per task, so a sync still owed after automation wins; its run schedules the next one.
+    private func keepPendingSyncSoon() -> Bool {
+        guard defaults.bool(forKey: afterAutomationKey) else { return false }
+        submitSoon()
+        return true
     }
 
     private func submitSoon() {

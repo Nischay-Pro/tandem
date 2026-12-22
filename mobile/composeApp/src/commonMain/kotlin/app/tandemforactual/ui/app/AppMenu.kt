@@ -31,11 +31,15 @@ import app.tandemforactual.ui.generated.resources.menu_scan_a_receipt
 import app.tandemforactual.ui.generated.resources.menu_scan_a_receipt_hint
 import app.tandemforactual.ui.generated.resources.menu_share_feedback
 import app.tandemforactual.ui.generated.resources.route_settings
+import app.tandemforactual.ui.generated.resources.security_lock_editing
+import app.tandemforactual.ui.generated.resources.settings_search_keywords_lock_editing
+import app.tandemforactual.ui.generated.resources.settings_security
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.MessageSquare
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.ScanLine
 import com.composables.icons.lucide.Settings
+import com.composables.icons.lucide.ShieldCheck
 
 /** One destination in the menu, with an optional short hint on the right such as a count. */
 internal data class AppMenuItem(
@@ -45,6 +49,8 @@ internal data class AppMenuItem(
     val hintIsAlert: Boolean = false,
     val external: Boolean = false,
     val beta: Boolean = false,
+    /** Related words that find the item. One with them shows only in a search, or once it is pinned. */
+    val searchWords: UiText? = null,
     val onClick: () -> Unit,
 ) {
     /** What a pin remembers: the label's resource name, so pins outlast a change of language. */
@@ -101,6 +107,14 @@ private val shellMenu: List<MenuEntry> =
         },
         MenuEntry(285) { ctx ->
             AppMenuItem(Lucide.Settings, uiText(Res.string.route_settings)) { ctx.open(AppRoute.SETTINGS) }
+        },
+        MenuEntry(286) { ctx ->
+            AppMenuItem(
+                Lucide.ShieldCheck,
+                uiText(Res.string.security_lock_editing),
+                uiText(Res.string.settings_security),
+                searchWords = uiText(Res.string.settings_search_keywords_lock_editing),
+            ) { ctx.open(AppRoute.SECURITY_PRIVACY) }
         },
         MenuEntry(290) { ctx ->
             with(ctx) {

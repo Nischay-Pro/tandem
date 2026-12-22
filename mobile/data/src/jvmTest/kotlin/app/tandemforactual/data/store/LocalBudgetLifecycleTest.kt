@@ -101,7 +101,7 @@ class LocalBudgetLifecycleTest : LocalBudgetRepositoryFixtures() {
         }
 
     @Test
-    fun unsentWritesComeBackQueuedForReplay() =
+    fun unsentWritesKeepTheirReviewStateForReplay() =
         runBlocking {
             val database = newDatabase()
             try {
@@ -110,20 +110,31 @@ class LocalBudgetLifecycleTest : LocalBudgetRepositoryFixtures() {
                 repository.enqueueWrite(updateRequest(operationId = "replay-1", idempotencyKey = "replay-key-1"))
                 val queued = repository.budgetWrites(BUDGET).single()
                 val outbox = database.outboxDao()
-                outbox.put(queued.copy(status = "uncertain", attemptCount = 2, serverOperationId = "s", lastErrorCode = "e"))
+                val waiting = queued.copy(attemptCount = 2, lastErrorCode = "retry-later")
+                val uncertain = queued.copy(operationId = "u", idempotencyKey = "u-key", status = "uncertain", lastErrorCode = "e")
+                val sending = queued.copy(operationId = "s", idempotencyKey = "s-key", status = "sending")
+                val conflict = queued.copy(operationId = "c", idempotencyKey = "c-key", status = "conflict", lastErrorCode = "e")
+                val rejected = queued.copy(operationId = "r", idempotencyKey = "r-key", status = "rejected", lastErrorCode = "e")
+                val edit = queued.copy(operationId = "b", idempotencyKey = "b-key", recordType = BUDGET_MUTATION_RECORD_TYPE)
+                val requeued = edit.copy(operationId = "a", idempotencyKey = "a-key", lastErrorCode = "applied-before-restart")
+                val stored = listOf(waiting, uncertain, sending, conflict, rejected, edit.copy(status = "uncertain"), requeued)
+                stored.forEach { outbox.put(it) }
                 outbox.put(queued.copy(operationId = "sent", idempotencyKey = "sent-key", status = "committed"))
 
-                val replay = repository.unsentWrites(BUDGET)
-                assertEquals(listOf("replay-1"), replay.map { it.operationId })
+                val replay = repository.unsentWrites(BUDGET).associateBy { it.operationId }
+                assertEquals(setOf("replay-1", "u", "s", "c", "r", "b", "a"), replay.keys)
+                assertEquals(waiting.copy(updatedAtEpochMs = 500L), replay["replay-1"])
+                assertEquals(uncertain.copy(updatedAtEpochMs = 500L), replay["u"])
                 assertEquals(
-                    queued.copy(
-                        status = "queued",
-                        attemptCount = 0,
-                        serverOperationId = null,
-                        lastErrorCode = null,
-                        updatedAtEpochMs = 500L,
-                    ),
-                    replay.single(),
+                    sending.copy(status = "uncertain", lastErrorCode = "process-restarted-during-send", updatedAtEpochMs = 500L),
+                    replay["s"],
+                )
+                assertEquals(conflict.copy(updatedAtEpochMs = 500L), replay["c"])
+                assertEquals(rejected.copy(updatedAtEpochMs = 500L), replay["r"])
+                assertEquals(edit.copy(status = "uncertain", lastErrorCode = "operation_uncertain", updatedAtEpochMs = 500L), replay["b"])
+                assertEquals(
+                    requeued.copy(status = "uncertain", lastErrorCode = "operation_uncertain", updatedAtEpochMs = 500L),
+                    replay["a"],
                 )
             } finally {
                 database.close()

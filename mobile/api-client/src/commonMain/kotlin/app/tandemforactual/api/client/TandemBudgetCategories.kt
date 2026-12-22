@@ -12,43 +12,38 @@ import app.tandemforactual.data.actual.setCategoryNote
 import app.tandemforactual.data.actual.setOrders
 import kotlinx.serialization.json.JsonObject
 
-@Suppress("UNUSED_PARAMETER")
 suspend fun TandemApiClient.renameBudgetCategory(
     budgetId: String,
     categoryId: String,
     name: String,
     encryptionPassword: String?,
     idempotencyKey: String? = null,
-) = edit(budgetId, encryptionPassword) { it.renameCategory(categoryId, name) }
+) = editOnce(budgetId, encryptionPassword, idempotencyKey) { it.renameCategory(categoryId, name) }
 
-@Suppress("UNUSED_PARAMETER")
 suspend fun TandemApiClient.setBudgetCategoryNote(
     budgetId: String,
     categoryId: String,
     note: String,
     encryptionPassword: String?,
     idempotencyKey: String? = null,
-) = edit(budgetId, encryptionPassword) { it.setCategoryNote(categoryId, note) }
+) = editOnce(budgetId, encryptionPassword, idempotencyKey) { it.setCategoryNote(categoryId, note) }
 
-@Suppress("UNUSED_PARAMETER")
 suspend fun TandemApiClient.createBudgetCategory(
     budgetId: String,
     categoryGroupId: String,
     name: String,
     encryptionPassword: String?,
     idempotencyKey: String? = null,
-): String = edit(budgetId, encryptionPassword) { it.createCategory(categoryGroupId, name) }
+): String = edit(budgetId, encryptionPassword, createdId(idempotencyKey)) { it.createCategory(categoryGroupId, name) }
 
-@Suppress("UNUSED_PARAMETER")
 suspend fun TandemApiClient.createBudgetCategoryGroup(
     budgetId: String,
     name: String,
     isIncome: Boolean,
     encryptionPassword: String?,
     idempotencyKey: String? = null,
-): String = edit(budgetId, encryptionPassword) { it.createCategoryGroup(name, isIncome) }
+): String = edit(budgetId, encryptionPassword, createdId(idempotencyKey)) { it.createCategoryGroup(name, isIncome) }
 
-@Suppress("UNUSED_PARAMETER")
 suspend fun TandemApiClient.manageBudgetCategoryGroup(
     budgetId: String,
     groupId: String,
@@ -57,9 +52,8 @@ suspend fun TandemApiClient.manageBudgetCategoryGroup(
     targetId: String?,
     encryptionPassword: String?,
     idempotencyKey: String? = null,
-) = edit(budgetId, encryptionPassword) { it.manageCategoryGroup(groupId, action, name, targetId) }
+) = editOnce(budgetId, encryptionPassword, idempotencyKey) { it.manageCategoryGroup(groupId, action, name, targetId) }
 
-@Suppress("UNUSED_PARAMETER")
 suspend fun TandemApiClient.manageBudgetCategory(
     budgetId: String,
     categoryId: String,
@@ -68,27 +62,25 @@ suspend fun TandemApiClient.manageBudgetCategory(
     encryptionPassword: String?,
     targetGroupId: String? = null,
     idempotencyKey: String? = null,
-) = edit(budgetId, encryptionPassword) { it.manageCategory(categoryId, action, targetId, targetGroupId) }
+) = editOnce(budgetId, encryptionPassword, idempotencyKey) { it.manageCategory(categoryId, action, targetId, targetGroupId) }
 
 /** [order] holds optional `categoryGroups`, `categories` and `accounts` lists, each with `baseOrder` and `order`. */
-@Suppress("UNUSED_PARAMETER")
 suspend fun TandemApiClient.setBudgetOrder(
     budgetId: String,
     order: JsonObject,
     encryptionPassword: String?,
     idempotencyKey: String,
 ) {
-    edit(budgetId, encryptionPassword) { it.setOrders(order) }
+    editOnce(budgetId, encryptionPassword, idempotencyKey) { it.setOrders(order) }
 }
 
-@Suppress("UNUSED_PARAMETER")
 suspend fun TandemApiClient.deleteBudgetCategory(
     budgetId: String,
     categoryId: String,
     transferCategoryId: String?,
     encryptionPassword: String?,
     idempotencyKey: String? = null,
-) = edit(budgetId, encryptionPassword) { it.deleteCategory(categoryId, transferCategoryId) }
+) = edit(budgetId, encryptionPassword, deletion(idempotencyKey)) { it.deleteCategory(categoryId, transferCategoryId) }
 
 /** Takes back a [deleteBudgetCategory] exactly, or changes nothing and fails when its category changed since. */
 suspend fun TandemApiClient.restoreBudgetCategory(

@@ -62,6 +62,7 @@ import app.tandemforactual.ui.generated.resources.budget_move_find_category
 import app.tandemforactual.ui.generated.resources.budget_move_search_categories
 import app.tandemforactual.ui.generated.resources.header_category_group
 import app.tandemforactual.ui.generated.resources.header_search_accounts
+import app.tandemforactual.ui.generated.resources.menu_payees
 import app.tandemforactual.ui.generated.resources.rules_find_payee
 import app.tandemforactual.ui.generated.resources.selector_add_expense_group_first
 import app.tandemforactual.ui.generated.resources.selector_add_income_group_first
@@ -95,6 +96,7 @@ internal val selectorScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                     val noPayee = stringResource(Res.string.accounts_no_payee)
                     val toAccount = stringResource(Res.string.selector_to_account)
                     val recentTitle = stringResource(Res.string.selector_recent)
+                    val payeesTitle = stringResource(Res.string.menu_payees)
                     val activePayees =
                         remember(mobileSession.payeeRecords) {
                             mobileSession.payeeRecords.filterNot { record ->
@@ -152,11 +154,11 @@ internal val selectorScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                         }
                     }
                     val payeeGroups =
-                        remember(selectingTransferDestination, values, recentPayeeIds, toAccount, recentTitle) {
+                        remember(selectingTransferDestination, values, recentPayeeIds, toAccount, recentTitle, payeesTitle) {
                             when {
                                 selectingTransferDestination && values.isNotEmpty() -> listOf(SelectorGroup(toAccount, values))
                                 selectingTransferDestination -> emptyList()
-                                else -> recentPayeeGroup(values, recentPayeeIds, recentTitle)
+                                else -> recentPayeeGroup(values, recentPayeeIds, recentTitle, payeesTitle)
                             }
                         }
                     SelectorScreen(

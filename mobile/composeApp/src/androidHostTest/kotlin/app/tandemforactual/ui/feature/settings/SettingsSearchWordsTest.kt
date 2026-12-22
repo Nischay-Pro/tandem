@@ -37,6 +37,7 @@ class SettingsSearchWordsTest {
         assertTrue(titles("reports").containsAll(listOf("Month starts on", "Start on a weekday")))
         assertEquals(listOf("Start on a weekday"), titles("friday before"))
         assertEquals("High contrast", titles("high contrast").first())
+        listOf("read", "read-only mode", "lock").forEach { assertTrue("Lock editing" in titles(it), it) }
         assertEquals("Appearance", matchSettings(resolved, "high contrast").first().section)
     }
 }

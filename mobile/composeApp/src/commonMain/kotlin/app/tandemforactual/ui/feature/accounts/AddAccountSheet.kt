@@ -39,6 +39,7 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
+import app.tandemforactual.ui.design.sheets.rememberDiscardChangesGuard
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.templates.ToggleRow
@@ -77,17 +78,18 @@ internal fun AddAccountSheet(
     mobileSession: TandemMobileSession,
 ) {
     val scope = rememberCoroutineScope()
+    val close = rememberDiscardChangesGuard(sheet.hasChanges) { sheet.visible = false }
     TandemTaskSheet(
         visible = sheet.visible,
-        onDismissRequest = { if (!mobileSession.isPerformingBudgetAction) sheet.visible = false },
+        onDismissRequest = { if (!mobileSession.isPerformingBudgetAction) close() },
         onDismissed = {},
     ) {
         SheetCard(
             maxWidth = 480.dp,
             header = {
-                AddAccountSheetHeader(enabled = !mobileSession.isPerformingBudgetAction) { sheet.visible = false }
+                AddAccountSheetHeader(enabled = !mobileSession.isPerformingBudgetAction, onClose = close)
             },
-            actions = { AddAccountSheetActions(sheet, state, mobileSession, scope) },
+            actions = { AddAccountSheetActions(sheet, state, mobileSession, scope, close) },
         ) {
             TextFieldCard(
                 stringResource(Res.string.accounts_name),
@@ -124,6 +126,7 @@ private fun AddAccountSheetActions(
     state: AppState,
     mobileSession: TandemMobileSession,
     scope: CoroutineScope,
+    onCancel: () -> Unit,
 ) {
     val balanceMinor = startingBalanceMinor(sheet.balance) { state.parseAmountMinorUnits(it) }
     Row(
@@ -136,7 +139,8 @@ private fun AddAccountSheetActions(
             TandemActionButtonTone.NEUTRAL,
             Modifier.weight(1f),
             enabled = !mobileSession.isPerformingBudgetAction,
-        ) { sheet.visible = false }
+            onClick = onCancel,
+        )
         TandemActionButton(
             stringResource(
                 if (mobileSession.isPerformingBudgetAction) Res.string.accounts_adding else Res.string.accounts_add_account,

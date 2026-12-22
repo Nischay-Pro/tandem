@@ -38,6 +38,7 @@ import app.tandemforactual.ui.design.sheets.DestructiveConfirmation
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
+import app.tandemforactual.ui.design.sheets.rememberFormDiscardGuard
 import app.tandemforactual.ui.design.templates.MoneyAmountInput
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
@@ -94,11 +95,12 @@ internal fun SavingsGoalSheet(
     val amount = parseAmountMinorUnits(target, settings)
     val error = savingsGoalProblem(name, amount, date).takeIf { triedSaving }
     val categories = month?.groups.orEmpty().flatMap { it.categories }
-    TandemTaskSheet(visible = visible, onDismissRequest = onDismiss, onDismissed = {}) {
+    val close = rememberFormDiscardGuard(goal to visible, listOf(name, target, date, categoryId, keepPrivate), onDiscard = onDismiss)
+    TandemTaskSheet(visible = visible, onDismissRequest = close, onDismissed = {}) {
         SheetCard(
             header = {
                 val title = if (goal == null) Res.string.savings_goal_new else Res.string.planning_extra_savings_goal
-                TandemModalHeader(stringResource(title), onClose = onDismiss)
+                TandemModalHeader(stringResource(title), onClose = close)
             },
             actions = {
                 SavingsGoalActions(goal, onDelete) {

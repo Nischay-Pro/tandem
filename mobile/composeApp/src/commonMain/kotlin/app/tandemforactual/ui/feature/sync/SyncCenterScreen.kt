@@ -26,6 +26,7 @@ import app.tandemforactual.ui.core.security.LocalEncryptedBudgetVault
 import app.tandemforactual.ui.core.session.BudgetSyncOverview
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetSyncOverview
+import app.tandemforactual.ui.core.session.copyOnlyChangeCount
 import app.tandemforactual.ui.core.session.downloadAgainBlocker
 import app.tandemforactual.ui.core.session.downloadBudgetAgain
 import app.tandemforactual.ui.core.session.retryFailedWork
@@ -48,6 +49,7 @@ import app.tandemforactual.ui.generated.resources.sync_center_choose_budget_deta
 import app.tandemforactual.ui.generated.resources.sync_choose_budget_action
 import app.tandemforactual.ui.generated.resources.sync_choose_budget_title
 import app.tandemforactual.ui.generated.resources.sync_download_again_confirm
+import app.tandemforactual.ui.generated.resources.sync_download_again_copy_only
 import app.tandemforactual.ui.generated.resources.sync_download_again_dismiss
 import app.tandemforactual.ui.generated.resources.sync_download_again_lead
 import app.tandemforactual.ui.generated.resources.sync_download_again_nothing_unsent
@@ -246,17 +248,24 @@ private fun DownloadAgainDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
-    val check by produceState<Pair<Int, UiText?>?>(null, budgetId, password) {
-        value = mobileSession.unsentChangeCount(budgetId) to mobileSession.downloadAgainBlocker(budgetId, password)
+    val check by produceState<Triple<Int, UiText?, Int>?>(null, budgetId, password) {
+        value =
+            Triple(
+                mobileSession.unsentChangeCount(budgetId),
+                mobileSession.downloadAgainBlocker(budgetId, password),
+                mobileSession.copyOnlyChangeCount(budgetId, password),
+            )
     }
-    val (count, blocker) = check ?: return
+    val (count, blocker, copyOnly) = check ?: return
+    val warning =
+        blocker?.resolve() ?: pluralStringResource(Res.plurals.sync_download_again_copy_only, copyOnly, copyOnly).takeIf { copyOnly > 0 }
     DestructiveConfirmationDialog(
         title = stringResource(Res.string.sync_download_again_title),
         message = downloadAgainMessage(count, blocked = blocker != null),
         confirmLabel = stringResource(Res.string.sync_download_again_confirm),
         dismissLabel = stringResource(Res.string.sync_download_again_dismiss),
         enabled = blocker == null,
-        content = blocker?.let { message -> { InlineMessage(message.resolve(), InlineMessageKind.WARNING) } },
+        content = warning?.let { message -> { InlineMessage(message, InlineMessageKind.WARNING) } },
         onDismissRequest = onDismiss,
         onConfirm = onConfirm,
     )

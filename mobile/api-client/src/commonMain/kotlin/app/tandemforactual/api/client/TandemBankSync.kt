@@ -63,7 +63,6 @@ suspend fun TandemApiClient.runBudgetBankSync(
     flippedAccounts: Set<String> = emptySet(),
 ): Unit = call { budget(budgetId, encryptionPassword).bankSync(today(), flippedAccounts) }
 
-@Suppress("UNUSED_PARAMETER")
 suspend fun TandemApiClient.importBudgetAccountTransactions(
     budgetId: String,
     accountId: String,
@@ -71,9 +70,9 @@ suspend fun TandemApiClient.importBudgetAccountTransactions(
     encryptionPassword: String?,
     idempotencyKeyOverride: String? = null,
     reviewed: Boolean = false,
-): StatementImportSummary {
-    val result =
-        edit(budgetId, encryptionPassword) { edits ->
+): StatementImportSummary =
+    edit(budgetId, encryptionPassword, imported(idempotencyKeyOverride)) { edits ->
+        val result =
             edits.importTransactions(
                 accountId,
                 transactions.map {
@@ -89,9 +88,8 @@ suspend fun TandemApiClient.importBudgetAccountTransactions(
                 },
                 reviewed,
             )
-        }
-    return StatementImportSummary(result.added.size, result.updated.size, 0)
-}
+        StatementImportSummary(result.added.size, result.updated.size, 0)
+    }
 
 /** The account's transactions between two dates, read from this device's copy of the budget, for statement matching. */
 suspend fun TandemApiClient.budgetAccountLedger(

@@ -30,11 +30,12 @@ class DeleteCategoryChoicesTest {
 
     @Test
     fun onlyACategoryWithSomethingToMoveAsksWhereItGoes() {
-        assertNull(deleteNeedsTransfer(UsageState.Checking))
-        assertTrue(deleteNeedsTransfer(UsageState.Unavailable) == true)
-        assertTrue(deleteNeedsTransfer(UsageState.Ready(RecordUsage(transactions = 2))) == true)
-        assertTrue(deleteNeedsTransfer(UsageState.Ready(RecordUsage(budgetedMonths = 1))) == true)
-        assertFalse(deleteNeedsTransfer(UsageState.Ready(RecordUsage(rules = 3))) == true)
+        assertNull(deleteNeedsTransfer(UsageState.Checking, waiting = true))
+        assertTrue(deleteNeedsTransfer(UsageState.Unavailable, waiting = false) == true)
+        assertTrue(deleteNeedsTransfer(UsageState.Ready(RecordUsage(transactions = 2)), waiting = false) == true)
+        assertTrue(deleteNeedsTransfer(UsageState.Ready(RecordUsage(budgetedMonths = 1)), waiting = false) == true)
+        assertFalse(deleteNeedsTransfer(UsageState.Ready(RecordUsage(rules = 3)), waiting = false) == true)
+        assertTrue(deleteNeedsTransfer(UsageState.Ready(RecordUsage()), waiting = true) == true)
     }
 
     @Test

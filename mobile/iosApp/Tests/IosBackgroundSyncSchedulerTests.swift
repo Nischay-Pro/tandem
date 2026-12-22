@@ -114,6 +114,32 @@ final class IosBackgroundSyncSchedulerTests: XCTestCase {
         XCTAssertTrue(defaults.bool(forKey: "tandem.syncAfterAutomation"))
     }
 
+    func testStartingTheAppKeepsTheSyncOwedAfterAnAutomatedEntry() throws {
+        scheduler.requestAfterAutomation()
+        scheduler.update(enabled: false, unmeteredOnly: false, budgetId: "budget-1")
+
+        XCTAssertTrue(taskScheduler.cancelledIdentifiers.isEmpty)
+        XCTAssertEqual(
+            taskScheduler.pendingIdentifiers,
+            ["app.tandemforactual.ios.background-sync"]
+        )
+        let request = try XCTUnwrap(taskScheduler.submittedRequests.last as? BGAppRefreshTaskRequest)
+        XCTAssertNil(request.earliestBeginDate)
+        XCTAssertFalse(defaults.bool(forKey: "tandem.backgroundSyncEnabled"))
+    }
+
+    func testScheduledSyncDoesNotReplaceTheSyncOwedAfterAnAutomatedEntry() throws {
+        scheduler.update(enabled: true, unmeteredOnly: false, budgetId: "budget-1")
+        scheduler.requestAfterAutomation()
+        scheduler.register()
+        scheduler.update(enabled: true, unmeteredOnly: false, budgetId: "budget-1")
+
+        XCTAssertEqual(taskScheduler.cancelledIdentifiers.count, 1)
+        let request = try XCTUnwrap(taskScheduler.submittedRequests.last as? BGAppRefreshTaskRequest)
+        XCTAssertNil(request.earliestBeginDate)
+        XCTAssertTrue(defaults.bool(forKey: "tandem.backgroundSyncEnabled"))
+    }
+
     func testTandemAppHostLaunchesInTheSimulator() {
         XCTAssertEqual(Bundle.main.bundleIdentifier, "app.tandemforactual.ios")
         XCTAssertNotNil(Bundle.main.executableURL)

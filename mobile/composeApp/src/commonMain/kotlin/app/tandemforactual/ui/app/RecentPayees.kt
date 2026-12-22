@@ -8,11 +8,12 @@ import app.tandemforactual.ui.core.session.recentPayeeIds
 import app.tandemforactual.ui.core.state.SelectorGroup
 import app.tandemforactual.ui.core.state.SelectorItem
 
-/** The payees used most recently, in that order, shown above the full list. */
+/** The payees used most recently, in that order, above the rest under [othersTitle], as Actual groups them. */
 internal fun recentPayeeGroup(
     values: List<SelectorItem>,
     recentPayeeIds: List<String>,
     title: String,
+    othersTitle: String,
 ): List<SelectorGroup> {
     val byId = values.associateBy { it.id }
     val recent = recentPayeeIds.mapNotNull { byId[it] }
@@ -21,6 +22,7 @@ internal fun recentPayeeGroup(
     ) {
         emptyList()
     } else {
-        listOf(SelectorGroup(title, recent, pinned = true))
+        val others = values.filter { it.id.isNotEmpty() && it !in recent }
+        listOf(SelectorGroup(title, recent, pinned = true), SelectorGroup(othersTitle, others))
     }
 }

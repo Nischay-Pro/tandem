@@ -128,11 +128,6 @@ internal suspend fun TandemMobileSession.downloadAgainBlocker(
         }
     }
 
-private fun TandemMobileSession.replayPassword(
-    budgetId: String,
-    password: String?,
-): String? = scheduleActionEncryptionPasswords[budgetId]?.takeIf { it.isNotBlank() } ?: password?.takeIf { it.isNotBlank() }
-
 /**
  * Recovers from a reset in Actual: the device's copy is set aside, the budget is downloaded fresh, and edits it could not
  * send are queued again to replay against the new copy. Returns how many unsent edits there were, or null when
@@ -145,6 +140,7 @@ internal suspend fun TandemMobileSession.downloadBudgetAgain(
 ): Int? {
     if (downloadAgainBlocker(budgetId, password) != null) return null
     if (boundEncryptedBudgetId == budgetId) applySealedInbox(budgetId, replayPassword(budgetId, password))
+    copyOnlyChangeCount(budgetId, password, sendFirst = true)
     val unsent = unsentChangeCount(budgetId)
     val replay = repository?.unsentWrites(budgetId).orEmpty()
     val encrypted = boundEncryptedBudgetId == budgetId
