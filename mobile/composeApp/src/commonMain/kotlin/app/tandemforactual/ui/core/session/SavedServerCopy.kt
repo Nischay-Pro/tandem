@@ -4,7 +4,6 @@ import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.findCachedBudgetIds
 import app.tandemforactual.data.store.readBudgetDisplaySettings
-import app.tandemforactual.ui.core.state.sampleBudgetName
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_saved_budget
 import app.tandemforactual.ui.generated.resources.session_saved_budget_currency

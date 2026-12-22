@@ -29,7 +29,6 @@ import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import kotlinx.coroutines.runBlocking
-import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -45,9 +44,6 @@ class SwitchBudgetCopiesTest {
     private val database: TandemDatabase = newDatabase()
     private val home = BudgetCatalogItem("budget-1", "Household", false)
     private val travel = BudgetCatalogItem("budget-2", "Travel", false)
-
-    @After
-    fun closeDatabase() = database.close()
 
     @Test
     fun withTwoServersEachRowSaysWhetherItsCopyIsHere() {

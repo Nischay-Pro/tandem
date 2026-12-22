@@ -47,7 +47,7 @@ internal fun BudgetRow(
         budget.name,
         detail,
         if (current) stringResource(Res.string.setup_budget_current) else null,
-        leading = RowLeading.Icon(if (budget.isEncrypted) Lucide.LockKeyhole else Lucide.WalletCards, meaningful = budget.isEncrypted),
+        leading = RowLeading.Icon(if (budget.isEncrypted) Lucide.LockKeyhole else Lucide.WalletCards, meaningful = true),
         options =
             ListRowOptions(
                 trailingColor = palette.accent,

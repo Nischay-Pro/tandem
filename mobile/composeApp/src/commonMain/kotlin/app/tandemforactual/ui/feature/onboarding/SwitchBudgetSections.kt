@@ -34,7 +34,10 @@ internal fun SignedInServerBudgets(
     if (budgets.isEmpty()) return
     SectionCard(
         signedInServerTitle(mobileSession),
-        stringResource(Res.string.switch_budget_current_server).takeIf { mobileSession.savedServers.isNotEmpty() },
+        stringResource(Res.string.switch_budget_current_server).takeIf {
+            mobileSession.isAuthenticated &&
+                mobileSession.savedServers.isNotEmpty()
+        },
     ) {
         BudgetRows(budgets, state.selectedBudgetId, states, onOpen)
         if (mobileSession.isAuthenticated) {

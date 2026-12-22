@@ -16,6 +16,7 @@ import app.tandemforactual.ui.core.security.LocalEncryptedBudgetVault
 import app.tandemforactual.ui.core.session.BudgetCopyState
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.observeBudgetCopies
+import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.core.state.syncedCaption
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_row_changes_waiting
@@ -71,7 +72,8 @@ internal fun rememberBudgetRowStates(
     val moves = mobileSession.budgetQueue.budgetReorderQueue.moves
     val inputs = listOf(mobileSession, budgets, vault, cached, moves, mobileSession.boundEncryptedBudgetId, mobileSession.budgets)
     val copies by produceState(emptyMap<String, BudgetCopyState>(), inputs) {
-        mobileSession.observeBudgetCopies(budgets, vault).collect { value = it }
+        // Locking an encrypted budget closes its storage; the rows keep what they last said until the lists start again.
+        recoverExpected({ mobileSession.observeBudgetCopies(budgets, vault).collect { value = it } }) {}
     }
     return BudgetRowStates(copies, offline = online == false, mobileSession.nowEpochMillis())
 }

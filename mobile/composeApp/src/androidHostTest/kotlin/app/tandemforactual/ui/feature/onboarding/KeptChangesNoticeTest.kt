@@ -25,7 +25,6 @@ import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import kotlinx.coroutines.runBlocking
-import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,9 +39,6 @@ class KeptChangesNoticeTest {
 
     private val navigation =
         AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {})
-
-    @After
-    fun closeDatabase() = database.close()
 
     @Test
     fun choosingABudgetAfterAResetSaysWhereTheUnsentChangesAre() {

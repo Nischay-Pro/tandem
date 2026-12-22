@@ -169,7 +169,7 @@ Under its name, each budget says the most useful thing about its copy on this de
 - **2 changes waiting** or **Changes waiting**, with an orange dot: changes made here that Actual doesn't have yet. They go with the next sync.
 - **Needs review**, with an orange dot: a change needs you. Open the budget, then [Sync Center](../sync-center.md).
 
-A lock marks an encrypted budget. Budgets are grouped by server, and ones your server doesn't list are under **Only on this device**. **Sign out** under your server's budgets opens **Server and device**.
+A lock marks an encrypted budget. Budgets are grouped by server. Copies no server lists any more are under **Only on this device**, whichever server you're using. One from another server you're signed in to opens after switching to it. **Sign out** under your server's budgets opens **Server and device**.
 
 When this device isn't signed in, **Connect to Actual** appears under the list. If the server list can't load, the error shows above the budgets with **Try again**.
 
