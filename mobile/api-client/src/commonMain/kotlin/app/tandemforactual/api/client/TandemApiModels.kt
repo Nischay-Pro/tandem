@@ -1,5 +1,7 @@
 package app.tandemforactual.api.client
 
+import app.tandemforactual.data.store.INVALID_REQUEST
+
 data class AuthenticatedDevice(
     val deviceId: String,
     val principalId: String,
@@ -77,7 +79,7 @@ private val errorMessages =
         "clock_drift" to "This device’s clock is too far from the server’s. Check the date and time.",
         "not_supported" to "Use Actual for this until Tandem supports it.",
         "rule_unsupported" to "A rule uses a formula or template that Tandem can’t run yet. Make this change in Actual.",
-        "invalid_request" to "Tandem couldn’t use those details. Check the form.",
+        INVALID_REQUEST to "Tandem couldn’t use those details. Check the form.",
         "invalid-server-url" to "Enter a server address that starts with https://.",
         "server_timeout" to "The Actual server took too long to answer. Try again.",
     )
