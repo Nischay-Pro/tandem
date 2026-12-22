@@ -20,6 +20,7 @@ import app.tandemforactual.ui.core.state.longValue
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_disable_auto_hold
 import app.tandemforactual.ui.generated.resources.budget_to_budget
 import app.tandemforactual.ui.generated.resources.sync_mutation_category_fallback
 import app.tandemforactual.ui.generated.resources.sync_mutation_money_fallback
@@ -197,6 +198,7 @@ private val otherSummaryResources =
         BudgetReorderKind.APPLY_BUDGET_TEMPLATE to Res.string.sync_mutation_summary_apply_template,
         BudgetReorderKind.APPLY_GOAL_TEMPLATES to Res.string.sync_mutation_summary_apply_templates,
         BudgetReorderKind.RESET_BUDGET_HOLD to Res.string.sync_mutation_summary_release_hold,
+        BudgetReorderKind.RESET_INCOME_CARRYOVER to Res.string.budget_disable_auto_hold,
         BudgetReorderKind.CLOSE_ACCOUNT to Res.string.sync_mutation_summary_close_account,
         BudgetReorderKind.REOPEN_ACCOUNT to Res.string.sync_mutation_summary_reopen_account,
         BudgetReorderKind.MERGE_PAYEE to Res.string.sync_mutation_summary_merge_payee,

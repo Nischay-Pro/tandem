@@ -52,7 +52,7 @@ The **summary** card for the month shows how much money still needs a job:
 Open the card to see more rows:
 
 - **Auto-assign**: shares out what's left to budget. Shows only while there's money to budget. See [Auto-assign](#auto-assign).
-- **Hold for next month**: what you've set aside for next month, by hand or through income categories that hold their income, as Actual shows it. Tap it to change it. See [Hold for next month](#hold-for-next-month).
+- **Hold for next month**: what you've set aside for next month, by hand or through income categories that hold their income, as Actual shows it. It reads **Held for next month** while income categories hold money. Tap it to change it. See [Hold for next month](#hold-for-next-month).
 - **You can still spend**: shown for the current month only. See [You can still spend](#you-can-still-spend).
 
 ### How To budget is worked out
@@ -106,7 +106,9 @@ Holding takes money out of this month's To budget and adds it to next month's.
 2. The sheet starts with all of To budget. Change it with the keypad. You can use `+`, `−`, `×` and `÷`.
 3. Tap **Hold amount**.
 
-You can hold more than zero and no more than what's left to budget. Holding again adds to what's already held. **Release all** puts everything you held by hand back into To budget. Income that income categories hold automatically stays held until you turn their **Hold for next month** off. While changes wait to sync, a hold or a move out of To budget comes to what To budget had at that point in the order you made them, as Actual applies them. If the month is overbudgeted, Tandem asks you to move money back, or to release the hold to cover it.
+As in Actual, a hold takes no more than what's left to budget. If you enter more, the sheet tells you how much will be held. Holding again adds to what's already held. **Release all** puts everything you held by hand back into To budget. While changes wait to sync, a hold or a move out of To budget comes to what To budget had at that point in the order you made them, as Actual applies them. If the month is overbudgeted, Tandem asks you to move money back, or to release the hold to cover it.
+
+While income categories set to **Hold for next month** hold money, you can't hold more by hand, as in Actual. The sheet offers **Disable current auto hold** instead, which stops every income category holding its money in this month only. Later months keep holding. If you had already held money by hand, it offers **Release all**.
 
 ### Auto-assign
 
@@ -144,6 +146,7 @@ If your Actual budget uses **Tracking** mode, each category gets a monthly plan 
 
 The month summary shows:
 
+- **Projected savings**, for the current month and later ones: expected income minus what you budgeted. As in Actual, it heads the summary for these months, and past months are headed by what was saved.
 - **Income**: what income categories received, against what they expected. As in Actual, both count the income group even when it's hidden, and leave out hidden income categories. Expected income already counts changes waiting to sync: deleted income categories and groups drop out, and categories moved into or out of the income group join or leave it with their plans.
 - **Spending**: what spending categories spent, against what they budgeted. The bar turns red once spending is over the plan.
 - **Saved**: income received minus spending. It reads **Overspent** if spending was more than income. Under it, Tandem compares it with your plan, which is expected income minus what you budgeted: **on plan**, **ahead** or **behind**, and by how much.
@@ -170,7 +173,7 @@ Your amounts for the other type are kept and come back if you switch again. See 
 
 ## Copy last month
 
-**Copy last month** replaces this month's budgeted amounts with last month's. A category with no amount set last month keeps its own, and hidden categories are left alone. Tandem asks first and says how many categories change and what this month's budgeted total goes from and to, counting changes still waiting to sync in both months. You can undo it from [Change history](change-history.md). Tap **Copy**.
+**Copy last month** replaces this month's budgeted amounts with last month's. A category with no amount set last month keeps its own, and hidden categories are left alone. Tandem asks first and says how many categories change and what this month's budgeted total goes from and to, counting changes still waiting to sync in both months. While the copy itself waits to sync, the budget, widgets and watch already show the copied amounts. You can undo it from [Change history](change-history.md). Tap **Copy**.
 
 Hidden categories are skipped. In an envelope budget, income categories are skipped too.
 

@@ -18,6 +18,7 @@ import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.budget.disableAutoHold
 import app.tandemforactual.ui.core.session.budget.holdBudgetForNextMonth
 import app.tandemforactual.ui.core.session.budget.resetBudgetHold
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
@@ -45,12 +46,16 @@ import app.tandemforactual.ui.design.templates.TransactionAmountKeypad
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
-import app.tandemforactual.ui.feature.budget.holdAmountAllowed
+import app.tandemforactual.ui.feature.budget.holdableAmount
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.assignment_overbudgeted
 import app.tandemforactual.ui.generated.resources.budget_cancel
+import app.tandemforactual.ui.generated.resources.budget_disable_auto_hold
 import app.tandemforactual.ui.generated.resources.budget_equation_held
+import app.tandemforactual.ui.generated.resources.budget_held_next_month
 import app.tandemforactual.ui.generated.resources.budget_hold_amount
+import app.tandemforactual.ui.generated.resources.budget_hold_automatic_detail
+import app.tandemforactual.ui.generated.resources.budget_hold_capped
 import app.tandemforactual.ui.generated.resources.budget_hold_next_month
 import app.tandemforactual.ui.generated.resources.budget_hold_overbudgeted
 import app.tandemforactual.ui.generated.resources.budget_hold_overbudgeted_release
@@ -65,6 +70,7 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.WalletCards
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Sheet with a calculator keypad for holding money for next month. */
@@ -96,7 +102,7 @@ internal fun HoldForNextMonthSheet(
         SheetCard(
             header = {
                 TandemModalHeader(
-                    title = stringResource(Res.string.budget_hold_next_month),
+                    title = stringResource(holdTitle(figures)),
                     onClose = ::closeHoldDialog,
                     enabled = !mobileSession.isPerformingBudgetAction,
                     leadingIcon = Lucide.CalendarDays,
@@ -107,14 +113,22 @@ internal fun HoldForNextMonthSheet(
             },
         ) {
             HoldSheetSummary(state, figures)
-            HoldAmountEntry(hold, state, onHideKeypad = {
-                hold.keypadVisible = false
-                softwareKeyboard?.hide()
-            })
+            if (figures.canHold) {
+                HoldAmountEntry(hold, state, figures, onHideKeypad = {
+                    hold.keypadVisible = false
+                    softwareKeyboard?.hide()
+                })
+            } else {
+                InlineMessage(stringResource(Res.string.budget_hold_automatic_detail), InlineMessageKind.INFO)
+            }
             budgetActionFeedbackMessage(mobileSession)
         }
     }
 }
+
+/** Actual hides "Hold for next month" while an income category holds money, so the hold is only named then. */
+internal fun holdTitle(figures: HoldSheetFigures): StringResource =
+    if (figures.canHold) Res.string.budget_hold_next_month else Res.string.budget_held_next_month
 
 @Composable
 private fun HoldSheetSummary(
@@ -163,6 +177,7 @@ private fun HoldSheetSummary(
 private fun HoldAmountEntry(
     hold: HoldSheetState,
     state: AppState,
+    figures: HoldSheetFigures,
     onHideKeypad: () -> Unit,
 ) {
     TransactionAmountField(
@@ -175,6 +190,10 @@ private fun HoldAmountEntry(
     )
     AnimatedReveal(visible = hold.message != null) {
         InlineMessage(hold.message?.resolve().orEmpty(), InlineMessageKind.ERROR)
+    }
+    val holdable = holdableAmount(hold.amountMinor, figures.readyToAssignMinor)
+    AnimatedReveal(visible = holdable in 1L..<hold.amountMinor) {
+        InlineMessage(stringResource(Res.string.budget_hold_capped, state.maskedCurrency(holdable)), InlineMessageKind.INFO)
     }
     if (hold.keypadVisible) {
         TransactionAmountKeypad(
@@ -200,7 +219,7 @@ private fun HoldSheetActions(
     closeHoldDialog: () -> Unit,
 ) {
     val heldByHandMinor = figures.heldByHandMinor
-    val parsedHoldAmount = hold.amountMinor
+    val holdable = holdableAmount(hold.amountMinor, figures.readyToAssignMinor)
     val haptics = rememberTandemHaptics()
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         if (heldByHandMinor > 0) {
@@ -214,6 +233,7 @@ private fun HoldSheetActions(
                 changeHold(state, mobileSession, scope, haptics, heldByHandMinor, 0L, closeHoldDialog)
             }
         }
+        if (figures.canDisableAutoHold) DisableAutoHoldButton(state, mobileSession, scope, haptics, closeHoldDialog)
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
@@ -226,22 +246,45 @@ private fun HoldSheetActions(
                 enabled = !mobileSession.isPerformingBudgetAction,
                 onClick = closeHoldDialog,
             )
-            TandemActionButton(
-                when {
-                    mobileSession.isPerformingBudgetAction -> stringResource(Res.string.budget_holding)
-                    else -> stringResource(Res.string.budget_hold_amount)
-                },
-                TandemActionButtonTone.PRIMARY,
-                Modifier.weight(1f),
-                icon = Lucide.Check,
-                enabled =
-                    !state.readOnlyMode &&
-                        !mobileSession.isPerformingBudgetAction &&
-                        holdAmountAllowed(parsedHoldAmount, figures.readyToAssignMinor),
-                loading = mobileSession.isPerformingBudgetAction,
-            ) {
-                changeHold(state, mobileSession, scope, haptics, heldByHandMinor, parsedHoldAmount, closeHoldDialog)
+            if (figures.canHold) {
+                TandemActionButton(
+                    when {
+                        mobileSession.isPerformingBudgetAction -> stringResource(Res.string.budget_holding)
+                        else -> stringResource(Res.string.budget_hold_amount)
+                    },
+                    TandemActionButtonTone.PRIMARY,
+                    Modifier.weight(1f),
+                    icon = Lucide.Check,
+                    enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction && holdable > 0L,
+                    loading = mobileSession.isPerformingBudgetAction,
+                ) {
+                    changeHold(state, mobileSession, scope, haptics, heldByHandMinor, holdable, closeHoldDialog)
+                }
             }
+        }
+    }
+}
+
+@Composable
+private fun DisableAutoHoldButton(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    scope: CoroutineScope,
+    haptics: TandemHaptics,
+    onDone: () -> Unit,
+) {
+    TandemActionButton(
+        stringResource(Res.string.budget_disable_auto_hold),
+        TandemActionButtonTone.PRIMARY,
+        Modifier.fillMaxWidth(),
+        enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction,
+        loading = mobileSession.isPerformingBudgetAction,
+    ) {
+        val password = state.encryptedPassword.takeIf { it.isNotBlank() }
+        scope.launch {
+            val disabled = mobileSession.budgetEdits.disableAutoHold(state.selectedBudgetId, state.selectedMonthId, password)
+            haptics.performResult(disabled)
+            if (disabled) onDone()
         }
     }
 }

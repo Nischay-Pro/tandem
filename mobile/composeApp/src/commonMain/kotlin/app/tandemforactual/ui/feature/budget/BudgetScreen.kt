@@ -175,6 +175,7 @@ private fun holdSheetFigures(
         heldForNextMonthMinor = liveBudgetMonth?.heldForNextMonthMinor?.coerceAtLeast(0) ?: 0L,
         heldPending = liveBudgetMonth?.heldForNextMonthPending == true,
         heldByHandMinor = liveBudgetMonth?.heldByHandMinor?.coerceAtLeast(0) ?: 0L,
+        autoHeldMinor = liveBudgetMonth?.autoHeldMinor ?: 0L,
     )
 
 private class BudgetListMonth(
@@ -372,9 +373,7 @@ private fun LazyListScope.budgetMonthItems(
                 state = state,
                 summaryKey = summaryKey,
                 groups = month.groups,
-                assignmentPresentation = month.figures.assignmentPresentation,
-                heldForNextMonthMinor = month.figures.heldForNextMonthMinor,
-                heldPending = month.figures.heldPending,
+                holdFigures = month.figures,
                 isLiveBudget = context.isLiveBudget,
                 billsDue = context.billsDue,
                 totalBalanceMinor = month.liveBudgetMonth?.totalBalanceMinor,

@@ -5,6 +5,7 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.data.actual.MovedMoney
 import app.tandemforactual.ui.core.AMOUNT_MINOR_FIELD
 import app.tandemforactual.ui.core.ASSIGNMENTS_FIELD
+import app.tandemforactual.ui.core.CATEGORY_IDS_FIELD
 import app.tandemforactual.ui.core.CATEGORY_ID_FIELD
 import app.tandemforactual.ui.core.ENABLED_FIELD
 import app.tandemforactual.ui.core.FROM_CATEGORY_ID_FIELD
@@ -23,6 +24,7 @@ import app.tandemforactual.ui.generated.resources.session_assigned_too_large
 import app.tandemforactual.ui.generated.resources.session_move_money_invalid
 import app.tandemforactual.ui.generated.resources.session_template_invalid
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -73,17 +75,22 @@ internal suspend fun BudgetEdits.setBudgetCategoryCarryover(
     )
 }
 
+/** Queues Copy last month; [categoryIds] are the categories it writes, for showing the month before it syncs. */
 internal suspend fun BudgetEdits.copyBudgetMonth(
     budgetId: String,
     month: String,
     encryptionPassword: String?,
+    categoryIds: Set<String> = emptySet(),
 ): Boolean =
     queue.enqueueOfflineBudgetMutation(
         budgetId,
         BudgetReorderKind.COPY_BUDGET_MONTH,
         month,
         "budget-$month",
-        buildJsonObject { put(MONTH_FIELD, month) },
+        buildJsonObject {
+            put(MONTH_FIELD, month)
+            put(CATEGORY_IDS_FIELD, JsonArray(categoryIds.map(::JsonPrimitive)))
+        },
         encryptionPassword,
     )
 
@@ -136,6 +143,21 @@ internal suspend fun BudgetEdits.resetBudgetHold(
     queue.enqueueOfflineBudgetMutation(
         budgetId,
         BudgetReorderKind.RESET_BUDGET_HOLD,
+        month,
+        "budget-$month",
+        buildJsonObject { put(MONTH_FIELD, month) },
+        encryptionPassword,
+    )
+
+/** Stops every income category holding its money for next month, in [month] alone, as Actual's menu does. */
+internal suspend fun BudgetEdits.disableAutoHold(
+    budgetId: String,
+    month: String,
+    encryptionPassword: String?,
+): Boolean =
+    queue.enqueueOfflineBudgetMutation(
+        budgetId,
+        BudgetReorderKind.RESET_INCOME_CARRYOVER,
         month,
         "budget-$month",
         buildJsonObject { put(MONTH_FIELD, month) },

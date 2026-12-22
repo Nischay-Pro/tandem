@@ -8,7 +8,7 @@ import kotlinx.serialization.json.JsonObject
  * deletes moving budgets into their transfer categories in queue order, and [carryovers] each category's rollover, which
  * Actual sets from the edit's month on. [held] is what's held for next month, Actual's `buffered-selected`, when
  * [holdChanged] says the queued edits change it: the amount held by hand, else what income categories set to hold their
- * money received, and [heldByHand] the part held by hand.
+ * money received, [heldByHand] the part held by hand and [autoHeld] Actual's `buffered-auto`, null with nothing replayed.
  */
 class MonthEdits(
     val merged: Map<String, Long> = emptyMap(),
@@ -16,7 +16,17 @@ class MonthEdits(
     val held: Long = 0L,
     val holdChanged: Boolean = false,
     val heldByHand: Long = 0L,
+    val autoHeld: Long? = null,
 )
+
+/**
+ * What Actual works out from the budget as it stands when it reaches an edit, by operation: [caps] what each hold and
+ * move out of To budget comes to, and [copies] the budgets each Copy last month writes.
+ */
+internal class ReachedAmounts {
+    val caps = mutableMapOf<String, Long>()
+    val copies = mutableMapOf<String, Map<String, Long>>()
+}
 
 /** What's held for next month after holding [amount] with [toBudget] available, as Actual's holdForNextMonth clamps it. */
 fun heldAfterHold(
@@ -33,7 +43,7 @@ fun toBudgetCap(
 
 /**
  * The categories [edits] give a budget row in [monthId] once they sync: Actual's setBudget writes one for a budget,
- * template or move in the month, setCategoryCarryover one in every month from the rollover change on, and doTransfer
+ * template, copy or move in the month, setCategoryCarryover one in every month from the rollover change on, and doTransfer
  * one for a delete's transfer category in every month.
  */
 fun queuedBudgetRows(
@@ -65,6 +75,10 @@ private fun QueuedBudgetEdit.budgetedCategories(): List<String> {
                 ACTUAL_TO_BUDGET_ID
         }
 
+        QueuedEditKind.COPY_BUDGET_MONTH -> {
+            body.queuedCopiedCategories()
+        }
+
         else -> {
             emptyList()
         }
@@ -81,8 +95,8 @@ internal fun QueuedBudgetEdit.capped(): Boolean {
 
 /**
  * The queued [edits] replayed on [month], [monthId], in queue order. [carried] is how much the earlier months' edits
- * change the month's To Budget. [caps] holds what each hold and move out of To Budget comes to, by operation, as Actual
- * works it out from To Budget at that point in the queue; one not yet there is worked out here and kept.
+ * change the month's To Budget. [reached] holds what Actual works out at each edit's point in the queue; a cap not yet
+ * there is worked out here and kept.
  */
 internal fun monthEdits(
     monthId: String,
@@ -90,18 +104,18 @@ internal fun monthEdits(
     edits: List<QueuedBudgetEdit>,
     homes: CategoryHomes,
     carried: Long,
-    caps: MutableMap<String, Long>,
+    reached: ReachedAmounts,
 ): MonthEdits {
-    val replay = MonthReplay(month, homes, carried, caps)
+    val replay = MonthReplay(month, homes, carried, reached)
     edits.forEach { replay.apply(it, monthId) }
-    return MonthEdits(replay.merged, replay.carryovers, replay.held, replay.holdChanged, replay.byHand)
+    return MonthEdits(replay.merged, replay.carryovers, replay.held, replay.holdChanged, replay.byHand, replay.autoHeld())
 }
 
 private class MonthReplay(
     month: JsonObject,
     val homes: CategoryHomes,
     carried: Long,
-    val caps: MutableMap<String, Long>,
+    val reached: ReachedAmounts,
 ) {
     private val synced =
         month
@@ -120,7 +134,7 @@ private class MonthReplay(
     val toBudget = (month.long(TO_BUDGET_FIELD) ?: 0L) + carried
     val syncedHeld = month.long(FOR_NEXT_MONTH_FIELD) ?: 0L
     val heldByHand = month.long(HELD_BY_HAND_FIELD)
-    val incomeRows = if (heldByHand == null) emptyMap() else month.incomeRows()
+    val incomeRows = month.incomeRows()
     var byHand = heldByHand ?: syncedHeld
     private var holdEdited = false
     val held: Long
@@ -186,12 +200,20 @@ private class MonthReplay(
 
             QueuedEditKind.HOLD_BUDGET_NEXT_MONTH -> {
                 val amount = payload.long(AMOUNT_MINOR_FIELD) ?: 0L
-                byHand += caps.getOrPut(edit.operationId) { heldAfterHold(available(), byHand, amount) - byHand }
+                byHand += reached.caps.getOrPut(edit.operationId) { heldAfterHold(available(), byHand, amount) - byHand }
                 holdEdited = true
             }
 
             QueuedEditKind.RESET_BUDGET_HOLD -> {
                 resetHold()
+            }
+
+            QueuedEditKind.RESET_INCOME_CARRYOVER -> {
+                incomeRows.keys.forEach { carryovers[it] = false }
+            }
+
+            QueuedEditKind.COPY_BUDGET_MONTH -> {
+                merged += reached.copies[edit.operationId].orEmpty()
             }
 
             else -> {}
@@ -216,7 +238,7 @@ private class MonthReplay(
         val to = payload.text(TO_CATEGORY_ID_FIELD) ?: return
         val requested = payload.long(AMOUNT_MINOR_FIELD) ?: return
         val undone = payload.queuedUndoneMove()
-        val amount = if (edit.capped()) caps.getOrPut(edit.operationId) { toBudgetCap(requested, available()) } else requested
+        val amount = if (edit.capped()) reached.caps.getOrPut(edit.operationId) { toBudgetCap(requested, available()) } else requested
         listOf(Triple(from, undone?.toAssigned, -amount), Triple(to, undone?.fromAssigned, amount))
             .filter { it.first != ACTUAL_TO_BUDGET_ID }
             .forEach { (categoryId, restored, change) ->
@@ -225,9 +247,14 @@ private class MonthReplay(
     }
 }
 
-/** Each income category's money received and whether it holds it for next month, for an envelope month. */
+/** What the synced month holds for next month automatically, Actual's `buffered-auto`. */
+internal fun JsonObject.autoHeldMinor(): Long = incomeRows().values.sumOf { (received, holds) -> if (holds) received else 0L }
+
+/** Each income category's money received and whether it holds it for next month, none unless it's an envelope month with its hold. */
 private fun JsonObject.incomeRows(): Map<String, Pair<Long, Boolean>> =
     objects(CATEGORY_GROUPS_FIELD)
+        .takeIf { long(HELD_BY_HAND_FIELD) != null }
+        .orEmpty()
         .flatMap { it.objects(CATEGORIES_FIELD) }
         .filter { it.flag(IS_INCOME_COLUMN) == true }
         .mapNotNull { category ->
