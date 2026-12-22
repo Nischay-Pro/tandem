@@ -39,4 +39,31 @@ class TransactionSelectionFloatingBarTest {
 
         assertTrue(closed)
     }
+
+    @Test
+    fun theBarShowsSideBySideActionsAndDeselectAll() {
+        var edited = false
+        var deleted = false
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                TransactionSelectionFloatingBar(
+                    selectedCount = 3,
+                    allSelected = true,
+                    canDelete = true,
+                    onToggleAll = {},
+                    onEdit = { edited = true },
+                    onDelete = { deleted = true },
+                    onClose = {},
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("3 selected").assertExists()
+        composeTestRule.onNodeWithText("Deselect all").assertExists()
+        composeTestRule.onNodeWithText("Edit").performClick()
+        composeTestRule.onNodeWithText("Delete").performClick()
+
+        assertTrue(edited)
+        assertTrue(deleted)
+    }
 }

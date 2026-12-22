@@ -134,7 +134,7 @@ internal fun ActivityScreen(
                     scope.launch { mobileSession.activity.loadMoreActivityTransactions(state.selectedBudgetId) }
                 }
             }
-            if (selection.selectionMode) item(key = "activity-selection-bottom-inset") { Spacer(Modifier.height(104.dp)) }
+            if (selection.selectionMode) item(key = "activity-selection-bottom-inset") { Spacer(Modifier.height(136.dp)) }
         }
         ActivitySelectionBar(state, mobileSession, scope, isLiveBudget, selection, sortedTransactions)
         ActivityWriteErrorBanner(mobileSession, selection, Modifier.align(Alignment.TopCenter))
@@ -364,7 +364,7 @@ private fun BoxScope.ActivitySelectionBar(
 ) {
     AnimatedVisibility(
         visible = isLiveBudget && selection.selectionMode,
-        modifier = Modifier.align(Alignment.BottomStart).padding(bottom = bottomBarOverlap()),
+        modifier = Modifier.align(Alignment.BottomCenter),
         enter = tandemFloatingEnter(tandemReduceMotion),
         exit = tandemFloatingExit(tandemReduceMotion),
     ) {
@@ -390,9 +390,6 @@ private fun BoxScope.ActivitySelectionBar(
             },
             onDelete = { selection.askingToDelete = true },
             onClose = selection::clear,
-            modifier =
-                Modifier
-                    .padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium),
             onEdit = { selection.bulkMenuOpen = true },
         )
     }
