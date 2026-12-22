@@ -19,6 +19,7 @@ import app.tandemforactual.ui.generated.resources.accounts_import_explain_choose
 import app.tandemforactual.ui.generated.resources.accounts_import_explain_group
 import app.tandemforactual.ui.generated.resources.accounts_import_explain_imported
 import app.tandemforactual.ui.generated.resources.accounts_import_explain_matched
+import app.tandemforactual.ui.generated.resources.accounts_import_explain_may_be_another
 import app.tandemforactual.ui.generated.resources.accounts_import_explain_new
 import app.tandemforactual.ui.generated.resources.accounts_import_explain_no_same_amount
 import app.tandemforactual.ui.generated.resources.accounts_import_explain_nothing_nearby
@@ -88,7 +89,11 @@ internal fun StatementReview.explanation(
         }
 
         StatementRowStatus.CHOOSE -> {
-            pluralUiText(Res.plurals.accounts_import_explain_choose, review.candidates.size, review.candidates.size)
+            if (review.mayBeAnother) {
+                uiText(Res.string.accounts_import_explain_may_be_another)
+            } else {
+                pluralUiText(Res.plurals.accounts_import_explain_choose, review.candidates.size, review.candidates.size)
+            }
         }
 
         StatementRowStatus.GROUP -> {

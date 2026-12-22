@@ -323,7 +323,20 @@ class StatementMatchingTest {
         amount: Long,
         payee: String?,
         importedId: String? = null,
-    ) = StatementLedgerTransaction(id, date, amount, payee, null, null, importedId, cleared = false, reconciled = false)
+    ) = StatementLedgerTransaction(
+        id,
+        date,
+        amount,
+        payee,
+        null,
+        null,
+        importedId,
+        cleared = false,
+        reconciled = false,
+        bankSynced = false,
+        fileDate = null,
+        filePayee = null,
+    )
 
     private fun fixture(name: String): StatementParseResult =
         parseStatementImport(

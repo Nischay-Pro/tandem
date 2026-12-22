@@ -10,7 +10,7 @@ internal class RecognisedRows(
     rows: List<StatementImportDraft>,
     ledger: List<StatementLedgerTransaction>,
 ) {
-    private val dates = rows.minOfOrNull { it.date }.orEmpty()..rows.maxOfOrNull { it.date }.orEmpty()
+    private val days = rows.mapNotNull { isoDayNumber(it.date) }.let { (it.minOrNull() ?: 0)..(it.maxOrNull() ?: -1) }
     private val taken = mutableSetOf<String>()
 
     val byRow: Map<Int, StatementLedgerTransaction> =
@@ -39,24 +39,50 @@ internal class RecognisedRows(
         }
 
     /**
-     * Whether [transaction] came from another import, before or after this file's dates. It may be a different purchase of
-     * the same amount, so it never pairs with a row on its own.
+     * Whether [transaction] may be a different purchase of the same amount than [row], so the person decides: the bank
+     * gave it another id, which bank sync does for the same purchase too, or another import brought it in and its own row
+     * may be missing from this file.
      */
-    fun fromAnotherImport(transaction: StatementLedgerTransaction): Boolean = wasImported(transaction) && transaction.date !in dates
+    fun mayBeAnother(
+        row: StatementImportDraft,
+        transaction: StatementLedgerTransaction,
+    ): Boolean {
+        val sameDate = transaction.fileDate == null && transaction.date == row.date
+        return (hasOtherId(row, transaction) && !transaction.bankSynced) ||
+            (wasImported(transaction) && !sameDate && !hasOwnRow(transaction))
+    }
 
     /**
-     * The same date, amount and imported payee. A transaction matched by an earlier import keeps its own date, so one a few
-     * days away counts too, but only inside the file's dates, where a purchase the bank dated that day has its own row.
+     * The row this device read the transaction from. For one it has no such note of, the same date, amount and imported
+     * payee, or a date a few days off as long as its own row must be in this file, and so claims it first.
      */
     private fun sameImport(
         row: StatementImportDraft,
         transaction: StatementLedgerTransaction,
-    ): Boolean {
-        if (row.amountMinor != transaction.amountMinor) return false
-        val differentId = row.savedId != null && bankImportedId(transaction.importedId) != null
-        val imported = transaction.importedPayee != null && transaction.cleared && !differentId
-        val near = row.date == transaction.date || (transaction.date in dates && isNear(row, transaction))
-        return imported && near && payeeKey(row.payeeName) == payeeKey(transaction.importedPayee)
+    ): Boolean =
+        when {
+            row.amountMinor != transaction.amountMinor || hasOtherId(row, transaction) -> {
+                false
+            }
+
+            transaction.fileDate != null -> {
+                transaction.fileDate == row.date && payeeKey(transaction.filePayee) == payeeKey(row.payeeName)
+            }
+
+            else -> {
+                val sameDay = row.date == transaction.date || (isNear(row, transaction) && hasOwnRow(transaction))
+                sameDay && wasRead(transaction) && payeeKey(row.payeeName) == payeeKey(transaction.importedPayee)
+            }
+        }
+
+    /**
+     * Whether the row [transaction] came from is certain to be in this file. A matched transaction keeps the date the person
+     * typed, up to a week from the bank's, so without the bank's date it has to be a week inside both ends.
+     */
+    private fun hasOwnRow(transaction: StatementLedgerTransaction): Boolean {
+        val margin = if (transaction.fileDate == null) MATCH_WINDOW_DAYS else 0
+        val day = isoDayNumber(transaction.fileDate ?: transaction.date)
+        return day != null && day in days.first + margin..days.last - margin
     }
 }
 
@@ -66,9 +92,16 @@ private class RowPair(
     val days: Int,
 )
 
-/** A transaction entered by hand can have an imported payee too, when its payee was new, but it starts out uncleared. */
 private fun wasImported(transaction: StatementLedgerTransaction): Boolean =
-    transaction.importedId?.let { !isTandemId(it) } ?: (transaction.importedPayee != null && transaction.cleared)
+    transaction.fileDate != null || transaction.importedId?.let { !isTandemId(it) } ?: wasRead(transaction)
+
+/** A transaction entered by hand can have an imported payee too, when its payee was new, but it starts out uncleared. */
+private fun wasRead(transaction: StatementLedgerTransaction): Boolean = transaction.importedPayee != null && transaction.cleared
+
+private fun hasOtherId(
+    row: StatementImportDraft,
+    transaction: StatementLedgerTransaction,
+): Boolean = row.savedId != null && bankImportedId(transaction.importedId).let { it != null && it != row.savedId }
 
 private fun sameHash(
     row: StatementImportDraft,

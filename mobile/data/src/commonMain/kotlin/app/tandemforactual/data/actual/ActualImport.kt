@@ -26,6 +26,10 @@ data class LedgerTransaction(
     val importedId: String?,
     val cleared: Boolean,
     val reconciled: Boolean,
+    val bankSynced: Boolean,
+    /** The date and payee of the row this device last read it from, when it came from or matched a file. */
+    val fileDate: String?,
+    val filePayee: String?,
 )
 
 enum class ImportOutcome { ADD, UPDATE, UNCHANGED, RECONCILED }
@@ -35,6 +39,8 @@ data class ImportResult(
     val updated: List<String>,
     /** What happens to each row, in input order. */
     val outcomes: List<ImportOutcome>,
+    /** The transaction each row became or matched, reconciled ones included. */
+    val rows: List<FileRow>,
 )
 
 /**
@@ -78,9 +84,15 @@ class ActualImport(
         matchFuzzy(steps, matched, exactParents)
         val changes = ImportChanges(ImportOptions(defaultCleared, updateDates, reviewed, tagNewForReview))
         val outcomes = steps.map(changes::outcome)
+        val added = changes.addedIds.iterator()
+        val read =
+            rows.indices.mapNotNull { index ->
+                val id = if (outcomes[index] == ImportOutcome.ADD) added.next() else steps[index].match?.get("id") as String?
+                id?.let { FileRow(it, rows[index].date, rows[index].payeeName) }
+            }
         val sorted = changes.sortedAdded(writer.nowMillis())
         if (!preview) save(sorted, changes.updated, payees.toCreate)
-        return ImportResult(changes.addedIds, changes.updated.map { it["id"] as String }, outcomes)
+        return ImportResult(changes.addedIds, changes.updated.map { it["id"] as String }, outcomes, read)
     }
 
     private fun save(
@@ -214,11 +226,12 @@ class ActualImport(
         accountId: String,
         from: String,
         to: String,
-    ): List<LedgerTransaction> =
-        db
+    ): List<LedgerTransaction> {
+        TandemFileImports(db)
+        return db
             .query(
-                "SELECT t.id, t.date, t.amount, t.imported_id, t.imported_payee, t.notes, t.cleared, t.reconciled, p.name AS payee_name " +
-                    "FROM v_transactions t LEFT JOIN payees p ON p.id = t.payee " +
+                "SELECT t.*, p.name AS payee_name, f.date AS file_date, f.payee AS file_payee FROM v_transactions t " +
+                    "LEFT JOIN payees p ON p.id = t.payee LEFT JOIN tandem_file_imports f ON f.id = t.id " +
                     "WHERE t.account = ? AND t.is_child = 0 AND t.date >= ? AND t.date <= ? ORDER BY t.date, t.id",
                 accountId,
                 ActualDates.toInt(from),
@@ -234,8 +247,12 @@ class ActualImport(
                     importedId = row["imported_id"] as String?,
                     cleared = truthy(row["cleared"]),
                     reconciled = truthy(row["reconciled"]),
+                    bankSynced = row["raw_synced_data"] != null,
+                    fileDate = row["file_date"] as String?,
+                    filePayee = row["file_payee"] as String?,
                 )
             }
+    }
 
     /** Runs the budget's rules on [row] and finds its exact match by imported id, or the fuzzy candidates. */
     private fun importStep(

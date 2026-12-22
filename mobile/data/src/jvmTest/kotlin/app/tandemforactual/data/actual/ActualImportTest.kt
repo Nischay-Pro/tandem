@@ -311,6 +311,39 @@ class ActualImportTest {
     }
 
     @Test
+    fun theLedgerSaysWhatFileOrBankSyncEachTransactionCameFrom() {
+        val (db, writer) = fixture()
+        val account = db.first("SELECT id FROM accounts WHERE name = 'Checking'")!!["id"] as String
+
+        fun add(fields: Map<String, Any?>) =
+            ActualTransactions(writer)
+                .addTransactions(account, listOf(mapOf("date" to "2026-10-05", "amount" to -7_777L) + fields), runTransfers = false)
+                .single()
+        val typed = add(emptyMap())
+        val locked = add(mapOf("reconciled" to true))
+        val synced = add(mapOf("raw_synced_data" to "{}"))
+        val rows =
+            listOf(
+                ImportRow("2026-10-07", -7_777, "SHOP ONE", matchId = typed),
+                ImportRow("2026-10-08", -7_777, "SHOP TWO", matchId = locked),
+                ImportRow("2026-10-09", -8_888, "SHOP NEW"),
+                ImportRow("2026-10-09", -9_999, "GONE", matchId = "missing"),
+            )
+        val result = ActualBudgetEdits(writer, { "2026-11-21" }).importTransactions(account, rows, reviewed = true)
+
+        assertEquals(
+            listOf(ImportOutcome.UPDATE, ImportOutcome.RECONCILED, ImportOutcome.ADD, ImportOutcome.UNCHANGED),
+            result.outcomes,
+        )
+        val ledger = ActualImport(writer).ledger(account, "2026-10-05", "2026-10-09").associateBy { it.id }
+        assertEquals("2026-10-07" to "SHOP ONE", ledger.getValue(typed).let { it.fileDate to it.filePayee })
+        assertEquals("2026-10-08" to "SHOP TWO", ledger.getValue(locked).let { it.fileDate to it.filePayee })
+        assertEquals("2026-10-09" to "SHOP NEW", ledger.getValue(result.added.single()).let { it.fileDate to it.filePayee })
+        assertEquals(null to null, ledger.getValue(synced).let { it.fileDate to it.filePayee })
+        assertEquals(listOf(synced), ledger.values.filter { it.bankSynced }.map { it.id })
+    }
+
+    @Test
     fun titleCasesLikeActual() {
         assertEquals("The Lord of the Rings Shop", ActualImport.titleCase("the lord of the rings shop"))
         assertEquals("Acme Payroll (API)", ActualImport.titleCase("ACME PAYROLL (API)"))

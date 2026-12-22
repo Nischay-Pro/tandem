@@ -1,7 +1,10 @@
 package app.tandemforactual.ui.core.importing
 
 import app.tandemforactual.api.client.StatementLedgerTransaction
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.requiredStatementItems
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_import_explain_may_be_another
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
@@ -33,12 +36,18 @@ class StatementRecognitionTest {
 
     @Test
     fun aRowMatchedToATransactionAFewDaysOffIsRecognisedAfterExactDates() {
-        val rows = listOf(row("2026-11-03", -320, "Pret"), row("2026-11-10", -320, "Pret"), row("2026-11-20", -1, "End"))
+        val rows =
+            listOf(
+                row("2026-11-03", -320, "Pret"),
+                row("2026-11-10", -320, "Pret"),
+                row("2026-11-20", -1, "End"),
+                row("2026-10-20", -1, "Start"),
+            )
         val ledger = listOf(ledger("moved", "2026-11-05", -320, "Pret"), ledger("exact", "2026-11-10", -320, "Pret"))
 
         val review = reviewStatement(rows, ledger)
 
-        assertEquals(listOf("moved", "exact", null), review.rows.map { it.existing?.id })
+        assertEquals(listOf("moved", "exact", null, null), review.rows.map { it.existing?.id })
     }
 
     @Test
@@ -53,6 +62,74 @@ class StatementRecognitionTest {
 
         val byHand = ledger("typed", "2026-11-03", -320, null, importedId = "tandem:00000000-0000-4000-8000-000000000001")
         assertEquals(StatementRowStatus.MATCHED, reviewStatement(listOf(bank), listOf(byHand)).rows.single().status)
+    }
+
+    @Test
+    fun aRowWithAnotherFitIdInsideTheFileIsLeftForThePersonUnlessBankSyncGaveIt() {
+        val rows = listOf(row("2026-11-04", -320, "Pret", fitId = "2"), row("2026-10-01", -1, "Start"), row("2026-12-01", -2, "End"))
+        val first = ledger("first", "2026-11-04", -320, "Pret", importedId = "1")
+
+        val review = reviewStatement(rows, listOf(first))
+        assertEquals(StatementRowStatus.CHOOSE, review.rows.first().status)
+        assertEquals(
+            uiText(Res.string.accounts_import_explain_may_be_another),
+            review.explanation(review.rows.first(), Long::toString),
+        )
+        assertTrue(review.applyItems(review.defaultActions()).none { it.matchId != null })
+        assertEquals(StatementRowStatus.MATCHED, reviewStatement(rows, listOf(first.copy(bankSynced = true))).rows.first().status)
+    }
+
+    @Test
+    fun aRowAFewDaysOffNearEitherEndOfTheFileIsLeftForThePerson() {
+        val november = listOf(row("2026-11-01", -1, "Start"), row("2026-11-30", -2, "End"))
+        listOf(null, "9").forEach { fitId ->
+            val late = november + row("2026-11-26", -320, "Pret", fitId)
+            assertEquals(
+                StatementRowStatus.CHOOSE,
+                reviewStatement(late, listOf(ledger("t", "2026-11-28", -320, "Pret"))).rows.last().status,
+            )
+            val early = november + row("2026-11-05", -320, "Pret", fitId)
+            assertEquals(
+                StatementRowStatus.CHOOSE,
+                reviewStatement(early, listOf(ledger("t", "2026-11-03", -320, "Pret"))).rows.last().status,
+            )
+        }
+        val exact = november + row("2026-11-28", -320, "Pret")
+        assertEquals(
+            StatementRowStatus.IMPORTED,
+            reviewStatement(exact, listOf(ledger("t", "2026-11-28", -320, "Pret"))).rows.last().status,
+        )
+    }
+
+    @Test
+    fun aShortFileReadBeforeOnThisDeviceIsRecognisedByTheDatesItGave() {
+        val rows = listOf(row("2026-11-03", -320, "PRET"), row("2026-11-05", -900, "Gym"))
+        val typed =
+            listOf(
+                ledger("coffee", "2026-11-01", -320, "Pret", fileDate = "2026-11-03"),
+                ledger("gym", "2026-11-04", -900, "Gym", fileDate = "2026-11-05"),
+            )
+        assertEquals(listOf("coffee", "gym"), reviewStatement(rows, typed).rows.map { it.existing?.id })
+        assertTrue(reviewStatement(rows, typed).repeatedStatement)
+    }
+
+    @Test
+    fun aTransactionReadFromAnotherDateIsNeverTakenForThisRow() {
+        val row = row("2026-11-28", -320, "Pret")
+        val typed = ledger("t", "2026-11-28", -320, "Pret", fileDate = "2026-12-02")
+        assertEquals(StatementRowStatus.CHOOSE, status(row, typed))
+        assertEquals(StatementRowStatus.CHOOSE, status(row, typed.copy(importedPayee = null)))
+        val renamed = typed.copy(fileDate = "2026-11-28", filePayee = "Pret pending")
+        assertEquals(StatementRowStatus.MATCHED, status(row, renamed))
+    }
+
+    @Test
+    fun aFitIdUsedForOtherPurchasesProvesNoDuplicate() {
+        val same = row("2026-11-04", -320, "Pret", fitId = "1")
+        assertTrue(reviewStatement(listOf(same, same), emptyList()).rows.last().provenDuplicate)
+        val reused = reviewStatement(listOf(same, same.copy(amountMinor = -900), same), emptyList()).rows.last()
+        assertFalse(reused.provenDuplicate)
+        assertEquals(StatementRowAction.Later, reused.defaultAction())
     }
 
     @Test
@@ -71,6 +148,7 @@ class StatementRecognitionTest {
         val hashed = ledger("t", "2026-10-20", -320, "Pret", importedId = row.hashId)
         val review = reviewStatement(listOf(row), listOf(hashed))
         assertEquals(StatementRowStatus.MATCHED, review.rows.single().status)
+        assertTrue(review.repeatedStatement)
         val sent = review.applyItems(review.defaultActions()).single()
         assertEquals("t" to "1", sent.matchId to sent.importedId)
 
@@ -157,5 +235,20 @@ class StatementRecognitionTest {
         importedPayee: String?,
         importedId: String? = null,
         cleared: Boolean = true,
-    ) = StatementLedgerTransaction(id, date, amount, null, importedPayee, null, importedId, cleared, reconciled = false)
+        bankSynced: Boolean = false,
+        fileDate: String? = null,
+    ) = StatementLedgerTransaction(
+        id,
+        date,
+        amount,
+        null,
+        importedPayee,
+        null,
+        importedId,
+        cleared,
+        reconciled = false,
+        bankSynced,
+        fileDate,
+        filePayee = importedPayee.takeIf { fileDate != null },
+    )
 }

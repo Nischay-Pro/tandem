@@ -82,6 +82,6 @@ class TandemTransactionIds(
 /** Empties the `imported_id` of [rows], given with the ids an earlier version made, and nothing else, as one change. */
 fun ActualWriter.clearImportedIds(rows: Map<String, String>) =
     batch {
-        TandemFileImports(db).add(rows.filterValues(::isTandemFileId).keys)
+        TandemFileImports(db).addUndated(rows.filterValues(::isTandemFileId).keys)
         rows.keys.forEach { update("transactions", it, mapOf("financial_id" to null)) }
     }

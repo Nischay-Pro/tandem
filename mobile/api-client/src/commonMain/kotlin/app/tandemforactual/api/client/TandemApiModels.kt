@@ -66,6 +66,9 @@ data class StatementLedgerTransaction(
     val importedId: String?,
     val cleared: Boolean,
     val reconciled: Boolean,
+    val bankSynced: Boolean,
+    val fileDate: String?,
+    val filePayee: String?,
 )
 
 data class StatementImportSummary(
