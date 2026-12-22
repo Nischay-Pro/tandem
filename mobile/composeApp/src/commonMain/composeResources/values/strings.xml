@@ -5130,6 +5130,7 @@
         <item quantity="other">Deleted %1$d old receipt photos to keep within your receipt photo settings. Their transactions are unchanged.</item>
     </plurals>
     <string name="session_receipts_removed_title">Receipt photos deleted</string>
+    <string name="session_reconcile_balance_changed">The cleared balance just changed. Check the difference and try again.</string>
     <string name="session_reconcile_no_changes">No transaction changes to save.</string>
     <string name="session_reconcile_nothing">There are no unreconciled transactions to review.</string>
     <string name="session_reconcile_queue_failed">Couldn’t queue reconciliation changes. Try again.</string>

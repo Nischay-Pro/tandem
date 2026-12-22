@@ -31,7 +31,7 @@ The changes are saved on this device and sent to Actual on the next sync: "Recon
 
 ## Statement and balance don't match
 
-If the statement includes something that isn't in Tandem, add that transaction first. If you can't find the difference, tap **Mark reconciled** anyway. **Create reconciliation transaction?** shows the cleared balance, the exact difference and the statement balance. Nothing is added until you tap **Create and reconcile**. **Cancel** goes back to your ticks.
+If the statement includes something that isn't in Tandem, add that transaction first. If you can't find the difference, tap **Mark reconciled** anyway. **Create reconciliation transaction?** shows the cleared balance, the exact difference and the statement balance. Nothing is added until you tap **Create and reconcile**. **Cancel** goes back to your ticks. The amounts show their cents even when the budget hides decimals. If the cleared balance changes before the save, for example after a sync, nothing is added and Tandem asks you to check the difference again.
 
 The transaction is the one Actual's reconcile creates:
 

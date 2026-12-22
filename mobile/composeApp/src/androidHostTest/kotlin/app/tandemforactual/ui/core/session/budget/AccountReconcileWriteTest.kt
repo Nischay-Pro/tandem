@@ -13,6 +13,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.newDatabase
 import app.tandemforactual.ui.core.session.restoreStoredSession
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_reconcile_balance_changed
 import app.tandemforactual.ui.generated.resources.session_reconcile_nothing
 import app.tandemforactual.ui.generated.resources.session_reconcile_sync_pending_first
 import kotlin.test.Test
@@ -84,7 +85,7 @@ class AccountReconcileWriteTest {
                         "checking",
                         setOf("ticked"),
                         emptyMap(),
-                        ReconcileAdjustment(-250L, "Reconciliation balance adjustment"),
+                        ReconcileAdjustment(-250L, "Reconciliation balance adjustment", -1_000L),
                     ),
                     session.transactionWriteMessage?.toString(),
                 )
@@ -108,7 +109,7 @@ class AccountReconcileWriteTest {
         }
 
     @Test
-    fun aDifferenceCanBeAddedWhenEverythingIsReconciledButNothingElseCanBeSaved() =
+    fun aDifferenceCanBeAddedOnceWhenEverythingIsReconciled() =
         runBlocking {
             val database = newDatabase()
             try {
@@ -118,9 +119,13 @@ class AccountReconcileWriteTest {
                 assertEquals(uiText(Res.string.session_reconcile_nothing), session.transactionWriteMessage)
                 assertTrue(repository.readPendingWrites("budget-1").isEmpty())
 
-                val adjustment = ReconcileAdjustment(1_234L, "Reconciliation balance adjustment")
+                val adjustment = ReconcileAdjustment(1_234L, "Reconciliation balance adjustment", 0L)
                 assertTrue(session.budgetEdits.markTransactionsReconciled("budget-1", "checking", emptySet(), emptyMap(), adjustment))
                 assertEquals(1_234L, repository.readPendingWrites("budget-1").single().optimisticAmountMinor)
+
+                assertFalse(session.budgetEdits.markTransactionsReconciled("budget-1", "checking", emptySet(), emptyMap(), adjustment))
+                assertEquals(uiText(Res.string.session_reconcile_balance_changed), session.transactionWriteMessage)
+                assertEquals(1, repository.readPendingWrites("budget-1").size)
             } finally {
                 database.close()
             }
@@ -133,7 +138,7 @@ class AccountReconcileWriteTest {
             try {
                 val (session, repository) = openBudget(database, transaction("ticked", cleared = true))
 
-                val adjustment = ReconcileAdjustment(-250L, "Reconciliation balance adjustment")
+                val adjustment = ReconcileAdjustment(-250L, "Reconciliation balance adjustment", -1_000L)
                 val ids = setOf("ticked", "missing")
                 assertFalse(session.budgetEdits.markTransactionsReconciled("budget-1", "checking", ids, emptyMap(), adjustment))
                 assertEquals(uiText(Res.string.session_reconcile_sync_pending_first), session.transactionWriteMessage)
@@ -181,6 +186,7 @@ class AccountReconcileWriteTest {
         bodyJson = """{"id":"$id","amount":-1000,"account":"checking","date":"2026-11-01","cleared":$cleared,"reconciled":false}""",
         generation = "generation-1",
         accountId = "checking",
+        amountMinor = -1_000L,
     )
 
     private fun storedSession() =

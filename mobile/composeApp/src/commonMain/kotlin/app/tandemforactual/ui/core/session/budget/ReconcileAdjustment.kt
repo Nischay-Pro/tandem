@@ -13,10 +13,14 @@ import kotlin.uuid.Uuid
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-/** The difference between the statement and the cleared balance, which the person chose to add as one transaction. */
+/**
+ * The difference between the statement and the cleared balance, which the person chose to add as one transaction, and the
+ * account's saved cleared balance it was worked out from.
+ */
 internal data class ReconcileAdjustment(
     val amountMinor: Long,
     val notes: String,
+    val clearedBalanceMinor: Long?,
 )
 
 /**

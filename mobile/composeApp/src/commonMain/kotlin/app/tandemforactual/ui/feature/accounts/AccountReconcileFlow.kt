@@ -11,6 +11,7 @@ import app.tandemforactual.ui.core.session.budget.markTransactionsReconciled
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.TransactionItem
+import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_reconcile_adjustment_note
@@ -29,12 +30,14 @@ internal fun AccountReconcileFlow(
     reconciliationCandidates: List<TransactionItem>,
     scope: CoroutineScope,
 ) {
+    val clearedMinor = activity.clearedBalanceMinor
+    val statementMinor = state.parseAmountMinorUnits(reconcile.statementBalance)
     val didReconcile: (Long, () -> Unit) -> Unit = { differenceMinor, closeAfterSuccess ->
         scope.launch {
             val adjustment =
                 differenceMinor
                     .takeIf { it != 0L }
-                    ?.let { ReconcileAdjustment(it, getString(Res.string.accounts_reconcile_adjustment_note)) }
+                    ?.let { ReconcileAdjustment(it, getString(Res.string.accounts_reconcile_adjustment_note), clearedMinor) }
             if (
                 mobileSession.budgetEdits.markTransactionsReconciled(
                     state.selectedBudgetId,
@@ -44,6 +47,8 @@ internal fun AccountReconcileFlow(
                     adjustment,
                 )
             ) {
+                // The stored balance arrives a moment later; until then a reopened sheet would offer the same difference.
+                activity.clearedBalanceMinor = statementMinor
                 mobileSession.transactionWriteMessage?.let {
                     mobileSession.transactions.showNotice(it, state.selectedBudgetId, InlineMessageKind.INFO)
                 }
@@ -56,7 +61,7 @@ internal fun AccountReconcileFlow(
         state = state,
         accountName = liveAccount.name,
         accountCurrency = mobileSession.planning.accountCurrencies[liveAccount.id],
-        clearedBalanceMinor = activity.clearedBalanceMinor,
+        clearedBalanceMinor = clearedMinor,
         transactions = reconciliationCandidates,
         hasMoreTransactions = activity.hasMore,
         loadingMoreTransactions = activity.loadingOlder,

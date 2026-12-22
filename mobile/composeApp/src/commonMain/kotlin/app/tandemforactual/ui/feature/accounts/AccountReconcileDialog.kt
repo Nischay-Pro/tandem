@@ -120,7 +120,7 @@ internal fun AccountReconcileDialog(
         clearedBalanceMinor?.let { reconciliationClearedBalanceMinor(it, transactions, selectedIds) }
     val differenceMinor = reconciliationDifferenceMinor(statementMinor, projectedClearedBalance)
     var sheetVisible by remember { mutableStateOf(true) }
-    var confirmingAdjustment by remember { mutableStateOf(false) }
+    val asking = remember { mutableStateOf(false) }
     val listTitle = stringResource(Res.string.accounts_reconcile_transactions)
     val listDetail = stringResource(Res.string.accounts_reconcile_select_items)
     val requestDismiss = { if (!busy) sheetVisible = false }
@@ -161,15 +161,17 @@ internal fun AccountReconcileDialog(
                 ReconcileBalanceSummary(state, accountCurrency, projectedClearedBalance, differenceMinor)
                 message?.let { InlineMessage(it, InlineMessageKind.ERROR, Modifier.padding(horizontal = TandemSpacing.large)) }
                 ReconcileActions(busy, canFinishReconciliation(statementMinor, differenceMinor, busy), requestDismiss) {
-                    if (differenceMinor == 0L) onConfirm(0L, requestDismiss) else confirmingAdjustment = true
+                    when {
+                        !sheetVisible -> Unit
+                        differenceMinor == 0L -> onConfirm(0L, requestDismiss)
+                        else -> asking.value = true
+                    }
                 }
             }
         }
     }
     if (statementMinor != null && differenceMinor != null) {
-        val question = reconcileAdjustmentMessage(state, accountCurrency, statementMinor, differenceMinor)
-        ReconcileAdjustmentDialog(confirmingAdjustment && differenceMinor != 0L, question, { confirmingAdjustment = false }) {
-            confirmingAdjustment = false
+        ReconcileAdjustmentQuestion(state, accountCurrency, statementMinor, differenceMinor, asking) {
             onConfirm(differenceMinor, requestDismiss)
         }
     }
