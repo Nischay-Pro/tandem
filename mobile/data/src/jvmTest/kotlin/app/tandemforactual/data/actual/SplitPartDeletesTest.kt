@@ -3,6 +3,7 @@ package app.tandemforactual.data.actual
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -108,16 +109,28 @@ class SplitPartDeletesTest {
     }
 
     @Test
-    fun undoingAnEditOfASplitsLinesAfterTheLogWasResetKeepsItASplit() {
+    fun movingAmountsBetweenPartsAfterTheLogWasResetCannotBeUndone() {
         val id = split(-600, -400)
         fixture.db.execute("DELETE FROM messages_crdt")
         val (first, second) = partIds(id)
         resplit(id, buildJsonObject { put("subtransactions", JsonArray(listOf(part(-700, first), part(-300, second)))) })
 
-        undoLast()
+        assertFailsWith<ActualEditException> { undoLast() }
 
         assertEquals(JsonPrimitive(true), transaction(id)["isParent"])
-        assertEquals(2, parts(id).size)
+        assertEquals(listOf(JsonPrimitive(-700), JsonPrimitive(-300)), parts(id).map { it["amount"] })
+    }
+
+    @Test
+    fun aRemovedPartWhoseAmountWentToAnotherIsNotBroughtBackAfterTheLogWasReset() {
+        val id = split(-600, -400)
+        fixture.db.execute("DELETE FROM messages_crdt")
+        resplit(id, buildJsonObject { put("subtransactions", JsonArray(listOf(part(-1000, partIds(id).first())))) })
+
+        val refused = assertFailsWith<ActualEditException> { undoLast() }
+
+        assertEquals("Undo can’t tell what some of these amounts were before this change. Edit the transaction instead.", refused.message)
+        assertEquals(listOf(JsonPrimitive(-1000)), parts(id).map { it["amount"] })
     }
 
     private fun undoLast(): UndoResult {

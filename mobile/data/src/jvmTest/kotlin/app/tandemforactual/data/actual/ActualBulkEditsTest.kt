@@ -158,10 +158,30 @@ class ActualBulkEditsTest {
             assertEquals(JsonPrimitive(true), restored["isParent"])
         }
 
-    private fun Budget.split(id: String) {
+    @Test
+    fun givingOnePartTheWholeAmountUndoesToBothPartsAsTheyWere() =
+        withBudget {
+            val id = create()
+            split(id)
+            val parts = checkNotNull(reader.transaction(id)).splitLineIds()
+            split(id, listOf(-1234), parts)
+            assertEquals(1, checkNotNull(reader.transaction(id)).splitLineIds().size)
+
+            history.undo(history.recent().first())
+
+            assertEquals(parts, checkNotNull(reader.transaction(id)).splitLineIds())
+            assertEquals(listOf(-1000L, -234L), parts.map { checkNotNull(reader.transaction(it)).value("amount") })
+        }
+
+    private fun Budget.split(
+        id: String,
+        amounts: List<Int> = listOf(-1000, -234),
+        existing: List<String> = emptyList(),
+    ) {
         val lines =
-            listOf(-1000, -234).map { amount ->
+            amounts.mapIndexed { index, amount ->
                 buildJsonObject {
+                    existing.getOrNull(index)?.let { put("id", it) }
                     put("amount", amount)
                     put("category", groceries)
                 }

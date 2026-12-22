@@ -114,8 +114,12 @@ class ActualChangeHistory(
 
     /** Writes back each changed cell's earlier value; a created row is deleted instead. */
     fun undo(set: ChangeSet): UndoResult {
-        if (set.rows.any { losesTransferLink(it) }) {
+        val transactions = set.rows.filter { it.dataset == "transactions" }
+        if (transactions.any { losesValue(it, "transferred_id") }) {
             throw ActualEditException("This change linked or unlinked a transfer that undo can’t restore. Edit the transaction instead.")
+        }
+        if (transactions.size > 1 && transactions.any { losesValue(it, "amount") }) {
+            throw ActualEditException("Undo can’t tell what some of these amounts were before this change. Edit the transaction instead.")
         }
         var result = UndoResult(0, 0)
         writer.batch {
@@ -156,11 +160,17 @@ class ActualChangeHistory(
     private fun deletedSince(row: RowChange): Boolean =
         row.fields.none { it.column == "tombstone" } && latest(row.dataset, row.row, "tombstone")?.second == CrdtValue.Number(1.0)
 
-    private fun losesTransferLink(row: RowChange): Boolean =
-        row.dataset == "transactions" &&
-            !row.created &&
+    /**
+     * Whether undo would have to leave [column] as this edit wrote it, because the log doesn't say what it was. For amounts
+     * one edit changed together, putting back only some leaves a split or transfer that doesn't add up.
+     */
+    private fun losesValue(
+        row: RowChange,
+        column: String,
+    ): Boolean =
+        !row.created &&
             row.fields.any {
-                it.column == "transferred_id" &&
+                it.column == column &&
                     earlierValue(row.dataset, it) == null &&
                     latest(row.dataset, row.row, it.column)?.first == it.timestamp
             }
