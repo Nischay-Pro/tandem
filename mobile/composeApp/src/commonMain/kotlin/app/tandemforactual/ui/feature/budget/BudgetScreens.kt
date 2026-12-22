@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.data.queued.heldAfterHold
 import app.tandemforactual.ui.core.BUDGET_MUTATION_RECORD
 import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.REJECTED_STATUS
@@ -90,10 +91,11 @@ internal fun LazyListScope.budgetPendingChangeBannerItems(
 
 internal fun suggestedHoldAmount(readyToAssignMinor: Long): Long = readyToAssignMinor.coerceAtLeast(0)
 
-internal fun holdAmountAllowed(
+/** What holding [amountMinor] adds to the hold: no more than To budget has, and nothing when it has none, as in Actual. */
+internal fun holdableAmount(
     amountMinor: Long,
     readyToAssignMinor: Long,
-): Boolean = amountMinor > 0 && amountMinor <= readyToAssignMinor
+): Long = heldAfterHold(readyToAssignMinor, held = 0L, amountMinor)
 
 /** Scroll movement between two list positions in pixels; a change of item counts as a full threshold in that direction. */
 internal fun scrollStep(

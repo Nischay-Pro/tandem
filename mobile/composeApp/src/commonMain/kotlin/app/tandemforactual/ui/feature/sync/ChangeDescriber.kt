@@ -95,13 +95,20 @@ internal class ChangeDescriber(
         }
     }
 
-    /** Each field that means something to people, with its value before and after; internal ids and order stay hidden. */
+    /**
+     * Each field that means something to people, with its value before and after; internal ids and order stay hidden.
+     * Among [severalRows], as Copy last month changes, each budget is named by its category and month.
+     */
     @Composable
-    fun details(row: RowChange): List<Pair<String, String>> =
+    fun details(
+        row: RowChange,
+        severalRows: Boolean = false,
+    ): List<Pair<String, String>> =
         row.fields.mapNotNull { field ->
-            sentence.label(field.column, row.dataset)?.let { label ->
+            val label = if (severalRows) sentence.labelInSet(field.column, row) else sentence.label(field.column, row.dataset)
+            label?.let { name ->
                 val after = format(field.column, field.after)
-                label to (field.before?.let { "${format(field.column, it)} → $after" } ?: after)
+                name to (field.before?.let { "${format(field.column, it)} → $after" } ?: after)
             }
         }
 

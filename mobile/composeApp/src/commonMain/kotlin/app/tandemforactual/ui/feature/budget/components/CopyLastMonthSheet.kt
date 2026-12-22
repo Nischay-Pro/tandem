@@ -97,11 +97,13 @@ internal fun CopyLastMonthSheet(
                         loading = mobileSession.isPerformingBudgetAction,
                     ) {
                         scope.launch {
+                            val written = mobileSession.queuedMonthCopy(state)?.budgets
                             val copied =
                                 mobileSession.budgetEdits.copyBudgetMonth(
                                     state.selectedBudgetId,
                                     state.selectedMonthId,
                                     state.encryptedPassword.takeIf { it.isNotBlank() },
+                                    written?.keys.orEmpty(),
                                 )
                             if (copied) onDismiss()
                         }
@@ -175,33 +177,40 @@ internal fun queuedCopiedBudgets(
         .associate { it.id to it.assignedMinor }
 }
 
+/** The month Copy last month writes into, and the [budgets] it writes there. */
+private class QueuedMonthCopy(
+    val thisMonth: LiveBudgetMonthSummary,
+    val budgets: Map<String, Long>,
+    val tracking: Boolean,
+)
+
 @Composable
 private fun rememberCopyLastMonthPreview(
     state: AppState,
     mobileSession: TandemMobileSession,
     open: Boolean,
 ) = produceState<CopyLastMonthPreview?>(null, open, state.selectedBudgetId, state.selectedMonthId) {
-    val repository = mobileSession.repository
-    if (!open || repository == null) return@produceState
+    if (!open) return@produceState
+    value = mobileSession.queuedMonthCopy(state)?.let { copyLastMonthPreview(it.thisMonth, it.budgets, it.tracking) }
+}
+
+/** What Copy last month writes if it's queued now; null when the device's copy can't be read. */
+private suspend fun TandemMobileSession.queuedMonthCopy(state: AppState): QueuedMonthCopy? {
+    val repository = repository ?: return null
     val budgetId = state.selectedBudgetId
     val month = state.selectedMonthId
-    val copied = mobileSession.budgetEdits.copiedBudgets(budgetId, month, state.encryptedPassword.takeIf { it.isNotBlank() })
+    val copied = budgetEdits.copiedBudgets(budgetId, month, state.encryptedPassword.takeIf { it.isNotBlank() }) ?: return null
     val records = repository.observeRecords(budgetId, BUDGET_MONTH_RECORD).first()
-    val queue = mobileSession.budgetQueue
+    val queue = budgetQueue
     val summary = { monthId: String ->
         val record = records.firstOrNull { it.recordId == monthId }
-        queue.queuedMonthSummary(budgetId, record, mobileSession.categoryRecords, mobileSession.categoryGroupRecords, records)
+        queue.queuedMonthSummary(budgetId, record, categoryRecords, categoryGroupRecords, records)
     }
-    val thisMonth = summary(month)
+    val thisMonth = summary(month) ?: return null
     val tracking = state.budgetDisplaySettings?.budgetType == TRACKING_BUDGET_TYPE
-    value =
-        if (copied != null && thisMonth != null) {
-            val lastMonthId = monthBefore(month)
-            val rows = queuedBudgetRows(queue.pendingBudgetMutationsFor(budgetId).queuedEdits(), lastMonthId)
-            copyLastMonthPreview(thisMonth, queuedCopiedBudgets(copied, summary(lastMonthId), rows, tracking), tracking)
-        } else {
-            null
-        }
+    val lastMonthId = monthBefore(month)
+    val rows = queuedBudgetRows(queue.pendingBudgetMutationsFor(budgetId).queuedEdits(), lastMonthId)
+    return QueuedMonthCopy(thisMonth, queuedCopiedBudgets(copied, summary(lastMonthId), rows, tracking), tracking)
 }
 
 @Composable
