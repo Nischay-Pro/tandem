@@ -52,6 +52,16 @@ internal class TransactionController(
         pushUndoNotice { UndoNotice(it, message, budgetId, emptySet(), kind = kind) }
     }
 
+    /** Confirms a saved transaction in a notice and clears the form's banner, which only ever holds problems. */
+    fun confirmTransactionSaved(
+        budgetId: String,
+        message: UiText,
+        kind: InlineMessageKind,
+    ) {
+        host.reportTransactionWriteMessage(null)
+        showNotice(message, budgetId, kind)
+    }
+
     /** Shows a short confirmation in the same place as the undo notice, with nothing to undo. */
     fun showSaveNotice(
         budgetId: String,

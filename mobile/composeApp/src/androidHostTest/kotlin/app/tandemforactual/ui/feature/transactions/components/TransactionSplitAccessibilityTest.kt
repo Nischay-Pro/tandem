@@ -97,8 +97,31 @@ class TransactionSplitAccessibilityTest {
             state.transactionSplit?.lines?.map { it.amountText },
         )
         composeTestRule.onNodeWithText("Every part is assigned").assertExists()
-        composeTestRule.onNodeWithText("Use remaining: ${state.formatCurrency(3_200)}").assertIsNotEnabled()
+        composeTestRule.onNodeWithText("Use remaining: ${state.formatCurrency(0)}").assertIsNotEnabled()
         composeTestRule.onNodeWithText(state.formatCurrency(0)).assertExists()
+    }
+
+    @Test
+    fun useRemainingOffersWhatIsLeftToAssignAndAddsItToThePartWithAnAmount() {
+        val state =
+            AppState().apply {
+                transactionSplit = TransactionSplitDraft(listOf(SplitLine(1, "10.00", "food", "Food"), SplitLine(2, "", "home", "Home")))
+            }
+
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                TransactionSplitCard(state, noOpNavigation(), totalMinor = 1_239, onDismissKeypad = {})
+            }
+        }
+
+        composeTestRule.onNodeWithText("${state.formatCurrency(239)} left to assign").assertExists()
+        composeTestRule.onNodeWithContentDescription("Amount for Food").performClick()
+        composeTestRule.onNodeWithText("Use remaining: ${state.formatCurrency(1_239)}").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Use remaining: ${state.formatCurrency(239)}").performClick()
+        composeTestRule.waitForIdle()
+
+        assertEquals(listOf(state.formatAmount(1_239), ""), state.transactionSplit?.lines?.map { it.amountText })
+        composeTestRule.onNodeWithText("Use remaining: ${state.formatCurrency(0)}").assertIsNotEnabled()
     }
 
     private fun noOpNavigation() =

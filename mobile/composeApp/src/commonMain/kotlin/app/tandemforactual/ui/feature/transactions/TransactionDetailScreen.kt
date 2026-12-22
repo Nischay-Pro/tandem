@@ -155,7 +155,7 @@ internal fun TransactionDetailScreen(
         ReimbursementCard(state, mobileSession, navigation)
         TransactionReceiptCard(state, mobileSession, wholeTransactionId)
         EditTransactionButton(state, mobileSession, navigation, split, transactionIsReconciled(records, state.selectedTransactionRecordId))
-        TransactionFollowUpActions(state, navigation, isSplit = split != null)
+        TransactionFollowUpActions(state, mobileSession, navigation, split)
         DeleteTransactionButton(state, mobileSession, wholeTransactionId, transactionIsReconciled(records, wholeTransactionId)) {
             navigation.back()
         }
@@ -177,16 +177,18 @@ private fun TransactionUnavailable(navigation: AppNavigation) {
 @Composable
 private fun TransactionFollowUpActions(
     state: AppState,
+    mobileSession: TandemMobileSession,
     navigation: AppNavigation,
-    isSplit: Boolean,
+    split: LoadedSplit?,
 ) {
-    state.addAgainDraft()?.let { draft ->
+    val payeeName = { id: String -> mobileSession.payeeRecords.firstOrNull { it.recordId == id }?.recordName() }
+    state.addAgainDraft(split, payeeName)?.let { draft ->
         SecondaryButton(stringResource(Res.string.transactions_add_again), enabled = !state.readOnlyMode) {
             navigation.newTransaction(draft.accountId)
             state.applyAddAgain(draft)
         }
     }
-    state.selectedTransactionScheduleSeed(isSplit = isSplit)?.let { seed ->
+    state.selectedTransactionScheduleSeed(isSplit = split != null)?.let { seed ->
         SecondaryButton(stringResource(Res.string.transactions_make_schedule), enabled = !state.readOnlyMode) {
             state.pendingScheduleSeed = seed
             navigation.open(AppRoute.SCHEDULES)

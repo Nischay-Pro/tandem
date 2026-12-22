@@ -3,8 +3,10 @@ import app.tandemforactual.ui.core.INCOME
 import app.tandemforactual.ui.core.SPENDING
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.LoadedSplit
+import app.tandemforactual.ui.core.state.TransactionSplitDraft
 
-/** A past transaction copied into a new one dated today. */
+/** A past transaction copied into a new one dated today; a split keeps every part, as Actual's duplicate does. */
 internal data class AddAgainDraft(
     val accountId: String,
     val payeeId: String,
@@ -13,19 +15,27 @@ internal data class AddAgainDraft(
     val categoryName: String,
     val amountMinor: Long,
     val notes: String,
+    val split: TransactionSplitDraft? = null,
 )
 
-internal fun AppState.addAgainDraft(): AddAgainDraft? {
-    val amount = selectedTransactionAmountMinor ?: return null
+/** The shown transaction as a draft, or its whole [split] when it is one, naming another payee by [payeeName]. */
+internal fun AppState.addAgainDraft(
+    split: LoadedSplit? = null,
+    payeeName: (String) -> String? = { null },
+): AddAgainDraft? {
+    val amount = split?.parent?.amountMinor ?: selectedTransactionAmountMinor ?: return null
     if (selectedTransactionIsTransfer || selectedTransactionRecordId.isBlank()) return null
+    val payeeId = if (split == null) selectedTransactionPayeeId else split.parent.payeeId.orEmpty()
+    val shownPayee = selectedTransactionPayeeName.ifBlank { transactionPayee }
     return AddAgainDraft(
         accountId = selectedTransactionAccountId,
-        payeeId = selectedTransactionPayeeId,
-        payeeName = selectedTransactionPayeeName.ifBlank { transactionPayee },
-        categoryId = selectedTransactionCategoryId,
-        categoryName = selectedTransactionCategoryName.ifBlank { transactionCategory },
+        payeeId = payeeId,
+        payeeName = if (payeeId == selectedTransactionPayeeId) shownPayee else payeeName(payeeId).orEmpty(),
+        categoryId = if (split == null) selectedTransactionCategoryId else "",
+        categoryName = if (split == null) selectedTransactionCategoryName.ifBlank { transactionCategory } else "",
         amountMinor = amount,
-        notes = selectedTransactionNotes,
+        notes = if (split == null) selectedTransactionNotes else split.parent.notes.orEmpty(),
+        split = split?.let { loaded -> TransactionSplitDraft(loaded.lines.map { it.copy(id = null) }) },
     )
 }
 
@@ -37,4 +47,5 @@ internal fun AppState.applyAddAgain(draft: AddAgainDraft) {
     newTransactionCategoryId = draft.categoryId
     transactionCategory = draft.categoryName
     transactionNotes = draft.notes
+    transactionSplit = draft.split
 }

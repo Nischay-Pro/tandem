@@ -6691,6 +6691,10 @@
     <string name="transactions_date_before_minimum">Choose a date on or after %1$s.</string>
     <string name="transactions_date_confirm_future">Confirm this future date before saving.</string>
     <string name="transactions_date_invalid">Choose a valid transaction date.</string>
+    <string name="transactions_delete_cancel">Cancel</string>
+    <string name="transactions_delete_confirm">Delete</string>
+    <string name="transactions_delete_confirm_message">Are you sure you want to delete the transaction?</string>
+    <string name="transactions_delete_confirm_title">Confirm delete</string>
     <string name="transactions_divide_by_zero">Can’t divide by zero.</string>
     <string name="transactions_duplicate_reference">A payment with reference %1$s was already added. Check this isn’t a duplicate.</string>
     <string name="transactions_duplicate_reference_on">A payment with reference %1$s was already added on %2$s. Check this isn’t a duplicate.</string>

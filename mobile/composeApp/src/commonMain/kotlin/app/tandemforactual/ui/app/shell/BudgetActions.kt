@@ -230,7 +230,7 @@ internal class BudgetActions(
                         splitLines =
                             state.transactionSplit
                                 ?.takeIf { state.transactionType != TRANSFER }
-                                ?.signedLines(state::parseAmountMinorUnits, income = state.transactionType == INCOME),
+                                ?.newParts(state::parseAmountMinorUnits, income = state.transactionType == INCOME),
                         rulesSetCategory = !state.keepCategoryOverRules,
                         transactionId = transactionId,
                     )

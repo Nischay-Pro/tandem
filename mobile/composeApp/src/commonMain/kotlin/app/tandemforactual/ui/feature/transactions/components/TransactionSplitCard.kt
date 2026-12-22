@@ -141,7 +141,7 @@ internal fun TransactionSplitCard(
                 state,
                 line,
                 removable = split.lines.size > 2,
-                useRemaining = SplitUseRemaining(split.remainingFor(line.key, totalMinor, parse), enabled = remaining != 0L),
+                useRemaining = SplitUseRemaining(remaining, split.remainingFor(line.key, totalMinor, parse)),
             ) {
                 onDismissKeypad()
                 state.transactionSplit = split.choosingCategoryFor(line.key)
@@ -181,15 +181,15 @@ private fun splitStatus(
         else -> stringResource(Res.string.transactions_split_over, state.formatCurrency(-remaining))
     }
 
-/** What a part would hold to use up the rest of the total, and whether anything is left to use. */
+/** The amount left to assign, as Actual's "Use remaining" shows it, and what a part holds once it takes that amount. */
 private class SplitUseRemaining(
-    val amountMinor: Long,
-    val enabled: Boolean,
+    val leftMinor: Long,
+    val partMinor: Long,
 )
 
 /**
  * A line's category and its share of the amount, with a way to drop the line when there are more than two. While its
- * amount is being typed, "Use remaining" fills in the rest of the total, as in Actual.
+ * amount is being typed, "Use remaining" offers the amount left to assign and adds it to this part, as in Actual.
  */
 @Composable
 private fun SplitLineRow(
@@ -208,13 +208,13 @@ private fun SplitLineRow(
         SplitLineFields(state, line, removable, focus, onChooseCategory)
         if (focus.focused) {
             TandemActionButton(
-                stringResource(Res.string.transactions_split_use_remaining, state.formatCurrency(useRemaining.amountMinor)),
+                stringResource(Res.string.transactions_split_use_remaining, state.formatCurrency(kotlin.math.abs(useRemaining.leftMinor))),
                 TandemActionButtonTone.NEUTRAL,
                 Modifier.fillMaxWidth().padding(bottom = TandemSpacing.small),
                 icon = Lucide.Split,
-                enabled = useRemaining.enabled,
+                enabled = useRemaining.leftMinor != 0L,
             ) {
-                state.transactionSplit = state.transactionSplit?.setAmount(line.key, state.formatAmount(useRemaining.amountMinor))
+                state.transactionSplit = state.transactionSplit?.setAmount(line.key, state.formatAmount(useRemaining.partMinor))
             }
         }
     }

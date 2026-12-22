@@ -3,6 +3,8 @@ package app.tandemforactual.ui.core.state
 import app.tandemforactual.ui.core.AMOUNT_FIELD
 import app.tandemforactual.ui.core.CATEGORY_FIELD
 import app.tandemforactual.ui.core.ID_FIELD
+import app.tandemforactual.ui.core.NOTES_FIELD
+import app.tandemforactual.ui.core.PAYEE_FIELD
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -13,13 +15,23 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
 
-/** One line of a split: part of the amount as typed, in its own category. */
+/** One line of a split: part of the amount as typed, in its own category, with the notes and own payee a copied line keeps. */
 internal data class SplitLine(
     val key: Int,
     val amountText: String = "",
     val categoryId: String = "",
     val categoryName: String = "",
     val id: String? = null,
+    val notes: String = "",
+    val payeeId: String? = null,
+)
+
+/** One line of a new split as it is saved: its signed amount, category, notes and, when it has one, its own payee. */
+internal data class NewSplitPart(
+    val amountMinor: Long,
+    val categoryId: String,
+    val notes: String = "",
+    val payeeId: String? = null,
 )
 
 /**
@@ -89,6 +101,15 @@ internal data class TransactionSplitDraft(
             (if (income) unsigned else -unsigned) to line.categoryId
         }
 
+    /** The lines of a new split as they are saved, each with its notes and own payee. */
+    fun newParts(
+        parse: (String) -> Long?,
+        income: Boolean,
+    ): List<NewSplitPart> =
+        lines.zip(signedLines(parse, income)).map { (line, signed) ->
+            NewSplitPart(signed.first, signed.second, line.notes, line.payeeId)
+        }
+
     /** The draft as text for saved instance state, read back by [decode]. */
     fun encode(): String =
         buildJsonObject {
@@ -104,6 +125,8 @@ internal data class TransactionSplitDraft(
                                 put(CATEGORY_FIELD, line.categoryId)
                                 put("categoryName", line.categoryName)
                                 line.id?.let { put(ID_FIELD, it) }
+                                put(NOTES_FIELD, line.notes)
+                                line.payeeId?.let { put(PAYEE_FIELD, it) }
                             },
                         )
                     }
@@ -126,6 +149,8 @@ internal data class TransactionSplitDraft(
                         categoryId = line.text(CATEGORY_FIELD).orEmpty(),
                         categoryName = line.text("categoryName").orEmpty(),
                         id = line.text(ID_FIELD),
+                        notes = line.text(NOTES_FIELD).orEmpty(),
+                        payeeId = line.text(PAYEE_FIELD),
                     )
                 } ?: return null
             return TransactionSplitDraft(lines, (saved["picking"] as? JsonPrimitive)?.intOrNull)

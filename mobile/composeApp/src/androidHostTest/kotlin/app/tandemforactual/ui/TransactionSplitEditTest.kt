@@ -7,6 +7,7 @@ import app.tandemforactual.ui.core.session.transactions.SplitEdit
 import app.tandemforactual.ui.core.session.transactions.isValid
 import app.tandemforactual.ui.core.session.transactions.splitEditPatch
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.NewSplitPart
 import app.tandemforactual.ui.core.state.SplitEditLine
 import app.tandemforactual.ui.core.state.SplitLine
 import app.tandemforactual.ui.core.state.TransactionSplitDraft
@@ -68,7 +69,7 @@ class TransactionSplitEditTest {
         val fromChild = findSplit(records, "c1", names::get, format)!!
         assertEquals("tandem:p", fromChild.parent.recordId)
         assertEquals(
-            listOf(SplitLine(1, "30.00", "food", "Food", "c1"), SplitLine(2, "20.00", "home", "Home", "c2")),
+            listOf(SplitLine(1, "30.00", "food", "Food", "c1", notes = "line memo"), SplitLine(2, "20.00", "home", "Home", "c2")),
             fromChild.lines,
         )
         assertEquals(fromChild, findSplit(records, "tandem:p", names::get, format))
@@ -84,6 +85,23 @@ class TransactionSplitEditTest {
         val fromQueuedCreate = findSplit(listOf(queuedCreate), "tandem:p", names::get, format)!!
         assertEquals("tandem:p", fromQueuedCreate.parent.recordId)
         assertEquals(fromChild.lines, fromQueuedCreate.lines)
+    }
+
+    @Test
+    fun aPartKeepsItsNotesAndOnlyAPayeeOfItsOwn() {
+        val json =
+            """{"id":"p","amount":-5000,"payee":"store","subtransactions":[""" +
+                """{"id":"c1","amount":-3000,"category":"food","payee":"market","notes":"milk"},""" +
+                """{"id":"c2","amount":-2000,"category":"home","payee":"store"}]}"""
+        val split = findSplit(listOf(record("p", json, parent = true)), "p", names::get, format)!!
+        assertEquals(listOf("market", null), split.lines.map { it.payeeId })
+        assertEquals(listOf("milk", ""), split.lines.map { it.notes })
+        val draft = TransactionSplitDraft(split.lines)
+        assertEquals(draft, TransactionSplitDraft.decode(draft.encode()))
+        assertEquals(
+            listOf(NewSplitPart(-3000, "food", "milk", "market"), NewSplitPart(-2000, "home")),
+            draft.newParts(parse, income = false),
+        )
     }
 
     @Test

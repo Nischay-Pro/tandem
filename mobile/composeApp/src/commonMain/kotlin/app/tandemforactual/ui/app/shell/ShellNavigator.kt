@@ -17,6 +17,7 @@ import app.tandemforactual.ui.core.state.backRequestDisposition
 import app.tandemforactual.ui.core.state.defaultNewTransactionAccount
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.restorePendingBudgetSelectionOrigin
+import app.tandemforactual.ui.core.state.restoreTransactionDetailUnderForm
 import app.tandemforactual.ui.core.state.routeContentStateKey
 import app.tandemforactual.ui.core.state.routeHasUnsavedChanges
 import app.tandemforactual.ui.core.state.selectAppTabNavigation
@@ -63,8 +64,8 @@ internal class ShellNavigator(
     fun newTransaction(requestedAccountId: String?) {
         if (!state.readOnlyMode && state.selectedBudgetId.isNotBlank()) {
             shell.transactionSheetClosing = false
-            // A new transaction clears the selected one, so a transaction's details underneath close along with the form.
-            shell.transactionSheetPopCount = if (backStack.lastOrNull()?.route == AppRoute.TRANSACTION_DETAIL) 2 else 1
+            shell.transactionSheetPopCount = 1
+            val overDetails = backStack.lastOrNull()?.route == AppRoute.TRANSACTION_DETAIL
             val defaultAccount =
                 defaultNewTransactionAccount(
                     shell.liveAccounts,
@@ -86,14 +87,8 @@ internal class ShellNavigator(
             state.transactionType = SPENDING
             state.transactionNotes = ""
             state.transactionSplit = null
-            state.selectedTransactionRecordId = ""
-            state.selectedTransactionAccountId = ""
-            state.selectedTransactionPayeeId = ""
-            state.selectedTransactionCategoryId = ""
-            state.selectedTransactionDate = ""
-            state.selectedTransactionAmountMinor = null
-            state.selectedTransactionIsLive = false
-            state.selectedTransactionIsTransfer = false
+            // Details underneath keep their transaction, and get it back when the form closes.
+            if (!overDetails) state.clearSelectedTransaction()
             backStack.add(newRouteEntry(AppRoute.NEW_TRANSACTION))
         }
     }
@@ -187,6 +182,7 @@ internal class ShellNavigator(
             if (backStack.lastIndex > formIndex) {
                 popPage()
             } else {
+                if (currentRoute == AppRoute.NEW_TRANSACTION) restoreTransactionDetailUnderForm(state)
                 shell.transactionSheetClosing = true
             }
         } else {
@@ -299,4 +295,15 @@ private fun ShellNavigator.cancelBackGesture() {
     shell.backGestureOutgoingEntry = null
     shell.backPreviewRoute = null
     shell.queuedBackPresses = 0
+}
+
+private fun AppState.clearSelectedTransaction() {
+    selectedTransactionRecordId = ""
+    selectedTransactionAccountId = ""
+    selectedTransactionPayeeId = ""
+    selectedTransactionCategoryId = ""
+    selectedTransactionDate = ""
+    selectedTransactionAmountMinor = null
+    selectedTransactionIsLive = false
+    selectedTransactionIsTransfer = false
 }

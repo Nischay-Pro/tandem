@@ -28,6 +28,8 @@ A new transaction starts dated today, in the account set under **New transaction
 
 **Save and add another** keeps the account and date, clears the rest and opens the keypad again. Long-pressing **Save transaction** does the same.
 
+Once saved, a notice says **Transaction added to Actual.**, or **Saved on this device and waiting to sync.** when it goes on the next sync. A problem saving stays on the form instead.
+
 To leave without saving, tap **Cancel** or go back. If you've typed something, Tandem asks **Discard this transaction?** first. Changing only the type doesn't count, so an empty form closes without asking.
 
 ### Payee
@@ -95,7 +97,7 @@ Switching to **Transfer** clears the payee, category and any split. Switching ba
 3. Tap **Add a category** for more parts. A new part starts at zero, as in Actual.
 4. Tap the cross next to a part to remove it. A split always keeps at least two parts.
 
-When you leave a part's amount, it shows in your budget's format, such as `18.00`. While you type a part's amount, **Use remaining** fills it with whatever the other parts leave of the total, as in Actual. Tandem never changes an amount you typed on its own.
+When you leave a part's amount, it shows in your budget's format, such as `18.00`. While you type a part's amount, **Use remaining** shows the amount left to assign and adds it to that part, as in Actual. Tandem never changes an amount you typed on its own.
 
 The card shows how much is left to assign, how much the parts go over the total, or **Every part is assigned**. Its last row, **Left to split**, shows the amount not yet given to a part, as in Actual. It turns red when the parts go over the total. A split saves only when it has at least two parts, every part has a category and a non-zero amount, and the parts add up to the total exactly. A part with a negative amount runs the other way, such as a refund inside a purchase.
 
@@ -135,15 +137,15 @@ Tap a transaction to see its details:
 At the bottom:
 
 - **Edit transaction**, or **Edit split** for a split.
-- **Add again** opens a new transaction with the same account, payee, category, amount, type and notes, dated today. Not shown for transfers.
+- **Add again** opens a new transaction with the same account, payee, category, amount, type and notes, dated today and not cleared. A split comes with every part, each with its amount, category, notes and own payee, as Actual's duplicate copies it. Closing the form, whether you save or discard it, returns to these details. Not shown for transfers.
 - **Make this a schedule** opens Schedules with a new schedule based on this transaction. Not shown for splits. See [Schedules and rules](schedules-and-rules.md).
-- **Delete** removes the transaction, or the whole split, and goes back. A notice offers **Undo** until the budget syncs. A reconciled transaction asks **Delete a reconciled transaction?** first.
+- **Delete** asks **Are you sure you want to delete the transaction?** first, as Actual does, then removes the transaction, or the whole split, and goes back. A reconciled transaction asks **Delete a reconciled transaction?** instead. A notice offers **Undo** while the delete is still waiting on this device. Once it has been sent, Undo can’t take back a change Actual already has, so the notice offers **Change history** instead, where you can undo it in Actual. The notice stays for its full time either way.
 
 ## Edit or delete a transaction
 
 The edit form works like the add form, with **Cancel** and **Save transaction** always at the bottom. Save turns on once you change something. Saving closes the form and returns to the transaction's details.
 
-**Delete** sits at the end of the form, away from Save. It removes the transaction, and a notice offers **Undo** until the budget syncs.
+**Delete** sits at the end of the form, away from Save. It asks **Are you sure you want to delete the transaction?** first, then removes the transaction, with the same **Undo** notice.
 
 If you tap **Cancel**, the close button or go back with unsaved changes, **Discard changes?** asks first. **Discard** leaves the transaction as it was. **Keep editing** returns to the form.
 
