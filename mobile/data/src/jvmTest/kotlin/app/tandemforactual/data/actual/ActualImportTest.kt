@@ -44,7 +44,7 @@ class ActualImportTest {
     private fun JsonObject.text(name: String) = (this[name] as? JsonPrimitive)?.contentOrNull
 
     @Test
-    fun aStatementRowMatchesATransactionTandemCreatedAndKeepsItsId() {
+    fun aStatementRowMatchesATransactionAnEarlierVersionAddedAndGivesItTheBanksId() {
         val (db, writer) = fixture()
         val account = db.first("SELECT id FROM accounts WHERE name = 'Checking'")!!["id"] as String
         val tandemId = "tandem:${UUID.randomUUID()}"
@@ -58,7 +58,7 @@ class ActualImportTest {
 
         assertEquals(listOf(ImportOutcome.UPDATE), import.reconcile(account, listOf(row)).outcomes)
         assertEquals(
-            listOf(tandemId),
+            listOf("bank-bakery-1"),
             db.query("SELECT imported_id FROM v_transactions WHERE amount = -5555 AND account = ?", account).map { it["imported_id"] },
         )
         assertEquals(listOf(ImportOutcome.UNCHANGED), import.reconcile(account, listOf(row)).outcomes)

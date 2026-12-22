@@ -189,6 +189,10 @@ class ActualScheduleCreateTest {
             budget.fields { put("linkTransactionIds", JsonArray(listOf(JsonPrimitive(transaction), JsonPrimitive(transaction)))) },
         )
         assertEquals("linked", budget.db.first("SELECT schedule FROM transactions WHERE id = ?", transaction)!!["schedule"])
+        val earlierId = "tandem:00000000-0000-4000-8000-000000000001"
+        budget.db.execute("UPDATE transactions SET financial_id = ? WHERE id = ?", earlierId, transaction)
+        budget.schedules.create("earlier", budget.fields { put("linkTransactionIds", JsonArray(listOf(JsonPrimitive(earlierId)))) })
+        assertEquals("earlier", budget.db.first("SELECT schedule FROM transactions WHERE id = ?", transaction)!!["schedule"])
         budget.rejects(
             "Choose transactions in this budget",
             budget.fields { put("linkTransactionIds", JsonArray(listOf(JsonPrimitive("missing")))) },

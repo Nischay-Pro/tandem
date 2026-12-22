@@ -9,6 +9,8 @@ pinned Actual server release:
    ones Actual 27.1 makes, from `services/api/scripts/rekey-budget.ts`.
 3. Runs the Kotlin round trips: every budget edit applied through Actual and read
    back by Actual's client, and both encrypted budgets opened, edited and read back.
+4. Imports bank rows with their own ids over an add, a transfer and a split
+   Tandem made, with Actual's own client, and fails if Actual adds any of them again.
 
 CI runs it in the API client job. Run it locally with Docker and the Android SDK:
 

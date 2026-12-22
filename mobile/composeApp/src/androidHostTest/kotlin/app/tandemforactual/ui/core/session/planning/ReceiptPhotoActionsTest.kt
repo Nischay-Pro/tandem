@@ -29,9 +29,11 @@ import org.robolectric.RobolectricTestRunner
 class ReceiptPhotoActionsTest {
     @Test
     fun aTransactionIsFoundByItsIdThenTheTandemIdItWasAddedWith() {
-        assertEquals(listOf("actual-1", "tandem:abc"), receiptPhotoKeys("actual-1", "tandem:abc"))
+        val earlierId = "tandem:00000000-0000-4000-8000-000000000001"
+        assertEquals(listOf("actual-1", earlierId), receiptPhotoKeys("actual-1", earlierId))
         assertEquals(listOf("actual-1"), receiptPhotoKeys("actual-1", "bank-123"))
-        assertEquals(listOf("tandem:abc"), receiptPhotoKeys("tandem:abc", "tandem:abc"))
+        assertEquals(listOf(earlierId), receiptPhotoKeys(earlierId, earlierId))
+        assertEquals(listOf("actual-1"), receiptPhotoKeys("actual-1", "tandem:abc"))
         assertEquals(listOf("actual-1"), receiptPhotoKeys("actual-1", null))
         assertEquals(emptyList(), receiptPhotoKeys("", null))
     }

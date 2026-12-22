@@ -122,6 +122,7 @@ class ReceiptPhotosTest {
             photos.save("tandem:old", bytes(3))
             clock = 1_050
             photos.save("tandem:new", bytes(3))
+            photos.save("just-added", bytes(3))
             clock = 1_100
             var asked = emptySet<String>()
 
@@ -131,9 +132,9 @@ class ReceiptPhotosTest {
                     setOf("kept")
                 }
 
-            assertEquals(setOf("kept", "gone", "tandem:old", "tandem:new"), asked)
+            assertEquals(setOf("kept", "gone", "tandem:old", "tandem:new", "just-added"), asked)
             assertEquals(2, removed)
-            assertEquals(setOf("kept", "tandem:new"), photos.attached().first().keys)
+            assertEquals(setOf("kept", "tandem:new", "just-added"), photos.attached().first().keys)
         }
 
     @Test
@@ -224,12 +225,14 @@ class ReceiptPhotosTest {
     @Test
     fun photosAddedWithATandemIdMoveToTheActualIdKeepingTheirAge() =
         photosTest {
+            val earlierIds = List(3) { "tandem:00000000-0000-4000-8000-00000000000$it" }
+            val (a, b, c) = earlierIds
             assertEquals(0, photos.adoptActualIds { error("not asked without waiting photos") })
-            photos.save("tandem:a", bytes(5))
-            photos.save("tandem:b", bytes(6))
-            photos.save("tandem:c", bytes(7))
+            photos.save(a, bytes(5))
+            photos.save(b, bytes(6))
+            photos.save(c, bytes(7))
             photos.save("actual-c", bytes(8))
-            store.delete("tandem:b.v2.0", ReceiptPhotos.PART_TYPE)
+            store.delete("$b.v2.0", ReceiptPhotos.PART_TYPE)
             photos.save("actual-1", bytes(9))
             clock = 9_000
             var asked = emptySet<String>()
@@ -237,12 +240,12 @@ class ReceiptPhotosTest {
             val moved =
                 photos.adoptActualIds { keys ->
                     asked = keys
-                    mapOf("tandem:a" to "actual-a", "tandem:b" to "actual-b", "tandem:c" to "actual-c")
+                    mapOf(a to "actual-a", b to "actual-b", c to "actual-c")
                 }
 
-            assertEquals(setOf("tandem:a", "tandem:b", "tandem:c"), asked)
+            assertEquals(earlierIds.toSet(), asked)
             assertEquals(2, moved)
-            assertEquals(setOf("actual-a", "actual-c", "actual-1", "tandem:b"), photos.attached().first().keys)
+            assertEquals(setOf("actual-a", "actual-c", "actual-1", b), photos.attached().first().keys)
             assertContentEquals(bytes(5), photos.load("actual-a"))
             assertContentEquals(bytes(8), photos.load("actual-c"))
             assertEquals(4, photos.removeAddedBefore(1_001))

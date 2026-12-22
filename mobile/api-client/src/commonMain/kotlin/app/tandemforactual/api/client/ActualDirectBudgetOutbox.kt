@@ -1,6 +1,7 @@
 package app.tandemforactual.api.client
 
 import app.tandemforactual.data.actual.OperationOutcome
+import app.tandemforactual.data.actual.TandemTransactionIds
 import app.tandemforactual.data.actual.createInput
 import app.tandemforactual.data.database.ActualBudgetFiles
 import app.tandemforactual.data.database.OutboxOperationEntity
@@ -22,6 +23,10 @@ suspend fun ActualDirectBudget.submit(
 }
 
 internal suspend fun ActualDirectBudget.outcome(operationId: String) = locked { operations.find(operationId) }
+
+/** The transaction each of [tandemIds] was added as, leaving out those not in the budget. */
+suspend fun ActualDirectBudget.transactionIds(tandemIds: Collection<String>): Map<String, String> =
+    locked { TandemTransactionIds(db).rows(tandemIds) }
 
 /**
  * Applies a transaction assigned to this budget's direct outbox. The caller must establish ownership of the

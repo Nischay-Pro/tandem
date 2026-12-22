@@ -38,6 +38,7 @@ class ActualTransactionOperations(
     private val reader = ActualBudgetReader(writer.db)
     private val checks = TransactionChecks(writer.db)
     private val edits = TransactionEdits(writer, transactions, checks)
+    private val ids = TandemTransactionIds(writer.db)
 
     init {
         db.execute(
@@ -100,17 +101,30 @@ class ActualTransactionOperations(
         result: OperationResult,
         patch: JsonObject,
     ): OperationOutcome {
-        if (!TANDEM_ID.matches(result.transactionId)) invalidRequest("transactionId must be a stable Tandem transaction ID")
+        if (!isNewTransactionId(result.transactionId)) invalidRequest("transactionId must be a stable Tandem transaction ID")
         val input = parseCreate(patch)
         val rulesSetCategory = (patch[RULES_SET_CATEGORY] as? JsonPrimitive)?.booleanOrNull == true
-        return reader.transaction(result.transactionId)?.let { existing ->
-            val mismatched = createMismatches(existing, input, rulesSetCategory)
-            if (mismatched.isEmpty()) result.committed() else result.conflict("transaction-id-already-exists", mismatched)
-        } ?: createNew(result, patch, input, rulesSetCategory)
+        val rowId = ids.rowId(result.transactionId)
+        val existing = reader.transaction(rowId)
+        return when {
+            existing != null -> {
+                val mismatched = createMismatches(existing, input, rulesSetCategory)
+                if (mismatched.isEmpty()) result.committed() else result.conflict("transaction-id-already-exists", mismatched)
+            }
+
+            ids.ownRow(rowId) != null -> {
+                result.deletedRemotely()
+            }
+
+            else -> {
+                createNew(result, rowId, patch, input, rulesSetCategory)
+            }
+        }
     }
 
     private fun createNew(
         result: OperationResult,
+        rowId: String,
         patch: JsonObject,
         input: Map<String, Any?>,
         rulesSetCategory: Boolean,
@@ -124,7 +138,7 @@ class ActualTransactionOperations(
             }
         transactions.addTransactions(
             input["account"] as String,
-            listOf(newTransaction(result.transactionId, input, split)),
+            listOf(newTransaction(rowId, input, split)),
             runTransfers = transfer != null,
             keepCategory = !rulesSetCategory,
         )
@@ -132,12 +146,13 @@ class ActualTransactionOperations(
     }
 
     private fun newTransaction(
-        transactionId: String,
+        rowId: String,
         input: Map<String, Any?>,
         split: List<Map<String, Any?>>?,
     ): Map<String, Any?> {
         val transaction =
             linkedMapOf(
+                "id" to rowId,
                 "date" to input["date"],
                 "amount" to input["amount"],
                 "payee" to input["payee"],
@@ -149,7 +164,6 @@ class ActualTransactionOperations(
         transaction["notes"] = input["notes"]
         transaction["cleared"] = input["cleared"]
         input["reconciled"]?.let { transaction["reconciled"] = it }
-        transaction["imported_id"] = transactionId
         if (split != null && !offBudget) {
             transaction["category"] = null
             transaction["subtransactions"] = split
@@ -165,9 +179,9 @@ class ActualTransactionOperations(
     ): OperationOutcome {
         val latest =
             reader.transaction(result.transactionId)
-                ?: return if (action == "delete") result.committed() else result.conflict("deleted-remotely", listOf("\$entity"))
+                ?: return if (action == "delete") result.committed() else result.deletedRemotely()
         if (base.value("transferId") != latest.value("transferId")) return result.conflict("transfer-pair-changed", listOf("transferId"))
-        val actualId = actualId(result.transactionId)
+        val actualId = latest.value("id") as String
         return transferPairIssue(result, latest, actualId)
             ?: when {
                 action == "delete" -> edits.delete(result, base, latest, actualId)
@@ -183,20 +197,11 @@ class ActualTransactionOperations(
     ): OperationOutcome? {
         val transferId = latest.value("transferId") as String? ?: return null
         val counterpart = reader.transaction(transferId) ?: return result.conflict("transfer-pair-incomplete", listOf("transferId"))
-        // Actual stores the pair links as row IDs, while Tandem snapshots can use imported IDs.
         val paired =
-            actualId(counterpart.value("id") as String) == transferId &&
-                counterpart.value("transferId") == actualId &&
+            counterpart.value("transferId") == actualId &&
                 (counterpart.value("amount") as Long) == -(latest.value("amount") as Long)
         return if (paired) null else result.conflict("transfer-pair-changed", listOf("transferId", "amount"))
     }
-
-    private fun actualId(transactionId: String): String =
-        if (TANDEM_ID.matches(transactionId)) {
-            db.first("SELECT id FROM v_transactions WHERE imported_id = ?", transactionId)?.get("id") as String
-        } else {
-            transactionId
-        }
 }
 
 internal class OperationResult(
@@ -210,13 +215,13 @@ internal class OperationResult(
         fields: List<String>,
     ) = OperationOutcome(operationId, transactionId, OperationStatus.CONFLICT, conflictType = type, conflictingFields = fields)
 
+    fun deletedRemotely() = conflict("deleted-remotely", listOf("\$entity"))
+
     fun rejected(errorCode: String) = OperationOutcome(operationId, transactionId, OperationStatus.REJECTED, errorCode = errorCode)
 }
 
 /** A create field that lets the budget's rules replace the category the transaction was added with. */
 const val RULES_SET_CATEGORY = "rules_set_category"
-
-private val TANDEM_ID = Regex("^tandem:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", RegexOption.IGNORE_CASE)
 
 internal fun invalidRequest(message: String): Nothing = throw InvalidTransactionRequestException(message)
 

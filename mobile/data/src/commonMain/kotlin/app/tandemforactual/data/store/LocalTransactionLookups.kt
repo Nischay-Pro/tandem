@@ -38,8 +38,8 @@ suspend fun LocalBudgetRepository.recentPayeeIds(
 }
 
 /**
- * Which of [keys] still name a transaction on this device, by its id or the Tandem id Actual keeps as its imported id. A
- * deletion that hasn't synced yet still counts, so it can be undone with everything that belongs to it.
+ * Which of [keys] still name a transaction on this device, by its id or the one an earlier version of Tandem added it
+ * with. A deletion that hasn't synced yet still counts, so it can be undone with everything that belongs to it.
  */
 suspend fun LocalBudgetRepository.knownTransactionKeys(
     budgetId: String,
@@ -49,19 +49,4 @@ suspend fun LocalBudgetRepository.knownTransactionKeys(
     if (keys.isEmpty()) return emptySet()
     val dao = database.budgetRecordDao()
     return keys.distinct().chunked(QUERY_ID_CHUNK).flatMapTo(mutableSetOf()) { dao.findKnownTransactionKeys(budgetId, it) }
-}
-
-/** The Actual id of each transaction Tandem added under one of [tandemIds], by that Tandem id. */
-suspend fun LocalBudgetRepository.actualTransactionIds(
-    budgetId: String,
-    tandemIds: Collection<String>,
-): Map<String, String> {
-    requireIdentifier(budgetId, "budgetId")
-    if (tandemIds.isEmpty()) return emptyMap()
-    val dao = database.budgetRecordDao()
-    return tandemIds
-        .distinct()
-        .chunked(QUERY_ID_CHUNK)
-        .flatMap { dao.findTransactionIdsByImportedId(budgetId, it) }
-        .associate { it.importedId to it.recordId }
 }

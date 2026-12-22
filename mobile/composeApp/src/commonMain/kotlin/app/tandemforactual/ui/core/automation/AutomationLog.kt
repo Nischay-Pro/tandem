@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.automation
 
+import app.tandemforactual.data.actual.isTandemId
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.json.longOrNull
 import app.tandemforactual.data.store.AppPreferencesStore
@@ -7,6 +8,7 @@ import app.tandemforactual.ui.core.AT_FIELD
 import app.tandemforactual.ui.core.EXTERNAL_FIELD
 import app.tandemforactual.ui.core.MILLIS_PER_DAY
 import app.tandemforactual.ui.core.SOURCE_FIELD
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -48,6 +50,16 @@ internal class AutomationLog(
         val kept = entries().filter { entry.atEpochMs - it.atEpochMs < KEEP_MS }.takeLast(MAX_ENTRIES - 1) + entry
         store.putValue(key, encode(kept))
     }
+
+    /** Renames entries an earlier version of Tandem added to their transactions' own ids, as [actualIds] gives them. */
+    suspend fun adoptTransactionIds(actualIds: suspend (Set<String>) -> Map<String, String>) =
+        automationWrites.withLock {
+            val waiting = entries().map { it.transactionId }.filterTo(mutableSetOf(), ::isTandemId)
+            val ids = if (waiting.isEmpty()) emptyMap() else actualIds(waiting)
+            if (ids.isNotEmpty()) {
+                store.putValue(key, encode(entries().map { it.copy(transactionId = ids[it.transactionId] ?: it.transactionId) }))
+            }
+        }
 
     private fun encode(entries: List<AutomatedWrite>): String =
         JsonArray(
