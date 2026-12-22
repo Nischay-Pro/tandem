@@ -68,6 +68,7 @@ data class StatementLedgerTransaction(
     val reconciled: Boolean,
     val bankSynced: Boolean,
     val fileDate: String?,
+    val fileAmountMinor: Long?,
     val filePayee: String?,
 )
 

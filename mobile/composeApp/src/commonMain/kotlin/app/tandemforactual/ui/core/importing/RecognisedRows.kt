@@ -47,7 +47,7 @@ internal class RecognisedRows(
         row: StatementImportDraft,
         transaction: StatementLedgerTransaction,
     ): Boolean {
-        val sameDate = transaction.fileDate == null && transaction.date == row.date
+        val sameDate = transaction.fileDate == null && transaction.date == row.date && isCovered(row.date, margin = 0)
         return (hasOtherId(row, transaction) && !transaction.bankSynced) ||
             (wasImported(transaction) && !sameDate && !hasOwnRow(transaction))
     }
@@ -61,12 +61,17 @@ internal class RecognisedRows(
         transaction: StatementLedgerTransaction,
     ): Boolean =
         when {
-            row.amountMinor != transaction.amountMinor || hasOtherId(row, transaction) -> {
+            hasOtherId(row, transaction) -> {
                 false
             }
 
             transaction.fileDate != null -> {
-                transaction.fileDate == row.date && payeeKey(transaction.filePayee) == payeeKey(row.payeeName)
+                transaction.fileDate == row.date && transaction.fileAmountMinor == row.amountMinor &&
+                    payeeKey(transaction.filePayee) == payeeKey(row.payeeName)
+            }
+
+            row.amountMinor != transaction.amountMinor -> {
+                false
             }
 
             else -> {
@@ -81,8 +86,16 @@ internal class RecognisedRows(
      */
     private fun hasOwnRow(transaction: StatementLedgerTransaction): Boolean {
         val margin = if (transaction.fileDate == null) MATCH_WINDOW_DAYS else 0
-        val day = isoDayNumber(transaction.fileDate ?: transaction.date)
-        return day != null && day in days.first + margin..days.last - margin
+        return isCovered(transaction.fileDate ?: transaction.date, margin)
+    }
+
+    /** Whether the file has every row of [date] and [margin] days around it; its first and last days may be cut short. */
+    private fun isCovered(
+        date: String,
+        margin: Int,
+    ): Boolean {
+        val day = isoDayNumber(date)
+        return day != null && day - margin > days.first && day + margin < days.last
     }
 }
 
@@ -108,13 +121,16 @@ private fun sameHash(
     transaction: StatementLedgerTransaction,
 ): Boolean = transaction.importedId == row.hashId
 
-/** The bank's id with the same amount nearby, since some banks reuse ids. Reversing wrong signs keeps the date. */
+/**
+ * The bank's id with the same amount nearby, since some banks reuse ids. Correcting an amount keeps what the file said, and
+ * reversing wrong signs keeps the date.
+ */
 private fun sameBankId(
     row: StatementImportDraft,
     transaction: StatementLedgerTransaction,
 ): Boolean {
     val reversed = transaction.amountMinor == -row.amountMinor && transaction.date == row.date
-    val sameAmount = transaction.amountMinor == row.amountMinor && isNear(row, transaction)
+    val sameAmount = row.amountMinor in setOf(transaction.amountMinor, transaction.fileAmountMinor) && isNear(row, transaction)
     return row.bankId != null && transaction.importedId == row.bankId && (sameAmount || reversed)
 }
 
@@ -128,7 +144,7 @@ private fun daysApart(
     transaction: StatementLedgerTransaction,
 ): Int {
     val from = isoDayNumber(row.date)
-    val to = isoDayNumber(transaction.date)
+    val to = isoDayNumber(transaction.fileDate ?: transaction.date)
     return if (from == null || to == null) Int.MAX_VALUE else kotlin.math.abs(to - from)
 }
 

@@ -335,6 +335,7 @@ class StatementMatchingTest {
         reconciled = false,
         bankSynced = false,
         fileDate = null,
+        fileAmountMinor = null,
         filePayee = null,
     )
 

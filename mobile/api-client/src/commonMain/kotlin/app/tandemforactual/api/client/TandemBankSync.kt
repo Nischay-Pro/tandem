@@ -113,6 +113,7 @@ suspend fun TandemApiClient.budgetAccountLedger(
                 it.reconciled,
                 it.bankSynced,
                 it.fileDate,
+                it.fileAmount,
                 it.filePayee,
             )
         }

@@ -324,9 +324,9 @@ class ActualImportTest {
         val synced = add(mapOf("raw_synced_data" to "{}"))
         val rows =
             listOf(
-                ImportRow("2026-10-07", -7_777, "SHOP ONE", matchId = typed),
+                ImportRow("2026-10-07", -7_777, "SHOP ONE", cleared = true, matchId = typed),
                 ImportRow("2026-10-08", -7_777, "SHOP TWO", matchId = locked),
-                ImportRow("2026-10-09", -8_888, "SHOP NEW"),
+                ImportRow("2026-10-09", -8_888, "SHOP NEW", cleared = true),
                 ImportRow("2026-10-09", -9_999, "GONE", matchId = "missing"),
             )
         val result = ActualBudgetEdits(writer, { "2026-11-21" }).importTransactions(account, rows, reviewed = true)
@@ -336,11 +336,50 @@ class ActualImportTest {
             result.outcomes,
         )
         val ledger = ActualImport(writer).ledger(account, "2026-10-05", "2026-10-09").associateBy { it.id }
-        assertEquals("2026-10-07" to "SHOP ONE", ledger.getValue(typed).let { it.fileDate to it.filePayee })
-        assertEquals("2026-10-08" to "SHOP TWO", ledger.getValue(locked).let { it.fileDate to it.filePayee })
-        assertEquals("2026-10-09" to "SHOP NEW", ledger.getValue(result.added.single()).let { it.fileDate to it.filePayee })
-        assertEquals(null to null, ledger.getValue(synced).let { it.fileDate to it.filePayee })
+        assertEquals(
+            listOf("2026-10-07", -7_777L, "SHOP ONE"),
+            ledger.getValue(typed).let { listOf(it.fileDate, it.fileAmount, it.filePayee) },
+        )
+        assertEquals(
+            listOf("2026-10-08", -7_777L, "SHOP TWO"),
+            ledger.getValue(locked).let { listOf(it.fileDate, it.fileAmount, it.filePayee) },
+        )
+        assertEquals(
+            listOf("2026-10-09", -8_888L, "SHOP NEW"),
+            ledger.getValue(result.added.single()).let {
+                listOf(it.fileDate, it.fileAmount, it.filePayee)
+            },
+        )
+        assertEquals(listOf(null, null, null), ledger.getValue(synced).let { listOf(it.fileDate, it.fileAmount, it.filePayee) })
         assertEquals(listOf(synced), ledger.values.filter { it.bankSynced }.map { it.id })
+    }
+
+    @Test
+    fun undoingOrUnclearingAnImportForgetsWhatTheFileSaid() {
+        val (db, writer) = fixture()
+        val account = db.first("SELECT id FROM accounts WHERE name = 'Checking'")!!["id"] as String
+
+        fun read(date: String): String {
+            val typed = mapOf("date" to "2026-10-05", "amount" to -7_777L, "cleared" to true)
+            val id = ActualTransactions(writer).addTransactions(account, listOf(typed), runTransfers = false).single()
+            val row = ImportRow(date, -7_777, "SHOP", cleared = true, matchId = id)
+            Thread.sleep(2)
+            ActualBudgetEdits(writer, { "2026-11-21" }).importTransactions(account, listOf(row), reviewed = true)
+            return id
+        }
+
+        fun fileDate(id: String) = ActualImport(writer).ledger(account, "2026-10-05", "2026-10-05").single { it.id == id }.fileDate
+        val undone = read("2026-10-07")
+        assertEquals("2026-10-07", fileDate(undone))
+        val history = ActualChangeHistory(writer)
+        history.undo(history.recent().first { set -> set.rows.any { it.row == undone } })
+        assertEquals(null, fileDate(undone))
+
+        val uncleared = read("2026-10-08")
+        ActualTransactions(writer).update(uncleared, mapOf("cleared" to false))
+        assertEquals(null, fileDate(uncleared))
+        ActualTransactions(writer).update(uncleared, mapOf("cleared" to true))
+        assertEquals("2026-10-08", fileDate(uncleared))
     }
 
     @Test

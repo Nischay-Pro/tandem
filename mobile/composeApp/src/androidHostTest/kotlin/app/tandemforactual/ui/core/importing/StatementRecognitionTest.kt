@@ -119,8 +119,60 @@ class StatementRecognitionTest {
         val typed = ledger("t", "2026-11-28", -320, "Pret", fileDate = "2026-12-02")
         assertEquals(StatementRowStatus.CHOOSE, status(row, typed))
         assertEquals(StatementRowStatus.CHOOSE, status(row, typed.copy(importedPayee = null)))
-        val renamed = typed.copy(fileDate = "2026-11-28", filePayee = "Pret pending")
-        assertEquals(StatementRowStatus.MATCHED, status(row, renamed))
+    }
+
+    @Test
+    fun aFilesFirstAndLastDaysMayLackAnEarlierRow() {
+        val days = listOf(row("2026-11-04", -1, "Start"), row("2026-11-20", -2, "End"))
+
+        fun review(
+            date: String,
+            transaction: StatementLedgerTransaction,
+        ) = reviewStatement(days + row(date, -320, "Pret"), listOf(transaction)).rows.last().status
+
+        val cafe = ledger("t", "2026-11-04", -320, "Cafe", fileDate = "2026-11-04")
+        assertEquals(StatementRowStatus.CHOOSE, review("2026-11-06", cafe))
+        assertEquals(StatementRowStatus.CHOOSE, review("2026-11-18", cafe.copy(date = "2026-11-20", fileDate = "2026-11-20")))
+        assertEquals(StatementRowStatus.MATCHED, review("2026-11-06", cafe.copy(date = "2026-11-05", fileDate = "2026-11-05")))
+
+        val undated = ledger("t", "2026-11-04", -320, "Cafe")
+        assertEquals(StatementRowStatus.CHOOSE, review("2026-11-04", undated))
+        assertEquals(StatementRowStatus.CHOOSE, review("2026-11-20", undated.copy(date = "2026-11-20")))
+        assertEquals(StatementRowStatus.MATCHED, review("2026-11-05", undated.copy(date = "2026-11-05")))
+    }
+
+    @Test
+    fun oneDayAndOneWeekFilesOnlyAskAboutAnEarlierImport() {
+        listOf(listOf("2026-11-04", "2026-11-04"), listOf("2026-11-02", "2026-11-08")).forEach { (first, last) ->
+            val rows = listOf(row(first, -320, "Pret"), row(last, -900, "Gym"))
+            val typed =
+                listOf(
+                    ledger("a", "2026-11-03", -320, null, cleared = false),
+                    ledger("b", "2026-11-07", -900, "Gym", cleared = false),
+                )
+            assertEquals(
+                listOf(StatementRowStatus.MATCHED, StatementRowStatus.MATCHED),
+                reviewStatement(rows, typed).rows.map { it.status },
+            )
+            val read =
+                listOf(
+                    typed[0].copy(cleared = true, fileDate = first, fileAmountMinor = -320, filePayee = "Pret"),
+                    typed[1].copy(cleared = true, fileDate = last, fileAmountMinor = -900, filePayee = "Gym"),
+                )
+            assertEquals(
+                listOf(StatementRowStatus.IMPORTED, StatementRowStatus.IMPORTED),
+                reviewStatement(rows, read).rows.map { it.status },
+            )
+        }
+    }
+
+    @Test
+    fun aCorrectedAmountIsRecognisedByWhatTheFileSaid() {
+        val corrected = ledger("t", "2026-11-04", -320, "Pret", fileDate = "2026-11-04").copy(amountMinor = -350)
+        assertEquals(StatementRowStatus.IMPORTED, status(row("2026-11-04", -320, "Pret"), corrected))
+        val fromOfx = corrected.copy(importedId = "1", filePayee = "Pret pending", date = "2026-10-01")
+        assertEquals(StatementRowStatus.IMPORTED, status(row("2026-11-04", -320, "Pret", fitId = "1"), fromOfx))
+        assertEquals(StatementRowStatus.CHOOSE, status(row("2026-11-04", -350, "Pret"), corrected))
     }
 
     @Test
@@ -249,6 +301,7 @@ class StatementRecognitionTest {
         reconciled = false,
         bankSynced,
         fileDate,
+        fileAmountMinor = amount.takeIf { fileDate != null },
         filePayee = importedPayee.takeIf { fileDate != null },
     )
 }

@@ -19,30 +19,44 @@ fun bankImportedId(importedId: String?): String? = importedId?.takeUnless { isTa
 /** Picks the rows in `tandem_file_imports` in a query. */
 internal const val READ_FROM_A_FILE = "IN (SELECT id FROM tandem_file_imports)"
 
-/** A transaction read from, or matched to, a row of a file, with the date and payee the file gave it. */
+/** A transaction read from, or matched to, a row of a file, with the date, amount and payee the file gave it. */
 data class FileRow(
     val id: String,
     val date: String,
+    val amount: Long,
     val payee: String?,
 )
 
 /**
  * Which transactions this device read from a file. Without an id of the bank's they look like ones entered by hand in
- * Actual's data, and one matched to a row keeps its own date and payee, so Tandem keeps what the file said beside its own
+ * Actual's data, and one matched to a row keeps its own date and payee and can be corrected, so Tandem keeps what the file said beside its own
  * settings and never syncs it.
  */
 internal class TandemFileImports(
     private val db: ActualDatabase,
 ) {
     init {
-        db.execute("CREATE TABLE IF NOT EXISTS tandem_file_imports (id TEXT PRIMARY KEY, date TEXT, payee TEXT)")
+        db.execute("CREATE TABLE IF NOT EXISTS tandem_file_imports (id TEXT PRIMARY KEY, date TEXT, amount INTEGER, payee TEXT)")
     }
 
     fun add(rows: List<FileRow>) =
         rows.forEach {
-            db.execute("INSERT OR REPLACE INTO tandem_file_imports (id, date, payee) VALUES (?, ?, ?)", it.id, it.date, it.payee)
+            db.execute(
+                "INSERT OR REPLACE INTO tandem_file_imports (id, date, amount, payee) VALUES (?, ?, ?, ?)",
+                it.id,
+                it.date,
+                it.amount,
+                it.payee,
+            )
         }
 
     /** Adds transactions an earlier version read from a file, without what the file said. */
     fun addUndated(ids: Collection<String>) = ids.forEach { db.execute("INSERT OR IGNORE INTO tandem_file_imports (id) VALUES (?)", it) }
+
+    /** Forgets transactions whose import was undone, so their rows can be read again. */
+    fun remove(ids: Collection<String>) = ids.forEach { db.execute("DELETE FROM tandem_file_imports WHERE id = ?", it) }
+
+    /** Follows a change to whether the account's files are read with their signs reversed. */
+    fun reverseAmounts(ids: Collection<String>) =
+        ids.forEach { db.execute("UPDATE tandem_file_imports SET amount = -amount WHERE id = ?", it) }
 }

@@ -27,8 +27,9 @@ data class LedgerTransaction(
     val cleared: Boolean,
     val reconciled: Boolean,
     val bankSynced: Boolean,
-    /** The date and payee of the row this device last read it from, when it came from or matched a file. */
+    /** The row this device last read it from, or null when there was none or the import was undone, which unclears it. */
     val fileDate: String?,
+    val fileAmount: Long?,
     val filePayee: String?,
 )
 
@@ -88,7 +89,7 @@ class ActualImport(
         val read =
             rows.indices.mapNotNull { index ->
                 val id = if (outcomes[index] == ImportOutcome.ADD) added.next() else steps[index].match?.get("id") as String?
-                id?.let { FileRow(it, rows[index].date, rows[index].payeeName) }
+                id?.let { FileRow(it, rows[index].date, rows[index].amount, rows[index].payeeName) }
             }
         val sorted = changes.sortedAdded(writer.nowMillis())
         if (!preview) save(sorted, changes.updated, payees.toCreate)
@@ -230,8 +231,10 @@ class ActualImport(
         TandemFileImports(db)
         return db
             .query(
-                "SELECT t.*, p.name AS payee_name, f.date AS file_date, f.payee AS file_payee FROM v_transactions t " +
-                    "LEFT JOIN payees p ON p.id = t.payee LEFT JOIN tandem_file_imports f ON f.id = t.id " +
+                "SELECT t.*, p.name AS payee_name, f.date AS file_date, f.amount AS file_amount, f.payee AS file_payee " +
+                    "FROM v_transactions t " +
+                    "LEFT JOIN payees p ON p.id = t.payee " +
+                    "LEFT JOIN tandem_file_imports f ON f.id = t.id AND (t.cleared = 1 OR t.reconciled = 1) " +
                     "WHERE t.account = ? AND t.is_child = 0 AND t.date >= ? AND t.date <= ? ORDER BY t.date, t.id",
                 accountId,
                 ActualDates.toInt(from),
@@ -249,6 +252,7 @@ class ActualImport(
                     reconciled = truthy(row["reconciled"]),
                     bankSynced = row["raw_synced_data"] != null,
                     fileDate = row["file_date"] as String?,
+                    fileAmount = (row["file_amount"] as Number?)?.toLong(),
                     filePayee = row["file_payee"] as String?,
                 )
             }

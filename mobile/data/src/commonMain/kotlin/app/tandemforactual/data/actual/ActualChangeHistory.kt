@@ -123,6 +123,7 @@ class ActualChangeHistory(
                 val undone = if (row.created) undoCreated(row) else undoFields(row)
                 result = UndoResult(result.reverted + undone.reverted, result.skipped + undone.skipped, result.missing + undone.missing)
             }
+            TandemFileImports(db).remove(set.rows.filter { it.dataset == "transactions" }.map { it.row })
         }
         return result
     }

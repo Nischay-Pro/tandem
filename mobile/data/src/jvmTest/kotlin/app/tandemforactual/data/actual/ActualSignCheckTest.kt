@@ -236,5 +236,12 @@ class ActualSignCheckTest {
         assertEquals(ids.toSet(), finding.transactionIds.toSet())
         assertEquals(SignFlipResult(5, false), f.edits.flipImportedSigns(card, ids, autoFlip = true))
         assertEquals("true", f.pref("flip-amount-$card-csv"))
+
+        fun fileAmount() = ActualImport(f.edits.writer).ledger(card, "2026-11-11", "2026-11-11").single().fileAmount
+        assertEquals(-1_000L, fileAmount())
+        f.edits.flipImportedSigns(card, ids, autoFlip = true)
+        assertEquals(-1_000L, fileAmount())
+        f.edits.flipImportedSigns(card, ids, autoFlip = false)
+        assertEquals(1_000L, fileAmount())
     }
 }
