@@ -2,7 +2,6 @@ package app.tandemforactual.ui.feature.budget
 
 import app.tandemforactual.ui.core.PERCENT
 import app.tandemforactual.ui.core.format.UiText
-import app.tandemforactual.ui.core.format.daysInMonth
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_last_month_less
@@ -149,11 +148,10 @@ internal fun lastMonthSpendingDetail(
     }
 }
 
-/** Offer to plan last month's spending for a spending category that has no plan yet this month or later. */
+/** Offer to plan last month's spending for a category that has no plan yet this month or later. */
 internal fun canQuickAssign(
-    isIncome: Boolean,
     readOnly: Boolean,
     assignedMinor: Long,
     lastMonthSpentMinor: Long,
     monthIsCurrentOrLater: Boolean,
-): Boolean = !isIncome && !readOnly && assignedMinor == 0L && lastMonthSpentMinor > 0 && monthIsCurrentOrLater
+): Boolean = !readOnly && assignedMinor == 0L && lastMonthSpentMinor > 0 && monthIsCurrentOrLater

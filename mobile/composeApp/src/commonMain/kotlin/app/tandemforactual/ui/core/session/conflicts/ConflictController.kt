@@ -30,6 +30,7 @@ import app.tandemforactual.ui.core.session.ConflictResolutionFeedback
 import app.tandemforactual.ui.core.session.SessionHost
 import app.tandemforactual.ui.core.session.apiFailureHttpStatus
 import app.tandemforactual.ui.core.session.apiFailureMessage
+import app.tandemforactual.ui.core.session.budget.discardWaitingBudgetMutation
 import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
 import app.tandemforactual.ui.core.session.budget.retryQueuedBudgetReorders
 import app.tandemforactual.ui.core.session.budget.updateBudgetReorderQueue
@@ -370,6 +371,10 @@ private suspend fun SessionHost.discardWaitingWrite(
             reportTransactionWriteMessage(uiText(Res.string.session_discard_verify_failed))
         }
 
+        budgetMutation && operation.status == QUEUED_STATUS -> {
+            discardQueuedBudgetMutation(budgetId, operation, encryptionPassword, localRepository)
+        }
+
         !localRepository.discardIfWaiting(operationId) -> {
             loadLocalRecords(budgetId)
             reportTransactionWriteMessage(DISCARD_STARTED_SYNCING_MESSAGE)
@@ -388,6 +393,22 @@ private suspend fun SessionHost.discardWaitingWrite(
             reportTransactionWriteMessage(discardedPendingWriteMessage(operation?.status))
         }
     }
+}
+
+/** A budget change still waiting to sync goes with the changes that need it, unless Actual may already have it. */
+private suspend fun SessionHost.discardQueuedBudgetMutation(
+    budgetId: String,
+    operation: OutboxOperationEntity,
+    encryptionPassword: String?,
+    localRepository: LocalBudgetRepository,
+) {
+    val block = budgetQueue.discardWaitingBudgetMutation(localRepository, operation.operationId)
+    if (block == null) {
+        budgetQueue.retryQueuedBudgetReorders()
+        if (operation.isRestore()) synchronize(budgetId, encryptionPassword, retryQueuedBudgetMutations = false, background = true)
+    }
+    loadLocalRecords(budgetId)
+    reportTransactionWriteMessage(block?.let { uiText(it.message) } ?: discardedPendingWriteMessage(QUEUED_STATUS))
 }
 
 /**

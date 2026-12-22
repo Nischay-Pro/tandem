@@ -76,8 +76,10 @@ suspend fun LocalBudgetRepository.replaceBudgetMutationQueue(
         items.forEach { item ->
             val previous = outbox.find(item.operationId)
             val operation = queuedBudgetMutationOperation(item)
-            if (previous == null || previous.status == LocalWriteStatus.QUEUED.name.lowercase()) {
+            if (previous == null) {
                 outbox.put(operation)
+            } else if (previous.status == LocalWriteStatus.QUEUED.name.lowercase()) {
+                outbox.put(operation.sentBeforeAs(previous))
             }
         }
 
@@ -102,6 +104,14 @@ suspend fun LocalBudgetRepository.replaceBudgetMutationQueue(
         outbox.put(metadata)
     }
 }
+
+/** Keeps what earlier sends left on a queued change, so one Tandem sent before is never taken for one Actual never saw. */
+private fun OutboxOperationEntity.sentBeforeAs(previous: OutboxOperationEntity): OutboxOperationEntity =
+    copy(
+        attemptCount = previous.attemptCount,
+        serverOperationId = previous.serverOperationId,
+        lastErrorCode = previous.lastErrorCode,
+    )
 
 private fun LocalBudgetRepository.queuedBudgetMutationOperation(item: LocalBudgetMutationOutboxItem): OutboxOperationEntity =
     OutboxOperationEntity(

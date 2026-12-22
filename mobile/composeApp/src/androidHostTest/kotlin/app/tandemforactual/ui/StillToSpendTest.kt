@@ -24,12 +24,11 @@ class StillToSpendTest {
 
     @Test
     fun quickAssignOnlyForEmptyCategoriesWithHistory() {
-        assertTrue(canQuickAssign(false, false, 0, 120_00, true))
-        assertFalse(canQuickAssign(true, false, 0, 120_00, true))
-        assertFalse(canQuickAssign(false, true, 0, 120_00, true))
-        assertFalse(canQuickAssign(false, false, 50_00, 120_00, true))
-        assertFalse(canQuickAssign(false, false, 0, 0, true))
-        assertFalse(canQuickAssign(false, false, 0, 120_00, false))
+        assertTrue(canQuickAssign(false, 0, 120_00, true))
+        assertFalse(canQuickAssign(true, 0, 120_00, true))
+        assertFalse(canQuickAssign(false, 50_00, 120_00, true))
+        assertFalse(canQuickAssign(false, 0, 0, true))
+        assertFalse(canQuickAssign(false, 0, 120_00, false))
     }
 
     @Test

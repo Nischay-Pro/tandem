@@ -232,7 +232,12 @@ private fun RowScope.CategoryGroupCategoryRow(
         leading = state.categoryLeading(category.id, category.name),
         options =
             ListRowOptions(
-                trailingColor = if (category.balanceMinor >= 0) palette.positive else palette.warning,
+                trailingColor =
+                    when {
+                        words.isIncome -> palette.text
+                        category.balanceMinor >= 0 -> palette.positive
+                        else -> palette.warning
+                    },
                 showChevron = !isReordering,
             ),
         modifier = Modifier.weight(1f),

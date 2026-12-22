@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.state
 
+import app.tandemforactual.data.actual.CUSTOM_UPCOMING_LENGTH_FIELD
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.ui.core.ACCOUNT_FIELD
@@ -133,6 +134,7 @@ private fun baseScheduleSummary(
         canSkip = dateObject?.stringValue(FREQUENCY_FIELD) != null,
         ruleId = body.stringValue("rule"),
         postsTransaction = body.booleanValue("posts_transaction") == true,
+        customUpcomingLength = body.stringValue(CUSTOM_UPCOMING_LENGTH_FIELD),
     )
 }
 

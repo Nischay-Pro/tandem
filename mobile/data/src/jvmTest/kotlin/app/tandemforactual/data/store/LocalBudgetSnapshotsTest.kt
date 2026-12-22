@@ -32,6 +32,7 @@ class LocalBudgetSnapshotsTest : LocalBudgetRepositoryFixtures() {
                         currencySymbolPosition = "before",
                         currencySpaceBetweenAmountAndSymbol = false,
                         firstDayOfWeekIdx = 1,
+                        upcomingLength = "2-week",
                     )
                 repository.storeBudgetDisplaySettings(BUDGET, GENERATION, settings)
                 val expectedCheckpoint = assertNotNull(repository.readSyncCheckpoint(BUDGET))

@@ -92,7 +92,7 @@ private fun PinnedCategoryCard(
                 ) {
                     if (category.pendingChanges) PendingBudgetSyncIcon()
                     PrivacyAmountText(
-                        state.formatCurrency(category.balanceMinor),
+                        state.formatCurrency(pinnedCategoryAmount(group, category)),
                         privacyModeEnabled = state.privacyModeEnabled,
                         fractionDigits = state.currencyFractionDigitsForDisplay,
                         color = tandemPalette.text,
@@ -109,3 +109,9 @@ private fun PinnedCategoryCard(
         )
     }
 }
+
+/** A pinned category's amount as its budget row shows it: what came in for income, otherwise its balance. */
+internal fun pinnedCategoryAmount(
+    group: LiveCategoryGroupSummary,
+    category: LiveCategorySummary,
+): Long = if (group.isIncome) category.activityMinor else category.balanceMinor
