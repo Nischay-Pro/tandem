@@ -83,6 +83,13 @@ class SignInQuestionDialogTest {
         }
     }
 
+    /** Waits with the app idle, since a change the test makes itself reaches waiting code only then. */
+    private fun waitFor(condition: () -> Boolean) =
+        composeTestRule.waitUntil(5_000) {
+            composeTestRule.waitForIdle()
+            condition()
+        }
+
     @Test
     fun cancellingKeepsTheOldSignIn() {
         askAs(ANA)
@@ -90,7 +97,7 @@ class SignInQuestionDialogTest {
 
         composeTestRule.onNodeWithText("Cancel").performClick()
 
-        composeTestRule.waitUntil(5_000) { rig.session.signInQuestion == null }
+        waitFor { rig.session.signInQuestion == null }
         assertEquals(PEOPLE_SERVER, rig.session.apiClient.currentServerUrl)
         assertNull(landedOn)
     }
@@ -101,7 +108,7 @@ class SignInQuestionDialogTest {
 
         composeTestRule.onNodeWithText("Delete and sign in").performClick()
 
-        composeTestRule.waitUntil(5_000) { landedOn == AppRoute.BUDGET_CHOOSER }
+        waitFor { landedOn == AppRoute.BUDGET_CHOOSER }
         assertEquals(NEW_ADDRESS, rig.session.apiClient.currentServerUrl)
         assertEquals("", state.actualPassword)
     }
@@ -115,11 +122,11 @@ class SignInQuestionDialogTest {
 
         composeTestRule.onNodeWithText("Delete and sign in").performClick()
 
-        composeTestRule.waitUntil(5_000) { landedOn == AppRoute.SIGN_IN }
+        waitFor { landedOn == AppRoute.SIGN_IN }
         assertEquals(NEW_ADDRESS, state.serverUrl)
         assertNull(rig.session.signInError)
         rig.session.actualLoginMethods = passwordOnly
-        composeTestRule.waitUntil(5_000) { rig.session.signInError != null }
+        waitFor { rig.session.signInError != null }
     }
 
     @Test
@@ -128,7 +135,7 @@ class SignInQuestionDialogTest {
         askAs(ANA)
         rig.server.signInsWork = false
         composeTestRule.onNodeWithText("Delete and sign in").performClick()
-        composeTestRule.waitUntil(5_000) { landedOn == AppRoute.SIGN_IN }
+        waitFor { landedOn == AppRoute.SIGN_IN }
         composeTestRule.waitForIdle()
 
         composeTestRule.runOnIdle { route = AppRoute.HOME }
@@ -149,7 +156,7 @@ class SignInQuestionDialogTest {
 
         composeTestRule.onNodeWithText("Delete and sign in").performClick()
 
-        composeTestRule.waitUntil(5_000) { rig.session.signInError != null && !rig.session.isSigningIn }
+        waitFor { rig.session.signInError != null && !rig.session.isSigningIn }
         assertNull(landedOn)
     }
 
