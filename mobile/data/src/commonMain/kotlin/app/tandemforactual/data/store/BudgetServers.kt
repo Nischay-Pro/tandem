@@ -18,7 +18,7 @@ fun serverIdentity(
         put(PRINCIPAL_FIELD, principalId)
     }.toString()
 
-/** Which server each budget on this device came from, by budget id. */
+/** Which server each budget on this device came from, by budget id. The edit queue's own entry isn't one. */
 fun budgetServers(preferences: Map<String, String?>): Map<String, String> {
     val text = preferences[AppPreferencesStore.BUDGET_SERVERS_KEY]
     if (text.isNullOrBlank()) return emptyMap()
@@ -30,6 +30,7 @@ fun budgetServers(preferences: Map<String, String?>): Map<String, String> {
         }
     return (root as? JsonObject)
         .orEmpty()
+        .minus(BUDGET_MUTATION_METADATA_BUDGET_ID)
         .mapNotNull { (budgetId, server) -> (server as? JsonPrimitive)?.contentOrNull?.let { budgetId to it } }
         .toMap()
 }
