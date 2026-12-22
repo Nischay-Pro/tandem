@@ -1,5 +1,8 @@
 package app.tandemforactual.data.actual
 
+/** The last date that still sorts as text, after every transaction's date. */
+internal const val LAST_TEXT_DATE = "9999-12-31"
+
 const val RULE_PREVIEW_LIMIT = 50
 
 /** A rule preview checks only this many of the newest transactions, as Actual's does. */

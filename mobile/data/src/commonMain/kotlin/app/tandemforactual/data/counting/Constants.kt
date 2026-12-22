@@ -1,5 +1,7 @@
 package app.tandemforactual.data.counting
 
+import app.tandemforactual.data.actual.LAST_TEXT_DATE
+
 internal const val STARTING_BALANCES_CATEGORY = "Starting Balances"
 
 internal const val STARTING_BALANCE_PAYEE = "Starting Balance"
@@ -18,4 +20,4 @@ internal val TRANSFER_ACCOUNT_KEYS = listOf("transfer_acct", "transferAccount")
 
 internal val TRANSFER_ID_KEYS = listOf("transferId", "transfer_id")
 
-internal val ALL_DAYS = CountingWindow("0000-01-01", "9999-12-31", soFar = false)
+internal val ALL_DAYS = CountingWindow("0000-01-01", LAST_TEXT_DATE, soFar = false)

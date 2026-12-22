@@ -1,5 +1,7 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.actual.LAST_TEXT_DATE
+
 private const val MAX_RECENT_PAYEES = 50
 
 /** The account's balance on this device through [throughDate], or across every date when it is null, as Actual's account list counts it. */
@@ -7,13 +9,13 @@ suspend fun LocalBudgetRepository.readAccountBalance(
     budgetId: String,
     accountId: String,
     throughDate: String? = null,
-): Long = database.budgetRecordDao().findAccountBalanceThrough(budgetId, accountId, throughDate ?: EVERY_DATE)
+): Long = database.budgetRecordDao().findAccountBalanceThrough(budgetId, accountId, throughDate ?: LAST_TEXT_DATE)
 
 /** Every account's balance on this device across every date, as Actual's account list shows it; accounts without transactions are left out. */
 suspend fun LocalBudgetRepository.readAccountBalances(budgetId: String): Map<String, Long> =
     database
         .budgetRecordDao()
-        .findAccountBalancesThrough(budgetId, EVERY_DATE)
+        .findAccountBalancesThrough(budgetId, LAST_TEXT_DATE)
         .associate { it.accountId to it.amountMinor }
 
 suspend fun LocalBudgetRepository.latestCategoryForPayee(

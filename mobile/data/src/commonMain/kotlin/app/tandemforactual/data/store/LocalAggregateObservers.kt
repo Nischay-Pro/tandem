@@ -1,5 +1,6 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.actual.LAST_TEXT_DATE
 import app.tandemforactual.data.database.AccountDayAggregate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -29,6 +30,6 @@ fun LocalBudgetRepository.observeAccountBalanceThrough(
  * payment dated next week already comes off. Accounts without transactions are left out.
  */
 fun LocalBudgetRepository.observeAccountBalances(budgetId: String): Flow<Map<String, Long>> =
-    observeAccountDailyActivity(budgetId, EVERY_DATE).map { days ->
+    observeAccountDailyActivity(budgetId, LAST_TEXT_DATE).map { days ->
         days.groupBy { it.accountId }.mapValues { (_, accountDays) -> accountDays.sumOf { it.amountMinor } }
     }

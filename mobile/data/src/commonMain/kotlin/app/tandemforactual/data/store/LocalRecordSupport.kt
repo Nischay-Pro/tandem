@@ -82,9 +82,6 @@ internal fun parseTransactionSearchMetadata(bodyJson: String?): TransactionSearc
 
 internal const val SNAPSHOT_LOCAL_BATCH_SIZE = 500
 internal const val QUERY_ID_CHUNK = 400
-
-/** A date after every transaction's, for balances that count every row whatever its date. */
-internal const val EVERY_DATE = "9999-12-31"
 internal const val MAX_RECENT_RECORDS = 500
 private const val LAST_WEEKDAY = 6
 private const val STABLE_AFTER_MS = 75L
