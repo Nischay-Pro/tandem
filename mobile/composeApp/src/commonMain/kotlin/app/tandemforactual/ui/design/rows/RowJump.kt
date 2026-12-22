@@ -29,11 +29,13 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -135,9 +137,9 @@ internal fun ProvideRowJumpScroll(
 
 /**
  * Lets a search result take the user to this row, titled [title]. [activate] is what the row does when tapped; a row
- * with one must put this modifier just before its own clickable or switch, which then takes the jump’s focus even in
- * touch mode, so Enter, Space and screen readers act on the row itself. A row without one takes the focus here. The
- * row keeps that focus until the user moves it.
+ * with one must put this modifier just before its own clickable or switch. With a keyboard that control takes the
+ * jump’s focus, so Enter runs it; in touch mode the focus stays here, where nothing draws it. The row keeps the focus
+ * until the user moves it.
  */
 @Composable
 internal fun Modifier.rowJumpTarget(
@@ -176,6 +178,7 @@ private fun rowJumpGlow(
     val placement = remember { RowPlacement() }
     val margin = with(LocalDensity.current) { JUMP_MARGIN.toPx() }
     val reduceMotion = tandemReduceMotion
+    val keyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
     val snapScroll = LocalRowJumpScroll.current?.takeIf { reduceMotion }
     val color = tandemPalette.accentSurface
     LaunchedEffect(target.request) {
@@ -204,7 +207,7 @@ private fun rowJumpGlow(
         .drawBehind { drawRect(color, alpha = glow.value) }
         .onFocusChanged { onFocus(it.hasFocus) }
         .focusRequester(focus)
-        .then(if (target.activate != null) Modifier.focusProperties { canFocus = true } else Modifier.focusable())
+        .then(if (keyboard && target.activate != null) Modifier.focusProperties { canFocus = true } else Modifier.focusable())
 }
 
 private fun LayoutCoordinates.withMargin(margin: Float): Rect = Rect(0f, -margin, size.width.toFloat(), size.height + margin)

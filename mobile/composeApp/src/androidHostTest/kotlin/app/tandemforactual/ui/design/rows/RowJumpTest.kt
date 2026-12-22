@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.design.rows
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -19,8 +21,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -67,6 +73,9 @@ class RowJumpTest {
     private var noteTaps = 0
     private var note by mutableStateOf("")
     private lateinit var focusManager: FocusManager
+    private lateinit var inputModes: InputModeManager
+    private var probeTaps = 0
+    private var probeControlFocused = false
     private lateinit var scroll: ScrollState
 
     private fun showLongPage(
@@ -75,6 +84,7 @@ class RowJumpTest {
     ) {
         composeTestRule.setContent {
             focusManager = LocalFocusManager.current
+            inputModes = LocalInputModeManager.current
             scroll = rememberScrollState()
             TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
                 ProvideRowJump(jump) {
@@ -103,6 +113,12 @@ class RowJumpTest {
                 BasicTextField(note, { note = it }, Modifier.width(120.dp).testTag("note-field"))
             })
             if (showLater) ToggleRow("Later row", checked = false) {}
+            Box(
+                Modifier
+                    .rowJumpTarget("Probe") { probeTaps += 1 }
+                    .onFocusChanged { probeControlFocused = it.isFocused }
+                    .clickable { probeTaps += 1 },
+            ) { Text("Probe") }
         }
     }
 
@@ -199,13 +215,32 @@ class RowJumpTest {
     }
 
     @Test
-    fun enterOnTheFocusedRowRunsItsOwnSwitchOrClick() {
+    fun inTouchModeTheFocusStaysOnTheRowAndOffItsControl() {
         showLongPage()
+        onUi { inputModes.requestInputMode(InputMode.Touch) }
+        jumpAndSettle("Probe")
+        composeTestRule.onNodeWithText("Probe").assertIsDisplayed().assertIsFocused()
+        assertFalse(probeControlFocused)
+        assertEquals(0, probeTaps)
+    }
+
+    @Test
+    fun withAKeyboardTheRowsOwnControlTakesFocusAndEnterRunsIt() {
+        showLongPage()
+        onUi { inputModes.requestInputMode(InputMode.Keyboard) }
+        jumpAndSettle("Probe")
+        assertTrue(probeControlFocused)
+        composeTestRule.onNodeWithText("Probe").performKeyInput { pressKey(Key.Enter) }
+        composeTestRule.mainClock.advanceTimeByFrame()
+        assertEquals(1, probeTaps)
+
+        onUi { inputModes.requestInputMode(InputMode.Keyboard) }
         jumpAndSettle("Start on a weekday")
         composeTestRule.onNodeWithText("Start on a weekday").assertIsFocused().performKeyInput { pressKey(Key.Enter) }
         composeTestRule.mainClock.advanceTimeByFrame()
         composeTestRule.onNodeWithText("Start on a weekday").assertIsOn()
 
+        onUi { inputModes.requestInputMode(InputMode.Keyboard) }
         jumpAndSettle("Language")
         composeTestRule.onNodeWithText("Language").assertIsFocused().performKeyInput { pressKey(Key.Enter) }
         composeTestRule.mainClock.advanceTimeByFrame()
