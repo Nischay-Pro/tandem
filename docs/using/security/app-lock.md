@@ -27,7 +27,7 @@ To turn it off, switch off **Biometric unlock** and confirm with your biometrics
 
 ### Lock after
 
-While **Biometric unlock** is on, **Lock after** sets how long Tandem can stay in the background before it asks again: **Immediately**, **1 min** (the default), **5 min** or **15 min**. A short setting means checking another app, such as your bank's, makes you unlock again.
+While **Biometric unlock** is on, **Lock after** sets how long Tandem can stay in the background before it asks again: **Immediately**, **1 min** (the default), **5 min** or **15 min**. Time while your device sleeps counts too, and changing its clock makes no difference. A short setting means checking another app, such as your bank's, makes you unlock again.
 
 The same time applies to an unlocked encrypted budget, even with **Biometric unlock** off: once Tandem has been in the background that long, it forgets the budget encryption password and the budget asks to be unlocked again.
 

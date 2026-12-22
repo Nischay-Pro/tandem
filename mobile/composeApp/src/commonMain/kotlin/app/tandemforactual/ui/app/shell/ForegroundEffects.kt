@@ -62,7 +62,7 @@ internal fun ForegroundEffects(
     }
 }
 
-/** Tells the app lock about foreground changes and pulls remote changes while the budget is open. */
+/** Pulls remote changes while the budget is open. */
 @Composable
 internal fun PeriodicSyncEffects(
     ctx: ShellContext,
@@ -70,7 +70,6 @@ internal fun PeriodicSyncEffects(
 ) {
     val state = ctx.state
     val mobileSession = ctx.mobileSession
-    LaunchedEffect(isAppInForeground) { ctx.shell.appLockState.onForegroundChanged(isAppInForeground, state.appLockDelay.millis) }
     LaunchedEffect(
         isAppInForeground,
         state.syncOnOpen,

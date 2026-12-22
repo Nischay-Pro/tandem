@@ -43,6 +43,8 @@ class AndroidDeviceAuthenticator(
         return biometricKindFor(fingerprint, face)
     }
 
+    override val promptLeavesApp: Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.R
+
     override fun authenticate(
         title: String,
         onResult: (DeviceAuthResult) -> Unit,
