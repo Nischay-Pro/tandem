@@ -17,7 +17,7 @@ internal fun accountBalancesWidgetViews(
     widgetId: Int,
     summary: AccountBalancesWidgetSummary?,
 ): RemoteViews =
-    sizedWidgetViews(manager, widgetId, fallbackWidthDp = 180f, fallbackHeightDp = 110f) {
+    sizedWidgetViews(manager, widgetId, fallbackWidthDp = 180f, fallbackHeightDp = 180f) {
         accountBalancesViews(context, widgetId, summary, it)
     }
 

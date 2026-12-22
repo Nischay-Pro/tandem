@@ -219,6 +219,32 @@ class NotificationPolicyTest {
         }
 
     @Test
+    fun billsDueTodayOrTomorrowSaySo() =
+        withRepository { repository, preferences ->
+            repository.load(
+                listOf(
+                    record("schedule", "rent", """{"name":"Rent","next_date":"2026-11-22","amount":-150000}"""),
+                    record("schedule", "gym", """{"name":"Gym","next_date":"2026-11-23","amount":-1500}"""),
+                    record("schedule", "phone", """{"name":"Phone","next_date":"2026-11-23","amount":-2500}"""),
+                ),
+            )
+            val policy = NotificationPolicy.read(allAlertsOn).copy(billLeadDays = 1)
+            val alert: suspend (String) -> LocalAlert? = { today ->
+                preferences.putValue("internal:announced-bills:budget", "")
+                upcomingBillsAlert(repository, preferences, "budget", today, policy) { "$$it" }
+            }
+            val tomorrow = alert("2026-11-21")
+            assertEquals("Rent is due soon for $150000.", tomorrow?.message)
+            assertFalse(tomorrow?.dueToday ?: true)
+            assertEquals("Rent and 2 more are due by tomorrow.", alert("2026-11-22")?.message)
+            assertEquals("Gym and 1 more are due today.", alert("2026-11-23")?.message)
+            preferences.putValue("internal:announced-bills:budget", "gym@2026-11-23")
+            val today = upcomingBillsAlert(repository, preferences, "budget", "2026-11-23", policy) { "$$it" }!!
+            assertEquals("Phone is due today for $2500.", today.message)
+            assertEquals("A bill is due today.", policy.forBudget(today, encrypted = true).message)
+        }
+
+    @Test
     fun announcesSubscriptionPriceRisesOnce() =
         withRepository { repository, preferences ->
             fun charges(

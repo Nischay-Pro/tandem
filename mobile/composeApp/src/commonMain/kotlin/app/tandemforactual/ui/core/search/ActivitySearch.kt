@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.search
 
 import app.tandemforactual.data.actual.extractTagsFromText
+import app.tandemforactual.data.actual.normalisedText
 import app.tandemforactual.data.counting.FlowKind
 import app.tandemforactual.ui.core.ACTIVITY_SEARCH_VALUE_SEPARATOR
 import app.tandemforactual.ui.core.MONTHS_PER_YEAR
@@ -118,18 +119,14 @@ internal data class ActivitySearchRecord(
     fun inCategory(value: String): Boolean =
         categoryId == value || ((categoryId != null || needsCategory) && category.equals(value, ignoreCase = true))
 
-    val normalizedSearchText: String =
-        buildString {
-            append(payee.lowercase())
-            append('\u0000')
-            append(account.lowercase())
-            append('\u0000')
-            append(category.lowercase())
-            append('\u0000')
-            append(notes.lowercase())
-            append('\u0000')
-            append(dateIso.lowercase())
-        }
+    val normalizedPayee: String = normalisedText(payee)
+    val normalizedNotes: String = normalisedText(notes)
+    private val normalizedAccount: String = normalisedText(account)
+    private val normalizedCategory: String = normalisedText(category)
+
+    /** Whether the payee, account, category, notes or date holds [needle], already normalised as Actual does. */
+    fun holdsText(needle: String): Boolean =
+        listOf(normalizedPayee, normalizedAccount, normalizedCategory, normalizedNotes, dateIso).any { needle in it }
 }
 
 /** The records with whether each has a receipt photo, by [receiptKeys]; unchanged records are kept as they are. */
@@ -141,6 +138,7 @@ internal fun List<ActivitySearchRecord>.withReceipts(receiptKeys: Set<String>): 
 
 internal data class PreparedActivitySearchFilter(
     val filter: ActivitySearchFilter,
+    val normalizedText: String,
     val expectedAmount: Long?,
     val textAmount: Long?,
     val textDatePrefixes: List<String>,
@@ -168,7 +166,7 @@ internal fun prepareActivitySearch(
             if (hasExplicitActivitySearchDatePrefix(query) || parseExplicitActivitySearchTag(query) != null) {
                 ""
             } else {
-                query.trim().lowercase()
+                normalisedText(query.trim())
             },
         queryTag = parseExplicitActivitySearchTag(query),
         queryAmount = parseActivitySearchAmount(query, currencyCode, numberFormat),
@@ -179,6 +177,7 @@ internal fun prepareActivitySearch(
             filters.map { filter ->
                 PreparedActivitySearchFilter(
                     filter = filter,
+                    normalizedText = normalisedText(filter.value.trim()),
                     expectedAmount = filter.value.toLongOrNull(),
                     textAmount =
                         if (filter.field == ActivitySearchField.ANY_CONTAINS) {

@@ -19,6 +19,17 @@ final class IosNotificationPermissionTests: XCTestCase {
         XCTAssertEqual(prompt.action(for: .denied), .openSettings)
     }
 
+    func testAlertsPostedWhileTandemIsOpenAreShown() {
+        let shown = { (category: String, identifier: String) in
+            TandemAutomationNotifications.presentation(category: category, identifier: identifier)
+        }
+        XCTAssertEqual(shown("", "tandem-upcoming_bills"), [.banner, .list])
+        XCTAssertEqual(shown("", "tandem-bank_sync_failure"), [.banner, .list])
+        XCTAssertEqual(shown("tandem-uncategorized", "tandem-uncategorized"), [.banner, .list])
+        XCTAssertEqual(shown(TandemAutomationNotifications.category, "added"), [.banner, .list])
+        XCTAssertEqual(shown("", "tandem-conflicts"), [])
+    }
+
     func testGrantedPermissionsDoNotRepeatTheRequest() {
         var prompt = IosNotificationPermissionPrompt()
         XCTAssertEqual(prompt.action(for: .authorized), .none)

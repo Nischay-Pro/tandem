@@ -31,6 +31,15 @@ Open **Settings → Notifications** to choose which alerts you want. Every alert
 
 **Allow notifications** at the top shows whether your device lets Tandem send notifications. Switch it to change that in the system's notification settings. Where Tandem can't read that, it shows **Turn on** or a button to open the system **Settings** instead. While notifications are off, the alert switches below are dimmed and a note says they can't arrive until you turn on **Allow notifications**.
 
+**Schedule background sync** comes next, because most alerts are checked after a background sync. For an encrypted budget it asks first, as under **Settings → Sync preferences**, and on iPhone and iPad it reads **Read while locked**. While it's off, a note says so and only these can be turned on, since Tandem also checks them while it's open:
+
+- **Upcoming schedules**
+- **New transactions to categorize**
+- **Bank sync failures**
+- **Count on the app icon** (iPhone and iPad)
+
+The other switches are dimmed until you turn background sync on. An alert that was already on can still be turned off. If your device stops Tandem from running in the background, a note says so, with a button to open the system settings: battery use set to **Restricted** on Android, or **Background App Refresh** turned off on iPhone and iPad.
+
 ### Sync and safety
 
 - **Sync reminders**: when background sync fails.
@@ -41,7 +50,7 @@ Open **Settings → Notifications** to choose which alerts you want. Every alert
 
 ### Money
 
-- **Upcoming schedules**: before a scheduled bill is due. Choose **1 day ahead**, **3 days ahead** (the default) or **7 days ahead**. Each payment is announced once. A skipped or moved payment is announced again for its new date. With several due, one alert names the first and counts the rest.
+- **Upcoming schedules**: before a scheduled bill is due. Choose **1 day ahead**, **3 days ahead** (the default) or **7 days ahead**. Each payment is announced once. A skipped or moved payment is announced again for its new date. With several due, one alert names the first and counts the rest. A bill due today says so.
 - **Break through Focus** (iPhone and iPad): shows while **Upcoming schedules** is on. Bills due today arrive as time-sensitive notifications.
 - **Card payments due**: credit cards with a due day and a balance owed, as many days ahead as Upcoming schedules.
 - **Receipt photo clean-up**: when old receipt photos are deleted to keep within your [receipt photo settings](../bank-sync/receipt-scanning.md#receipt-photos). The alert opens the **Receipt photos** page.

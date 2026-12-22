@@ -14,6 +14,7 @@ final class TandemAutomationNotifications: NSObject, UNUserNotificationCenterDel
     static let heldCategory = "tandem-automation-held"
     static let approveAction = "approve"
     static let uncategorizedCategory = "tandem-uncategorized"
+    private static let openAppAlerts: Set = [uncategorizedCategory, "tandem-upcoming_bills", "tandem-bank_sync_failure"]
     static let categorizeAction = "categorize"
     static let reviewLink = "app.tandemforactual://open/review-transactions"
 
@@ -80,13 +81,22 @@ final class TandemAutomationNotifications: NSObject, UNUserNotificationCenterDel
         ))
     }
 
+    /// Shows what automation added and the alerts posted while Tandem is open; the app shows everything else itself.
+    static func presentation(category: String, identifier: String) -> UNNotificationPresentationOptions {
+        let shown = category == Self.category || category == heldCategory || openAppAlerts.contains(identifier)
+        return shown ? [.banner, .list] : []
+    }
+
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
-        let category = notification.request.content.categoryIdentifier
-        completionHandler(category == Self.category || category == Self.heldCategory ? [.banner, .list] : [])
+        let request = notification.request
+        completionHandler(Self.presentation(
+            category: request.content.categoryIdentifier,
+            identifier: request.identifier
+        ))
     }
 
     func userNotificationCenter(

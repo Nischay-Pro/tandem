@@ -31,6 +31,7 @@ SKIPPED_DIRECTORIES = {"build", ".gradle", "generated", "Tests"}
 SETTINGS_SOURCES = (
     f"{UI}/feature/settings",
     f"{UI}/feature/export",
+    f"{UI}/core/ui/BackgroundSyncToggle.kt",
     f"{UI}/feature/budget/BudgetPreferenceScreen.kt",
     f"{UI}/feature/budget/WhatCountsSections.kt",
 )

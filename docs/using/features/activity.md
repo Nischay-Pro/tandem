@@ -26,7 +26,7 @@ Tap **Sort** above the list and choose **Newest first**, **Oldest first**, **Hig
 
 Tap **Search transactions** at the top of Activity, or use the [keyboard shortcut](navigation.md#hardware-keyboard-shortcuts-and-ipad-menu-bar). Type in **Payee, account, category or amount**. The keyboard opens only for a new, empty search. A search opened with a filter, such as from a payee, tag or category, shows its results without it, and so does a search you come back to.
 
-Plain text finds transactions whose payee, account, category, notes or date contains it. A typed amount, such as `12.50`, also finds transactions of that size, spending or income. Tandem reads the amount in your budget's number format and ignores currency symbols.
+Plain text finds transactions whose payee, account, category, notes or date contains it. Capitals and accents don't count, as in Actual, so `cafe` finds "Café" and `strasse` finds "Straße". A typed amount, such as `12.50`, also finds transactions of that size, spending or income. Tandem reads the amount in your budget's number format and ignores currency symbols.
 
 ### Dates
 
@@ -47,7 +47,7 @@ Type `tag:` and a name, such as `tag:vacation`, to find transactions with exactl
 
 While you type, **Suggestions** offers more exact searches. Tap one to add it as a filter:
 
-- **Anything contains**, **Payee contains** and **Notes contain** your text.
+- **Anything contains**, **Payee contains** and **Notes contain** your text, without regard to capitals or accents.
 - **Account is**, **Category is**, **Category group is**, **Payee is** and **Tag** for names that match your text, as in Actual's pickers: categories, payees and tags match your letters in order, best match first, and accounts and groups hold your text. Accents don't count. See [Search in pickers](transactions.md#search-in-pickers). **Category group is** finds transactions in any category of that group, including the parts of split transactions. **Category is Uncategorized** finds only transactions that still need a category. Transfers between your budget accounts and starting balances aren't included.
 - **Date is** for matching dates and months.
 - For an amount: **Spending is**, **Spending at least**, **Spending at most**, **Income is**, **Income at least** and **Income at most**.

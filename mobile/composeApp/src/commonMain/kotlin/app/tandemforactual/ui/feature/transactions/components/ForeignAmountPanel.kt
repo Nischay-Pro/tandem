@@ -49,6 +49,7 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_pref_currency
 import app.tandemforactual.ui.generated.resources.exchange_rate_field
 import app.tandemforactual.ui.generated.resources.session_fx_name_frankfurter
 import app.tandemforactual.ui.generated.resources.session_fx_name_server
@@ -58,6 +59,7 @@ import app.tandemforactual.ui.generated.resources.transactions_fx_failed
 import app.tandemforactual.ui.generated.resources.transactions_fx_kept
 import app.tandemforactual.ui.generated.resources.transactions_fx_look_up
 import app.tandemforactual.ui.generated.resources.transactions_fx_looking_up
+import app.tandemforactual.ui.generated.resources.transactions_fx_no_currency_description
 import app.tandemforactual.ui.generated.resources.transactions_fx_off
 import app.tandemforactual.ui.generated.resources.transactions_fx_offline
 import app.tandemforactual.ui.generated.resources.transactions_fx_prompt_later
@@ -79,8 +81,10 @@ internal fun AmountCurrencyChip(
     onBeforeOpen: () -> Unit,
 ) {
     val palette = tandemPalette
-    val code = form.foreign ?: form.account.code
-    val description = stringResource(Res.string.transactions_fx_currency_description, code)
+    val code = form.foreign ?: form.account.code.takeIf { form.account.named }
+    val description =
+        code?.let { stringResource(Res.string.transactions_fx_currency_description, it) }
+            ?: stringResource(Res.string.transactions_fx_no_currency_description)
     Row(
         modifier =
             Modifier
@@ -97,7 +101,12 @@ internal fun AmountCurrencyChip(
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {
         Icon(Lucide.Coins, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = palette.text)
-        Text(code, color = palette.text, fontSize = TandemTypography.body, fontWeight = FontWeight.SemiBold)
+        Text(
+            code ?: stringResource(Res.string.budget_pref_currency),
+            color = palette.text,
+            fontSize = TandemTypography.body,
+            fontWeight = FontWeight.SemiBold,
+        )
         Icon(Lucide.ChevronDown, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = palette.muted)
     }
 }

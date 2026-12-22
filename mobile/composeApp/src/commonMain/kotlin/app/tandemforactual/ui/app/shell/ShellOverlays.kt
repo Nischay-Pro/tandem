@@ -5,6 +5,7 @@ package app.tandemforactual.ui.app.shell
 import androidx.compose.runtime.Composable
 import app.tandemforactual.ui.app.BudgetSwitchSplash
 import app.tandemforactual.ui.app.navigationTabs
+import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.keyboard.shortcutTable
 import app.tandemforactual.ui.core.session.ForgetBankIconsWhenOff
 import app.tandemforactual.ui.core.session.planning.FetchExchangeRatesWhenOn
@@ -21,6 +22,7 @@ import app.tandemforactual.ui.feature.auth.AppLockGate
 import app.tandemforactual.ui.feature.onboarding.nextSetupRoute
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.transaction_discard_amount_at_payee
+import app.tandemforactual.ui.generated.resources.transaction_discard_amount_to_account
 import app.tandemforactual.ui.generated.resources.transaction_discard_changes_message
 import app.tandemforactual.ui.generated.resources.transaction_discard_changes_message_amount
 import app.tandemforactual.ui.generated.resources.transaction_discard_changes_title
@@ -30,7 +32,9 @@ import app.tandemforactual.ui.generated.resources.transaction_discard_keep_editi
 import app.tandemforactual.ui.generated.resources.transaction_discard_new_message
 import app.tandemforactual.ui.generated.resources.transaction_discard_new_title
 import app.tandemforactual.ui.generated.resources.transaction_discard_this_transaction
+import app.tandemforactual.ui.generated.resources.transaction_discard_this_transfer
 import app.tandemforactual.ui.generated.resources.transaction_discard_transaction_at_payee
+import app.tandemforactual.ui.generated.resources.transaction_discard_transfer_to_account
 import org.jetbrains.compose.resources.stringResource
 
 /** The layers above the scaffold: undo notice, discard dialog, menu and shortcut sheet while unlocked, then the switch cover and lock. */
@@ -100,9 +104,9 @@ private fun DiscardTransactionDialog(ctx: ShellContext) {
     val isNewTransaction = formRoute == AppRoute.NEW_TRANSACTION
     val payee = state.transactionPayee.trim().takeIf { it.isNotBlank() }
     val amount = discardAmountLabel(state, isNewTransaction)
-    val thisTransaction = stringResource(Res.string.transaction_discard_this_transaction)
-    val transactionSummary = discardTransactionSummary(amount, payee, thisTransaction)
-    val changed = payee ?: thisTransaction
+    val transfer = state.transactionType == TRANSFER
+    val transactionSummary = discardTransactionSummary(amount, payee, transfer)
+    val changed = payee.takeUnless { transfer } ?: thisTransaction(transfer)
     val title = if (isNewTransaction) Res.string.transaction_discard_new_title else Res.string.transaction_discard_changes_title
     DestructiveConfirmationDialog(
         title = stringResource(title),
@@ -140,14 +144,20 @@ private fun discardAmountLabel(
 }
 
 @Composable
-private fun discardTransactionSummary(
+internal fun discardTransactionSummary(
     amount: String?,
     payee: String?,
-    thisTransaction: String,
+    transfer: Boolean,
 ): String =
     when {
+        transfer && amount != null && payee != null -> stringResource(Res.string.transaction_discard_amount_to_account, amount, payee)
+        transfer && payee != null -> stringResource(Res.string.transaction_discard_transfer_to_account, payee)
         amount != null && payee != null -> stringResource(Res.string.transaction_discard_amount_at_payee, amount, payee)
         amount != null -> amount
         payee != null -> stringResource(Res.string.transaction_discard_transaction_at_payee, payee)
-        else -> thisTransaction
+        else -> thisTransaction(transfer)
     }
+
+@Composable
+private fun thisTransaction(transfer: Boolean): String =
+    stringResource(if (transfer) Res.string.transaction_discard_this_transfer else Res.string.transaction_discard_this_transaction)

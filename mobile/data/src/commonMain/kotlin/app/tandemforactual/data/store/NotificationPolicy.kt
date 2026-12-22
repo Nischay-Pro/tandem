@@ -101,7 +101,7 @@ data class NotificationPolicy(
 fun NotificationPolicy.forBudget(
     alert: LocalAlert,
     encrypted: Boolean,
-): LocalAlert = if (!encrypted || encryptedDetails) alert else alert.copy(message = privateAlertMessage(alert.kind))
+): LocalAlert = if (!encrypted || encryptedDetails) alert else alert.copy(message = privateAlertMessage(alert.kind, alert.dueToday))
 
 /** The overspending message for a budget, kept generic for an encrypted one as [forBudget] does. */
 fun NotificationPolicy.overspendingForBudget(
@@ -109,10 +109,13 @@ fun NotificationPolicy.overspendingForBudget(
     encrypted: Boolean,
 ): String? = message?.takeIf { !encrypted || encryptedDetails } ?: message?.let { privateAlertMessage(AlertKind.OVERSPENDING) }
 
-private fun privateAlertMessage(kind: AlertKind): String =
+private fun privateAlertMessage(
+    kind: AlertKind,
+    dueToday: Boolean = false,
+): String =
     when (kind) {
         AlertKind.OVERSPENDING -> "A category is over budget this month."
-        AlertKind.UPCOMING_BILLS -> "A bill is due soon."
+        AlertKind.UPCOMING_BILLS -> if (dueToday) "A bill is due today." else "A bill is due soon."
         AlertKind.CARD_DUE -> "A card payment is due soon."
         AlertKind.LARGE_TRANSACTION, AlertKind.UNCATEGORIZED -> "New transaction to review."
         AlertKind.BANK_SYNC_FAILURE -> "A bank connection needs attention."
@@ -127,6 +130,7 @@ data class LocalAlert(
     val message: String,
     /** A bill due today the person asked to break through Focus. */
     val urgent: Boolean = false,
+    val dueToday: Boolean = false,
 )
 
 /** The schedules in [due] not yet announced under [key]; remembers [due] as announced. */
@@ -155,6 +159,7 @@ suspend fun upcomingBillsAlert(
     val due = dueBills(repository, budgetId, today, ActualDates.addDays(today, policy.billLeadDays))
     val fresh = unannouncedSchedules(preferences, "internal:announced-bills:$budgetId", due)
     if (fresh.isEmpty()) return null
+    val dueToday = fresh.all { it.date == today }
     val message =
         if (fresh.size == 1) {
             val only = fresh.single()
@@ -163,9 +168,9 @@ suspend fun upcomingBillsAlert(
                     ?.takeUnless { policy.hideAmounts }
                     ?.let { " for ${formatAmount(kotlin.math.abs(it))}" }
                     .orEmpty()
-            "${only.name} is due soon$money."
+            "${only.name} is due ${if (dueToday) "today" else "soon"}$money."
         } else {
-            "${fresh[0].name} and ${fresh.size - 1} more are due in the next ${policy.billLeadDays} days."
+            "${fresh[0].name} and ${fresh.size - 1} more are due ${dueWhen(dueToday, policy.billLeadDays)}."
         }
     return LocalAlert(
         AlertKind.UPCOMING_BILLS,
@@ -173,8 +178,19 @@ suspend fun upcomingBillsAlert(
         message,
         urgent =
             policy.timeSensitiveBills && fresh.any { it.date == today },
+        dueToday = dueToday,
     )
 }
+
+private fun dueWhen(
+    today: Boolean,
+    leadDays: Int,
+): String =
+    when {
+        today -> "today"
+        leadDays == 1 -> "by tomorrow"
+        else -> "in the next $leadDays days"
+    }
 
 internal suspend fun AppPreferencesStore.announcedIds(key: String): Set<String>? =
     read()[key]

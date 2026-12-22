@@ -1,6 +1,7 @@
 package app.tandemforactual.wear.data
 
 import android.content.res.Resources
+import android.text.format.DateFormat
 import app.tandemforactual.watch.HIDDEN_AMOUNT
 import app.tandemforactual.watch.WatchCategory
 import app.tandemforactual.watch.WatchSummary
@@ -103,8 +104,8 @@ object WatchText {
         locale: Locale = Locale.getDefault(),
         weekday: Boolean = true,
     ): String {
-        val pattern = if (weekday) "EEE d MMM" else "d MMM"
-        return runCatching { DateTimeFormatter.ofPattern(pattern, locale).format(LocalDate.parse(isoDate)) }
+        val formatter = dayFormatter(if (weekday) "EEEMMMd" else DAY_AND_MONTH, locale)
+        return runCatching { formatter.format(LocalDate.parse(isoDate)) }
             .getOrDefault(isoDate)
     }
 
@@ -144,6 +145,14 @@ data class Headline(
     val perDayFirst: Boolean = true,
 )
 
+private const val DAY_AND_MONTH = "MMMd"
+
+/** The fields in [skeleton] in the order [locale] writes them, as the phone shows dates. */
+private fun dayFormatter(
+    skeleton: String,
+    locale: Locale,
+): DateTimeFormatter = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale)
+
 /** The time alone for today, otherwise the day and month. */
 internal fun shortTime(
     epochMs: Long,
@@ -155,7 +164,7 @@ internal fun shortTime(
         if (time.toLocalDate() == LocalDate.now(zone)) {
             DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
         } else {
-            DateTimeFormatter.ofPattern("d MMM", locale)
+            dayFormatter(DAY_AND_MONTH, locale)
         }
     return pattern.withLocale(locale).format(time)
 }
