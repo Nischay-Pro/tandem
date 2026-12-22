@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.platform
 
+import app.tandemforactual.api.client.BUDGET_KEY_UNSUPPORTED_ERROR
 import app.tandemforactual.api.client.DirectBudgetSyncRemote
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.api.client.TandemApiException
@@ -7,6 +8,7 @@ import app.tandemforactual.api.client.TrustedCertificates
 import app.tandemforactual.api.client.claimDueBankSync
 import app.tandemforactual.api.client.forgetSession
 import app.tandemforactual.api.client.listBudgets
+import app.tandemforactual.api.client.openAhead
 import app.tandemforactual.api.client.restoreBackgroundSession
 import app.tandemforactual.api.client.runBudgetBankSync
 import app.tandemforactual.api.client.storedSessionIsActive
@@ -72,6 +74,7 @@ class IosBackgroundSyncHandle internal constructor(
 private data class IosBackgroundSyncAlerts(
     val taskSucceeded: Boolean,
     val notifySyncFailure: Boolean = false,
+    val notifyUpdateRequired: Boolean = false,
     val conflictCount: Int = 0,
     val rejectedCount: Int = 0,
     val overspendingMessage: String? = null,
@@ -83,7 +86,7 @@ private data class IosBackgroundSyncAlerts(
  */
 fun startIosBackgroundBudgetSync(
     afterAutomation: Boolean,
-    completion: (Boolean, Boolean, Int, Int, String?) -> Unit,
+    completion: (Boolean, Boolean, Boolean, Int, Int, String?) -> Unit,
 ): IosBackgroundSyncHandle {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val job =
@@ -94,6 +97,7 @@ fun startIosBackgroundBudgetSync(
                 completion(
                     alerts.taskSucceeded,
                     alerts.notifySyncFailure,
+                    alerts.notifyUpdateRequired,
                     alerts.conflictCount,
                     alerts.rejectedCount,
                     alerts.overspendingMessage,
@@ -126,7 +130,12 @@ private suspend fun runSelectedBudgetBackgroundSync(afterAutomation: Boolean): I
             run.apiClient?.let { client -> runCatching { client.forgetSession() } }
             runCatching { credentialStore.clear() }
         }
-        IosBackgroundSyncAlerts(taskSucceeded = false, notifySyncFailure = run.syncRemindersEnabled)
+        val updateRequired = error.errorCode == BUDGET_KEY_UNSUPPORTED_ERROR
+        IosBackgroundSyncAlerts(
+            taskSucceeded = updateRequired,
+            notifySyncFailure = run.syncRemindersEnabled && !updateRequired,
+            notifyUpdateRequired = run.syncRemindersEnabled && updateRequired,
+        )
     } catch (_: Exception) {
         IosBackgroundSyncAlerts(taskSucceeded = false, notifySyncFailure = run.syncRemindersEnabled)
     } finally {
@@ -254,6 +263,7 @@ private suspend fun syncWithBanks(
     password: String?,
 ): BudgetSyncSummary {
     val coordinator = BudgetSyncCoordinator(repository, DirectBudgetSyncRemote(client))
+    if (password != null) expectedResult { client.openAhead(budgetId, password) }
     val summary = client.withExclusiveSession { coordinator.synchronize(budgetId, password) }
     if (!client.claimDueBankSync(budgetId, password, AppPreferencesStore(database), Clock.System.now().toEpochMilliseconds())) {
         return summary

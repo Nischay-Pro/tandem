@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.feature.auth
 
+import app.tandemforactual.api.client.BudgetKeyWork
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.ui.core.security.DeviceAuthResult
@@ -19,6 +20,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -34,6 +36,21 @@ class EncryptedBudgetUnlockerTest {
             val session = TandemMobileSession(TandemApiClient(), null, { 1_000L })
 
             unlocker(session, AppState(), form(), progress) { error("vault unavailable") }.submit("password", fromBiometrics = false)
+
+            withTimeout(5_000) { while (progress.checking) delay(5) }
+        }
+
+    @Test
+    fun cancellingASlowCheckFreesTheButtons(): Unit =
+        runBlocking {
+            val progress = EncryptedBudgetUnlockProgress()
+            val client = TandemApiClient(budgetFiles = SealedCopy, keyWork = BudgetKeyWork { awaitCancellation() })
+            val session = TandemMobileSession(client, null, { 1_000L })
+            unlocker(session, AppState(), form(), progress) { null }.submit("password", fromBiometrics = false)
+            delay(50)
+            assertTrue(progress.checking)
+
+            progress.cancel()
 
             withTimeout(5_000) { while (progress.checking) delay(5) }
         }

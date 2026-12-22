@@ -53,6 +53,7 @@ internal suspend fun <T> TandemMobileSession.sendAsOwner(
     budgetId: String,
     send: suspend () -> T,
 ): T {
+    openAhead(budgetId, scheduleActionEncryptionPasswords[budgetId])
     confirmPerson()
     val person = authenticatedDevice
     // Settings this device can't read fail as they are; they don't make the budget someone else's.

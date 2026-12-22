@@ -1,0 +1,72 @@
+package app.tandemforactual.ui.core.session
+
+import app.tandemforactual.api.client.TandemApiException
+import app.tandemforactual.api.client.openAhead
+import app.tandemforactual.data.store.BudgetSyncSummary
+import app.tandemforactual.data.store.isDemoBudgetId
+import app.tandemforactual.data.store.markSyncFailed
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+
+/**
+ * Opens an encrypted [budgetId] before a sync or edit takes the locks other budgets wait for, as its key can be slow to
+ * derive. Opening or closing an encrypted budget meanwhile ends the wait. Returns why it couldn't be opened, or null.
+ */
+internal suspend fun TandemMobileSession.openAhead(
+    budgetId: String,
+    password: String?,
+): Exception? {
+    if (password.isNullOrBlank() || !canOpenAhead(budgetId)) return null
+    return recoverExpected<Exception?>({
+        confirmPerson()
+        if (budgetId !in budgetsFromOtherServers() && isCurrentIdentityCacheOwner()) {
+            untilStorageChanges { apiClient.openAhead(budgetId, password) }
+        }
+        null
+    }) { it }
+}
+
+private fun TandemMobileSession.canOpenAhead(budgetId: String): Boolean {
+    val signedIn = isAuthenticated && !isSigningOut
+    return signedIn && !isDemoBudgetId(budgetId) && !encryptedStorageMissing(budgetId)
+}
+
+/** Reports a sync of [budgetId] whose budget couldn't be opened, and records it with the budget as a failed sync does. */
+internal suspend fun TandemMobileSession.failOpening(
+    budgetId: String,
+    background: Boolean,
+    error: Exception,
+): BudgetSyncSummary? {
+    val code = (error as? TandemApiException)?.errorCode ?: SYNC_REQUEST_FAILED_ERROR_CODE
+    val opened = storage?.takeIf { it.budgetId == null || it.budgetId == budgetId }
+    expectedResult { opened?.repository?.markSyncFailed(budgetId, code) }
+    return failSync(budgetId, background, error)
+}
+
+/** Reports a sync of [budgetId] that ended with [error]; there's no summary to return. */
+internal fun TandemMobileSession.failSync(
+    budgetId: String,
+    background: Boolean,
+    error: Exception,
+): BudgetSyncSummary? {
+    replacedBudgets.reportSyncFailure(budgetId, error)
+    if (!isObservedBudget(budgetId)) hiddenSyncFailures += budgetId
+    // A background failure stays quiet unless it brings an older error up to date.
+    reportSyncFailure(budgetId, quiet = background && syncPresentation.error == null, error)
+    return null
+}
+
+private suspend fun TandemMobileSession.untilStorageChanges(work: suspend () -> Unit) {
+    val start = storageChanges.value
+    coroutineScope {
+        val working = launch { work() }
+        val watching =
+            launch {
+                storageChanges.first { it != start }
+                working.cancel()
+            }
+        working.join()
+        watching.cancel()
+    }
+}

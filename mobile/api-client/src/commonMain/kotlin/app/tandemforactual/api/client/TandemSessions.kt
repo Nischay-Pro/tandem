@@ -68,8 +68,8 @@ suspend fun TandemApiClient.revokeCurrentDevice() = forgetSession()
 
 suspend fun TandemApiClient.forgetSession() {
     sessionMutex.withLock {
-        closeBudgets()
         server = null
+        closeBudgets()
         signedOutServerUrl = serverUrl ?: signedOutServerUrl
         serverUrl = null
         verifiedLocalServerUrl = null

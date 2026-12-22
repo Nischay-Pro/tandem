@@ -64,7 +64,7 @@ Actual can ask you to make a new encryption key for a budget. Doing that replace
 1. Open **Switch budget** and pick the budget again. Tandem asks for the password because it's a new key: enter the one chosen when the key was made, even if you unlocked the old copy with another.
 2. Changes that were still waiting stay in the old copy, unsent. See [When a budget was reset](../offline-sync-and-conflicts.md#after-signing-in-again-or-when-a-budget-was-reset).
 
-New keys take longer to check than older ones, so unlocking can take a little longer on an older device.
+New keys take longer to check than older ones, so unlocking can take a little longer on an older device. If it takes more than a few seconds, tap **Cancel** to stop waiting, or **Choose another budget** to use a different one meanwhile.
 
 ### When this device's copy was opened with a different password
 

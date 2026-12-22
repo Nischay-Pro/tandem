@@ -333,6 +333,9 @@ internal class TandemMobileSession(
     /** Budgets whose last sync failed while another one was open, so Sync Center can say so. */
     internal var hiddenSyncFailures by mutableStateOf<Set<String>>(emptySet())
 
+    /** Counts each time an encrypted budget's storage is opened or closed. */
+    internal val storageChanges = MutableStateFlow(0)
+
     override val isSyncing: Boolean get() = syncPresentation.isSyncing
 
     /** How many transactions a foreground sync is saving on this device, once its download is done. */
@@ -463,8 +466,13 @@ internal class TandemMobileSession(
         reconcileUncertainOperationId: String?,
         retryQueuedBudgetMutations: Boolean,
         background: Boolean,
-    ): BudgetSyncSummary? =
-        withSynchronizationLock {
+    ): BudgetSyncSummary? {
+        val storageBefore = storageChanges.value
+        val failure = openAhead(budgetId, encryptionPassword)
+        // This budget was left while it waited for its key, so there's nothing to sync into.
+        if (storageChanges.value != storageBefore) return null
+        return withSynchronizationLock {
+            if (failure != null) return@withSynchronizationLock failOpening(budgetId, background, failure)
             if (boundEncryptedBudgetId == budgetId) applySealedInbox(budgetId, encryptionPassword)
             synchronizeSerialized(
                 budgetId = budgetId,
@@ -475,11 +483,12 @@ internal class TandemMobileSession(
                 background = background,
             )
         }
+    }
 
     val canEditRules: Boolean get() = serverCapabilities?.supports("rule-edit") == true
 
     /** One reload at a time, so a reload that read before a sync can't put back the edits that sync just sent. */
-    private val localRecordsMutex = Mutex()
+    internal val localRecordsMutex = Mutex()
 
     override suspend fun loadLocalRecords(budgetId: String) = localRecordsMutex.withLock { loadCachedBudgetRecords(budgetId) }
 

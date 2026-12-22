@@ -2,10 +2,16 @@ package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.api.client.BUDGET_KEY_UNSUPPORTED_ERROR
 import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.database.closeDatabase
 import app.tandemforactual.data.inbox.InboxFile
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.importBudgetWrites
 import app.tandemforactual.ui.core.BUDGET_PASSWORD_ATTEMPTS_EXCEEDED
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 
 interface EncryptedBudgetVault {
     fun hasStore(budgetId: String): Boolean
@@ -88,6 +94,7 @@ internal enum class EncryptedBudgetUnlockResult {
     FAILED,
 }
 
+/** Unlocks [budgetId] with [password]. Cancelling at any point leaves it locked, with nothing opened or saved. */
 internal suspend fun TandemMobileSession.unlockEncryptedBudget(
     vault: EncryptedBudgetVault,
     budgetId: String,
@@ -96,36 +103,68 @@ internal suspend fun TandemMobileSession.unlockEncryptedBudget(
     setVaultAside: Boolean = false,
 ): EncryptedBudgetUnlockResult {
     sealedInboxSource = null
-    val proof = provePassword(vault, budgetId, password)
-    val refusal = proof.refusal
-    val opened = if (refusal == null) expectedResult { vault.open(budgetId, password, vaultKey) } else null
-    val existing = opened?.getOrNull()
-    if (existing != null) return useVault(vault, budgetId, password, existing)
-    val question = if (vault.hasStore(budgetId)) vaultQuestion(budgetId, proof.proven, setVaultAside) else null
-    val result =
-        when {
-            refusal != null -> refusal
-            opened?.isFailure == true -> EncryptedBudgetUnlockResult.FAILED
-            question != null -> question
-            else -> unlockIntoNewVault(vault, budgetId, password, proof.proven)
-        }
-    if (result != EncryptedBudgetUnlockResult.UNLOCKED) closeLockedCopy(budgetId)
-    return result
+    var result: EncryptedBudgetUnlockResult? = null
+    try {
+        val proof = provePassword(vault, budgetId, password)
+        result = proof.refusal ?: openVault(vault, budgetId, password, vaultKey, proof.proven, setVaultAside)
+        return result
+    } finally {
+        if (result != EncryptedBudgetUnlockResult.UNLOCKED) closeLockedCopy(budgetId)
+    }
 }
+
+private suspend fun TandemMobileSession.openVault(
+    vault: EncryptedBudgetVault,
+    budgetId: String,
+    password: String,
+    vaultKey: ByteArray?,
+    proven: Boolean,
+    setAside: Boolean,
+): EncryptedBudgetUnlockResult {
+    // Not cancellable, so what it opens is never lost before it can be closed.
+    val opened = withContext(NonCancellable) { expectedResult { vault.open(budgetId, password, vaultKey) } }
+    val existing = opened.getOrNull()
+    val question = if (existing == null && vault.hasStore(budgetId)) vaultQuestion(budgetId, proven, setAside) else null
+    return when {
+        existing != null -> useVault(vault, budgetId, password, existing)
+        opened.isFailure -> EncryptedBudgetUnlockResult.FAILED
+        else -> question ?: unlockIntoNewVault(vault, budgetId, password, proven)
+    }
+}
+
+/** Runs [work], and when it's cancelled unbinds [budgetId], then runs [undo] with whether it had been bound. */
+private suspend fun <T> TandemMobileSession.undoneWhenCancelled(
+    budgetId: String,
+    undo: suspend (wasBound: Boolean) -> Unit,
+    work: suspend () -> T,
+): T =
+    try {
+        currentCoroutineContext().ensureActive()
+        work()
+    } catch (error: CancellationException) {
+        withContext(NonCancellable) {
+            val wasBound = boundEncryptedBudgetId == budgetId
+            if (wasBound) unbindEncryptedBudgetDatabase()
+            undo(wasBound)
+        }
+        throw error
+    }
 
 private suspend fun TandemMobileSession.useVault(
     vault: EncryptedBudgetVault,
     budgetId: String,
     password: String,
     existing: TandemDatabase,
-): EncryptedBudgetUnlockResult {
-    bindEncryptedBudgetDatabase(budgetId, existing)
-    removeBudgetFromMainStorage(budgetId)
-    sealedInboxSource = budgetId to vault
-    watchVaultUnsentEdits(budgetId)
-    synchronizeInBackground(budgetId, password)
-    return EncryptedBudgetUnlockResult.UNLOCKED
-}
+): EncryptedBudgetUnlockResult =
+    undoneWhenCancelled(budgetId, undo = { wasBound -> if (!wasBound) runCatching { existing.closeDatabase() } }) {
+        bindEncryptedBudgetDatabase(budgetId, existing)
+        scheduleActionEncryptionPasswords[budgetId] = password
+        removeBudgetFromMainStorage(budgetId)
+        sealedInboxSource = budgetId to vault
+        watchVaultUnsentEdits(budgetId)
+        synchronizeInBackground(budgetId, password)
+        EncryptedBudgetUnlockResult.UNLOCKED
+    }
 
 private suspend fun TandemMobileSession.unlockIntoNewVault(
     vault: EncryptedBudgetVault,
@@ -134,24 +173,30 @@ private suspend fun TandemMobileSession.unlockIntoNewVault(
     proven: Boolean,
 ): EncryptedBudgetUnlockResult {
     val hadStore = vault.hasStore(budgetId)
-    val pending = expectedResult { vault.create(budgetId, password) }.getOrNull() ?: return EncryptedBudgetUnlockResult.FAILED
-    if (!hadStore) {
-        val legacyWrites = mainBudgetWrites(budgetId)
-        if (legacyWrites.isNotEmpty()) {
-            LocalBudgetRepository(pending.database, writeLock = writeLock, now = nowEpochMillis).importBudgetWrites(legacyWrites)
+    val created = withContext(NonCancellable) { expectedResult { vault.create(budgetId, password) } }
+    val pending = created.getOrNull() ?: return EncryptedBudgetUnlockResult.FAILED
+    var saved = false
+    return undoneWhenCancelled(budgetId, undo = { if (!saved) pending.discard() }) {
+        if (!hadStore) {
+            val legacyWrites = mainBudgetWrites(budgetId)
+            if (legacyWrites.isNotEmpty()) {
+                LocalBudgetRepository(pending.database, writeLock = writeLock, now = nowEpochMillis).importBudgetWrites(legacyWrites)
+            }
+        }
+        bindEncryptedBudgetDatabase(budgetId, pending.database)
+        if (synchronize(budgetId = budgetId, encryptionPassword = password) != null) {
+            withContext(NonCancellable) { saved = expectedResult { pending.commitSettingAside() }.isSuccess }
+        }
+        if (saved) {
+            removeBudgetFromMainStorage(budgetId)
+            watchVaultUnsentEdits(budgetId)
+            sealedInboxSource = budgetId to vault
+            if (applySealedInbox(budgetId, password) > 0) synchronizeInBackground(budgetId, password)
+            EncryptedBudgetUnlockResult.UNLOCKED
+        } else {
+            discardNewVault(budgetId, pending, hadStore && !proven)
         }
     }
-    bindEncryptedBudgetDatabase(budgetId, pending.database)
-    val saved =
-        synchronize(budgetId = budgetId, encryptionPassword = password) != null &&
-            expectedResult { pending.commitSettingAside() }.isSuccess
-    if (saved) {
-        removeBudgetFromMainStorage(budgetId)
-        watchVaultUnsentEdits(budgetId)
-        sealedInboxSource = budgetId to vault
-        if (applySealedInbox(budgetId, password) > 0) synchronizeInBackground(budgetId, password)
-    }
-    return if (saved) EncryptedBudgetUnlockResult.UNLOCKED else discardNewVault(pending, hadStore && !proven)
 }
 
 /** What has to be answered before a new vault replaces one that [proven] doesn't open, or null when nothing does. */
@@ -171,12 +216,13 @@ private suspend fun TandemMobileSession.vaultQuestion(
 }
 
 private suspend fun TandemMobileSession.discardNewVault(
+    budgetId: String,
     pending: PendingEncryptedBudget,
     unprovenStore: Boolean,
 ): EncryptedBudgetUnlockResult {
     val reachable = isServerReachable
     val rejection = budgetPasswordRejection
-    unbindEncryptedBudgetDatabase()
+    if (boundEncryptedBudgetId == budgetId) unbindEncryptedBudgetDatabase()
     pending.discard()
     return when {
         rejection == BUDGET_KEY_UNSUPPORTED_ERROR -> EncryptedBudgetUnlockResult.NEEDS_TANDEM_UPDATE

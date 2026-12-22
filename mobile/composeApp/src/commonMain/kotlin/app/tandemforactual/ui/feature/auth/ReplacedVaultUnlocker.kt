@@ -36,6 +36,7 @@ import app.tandemforactual.ui.generated.resources.auth_unlock
 import app.tandemforactual.ui.generated.resources.auth_unlocking
 import app.tandemforactual.ui.generated.resources.setup_password
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -93,19 +94,20 @@ internal class ReplacedVaultUnlocker(
         if (proven == null || progress.checking || session.nowEpochMillis() < state.unlockRetryAtEpochMillis) return
         progress.checking = true
         form.error = null
-        scope.launch {
-            try {
-                val result = check(proven)
-                if (result == EncryptedBudgetUnlockResult.UNLOCKED) {
-                    form.provenPassword = null
-                    onUnlocked(proven)
-                } else {
-                    form.error = result?.let { vaultUnlockError(it, fromBiometrics = false) }
+        progress.check =
+            scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                try {
+                    val result = check(proven)
+                    if (result == EncryptedBudgetUnlockResult.UNLOCKED) {
+                        form.provenPassword = null
+                        onUnlocked(proven)
+                    } else {
+                        form.error = result?.let { vaultUnlockError(it, fromBiometrics = false) }
+                    }
+                } finally {
+                    progress.checking = false
                 }
-            } finally {
-                progress.checking = false
             }
-        }
     }
 }
 

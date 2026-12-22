@@ -8,6 +8,7 @@ import app.tandemforactual.data.store.budgetWrites
 import app.tandemforactual.data.store.removeBudget
 import app.tandemforactual.ui.core.MILLIS_PER_SECOND
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 internal fun TandemMobileSession.encryptedStorageMissing(budgetId: String): Boolean =
@@ -26,6 +27,7 @@ internal suspend fun TandemMobileSession.bindEncryptedBudgetDatabase(
             budgetQueue.budgetQueueLoaded = false
             budgetQueue.budgetReorderQueueState = BudgetReorderQueueState()
             databaseGeneration += 1
+            storageChanges.update { it + 1 }
             if (syncCompleteBudgetId == budgetId) syncCompleteBudgetId = null
             replaced
         }

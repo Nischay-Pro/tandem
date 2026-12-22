@@ -42,6 +42,7 @@ import app.tandemforactual.ui.generated.resources.lock_unlock_with_button
 import app.tandemforactual.ui.generated.resources.session_api_budget_key_unsupported
 import app.tandemforactual.ui.generated.resources.session_sync_recovery_choose_budget
 import app.tandemforactual.ui.generated.resources.setup_budget_encryption_password
+import app.tandemforactual.ui.generated.resources.setup_cancel
 import app.tandemforactual.ui.generated.resources.setup_password
 import app.tandemforactual.ui.generated.resources.setup_unlock_your_budget
 import app.tandemforactual.ui.generated.resources.unlock_budget_password_rejected
@@ -117,7 +118,7 @@ internal fun EncryptedBudgetUnlock(
         } else {
             BiometricUnlockForm(form, progress.checking, waitSeconds, biometric, onUnlock = unlocker::unlockWithBiometrics)
         }
-        LockTextAction(stringResource(Res.string.session_sync_recovery_choose_budget), onClick = onChooseBudget)
+        LeaveUnlock(progress, onChooseBudget)
     }
 }
 
@@ -145,6 +146,27 @@ private fun unlockDetail(
             stringResource(Res.string.auth_other_password_needed_plans, budgetName)
         }
     }
+
+/** Other ways on, with **Cancel** once an unlock takes unusually long, as a budget key made to be slow can. */
+@Composable
+private fun LeaveUnlock(
+    progress: EncryptedBudgetUnlockProgress,
+    onChooseBudget: () -> Unit,
+) {
+    val checking = progress.checking
+    var slow by remember(checking) { mutableStateOf(false) }
+    LaunchedEffect(checking) {
+        if (checking) {
+            delay(SLOW_UNLOCK_MILLIS)
+            slow = true
+        }
+    }
+    if (slow) LockTextAction(stringResource(Res.string.setup_cancel), onClick = progress::cancel)
+    LockTextAction(stringResource(Res.string.session_sync_recovery_choose_budget)) {
+        progress.cancel()
+        onChooseBudget()
+    }
+}
 
 @Composable
 private fun rememberRetryWaitSeconds(
@@ -246,3 +268,5 @@ private fun unlockForm(
                 else -> null
             },
     )
+
+private const val SLOW_UNLOCK_MILLIS = 3L * MILLIS_PER_SECOND

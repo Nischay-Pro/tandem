@@ -12,6 +12,7 @@ import app.tandemforactual.ui.core.SERVER_TIMEOUT_ERROR_CODE
 import app.tandemforactual.ui.core.SIGN_IN_EXPIRED_ERROR_CODE
 import app.tandemforactual.ui.core.SIGN_IN_REQUIRED_ERROR_CODE
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
 /** Whether a password was checked against the budget's own key: [proven], or refused with the reason. */
@@ -77,7 +78,8 @@ internal suspend fun TandemMobileSession.reopenReplacedVault(
 ): EncryptedBudgetUnlockResult {
     val first = unlockEncryptedBudget(vault, budgetId, password)
     if (!first.asksForVaultPassword()) return first
-    val changed = expectedResult { vault.changePassword(budgetId, old.password, old.vaultKey, password) }
+    // Not cancellable, so the vault is never left open. Unlocking again picks up a change that was saved.
+    val changed = withContext(NonCancellable) { expectedResult { vault.changePassword(budgetId, old.password, old.vaultKey, password) } }
     return when {
         changed.isFailure -> {
             EncryptedBudgetUnlockResult.FAILED

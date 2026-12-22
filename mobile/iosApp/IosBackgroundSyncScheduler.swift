@@ -171,9 +171,12 @@ final class IosBackgroundSyncScheduler {
     ) -> IosBackgroundSyncHandle {
         IosBackgroundSyncHandleKt.startIosBackgroundBudgetSync(
             afterAutomation: afterAutomation
-        ) { taskSucceeded, syncFailed, conflictCount, rejectedCount, overspendingMessage in
+        ) { taskSucceeded, syncFailed, updateRequired, conflictCount, rejectedCount, overspendingMessage in
             if syncFailed.boolValue {
                 IosBudgetNotifications.shared.syncFailed()
+            }
+            if updateRequired.boolValue {
+                IosBudgetNotifications.shared.updateRequired()
             }
             IosBudgetNotifications.shared.conflicts(Int32(conflictCount.intValue))
             IosBudgetNotifications.shared.rejected(Int32(rejectedCount.intValue))

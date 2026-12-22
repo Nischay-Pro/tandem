@@ -1,11 +1,13 @@
 package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.api.client.BUDGET_KEY_UNSUPPORTED_ERROR
+import app.tandemforactual.api.client.BudgetKeyWork
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.actual.ActualDatabase
 import app.tandemforactual.data.database.ActualBudgetFiles
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.data.store.readSyncState
 import app.tandemforactual.ui.core.BUDGET_PASSWORD_INCORRECT_ERROR_CODE
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
@@ -15,10 +17,19 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import java.util.concurrent.CountDownLatch
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
@@ -27,6 +38,15 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class BudgetKeyUnlockTest {
+    private val deriving = CompletableDeferred<Unit>()
+    private val release = CountDownLatch(1)
+    private val held =
+        BudgetKeyWork { unlock ->
+            deriving.complete(Unit)
+            release.await()
+            unlock()
+        }
+
     @Test
     fun aWrongPasswordForAKeyWithSavedSettingsIsStillReportedAsWrong() =
         unlocking(iterations = 220_000) { session, vault ->
@@ -58,8 +78,78 @@ class BudgetKeyUnlockTest {
             assertNull(session.boundEncryptedBudgetId)
         }
 
+    @Test
+    fun aSlowKeyHoldsNoSyncLockAndLeavingItDropsTheNewVault() =
+        unlocking(iterations = 220_000, keyWork = held) { session, vault ->
+            coroutineScope {
+                val unlocking = launch(Dispatchers.Default) { session.unlockEncryptedBudget(vault, "budget-1", "budget-secret") }
+                deriving.await()
+                withTimeout(WAIT_MILLIS) { session.withSynchronizationLock { } }
+                assertEquals("budget-1", session.boundEncryptedBudgetId)
+
+                withTimeout(WAIT_MILLIS) { unlocking.cancelAndJoin() }
+                release.countDown()
+
+                assertEquals(1, vault.discarded)
+                assertNull(session.boundEncryptedBudgetId)
+                assertNull(session.scheduleActionEncryptionPasswords["budget-1"])
+                assertNull(session.budgetPasswordRejection)
+            }
+        }
+
+    @Test
+    fun openingAnotherBudgetEndsTheWaitQuietly() =
+        unlocking(iterations = 220_000, keyWork = held) { session, vault ->
+            val other = newDatabase()
+            coroutineScope {
+                session.bindEncryptedBudgetDatabase("budget-1", vault.create("budget-1", "budget-secret").database)
+                val syncing = async(Dispatchers.Default) { session.synchronize("budget-1", "budget-secret") }
+                deriving.await()
+
+                session.bindEncryptedBudgetDatabase("budget-2", other)
+
+                assertNull(withTimeout(WAIT_MILLIS) { syncing.await() })
+                release.countDown()
+                assertNull(session.syncError)
+                assertEquals("budget-2", session.boundEncryptedBudgetId)
+            }
+            other.close()
+        }
+
+    @Test
+    fun aSyncThatCantOpenItsBudgetIsRecordedWithTheBudget() =
+        unlocking(iterations = 220_000) { session, vault ->
+            session.bindEncryptedBudgetDatabase("budget-1", vault.create("budget-1", "wrong").database)
+
+            assertNull(session.synchronize("budget-1", "wrong", background = true))
+
+            assertEquals(BUDGET_PASSWORD_INCORRECT_ERROR_CODE, session.repository?.readSyncState("budget-1")?.lastErrorCode)
+        }
+
+    @Test
+    fun cancellingWhileRecordsReloadLeavesNothingOpen() =
+        unlocking(iterations = 220_000) { session, vault ->
+            for (saved in listOf(null, newDatabase())) {
+                vault.saved = saved
+                coroutineScope {
+                    session.localRecordsMutex.lock()
+                    val unlocking = launch(Dispatchers.Default) { session.unlockEncryptedBudget(vault, "budget-1", "budget-secret") }
+                    withTimeout(WAIT_MILLIS) { while (session.boundEncryptedBudgetId == null) delay(5) }
+
+                    unlocking.cancel()
+                    session.localRecordsMutex.unlock()
+                    withTimeout(WAIT_MILLIS) { unlocking.join() }
+
+                    assertNull(session.boundEncryptedBudgetId)
+                    assertNull(session.scheduleActionEncryptionPasswords["budget-1"])
+                }
+                assertEquals(1, vault.discarded, "only the new vault had anything to discard")
+            }
+        }
+
     private fun unlocking(
         iterations: Int,
+        keyWork: BudgetKeyWork = BudgetKeyWork(),
         check: suspend (TandemMobileSession, DiscardingVault) -> Unit,
     ) = runBlocking {
         val main = newDatabase()
@@ -68,7 +158,7 @@ class BudgetKeyUnlockTest {
             AppPreferencesStore(main).putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, firstOwner)
             val session =
                 TandemMobileSession(
-                    TandemApiClient(http = encryptedServer(iterations), budgetFiles = NothingDownloaded),
+                    TandemApiClient(http = encryptedServer(iterations), budgetFiles = NothingDownloaded, keyWork = keyWork),
                     main,
                     { 1_000L },
                     memoryCredentialStore(storedSession(FIRST_SERVER, FIRST_PRINCIPAL)),
@@ -140,13 +230,14 @@ class BudgetKeyUnlockTest {
         private val fresh: TandemDatabase,
     ) : EncryptedBudgetVault {
         var discarded = 0
+        var saved: TandemDatabase? = null
 
         override fun hasStore(budgetId: String) = false
 
         override suspend fun open(
             budgetId: String,
             password: String,
-        ): TandemDatabase? = null
+        ): TandemDatabase? = saved
 
         override suspend fun create(
             budgetId: String,
@@ -186,5 +277,9 @@ class BudgetKeyUnlockTest {
             budgetId: String,
             label: String,
         ) = Unit
+    }
+
+    private companion object {
+        const val WAIT_MILLIS = 5_000L
     }
 }

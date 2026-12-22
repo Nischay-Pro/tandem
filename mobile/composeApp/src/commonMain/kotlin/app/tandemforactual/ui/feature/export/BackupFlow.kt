@@ -67,9 +67,15 @@ import app.tandemforactual.ui.generated.resources.read_only_change_not_saved
 import app.tandemforactual.ui.generated.resources.session_api_budget_key_unsupported
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/** Restores a backup's budget under a name with its budget password, saying when its upload starts. */
+internal typealias RestoreBackup =
+    suspend (backup: OpenedBackup.Contents, name: String, password: String?, onUpload: () -> Unit) -> RestoredBudget
 
 /** Where a backup is restored to. */
 internal enum class RestoreTarget {
@@ -88,8 +94,8 @@ internal class BackupFlow(
     private val encryption: BackupEncryption,
     private val share: (String, String, ByteArray) -> Unit,
     private val report: (Pair<UiText, InlineMessageKind>) -> Unit,
-    private val restoreBudget: suspend (OpenedBackup.Contents, String, String?) -> RestoredBudget = { backup, name, password ->
-        session.apiClient.restoreBudgetAsNew(checkNotNull(backup.database), backup.metadataJson, name, password).also {
+    private val restoreBudget: RestoreBackup = { backup, name, password, onUpload ->
+        session.apiClient.restoreBudgetAsNew(checkNotNull(backup.database), backup.metadataJson, name, password, onUpload).also {
             session.loadBudgets()
         }
     },
@@ -110,6 +116,11 @@ internal class BackupFlow(
     var restoreTarget by mutableStateOf(RestoreTarget.NEW_BUDGET)
     var restoring by mutableStateOf(false)
         private set
+
+    /** Until the upload starts, a restore can be cancelled without leaving anything on the server. */
+    var uploading by mutableStateOf(false)
+        private set
+    private var restoreJob: Job? = null
     var restoreError by mutableStateOf<UiText?>(null)
         private set
     var needsBudgetPassword by mutableStateOf(false)
@@ -234,7 +245,8 @@ internal class BackupFlow(
     }
 
     fun cancelRestore() {
-        if (restoring) return
+        if (uploading) return
+        restoreJob?.cancel()
         pendingRestore = null
         restoreError = null
         needsBudgetPassword = false
@@ -265,23 +277,25 @@ internal class BackupFlow(
         }
         restoring = true
         restoreError = null
-        scope.launch {
-            try {
-                val restored = restoreAsNewBudget(backup, budgetPassword) ?: return@launch
-                pendingRestore = null
-                needsBudgetPassword = false
-                report(
-                    if (session.restoreExtrasInto(restored.budgetId, backup)) {
-                        uiText(Res.string.backup_restored_as_new, restored.name) to InlineMessageKind.SUCCESS
-                    } else {
-                        uiText(Res.string.backup_restored_without_extras, restored.name) to InlineMessageKind.WARNING
-                    },
-                )
-                openBudget(BudgetCatalogItem(restored.budgetId, restored.name, restored.encrypted))
-            } finally {
-                restoring = false
+        restoreJob =
+            scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                try {
+                    val restored = restoreAsNewBudget(backup, budgetPassword) ?: return@launch
+                    pendingRestore = null
+                    needsBudgetPassword = false
+                    report(
+                        if (session.restoreExtrasInto(restored.budgetId, backup)) {
+                            uiText(Res.string.backup_restored_as_new, restored.name) to InlineMessageKind.SUCCESS
+                        } else {
+                            uiText(Res.string.backup_restored_without_extras, restored.name) to InlineMessageKind.WARNING
+                        },
+                    )
+                    openBudget(BudgetCatalogItem(restored.budgetId, restored.name, restored.encrypted))
+                } finally {
+                    restoring = false
+                    uploading = false
+                }
             }
-        }
     }
 
     private suspend fun restoreAsNewBudget(
@@ -289,7 +303,7 @@ internal class BackupFlow(
         budgetPassword: String,
     ): RestoredBudget? =
         try {
-            restoreBudget(backup, restoredName(backup).load(), budgetPassword.ifEmpty { null })
+            restoreBudget(backup, restoredName(backup).load(), budgetPassword.ifEmpty { null }) { uploading = true }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: TandemApiException) {

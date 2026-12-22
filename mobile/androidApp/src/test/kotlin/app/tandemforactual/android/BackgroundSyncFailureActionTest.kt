@@ -35,9 +35,9 @@ class BackgroundSyncFailureActionTest {
     }
 
     @Test
-    fun aKeyOnlyANewerTandemCanReadFinishesWithoutRetrying() {
+    fun aKeyOnlyANewerTandemCanReadAsksForAnUpdate() {
         val error = TandemApiException(BUDGET_KEY_UNSUPPORTED_ERROR)
 
-        assertEquals(BackgroundSyncFailureAction.FINISH, error.backgroundSyncFailureAction())
+        assertEquals(BackgroundSyncFailureAction.UPDATE_TANDEM, error.backgroundSyncFailureAction())
     }
 }

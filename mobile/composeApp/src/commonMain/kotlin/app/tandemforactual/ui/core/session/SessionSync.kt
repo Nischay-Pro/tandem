@@ -55,11 +55,7 @@ internal suspend fun TandemMobileSession.synchronizeSerialized(
     presentSync(budgetId, background, syncPresentation.begin(budgetId))
     return try {
         recoverExpected({ runSync(boundStorage, run, sendQueuedWrites, reconcileUncertainOperationId) }) { error ->
-            replacedBudgets.reportSyncFailure(budgetId, error)
-            if (!isObservedBudget(budgetId)) hiddenSyncFailures += budgetId
-            // A background failure stays quiet unless it brings an older error up to date.
-            reportSyncFailure(budgetId, quiet = background && syncPresentation.error == null, error)
-            null
+            failSync(budgetId, background, error)
         }
     } finally {
         if (syncPresentation.isSyncing) syncPresentation = syncPresentation.stopped()
@@ -121,7 +117,7 @@ private suspend fun TandemMobileSession.runSync(
     return finishSuccessfulSync(run, summary, boundStorage.repository)
 }
 
-private fun TandemMobileSession.reportSyncFailure(
+internal fun TandemMobileSession.reportSyncFailure(
     budgetId: String,
     quiet: Boolean,
     error: Exception,
@@ -272,4 +268,4 @@ private fun TandemMobileSession.reportUnexpectedSyncFailure(
     )
 }
 
-private const val SYNC_REQUEST_FAILED_ERROR_CODE = "sync-request-failed"
+internal const val SYNC_REQUEST_FAILED_ERROR_CODE = "sync-request-failed"

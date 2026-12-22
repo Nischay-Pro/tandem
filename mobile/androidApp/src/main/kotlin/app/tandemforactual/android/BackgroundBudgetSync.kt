@@ -23,6 +23,7 @@ import app.tandemforactual.api.client.TrustedCertificates
 import app.tandemforactual.api.client.claimDueBankSync
 import app.tandemforactual.api.client.forgetSession
 import app.tandemforactual.api.client.listBudgets
+import app.tandemforactual.api.client.openAhead
 import app.tandemforactual.api.client.restoreBackgroundSession
 import app.tandemforactual.api.client.runBudgetBankSync
 import app.tandemforactual.api.client.storedSessionIsActive
@@ -246,6 +247,8 @@ class BackgroundBudgetSyncWorker(
         if (password != null) applyBackgroundSealedInbox(applicationContext, database, budgetDatabase, budgetId, password)
         val repository = LocalBudgetRepository(budgetDatabase, writeLock = open.writeLock) { System.currentTimeMillis() }
         val coordinator = BudgetSyncCoordinator(repository, DirectBudgetSyncRemote(sessionClient))
+        // A sync holds a lock every budget shares, so the wait for a slow key comes first; the sync reports any failure.
+        if (password != null) backgroundSyncFailure { sessionClient.openAhead(budgetId, password) }
         var summary = sessionClient.withExclusiveSession { coordinator.synchronize(budgetId, password) }
         val banksSynced =
             syncBanksIfDue(
@@ -281,8 +284,14 @@ class BackgroundBudgetSyncWorker(
         preferences: Map<String, String>?,
         error: Exception,
     ) {
-        val signIn = (error as? TandemApiException)?.backgroundSyncFailureAction() == BackgroundSyncFailureAction.PAIR_AGAIN
-        val message = applicationContext.getString(if (signIn) R.string.notification_sign_in else R.string.notification_sync_failed)
+        val message =
+            applicationContext.getString(
+                when ((error as? TandemApiException)?.backgroundSyncFailureAction()) {
+                    BackgroundSyncFailureAction.PAIR_AGAIN -> R.string.notification_sign_in
+                    BackgroundSyncFailureAction.UPDATE_TANDEM -> R.string.notification_update_required
+                    else -> R.string.notification_sync_failed
+                },
+            )
         runCatching {
             announceSyncFailure(database, preferences ?: return, message, System.currentTimeMillis()) {
                 sendToTasker(applicationContext, it)
@@ -368,6 +377,13 @@ class BackgroundBudgetSyncWorker(
                 Result.success()
             }
 
+            BackgroundSyncFailureAction.UPDATE_TANDEM -> {
+                if (syncFailureAlertAllowed(notificationPreferences)) {
+                    BudgetSystemNotifications.updateRequired(applicationContext)
+                }
+                Result.success()
+            }
+
             BackgroundSyncFailureAction.RETRY -> {
                 if (syncFailureAlertAllowed(notificationPreferences)) {
                     BudgetSystemNotifications.syncFailed(applicationContext)
@@ -408,6 +424,7 @@ private class OpenBudget(
 
 internal enum class BackgroundSyncFailureAction {
     PAIR_AGAIN,
+    UPDATE_TANDEM,
     RETRY,
     FINISH,
 }
@@ -420,7 +437,7 @@ private fun minuteOfDay(): Int = LocalTime.now().let { it.hour * MINUTES_PER_HOU
 internal fun TandemApiException.backgroundSyncFailureAction(): BackgroundSyncFailureAction =
     when {
         errorCode == "invalid_device_credential" -> BackgroundSyncFailureAction.PAIR_AGAIN
-        errorCode == BUDGET_KEY_UNSUPPORTED_ERROR -> BackgroundSyncFailureAction.FINISH
+        errorCode == BUDGET_KEY_UNSUPPORTED_ERROR -> BackgroundSyncFailureAction.UPDATE_TANDEM
         httpStatus.isRetryableStatus() -> BackgroundSyncFailureAction.RETRY
         httpStatus.isClientError() -> BackgroundSyncFailureAction.FINISH
         else -> BackgroundSyncFailureAction.RETRY
