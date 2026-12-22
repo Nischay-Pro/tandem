@@ -12,12 +12,9 @@ import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.restoreDiscardedCreate
-import app.tandemforactual.ui.core.DISCARDED_BY_USER_ERROR_CODE
-import app.tandemforactual.ui.core.DISCARDED_STATUS
 import app.tandemforactual.ui.core.EMPTY_JSON_OBJECT
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
-import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
@@ -35,7 +32,6 @@ import app.tandemforactual.ui.generated.resources.session_delete_review_first
 import app.tandemforactual.ui.generated.resources.session_delete_stale
 import app.tandemforactual.ui.generated.resources.session_delete_transaction_wrong_account
 import app.tandemforactual.ui.generated.resources.session_transactions_deleted
-import app.tandemforactual.ui.generated.resources.session_undo
 import app.tandemforactual.ui.generated.resources.session_undo_already_synced
 import kotlin.uuid.Uuid
 
@@ -76,13 +72,6 @@ internal suspend fun TransactionController.undoTransactionDeletes(notice: UndoNo
     }
 }
 
-/** "Undo" while the notice can undo its change, or the screen to go to when it can't. */
-internal fun undoNoticeActionLabel(notice: UndoNotice): UiText? =
-    when {
-        notice.transactionIds.isNotEmpty() || notice.undo != null -> notice.actionLabel ?: uiText(Res.string.session_undo)
-        else -> notice.actionLabel ?: notice.openRoute?.title?.let { uiText(it) }
-    }
-
 private suspend fun restoreDeletedTransaction(
     localRepository: LocalBudgetRepository,
     budgetId: String,
@@ -102,18 +91,11 @@ private suspend fun restoreDeletedTransaction(
     )
 }
 
-/** The write that undoing a delete reverses: the queued delete, or the unsent new transaction the delete discarded. */
 private suspend fun restorableDelete(
     localRepository: LocalBudgetRepository,
     budgetId: String,
     transactionId: String,
-): OutboxOperationEntity? {
-    val writes = localRepository.readPendingWrites(budgetId).filter { it.recordType == TRANSACTION_RECORD && it.recordId == transactionId }
-    return writes.lastOrNull { it.action == LocalWriteAction.DELETE.name && it.status == QUEUED_STATUS }
-        ?: writes.lastOrNull {
-            it.action == LocalWriteAction.CREATE.name && it.status == DISCARDED_STATUS && it.lastErrorCode == DISCARDED_BY_USER_ERROR_CODE
-        }
-}
+): OutboxOperationEntity? = restorableDelete(localRepository.readPendingWrites(budgetId), budgetId, transactionId)
 
 internal suspend fun TransactionController.deleteTransaction(
     budgetId: String,

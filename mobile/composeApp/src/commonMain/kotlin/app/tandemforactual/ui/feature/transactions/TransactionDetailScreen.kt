@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.planning.notesWithForeignAmountHidden
 import app.tandemforactual.ui.core.HIDDEN_AMOUNT
+import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
 import app.tandemforactual.ui.core.format.displayTransactionDate
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -46,8 +47,10 @@ import app.tandemforactual.ui.core.state.findSplit
 import app.tandemforactual.ui.core.state.loadSplitForEdit
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
+import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.selectedTransactionScheduleSeed
+import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.core.state.transactionWithParent
 import app.tandemforactual.ui.core.ui.ReimbursementCard
 import app.tandemforactual.ui.core.ui.SelectedIcon
@@ -155,7 +158,7 @@ internal fun TransactionDetailScreen(
         ReimbursementCard(state, mobileSession, navigation)
         TransactionReceiptCard(state, mobileSession, wholeTransactionId)
         EditTransactionButton(state, mobileSession, navigation, split, transactionIsReconciled(records, state.selectedTransactionRecordId))
-        TransactionFollowUpActions(state, navigation, isSplit = split != null)
+        TransactionFollowUpActions(state, mobileSession, navigation, split)
         DeleteTransactionButton(state, mobileSession, wholeTransactionId, transactionIsReconciled(records, wholeTransactionId)) {
             navigation.back()
         }
@@ -177,16 +180,19 @@ private fun TransactionUnavailable(navigation: AppNavigation) {
 @Composable
 private fun TransactionFollowUpActions(
     state: AppState,
+    mobileSession: TandemMobileSession,
     navigation: AppNavigation,
-    isSplit: Boolean,
+    split: LoadedSplit?,
 ) {
-    state.addAgainDraft()?.let { draft ->
+    val payee = { id: String -> mobileSession.payeeRecords.firstOrNull { it.recordId == id } }
+    val transferPayee = { id: String -> !payee(id)?.recordBody()?.stringValue(TRANSFER_ACCT_COLUMN).isNullOrBlank() }
+    state.addAgainDraft(split, { payee(it)?.recordName() }, transferPayee)?.let { draft ->
         SecondaryButton(stringResource(Res.string.transactions_add_again), enabled = !state.readOnlyMode) {
             navigation.newTransaction(draft.accountId)
             state.applyAddAgain(draft)
         }
     }
-    state.selectedTransactionScheduleSeed(isSplit = isSplit)?.let { seed ->
+    state.selectedTransactionScheduleSeed(isSplit = split != null)?.let { seed ->
         SecondaryButton(stringResource(Res.string.transactions_make_schedule), enabled = !state.readOnlyMode) {
             state.pendingScheduleSeed = seed
             navigation.open(AppRoute.SCHEDULES)

@@ -71,7 +71,15 @@ internal class TransactionChecks(
     }
 
     fun splitIssue(lines: List<Map<String, Any?>>): String? =
-        lines.firstNotNullOfOrNull { (it["category"] as String?)?.let(::categoryIssue) }
+        lines.firstNotNullOfOrNull { line ->
+            (line["category"] as String?)?.let(::categoryIssue) ?: (line["payee"] as String?)?.let(::splitPayeeIssue)
+        }
+
+    /** A line may have its own payee, but not a transfer one: Tandem doesn't link a line to another account. */
+    private fun splitPayeeIssue(payeeId: String): String? {
+        val payee = payees()[payeeId] ?: return "payee-not-found"
+        return "split-transfer-unsupported".takeIf { payee["transfer_acct"] != null }
+    }
 
     private fun transferIssue(
         source: String,

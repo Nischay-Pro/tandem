@@ -177,7 +177,8 @@ class BulkTransactionEditsTest {
 
         val copy = bulkDuplicatePatch(plain.body)
         assertEquals(setOf("account", "amount", "date", "payee", "category", "notes", "cleared"), copy.keys)
-        assertEquals(JsonPrimitive(true), copy["cleared"])
+        assertEquals(JsonPrimitive(true), plain.body["cleared"])
+        assertEquals(JsonPrimitive(false), copy["cleared"])
         val lines = Json.parseToJsonElement("""[{"id":"a","amount":-300,"category":"food"},{"id":"b","amount":-200,"notes":"n"}]""")
         val splitCopy = bulkDuplicatePatch(JsonObject(split.body + ("subtransactions" to lines)))
         assertEquals(JsonNull, splitCopy["category"])
