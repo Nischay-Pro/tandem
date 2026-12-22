@@ -8,6 +8,7 @@ import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.data.store.LocalWriteRequest
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findRecord
+import app.tandemforactual.data.store.hasWaitingPart
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.ui.core.AMOUNT_FIELD
 import app.tandemforactual.ui.core.CATEGORY_FIELD
@@ -96,7 +97,7 @@ internal suspend fun TransactionController.updateSplit(
         return false
     }
     val base = runCatching { Json.parseToJsonElement(baseJson).jsonObject }.getOrNull() ?: return false
-    if (pendingTransactions.unsentWrites().any { it.recordId in base.splitPartIds() }) {
+    if (current.hasWaitingPart(pendingTransactions.waitingTransactionIds())) {
         host.reportTransactionWriteMessage(pendingTransactionEditMessage())
         return false
     }
@@ -107,10 +108,6 @@ internal suspend fun TransactionController.updateSplit(
     val request = SplitEditRequest(budgetId, edit, base, queuedCreate, revision, baseJson)
     return saveSplitEdit(localRepository, request)
 }
-
-/** The parts Actual knows of, whose own waiting changes a new edit of the split would undo. */
-private fun JsonObject.splitPartIds(): Set<String> =
-    (this[SUBTRANSACTIONS_FIELD] as? JsonArray).orEmpty().mapNotNullTo(mutableSetOf()) { (it as? JsonObject)?.stringValue(ID_FIELD) }
 
 /** Whether [edit] would split a transfer, which would turn every part into a transfer of its own. A split made that way in Actual stays editable. */
 private fun TransactionController.splitsTransfer(

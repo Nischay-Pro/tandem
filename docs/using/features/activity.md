@@ -84,7 +84,7 @@ Long-press a transaction to start selecting, then tap others. The header shows t
 
 - **Select all**, or **Deselect all**. On the Activity tab this loads and selects every transaction. In search it selects the results.
 - The pencil to edit the selection.
-- The bin to delete it. Picking every part of a split deletes the whole split. Tandem asks first, with how many you picked and how many are reconciled. Tap **Delete**, or **Keep them**. You can undo until the budget syncs.
+- The bin to delete it. Picking a split, or every part it has left along with another transaction or part, deletes the whole split. Tandem asks first, with how many you picked and how many are reconciled. Tap **Delete**, or **Keep them**. You can undo until the budget syncs.
 
 With a mouse, right-click a selected row for **Edit selected** and **Delete selected**.
 

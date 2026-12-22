@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.LocalOperationConflictException
 import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.data.store.LocalWriteRequest
 import app.tandemforactual.data.store.bulkIdempotencyKey
@@ -184,7 +185,9 @@ private suspend fun TransactionController.enqueueTransactionDelete(
             true
         },
         { error ->
-            host.reportTransactionWriteMessage(localStorageFailureMessage(error, uiText(Res.string.session_delete_failed)))
+            val waiting = error is LocalOperationConflictException
+            val refused = if (waiting) Res.string.session_delete_review_first else Res.string.session_delete_failed
+            host.reportTransactionWriteMessage(localStorageFailureMessage(error, uiText(refused)))
             host.loadLocalRecords(budgetId)
             false
         },

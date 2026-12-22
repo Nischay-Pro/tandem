@@ -83,6 +83,35 @@ class SplitPartDeletesTest {
         assertNull(error(id))
     }
 
+    @Test
+    fun undoingTheLastPartsDeleteAfterTheLogWasResetMakesItASplitAgain() {
+        val id = split(-1000)
+        fixture.db.execute("DELETE FROM messages_crdt")
+        delete(partIds(id).single())
+
+        assertEquals(UndoResult(3, 0), undoLast())
+
+        assertEquals(JsonPrimitive(true), transaction(id)["isParent"])
+        assertEquals(listOf(JsonPrimitive(-1000)), parts(id).map { it["amount"] })
+    }
+
+    @Test
+    fun undoingAPartsDeleteAfterTheLogWasResetLeavesNothingToAssign() {
+        val id = split(-600, -400)
+        fixture.db.execute("DELETE FROM messages_crdt")
+        delete(partIds(id).last())
+
+        assertEquals(UndoResult(2, 0), undoLast())
+
+        assertEquals(listOf(JsonPrimitive(-600), JsonPrimitive(-400)), parts(id).map { it["amount"] })
+        assertNull(error(id))
+    }
+
+    private fun undoLast(): UndoResult {
+        val history = ActualChangeHistory(fixture.edits.writer)
+        return history.undo(history.recent(1).single())
+    }
+
     private fun part(
         amount: Long,
         id: String? = null,

@@ -11,8 +11,12 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 
 /**
- * The records to delete for [ids], each with how many of them it covers. Picking every part a split has left deletes the
- * split, as picking the split does in Actual; one part on its own leaves the rest of its split.
+ * The records to delete for [ids], each with how many of them it covers. Picking a split, or every part it has left with
+ * at least one other row, deletes the split, and its parts are not deleted on their own.
+ *
+ * On purpose this isn't what Actual does with every part picked: it removes them one by one and keeps one uncategorized
+ * transaction for the whole amount. Lists here show a split by its parts, so that would bring back money the person
+ * just deleted. A last part deleted by itself does leave that transaction, as in Actual.
  */
 internal suspend fun TransactionController.deletesFor(
     budgetId: String,
@@ -23,10 +27,11 @@ internal suspend fun TransactionController.deletesFor(
     if (ids.size < 2 || repository == null) return deletes
     val targets = readBulkSelection(budgetId, ids)?.targets.orEmpty()
     for ((split, parts) in targets.groupBy(BulkTarget::parent)) {
-        val left = split?.let { repository.partsLeft(budgetId, it) }.orEmpty()
-        if (split != null && left.isNotEmpty() && ids.containsAll(left)) {
+        if (split == null) continue
+        val left = repository.partsLeft(budgetId, split)
+        if (split.id in ids || (left.isNotEmpty() && ids.containsAll(left))) {
             parts.forEach { deletes.remove(it.id) }
-            deletes[split.id] = parts.size
+            deletes[split.id] = parts.size + (deletes[split.id] ?: 0)
         }
     }
     return deletes

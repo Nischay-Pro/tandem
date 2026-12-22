@@ -141,7 +141,7 @@ class ActualChangeHistory(
         var reverted = 0
         for (field in row.fields) {
             val current = latest(row.dataset, row.row, field.column)
-            val before = earlierValue(row.dataset, field)
+            val before = earlierValue(row.dataset, field) ?: splitValueBefore(row, field)
             if (before != null && current?.first == field.timestamp) {
                 fields[field.column] = before.value
                 reverted++
@@ -189,10 +189,6 @@ class ActualChangeHistory(
             }
         }
 
-    private class Restore(
-        val value: Any?,
-    )
-
     private fun latest(
         dataset: String,
         row: String,
@@ -237,6 +233,24 @@ class ActualChangeHistory(
         /** Emptying `imported_id` changes nothing people see, and one pass over a budget can write thousands of these. */
         const val NOT_AN_ID_CLEARED = "NOT (dataset = 'transactions' AND column = 'financial_id' AND value = '0:')"
     }
+}
+
+private class Restore(
+    val value: Any?,
+)
+
+/**
+ * What a transaction's split columns held when the log no longer says, such as after the budget's sync was reset. An
+ * edit only stops a split that was one, and a split's parts add up unless the log says otherwise. Without this, undo
+ * would bring back a split's part beside a transaction that still counts the whole amount.
+ */
+private fun splitValueBefore(
+    row: RowChange,
+    field: FieldChange,
+): Restore? {
+    if (row.dataset != "transactions" || field.before != null || row.fields.any { it.column == "acct" }) return null
+    val stoppedSplitting = field.column == "isParent" && field.after == CrdtValue.Number(0.0)
+    return if (field.column == "error") Restore(null) else Restore(1L).takeIf { stoppedSplitting }
 }
 
 private val INSERT_COLUMNS =
