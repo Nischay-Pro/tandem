@@ -18,8 +18,8 @@ class ActualBudgetEditLogTest {
         val id = log.applyOnce(once) { f.edits.createPayee("Bakery") }
         assertEquals(id, log.find("op-1"))
         assertEquals(id, ActualBudgetEditLog(f.edits.writer).find("op-1"))
-        log.applyOnce(null) { f.edits.createPayee("Corner shop") }
-        assertEquals(1L, f.payees("Corner shop"))
+        log.applyOnce(null) { f.edits.createPayee("Bookshop") }
+        assertEquals(1L, f.payees("Bookshop"))
 
         val refused = EditOnce("op-2", { _: Unit -> "" }, { })
         assertFailsWith<ActualEditException> {
