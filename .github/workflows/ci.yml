@@ -401,6 +401,20 @@ jobs:
             :data:ktlintCheck
         id: data_checks
 
+      - name: Upload the generated Room schemas
+        if: always() && steps.data_checks.outcome != 'skipped'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: data-room-schemas
+          path: mobile/data/schemas/
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Check the committed Room schemas match the database
+        run: |
+          git add --intent-to-add -- mobile/data/schemas
+          git diff --exit-code -- mobile/data/schemas
+
       - name: Generate data coverage report after verification failure
         if: always() && steps.data_checks.outcome == 'failure'
         working-directory: mobile
