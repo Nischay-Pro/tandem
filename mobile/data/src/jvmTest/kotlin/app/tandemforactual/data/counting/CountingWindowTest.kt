@@ -1,9 +1,12 @@
 package app.tandemforactual.data.counting
 
+import app.tandemforactual.data.planning.MONTH_START_DAY_KEY
 import app.tandemforactual.data.planning.MonthStart
+import app.tandemforactual.data.planning.monthStartOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class CountingWindowTest {
@@ -68,5 +71,42 @@ class CountingWindowTest {
         assertEquals(1, daysToGo("2026-12", calendar, "2026-12-31"))
         assertEquals(0, daysToGo("2026-12", calendar, "2027-01-02"))
         assertEquals(10, daysToGo("2026-12", MonthStart(25, previousWorkingDay = false), "2027-01-15"))
+    }
+
+    @Test
+    fun spendingDaysFollowTheCalendarMonthByDefault() {
+        assertEquals(SpendingDays(21, 31), spendingDays("2026-12-21", calendar))
+        assertEquals(11, spendingDays("2026-12-21", calendar).left)
+        assertEquals(SpendingDays(29, 29), spendingDays("2028-02-29", calendar))
+        assertEquals(1, spendingDays("2028-02-29", calendar).left)
+        assertEquals(SpendingDays(1, 28), spendingDays("2027-02-01", calendar))
+    }
+
+    @Test
+    fun spendingDaysUseThePeriodHoldingToday() {
+        val payday = MonthStart(25, previousWorkingDay = false)
+        assertEquals(SpendingDays(27, 30), spendingDays("2026-12-21", payday))
+        assertEquals(4, spendingDays("2026-12-21", payday).left)
+        assertEquals(SpendingDays(1, 31), spendingDays("2026-12-25", payday))
+        assertEquals(1, spendingDays("2026-12-24", payday).left)
+    }
+
+    @Test
+    fun spendingDaysHandleTheEndOfFebruary() {
+        val late = monthStartOf(mapOf(MONTH_START_DAY_KEY to "31"))
+        assertEquals(MonthStart(MonthStart.MAX_DAY, previousWorkingDay = false), late)
+        assertEquals(SpendingDays(31, 31), spendingDays("2027-02-27", late))
+        assertEquals(SpendingDays(1, 28), spendingDays("2027-02-28", late))
+        assertEquals(SpendingDays(1, 29), spendingDays("2028-02-28", late))
+        assertEquals(SpendingDays(4, 31), spendingDays("2026-12-31", late))
+    }
+
+    @Test
+    fun onlyTheCurrentBudgetMonthHasSpendingDays() {
+        val payday = MonthStart(25, previousWorkingDay = false)
+        assertEquals(SpendingDays(27, 30), spendingDaysIn("2026-12", "2026-12-21", payday))
+        assertNull(spendingDaysIn("2026-11", "2026-12-21", payday))
+        assertNull(spendingDaysIn("2027-01", "2026-12-21", payday))
+        assertEquals(SpendingDays(21, 31), spendingDaysIn("2026-12", "2026-12-21", calendar))
     }
 }
