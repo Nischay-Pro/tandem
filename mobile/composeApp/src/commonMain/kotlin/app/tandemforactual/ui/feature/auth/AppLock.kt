@@ -41,16 +41,18 @@ internal class AppLockState(
     ) {
         if (!foreground) {
             backgroundedAt = monotonicMillis()
-        } else if (backgroundedAt >= 0 && monotonicMillis() - backgroundedAt >= delayMillis) {
+            return
+        }
+        if (backgroundedAt >= 0 && monotonicMillis() - backgroundedAt >= delayMillis) {
             unlocked = false
             timeoutLocks += 1
-            backgroundedAt = -1L
         }
+        backgroundedAt = -1L
     }
 
+    /** An unlock can end after the app was left, so it doesn't change how long the app has been away. */
     fun unlock() {
         unlocked = true
-        backgroundedAt = -1L
     }
 }
 

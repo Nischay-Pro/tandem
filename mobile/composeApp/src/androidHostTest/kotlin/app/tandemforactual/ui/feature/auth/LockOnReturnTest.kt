@@ -43,8 +43,14 @@ class LockOnReturnTest {
 
     private fun locked(lock: AppLockState) = appContentLocked(state, AppRoute.BUDGET, canAuthenticate = true, lock.unlocked)
 
-    private fun returnAfter(millis: Long) {
-        composeTestRule.runOnIdle { presence.update(onScreen = false) }
+    private fun returnAfter(
+        millis: Long,
+        whileAway: () -> Unit = {},
+    ) {
+        composeTestRule.runOnIdle {
+            presence.update(onScreen = false)
+            whileAway()
+        }
         composeTestRule.runOnIdle {
             drawnLocked.clear()
             clock += millis
@@ -75,6 +81,24 @@ class LockOnReturnTest {
 
         assertTrue(drawnLocked.isNotEmpty())
         assertTrue(drawnLocked.all { it })
+        assertEquals("", state.encryptedPassword)
+    }
+
+    @Test
+    fun anUnlockThatEndsWhileAwayIsLockedOnReturn() {
+        state.selectedBudgetEncrypted = true
+        state.encryptedPassword = "secret"
+        val lock = AppLockState { clock }
+        show(lock)
+
+        returnAfter(AppLockDelay.ONE_MINUTE.millis) {
+            state.encryptedPassword = "secret"
+            lock.unlock()
+        }
+
+        assertTrue(drawnLocked.isNotEmpty())
+        assertTrue(drawnLocked.all { it })
+        assertFalse(lock.unlocked)
         assertEquals("", state.encryptedPassword)
     }
 
