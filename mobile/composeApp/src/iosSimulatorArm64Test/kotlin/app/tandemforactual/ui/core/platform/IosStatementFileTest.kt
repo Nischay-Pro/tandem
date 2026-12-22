@@ -54,11 +54,10 @@ class IosStatementFileTest {
     }
 
     @Test
-    fun aTextStatementIsDecodedAfterLoading() {
+    fun aTextStatementIsDecoded() {
         val text = "Date,Payee,Amount\n2026-12-01,Café,-4.50\n"
-        val loaded = loadStatementFile(file(text.encodeToByteArray()), "bank.csv", binary = false)
 
-        val picked = loaded.toPickedFile()
+        val picked = readStatementFile(file(text.encodeToByteArray()), "bank.csv", binary = false)
 
         assertEquals("bank.csv", picked.name)
         assertEquals(text, picked.contents)

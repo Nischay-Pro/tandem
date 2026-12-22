@@ -22,7 +22,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.jetbrains.compose.resources.StringResource
 import platform.Foundation.NSData
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSFileSize
@@ -82,37 +81,12 @@ private class StatementDocumentPickerDelegate(
     override fun documentPickerWasCancelled(controller: UIDocumentPickerViewController) = Unit
 }
 
+@OptIn(ExperimentalForeignApi::class)
 internal fun readStatementFile(
     path: String,
     filename: String,
     binary: Boolean,
-): PickedStatementFile = loadStatementFile(path, filename, binary).toPickedFile()
-
-/** A statement read from disk but not yet copied or decoded, so the slow part can run off the main thread. */
-internal class LoadedStatementFile(
-    private val filename: String,
-    private val binary: Boolean,
-    private val data: NSData?,
-    private val problem: StringResource?,
-) {
-    fun toPickedFile(): PickedStatementFile {
-        val bytes =
-            data?.takeIf { problem == null }?.copyStatementBytes()
-                ?: return PickedStatementFile(filename, null, uiText(problem ?: Res.string.accounts_import_file_unreadable))
-        return if (binary) {
-            PickedStatementFile(filename, null, bytes = bytes)
-        } else {
-            PickedStatementFile(filename, decodeStatementBytes(bytes))
-        }
-    }
-}
-
-@OptIn(ExperimentalForeignApi::class)
-internal fun loadStatementFile(
-    path: String,
-    filename: String,
-    binary: Boolean,
-): LoadedStatementFile {
+): PickedStatementFile {
     val limit = if (binary) MAX_BINARY_FILE_BYTES else MAX_STATEMENT_IMPORT_BYTES
     return try {
         val attributes = NSFileManager.defaultManager.attributesOfItemAtPath(path, null)
@@ -120,22 +94,16 @@ internal fun loadStatementFile(
         val sizeTooLarge = fileSize != null && fileSize > limit
         val data = if (sizeTooLarge) null else NSFileManager.defaultManager.contentsAtPath(path)
         when {
-            sizeTooLarge || (data != null && data.length.toLong() > limit) -> {
-                LoadedStatementFile(filename, binary, null, Res.string.accounts_import_too_large)
-            }
-
-            data == null -> {
-                LoadedStatementFile(filename, binary, null, Res.string.accounts_import_file_unreadable)
-            }
-
-            else -> {
-                LoadedStatementFile(filename, binary, data, null)
-            }
+            sizeTooLarge -> PickedStatementFile(filename, null, uiText(Res.string.accounts_import_too_large))
+            data == null -> PickedStatementFile(filename, null, uiText(Res.string.accounts_import_file_unreadable))
+            data.length.toLong() > limit -> PickedStatementFile(filename, null, uiText(Res.string.accounts_import_too_large))
+            binary -> PickedStatementFile(filename, null, bytes = data.copyStatementBytes())
+            else -> PickedStatementFile(filename, decodeStatementBytes(data.copyStatementBytes()))
         }
     } catch (error: CancellationException) {
         throw error
     } catch (_: Exception) {
-        LoadedStatementFile(filename, binary, null, Res.string.accounts_import_file_unreadable)
+        PickedStatementFile(filename, null, uiText(Res.string.accounts_import_file_unreadable))
     }
 }
 

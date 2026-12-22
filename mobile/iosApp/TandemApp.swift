@@ -44,10 +44,9 @@ enum StatementDrop {
         url.isFileURL && extensions.contains(url.pathExtension.lowercased())
     }
 
+    /// Kotlin reads the file off the main thread and holds its security-scoped access until the read ends.
     static func open(_ url: URL) {
-        let scoped = url.startAccessingSecurityScopedResource()
-        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        IosSharedFilesKt.openSharedStatement(path: url.path, filename: url.lastPathComponent)
+        IosSharedFilesKt.openSharedStatement(url: url)
     }
 }
 
