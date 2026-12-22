@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.api.client.setLocalServerUrl
 import app.tandemforactual.data.planning.PRIVATE
 import app.tandemforactual.data.planning.PlanningCipher
@@ -11,12 +12,14 @@ import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.applyFullSnapshot
 import app.tandemforactual.data.store.findCachedBudgetIds
+import app.tandemforactual.data.store.localBudgetIds
 import app.tandemforactual.data.store.personPrincipal
 import app.tandemforactual.data.store.serverIdentity
 import app.tandemforactual.data.store.sharedPrincipal
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_sign_in_pending_other_account
+import java.util.Collections
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -248,6 +251,71 @@ class SignInPlansTest {
             assertNotNull(rig.session.signInQuestion)
             assertEquals(FIRST_SERVER, rig.session.apiClient.currentServerUrl)
             assertEquals(lanServer, rig.session.localServerAddress)
+        }
+
+    @Test
+    fun theQuestionWaitsUntilThePreviousSignInHasSettled() =
+        runBlocking {
+            val rig = anasRig()
+            savePlan(rig)
+            val lanServer = "https://lan.example.test"
+            rig.session.apiClient.setLocalServerUrl(lanServer)
+            val askedDuringTheCheck = Collections.synchronizedList(mutableListOf<Boolean>())
+            rig.server.onRequest = {
+                if (rig.session.localServerAddress == lanServer) askedDuringTheCheck += rig.session.signInQuestion != null
+            }
+
+            assertFalse(signInAtNewAddress(rig))
+
+            assertNotNull(rig.session.signInQuestion)
+            assertTrue(askedDuringTheCheck.isNotEmpty())
+            assertFalse(true in askedDuringTheCheck)
+        }
+
+    @Test
+    fun deletingABudgetFromTheServerTakesItsPlansAndTheirKey() =
+        runBlocking {
+            val database = newDatabase()
+            val repository = LocalBudgetRepository(database) { 1_000L }
+            val preferences = AppPreferencesStore(database)
+            seedCachedBudget(repository, preferences, withPendingWrite = false, saveOwner = false)
+            preferences.putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, firstOwner)
+            val session =
+                TandemMobileSession(
+                    TandemApiClient(http = fakeServer(listOf("budget-1"))),
+                    database,
+                    { 1_000L },
+                    memoryCredentialStore(storedSession(FIRST_SERVER, FIRST_PRINCIPAL)),
+                )
+            session.restoreStoredSession()
+            for (budgetId in listOf("budget-1", "budget-2")) {
+                PlanningStore(database.planningRecordDao(), budgetId, session.planning.keyring.cipherFor(budgetId)) { 1L }
+                    .put("goal-1", SavingsGoal.TYPE, JsonObject(emptyMap()))
+            }
+
+            assertNull(session.deleteBudgetFromServer("budget-1", null))
+
+            assertEquals(emptyList(), database.planningRecordDao().all("budget-1"))
+            assertEquals(emptyList(), database.planningRecordDao().allMessages("budget-1"))
+            assertNull(session.planning.keyring.existingKey("budget-1"))
+            assertEquals(setOf("budget-2"), repository.localBudgetIds())
+            assertNotNull(session.planning.keyring.existingKey("budget-2"))
+            Unit
+        }
+
+    @Test
+    fun bothWarningsShowWhenTheCheckFails() =
+        runBlocking {
+            val unreadable =
+                object : EncryptedBudgetVault by LockedVault {
+                    override fun hasStore(budgetId: String): Boolean = error("Storage unavailable")
+                }
+            val session = PeopleRig(vault = unreadable).session
+
+            val loss = session.planLossFor("budget-1")
+
+            assertTrue(loss.plans && loss.locked)
+            assertTrue(session.hasLockedCopies("budget-1"))
         }
 
     @Test

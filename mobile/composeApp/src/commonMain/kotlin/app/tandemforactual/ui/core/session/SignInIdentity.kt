@@ -59,11 +59,11 @@ private suspend fun TandemMobileSession.refuseSignIn(
 ) {
     val refused = apiClient.exportStoredSession()
     restorePreviousSessionAfterSignIn(previousSession)
+    if (!previousSession.isNullOrBlank()) refreshLocalServerRoute()
     when (refusal) {
         is ClaimRefusal.Blocked -> signInError = uiText(refusal.message)
         is ClaimRefusal.NeedsAnswer -> signInQuestion = refused?.let { SignInQuestion(refusal.atRisk, it) }
     }
-    if (!previousSession.isNullOrBlank()) refreshLocalServerRoute()
 }
 
 private suspend fun TandemMobileSession.claimBudgetCache(

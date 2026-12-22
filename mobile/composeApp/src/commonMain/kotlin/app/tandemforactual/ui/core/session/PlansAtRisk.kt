@@ -65,13 +65,23 @@ internal class PlanLoss(
     val locked: Boolean,
 )
 
-internal suspend fun TandemMobileSession.planLossFor(budgetIds: Set<String>): PlanLoss =
-    PlanLoss(
-        plans = unsyncedPlanningRecords().any { it.budgetId in budgetIds },
-        locked = lockedCopies(budgetIds).isNotEmpty(),
-    )
+/** Both when this device's data can't be read, so the person is warned either way. */
+private suspend fun TandemMobileSession.planLossOr(budgetIds: suspend () -> Set<String>): PlanLoss =
+    recoverExpected({
+        val ids = budgetIds()
+        PlanLoss(plans = unsyncedPlanningRecords().any { it.budgetId in ids }, locked = lockedCopies(ids).isNotEmpty())
+    }) { PlanLoss(plans = true, locked = true) }
 
-internal suspend fun TandemMobileSession.planLossFor(server: SavedServer): PlanLoss = planLossFor(budgetsOf(server))
+internal suspend fun TandemMobileSession.planLossFor(budgetId: String): PlanLoss = planLossOr { setOf(budgetId) }
+
+internal suspend fun TandemMobileSession.planLossFor(server: SavedServer): PlanLoss = planLossOr { budgetsOf(server) }
+
+/** Whether any budget known here, the open one included, has an encrypted copy that can't be checked for plans. */
+internal suspend fun TandemMobileSession.hasLockedCopies(openBudgetId: String): Boolean =
+    planLossOr {
+        localBudgetIdsOnDevice() + budgetServerMap().keys + openBudgetId +
+            (budgets + cachedBudgets + heldBudgets.map { it.budget } + savedServers.flatMap { it.budgets }).map { it.budgetId }
+    }.locked
 
 /** Whether both sign-ins are a server's only one, or name the same person; an API key never says whose it is. */
 private fun isSamePerson(

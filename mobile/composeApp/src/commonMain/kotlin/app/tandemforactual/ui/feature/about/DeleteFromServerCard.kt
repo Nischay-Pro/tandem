@@ -96,7 +96,7 @@ private fun DeleteFromServerDialog(
     var typed by rememberSaveable { mutableStateOf("") }
     var deleting by remember { mutableStateOf(false) }
     val losesPlans by produceState<Boolean?>(null, state.selectedBudgetId) {
-        value = mobileSession.planLossFor(setOf(state.selectedBudgetId)).plans
+        value = mobileSession.planLossFor(state.selectedBudgetId).plans
     }
     DestructiveConfirmationDialog(
         title = stringResource(Res.string.local_data_delete_title, name),

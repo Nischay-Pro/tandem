@@ -1,6 +1,9 @@
 package app.tandemforactual.ui.app.shell
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -47,11 +50,16 @@ class SignInQuestionDialogTest {
             serverUrl = NEW_ADDRESS
             actualPassword = "typed"
         }
+    private val passwordOnly =
+        ActualLoginMethods(apiKeys = false, bootstrapped = true, loginMethod = "password", availableLoginMethods = emptyList())
     private var landedOn: AppRoute? = null
-    private var route = AppRoute.SIGN_IN
+    private var route by mutableStateOf(AppRoute.SIGN_IN)
     private val navigation =
         AppNavigation(
-            open = { landedOn = it },
+            open = {
+                landedOn = it
+                route = it
+            },
             reset = { landedOn = it },
             replaceTop = {},
             newTransaction = {},
@@ -110,9 +118,28 @@ class SignInQuestionDialogTest {
         composeTestRule.waitUntil(5_000) { landedOn == AppRoute.SIGN_IN }
         assertEquals(NEW_ADDRESS, state.serverUrl)
         assertNull(rig.session.signInError)
-        rig.session.actualLoginMethods =
-            ActualLoginMethods(apiKeys = false, bootstrapped = true, loginMethod = "password", availableLoginMethods = emptyList())
+        rig.session.actualLoginMethods = passwordOnly
         composeTestRule.waitUntil(5_000) { rig.session.signInError != null }
+    }
+
+    @Test
+    fun leavingTheSignInScreenEarlyForgetsTheFailure() {
+        route = AppRoute.HOME
+        askAs(ANA)
+        rig.server.signInsWork = false
+        composeTestRule.onNodeWithText("Delete and sign in").performClick()
+        composeTestRule.waitUntil(5_000) { landedOn == AppRoute.SIGN_IN }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.runOnIdle { route = AppRoute.HOME }
+        composeTestRule.waitForIdle()
+        composeTestRule.runOnIdle {
+            route = AppRoute.SIGN_IN
+            rig.session.actualLoginMethods = passwordOnly
+        }
+        composeTestRule.waitForIdle()
+
+        assertNull(rig.session.signInError)
     }
 
     @Test

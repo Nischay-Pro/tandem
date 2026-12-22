@@ -3,6 +3,8 @@
 package app.tandemforactual.ui.app.shell
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -31,6 +33,7 @@ internal fun SignInQuestionDialog(
     route: AppRoute,
     scope: CoroutineScope,
 ) {
+    val currentRoute by rememberUpdatedState(route)
     val question = mobileSession.signInQuestion ?: return
     PlansAtRiskDialog(
         state,
@@ -44,21 +47,26 @@ internal fun SignInQuestionDialog(
                     state.actualPassword = ""
                     finishSignIn(state, navigation, added = false)
                 } else if (route != AppRoute.SIGN_IN) {
-                    mobileSession.signInError?.let { showOnSignInScreen(it, mobileSession, navigation) }
+                    mobileSession.signInError?.let { showOnSignInScreen(it, state, mobileSession, navigation) { currentRoute } }
                 }
             }
         },
     )
 }
 
-/** Opens the sign-in screen, which clears errors as it checks the server's options, and shows [failure] once it has. */
+/** Opens the sign-in screen, which clears errors as it checks the server's options, and shows [failure] once it has, unless the person left. */
 private suspend fun showOnSignInScreen(
     failure: UiText,
+    state: AppState,
     mobileSession: TandemMobileSession,
     navigation: AppNavigation,
+    route: () -> AppRoute,
 ) {
     mobileSession.clearActualLoginMethodState()
     navigation.open(AppRoute.SIGN_IN)
-    snapshotFlow { mobileSession.actualLoginMethods != null || mobileSession.signInError != null }.first { it }
-    if (mobileSession.signInError == null) mobileSession.reportSignInError(failure)
+    val address = state.serverUrl
+    snapshotFlow { route() == AppRoute.SIGN_IN }.first { it }
+    val left = { route() != AppRoute.SIGN_IN || state.serverUrl != address }
+    snapshotFlow { left() || mobileSession.actualLoginMethods != null || mobileSession.signInError != null }.first { it }
+    if (!left() && mobileSession.signInError == null) mobileSession.reportSignInError(failure)
 }

@@ -27,13 +27,13 @@ import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.plans_at_risk_locked_copy
 import app.tandemforactual.ui.generated.resources.setup_encrypted
 import app.tandemforactual.ui.generated.resources.setup_no_budgets_available
 import app.tandemforactual.ui.generated.resources.setup_on_this_server
 import app.tandemforactual.ui.generated.resources.switch_budget_remove_server
 import app.tandemforactual.ui.generated.resources.switch_budget_remove_server_confirm
 import app.tandemforactual.ui.generated.resources.switch_budget_remove_server_dismiss
-import app.tandemforactual.ui.generated.resources.switch_budget_remove_server_locked
 import app.tandemforactual.ui.generated.resources.switch_budget_remove_server_message
 import app.tandemforactual.ui.generated.resources.switch_budget_remove_server_plans
 import app.tandemforactual.ui.generated.resources.switch_budget_remove_server_title
@@ -97,7 +97,7 @@ private fun RemoveServerDialog(
                 InlineMessage(stringResource(Res.string.switch_budget_remove_server_plans), InlineMessageKind.WARNING)
             }
             if (loss?.locked == true) {
-                InlineMessage(stringResource(Res.string.switch_budget_remove_server_locked), InlineMessageKind.WARNING)
+                InlineMessage(stringResource(Res.string.plans_at_risk_locked_copy), InlineMessageKind.WARNING)
             }
         },
         onDismissRequest = onDone,
