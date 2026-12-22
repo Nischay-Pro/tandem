@@ -189,4 +189,11 @@ internal object LockedVault : EncryptedBudgetVault {
     override fun deleteAll() = Unit
 }
 
+/** Holds only an old vault set aside for budget-1. */
+internal object SetAsideVault : EncryptedBudgetVault by LockedVault {
+    override val setAsideBudgetIds = setOf("budget-1")
+
+    override fun hasStore(budgetId: String) = false
+}
+
 private const val EXPIRED = """{"status":"error","reason":"token-expired"}"""

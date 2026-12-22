@@ -114,8 +114,12 @@ class ActualChangeHistory(
 
     /** Writes back each changed cell's earlier value; a created row is deleted instead. */
     fun undo(set: ChangeSet): UndoResult {
-        if (set.rows.any { losesTransferLink(it) }) {
+        val transactions = set.rows.filter { it.dataset == "transactions" }
+        if (transactions.any { losesValue(it, "transferred_id") }) {
             throw ActualEditException("This change linked or unlinked a transfer that undo can’t restore. Edit the transaction instead.")
+        }
+        if (transactions.size > 1 && transactions.any { losesValue(it, "amount") }) {
+            throw ActualEditException("Undo can’t tell what some of these amounts were before this change. Edit the transaction instead.")
         }
         var result = UndoResult(0, 0)
         writer.batch {
@@ -123,7 +127,9 @@ class ActualChangeHistory(
                 val undone = if (row.created) undoCreated(row) else undoFields(row)
                 result = UndoResult(result.reverted + undone.reverted, result.skipped + undone.skipped, result.missing + undone.missing)
             }
-            TandemFileImports(db).remove(set.rows.filter { it.dataset == "transactions" }.map { it.row })
+            val stopped = writer.stopEmptySplits(set.rows)
+            result = result.copy(reverted = result.reverted + stopped, skipped = result.skipped - stopped)
+            TandemFileImports(db).remove(transactions.map { it.row })
         }
         return result
     }
@@ -142,7 +148,7 @@ class ActualChangeHistory(
         var reverted = 0
         for (field in row.fields) {
             val current = latest(row.dataset, row.row, field.column)
-            val before = earlierValue(row.dataset, field)
+            val before = earlierValue(row.dataset, field) ?: splitValueBefore(row, field)
             if (before != null && current?.first == field.timestamp) {
                 fields[field.column] = before.value
                 reverted++
@@ -155,11 +161,17 @@ class ActualChangeHistory(
     private fun deletedSince(row: RowChange): Boolean =
         row.fields.none { it.column == "tombstone" } && latest(row.dataset, row.row, "tombstone")?.second == CrdtValue.Number(1.0)
 
-    private fun losesTransferLink(row: RowChange): Boolean =
-        row.dataset == "transactions" &&
-            !row.created &&
+    /**
+     * Whether undo would have to leave [column] as this edit wrote it, because the log doesn't say what it was. For amounts
+     * one edit changed together, putting back only some leaves a split or transfer that doesn't add up.
+     */
+    private fun losesValue(
+        row: RowChange,
+        column: String,
+    ): Boolean =
+        !row.created &&
             row.fields.any {
-                it.column == "transferred_id" &&
+                it.column == column &&
                     earlierValue(row.dataset, it) == null &&
                     latest(row.dataset, row.row, it.column)?.first == it.timestamp
             }
@@ -189,10 +201,6 @@ class ActualChangeHistory(
                 Restore(before.raw())
             }
         }
-
-    private class Restore(
-        val value: Any?,
-    )
 
     private fun latest(
         dataset: String,
@@ -239,6 +247,44 @@ class ActualChangeHistory(
         const val NOT_AN_ID_CLEARED = "NOT (dataset = 'transactions' AND column = 'financial_id' AND value = '0:')"
     }
 }
+
+private class Restore(
+    val value: Any?,
+)
+
+/**
+ * What a transaction's split columns held when the log no longer says, such as after the budget's sync was reset. An
+ * edit only stops a split that was one, and a split's parts add up unless the log says otherwise. Without this, undo
+ * would bring back a split's part beside a transaction that still counts the whole amount.
+ */
+private fun splitValueBefore(
+    row: RowChange,
+    field: FieldChange,
+): Restore? {
+    if (row.dataset != "transactions" || field.before != null || row.fields.any { it.column == "acct" }) return null
+    val stoppedSplitting = field.column == "isParent" && field.after == CrdtValue.Number(0.0)
+    return if (field.column == "error") Restore(null) else Restore(1L).takeIf { stoppedSplitting }
+}
+
+/**
+ * Turns back into one transaction each split in [rows] the undo left without parts, or its amount would count nowhere.
+ * The log can't tell a transaction that was split from a split whose lines were edited, so what is left decides.
+ */
+private fun ActualWriter.stopEmptySplits(rows: List<RowChange>): Int {
+    val empty =
+        rows
+            .filter { row -> row.dataset == "transactions" && !row.created && row.fields.any(::mayHaveStartedSplit) }
+            .mapNotNull { db.first(EMPTY_SPLIT, it.row)?.get("id") as String? }
+    empty.forEach { update("transactions", it, mapOf("isParent" to 0L)) }
+    return empty.size
+}
+
+private fun mayHaveStartedSplit(field: FieldChange): Boolean =
+    field.column == "isParent" && field.before == null && field.after == CrdtValue.Number(1.0)
+
+private const val EMPTY_SPLIT =
+    "SELECT id FROM transactions AS split WHERE id = ? AND isParent = 1 AND tombstone = 0 " +
+        "AND NOT EXISTS (SELECT 1 FROM transactions WHERE parent_id = split.id AND tombstone = 0)"
 
 private val INSERT_COLUMNS =
     mapOf(

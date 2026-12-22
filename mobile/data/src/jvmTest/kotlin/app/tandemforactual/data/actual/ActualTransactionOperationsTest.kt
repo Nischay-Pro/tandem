@@ -214,7 +214,8 @@ class ActualTransactionOperationsTest {
             assertEquals(JsonPrimitive(other), (children[1] as JsonObject)["category"])
 
             assertFailsWith<InvalidTransactionRequestException> { submit(id(), "create", split(line(-1000, groceries), line(-1, other))) }
-            assertFailsWith<InvalidTransactionRequestException> { submit(id(), "create", split(line(-1234, groceries))) }
+            assertFailsWith<InvalidTransactionRequestException> { submit(id(), "create", split()) }
+            assertEquals(OperationStatus.COMMITTED, submit(id(), "create", split(line(-1234, groceries))).status)
             assertFailsWith<InvalidTransactionRequestException> {
                 submit(id(), "create", JsonObject(create + ("subtransactions" to JsonPrimitive("x"))))
             }

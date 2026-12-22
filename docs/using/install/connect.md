@@ -190,7 +190,7 @@ Goals, debts, reimbursements, retirement plans and other [Tandem extras](../bank
 
 If that would delete plans saved nowhere else, Tandem first asks **Delete plans saved only on this device?**:
 
-- It lists each budget with its plans. A locked encrypted budget is listed too, because Tandem can't tell whether it has any. If the budgets were saved under another sign-in, Tandem says only that there are some, without naming them. That includes your own after you signed out or used an API key.
+- It lists each budget with its plans. A locked encrypted budget is listed too, because Tandem can't tell whether it has any. So is a budget with an [old copy Tandem can't open](../security/app-lock.md#when-this-devices-copy-was-opened-with-a-different-password), which no backup can keep. If the budgets were saved under another sign-in, Tandem says only that there are some, without naming them. That includes your own after you signed out or used an API key.
 - **Cancel** changes nothing. You stay signed in as before, with your budgets and plans.
 - **Delete and sign in** checks that the server still accepts your sign-in, then deletes the plans for good and signs in.
 

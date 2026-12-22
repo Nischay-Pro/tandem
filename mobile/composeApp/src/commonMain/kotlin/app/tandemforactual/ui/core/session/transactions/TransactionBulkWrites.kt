@@ -12,6 +12,7 @@ import app.tandemforactual.data.store.bulkIdempotencyKey
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.findRecords
 import app.tandemforactual.data.store.findRecordsByIds
+import app.tandemforactual.data.store.hasWaitingPart
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.ui.core.ACCOUNT_FIELD
 import app.tandemforactual.ui.core.AMOUNT_FIELD
@@ -55,7 +56,16 @@ internal class BulkSelection(
     val records: Map<String, BudgetRecordEntity>,
     val pending: Map<String, List<OutboxOperationEntity>>,
     val group: String = Uuid.random().toString(),
-)
+) {
+    private val waitingIds by lazy { pending.values.flatten().waitingTransactionIds() }
+    private val waitingDeletes by lazy { pending.values.flatten().waitingDeleteIds() }
+
+    /** Whether a part of the split [id] has a change waiting, so a copy of the split would hold what the part was before. */
+    fun hasWaitingPart(id: String): Boolean = records[id]?.hasWaitingPart(waitingIds) == true
+
+    /** Whether a part of the split [id] is waiting to be deleted, which has to reach Actual before the split changes. */
+    fun hasWaitingPartDelete(id: String): Boolean = records[id]?.hasWaitingPart(waitingDeletes) == true
+}
 
 /** One write of a bulk action, and the waiting write it replaces, which undo puts back. */
 internal class BulkWrite(
@@ -146,7 +156,7 @@ internal fun BulkSelection.updateWrite(
 ): BulkWrite? {
     val record = records[id] ?: return null
     val waiting = pending[id].orEmpty()
-    if (waiting.any { it.status in BLOCKING_STATUSES }) return null
+    if (waiting.any { it.status in BLOCKING_STATUSES } || hasWaitingPartDelete(id)) return null
     val current = record.currentBody() ?: return null
     val create = queuedTransactionCreateToEdit(waiting)
     return if (create == null) {
@@ -197,7 +207,7 @@ internal fun BulkSelection.deleteWrite(
     now: Long,
 ): BulkWrite? {
     val record = records[id] ?: return null
-    if (pending[id].orEmpty().isNotEmpty()) return null
+    if (pending[id].orEmpty().isNotEmpty() || hasWaitingPartDelete(id)) return null
     val baseJson = record.remoteJson ?: return null
     val revision = record.remoteRevision?.takeIf { it.isNotBlank() } ?: return null
     return BulkWrite(bulkRequest(budgetId, id, LocalWriteAction.DELETE, revision, baseJson, JsonObject(emptyMap()), null, now))

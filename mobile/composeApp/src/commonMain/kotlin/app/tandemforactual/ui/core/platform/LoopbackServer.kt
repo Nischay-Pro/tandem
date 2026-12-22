@@ -13,6 +13,7 @@ internal interface LoopbackServer {
     /** Answers each request with [reply], which gets the request line and headers, until the last reply, [close] or cancellation. */
     suspend fun serve(reply: (String) -> LoopbackReply)
 
+    /** Closes the port on both addresses before it returns, so that nothing can connect after a sign-in was stopped. */
     fun close()
 }
 
@@ -24,7 +25,9 @@ internal const val LOOPBACK_BACKLOG = 16
 
 /** Browsers open spare connections, so a few wait side by side; more than this can only be another app's. */
 internal const val LOOPBACK_CONNECTIONS = 16
-internal const val LOOPBACK_POLL_MILLIS = 250
+
+/** How often to look for connections. Waiting inside the socket would keep it open for a moment after it's closed. */
+internal const val LOOPBACK_POLL_MILLIS = 50L
 
 /** How long one connection may take to send its request, which ends at [LOOPBACK_REQUEST_END] and fits [LOOPBACK_REQUEST_BYTES]. */
 internal const val LOOPBACK_REQUEST_MILLIS = 5_000L

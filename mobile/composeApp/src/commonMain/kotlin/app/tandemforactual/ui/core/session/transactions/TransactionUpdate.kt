@@ -12,6 +12,7 @@ import app.tandemforactual.data.store.LocalWriteRequest
 import app.tandemforactual.data.store.discardWrite
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findRecord
+import app.tandemforactual.data.store.hasWaitingPart
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.ui.core.CLOSED_FIELD
 import app.tandemforactual.ui.core.CONFLICT_STATUS
@@ -104,7 +105,7 @@ internal suspend fun TransactionController.updateTransaction(
         host.reportTransactionWriteMessage(uiText(Res.string.session_budget_data_unavailable))
         return false
     }
-    val editBase = readTransactionEditBase(localRepository, budgetId, transactionId) ?: return false
+    val editBase = readTransactionEditBase(localRepository, budgetId, transactionId, removeSplit) ?: return false
     val requestedAccountId = if (updateDetails) accountId?.takeIf(String::isNotBlank) else null
     if (!validateEditedTransactionAccount(updateDetails, requestedAccountId)) return false
     if (!validateEditedTransactionPayee(updateDetails, payeeId, transactionType, requestedAccountId)) return false
@@ -137,11 +138,10 @@ private suspend fun TransactionController.readTransactionEditBase(
     localRepository: LocalBudgetRepository,
     budgetId: String,
     transactionId: String,
+    removeSplit: Boolean,
 ): TransactionEditBase? {
-    val pendingForRecord =
-        localRepository
-            .readPendingWrites(budgetId)
-            .filter { it.recordType == TRANSACTION_RECORD && it.recordId == transactionId }
+    val pendingWrites = localRepository.readPendingWrites(budgetId)
+    val pendingForRecord = pendingWrites.filter { it.recordType == TRANSACTION_RECORD && it.recordId == transactionId }
     val blockingWrite = pendingForRecord.firstOrNull { it.status in setOf(SENDING_STATUS, UNCERTAIN_STATUS, CONFLICT_STATUS) }
     if (blockingWrite != null) {
         host.reportTransactionWriteMessage(blockedTransactionEditMessage(blockingWrite.status))
@@ -154,6 +154,11 @@ private suspend fun TransactionController.readTransactionEditBase(
     val revision = if (editingLocalCreate) null else current?.remoteRevision
     if (current == null || baseJson == null || current.isStaleEditBase(editingLocalCreate, revision)) {
         host.reportTransactionWriteMessage(uiText(Res.string.session_transaction_stale_edit))
+        return null
+    }
+    val waitingIds = if (removeSplit) pendingWrites.waitingTransactionIds() else pendingWrites.waitingDeleteIds()
+    if (current.hasWaitingPart(waitingIds)) {
+        host.reportTransactionWriteMessage(pendingTransactionEditMessage())
         return null
     }
     val base = runCatching { Json.parseToJsonElement(baseJson).jsonObject }.getOrNull()

@@ -18,7 +18,7 @@ import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.core.search.ActivitySearchRecord
 import app.tandemforactual.ui.core.search.ActivitySortOrder
-import app.tandemforactual.ui.core.search.matchesActivitySearch
+import app.tandemforactual.ui.core.search.findActivitySearchMatches
 import app.tandemforactual.ui.core.search.prepareActivitySearch
 import app.tandemforactual.ui.core.search.withReceipts
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -271,13 +271,7 @@ internal class ActivitySearchEvaluationState(
             withContext(Dispatchers.Default) {
                 val preparedSearch = prepareActivitySearch(search, filters, displaySettings?.currencyCode, displaySettings?.numberFormat)
                 val matchedIndices =
-                    if (search.isBlank() && filters.isEmpty()) {
-                        searchableRecords.indices.toList()
-                    } else {
-                        searchableRecords.mapIndexedNotNull { index, record ->
-                            index.takeIf { matchesActivitySearch(record, preparedSearch) }
-                        }
-                    }
+                    findActivitySearchMatches(searchableRecords, preparedSearch.takeUnless { search.isBlank() && filters.isEmpty() })
                 val refinements =
                     if (search.isBlank()) {
                         quickFilters

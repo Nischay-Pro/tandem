@@ -13,24 +13,36 @@ import app.tandemforactual.data.store.LocalWriteRequest
 import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.applyFullSnapshot
 import app.tandemforactual.data.store.bulkGroupOf
+import app.tandemforactual.data.store.claimNextWrite
 import app.tandemforactual.data.store.enqueueWrite
+import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.ui.core.SPENDING
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.pendingTransactionEditMessage
+import app.tandemforactual.ui.core.session.transactions.SplitEdit
 import app.tandemforactual.ui.core.session.transactions.applyBulkEdit
 import app.tandemforactual.ui.core.session.transactions.applyBulkEdits
 import app.tandemforactual.ui.core.session.transactions.deleteTransactionsWithUndo
 import app.tandemforactual.ui.core.session.transactions.duplicateTransactions
 import app.tandemforactual.ui.core.session.transactions.mergeTransactions
+import app.tandemforactual.ui.core.session.transactions.undoTransactionDeletes
+import app.tandemforactual.ui.core.session.transactions.updateSplit
 import app.tandemforactual.ui.core.session.transactions.updateTransaction
+import app.tandemforactual.ui.core.state.SplitEditLine
+import app.tandemforactual.ui.core.state.findSplit
+import app.tandemforactual.ui.core.state.transactionWithParent
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.rules_applied
 import app.tandemforactual.ui.generated.resources.session_bulk_marked_cleared
 import app.tandemforactual.ui.generated.resources.session_bulk_merge_amounts_differ
 import app.tandemforactual.ui.generated.resources.session_bulk_message_unchanged
 import app.tandemforactual.ui.generated.resources.session_bulk_transaction_count
+import app.tandemforactual.ui.generated.resources.session_delete_review_first
 import app.tandemforactual.ui.generated.resources.session_dot_pair
+import app.tandemforactual.ui.generated.resources.session_transactions_deleted
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -242,6 +254,123 @@ class BulkTransactionEditsTest {
             assertEquals(1, groups.distinct().size)
             assertTrue(session.transactions.deleteTransactionsWithUndo(BUDGET, setOf("t3")))
             assertNull(bulkGroupOf(queued().single { it.recordId == "t3" }.idempotencyKey))
+        }
+
+    @Test
+    fun deletingEveryPartOfASplitTogetherDeletesTheSplitAndOnePartLeavesTheRest() =
+        withBudget {
+            assertTrue(session.transactions.deleteTransactionsWithUndo(BUDGET, setOf("c1", "t1", "c2")))
+            assertEquals(setOf("t1", "p1"), queued().map { it.recordId }.toSet())
+            val notice = assertNotNull(session.transactions.undoNotice)
+            assertEquals(pluralUiText(Res.plurals.session_transactions_deleted, 3, "3"), notice.message)
+            session.transactions.undoTransactionDeletes(notice)
+            assertTrue(queued().isEmpty())
+
+            assertTrue(session.transactions.deleteTransactionsWithUndo(BUDGET, setOf("c1")))
+            assertEquals(listOf("c1"), queued().map { it.recordId })
+        }
+
+    @Test
+    fun aSplitWithAPartWaitingToBeDeletedShowsTheOthersAndTakesNoEditUntilItSyncs() =
+        withBudget {
+            assertTrue(session.transactions.deleteTransactionsWithUndo(BUDGET, setOf("c1")))
+
+            val split = assertNotNull(findSplit(repository.transactionWithParent(BUDGET, "p1"), "p1", { it }, { it.toString() }))
+            assertEquals(listOf<String?>("c2"), split.lines.map { it.id })
+
+            val edit = SplitEdit("p1", listOf(SplitEditLine("c2", -900, "rent")), -900, "", null)
+            assertFalse(session.transactions.updateSplit(BUDGET, edit))
+            assertEquals(pendingTransactionEditMessage(), session.transactionWriteMessage)
+            assertEquals(listOf("c1"), queued().map { it.recordId })
+        }
+
+    @Test
+    fun aSplitWithAPartWaitingToBeDeletedKeepsThatPartHiddenFromOtherEdits() =
+        withBudget {
+            assertTrue(session.transactions.deleteTransactionsWithUndo(BUDGET, setOf("c1")))
+
+            assertFalse(session.transactions.applyBulkEdit(BUDGET, listOf("c2"), BulkTransactionEdit.SetCleared(true)))
+            assertFalse(session.transactions.duplicateTransactions(BUDGET, listOf("c2")))
+
+            assertEquals(listOf("c1"), queued().map { it.recordId })
+            assertEquals(true, repository.findRecord(BUDGET, "transaction", "c1")?.localDeleted)
+        }
+
+    @Test
+    fun aRecategorizedPartHoldsBackOnlyWhatWouldSendOrCopyItsOldCategory() =
+        withBudget {
+            assertTrue(session.transactions.applyBulkEdit(BUDGET, listOf("c1"), BulkTransactionEdit.SetCategory("rent")))
+            assertTrue(session.transactions.applyBulkEdit(BUDGET, listOf("c2"), BulkTransactionEdit.SetCleared(true)))
+            assertEquals(setOf("c1", "p1"), queued().map { it.recordId }.toSet())
+            undo()
+            assertEquals(listOf("c1"), queued().map { it.recordId })
+
+            assertFalse(session.transactions.duplicateTransactions(BUDGET, listOf("c2")))
+            val lines = listOf(SplitEditLine("c1", -500, "food"), SplitEditLine("c2", -400, "rent"))
+            assertFalse(session.transactions.updateSplit(BUDGET, SplitEdit("p1", lines, -900, "", null)))
+            assertFalse(
+                session.transactions.updateTransaction(
+                    budgetId = BUDGET,
+                    transactionId = "p1",
+                    amountText = "9.00",
+                    notes = "",
+                    originalAmountMinor = -900L,
+                    transactionType = SPENDING,
+                    removeSplit = true,
+                ),
+            )
+            assertEquals(pendingTransactionEditMessage(), session.transactionWriteMessage)
+            assertEquals(listOf("c1"), queued().map { it.recordId })
+        }
+
+    @Test
+    fun theTransactionLeftOnceEveryPartIsDeletedTakesNoEditUntilTheySync() =
+        withBudget {
+            assertTrue(session.transactions.deleteTransactionsWithUndo(BUDGET, setOf("c1")))
+            assertTrue(session.transactions.deleteTransactionsWithUndo(BUDGET, setOf("c2")))
+            assertEquals(false, repository.findRecord(BUDGET, "transaction", "p1")?.isParent)
+
+            assertFalse(session.transactions.applyBulkEdit(BUDGET, listOf("p1"), BulkTransactionEdit.AddTag("work")))
+            assertFalse(
+                session.transactions.updateTransaction(
+                    budgetId = BUDGET,
+                    transactionId = "p1",
+                    amountText = "9.00",
+                    notes = "categorized",
+                    originalAmountMinor = -900L,
+                    transactionType = SPENDING,
+                ),
+            )
+            assertEquals(pendingTransactionEditMessage(), session.transactionWriteMessage)
+
+            assertEquals(setOf("c1", "c2"), queued().map { it.recordId }.toSet())
+            assertEquals(true, repository.findRecord(BUDGET, "transaction", "c1")?.localDeleted)
+        }
+
+    @Test
+    fun aSplitPickedWithAPartOrAfterOneIsDeletedAsOne() =
+        withBudget {
+            for (picked in listOf(linkedSetOf("c1", "p1"), linkedSetOf("p1", "c1"))) {
+                assertTrue(session.transactions.deleteTransactionsWithUndo(BUDGET, picked))
+                assertEquals(listOf("p1"), queued().map { it.recordId })
+                session.transactions.undoTransactionDeletes(assertNotNull(session.transactions.undoNotice))
+                assertTrue(queued().isEmpty())
+            }
+
+            assertTrue(session.transactions.deleteTransactionsWithUndo(BUDGET, setOf("c1")))
+            assertTrue(session.transactions.deleteTransactionsWithUndo(BUDGET, setOf("c2", "t1")))
+            assertEquals(setOf("p1", "t1"), queued().map { it.recordId }.toSet())
+        }
+
+    @Test
+    fun aSplitWaitsForAPartsDeleteThatIsAlreadyOnItsWay() =
+        withBudget {
+            assertTrue(session.transactions.deleteTransactionsWithUndo(BUDGET, setOf("c1")))
+            assertNotNull(repository.claimNextWrite(BUDGET))
+
+            assertFalse(session.transactions.deleteTransactionsWithUndo(BUDGET, setOf("p1")))
+            assertEquals(uiText(Res.string.session_delete_review_first), session.transactionWriteMessage)
+            assertTrue(queued().isEmpty())
         }
 
     @Test

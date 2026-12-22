@@ -117,6 +117,23 @@ class ActualBudgetEditsTest {
     }
 
     @Test
+    fun aBalanceThatLeavesTheBudgetNeedsACategoryAsInActual() {
+        val f = editsFixture()
+        val brokerage = f.id("accounts", "Brokerage")
+        val groceries = f.id("categories", "Groceries")
+        val cash = f.edits.createAccount("Cash", false, null, 2_500L)
+        f.rejects("Choose a category for the balance you move") { closeAccount(cash, brokerage, null) }
+        assertEquals(0L, f.one("SELECT closed FROM accounts WHERE id = ?", cash)!!["closed"])
+
+        f.edits.closeAccount(cash, brokerage, groceries)
+
+        assertEquals(groceries, f.one("SELECT category FROM v_transactions WHERE account = ? AND amount = -2500", cash)!!["category"])
+        val house = f.edits.createAccount("House", true, null, 7_000L)
+        f.edits.closeAccount(house, f.id("accounts", "Checking"), null)
+        assertEquals(1L, f.one("SELECT closed FROM accounts WHERE id = ?", house)!!["closed"])
+    }
+
+    @Test
     fun rulesFollowActual() {
         val f = editsFixture()
 

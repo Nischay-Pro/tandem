@@ -29,9 +29,11 @@ class ActualSyncException(
     cause: Throwable? = null,
 ) : IllegalStateException(message, cause)
 
+/** [confirmedThrough] is the last row of the message log Actual is known to have, null when the tries never agreed. */
 data class ActualSyncResult(
     val received: List<CrdtMessage>,
     val lastSyncedTimestamp: String,
+    val confirmedThrough: Long?,
 )
 
 /**
@@ -80,6 +82,7 @@ class ActualSyncEngine(
             val incoming = response.messages.map(::decode)
             var localTimeChanged = false
             var syncedTimestamp = ""
+            var lastLogged = 0L
             val diff =
                 guard.locked {
                     localTimeChanged = clock.clock.timestamp.toString() != currentTime
@@ -95,9 +98,10 @@ class ActualSyncEngine(
                                 }.getOrThrow()
                     }
                     syncedTimestamp = clock.clock.timestamp.toString()
+                    lastLogged = store.db.lastLogged()
                     MerkleTrie.diff(serverMerkle, clock.merkle)
-                } ?: return ActualSyncResult(received, syncedTimestamp)
-            if (receiveOnly && diff == prevDiff) return ActualSyncResult(received, syncedTimestamp)
+                } ?: return ActualSyncResult(received, syncedTimestamp, lastLogged)
+            if (receiveOnly && diff == prevDiff) return ActualSyncResult(received, syncedTimestamp, confirmedThrough = null)
             if ((count >= MAX_UNCHANGED_ROUNDS && diff == prevDiff) || count >= MAX_ROUNDS) throw ActualSyncException("out-of-sync")
             since = ActualTimestamp(diff, 0, "0").toString()
             count = if (localTimeChanged) 0 else count + 1

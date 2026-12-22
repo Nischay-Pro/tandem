@@ -423,6 +423,9 @@ internal const val STAGE_FIELD = "stage"
 internal const val STARTING_BALANCE_FIELD = "startingBalance"
 internal const val START_FIELD = "start"
 internal const val SUBTRANSACTIONS_FIELD = "subtransactions"
+
+/** What a split shows for its category, as in Actual. */
+internal const val SPLIT_CATEGORY = "Split"
 internal const val TARGET_ACCOUNT_ID_FIELD = "targetAccountId"
 internal const val TARGET_PAYEE_ID_FIELD = "targetPayeeId"
 internal const val TOMBSTONE_FIELD = "tombstone"
