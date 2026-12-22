@@ -39,18 +39,14 @@ internal fun ServerSwitchEffect(
  */
 @Composable
 internal fun HiddenSelectionEffect(ctx: ShellContext) {
-    val onBudgetOwnerChanged = ctx.env.onBudgetOwnerChanged
     val state = ctx.state
     val shell = ctx.shell
     val mobileSession = ctx.mobileSession
-    DisposableEffect(mobileSession, onBudgetOwnerChanged) {
-        mobileSession.onOwnerChanged = { onBudgetOwnerChanged?.invoke() }
-        onDispose { mobileSession.onOwnerChanged = {} }
-    }
+    OwnerChangeEffect(state, mobileSession, ctx.env.onBudgetOwnerChanged)
     LaunchedEffect(shell.sessionRestoreComplete, state.settingsStorageReady, state.selectedBudgetId, mobileSession.otherServerBudgetIds) {
         val ready = shell.sessionRestoreComplete && state.settingsStorageReady
         if (ready && state.selectedBudgetId in mobileSession.budgetsFromOtherServers()) {
-            clearHiddenSelection(state)
+            clearSelection(state)
             mobileSession.apiClient.currentServerUrl?.let { serverUrl ->
                 useSwitchedServer(state, SwitchedServer(serverUrl, mobileSession.localServerAddress))
             }
@@ -59,8 +55,24 @@ internal fun HiddenSelectionEffect(ctx: ShellContext) {
     }
     LaunchedEffect(mobileSession.hiddenSignOuts) {
         if (mobileSession.hiddenSignOuts == 0) return@LaunchedEffect
-        clearHiddenSelection(state)
+        clearSelection(state)
         leaveHiddenBudget(ctx.route, mobileSession, ctx.navigation)
+    }
+}
+
+/** Drops what the last person typed on every budget's planning screens once the budgets are someone else's, open or not. */
+@Composable
+internal fun OwnerChangeEffect(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    onBudgetOwnerChanged: (() -> Unit)?,
+) {
+    DisposableEffect(state, mobileSession, onBudgetOwnerChanged) {
+        mobileSession.onOwnerChanged = {
+            state.planningInputsByBudget = emptyMap()
+            onBudgetOwnerChanged?.invoke()
+        }
+        onDispose { mobileSession.onOwnerChanged = {} }
     }
 }
 
@@ -89,13 +101,8 @@ internal fun useSwitchedServer(
     clearSelection(state)
 }
 
-/** [clearSelection] for a budget kept under another sign-in, with what its person typed on every budget's planning screens. */
-internal fun clearHiddenSelection(state: AppState) {
-    state.planningInputsByBudget = emptyMap()
-    clearSelection(state)
-}
-
 private fun clearSelection(state: AppState) {
+    state.planningInputsByBudget = emptyMap()
     state.pendingBudgetSelectionOrigin = null
     state.selectedBudget = ""
     state.selectedBudgetId = ""

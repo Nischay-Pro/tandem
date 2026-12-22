@@ -8,7 +8,7 @@ Open it from the App Menu: **Extra money**.
 
 ## Enter an amount
 
-Type the amount under **Extra each month**. Tandem starts you off with about 5% of your typical monthly spending, rounded down to its first digit (for example 100 when you spend about 3,400 a month). It keeps the amount you type when you leave the page, for as long as the app stays open.
+Type the amount under **Extra each month**. Tandem starts you off with about 5% of your typical monthly spending, rounded down to its first digit (for example 100 when you spend about 3,400 a month). It keeps the amount you type when you leave the page, until you close the app, switch servers or someone else signs in.
 
 Typical spending works the same way as in [What if](what-if.md#your-typical-month): a past month's own figures, or an average of recent full months while the current month isn't over. If no month is open, Tandem shows **Open a budget month first**.
 

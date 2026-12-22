@@ -27,7 +27,7 @@ On Home, the **Savings goals** card shows each goal's saved amount of its target
 
 ## Plan the timeline
 
-1. Enter the amount under **Each month**. Tandem fills in the total your dated goals need each month to reach their targets on time (the same "about a month" figure as on Home, added up). Goals without a target date add nothing to it. Tandem keeps the amount you type, how it's shared and the order of your goals when you leave the page, for as long as the app stays open.
+1. Enter the amount under **Each month**. Tandem fills in the total your dated goals need each month to reach their targets on time (the same "about a month" figure as on Home, added up). Goals without a target date add nothing to it. Tandem keeps the amount you type, how it's shared and the order of your goals when you leave the page, until you close the app, switch servers or someone else signs in.
 2. Choose how the amount is shared:
    - **One at a time** (the default): each goal is filled in order before the next one starts.
    - **Split evenly**: the amount is shared evenly between every goal still open. When one goal is reached, the money it no longer needs goes to the others in the same month.

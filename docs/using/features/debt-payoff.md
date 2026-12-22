@@ -36,7 +36,7 @@ For a credit card you carry a balance on, **Your debts** also shows what paying 
 ## Choose a strategy and an extra amount
 
 1. Choose **Highest interest first** (the default) or **Smallest balance first**.
-2. Under **Extra each month**, choose how much to pay on top of the minimums: **None** or one of five amounts scaled to your minimums. Tandem starts on **None** until you choose an amount. It keeps both choices when you leave the page, for as long as the app stays open.
+2. Under **Extra each month**, choose how much to pay on top of the minimums: **None** or one of five amounts scaled to your minimums. Tandem starts on **None** until you choose an amount. It keeps both choices when you leave the page, until you close the app, switch servers or someone else signs in.
 
 **Highest interest first** (avalanche) puts the extra on the debt with the highest APR. When two have the same APR, the smaller balance goes first. It usually costs the least interest.
 
