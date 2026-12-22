@@ -230,6 +230,13 @@ internal class TandemMobileSession(
     var isSigningIn by mutableStateOf(false)
         internal set
 
+    /** Whether the sign-in page is held as it is: from finishing a sign-in there until the page has left the screen. */
+    var isFinishingSignIn by mutableStateOf(false)
+        internal set
+
+    /** Whether another sign-in has to wait for the one on the page. */
+    val isSignInBusy: Boolean get() = isSigningIn || isFinishingSignIn
+
     /** Other servers this device stays signed in to, newest last. */
     var savedServers by mutableStateOf<List<SavedServer>>(emptyList())
         internal set
