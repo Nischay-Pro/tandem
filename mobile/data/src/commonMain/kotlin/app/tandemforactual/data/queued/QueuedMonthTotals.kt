@@ -101,7 +101,7 @@ private class QueuedStructure(
     val moves = edits.groupsOf(setOf(QueuedEditKind.MOVE_CATEGORY_TO_GROUP))
 }
 
-private val groupCreateKinds = setOf(QueuedEditKind.CREATE_CATEGORY_GROUP, QueuedEditKind.REFRESH_CATEGORY_GROUP_CREATE)
+internal val groupCreateKinds = setOf(QueuedEditKind.CREATE_CATEGORY_GROUP, QueuedEditKind.REFRESH_CATEGORY_GROUP_CREATE)
 
 private val categoryCreateKinds = setOf(QueuedEditKind.CREATE_CATEGORY, QueuedEditKind.REFRESH_CATEGORY_CREATE)
 

@@ -209,8 +209,19 @@ private class MonthWalk(
     val transfers = pendingCategoryTransfers(queued, homes.groupOf).filterValues { it !in deleted }
     val gone = deleted - transfers.keys
     val parts = transfers.entries.groupBy({ it.value }, { it.key }).mapValues { (target, sources) -> sources.toSet() + target }
+    val pendingRows = pendingCategories.keys - deleted
+    val pendingIncome =
+        (queued.filter { it.kind in groupCreateKinds && it.income }.map { it.itemId } + homes.incomeGroupIds).toSet().let { groups ->
+            pendingRows.filterTo(HashSet()) { homes.groupOf[it] in groups }
+        }
     private var carried = 0L
     private var previous: WalkedMonth? = null
+
+    /** A category waiting to be created, which [waiting] transactions already spend in. */
+    fun pendingRow(
+        id: String,
+        waiting: Long,
+    ) = MonthRow(0L, 0L, 0L, carryover = false, income = id in pendingIncome, hidden = false, waiting = waiting)
 
     fun run(months: List<Pair<String, JsonObject>>): List<MonthChanges> =
         months.map { (monthId, month) ->
@@ -226,7 +237,8 @@ private class MonthWalk(
         month: JsonObject,
     ): WalkedMonth {
         val waiting = activity.of(monthId)
-        val rows = month.monthRows(waiting)
+        val synced = month.monthRows(waiting)
+        val rows = synced + (waiting.keys - synced.keys).filter { it in pendingRows }.associateWith { pendingRow(it, waiting.getValue(it)) }
         val overspent = previous?.takeIf { envelope }?.let { overspentChange(it) } ?: 0L
         val income =
             rows.entries.sumOf { (id, row) ->
