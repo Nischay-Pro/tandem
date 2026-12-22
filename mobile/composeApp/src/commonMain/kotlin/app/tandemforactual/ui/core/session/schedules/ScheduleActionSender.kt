@@ -6,7 +6,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.api.client.manageBudgetSchedule
-import app.tandemforactual.api.client.withExclusiveSession
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.beginScheduleAction
@@ -16,6 +15,8 @@ import app.tandemforactual.data.store.markScheduleActionRejected
 import app.tandemforactual.data.store.markScheduleActionUncertain
 import app.tandemforactual.data.store.reasonFor
 import app.tandemforactual.data.store.returnScheduleActionToQueue
+import app.tandemforactual.data.store.sameActualServer
+import app.tandemforactual.data.store.serverReasonFor
 import app.tandemforactual.ui.core.CACHE_OWNER_FIELD
 import app.tandemforactual.ui.core.CREATE_ACTION
 import app.tandemforactual.ui.core.DATED_SCHEDULE_ACTIONS
@@ -25,6 +26,7 @@ import app.tandemforactual.ui.core.ENCRYPTED_FIELD
 import app.tandemforactual.ui.core.EXPECTED_NEXT_DATE_FIELD
 import app.tandemforactual.ui.core.EXPECTED_POSTED_FIELD
 import app.tandemforactual.ui.core.FIELDS_FIELD
+import app.tandemforactual.ui.core.IDENTITY_MISMATCH_ERROR_CODE
 import app.tandemforactual.ui.core.INVALID_DEVICE_CREDENTIAL_ERROR_CODE
 import app.tandemforactual.ui.core.MILLIS_PER_SECOND
 import app.tandemforactual.ui.core.NAME_FIELD
@@ -115,7 +117,9 @@ internal class ScheduleActionSender(
 
     private suspend fun nextQueuedAction(): OutboxOperationEntity? {
         val cacheOwner = host.activeBudgetCacheOwner()
-        return nextQueuedScheduleAction(controller.pendingScheduleActions) { !canSendNow(it, cacheOwner) }
+        val actions = controller.pendingScheduleActions
+        val elsewhere = actions.map { it.budgetId }.distinct().filter { host.writeLock.serverReasonFor(it) != null }
+        return nextQueuedScheduleAction(actions) { it.budgetId in elsewhere || !canSendNow(it, cacheOwner) }
     }
 
     private fun queuedPayload(request: OutboxOperationEntity): JsonObject? =
@@ -128,7 +132,8 @@ internal class ScheduleActionSender(
     ): Boolean {
         val payload = queuedPayload(request)?.takeIf { request.budgetId !in host.replacedBudgets } ?: return false
         val expectedOwner = payload[CACHE_OWNER_FIELD]?.jsonPrimitive?.contentOrNull
-        if (expectedOwner.isNullOrBlank() || expectedOwner != cacheOwner) return false
+        // The budget's own owner says whose edits these are; the action only has to be for the same server.
+        if (expectedOwner.isNullOrBlank() || !sameActualServer(expectedOwner, cacheOwner.orEmpty())) return false
         return payload[ENCRYPTED_FIELD]?.jsonPrimitive?.booleanOrNull != true ||
             !host.scheduleActionEncryptionPasswords[request.budgetId].isNullOrBlank()
     }
@@ -206,7 +211,7 @@ internal class ScheduleActionSender(
         request: OutboxOperationEntity,
         ready: Prepared.Ready,
     ) {
-        host.apiClient.withExclusiveSession {
+        host.sendForBudget(request.budgetId) {
             host.apiClient.manageBudgetSchedule(
                 budgetId = request.budgetId,
                 scheduleId = request.recordId,
@@ -253,7 +258,7 @@ internal class ScheduleActionSender(
                     false
                 }
 
-                error.errorCode in setOf(INVALID_DEVICE_CREDENTIAL_ERROR_CODE, SIGN_IN_REQUIRED_ERROR_CODE, SIGN_IN_EXPIRED_ERROR_CODE) -> {
+                error.errorCode in SIGN_IN_ERROR_CODES -> {
                     localRepository.returnScheduleActionToQueue(request.operationId, error.errorCode)
                     true
                 }
@@ -280,6 +285,14 @@ internal class ScheduleActionSender(
         return pause
     }
 }
+
+private val SIGN_IN_ERROR_CODES =
+    setOf(
+        INVALID_DEVICE_CREDENTIAL_ERROR_CODE,
+        SIGN_IN_REQUIRED_ERROR_CODE,
+        SIGN_IN_EXPIRED_ERROR_CODE,
+        IDENTITY_MISMATCH_ERROR_CODE,
+    )
 
 /**
  * Undo was tapped while [delete] was being sent: its restore is queued, so refreshing between the two would flash the

@@ -76,6 +76,11 @@ final class IosBudgetNotifications {
         }
     }
 
+    /// Notifications about a budget whose owner signed out, or handed the device to someone else, go with it.
+    func clearDelivered() {
+        center.removeAllDeliveredNotifications()
+    }
+
     func syncFailed() {
         post(
             identifier: "tandem-sync-failed",
