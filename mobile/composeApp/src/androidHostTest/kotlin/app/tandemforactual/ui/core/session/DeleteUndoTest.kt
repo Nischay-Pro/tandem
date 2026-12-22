@@ -133,7 +133,7 @@ class DeleteUndoTest {
                 assertTrue(session.schedules.undoScheduleCompletion("budget-1", "rent", restarted = false, null))
                 assertEquals(RESTART_ACTION, repository.readScheduleActionQueue().single().action)
                 assertTrue(session.schedules.undoScheduleCompletion("budget-1", "gym", restarted = true, null))
-                assertEquals(COMPLETE_ACTION, repository.readScheduleActionQueue().last().action)
+                assertEquals(COMPLETE_ACTION, repository.readScheduleActionQueue().single { it.recordId == "gym" }.action)
                 session.stopWork()
             } finally {
                 database.close()

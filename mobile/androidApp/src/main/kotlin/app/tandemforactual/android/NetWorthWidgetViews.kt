@@ -30,20 +30,30 @@ internal fun netWorthViews(
     val title = netWorthTitle(context, summary)
     views.setTextViewText(R.id.widget_budget_name, title)
     val hidden = summary == null || summary.amountsHidden
-    views.setViewVisibility(R.id.widget_locked, if (hidden) View.VISIBLE else View.GONE)
+    views.setViewVisibility(R.id.widget_budget_name, View.VISIBLE)
+    views.setViewVisibility(R.id.widget_locked, View.GONE)
     views.setViewVisibility(R.id.widget_amounts, if (hidden) View.GONE else View.VISIBLE)
-    views.setTextViewText(
-        R.id.widget_locked,
-        context.getString(
+    if (hidden) {
+        val message =
             when {
                 summary == null -> R.string.widget_choose_budget
                 summary.locked -> R.string.widget_locked
                 else -> R.string.widget_see_net_worth
-            },
-        ),
-    )
+            }
+        views.showMessage(context, context.getString(message), netWorthRoom(context, title, sizeDp))
+    }
     if (summary != null && !hidden) showNetWorth(context, views, summary, title, sizeDp)
     return views
+}
+
+private fun netWorthRoom(
+    context: Context,
+    title: String,
+    sizeDp: SizeF,
+): MessageRoom {
+    val textWidth = sizeDp.width - NET_WORTH_SIDES_DP
+    val header = wrappedHeightDp(context, title, TITLE_SP, bold = true, widthDp = textWidth)
+    return MessageRoom(title, listOf(R.id.widget_budget_name), header, textWidth, sizeDp.height - NET_WORTH_ENDS_DP)
 }
 
 private fun showNetWorth(

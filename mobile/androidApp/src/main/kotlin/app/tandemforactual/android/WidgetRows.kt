@@ -96,6 +96,20 @@ internal fun titleHeightDp(
     widthDp: Float,
 ): Float = wrappedHeightDp(context, title, TITLE_SP, bold = true, widthDp = widthDp - WIDGET_SIDES_DP)
 
+/** The room under [title] in widget_bills. */
+internal fun titledRoom(
+    context: Context,
+    title: String,
+    sizeDp: SizeF,
+): MessageRoom =
+    MessageRoom(
+        title,
+        listOf(R.id.widget_budget_name),
+        headerDp = titleHeightDp(context, title, sizeDp.width) + TITLE_GAP_DP,
+        widthDp = sizeDp.width - WIDGET_SIDES_DP,
+        heightDp = sizeDp.height - WIDGET_ENDS_DP,
+    )
+
 /** The width, in dp, [text] takes on one line at [sp]. */
 internal fun lineWidthDp(
     context: Context,
@@ -138,26 +152,18 @@ internal fun <T> rowsThatFit(
     text: (T) -> Pair<String, String>,
 ): List<FittedRow<T>> = rowsThatFit(PaintMeasure(context), items, widthDp, heightDp, text)
 
-/**
- * Shows the fitted rows in [rowsId], or [summary] in [messageId] when not even one row fits. [items] is every row's
- * name and amount, so TalkBack hears the rows left out too.
- */
+/** Shows the fitted rows, or [summary] in [room] when not even one fits; TalkBack also hears the [items] left out. */
 internal fun <T> RemoteViews.showRows(
     context: Context,
     rows: List<FittedRow<T>>,
-    ids: Pair<Int, Int>,
+    room: MessageRoom,
     summary: String,
     items: List<Pair<String, String>>,
     row: (FittedRow<T>, String?) -> RemoteViews,
 ) {
-    val (rowsId, messageId) = ids
-    addRows(context, rows, rowsId, items, row)
-    setViewVisibility(rowsId, if (rows.isEmpty()) View.GONE else View.VISIBLE)
-    setViewVisibility(messageId, if (rows.isEmpty()) View.VISIBLE else View.GONE)
-    if (rows.isEmpty()) {
-        setTextViewText(messageId, summary)
-        setContentDescription(messageId, rowsSpoken(summary, items))
-    }
+    addRows(context, rows, R.id.widget_rows, items, row)
+    setViewVisibility(R.id.widget_rows, if (rows.isEmpty()) View.GONE else View.VISIBLE)
+    if (rows.isEmpty()) showMessage(context, summary, room, rowsSpoken(summary, items))
 }
 
 /** Adds [rows] to [rowsId]; the last one also reads out the [items] past them, as "and 2 more: …". */
