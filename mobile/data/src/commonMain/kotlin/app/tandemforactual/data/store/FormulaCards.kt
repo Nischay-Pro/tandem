@@ -59,8 +59,15 @@ private fun staticFontSize(saved: JsonElement?): Double {
     return size.coerceIn(MIN_FONT_SIZE, MAX_FONT_SIZE)
 }
 
-/** The budget data formula cards read, from the records on this device with the [waiting] edits, for [todayIso]. */
+/** [formulaBudget], read off the main thread. */
 suspend fun LocalBudgetRepository.readFormulaBudget(
+    budgetId: String,
+    todayIso: String,
+    waiting: WaitingEdits,
+): FormulaBudget = withContext(Dispatchers.Default) { formulaBudget(budgetId, todayIso, waiting) }
+
+/** The budget data formula cards read, from the records on this device with the [waiting] edits, for [todayIso]. */
+private suspend fun LocalBudgetRepository.formulaBudget(
     budgetId: String,
     todayIso: String,
     waiting: WaitingEdits,
@@ -73,7 +80,7 @@ suspend fun LocalBudgetRepository.readFormulaBudget(
         categoryGroups = waiting.groupBodies(bodies.getValue("category-group")),
         payees = bodies.getValue("payee"),
         accounts = bodies.getValue("account"),
-        budgetMonths = withContext(Dispatchers.Default) { waiting.months(months).map { it.second } },
+        budgetMonths = waiting.months(months).map { it.second },
         today = todayIso,
     )
 }

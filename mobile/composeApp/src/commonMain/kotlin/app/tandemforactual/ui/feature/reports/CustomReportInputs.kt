@@ -44,28 +44,23 @@ internal fun rememberCustomReportInputs(
     val counting = rememberAppCounting(state, mobileSession)
     val release = ActualRelease.of(mobileSession.serverVersions?.actual)
     val tags by rememberBudgetTags(mobileSession, state.selectedBudgetId)
-    val months by produceState(emptyList<BudgetRecordEntity>(), state.selectedBudgetId, mobileSession.repository) {
+    val budgetId = state.selectedBudgetId
+    val months by produceState<Pair<String, List<BudgetRecordEntity>>?>(null, budgetId, mobileSession.repository) {
         val repository = mobileSession.repository ?: return@produceState
-        repository.observeRecords(state.selectedBudgetId, BUDGET_MONTH_RECORD).collect { value = it }
+        repository.observeRecords(budgetId, BUDGET_MONTH_RECORD).collect { value = budgetId to it }
     }
     val weekStart = state.budgetDisplaySettings?.firstDayOfWeekIdx ?: SUNDAY
-    val waiting = rememberWaitingEdits(state.selectedBudgetId, mobileSession)
-    val budgets by produceState<WalkedBudgets?>(null, months, waiting) {
-        value = WalkedBudgets(months, waiting, withContext(Dispatchers.Default) { reportBudgets(months, waiting) })
+    val waiting = rememberWaitingEdits(budgetId, mobileSession)
+    val budgets by produceState<Pair<String, ReportBudgets>?>(null, months, waiting) {
+        val (monthsBudget, records) = months ?: return@produceState
+        value = monthsBudget to withContext(Dispatchers.Default) { reportBudgets(records, waiting) }
     }
-    val current = budgets?.takeIf { it.months === months && it.waiting == waiting }?.budgets
+    val current = budgets.forBudget(budgetId)
     val extras = remember(tags, current, weekStart) { current?.let { ReportExtras(tags, it, weekStart) } }
     return remember(records, counting, release, extras) {
         if (records != null && counting != null && extras != null) CustomReportInputs(records, counting, release, extras) else null
     }
 }
-
-/** [budgets] worked out in the background from [months] with the [waiting] edits, so a stale result is never shown. */
-private class WalkedBudgets(
-    val months: List<BudgetRecordEntity>,
-    val waiting: WaitingEdits,
-    val budgets: ReportBudgets,
-)
 
 /** The budgeted amounts and budget order of the months among [records] still in the budget, with the [waiting] edits. */
 internal fun reportBudgets(

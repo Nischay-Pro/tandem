@@ -262,7 +262,7 @@ internal fun rememberWaitingEdits(
 internal fun rememberWaitingDeletes(
     budgetId: String,
     mobileSession: TandemMobileSession,
-): WaitingEdits =
-    remember(mobileSession, budgetId) {
-        derivedStateOf(structuralEqualityPolicy()) { mobileSession.waitingEditsFor(budgetId).deletes() }
-    }.value
+): WaitingEdits {
+    val waiting = rememberWaitingEdits(budgetId, mobileSession)
+    return remember(waiting) { waiting.deletes() }
+}

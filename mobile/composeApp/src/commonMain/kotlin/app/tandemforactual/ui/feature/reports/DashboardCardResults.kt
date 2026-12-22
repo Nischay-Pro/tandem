@@ -2,6 +2,7 @@ package app.tandemforactual.ui.feature.reports
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import app.tandemforactual.data.counting.CountingCurrency
@@ -35,14 +36,19 @@ internal fun rememberDashboardBudget(
 ): State<FormulaBudget?> {
     val waiting = rememberWaitingEdits(budgetId, mobileSession)
     val needed = pages.orEmpty().any { it.cards.isNotEmpty() }
-    return produceState<FormulaBudget?>(null, budgetId, mobileSession.repository, needed, waiting) {
-        val repository = mobileSession.repository ?: return@produceState
-        if (!needed) return@produceState
-        repository.observeRecords(budgetId, TRANSACTION_RECORD).collect {
-            value = repository.readFormulaBudget(budgetId, platformTodayIsoDate(), waiting)
+    val read =
+        produceState<Pair<String, FormulaBudget>?>(null, budgetId, mobileSession.repository, needed, waiting) {
+            if (!needed) value = null
+            val repository = mobileSession.repository?.takeIf { needed } ?: return@produceState
+            repository.observeRecords(budgetId, TRANSACTION_RECORD).collect {
+                value = budgetId to repository.readFormulaBudget(budgetId, platformTodayIsoDate(), waiting)
+            }
         }
-    }
+    return remember(read, budgetId) { derivedStateOf { read.value.forBudget(budgetId) } }
 }
+
+/** What was read for [budgetId], or null while what's held was read for another budget. */
+internal fun <T> Pair<String, T>?.forBudget(budgetId: String): T? = this?.takeIf { it.first == budgetId }?.second
 
 /**
  * The dashboard cards [select] picks, each worked out by [compute] from the dashboard's [budget]. Amounts in other
