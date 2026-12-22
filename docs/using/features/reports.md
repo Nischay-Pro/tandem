@@ -100,7 +100,7 @@ Net worth doesn't use the period picker. In the full report, its own pills pick 
 How Tandem works it out:
 
 - Like Actual's net worth report, it adds up every account's transactions to the end of each month. Accounts you've closed since count for the months they were open.
-- Months follow your month start setting, so with a month starting on the 25th, each point is the balance on the 24th. The current month uses today's balance, the same total as Home and Accounts.
+- Months follow your month start setting, so with a month starting on the 25th, each point is the balance on the 24th. The current month stops at today, as in Actual, so a transaction dated later doesn't count yet, while Home and Accounts already count it.
 - Accounts in another currency are converted into the budget's currency at the rate for the end of each month. If a currency has no rate, its accounts are left out and a note names it.
 
 Tap a point on the chart to see that month's net worth, assets and debts at the top. The **Monthly history** list shows the same figures for every month. Net worth doesn't open transactions.
@@ -110,7 +110,7 @@ Tap a point on the chart to see that month's net worth, assets and debts at the 
 - Tap a bar, point or slice to select it. A label shows its amount. Where it can, the label has **View transactions**, which opens the matching transactions in Activity.
 - When a period has more months than fit on the screen, the chart scrolls sideways and starts at the latest month. Touch and hold, then drag, to move the selection from month to month.
 - The current month's name is highlighted under the bars.
-- The amounts beside the chart are shortened, for example $2.5K.
+- Report figures use your budget's number format, decimals and currency symbol, like the rest of the app. The amounts beside the chart are shortened to fit, for example $2.5K or 2,5K €.
 - With **Hide amounts** on, every amount and axis label is hidden. See [Privacy mode](../security/privacy-mode.md).
 - With a screen reader, each chart reads its title, its summary and every point. Adjust the chart like a slider to move the selection.
 

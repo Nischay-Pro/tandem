@@ -71,6 +71,16 @@ class StoredCountingTest {
         }
 
     @Test
+    fun aBudgetWithNoCurrencyCountsInThePhonesCurrency() =
+        withStoredBudget(
+            listOf(storedRecord("budget-settings", "display", """{"currencyCode":"","currencySymbol":"","currencyFractionDigits":2}""")) +
+                records.drop(1),
+        ) { repository ->
+            val counting = storedCounting(repository, "budget", chosen.copy(deviceCurrency = "EUR"))
+            assertEquals(5_500L, counting.flows("2026-11", "2026-11-30").spendingMinor)
+        }
+
+    @Test
     fun anAccountsClassComesFromItsChosenLinkedOrGuessedKind() {
         val accounts =
             listOf(

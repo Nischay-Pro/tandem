@@ -33,7 +33,7 @@ class CountingTotalsSwitchesTest {
 
     private fun netWorth(options: CountingOptions): Long =
         Counting
-            .balances(book(rows, accounts), "2026-12-31", "2026-12-31", USD, options)
+            .balancesThrough(book(rows, accounts), "2026-12-31", "2026-12-31", USD, options)
             .netWorth
             .totalMinor
 

@@ -2,10 +2,10 @@
   "today": "2026-11-21",
   "displaySettings": {
     "budgetType": "tracking",
-    "currencyCode": "USD",
-    "currencySymbol": "$",
+    "currencyCode": "",
+    "currencySymbol": "",
     "currencyFractionDigits": 2,
-    "numberFormat": null,
+    "numberFormat": "comma-dot",
     "hideFraction": false,
     "currencySymbolPosition": "before",
     "currencySpaceBetweenAmountAndSymbol": false

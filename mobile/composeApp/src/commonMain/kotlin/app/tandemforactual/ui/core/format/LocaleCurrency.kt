@@ -3,41 +3,42 @@ package app.tandemforactual.ui.core.format
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.STORED_AMOUNT_DIGITS
 
-internal expect fun platformFormatCurrency(
+/** An amount in the budget's format, or the phone's before the budget's settings are known. */
+internal fun platformFormatCurrency(
     minorUnits: Long,
     displaySettings: BudgetDisplaySettings?,
-): String
+): String = displaySettings?.let { formatBudgetMoney(minorUnits, it) } ?: platformFormatDeviceCurrency(minorUnits, null)
 
-internal expect fun platformFormatReportCurrency(
-    minorUnits: Long,
-    currencyCode: String?,
-    fractionDigits: Int?,
-): String
-
-internal expect fun platformFormatDecimal(
+/** An amount as it is edited: every stored decimal the currency allows, even when the budget hides fractions. */
+internal fun platformFormatDecimal(
     minorUnits: Long,
     displaySettings: BudgetDisplaySettings?,
-): String
+): String {
+    val digits = typedAmountDigits(displaySettings?.currencyFractionDigits ?: platformDeviceCurrencyDigits())
+    val shown = roundForDisplay(minorUnits, digits)
+    return displaySettings?.let { formatGroupedNumber(shown, digits, budgetSeparators(it.numberFormat)) }
+        ?: platformFormatDeviceDecimal(shown, digits)
+}
 
-internal expect fun platformParseDecimalMinorUnits(
+internal fun platformParseDecimalMinorUnits(
     value: String,
     displaySettings: BudgetDisplaySettings?,
-): Long?
+): Long? {
+    val digits = typedAmountDigits(displaySettings?.currencyFractionDigits ?: platformDeviceCurrencyDigits())
+    val separators = displaySettings?.let { budgetSeparators(it.numberFormat) } ?: platformDeviceSeparators()
+    return parseStrictMinorUnits(value = value, fractionDigits = digits, separators = separators)?.let { storedHundredths(it, digits) }
+}
 
 internal fun formatCurrency(
     minorUnits: Long,
     displaySettings: BudgetDisplaySettings? = null,
 ): String = platformFormatCurrency(minorUnits, displaySettings)
 
+/** A report figure: Actual's reports use the same `financial` format as the budget. */
 internal fun formatReportCurrency(
     minorUnits: Long,
     displaySettings: BudgetDisplaySettings?,
-): String =
-    platformFormatReportCurrency(
-        minorUnits,
-        displaySettings?.currencyCode,
-        displaySettings?.currencyFractionDigits,
-    )
+): String = platformFormatCurrency(minorUnits, displaySettings)
 
 internal fun formatAmount(
     minorUnits: Long,
@@ -49,13 +50,13 @@ internal fun parseAmountMinorUnits(
     displaySettings: BudgetDisplaySettings? = null,
 ): Long? = platformParseDecimalMinorUnits(value, displaySettings)
 
+/** Actual's `financial-with-sign`: a plus before any amount that isn't negative, zero included. */
 internal fun formatSignedCurrency(
     minorUnits: Long,
     displaySettings: BudgetDisplaySettings? = null,
 ): String {
     val formatted = formatCurrency(minorUnits, displaySettings)
-    val showsAmount = formatted.any { (it.digitToIntOrNull() ?: 0) != 0 }
-    return if (minorUnits > 0 && showsAmount) "+$formatted" else formatted
+    return if (minorUnits >= 0) "+$formatted" else formatted
 }
 
 /** Hundredths rounded half away from zero to [visibleDigits] decimals, the way Actual rounds what it shows. */

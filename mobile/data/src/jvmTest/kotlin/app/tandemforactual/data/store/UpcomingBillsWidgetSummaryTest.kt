@@ -43,6 +43,7 @@ class UpcomingBillsWidgetSummaryTest {
                 val summary = upcomingBillsWidgetSummary(repository, open, "2026-11-21")!!
                 assertEquals(listOf("Rent", "Split", "Water", "Phone", "Edge"), summary.bills.map { it.name })
                 assertEquals(-150_000L, summary.bills.first().amountMinor)
+                assertEquals(listOf(-150_000L, 50L, null, -4_500L, -1L), summary.bills.map { it.amountMinor })
 
                 val hidden = upcomingBillsWidgetSummary(repository, open + ("biometricLockEnabled" to "true"), "2026-11-21")!!
                 assertTrue(hidden.amountsHidden && hidden.bills.isEmpty())

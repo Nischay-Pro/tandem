@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.actual.RULE_PREVIEW_WINDOW
+import app.tandemforactual.data.actual.RuleWire
 import app.tandemforactual.data.store.BulkTransactionEdit
 import app.tandemforactual.data.store.countVisibleRecords
 import app.tandemforactual.ui.core.ACCOUNT_FIELD
@@ -58,10 +59,10 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The changes a saved rule's actions make, as the batch edits that make them, or null when an action has no batch
- * edit (such as changing notes), so the rule can't be applied from here.
+ * edit (such as changing notes), so the rule can't be applied from here. Reads the editor's form and Actual's alike.
  */
 internal fun JsonObject.ruleBulkEdits(): List<BulkTransactionEdit>? =
-    (this[ACTIONS_FIELD] as? JsonArray)
+    (RuleWire.toActual(this)[ACTIONS_FIELD] as? JsonArray)
         ?.map { (it as? JsonObject)?.bulkEdit() ?: return null }
         ?.takeIf { it.isNotEmpty() }
 
@@ -131,7 +132,10 @@ internal fun rememberApplyRuleOffer(
     val verb = uiText(Res.string.rules_applied)
     ApplyRuleDialog(request.ids.size, request.searchedAll, onDismiss = offer::finish) {
         scope.launch {
-            mobileSession.transactions.applyBulkEdits(state.selectedBudgetId, request.ids, request.edits, verb)
+            val budgetId = state.selectedBudgetId
+            if (!mobileSession.transactions.applyBulkEdits(budgetId, request.ids, request.edits, verb)) {
+                mobileSession.transactionWriteMessage?.let { mobileSession.transactions.showNotice(it, budgetId, InlineMessageKind.ERROR) }
+            }
             offer.finish()
         }
     }

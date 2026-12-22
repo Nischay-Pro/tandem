@@ -23,6 +23,7 @@ import app.tandemforactual.ui.core.state.MerchantIconCatalog
 import app.tandemforactual.ui.core.state.MerchantIconMatcherPack
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.appRouteStackSaver
+import app.tandemforactual.ui.design.rows.RowJump
 import app.tandemforactual.ui.feature.activity.ActivityTransactionSortCache
 import app.tandemforactual.ui.feature.auth.AppLockState
 import app.tandemforactual.ui.feature.reports.ReportsDataCache
@@ -43,6 +44,7 @@ internal class AppShellState(
     var showDiscardChangesDialog by mutableStateOf(false)
     var showShortcuts by mutableStateOf(false)
     var showQuickJump by mutableStateOf(false)
+    val rowJump = RowJump()
     var statementPickRequested by mutableStateOf(false)
 
     var merchantIconMatcher by mutableStateOf<MerchantIconMatcherPack?>(null)

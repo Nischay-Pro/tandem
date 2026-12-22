@@ -155,7 +155,7 @@ internal object TandemWidgets {
             val netWorth = plan?.takeIf { wanted.netWorth }?.let { netWorthWidgetSummary(repository, preferences, today, it) }
             val bills = if (wanted.bills) upcomingBillsWidgetSummary(repository, preferences, today) else null
             val spending = plan?.takeIf { wanted.spending }?.let { monthlySpendingWidgetSummary(repository, preferences, today, it) }
-            val accounts = accountChoices.mapValues { (_, ids) -> accountBalancesWidgetSummary(repository, preferences, today, ids) }
+            val accounts = accountChoices.mapValues { (_, ids) -> accountBalancesWidgetSummary(repository, preferences, ids) }
             WidgetData(budget, categories, netWorth, bills, spending, accounts, monthStartOf(preferences))
         }
     }

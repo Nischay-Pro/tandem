@@ -54,7 +54,7 @@ internal fun budgetEquation(
     val toBudget = month.toBudgetMinor ?: return null
     val overspent = abs(month.lastMonthOverspentMinor ?: 0L)
     val heldFromMonth = month.heldForNextMonthMinor ?: 0L
-    val budgeted = month.totalBudgetedMinor?.let(::abs) ?: (available - overspent - heldFromMonth - toBudget)
+    val budgeted = month.totalBudgetedMinor?.let { -it } ?: (available - overspent - heldFromMonth - toBudget)
     val held = available - overspent - budgeted - toBudget
     val terms =
         listOfNotNull(

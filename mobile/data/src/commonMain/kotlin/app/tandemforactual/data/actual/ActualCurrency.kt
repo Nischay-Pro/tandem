@@ -1,5 +1,7 @@
 package app.tandemforactual.data.actual
 
+import app.tandemforactual.data.store.BudgetDisplaySettings
+
 internal data class ActualCurrency(
     val symbol: String,
     val decimalPlaces: Int,
@@ -7,7 +9,7 @@ internal data class ActualCurrency(
     val symbolFirst: Boolean,
 )
 
-/** Display metadata from Actual's MIT-licensed `currencies.ts` in 26.11.0. */
+/** Display metadata from Actual's MIT-licensed `currencies.ts`, the same in 26.11.0 and 26.12.0. */
 internal val ACTUAL_CURRENCIES: Map<String, ActualCurrency> =
     mapOf(
         "AED" to ActualCurrency("د.إ", 2, "comma-dot", false),
@@ -66,4 +68,22 @@ internal val ACTUAL_CURRENCIES: Map<String, ActualCurrency> =
         "ZAR" to ActualCurrency("R", 2, "space-comma", true),
     )
 
-internal val UNKNOWN_ACTUAL_CURRENCY = ActualCurrency("", 2, "comma-dot", true)
+/** Actual's "None" currency: no symbol, two decimals and comma-dot, used when the budget names no known currency. */
+internal val NO_ACTUAL_CURRENCY = ActualCurrency("", 2, "comma-dot", true)
+
+/**
+ * These settings for an amount kept in [code], such as a foreign account's balance: the budget's number format with the symbol,
+ * decimals and placement Actual's currency setting picks for that currency, or the code itself spaced before the amount.
+ */
+fun BudgetDisplaySettings?.forCurrency(code: String): BudgetDisplaySettings {
+    val budget = this ?: budgetDisplaySettings(emptyMap())
+    if (code == budget.currencyCode) return budget
+    val currency = ACTUAL_CURRENCIES[code] ?: NO_ACTUAL_CURRENCY.copy(symbol = code)
+    return budget.copy(
+        currencyCode = code,
+        currencySymbol = currency.symbol,
+        currencyFractionDigits = currency.decimalPlaces,
+        currencySymbolPosition = if (currency.symbolFirst) "before" else "after",
+        currencySpaceBetweenAmountAndSymbol = !currency.symbolFirst || currency.symbol == code,
+    )
+}

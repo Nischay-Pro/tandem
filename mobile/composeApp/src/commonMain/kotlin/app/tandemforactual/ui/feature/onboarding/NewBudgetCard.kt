@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -20,6 +19,7 @@ import app.tandemforactual.api.client.restoreBudgetAsNew
 import app.tandemforactual.ui.core.EMPTY_BUDGET
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.loadBudgets
+import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -48,14 +48,16 @@ import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
-/** Starts an empty budget on the Actual server, with Actual's starter categories, and opens it. */
+/** Starts an empty budget on the Actual server, with Actual's starter categories, and opens it, on the screen's [scope]. */
 @Composable
 internal fun NewBudgetCard(
     mobileSession: TandemMobileSession,
+    scope: CoroutineScope,
     onCreated: (BudgetCatalogItem) -> Unit,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
@@ -67,20 +69,31 @@ internal fun NewBudgetCard(
             onClick = { open = true },
         )
     }
-    NewBudgetSheet(open, mobileSession, onDismiss = { open = false }) {
+    NewBudgetSheet(open, mobileSession, scope, onDismiss = { open = false }) {
         open = false
         onCreated(it)
     }
+}
+
+/** [NewBudgetCard], unless editing is off for this server. */
+@Composable
+internal fun NewBudgetOption(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    scope: CoroutineScope,
+    onCreated: (BudgetCatalogItem) -> Unit,
+) {
+    if (!state.readOnlyMode) NewBudgetCard(mobileSession, scope, onCreated)
 }
 
 @Composable
 private fun NewBudgetSheet(
     visible: Boolean,
     mobileSession: TandemMobileSession,
+    scope: CoroutineScope,
     onDismiss: () -> Unit,
     onCreated: (BudgetCatalogItem) -> Unit,
 ) {
-    val scope = rememberCoroutineScope()
     var name by rememberSaveable { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }

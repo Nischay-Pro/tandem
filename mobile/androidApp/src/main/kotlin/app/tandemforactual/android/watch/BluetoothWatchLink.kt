@@ -5,34 +5,31 @@ import app.tandemforactual.watch.WatchQuickAdd
 import app.tandemforactual.watch.WatchQuickAddResult
 import app.tandemforactual.watch.WatchSummary
 import app.tandemforactual.watch.link.LinkServerHandler
+import app.tandemforactual.watch.link.SummaryAnswer
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
-
-/** A summary the phone published; [summary] null means the watch should show nothing. */
-internal class PublishedSummary(
-    val summary: WatchSummary?,
-)
 
 /** Hands linked watches the latest summary; it lives only in memory, and [changed] pushes it to subscribed watches. */
 internal class BluetoothWatchLink(
     private val changed: () -> Unit,
 ) : WatchLink {
-    private val latest = AtomicReference<PublishedSummary?>(null)
+    private val latest = AtomicReference<SummaryAnswer.Show?>(null)
 
     /** The last summary published in this process, or null when none was. */
-    val published: PublishedSummary? get() = latest.get()
+    val published: SummaryAnswer.Show? get() = latest.get()
 
     override suspend fun publish(summary: WatchSummary?) {
-        latest.set(PublishedSummary(summary))
+        latest.set(SummaryAnswer.Show(summary))
         changed()
     }
 }
 
 /**
- * Answers linked watches: [refresh] publishes a fresh summary when none was published in this process, and [add] adds
- * a quick add. [unlinked] runs once a watch's key is forgotten, after it unlinked itself or heard the phone unlinked it,
- * and [paired] after a new one linked. Platform failures surface as IllegalStateException.
+ * Answers linked watches: [refresh] publishes a fresh summary when none was published in this process, and the watch
+ * keeps what it shows when the refresh sends nothing, such as while app lock waits for an unlock. [add] adds a quick
+ * add. [unlinked] runs once a watch's key is forgotten, after it unlinked itself or heard the phone unlinked it, and
+ * [paired] after a new one linked. Platform failures surface as IllegalStateException.
  */
 internal class BluetoothLinkHandler(
     private val link: BluetoothWatchLink,
@@ -57,11 +54,7 @@ internal class BluetoothLinkHandler(
         }
     }
 
-    override suspend fun summary(): WatchSummary? =
-        phoneFailures {
-            val published = link.published ?: refreshed()
-            checkNotNull(published) { "Tandem has no summary it may share yet." }.summary
-        }
+    override suspend fun summary(): SummaryAnswer = phoneFailures { link.published ?: refreshed() ?: SummaryAnswer.Keep }
 
     override suspend fun quickAdd(entry: WatchQuickAdd): WatchQuickAddResult = phoneFailures { add(entry) }
 
@@ -70,7 +63,7 @@ internal class BluetoothLinkHandler(
         unlinked()
     }
 
-    private suspend fun refreshed(): PublishedSummary? {
+    private suspend fun refreshed(): SummaryAnswer.Show? {
         refresh()
         return link.published
     }

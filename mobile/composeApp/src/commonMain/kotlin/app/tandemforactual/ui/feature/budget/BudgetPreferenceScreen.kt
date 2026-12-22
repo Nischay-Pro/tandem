@@ -40,6 +40,7 @@ import app.tandemforactual.ui.generated.resources.budget_pref_available_amounts
 import app.tandemforactual.ui.generated.resources.budget_pref_available_amounts_detail
 import app.tandemforactual.ui.generated.resources.budget_pref_background_sync_unavailable
 import app.tandemforactual.ui.generated.resources.budget_pref_currency
+import app.tandemforactual.ui.generated.resources.budget_pref_currency_none
 import app.tandemforactual.ui.generated.resources.budget_pref_device_locale_fallback
 import app.tandemforactual.ui.generated.resources.budget_pref_follows_device_locale
 import app.tandemforactual.ui.generated.resources.budget_pref_from_actual
@@ -136,7 +137,7 @@ private fun NumberFormatSection(
                     Res.string.budget_pref_follows_device_locale
                 },
             ),
-            currencyCode,
+            currencyCode.ifEmpty { stringResource(Res.string.budget_pref_currency_none) },
             leading = RowLeading.Flag(currencyInfo(currencyCode).flagCode, Lucide.Coins),
         )
         DividerLine()

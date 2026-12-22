@@ -39,7 +39,7 @@ class CountingBalancesTest {
         options: CountingOptions = CountingOptions(),
         bookAccounts: List<CountedAccount> = accounts,
         currency: CountingCurrency = USD,
-    ) = Counting.balances(book(rows, bookAccounts), through, "2026-12-15", currency, options)
+    ) = Counting.balancesThrough(book(rows, bookAccounts), through, "2026-12-15", currency, options)
 
     @Test
     fun balancesCountEveryRowUpToTheDayAndSplitsOnce() {
@@ -100,5 +100,44 @@ class CountingBalancesTest {
             )
         assertEquals(7_000, converted.netWorth.totalMinor)
         assertTrue(converted.netWorth.approximate)
+    }
+
+    @Test
+    fun todaysBalancesCountEveryRowWhateverItsDateAsActualDoes() {
+        val result = Counting.balances(book(rows, accounts), "2026-12-15", USD, CountingOptions())
+        assertEquals(100_000 - 1_000 - 2_000 + 5_000 - 999L, result.byAccount["checking"])
+        assertEquals(0L, result.byAccount["closed"])
+        assertEquals(CountedMoney(101_001, emptyMap(), approximate = false), result.onBudget)
+        assertEquals(101_001 + 40_000 + 70_000 + 9_000 - 200_000L, result.netWorth.totalMinor)
+    }
+
+    @Test
+    fun todaysNetWorthSplitsEveryRowIntoAssetsAndDebtsAndLeavesClosedAccountsOut() {
+        val closedWithMoney = rows.filterNot { it.id == "moved" }
+        val worth = Counting.netWorth(book(closedWithMoney, accounts), "2026-12-15", USD, CountingOptions())
+        assertEquals("2026-12-15", worth.through)
+        assertEquals(101_001 + 40_000 + 70_000 + 9_000L, worth.assets.totalMinor)
+        assertEquals(200_000L, worth.debts.totalMinor)
+        assertEquals(20_001L, worth.netMinor)
+    }
+
+    @Test
+    fun theForecastStartsAtTheEndOfTodayAndAddsLaterOnBudgetRowsOnTheirDays() {
+        val foreign = accounts + account("loonie", currency = "CAD") + account("yen", currency = "JPY")
+        val later =
+            rows +
+                listOf(
+                    tx("later-split", -300, account = "checking", date = "2026-12-21", parent = true),
+                    tx("later-stock", 1_000, account = "brokerage", date = "2026-12-21"),
+                    tx("later-closed", 50, account = "closed", date = "2026-12-22"),
+                    tx("later-loonie", -500, account = "loonie", date = "2026-12-23"),
+                    tx("later-yen", -700, account = "yen", date = "2026-12-24"),
+                    tx("later-nowhere", 9, account = null, date = "2026-12-25"),
+                    tx("later-gone", 13, account = "gone", date = "2026-12-26"),
+                )
+        val currency = CountingCurrency("USD", listOf(rate("USD", "CAD", "1.25", "2026-01-01")))
+        val start = Counting.forecastStart(book(later, foreign), "2026-12-15", currency, CountingOptions())
+        assertEquals(102_000L, start.balance.totalMinor)
+        assertEquals(listOf("2026-12-20" to -999L, "2026-12-23" to -400L), start.posted)
     }
 }

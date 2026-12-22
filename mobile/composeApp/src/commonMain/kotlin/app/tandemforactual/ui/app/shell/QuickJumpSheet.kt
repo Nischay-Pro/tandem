@@ -76,6 +76,7 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import app.tandemforactual.ui.feature.settings.SettingsResultKind
 import app.tandemforactual.ui.feature.settings.SettingsSearchScope
 import app.tandemforactual.ui.feature.settings.settingsIndex
 import app.tandemforactual.ui.generated.resources.Res
@@ -129,6 +130,7 @@ private fun quickJumpItems(
             (AppRoute.SETTINGS to stringResource(AppRoute.SETTINGS.title)) +
             shortcuts.filter { it.action == ShortcutAction.OPEN }.mapNotNull { row -> row.route?.let { it to row.label.resolve() } } +
             settingsIndex(QUICK_JUMP_SETTINGS)
+                .filter { it.kind == SettingsResultKind.PAGE }
                 .distinctBy { it.route }
                 .mapNotNull { entry -> entry.route?.let { it to stringResource(entry.title) } }
     val screens =

@@ -33,13 +33,15 @@ class ActualReaderOptionsTest {
         assertFalse(euro.displaySettings.enabledFlags.any { it.startsWith("flags.") })
         assertEquals(JsonPrimitive("Everyday"), euro.records.single { it.type == "account-group" }.body["name"])
         assertEquals("EUR", euro.displaySettings.currencyCode)
-        assertEquals("after", euro.displaySettings.currencySymbolPosition)
+        assertEquals("before", euro.displaySettings.currencySymbolPosition)
+        assertEquals("comma-dot", euro.displaySettings.numberFormat)
+        assertFalse(euro.displaySettings.currencySpaceBetweenAmountAndSymbol)
         db.execute(
-            "INSERT INTO preferences (id, value) VALUES ('currencySymbolPosition', 'before'), ('currencySpaceBetweenAmountAndSymbol', 'true')",
+            "INSERT INTO preferences (id, value) VALUES ('currencySymbolPosition', 'after'), ('currencySpaceBetweenAmountAndSymbol', 'true')",
         )
-        val before = ActualBudgetReader(db).read("2026-11-21")
-        assertEquals("before", before.displaySettings.currencySymbolPosition)
-        assertTrue(before.displaySettings.currencySpaceBetweenAmountAndSymbol)
+        val after = ActualBudgetReader(db).read("2026-11-21")
+        assertEquals("after", after.displaySettings.currencySymbolPosition)
+        assertTrue(after.displaySettings.currencySpaceBetweenAmountAndSymbol)
         val account =
             db
                 .first(
@@ -114,20 +116,75 @@ class ActualReaderOptionsTest {
         }
         val norway = settings("NOK")
         assertEquals(
-            listOf("NOK", "kr", "space-comma", "after"),
+            listOf("NOK", "kr", "comma-dot", "before"),
             listOf(norway.currencyCode, norway.currencySymbol, norway.numberFormat, norway.currencySymbolPosition),
         )
         assertEquals(2, norway.currencyFractionDigits)
         assertEquals("CHF", settings("CHF").currencySymbol)
         assertEquals(listOf("R", "before"), settings("ZAR").let { listOf(it.currencySymbol, it.currencySymbolPosition) })
         assertEquals("TSh", settings("TZS").currencySymbol)
-        assertEquals(listOf("৳", "comma-dot-in"), settings("BDT").let { listOf(it.currencySymbol, it.numberFormat) })
+        assertEquals(listOf("৳", "comma-dot"), settings("BDT").let { listOf(it.currencySymbol, it.numberFormat) })
         assertEquals(0, settings("JPY").currencyFractionDigits)
         assertEquals(0, settings("KRW").currencyFractionDigits)
         val unknown = settings("XYZ")
-        assertEquals(listOf("XYZ", ""), listOf(unknown.currencyCode, unknown.currencySymbol))
+        assertEquals(listOf("", ""), listOf(unknown.currencyCode, unknown.currencySymbol))
         assertEquals(2, unknown.currencyFractionDigits)
         db.close()
+    }
+
+    @Test
+    fun displaySettingsReadThePreferencesAsActualsUseFormatDoes() {
+        val none = budgetDisplaySettings(emptyMap())
+        assertEquals(
+            listOf("", "", "comma-dot", "before"),
+            listOf(none.currencyCode, none.currencySymbol, none.numberFormat, none.currencySymbolPosition),
+        )
+        assertFalse(none.hideFraction || none.currencySpaceBetweenAmountAndSymbol)
+        val euro =
+            budgetDisplaySettings(
+                mapOf(
+                    "flags.currency" to "false",
+                    "defaultCurrencyCode" to "EUR",
+                    "numberFormat" to "dot-comma",
+                    "hideFraction" to "true",
+                    "currencySymbolPosition" to "after",
+                    "currencySpaceBetweenAmountAndSymbol" to "true",
+                ),
+            )
+        assertEquals(
+            listOf("EUR", "€", "dot-comma", "after"),
+            listOf(euro.currencyCode, euro.currencySymbol, euro.numberFormat, euro.currencySymbolPosition),
+        )
+        assertTrue(euro.hideFraction && euro.currencySpaceBetweenAmountAndSymbol)
+        val odd = budgetDisplaySettings(mapOf("defaultCurrencyCode" to "eur", "numberFormat" to "dots", "currencySymbolPosition" to "left"))
+        assertEquals(listOf("", "comma-dot", "before"), listOf(odd.currencyCode, odd.numberFormat, odd.currencySymbolPosition))
+    }
+
+    @Test
+    fun anotherCurrencyKeepsTheBudgetsNumberFormatWithActualsPlacementForIt() {
+        val budget = budgetDisplaySettings(mapOf("defaultCurrencyCode" to "USD", "numberFormat" to "dot-comma", "hideFraction" to "true"))
+        assertEquals(budget, budget.forCurrency("USD"))
+        val euro = budget.forCurrency("EUR")
+        assertEquals(
+            listOf("EUR", "€", "after", "dot-comma"),
+            listOf(euro.currencyCode, euro.currencySymbol, euro.currencySymbolPosition, euro.numberFormat),
+        )
+        assertTrue(euro.currencySpaceBetweenAmountAndSymbol && euro.hideFraction)
+        val franc = budget.forCurrency("CHF")
+        assertEquals(listOf("before", "true"), listOf(franc.currencySymbolPosition, franc.currencySpaceBetweenAmountAndSymbol.toString()))
+        val pound = budget.forCurrency("GBP")
+        assertEquals(
+            listOf("£", "before", "false"),
+            listOf(pound.currencySymbol, pound.currencySymbolPosition, pound.currencySpaceBetweenAmountAndSymbol.toString()),
+        )
+        val noBudget: BudgetDisplaySettings? = null
+        val yen = noBudget.forCurrency("JPY")
+        assertEquals(listOf("¥", "0", "comma-dot"), listOf(yen.currencySymbol, yen.currencyFractionDigits.toString(), yen.numberFormat))
+        val unknown = noBudget.forCurrency("XAU")
+        assertEquals(
+            listOf("XAU", "before", "true"),
+            listOf(unknown.currencySymbol, unknown.currencySymbolPosition, unknown.currencySpaceBetweenAmountAndSymbol.toString()),
+        )
     }
 
     @Test

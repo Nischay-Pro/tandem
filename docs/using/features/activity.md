@@ -76,7 +76,7 @@ Saved searches belong to the budget and are kept with your encrypted planning de
 
 ## Running balance
 
-When you open an account's transactions, the search has that account as its only filter. With **Newest first** and no text, each row also shows the account's balance after that transaction. Future-dated transactions are counted on top of today's balance. The account's scheduled transactions show above the list. See [Accounts](accounts.md#account-register-and-organization).
+When you open an account's transactions, the search has that account as its only filter. With **Newest first** and no text, each row also shows the account's balance after that transaction. As in Actual, the balance already counts future-dated transactions, so the newest row shows the account's balance. The account's scheduled transactions show above the list. See [Accounts](accounts.md#account-register-and-organization).
 
 ## Select transactions
 

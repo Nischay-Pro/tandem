@@ -31,8 +31,10 @@ internal class RfcommClientTransport(
         private set
 
     override suspend fun open(): LinkConnection {
-        val bluetooth = adapter?.takeIf { it.isEnabled } ?: closed(null)
-        return firstReached(candidates(bluetooth), PHONE_CONNECT_MS, ::connect)
+        val bluetooth = adapter?.takeIf { it.isEnabled } ?: throw NoPhoneException(PairingProblem.BLUETOOTH_OFF)
+        val phones = candidates(bluetooth)
+        if (phones.isEmpty()) throw NoPhoneException(PairingProblem.NO_PHONE)
+        return firstReached(phones, PHONE_CONNECT_MS, ::connect)
     }
 
     private fun candidates(bluetooth: BluetoothAdapter): List<BluetoothDevice> {

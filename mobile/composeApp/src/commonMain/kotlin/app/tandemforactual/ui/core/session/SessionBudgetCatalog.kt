@@ -124,7 +124,7 @@ internal suspend fun TandemMobileSession.loadCachedBudgets(): List<BudgetCatalog
     val otherServers = budgetsFromOtherServers().also { otherServerBudgetIds = it }
     val cached =
         localRepository.findCachedBudgetIds().filterNot { it in otherServers }.map { budgetId ->
-            val currencyCode = localRepository.readBudgetDisplaySettings(budgetId)?.currencyCode
+            val currencyCode = localRepository.readBudgetDisplaySettings(budgetId)?.currencyCode?.ifEmpty { null }
             BudgetCatalogItem(
                 budgetId = budgetId,
                 name =

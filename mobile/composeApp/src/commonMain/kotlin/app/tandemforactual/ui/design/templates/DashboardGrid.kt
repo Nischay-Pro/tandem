@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import app.tandemforactual.ui.core.state.LocalRouteScrollState
+import app.tandemforactual.ui.design.rows.ProvideRowJumpScroll
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.currentWindowSizeInfo
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
@@ -250,17 +251,19 @@ internal fun PageGrid(
 ) {
     val scrollState = LocalRouteScrollState.current ?: rememberScrollState()
     val widthClass = currentWindowSizeInfo().widthClass
-    BoxWithConstraints(Modifier.fillMaxSize().passesUnderBottomBar()) {
-        val columns = dashboardColumnCount(widthClass, maxWidth - horizontalPadding * 2, verticalSpacing)
-        DashboardGrid(
-            columns,
-            cards,
-            verticalSpacing,
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(scrollState)
-                .padding(pageContentPadding(dashboardPadding(maxWidth, horizontalPadding, columns))),
-        )
+    ProvideRowJumpScroll(scrollState) { viewport ->
+        BoxWithConstraints(Modifier.fillMaxSize().passesUnderBottomBar().then(viewport)) {
+            val columns = dashboardColumnCount(widthClass, maxWidth - horizontalPadding * 2, verticalSpacing)
+            DashboardGrid(
+                columns,
+                cards,
+                verticalSpacing,
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(scrollState)
+                    .padding(pageContentPadding(dashboardPadding(maxWidth, horizontalPadding, columns))),
+            )
+        }
     }
 }
 
@@ -281,23 +284,25 @@ internal fun PageColumns(
     val currentSecondary by rememberUpdatedState(secondary)
     val primaryContent = remember { movableContentWithReceiverOf<ColumnScope> { currentPrimary() } }
     val secondaryContent = remember { movableContentWithReceiverOf<ColumnScope> { currentSecondary() } }
-    BoxWithConstraints(Modifier.fillMaxSize().passesUnderBottomBar()) {
-        val columns = dashboardColumnCount(widthClass, maxWidth - horizontalPadding * 2, verticalSpacing).coerceAtMost(2)
-        val pageModifier =
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(scrollState)
-                .padding(pageContentPadding(dashboardPadding(maxWidth, horizontalPadding, columns)))
-        val spacing = Arrangement.spacedBy(verticalSpacing)
-        if (columns == 1) {
-            Column(pageModifier, verticalArrangement = spacing) {
-                primaryContent()
-                secondaryContent()
-            }
-        } else {
-            Row(pageModifier, horizontalArrangement = spacing, verticalAlignment = Alignment.Top) {
-                Column(Modifier.weight(1f).semantics { isTraversalGroup = true }, verticalArrangement = spacing) { primaryContent() }
-                Column(Modifier.weight(1f).semantics { isTraversalGroup = true }, verticalArrangement = spacing) { secondaryContent() }
+    ProvideRowJumpScroll(scrollState) { viewport ->
+        BoxWithConstraints(Modifier.fillMaxSize().passesUnderBottomBar().then(viewport)) {
+            val columns = dashboardColumnCount(widthClass, maxWidth - horizontalPadding * 2, verticalSpacing).coerceAtMost(2)
+            val pageModifier =
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(scrollState)
+                    .padding(pageContentPadding(dashboardPadding(maxWidth, horizontalPadding, columns)))
+            val spacing = Arrangement.spacedBy(verticalSpacing)
+            if (columns == 1) {
+                Column(pageModifier, verticalArrangement = spacing) {
+                    primaryContent()
+                    secondaryContent()
+                }
+            } else {
+                Row(pageModifier, horizontalArrangement = spacing, verticalAlignment = Alignment.Top) {
+                    Column(Modifier.weight(1f).semantics { isTraversalGroup = true }, verticalArrangement = spacing) { primaryContent() }
+                    Column(Modifier.weight(1f).semantics { isTraversalGroup = true }, verticalArrangement = spacing) { secondaryContent() }
+                }
             }
         }
     }

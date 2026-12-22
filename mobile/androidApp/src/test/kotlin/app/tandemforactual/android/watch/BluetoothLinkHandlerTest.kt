@@ -40,6 +40,7 @@ private class Rig {
     val store = WatchLinkStore(secrets, { now }, { "Watch $it" }, Dispatchers.Unconfined)
     var refreshes = 0
     var refreshed: WatchSummary? = summaryNamed("Home")
+    var refreshPublishes = true
     val added = mutableListOf<String>()
     var unlinkedCalls = 0
     val announced = CompletableDeferred<Unit>()
@@ -52,7 +53,7 @@ private class Rig {
             store,
             refresh = {
                 refreshes++
-                link.publish(refreshed)
+                if (refreshPublishes) link.publish(refreshed)
             },
             add = { entry ->
                 val status = if (entry.entryId in added) WatchQuickAddStatus.REPEATED else WatchQuickAddStatus.ADDED
@@ -127,6 +128,24 @@ class BluetoothLinkHandlerTest {
             }
 
             assertEquals(1, refreshes)
+        }
+
+    @Test
+    fun aRefreshThatSendsNothingLetsTheWatchKeepItsNumbersAndStillTakesItsQuickAdds() =
+        withRig {
+            val credentials = pair()
+            refreshPublishes = false
+
+            client.connect(credentials) {
+                assertSame(SummaryReply.Unchanged, summary(null))
+                assertEquals(WatchQuickAddStatus.ADDED, quickAdd(entry).status)
+            }
+
+            assertEquals(listOf("entry-1"), added)
+            assertEquals(1, refreshes)
+            refreshPublishes = true
+            val reply = client.connect(credentials) { summary(null) }
+            assertEquals("Home", (reply as SummaryReply.Changed).summary?.budgetName)
         }
 
     @Test

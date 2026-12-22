@@ -81,6 +81,23 @@ class BudgetEquationTest {
     }
 
     @Test
+    fun aNegativeNetBudgetedAddsBackInsteadOfShowingAsHeld() {
+        val equation =
+            budgetEquation(
+                month(toBudget = 420_000, available = 400_000, budgeted = 20_000, overspent = 0, held = 0),
+                tracking = false,
+            )!!
+
+        assertEquals(
+            listOf(
+                EquationTerm(Res.string.budget_equation_available, 400_000),
+                EquationTerm(Res.string.budget_equation_budgeted, -20_000, subtract = true),
+            ),
+            equation.terms,
+        )
+    }
+
+    @Test
     fun aTrackingMonthSubtractsSpendingFromIncome() {
         val equation = budgetEquation(month(), tracking = true)!!
         assertEquals(

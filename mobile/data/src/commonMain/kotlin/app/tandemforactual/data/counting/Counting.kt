@@ -10,7 +10,8 @@ package app.tandemforactual.data.counting
  * Rows come through Actual's transaction view, which already moves a deleted category's rows to the category they were
  * transferred to; a row still pointing at a category that no longer exists counts nowhere, as on Actual's budget sheet.
  *
- * Balances and net worth count every row up to the day; closed accounts count for past days but not for today's totals.
+ * Balances and net worth count every row whatever its date, as Actual's account list does; balances through a past day
+ * count rows up to it, and closed accounts count for past days but not for today's totals.
  */
 object Counting {
     fun flows(
@@ -52,30 +53,52 @@ object Counting {
         tx: CountedTransaction,
     ): Boolean = tx.categoryId == null && !tx.startingBalance && book.isFlow(tx, ALL_DAYS)
 
-    /** Balances at the end of [through]; [today] decides whether closed accounts still count. */
+    /**
+     * Each account's balance as Actual's account list shows it: every row counts, whatever its date, so a payment dated
+     * next week already comes off. Closed accounts are left out of the totals, and rates are [today]'s.
+     */
     fun balances(
+        book: CountingBook,
+        today: String,
+        currency: CountingCurrency,
+        options: CountingOptions,
+    ): CountedBalances = tally(book, null, today, currency, options)
+
+    /** Balances at the end of [through]; [today] decides whether closed accounts still count. */
+    fun balancesThrough(
         book: CountingBook,
         through: String,
         today: String,
         currency: CountingCurrency,
         options: CountingOptions,
-    ): CountedBalances {
-        val sums =
+    ): CountedBalances = tally(book, through, today, currency, options)
+
+    /** Net worth as [balances] counts it, every row whatever its date, split into assets and debts. */
+    fun netWorth(
+        book: CountingBook,
+        today: String,
+        currency: CountingCurrency,
+        options: CountingOptions,
+    ): CountedNetWorth = book.netWorthOf(book.accountSums(null), today, today, currency, options)
+
+    /**
+     * Where Actual's forecast starts: the on-budget money at the end of [today], and each later on-budget row on its
+     * own date, in the budget's currency at [today]'s rate; later rows without a rate are left out.
+     */
+    fun forecastStart(
+        book: CountingBook,
+        today: String,
+        currency: CountingCurrency,
+        options: CountingOptions,
+    ): CountedForecastStart {
+        val posted =
             book.transactions
-                .filter { !it.isParent && it.date <= through }
-                .mapNotNull { tx -> tx.accountId?.let { it to tx.amountMinor } }
-                .groupBy({ it.first }, { it.second })
-                .mapValues { (_, amounts) -> amounts.sum() }
-        val byAccount = book.accounts.keys.associateWith { sums[it] ?: 0L }
-        val counted = book.accounts.values.filter { through < today || !it.closed }
-
-        fun total(accounts: List<CountedAccount>) = currency.total(accounts.map { byAccount.getValue(it.id) to it.currency }, through)
-
-        return CountedBalances(
-            byAccount,
-            total(counted.filter { !it.offBudget }),
-            total(counted.filter { options.inNetWorth(it.accountClass) }),
-        )
+                .filter { !it.isParent && it.date > today }
+                .mapNotNull { tx ->
+                    val account = tx.accountId?.let(book.accounts::get)?.takeIf { !it.offBudget && !it.closed }
+                    account?.let { currency.convert(tx.amountMinor, it.currency, today) }?.let { tx.date to it }
+                }
+        return CountedForecastStart(balancesThrough(book, today, today, currency, options).onBudget, posted)
     }
 
     /** Net worth at the end of each day in [ends], oldest first, split into assets and debts; [today] as for [balances]. */
@@ -99,6 +122,27 @@ object Counting {
             accountIds.mapNotNull { id -> book.accounts[id]?.let { (balances.byAccount[id] ?: 0L) to it.currency } },
             onOrBefore,
         )
+
+    private fun tally(
+        book: CountingBook,
+        through: String?,
+        today: String,
+        currency: CountingCurrency,
+        options: CountingOptions,
+    ): CountedBalances {
+        val day = through ?: today
+        val sums = book.accountSums(through)
+        val byAccount = book.accounts.keys.associateWith { sums[it] ?: 0L }
+        val counted = book.accounts.values.filter { day < today || !it.closed }
+
+        fun total(accounts: List<CountedAccount>) = currency.total(accounts.map { byAccount.getValue(it.id) to it.currency }, day)
+
+        return CountedBalances(
+            byAccount,
+            total(counted.filter { !it.offBudget }),
+            total(counted.filter { options.inNetWorth(it.accountClass) }),
+        )
+    }
 }
 
 /** Each account's balance in its own currency, and the on-budget and net worth totals in the budget's currency. */
@@ -107,3 +151,17 @@ data class CountedBalances(
     val onBudget: CountedMoney,
     val netWorth: CountedMoney,
 )
+
+/** The on-budget money a forecast starts from and the later-dated rows it adds on their days, as (date, amount). */
+data class CountedForecastStart(
+    val balance: CountedMoney,
+    val posted: List<Pair<String, Long>>,
+)
+
+/** Each account's rows added up, through [through] or across every date when it is null; split parents are left out. */
+internal fun CountingBook.accountSums(through: String?): Map<String, Long> =
+    transactions
+        .filter { !it.isParent && (through == null || it.date <= through) }
+        .mapNotNull { tx -> tx.accountId?.let { it to tx.amountMinor } }
+        .groupBy({ it.first }, { it.second })
+        .mapValues { (_, amounts) -> amounts.sum() }

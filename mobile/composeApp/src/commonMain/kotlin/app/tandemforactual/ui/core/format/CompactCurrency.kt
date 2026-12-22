@@ -9,7 +9,10 @@ import kotlin.math.roundToLong
 
 private val compactUnits = listOf(1_000_000_000.0 to "B", 1_000_000.0 to "M", 1_000.0 to "K")
 
-/** A short currency amount for chart axes, such as $2.5K, 2,5K € or ₹1.2M, in the phone's number style. */
+/**
+ * A short amount for chart axes, such as $2.5K, 2,5K€ or ₹1.2M, in the budget's number format and symbol placement. Actual writes
+ * whole axis amounts with no abbreviation; Tandem shortens them to fit a phone.
+ */
 internal fun formatCompactReportCurrency(
     minorUnits: Long,
     displaySettings: BudgetDisplaySettings?,
@@ -19,11 +22,7 @@ internal fun formatCompactReportCurrency(
     val unit = compactUnits.firstOrNull { (size, _) -> abs(major) >= size }
     if (unit == null) {
         val whole = minorUnits % minorPerMajor.toLong() == 0L
-        return platformFormatReportCurrency(
-            minorUnits,
-            displaySettings?.currencyCode,
-            if (whole) 0 else displaySettings?.currencyFractionDigits,
-        )
+        return compactPart(minorUnits, displaySettings, if (whole) 0 else null)
     }
     val (size, suffix) = unit
     val hundredths = (major / size * HUNDREDTHS_PER_UNIT).roundToLong()
@@ -34,7 +33,15 @@ internal fun formatCompactReportCurrency(
             else -> 2
         }
     val scaledMinor = (hundredths * minorPerMajor / HUNDREDTHS_PER_UNIT).roundToLong()
-    val formatted = platformFormatReportCurrency(scaledMinor, displaySettings?.currencyCode, digits)
+    val formatted = compactPart(scaledMinor, displaySettings, digits)
     val lastDigit = formatted.indexOfLast(Char::isDigit)
     return formatted.substring(0, lastDigit + 1) + suffix + formatted.substring(lastDigit + 1)
 }
+
+private fun compactPart(
+    minorUnits: Long,
+    displaySettings: BudgetDisplaySettings?,
+    digits: Int?,
+): String =
+    displaySettings?.let { formatBudgetMoney(minorUnits, it, digits ?: it.visibleDecimals()) }
+        ?: platformFormatDeviceCurrency(minorUnits, digits)

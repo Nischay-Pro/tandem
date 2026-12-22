@@ -15,6 +15,7 @@ import app.tandemforactual.watch.link.LinkTransport
 import app.tandemforactual.watch.link.LoopbackTransport
 import app.tandemforactual.watch.link.PairingMethod
 import app.tandemforactual.watch.link.PairingWindow
+import app.tandemforactual.watch.link.SummaryAnswer
 import app.tandemforactual.watch.link.SystemLinkEntropy
 import app.tandemforactual.watch.link.currentLinkVersions
 import java.util.concurrent.ConcurrentHashMap
@@ -66,7 +67,8 @@ class TestPhone(
         return server.openPairing { shown.await() } to shown
     }
 
-    override suspend fun summary(): WatchSummary? = if (summaryMissing) throw IllegalStateException("not published yet") else summary
+    override suspend fun summary(): SummaryAnswer =
+        if (summaryMissing) throw IllegalStateException("not published yet") else SummaryAnswer.Show(summary)
 
     override suspend fun quickAdd(entry: WatchQuickAdd): WatchQuickAddResult {
         added += entry.entryId

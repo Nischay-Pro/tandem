@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.format
 
+import app.tandemforactual.data.actual.forCurrency
 import app.tandemforactual.data.counting.CountedMoney
 import app.tandemforactual.data.planning.ConvertedTotal
 import app.tandemforactual.data.planning.convertMinor
@@ -15,8 +16,8 @@ import app.tandemforactual.ui.core.state.maskAmount
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.maskedSignedCurrency
 
-/** The currency the budget itself is kept in. */
-internal val AppState.budgetCurrencyCode: String get() = budgetDisplaySettings?.currencyCode ?: platformCurrencyCode()
+/** The currency the budget itself is kept in; the phone's when the budget names none, as Actual's "None" does. */
+internal val AppState.budgetCurrencyCode: String get() = budgetDisplaySettings?.currencyCode?.ifEmpty { null } ?: platformCurrencyCode()
 
 /** An amount in the account's own currency when it has one, else in the budget's currency. */
 internal fun AppState.formatAccountMoney(
@@ -26,7 +27,7 @@ internal fun AppState.formatAccountMoney(
     if (currency == null || currency == budgetCurrencyCode) {
         formatCurrency(minorUnits)
     } else {
-        platformFormatReportCurrency(minorUnits, currency, fractionDigits = null)
+        formatCurrency(minorUnits, budgetDisplaySettings.forCurrency(currency))
     }
 
 internal fun AppState.maskedAccountMoney(

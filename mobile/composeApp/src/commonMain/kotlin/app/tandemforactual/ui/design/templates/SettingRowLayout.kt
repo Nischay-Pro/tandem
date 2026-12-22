@@ -30,6 +30,7 @@ import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.ListRowBody
 import app.tandemforactual.ui.design.rows.bleedHorizontally
 import app.tandemforactual.ui.design.rows.rowBleed
+import app.tandemforactual.ui.design.rows.rowJumpTarget
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -46,6 +47,7 @@ internal fun SettingRowLayout(
     subtitleIsAmount: Boolean = false,
     leadingIcon: ImageVector? = null,
     interactionModifier: Modifier = Modifier,
+    onActivate: (() -> Unit)? = null,
     control: @Composable RowScope.() -> Unit,
 ) {
     val palette = tandemPalette
@@ -55,6 +57,7 @@ internal fun SettingRowLayout(
                 .bleedHorizontally(rowBleed)
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = TandemLayout.listRowMinHeight)
+                .rowJumpTarget(title, onActivate)
                 .then(interactionModifier)
                 .padding(horizontal = TandemLayout.listRowHorizontalInset, vertical = TandemLayout.listRowVerticalInset),
         verticalAlignment = Alignment.CenterVertically,

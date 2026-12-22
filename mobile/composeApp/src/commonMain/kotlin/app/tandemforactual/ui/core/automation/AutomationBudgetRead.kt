@@ -140,7 +140,7 @@ suspend fun readAutomationBudget(
     val balance =
         automationInput(input.account)?.let { text ->
             val account = automationAccount(repository.findRecords(budgetId, ACCOUNT_RECORD), text)
-            repository.readAccountBalance(budgetId, account.recordId, todayIso)
+            repository.readAccountBalance(budgetId, account.recordId)
         }
     val counting = storedCounting(repository, budgetId, plan, repository.storedCategoryDeletes(budgetId))
     val flows = counting.flows(plan.monthStart.spendingPeriodOf(month, todayIso), todayIso)

@@ -10,7 +10,6 @@ import app.tandemforactual.data.store.categoryGroupUsage
 import app.tandemforactual.data.store.categoryUsage
 import app.tandemforactual.data.store.payeeUsage
 import app.tandemforactual.data.store.ruleUsage
-import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import kotlinx.coroutines.CancellationException
 
@@ -62,7 +61,7 @@ internal suspend fun loadRecordUsage(
                 UsageSubject.PAYEE -> repository.payeeUsage(budgetId, recordId)
                 UsageSubject.CATEGORY -> repository.categoryUsage(budgetId, recordId)
                 UsageSubject.CATEGORY_GROUP -> repository.categoryGroupUsage(budgetId, recordId)
-                UsageSubject.ACCOUNT -> repository.accountUsage(budgetId, recordId, platformTodayIsoDate())
+                UsageSubject.ACCOUNT -> repository.accountUsage(budgetId, recordId)
                 UsageSubject.RULE -> repository.ruleUsage(budgetId, recordId)
             },
         )

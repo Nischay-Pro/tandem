@@ -2,6 +2,7 @@ package app.tandemforactual.android.watch
 
 import android.database.sqlite.SQLiteException
 import app.tandemforactual.watch.WatchQuickAdd
+import app.tandemforactual.watch.link.SummaryAnswer
 import java.io.IOException
 import java.security.KeyStoreException
 import kotlinx.coroutines.CancellationException
@@ -50,7 +51,7 @@ class PhoneFailuresTest {
     }
 
     @Test
-    fun noSummaryToShareIsAPhoneFailure() {
-        assertThrows(IllegalStateException::class.java) { runBlocking { handler { error("unused") }.summary() } }
+    fun noSummaryToShareLetsTheWatchKeepWhatItShows() {
+        assertSame(SummaryAnswer.Keep, runBlocking { handler { error("unused") }.summary() })
     }
 }

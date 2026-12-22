@@ -1,8 +1,11 @@
 package app.tandemforactual.ui.feature.settings
 
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.design.rows.RowJump
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.appearance_use_device_setting
 import app.tandemforactual.ui.generated.resources.automation_apps_title
 import app.tandemforactual.ui.generated.resources.automation_setup_shortcuts_title
 import app.tandemforactual.ui.generated.resources.automation_setup_tasker_title
@@ -17,6 +20,7 @@ import app.tandemforactual.ui.generated.resources.backup_save_to
 import app.tandemforactual.ui.generated.resources.backup_schedule_title
 import app.tandemforactual.ui.generated.resources.backup_webdav_upload
 import app.tandemforactual.ui.generated.resources.budget_read_locked_title
+import app.tandemforactual.ui.generated.resources.budget_widget_amounts_title
 import app.tandemforactual.ui.generated.resources.export_csv_row
 import app.tandemforactual.ui.generated.resources.export_section
 import app.tandemforactual.ui.generated.resources.notification_capture_title
@@ -26,8 +30,10 @@ import app.tandemforactual.ui.generated.resources.recovery_key_title
 import app.tandemforactual.ui.generated.resources.server_checked_at
 import app.tandemforactual.ui.generated.resources.server_checked_just_now
 import app.tandemforactual.ui.generated.resources.server_checking
+import app.tandemforactual.ui.generated.resources.settings_appearance
 import app.tandemforactual.ui.generated.resources.settings_budget_preferences
 import app.tandemforactual.ui.generated.resources.settings_export_backup
+import app.tandemforactual.ui.generated.resources.settings_language
 import app.tandemforactual.ui.generated.resources.settings_month_starts_on
 import app.tandemforactual.ui.generated.resources.settings_receipts_backups
 import app.tandemforactual.ui.generated.resources.settings_receipts_title
@@ -43,6 +49,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.jetbrains.compose.resources.StringResource
 
 class SettingsSearchTest {
     private fun scope(
@@ -183,6 +190,82 @@ class SettingsSearchTest {
         val monthStart = index.single { it.title == Res.string.settings_month_starts_on }
         assertEquals(Res.string.settings_reports_and_insights, monthStart.section)
         assertNull(monthStart.route)
+    }
+
+    @Test
+    fun eachKindOfResultTakesTheUserToItsSetting() {
+        val index = settingsIndex(scope())
+        val opened = mutableListOf<AppRoute>()
+        var cleared = 0
+        val navigation =
+            AppNavigation(
+                open = { opened += it },
+                reset = {},
+                replaceTop = {},
+                newTransaction = {},
+                selectTab = {},
+                back = {},
+                backToList = {},
+            )
+        val jump = RowJump()
+        val open = { title: StringResource, shown: String ->
+            openSettingsResult(ResolvedSettingsEntry(index.first { it.title == title }, shown, "", ""), navigation, jump) { cleared += 1 }
+        }
+
+        open(Res.string.settings_appearance, "Appearance")
+        assertEquals(listOf(AppRoute.APPEARANCE), opened)
+        assertNull(jump.pending)
+        assertEquals(0, cleared)
+
+        open(Res.string.settings_language, "Language")
+        assertEquals(1, cleared)
+        assertEquals("Language", jump.pending?.title)
+        assertEquals(true, jump.pending?.opens)
+
+        open(Res.string.settings_month_starts_on, "Month starts on")
+        assertEquals(2, cleared)
+        assertEquals("Month starts on", jump.pending?.title)
+        assertEquals(false, jump.pending?.opens)
+
+        open(Res.string.backup_now, "Back up now")
+        assertEquals(listOf(AppRoute.APPEARANCE, AppRoute.EXPORT), opened)
+        assertEquals(2, cleared)
+        assertEquals("Back up now", jump.pending?.title)
+        assertEquals(false, jump.pending?.opens)
+
+        assertNull(jump.pending?.fallback)
+
+        val saveTo = index.first { it.title == Res.string.backup_save_to }
+        openSettingsResult(ResolvedSettingsEntry(saveTo, "Save to", "", "", "Schedule"), navigation, jump) { cleared += 1 }
+        assertEquals(AppRoute.EXPORT, opened.last())
+        assertEquals("Save to", jump.pending?.title)
+        assertEquals("Schedule", jump.pending?.fallback)
+
+        openSettingsResult(ResolvedSettingsEntry(index.first(), "Appearance", "", ""), navigation, jump = null) { cleared += 1 }
+        assertEquals(AppRoute.APPEARANCE, opened.last())
+    }
+
+    @Test
+    fun aRowShownOnlyWhileASwitchIsOnJumpsToThatSwitchOnTheSamePage() {
+        val index =
+            settingsIndex(SettingsSearchScope(false, true, false, true, false, SettingsSearchPlatform(true, true, true, true, true)))
+        val revealed = index.filter { revealingRow(it.title) != null }
+        assertEquals(
+            setOf(
+                Res.string.backup_save_to,
+                Res.string.backup_webdav_upload,
+                Res.string.backup_network_title,
+                Res.string.notifications_break_through_focus,
+                Res.string.appearance_use_device_setting,
+                Res.string.budget_widget_amounts_title,
+            ),
+            revealed.map { it.title }.toSet(),
+        )
+        revealed.forEach { row ->
+            val switch = revealingRow(row.title)
+            assertTrue(index.any { it.title == switch && it.route == row.route }, "${row.title.key} reveals from ${switch?.key}")
+        }
+        assertNull(revealingRow(Res.string.backup_now))
     }
 
     @Test

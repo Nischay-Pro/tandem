@@ -1,14 +1,10 @@
 package app.tandemforactual.ui.feature.activity
 
 /**
- * The account's balance after each transaction, from its balance at the end of [today] and its dated amounts listed
- * newest first. Transactions dated after [today] aren't in that balance yet, so they are added on top.
+ * The account's balance after each transaction, from its [balance] across every date, as Actual shows it, and its
+ * amounts listed newest first.
  */
 internal fun runningBalances(
-    rowsNewestFirst: List<Pair<String, Long>>,
-    balanceToday: Long,
-    today: String,
-): List<Long> {
-    val newest = balanceToday + rowsNewestFirst.filter { (date, _) -> date > today }.sumOf { it.second }
-    return rowsNewestFirst.runningFold(newest) { balance, (_, amount) -> balance - amount }.dropLast(1)
-}
+    amountsNewestFirst: List<Long>,
+    balance: Long,
+): List<Long> = amountsNewestFirst.runningFold(balance) { after, amount -> after - amount }.dropLast(1)

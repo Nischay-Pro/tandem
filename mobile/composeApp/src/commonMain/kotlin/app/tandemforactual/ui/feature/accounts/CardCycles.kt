@@ -73,7 +73,8 @@ private fun closesUpTo(
 
 /**
  * The last [count] statements closed by [today], newest first, from the card's dated amounts (charges negative) and
- * its balance now. A statement's balance is today's balance less everything dated after it closed.
+ * its balance across every date, as Actual shows it. A statement's balance is that balance less everything dated after
+ * it closed, future-dated payments included.
  */
 internal fun cardStatements(
     transactions: List<Pair<String, Long>>,
@@ -87,7 +88,7 @@ internal fun cardStatements(
     return closes.zipWithNext().take(count).mapIndexed { index, (closed, previous) ->
         val nextClose = closes.getOrNull(index - 1) ?: today
         val cycle = transactions.filter { (date, _) -> date > previous && date <= closed }
-        val after = transactions.filter { (date, _) -> date > closed && date <= today }
+        val after = transactions.filter { (date, _) -> date > closed }
         val since = transactions.filter { (date, _) -> date > closed && date <= nextClose }
         CardStatement(
             openedOn = ActualDates.addDays(previous, 1),

@@ -64,7 +64,7 @@ class AutomationEventsTest {
             assertTrue(AppPreferencesStore(database).read().keys.none { it.startsWith("internal:overspent-categories") })
             announceAfterSync(database, database, BUDGET, OPEN, "2026-11-28", NOW + 2, sent::add)
             assertEquals(listOf("Phone"), sent.drop(3).map { it.values["schedule"] })
-            assertEquals("", sent.last().values["amount"])
+            assertEquals("0.02", sent.last().values["amount"])
         }
 
     @Test

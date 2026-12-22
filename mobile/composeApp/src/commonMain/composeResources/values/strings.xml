@@ -1326,6 +1326,7 @@
     <string name="budget_pref_available_amounts_detail">What each category has left, worked out the same way Actual does</string>
     <string name="budget_pref_background_sync_unavailable">Background sync isn’t available on this device.</string>
     <string name="budget_pref_currency">Currency</string>
+    <string name="budget_pref_currency_none">None</string>
     <string name="budget_pref_device_locale_fallback">Device locale fallback</string>
     <string name="budget_pref_follows_device_locale">Follows the device locale</string>
     <string name="budget_pref_from_actual">From Actual</string>
@@ -4245,6 +4246,8 @@
     <string name="rules_condition_between">%1$s is between %2$s</string>
     <string name="rules_condition_contains">%1$s contains %2$s</string>
     <string name="rules_condition_does_not_contain">%1$s doesn’t contain %2$s</string>
+    <string name="rules_condition_has_any_tag">%1$s has any tag %2$s</string>
+    <string name="rules_condition_has_tags">%1$s has all tags %2$s</string>
     <string name="rules_condition_is">%1$s is %2$s</string>
     <string name="rules_condition_is_not">%1$s is not %2$s</string>
     <string name="rules_condition_less_than">%1$s is less than %2$s</string>
@@ -4253,6 +4256,8 @@
     <string name="rules_condition_no_value">%1$s %2$s</string>
     <string name="rules_condition_not_one_of">%1$s is not one of %2$s</string>
     <string name="rules_condition_number">Condition %1$d</string>
+    <string name="rules_condition_off_budget">%1$s is off budget</string>
+    <string name="rules_condition_on_budget">%1$s is on budget</string>
     <string name="rules_condition_one_of">%1$s is one of %2$s</string>
     <string name="rules_condition_other">%1$s %2$s %3$s</string>
     <string name="rules_confirm_delete_in_alert">Confirm deletion in the alert.</string>
@@ -4316,12 +4321,16 @@
     <string name="rules_op_between">is between</string>
     <string name="rules_op_contains">contains</string>
     <string name="rules_op_does_not_contain">doesn’t contain</string>
+    <string name="rules_op_has_any_tag">has any tag</string>
+    <string name="rules_op_has_tags">has all tags</string>
     <string name="rules_op_is">is</string>
     <string name="rules_op_is_not">is not</string>
     <string name="rules_op_less_than">is less than</string>
     <string name="rules_op_matches">matches pattern</string>
     <string name="rules_op_more_than">is more than</string>
     <string name="rules_op_not_one_of">is not one of</string>
+    <string name="rules_op_off_budget">is off budget</string>
+    <string name="rules_op_on_budget">is on budget</string>
     <string name="rules_op_one_of">is one of</string>
     <string name="rules_owned_by_schedule">This rule belongs to the %1$s schedule. Change it by editing the schedule.</string>
     <string name="rules_pattern">Pattern</string>
@@ -4389,7 +4398,9 @@
         <item quantity="other">Would have caught %1$d past transactions and missed %2$d.</item>
     </plurals>
     <string name="rules_suggestion_title">“%1$s” → %2$s</string>
+    <string name="rules_tags">Tags</string>
     <string name="rules_text">Text</string>
+    <string name="rules_texts_one_per_line">Texts, one per line</string>
     <string name="rules_then">Then</string>
     <string name="rules_this_rule">this rule</string>
     <string name="rules_to">To</string>

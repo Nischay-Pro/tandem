@@ -43,7 +43,7 @@ class HomeAccountRowsTest {
         amount: Long,
     ) = CountedTransaction("t$account", account, "2026-12-01", amount, null, null, isParent = false, startingBalance = false)
 
-    private val balances = Counting.balances(book, "2026-12-15", "2026-12-15", CountingCurrency("USD", emptyList()), CountingOptions())
+    private val balances = Counting.balances(book, "2026-12-15", CountingCurrency("USD", emptyList()), CountingOptions())
 
     @Test
     fun listsOnBudgetAccountsWithTheModulesOnBudgetTotal() {

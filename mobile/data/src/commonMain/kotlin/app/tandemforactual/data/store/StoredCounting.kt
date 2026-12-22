@@ -45,8 +45,8 @@ class StoredCounting(
         today: String,
     ): TrendReport = SpendingInsights.countedTrends(book, currency, plan.options, plan.monthStart, monthId, baseline, today)
 
-    /** Net worth at the end of [today], split into what the counted accounts hold and owe. */
-    fun netWorth(today: String): CountedNetWorth = Counting.netWorthHistory(book, listOf(today), today, currency, plan.options).single()
+    /** Net worth as Actual's account balances count it, every row whatever its date, split into what the counted accounts hold and owe. */
+    fun netWorth(today: String): CountedNetWorth = Counting.netWorth(book, today, currency, plan.options)
 }
 
 /** [budgetId] as this device holds it, with edits not yet synced and the queued category [deletes], read for counting under [plan]. */
@@ -60,7 +60,7 @@ suspend fun storedCounting(
     val categories = repository.findRecords(budgetId, "category")
     val sources =
         countingSources(categories, repository.findRecords(budgetId, "category-group"), repository.findRecords(budgetId, "payee"), accounts)
-    val budgetCurrency = repository.readBudgetDisplaySettings(budgetId)?.currencyCode ?: plan.deviceCurrency
+    val budgetCurrency = repository.readBudgetDisplaySettings(budgetId)?.currencyCode?.ifEmpty { null } ?: plan.deviceCurrency
     val currencies = plan.accountCurrencies.filterValues { it != budgetCurrency }
     val rows = repository.database.budgetRecordDao().findSearchableTransactions(budgetId)
     val book = deletes.book(countingBook(rows, sources, accountClassesOf(accounts, plan.chosenKinds, plan.linkedKinds), currencies))

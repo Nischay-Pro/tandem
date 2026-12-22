@@ -83,12 +83,14 @@ class AppCountingTest {
     }
 
     @Test
-    fun windowsFollowTheMonthStartAndBalancesCountToday() {
+    fun windowsFollowTheMonthStartAndBalancesCountEveryDateAsActualDoes() {
         assertEquals(CountingWindow("2026-12-25", "2026-12-28", soFar = true), counting.window("2026-12", "2026-12-28"))
         assertEquals(9_000, counting.flows(counting.window("2026-12", "2026-12-28")).spendingMinor)
         val balances = counting.balances("2026-12-20")
-        assertEquals(610_300, balances.byAccount["checking"])
+        assertEquals(610_300 - 9_000, balances.byAccount["checking"])
         assertEquals(0, balances.byAccount["savings"])
+        val forecast = counting.forecastStart("2026-12-20")
+        assertEquals(listOf("2026-12-28" to -9_000L), forecast.posted)
     }
 
     @Test

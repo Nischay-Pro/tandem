@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.structuralEqualityPolicy
 import app.tandemforactual.data.counting.CountedBalances
 import app.tandemforactual.data.counting.CountedFlows
+import app.tandemforactual.data.counting.CountedForecastStart
 import app.tandemforactual.data.counting.CountedMoney
 import app.tandemforactual.data.counting.CountedRows
 import app.tandemforactual.data.counting.Counting
@@ -58,7 +59,11 @@ internal data class AppCounting(
 
     fun rows(window: CountingWindow): CountedRows = Counting.rows(book, window, currency, options)
 
-    fun balances(today: String): CountedBalances = Counting.balances(book, today, today, currency, options)
+    /** Every row whatever its date, as Actual's account list counts balances. */
+    fun balances(today: String): CountedBalances = Counting.balances(book, today, currency, options)
+
+    /** What a forecast from [today] starts from, as Actual's forecast counts it. */
+    fun forecastStart(today: String): CountedForecastStart = Counting.forecastStart(book, today, currency, options)
 }
 
 /** The budget's records as plain JSON, each with its id, for [countingBook]. */
@@ -100,16 +105,17 @@ internal class CountingInputs(
 
     fun build(): BuiltCounting {
         val counting = appCounting(rows, records, accountCurrencies, budgetCurrency, rates, monthStart, setup, deletes)
-        return BuiltCounting(budgetId, counting, today, counting.balances(today))
+        return BuiltCounting(budgetId, counting, today, counting.balances(today), counting.forecastStart(today))
     }
 }
 
-/** A budget's counting and its balances today. */
+/** A budget's counting, its balances today as Actual shows them, and where a forecast from today starts. */
 internal class BuiltCounting(
     val budgetId: String,
     val counting: AppCounting,
     val today: String,
     val todayBalances: CountedBalances,
+    val forecastStart: CountedForecastStart,
 ) {
     /** [accountIds]' balances today, added up in the budget's currency. */
     fun accountsTotal(accountIds: Collection<String>): CountedMoney =
