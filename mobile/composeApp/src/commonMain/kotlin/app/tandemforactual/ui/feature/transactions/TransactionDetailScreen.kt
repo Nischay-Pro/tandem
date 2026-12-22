@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.planning.notesWithForeignAmountHidden
 import app.tandemforactual.ui.core.HIDDEN_AMOUNT
+import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
 import app.tandemforactual.ui.core.format.displayTransactionDate
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -46,8 +47,10 @@ import app.tandemforactual.ui.core.state.findSplit
 import app.tandemforactual.ui.core.state.loadSplitForEdit
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
+import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.selectedTransactionScheduleSeed
+import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.core.state.transactionWithParent
 import app.tandemforactual.ui.core.ui.ReimbursementCard
 import app.tandemforactual.ui.core.ui.SelectedIcon
@@ -181,8 +184,9 @@ private fun TransactionFollowUpActions(
     navigation: AppNavigation,
     split: LoadedSplit?,
 ) {
-    val payeeName = { id: String -> mobileSession.payeeRecords.firstOrNull { it.recordId == id }?.recordName() }
-    state.addAgainDraft(split, payeeName)?.let { draft ->
+    val payee = { id: String -> mobileSession.payeeRecords.firstOrNull { it.recordId == id } }
+    val transferPayee = { id: String -> !payee(id)?.recordBody()?.stringValue(TRANSFER_ACCT_COLUMN).isNullOrBlank() }
+    state.addAgainDraft(split, { payee(it)?.recordName() }, transferPayee)?.let { draft ->
         SecondaryButton(stringResource(Res.string.transactions_add_again), enabled = !state.readOnlyMode) {
             navigation.newTransaction(draft.accountId)
             state.applyAddAgain(draft)

@@ -18,13 +18,18 @@ internal data class AddAgainDraft(
     val split: TransactionSplitDraft? = null,
 )
 
-/** The shown transaction as a draft, or its whole [split] when it is one, naming another payee by [payeeName]. */
+/**
+ * The shown transaction as a draft, or its whole [split] when it is one, naming another payee by [payeeName]. Like a
+ * transfer, a split with a transfer part isn't added again: Tandem can't create a transfer inside a split.
+ */
 internal fun AppState.addAgainDraft(
     split: LoadedSplit? = null,
     payeeName: (String) -> String? = { null },
+    transferPayee: (String) -> Boolean = { false },
 ): AddAgainDraft? {
     val amount = split?.parent?.amountMinor ?: selectedTransactionAmountMinor ?: return null
     if (selectedTransactionIsTransfer || selectedTransactionRecordId.isBlank()) return null
+    if (split?.lines.orEmpty().any { line -> line.payeeId?.let(transferPayee) == true }) return null
     val payeeId = if (split == null) selectedTransactionPayeeId else split.parent.payeeId.orEmpty()
     val shownPayee = selectedTransactionPayeeName.ifBlank { transactionPayee }
     return AddAgainDraft(

@@ -26,14 +26,6 @@ internal data class SplitLine(
     val payeeId: String? = null,
 )
 
-/** One line of a new split as it is saved: its signed amount, category, notes and, when it has one, its own payee. */
-internal data class NewSplitPart(
-    val amountMinor: Long,
-    val categoryId: String,
-    val notes: String = "",
-    val payeeId: String? = null,
-)
-
 /**
  * A transaction being split across categories, and which line's category the picker is choosing, if any. Amounts are
  * minor units in the direction of the form's unsigned total, so a negative line runs the other way (a refund inside a
@@ -101,15 +93,6 @@ internal data class TransactionSplitDraft(
             (if (income) unsigned else -unsigned) to line.categoryId
         }
 
-    /** The lines of a new split as they are saved, each with its notes and own payee. */
-    fun newParts(
-        parse: (String) -> Long?,
-        income: Boolean,
-    ): List<NewSplitPart> =
-        lines.zip(signedLines(parse, income)).map { (line, signed) ->
-            NewSplitPart(signed.first, signed.second, line.notes, line.payeeId)
-        }
-
     /** The draft as text for saved instance state, read back by [decode]. */
     fun encode(): String =
         buildJsonObject {
@@ -175,13 +158,6 @@ internal fun TransactionSplitDraft.finishAmount(
     val typed = text.takeIf(String::isNotBlank)?.let(parse) ?: return this
     return setAmount(key, format(typed))
 }
-
-/** What [key] would hold to use up the rest of the total: the total less every other part, as Actual's "Use remaining" sets. */
-internal fun TransactionSplitDraft.remainingFor(
-    key: Int,
-    totalMinor: Long,
-    parse: (String) -> Long?,
-): Long = totalMinor - lines.zip(amounts(parse)).sumOf { (line, amount) -> if (line.key == key) 0L else amount ?: 0L }
 
 /** One line of an edited split as it is sent: the existing line it replaces, if any, its signed amount and category. */
 internal data class SplitEditLine(

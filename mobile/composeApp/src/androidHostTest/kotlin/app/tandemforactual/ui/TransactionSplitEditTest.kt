@@ -13,6 +13,7 @@ import app.tandemforactual.ui.core.state.SplitLine
 import app.tandemforactual.ui.core.state.TransactionSplitDraft
 import app.tandemforactual.ui.core.state.findSplit
 import app.tandemforactual.ui.core.state.loadSplitForEdit
+import app.tandemforactual.ui.core.state.newParts
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

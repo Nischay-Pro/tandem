@@ -154,13 +154,6 @@ internal fun restoreTransactionFormBaseline(
     }
 }
 
-/** Puts the shown transaction back under a closing new-transaction form that was opened over its details, such as Add again. */
-internal fun restoreTransactionDetailUnderForm(state: AppState) {
-    if (state.selectedTransactionIsLive && state.selectedTransactionRecordId.isNotBlank()) {
-        restoreTransactionFormBaseline(state, AppRoute.EDIT_TRANSACTION)
-    }
-}
-
 /** Starts a fresh new-transaction form after a save, keeping its account and date as the new starting point. */
 internal fun startAnotherTransaction(state: AppState) {
     state.newTransactionInitialAccountId = state.newTransactionAccountId

@@ -97,7 +97,7 @@ Switching to **Transfer** clears the payee, category and any split. Switching ba
 3. Tap **Add a category** for more parts. A new part starts at zero, as in Actual.
 4. Tap the cross next to a part to remove it. A split always keeps at least two parts.
 
-When you leave a part's amount, it shows in your budget's format, such as `18.00`. While you type a part's amount, **Use remaining** shows the amount left to assign and adds it to that part, as in Actual. Tandem never changes an amount you typed on its own.
+When you leave a part's amount, it shows in your budget's format, such as `18.00`. While you type a part's amount, **Use remaining** shows the amount left to assign and sets that part to it, as in Actual. Tandem never changes an amount you typed on its own.
 
 The card shows how much is left to assign, how much the parts go over the total, or **Every part is assigned**. Its last row, **Left to split**, shows the amount not yet given to a part, as in Actual. It turns red when the parts go over the total. A split saves only when it has at least two parts, every part has a category and a non-zero amount, and the parts add up to the total exactly. A part with a negative amount runs the other way, such as a refund inside a purchase.
 
@@ -137,7 +137,7 @@ Tap a transaction to see its details:
 At the bottom:
 
 - **Edit transaction**, or **Edit split** for a split.
-- **Add again** opens a new transaction with the same account, payee, category, amount, type and notes, dated today and not cleared. A split comes with every part, each with its amount, category, notes and own payee, as Actual's duplicate copies it. Closing the form, whether you save or discard it, returns to these details. Not shown for transfers.
+- **Add again** opens a new transaction with the same account, payee, category, amount, type and notes, dated today and not cleared. A split comes with every part, each with its amount, category, notes and own payee, as Actual's duplicate copies it. Closing the form, whether you save or discard it, returns to these details. Not shown for transfers, or for a split with a transfer part.
 - **Make this a schedule** opens Schedules with a new schedule based on this transaction. Not shown for splits. See [Schedules and rules](schedules-and-rules.md).
 - **Delete** asks **Are you sure you want to delete the transaction?** first, as Actual does, then removes the transaction, or the whole split, and goes back. A reconciled transaction asks **Delete a reconciled transaction?** instead. A notice offers **Undo** while the delete is still waiting on this device. Once it has been sent, Undo can’t take back a change Actual already has, so the notice offers **Change history** instead, where you can undo it in Actual. The notice stays for its full time either way.
 

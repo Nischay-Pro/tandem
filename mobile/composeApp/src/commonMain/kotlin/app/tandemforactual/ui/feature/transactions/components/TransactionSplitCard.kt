@@ -51,7 +51,6 @@ import app.tandemforactual.ui.core.state.finishAmount
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
-import app.tandemforactual.ui.core.state.remainingFor
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.money.tabularTextStyle
@@ -141,7 +140,7 @@ internal fun TransactionSplitCard(
                 state,
                 line,
                 removable = split.lines.size > 2,
-                useRemaining = SplitUseRemaining(remaining, split.remainingFor(line.key, totalMinor, parse)),
+                leftMinor = remaining,
             ) {
                 onDismissKeypad()
                 state.transactionSplit = split.choosingCategoryFor(line.key)
@@ -181,22 +180,16 @@ private fun splitStatus(
         else -> stringResource(Res.string.transactions_split_over, state.formatCurrency(-remaining))
     }
 
-/** The amount left to assign, as Actual's "Use remaining" shows it, and what a part holds once it takes that amount. */
-private class SplitUseRemaining(
-    val leftMinor: Long,
-    val partMinor: Long,
-)
-
 /**
  * A line's category and its share of the amount, with a way to drop the line when there are more than two. While its
- * amount is being typed, "Use remaining" offers the amount left to assign and adds it to this part, as in Actual.
+ * amount is being typed, "Use remaining" sets this part to the amount left to assign, as Actual does.
  */
 @Composable
 private fun SplitLineRow(
     state: AppState,
     line: SplitLine,
     removable: Boolean,
-    useRemaining: SplitUseRemaining,
+    leftMinor: Long,
     onChooseCategory: () -> Unit,
 ) {
     val parse = state::parseAmountMinorUnits
@@ -208,13 +201,13 @@ private fun SplitLineRow(
         SplitLineFields(state, line, removable, focus, onChooseCategory)
         if (focus.focused) {
             TandemActionButton(
-                stringResource(Res.string.transactions_split_use_remaining, state.formatCurrency(kotlin.math.abs(useRemaining.leftMinor))),
+                stringResource(Res.string.transactions_split_use_remaining, state.formatCurrency(kotlin.math.abs(leftMinor))),
                 TandemActionButtonTone.NEUTRAL,
                 Modifier.fillMaxWidth().padding(bottom = TandemSpacing.small),
                 icon = Lucide.Split,
-                enabled = useRemaining.leftMinor != 0L,
+                enabled = leftMinor != 0L,
             ) {
-                state.transactionSplit = state.transactionSplit?.setAmount(line.key, state.formatAmount(useRemaining.partMinor))
+                state.transactionSplit = state.transactionSplit?.setAmount(line.key, state.formatAmount(leftMinor))
             }
         }
     }

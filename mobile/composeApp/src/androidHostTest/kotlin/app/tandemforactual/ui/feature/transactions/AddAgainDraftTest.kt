@@ -88,6 +88,13 @@ class AddAgainDraftTest {
     }
 
     @Test
+    fun aSplitWithATransferPartIsNotAddedAgain() {
+        val split = findSplit(listOf(parent), "c1", names::get, format)!!
+        assertNull(shown("c1").addAgainDraft(split, transferPayee = { it == "market" }))
+        assertEquals("store", shown("c1").addAgainDraft(split, transferPayee = { it == "store" })!!.payeeId)
+    }
+
+    @Test
     fun aPlainTransactionKeepsItsCategoryAndATransferIsNotAddedAgain() {
         val state = shown("plain")
         val draft = state.addAgainDraft()!!
