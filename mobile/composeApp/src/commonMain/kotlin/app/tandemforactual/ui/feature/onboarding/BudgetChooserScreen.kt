@@ -7,10 +7,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -23,8 +21,6 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.budgetChoicesForSelection
-import app.tandemforactual.ui.core.state.cachedBudgetsWithLocalSnapshots
-import app.tandemforactual.ui.core.state.decodeCachedBudgetCatalog
 import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.buttons.SetupPrimaryButton
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -63,7 +59,7 @@ internal fun BudgetChooserScreen(
     onPrepareBudgetUnlock: (BudgetCatalogItem) -> Unit,
     onOpenSelectedBudget: (BudgetCatalogItem) -> Unit,
 ) {
-    val cachedCatalog = rememberCachedCatalog(state, mobileSession)
+    val cachedCatalog = rememberSavedBudgets(state, mobileSession)
     val selectableBudgets =
         budgetChoicesForSelection(mobileSession.budgets, cachedCatalog, mobileSession.budgetCatalogLoaded)
     val usingCachedCatalog = !mobileSession.budgetCatalogLoaded && cachedCatalog.isNotEmpty()
@@ -135,20 +131,6 @@ private fun needsBudgetPassword(
         isEncrypted = budget?.isEncrypted == true,
         hasUnlockedPassword = budget?.budgetId == state.selectedBudgetId && state.encryptedPassword.isNotBlank(),
     )
-
-@Composable
-private fun rememberCachedCatalog(
-    state: AppState,
-    mobileSession: TandemMobileSession,
-): List<BudgetCatalogItem> {
-    val cachedBudgets by mobileSession.cachedBudgetsState.collectAsState()
-    return remember(state.cachedBudgetCatalogJson, cachedBudgets) {
-        cachedBudgetsWithLocalSnapshots(
-            decodeCachedBudgetCatalog(state.cachedBudgetCatalogJson),
-            cachedBudgets,
-        )
-    }
-}
 
 /** Whether to choose a saved budget or one from the server, and why. */
 @Composable

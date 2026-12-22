@@ -4,14 +4,12 @@ package app.tandemforactual.ui.feature.onboarding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.ui.core.format.resolve
-import app.tandemforactual.ui.core.format.serverAddressHost
 import app.tandemforactual.ui.core.security.LocalEncryptedBudgetVault
 import app.tandemforactual.ui.core.session.SavedServer
 import app.tandemforactual.ui.core.session.SwitchQuestion
@@ -25,21 +23,15 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.budgetChoicesForSelection
-import app.tandemforactual.ui.core.state.cachedBudgetsWithLocalSnapshots
-import app.tandemforactual.ui.core.state.decodeCachedBudgetCatalog
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
-import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
-import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.generated.resources.Res
-import app.tandemforactual.ui.generated.resources.server_sign_out
-import app.tandemforactual.ui.generated.resources.setup_budgets
 import app.tandemforactual.ui.generated.resources.setup_connect_this_device_to_your
 import app.tandemforactual.ui.generated.resources.setup_get_started
 import app.tandemforactual.ui.generated.resources.setup_loading_budgets
@@ -48,8 +40,6 @@ import app.tandemforactual.ui.generated.resources.setup_sign_in_to_this_server
 import app.tandemforactual.ui.generated.resources.setup_try_again
 import app.tandemforactual.ui.generated.resources.switch_budget_add_server
 import app.tandemforactual.ui.generated.resources.switch_budget_add_server_detail
-import app.tandemforactual.ui.generated.resources.switch_budget_current_server
-import app.tandemforactual.ui.generated.resources.switch_budget_only_here
 import com.composables.icons.lucide.Link
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Server
@@ -66,11 +56,8 @@ internal fun SwitchBudgetScreen(
     onPrepareBudgetUnlock: (BudgetCatalogItem) -> Unit,
     onOpenSelectedBudget: (BudgetCatalogItem) -> Unit,
 ) {
-    val cachedBudgets by mobileSession.cachedBudgetsState.collectAsState()
-    val cachedCatalog =
-        remember(state.cachedBudgetCatalogJson, cachedBudgets) {
-            cachedBudgetsWithLocalSnapshots(decodeCachedBudgetCatalog(state.cachedBudgetCatalogJson), cachedBudgets)
-        }
+    val cachedCatalog = rememberSavedBudgets(state, mobileSession)
+    val unlisted = rememberUnlistedCopies(state, mobileSession)
     val savedServerBudgets = mobileSession.savedServerBudgetIds()
     val budgets =
         budgetChoicesForSelection(mobileSession.budgets, cachedCatalog, mobileSession.budgetCatalogLoaded)
@@ -78,7 +65,11 @@ internal fun SwitchBudgetScreen(
     val vaultAvailable = LocalEncryptedBudgetVault.current != null
     val scope = rememberCoroutineScope()
     val serverBudgets = rememberServerBudgetOpener(mobileSession, scope, vaultAvailable, onPrepareBudgetUnlock, onOpenSelectedBudget)
-    val states = rememberBudgetRowStates(mobileSession, budgets + mobileSession.savedServers.flatMap { it.budgets })
+    val states =
+        rememberBudgetRowStates(
+            mobileSession,
+            budgets + mobileSession.savedServers.flatMap { it.budgets } + unlisted.map { it.budget },
+        )
     val refusal = remember { mutableStateOf<BudgetCatalogItem?>(null) }
     val openOrRefuse: (BudgetCatalogItem, () -> Unit) -> Unit = { budget, open ->
         if (states.cannotOpen(budget)) refusal.value = budget else open()
@@ -93,6 +84,7 @@ internal fun SwitchBudgetScreen(
     val openOnServer: (SavedServer, BudgetCatalogItem) -> Unit = { server, budget ->
         openOrRefuse(budget) { serverBudgets.open(server, budget) }
     }
+    val onlyHere = mobileSession.notOnServer(budgets)
     LaunchedEffect(Unit) {
         mobileSession.clearServerSwitchError()
         if (mobileSession.isAuthenticated) onRefreshBudgets()
@@ -104,12 +96,14 @@ internal fun SwitchBudgetScreen(
             NoBudgets(mobileSession, navigation, onRefreshBudgets) {
                 NewBudgetOption(state, mobileSession, scope, onOpenSelectedBudget)
             }
+            OnlyHereBudgets(emptyList(), unlisted, state.selectedBudgetId, states, openHere, openOnServer)
             SavedServerSections(mobileSession, states, serverBudgets.opening, openOnServer)
             AddServerCard(state, mobileSession, navigation)
             return@PageColumn
         }
         BudgetListError(mobileSession, onRefreshBudgets)
-        SignedInServerBudgets(state, mobileSession, navigation, budgets, states, openHere)
+        SignedInServerBudgets(state, mobileSession, navigation, budgets.minus(onlyHere), states, openHere)
+        OnlyHereBudgets(onlyHere, unlisted, state.selectedBudgetId, states, openHere, openOnServer)
         SavedServerSections(mobileSession, states, serverBudgets.opening, openOnServer)
         when {
             !mobileSession.isAuthenticated -> ConnectToActualCard(navigation)
@@ -135,49 +129,11 @@ private fun BudgetListError(
     )
 }
 
-/** The signed-in server's budgets, then those saved here that it doesn't have. */
-@Composable
-private fun SignedInServerBudgets(
-    state: AppState,
-    mobileSession: TandemMobileSession,
-    navigation: AppNavigation,
-    budgets: List<BudgetCatalogItem>,
-    states: BudgetRowStates,
-    onOpen: (BudgetCatalogItem) -> Unit,
-) {
-    KeptChangesNotice(rememberBudgetsKeepingChanges(mobileSession))
-    val onServer = mobileSession.budgets.mapTo(mutableSetOf()) { it.budgetId }
-    // Until the server has answered, which budgets it has isn't known.
-    val listed = mobileSession.isAuthenticated && mobileSession.budgetCatalogLoaded
-    val (shown, onlyHere) = budgets.partition { !listed || it.budgetId in onServer }
-    if (shown.isNotEmpty()) {
-        SectionCard(
-            signedInServerTitle(mobileSession),
-            stringResource(Res.string.switch_budget_current_server).takeIf { mobileSession.savedServers.isNotEmpty() },
-        ) {
-            BudgetRows(shown, state.selectedBudgetId, states, onOpen)
-            if (mobileSession.isAuthenticated) {
-                DividerLine()
-                LeaveServerRow(stringResource(Res.string.server_sign_out), busy = false) { navigation.open(AppRoute.SERVER_DEVICE) }
-            }
-        }
-    }
-    if (onlyHere.isNotEmpty()) {
-        SectionCard(stringResource(Res.string.switch_budget_only_here)) { BudgetRows(onlyHere, state.selectedBudgetId, states, onOpen) }
-    }
-}
-
-@Composable
-private fun BudgetRows(
-    budgets: List<BudgetCatalogItem>,
-    currentId: String,
-    states: BudgetRowStates,
-    onOpen: (BudgetCatalogItem) -> Unit,
-) {
-    budgets.forEachIndexed { index, budget ->
-        if (index > 0) DividerLine()
-        BudgetRow(budget, states, current = budget.budgetId == currentId) { onOpen(budget) }
-    }
+/** The [budgets] saved here that the signed-in server doesn't list; none until it has answered. */
+private fun TandemMobileSession.notOnServer(budgets: List<BudgetCatalogItem>): Set<BudgetCatalogItem> {
+    if (!isAuthenticated || !budgetCatalogLoaded) return emptySet()
+    val listed = this.budgets.mapTo(mutableSetOf()) { it.budgetId }
+    return budgets.filterTo(mutableSetOf()) { it.budgetId !in listed }
 }
 
 /** Whether [budget] asks for its password on a page of its own first, as it does where nothing here can keep it locked. */
@@ -223,12 +179,6 @@ private fun ConnectToActualCard(navigation: AppNavigation) {
             onClick = { navigation.open(AppRoute.SERVER_ADDRESS) },
         )
     }
-}
-
-@Composable
-private fun signedInServerTitle(mobileSession: TandemMobileSession): String {
-    val server = mobileSession.apiClient.currentServerUrl?.takeIf { mobileSession.isAuthenticated }
-    return server?.let(::serverAddressHost) ?: stringResource(Res.string.setup_budgets)
 }
 
 /** Signs in to another server without signing out of this one. */
