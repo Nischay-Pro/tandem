@@ -33,7 +33,11 @@ import kotlinx.coroutines.withContext
 
 /** Why [budgetId] can't be removed from this device yet, or null when it can. */
 internal suspend fun TandemMobileSession.removeBudgetBlocker(budgetId: String): UiText? =
-    if (unsentChangeCount(budgetId) > 0) uiText(Res.string.session_remove_budget_blocked) else null
+    if (unsentChangeCount(budgetId) > 0 || changedCopies(setOf(budgetId)).waiting.isNotEmpty()) {
+        uiText(Res.string.session_remove_budget_blocked)
+    } else {
+        null
+    }
 
 internal suspend fun TandemMobileSession.removeBudgetFromDevice(
     budgetId: String,
@@ -54,6 +58,9 @@ internal suspend fun TandemMobileSession.eraseBudgetFromDevice(
         budgetStorage?.takeIf { it.budgetId == budgetId }?.database,
     ).distinct().forEach { it.planningRecordDao().deleteBudget(budgetId) }
     if (boundEncryptedBudgetId == budgetId) unbindEncryptedBudgetDatabase()
+    if (budgetQueue.budgetReorderQueue.moves.any { it.budgetId == budgetId }) {
+        budgetQueue.updateBudgetReorderQueue { it.withoutBudget(budgetId) }
+    }
     mainStorage?.repository?.removeBudget(budgetId)
     apiClient.removeBudget(budgetId)
     vault?.delete(budgetId)

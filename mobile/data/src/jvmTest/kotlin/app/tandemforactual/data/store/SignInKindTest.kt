@@ -53,6 +53,8 @@ class SignInKindTest : BudgetSyncCoordinatorFixtures() {
         assertFalse(sameActualServer("one", "two"))
         assertFalse(sameActualServer(ana, "[]"))
         assertFalse(sameActualServer("{", ana))
+        assertEquals(URL, ownerServerUrl(ana))
+        assertNull(ownerServerUrl("one"))
     }
 
     @Test

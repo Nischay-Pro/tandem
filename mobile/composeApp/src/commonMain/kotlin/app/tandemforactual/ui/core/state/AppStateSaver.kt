@@ -6,6 +6,7 @@ import app.tandemforactual.ui.core.ACTUAL_UNSUPPORTED_KEY
 import app.tandemforactual.ui.core.BACKGROUND_SYNC_ENABLED_KEY
 import app.tandemforactual.ui.core.BIOMETRIC_LOCK_ENABLED_KEY
 import app.tandemforactual.ui.core.BUDGET_CATEGORY_STYLE_KEY
+import app.tandemforactual.ui.core.CACHED_BUDGET_CATALOG_KEY
 import app.tandemforactual.ui.core.CONFLICT_REVIEW_ALERTS_KEY
 import app.tandemforactual.ui.core.ENCRYPTED_WIDGET_AMOUNTS_KEY
 import app.tandemforactual.ui.core.HAS_COMPLETED_SYNC_ONBOARDING_KEY
@@ -33,7 +34,7 @@ internal val appStateSaver: Saver<AppState, Any> =
                     SELECTED_BUDGET_KEY to state.selectedBudget,
                     SELECTED_BUDGET_ID_KEY to state.selectedBudgetId,
                     SELECTED_BUDGET_ENCRYPTED_KEY to state.selectedBudgetEncrypted,
-                    "cachedBudgetCatalogJson" to state.cachedBudgetCatalogJson,
+                    CACHED_BUDGET_CATALOG_KEY to state.cachedBudgetCatalogJson,
                     "selectedMonth" to state.selectedMonth,
                     "selectedMonthId" to state.selectedMonthId,
                     "reportsMonthId" to state.reportsMonthId,
@@ -112,7 +113,7 @@ internal val appStateSaver: Saver<AppState, Any> =
                 selectedBudget = saved[SELECTED_BUDGET_KEY] as? String ?: selectedBudget
                 selectedBudgetId = saved[SELECTED_BUDGET_ID_KEY] as? String ?: selectedBudgetId
                 selectedBudgetEncrypted = saved[SELECTED_BUDGET_ENCRYPTED_KEY] as? Boolean ?: selectedBudgetEncrypted
-                cachedBudgetCatalogJson = saved["cachedBudgetCatalogJson"] as? String ?: cachedBudgetCatalogJson
+                cachedBudgetCatalogJson = saved[CACHED_BUDGET_CATALOG_KEY] as? String ?: cachedBudgetCatalogJson
                 selectedMonth = saved["selectedMonth"] as? String ?: selectedMonth
                 selectedMonthId = saved["selectedMonthId"] as? String ?: selectedMonthId
                 reportsMonthId = saved["reportsMonthId"] as? String ?: reportsMonthId
