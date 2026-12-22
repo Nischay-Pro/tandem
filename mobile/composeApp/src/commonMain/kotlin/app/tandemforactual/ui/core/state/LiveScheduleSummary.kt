@@ -48,6 +48,8 @@ internal data class LiveScheduleSummary(
     val transferAccountId: String? = null,
     /** The comparison the rule's date condition uses, once read from the rule: `is` takes no early payment. */
     val dateOp: String? = null,
+    /** The schedule's own upcoming length, which Actual uses in place of the budget's. */
+    val customUpcomingLength: String? = null,
 )
 
 /** Whether the schedule brings money in once its amount is multiplied by [sign]: a range only when both ends do. */

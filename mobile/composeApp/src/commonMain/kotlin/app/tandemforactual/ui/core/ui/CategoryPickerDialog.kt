@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.data.actual.ActualPickerSearch
 import app.tandemforactual.ui.core.PICKER_SEARCH_THRESHOLD
 import app.tandemforactual.ui.core.state.SelectorItem
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -32,7 +33,10 @@ internal fun CategoryPickerDialog(
     onDismiss: () -> Unit,
 ) {
     var query by remember(visible) { mutableStateOf("") }
-    val sections = remember(content.values, content.groups, query) { selectorSections(content.values, content.groups, query) }
+    val sections =
+        remember(content.values, content.groups, query) {
+            selectorSections(content.values, content.groups, query, ActualPickerSearch.CATEGORIES)
+        }
     val choose = { item: SelectorItem ->
         query = ""
         onSelect(item)

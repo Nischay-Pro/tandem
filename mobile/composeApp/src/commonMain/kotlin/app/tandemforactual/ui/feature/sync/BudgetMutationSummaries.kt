@@ -111,7 +111,7 @@ internal fun budgetMutationPendingSummary(
         }
 
         else -> {
-            budgetMutationOtherSummary(mutation, payload, state)
+            budgetMutationOtherSummary(mutation, payload, state).withDeleteTransfer(mutation, mobileSession)
         }
     }
 }

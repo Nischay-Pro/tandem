@@ -246,7 +246,7 @@ private fun ReportFilterChoiceSheet(
         options,
         kind.selected(draft).toSet(),
         onDismiss,
-        smartCase = kind == ReportFilterKind.TAGS,
+        kind.search,
     ) { chosen ->
         onDraftChange(kind.apply(draft, options.map { it.first }.filter { it in chosen }))
         onDismiss()

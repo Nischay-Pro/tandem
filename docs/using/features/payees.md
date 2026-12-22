@@ -11,7 +11,7 @@ Rename payees, merge duplicates, give a payee a default category, and clear out 
 
 The list shows every payee in the budget, A to Z, with its merchant icon when Tandem has one. Payees for transfers between your accounts aren't listed. The count above the list says how many payees there are.
 
-- **Find a payee** narrows the list.
+- **Find a payee** narrows the list to payees whose name holds your text, ignoring accents, as in Actual.
 - Tap a payee to manage it. Its transactions are under **Where is this used?**.
 - Tap **Add payee** to add one.
 - Tap **Clean up payees** to find duplicates and unused payees. It shows when there are at least two payees.

@@ -273,7 +273,7 @@ private fun budgetStructureChangeTitle(
         id?.let { key -> mobileSession.categoryGroupRecords.firstOrNull { it.recordId == key }?.recordName() } ?: groupFallback
     }
     val namedTitle = budgetStructureTitleResource(mutation.kind)
-    if (namedTitle != null) return stringResource(namedTitle, itemName)
+    if (namedTitle != null) return stringResource(namedTitle, itemName).withDeleteTransfer(mutation, mobileSession)
     return when (mutation.kind) {
         BudgetReorderKind.CREATE_CATEGORY -> {
             mutation.parentGroupId?.let { stringResource(Res.string.sync_mutation_change_add_category_to, itemName, groupName(it)) }

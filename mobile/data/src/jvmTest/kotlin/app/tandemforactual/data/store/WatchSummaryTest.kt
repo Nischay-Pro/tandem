@@ -273,6 +273,8 @@ class WatchSummaryTest {
         assertEquals(CALENDAR, monthStartOf(emptyMap()))
         assertEquals(MonthStart(MonthStart.MAX_DAY, previousWorkingDay = false), monthStartOf(mapOf(MONTH_START_DAY_KEY to "31")))
         assertEquals(DailyAllowance(10_000, 5), dailyAllowance(50_000, "2026-11-20", MonthStart(25, previousWorkingDay = false)))
+        assertEquals(DailyAllowance(10_000, 4), dailyAllowance(40_000, "2026-12-21", MonthStart(25, previousWorkingDay = false)))
+        assertEquals(DailyAllowance(1_000, 11), dailyAllowance(11_000, "2026-12-21", CALENDAR))
     }
 
     @Test

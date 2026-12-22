@@ -119,22 +119,32 @@ internal object ActualRecurrence {
     }
 
     /**
-     * `getOccurrencesBetween`: every occurrence moved off a weekend when asked that lands in [start, end). A Saturday and a
-     * Sunday moved onto the same Monday both count.
+     * `getOccurrencesBetween`: every occurrence moved off a weekend when asked that lands in [start, end), the first [limit]
+     * of them. A Saturday and a Sunday moved onto the same Monday both count.
      */
     fun occurrencesBetween(
         config: RecurConfig,
         start: Day,
         end: Day,
+        limit: Int,
     ): List<Day> {
         val last = end.plus(RecurrenceRule.WEEKEND_PAD - 1)
+        val padding = 2 * RecurrenceRule.WEEKEND_PAD.toInt()
+        val perRule = limit.coerceAtMost(Int.MAX_VALUE - padding) + padding
+        val from = start.plus(-RecurrenceRule.WEEKEND_PAD)
         return RecurrenceRule
             .of(config)
-            .flatMap { rule -> rule.occurrences(start.plus(-RecurrenceRule.WEEKEND_PAD)).takeWhile { it <= last }.toList() }
-            .distinct()
+            .flatMap { rule ->
+                rule
+                    .occurrences(from)
+                    .takeWhile { it <= last }
+                    .take(perRule)
+                    .toList()
+            }.distinct()
             .sorted()
             .map { if (config.skipWeekend) skipWeekend(it, config.weekendSolveMode) else it }
             .filter { it >= start && it < end }
+            .take(limit)
     }
 
     /** `schedule/get-upcoming-dates`: the first [count] occurrences on or after [from], each moved off a weekend when asked. */
