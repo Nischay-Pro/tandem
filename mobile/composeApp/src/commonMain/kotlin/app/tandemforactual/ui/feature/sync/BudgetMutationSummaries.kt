@@ -18,7 +18,6 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.longValue
 import app.tandemforactual.ui.core.state.maskedCurrency
-import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_to_budget
@@ -68,7 +67,7 @@ internal fun budgetMutationPendingSummary(
         if (id == TO_BUDGET_ID) {
             toBudget
         } else {
-            id?.let { key -> mobileSession.categoryRecords.firstOrNull { it.recordId == key }?.recordName() } ?: categoryFallback
+            id?.let(mobileSession::categoryName) ?: categoryFallback
         }
     }
     return when (mutation.kind) {

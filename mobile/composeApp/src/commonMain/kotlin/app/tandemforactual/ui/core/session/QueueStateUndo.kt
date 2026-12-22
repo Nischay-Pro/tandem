@@ -53,9 +53,15 @@ internal fun BudgetReorderQueueState.undoOf(delete: QueuedBudgetReorder): List<Q
 internal fun BudgetReorderQueueState.withdrawnWith(move: QueuedBudgetReorder): List<QueuedBudgetReorder> =
     failedMovesFor(move) + undoOf(move)
 
-/** [discardOperation] for a change that never left this device: its undo goes too, even at the head of the queue. */
+/**
+ * [discardOperation] for a change that never left this device: its undo goes too, even at the head of the queue, and a
+ * new category group takes everything that exists only inside it.
+ */
 internal fun BudgetReorderQueueState.discardUnsentOperation(operationId: String): BudgetReorderQueueState {
     val move = moves.firstOrNull { it.operationId == operationId } ?: return this
+    if (move.kind == BudgetReorderKind.CREATE_CATEGORY_GROUP) {
+        return withoutUnsent(insideNewGroup(move)).copy(waitingForConnection = waitingForConnection && moves.first() != move)
+    }
     return undoOf(move).fold(this) { queue, restore -> queue.withdraw(restore) }.discardOperation(operationId)
 }
 
