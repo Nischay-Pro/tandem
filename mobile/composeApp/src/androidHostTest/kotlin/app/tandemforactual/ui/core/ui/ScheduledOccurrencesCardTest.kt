@@ -61,7 +61,7 @@ class ScheduledOccurrencesCardTest {
 
     private val missedRent = ScheduledOccurrence(rent, OVERDUE_DATE, OccurrenceStatus.MISSED)
 
-    private fun showMissedRent() {
+    private fun showMissedRent(occurrences: List<ScheduledOccurrence> = listOf(missedRent)) {
         runBlocking {
             repository.applyFullSnapshot(
                 budgetId = BUDGET,
@@ -92,7 +92,7 @@ class ScheduledOccurrencesCardTest {
         val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
         composeTestRule.setContent {
             TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                ScheduledOccurrencesCard(state, session, navigation, listOf(missedRent))
+                ScheduledOccurrencesCard(state, session, navigation, occurrences)
             }
         }
         composeTestRule.onNodeWithText("Rent").performClick()
@@ -107,6 +107,14 @@ class ScheduledOccurrencesCardTest {
 
     private fun awaitSheetClosed() {
         composeTestRule.waitUntil(5_000) { composeTestRule.onAllNodes(hasText("Post now")).fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test
+    fun aPaidSchedulesEarlierDateReadsPaid() {
+        val paidGym = ScheduledOccurrence(rent.copy(id = "gym", name = "Gym"), OVERDUE_DATE, OccurrenceStatus.PAID)
+        showMissedRent(listOf(missedRent, paidGym))
+
+        assertTrue(composeTestRule.onAllNodes(hasText("Paid · ", substring = true)).fetchSemanticsNodes().isNotEmpty())
     }
 
     @Test

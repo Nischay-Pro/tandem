@@ -70,11 +70,4 @@ class ActualTagsTest {
         assertFalse(pattern.containsMatchIn("#food.day"))
         assertFalse(pattern.containsMatchIn("#food\u0085"))
     }
-
-    @Test
-    fun tagQueriesUseSmartCase() {
-        assertTrue(tagQueryIgnoresCase("food"))
-        assertTrue(tagQueryIgnoresCase("trip.2026"))
-        assertFalse(tagQueryIgnoresCase("Food"))
-    }
 }

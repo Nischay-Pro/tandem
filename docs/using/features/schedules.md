@@ -12,11 +12,22 @@ Each schedule shows its name, its next date and account, and its amount. Income 
 
 - Tap **Find recurring payments** to find bills already in your transactions.
 - Tap **Add schedule** to add one.
+- Tap **Upcoming length** to change how far ahead scheduled transactions show. See [Upcoming length](#upcoming-length).
 - Tap a schedule for its actions.
 
 When there are none you see **No upcoming schedules**. On a wide screen the schedule opens beside the list.
 
-Account pages and Activity show a **Scheduled** card with the next few, or how many are **Missed**. Tap **See all** to open Schedules.
+Account pages and Activity show a **Scheduled** card with the next few, or how many are **Missed**. Tap **See all** to open Schedules. The card lists each date from the schedule's next date through the end of the upcoming length, as Actual does. A schedule that repeats and was missed shows every missed date as **Missed**, not just the first. Only the next date reads **Due today** on its day. Its later dates read as coming, even one that falls today. A schedule already paid for its next date drops that date but keeps its later ones, and a later date that has passed reads **Paid**. A repeat rule Tandem can't read shows no dates. A schedule shows at most 400 dates, so a very long length on a daily schedule stays quick.
+
+## Upcoming length
+
+**Upcoming length** is how many days before its date a scheduled transaction shows in an account's **Scheduled** card. It's Actual's **Change upcoming length** setting, saved in the budget, so changing it in Tandem or Actual changes it for both. The row shows the current length. Tap it, choose a length, then tap **Save**, or **Cancel** to keep the old one. **Save** is off until you choose a different length.
+
+- **1 day**, **1 week** (the default), **2 weeks** or **1 month**. **1 month** is the number of days in this month.
+- **End of the current month**: through the last day of this month. On the last day, nothing after today shows.
+- **Custom length**: a **Length** and **Days**, **Weeks**, **Months** or **Years**. As in Actual, months and years count from the first of this month, plus one day. So **1** month on December 21 shows 32 days ahead, through January 22.
+
+A schedule with its own upcoming length, set in Actual, uses that one. This only changes what shows, not your budget data. It's off in [read-only](../security/app-lock.md#lock-editing-read-only-mode) mode.
 
 ## Post, skip, edit or delete
 
@@ -89,7 +100,7 @@ With it off, the schedule waits for a matching transaction from your bank or one
 
 ## Bills due in the next month
 
-The Upcoming schedules widget, the Wear OS and Apple Watch bills, and the bills answer from Ask Tandem in Shortcuts all look one calendar month ahead: from today through the day before the same date next month. When next month is shorter, the window ends on its last day, so on January 31 it runs through February 28 (29 in a leap year). Income schedules are left out. Ask Tandem names the nearest three and counts the rest.
+The Upcoming schedules widget, the Wear OS and Apple Watch bills, and the bills answer from Ask Tandem in Shortcuts all look one calendar month ahead, whatever the upcoming length: from today through the day before the same date next month. When next month is shorter, the window ends on its last day, so on January 31 it runs through February 28 (29 in a leap year). Income schedules are left out. Ask Tandem names the nearest three and counts the rest.
 
 ## Find recurring payments
 

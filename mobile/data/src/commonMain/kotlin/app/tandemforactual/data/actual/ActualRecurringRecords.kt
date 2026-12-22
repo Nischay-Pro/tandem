@@ -52,8 +52,12 @@ internal class ActualRecurringRecords(
                 "amount" to jsonFallback(it["_amount"]),
                 "amountOp" to jsonString(it["_amountOp"]),
                 "date" to jsonFallback(it["_date"]),
-            )
+            ).withCustomUpcomingLength(it[CUSTOM_UPCOMING_LENGTH_FIELD] as? String)
         }
+
+    /** Adds the schedule's own upcoming length only when it has one, so other schedules keep the server reader's fields. */
+    private fun JsonObject.withCustomUpcomingLength(length: String?): JsonObject =
+        if (length == null) this else JsonObject(this + (CUSTOM_UPCOMING_LENGTH_FIELD to JsonPrimitive(length)))
 
     /** Actual keeps `schedules_json_paths` locally, rebuilt from the rules each time a budget loads. */
     fun refreshJsonPaths(rules: List<JsonObject>) {

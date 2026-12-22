@@ -1,0 +1,247 @@
+@file:Suppress("ktlint:standard:function-naming")
+
+package app.tandemforactual.ui.feature.schedules
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import app.tandemforactual.data.actual.UPCOMING_LENGTH_PRESETS
+import app.tandemforactual.data.actual.UPCOMING_LENGTH_UNITS
+import app.tandemforactual.data.actual.customUpcomingLengthParts
+import app.tandemforactual.data.actual.isCustomUpcomingLength
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.pluralUiText
+import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.schedules.setUpcomingLength
+import app.tandemforactual.ui.core.session.schedules.upcomingLength
+import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
+import app.tandemforactual.ui.design.buttons.TandemModalHeader
+import app.tandemforactual.ui.design.cards.SurfaceCard
+import app.tandemforactual.ui.design.feedback.AnimatedReveal
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.inputs.WrappingFilterPills
+import app.tandemforactual.ui.design.rows.DividerLine
+import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.ListRowOptions
+import app.tandemforactual.ui.design.rows.RowLeading
+import app.tandemforactual.ui.design.sheets.SheetCard
+import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
+import app.tandemforactual.ui.design.templates.TextFieldCard
+import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.schedules_upcoming_length
+import app.tandemforactual.ui.generated.resources.schedules_upcoming_length_cancel
+import app.tandemforactual.ui.generated.resources.schedules_upcoming_length_change
+import app.tandemforactual.ui.generated.resources.schedules_upcoming_length_current_month
+import app.tandemforactual.ui.generated.resources.schedules_upcoming_length_custom
+import app.tandemforactual.ui.generated.resources.schedules_upcoming_length_days
+import app.tandemforactual.ui.generated.resources.schedules_upcoming_length_detail
+import app.tandemforactual.ui.generated.resources.schedules_upcoming_length_months
+import app.tandemforactual.ui.generated.resources.schedules_upcoming_length_number
+import app.tandemforactual.ui.generated.resources.schedules_upcoming_length_one_day
+import app.tandemforactual.ui.generated.resources.schedules_upcoming_length_one_month
+import app.tandemforactual.ui.generated.resources.schedules_upcoming_length_one_week
+import app.tandemforactual.ui.generated.resources.schedules_upcoming_length_save
+import app.tandemforactual.ui.generated.resources.schedules_upcoming_length_two_weeks
+import app.tandemforactual.ui.generated.resources.schedules_upcoming_length_unit_days
+import app.tandemforactual.ui.generated.resources.schedules_upcoming_length_unit_months
+import app.tandemforactual.ui.generated.resources.schedules_upcoming_length_unit_weeks
+import app.tandemforactual.ui.generated.resources.schedules_upcoming_length_unit_years
+import app.tandemforactual.ui.generated.resources.schedules_upcoming_length_weeks
+import app.tandemforactual.ui.generated.resources.schedules_upcoming_length_years
+import com.composables.icons.lucide.CalendarClock
+import com.composables.icons.lucide.Check
+import com.composables.icons.lucide.Lucide
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
+
+/** Actual's labels for its upcoming length presets, in the presets' order. */
+private val PRESET_LABELS =
+    listOf(
+        Res.string.schedules_upcoming_length_one_day,
+        Res.string.schedules_upcoming_length_one_week,
+        Res.string.schedules_upcoming_length_two_weeks,
+        Res.string.schedules_upcoming_length_one_month,
+        Res.string.schedules_upcoming_length_current_month,
+    )
+
+/** Actual's names for the custom length units, in the units' order. */
+private val UNIT_NAMES =
+    listOf(
+        Res.string.schedules_upcoming_length_unit_days,
+        Res.string.schedules_upcoming_length_unit_weeks,
+        Res.string.schedules_upcoming_length_unit_months,
+        Res.string.schedules_upcoming_length_unit_years,
+    )
+
+/** How a custom length of each unit reads, such as "3 weeks", in the units' order. */
+private val UNIT_COUNTS =
+    listOf(
+        Res.plurals.schedules_upcoming_length_days,
+        Res.plurals.schedules_upcoming_length_weeks,
+        Res.plurals.schedules_upcoming_length_months,
+        Res.plurals.schedules_upcoming_length_years,
+    )
+
+private const val MAX_LENGTH_DIGITS = 3
+
+/** What Actual's custom length control starts from when the saved length is a preset: one day. */
+private const val CUSTOM_START = "custom"
+
+/** A preset's label as Actual names it, a custom length as its number and unit, or "Custom length" for a unit Actual lacks. */
+internal fun upcomingLengthLabel(length: String): UiText {
+    val preset = UPCOMING_LENGTH_PRESETS.indexOf(length)
+    val (count, unit) = customUpcomingLengthParts(length)
+    val unitIndex = UPCOMING_LENGTH_UNITS.indexOf(unit)
+    return when {
+        preset >= 0 -> uiText(PRESET_LABELS[preset])
+        unitIndex >= 0 -> pluralUiText(UNIT_COUNTS[unitIndex], count, count)
+        else -> uiText(Res.string.schedules_upcoming_length_custom)
+    }
+}
+
+/** A custom length as Actual saves it, such as `3-week`; null until [count] is a whole number of at least one. */
+internal fun customUpcomingLength(
+    count: String,
+    unit: String,
+): String? = count.toIntOrNull()?.takeIf { it >= 1 }?.let { "$it-$unit" }
+
+/** Actual's Change upcoming length: how far ahead scheduled transactions show in an account's transactions. */
+@Composable
+internal fun UpcomingLengthCard(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+) {
+    val length = mobileSession.upcomingLength
+    var choosing by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    SurfaceCard {
+        ListRow(
+            stringResource(Res.string.schedules_upcoming_length),
+            null,
+            upcomingLengthLabel(length).resolve(),
+            leading = RowLeading.Icon(Lucide.CalendarClock),
+            onClick = if (state.readOnlyMode) null else ({ choosing = true }),
+        )
+    }
+    UpcomingLengthDialog(choosing, length, onDismiss = { choosing = false }) { picked ->
+        choosing = false
+        scope.launch {
+            mobileSession.setUpcomingLength(state.selectedBudgetId, picked, state.encryptedPassword.takeIf { it.isNotBlank() })
+        }
+    }
+}
+
+@Composable
+private fun UpcomingLengthDialog(
+    visible: Boolean,
+    current: String,
+    onDismiss: () -> Unit,
+    onSave: (String) -> Unit,
+) {
+    var chosen by remember { mutableStateOf<String?>(current) }
+    var custom by remember { mutableStateOf(isCustomUpcomingLength(current)) }
+    LaunchedEffect(visible) {
+        if (visible) {
+            chosen = current
+            custom = isCustomUpcomingLength(current)
+        }
+    }
+    TandemChoiceDialog(visible = visible, onDismissRequest = onDismiss) {
+        SheetCard(
+            spacing = TandemSpacing.small,
+            header = {
+                TandemModalHeader(
+                    stringResource(Res.string.schedules_upcoming_length_change),
+                    onClose = onDismiss,
+                    leadingIcon = Lucide.CalendarClock,
+                )
+            },
+            actions = { LengthActions(canSave = chosen != null && chosen != current, onDismiss) { chosen?.let(onSave) } },
+        ) {
+            InlineMessage(stringResource(Res.string.schedules_upcoming_length_detail), InlineMessageKind.INFO)
+            UPCOMING_LENGTH_PRESETS.forEachIndexed { index, preset ->
+                LengthRow(stringResource(PRESET_LABELS[index]), selected = !custom && preset == chosen) {
+                    custom = false
+                    chosen = preset
+                }
+            }
+            DividerLine()
+            LengthRow(stringResource(Res.string.schedules_upcoming_length_custom), selected = custom) { custom = true }
+            AnimatedReveal(custom) { CustomLength(current) { chosen = it } }
+        }
+    }
+}
+
+@Composable
+private fun LengthRow(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) = ListRow(
+    label,
+    leading = RowLeading.Icon(Lucide.Check.takeIf { selected } ?: Lucide.CalendarClock),
+    options = ListRowOptions(showChevron = false),
+    onClick = onClick,
+)
+
+/** Actual's Save, enabled once the choice differs from the saved length, beside Cancel. */
+@Composable
+private fun LengthActions(
+    canSave: Boolean,
+    onCancel: () -> Unit,
+    onSave: () -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small), verticalAlignment = Alignment.CenterVertically) {
+        TandemActionButton(
+            stringResource(Res.string.schedules_upcoming_length_cancel),
+            TandemActionButtonTone.NEUTRAL,
+            Modifier.weight(1f),
+        ) { onCancel() }
+        TandemActionButton(
+            stringResource(Res.string.schedules_upcoming_length_save),
+            TandemActionButtonTone.PRIMARY,
+            Modifier.weight(1f),
+            enabled = canSave,
+        ) { onSave() }
+    }
+}
+
+/** Actual's custom length: a number and a unit, reported as the length they make, or null while the number is unusable. */
+@Composable
+private fun CustomLength(
+    current: String,
+    onChange: (String?) -> Unit,
+) {
+    val (startCount, startUnit) = customUpcomingLengthParts(current.takeIf(::isCustomUpcomingLength) ?: CUSTOM_START)
+    var count by remember(current) { mutableStateOf(startCount.toString()) }
+    var unit by remember(current) { mutableStateOf(startUnit.takeIf { it in UPCOMING_LENGTH_UNITS } ?: UPCOMING_LENGTH_UNITS.first()) }
+    LaunchedEffect(count, unit) { onChange(customUpcomingLength(count, unit)) }
+    Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
+        TextFieldCard(
+            stringResource(Res.string.schedules_upcoming_length_number),
+            count,
+            { count = it.filter(Char::isDigit).take(MAX_LENGTH_DIGITS) },
+            TextFieldOptions(keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)),
+        )
+        val units = UPCOMING_LENGTH_UNITS.mapIndexed { index, choice -> choice to stringResource(UNIT_NAMES[index]) }
+        WrappingFilterPills(units, unit, { unit = it })
+    }
+}

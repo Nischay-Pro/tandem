@@ -123,6 +123,49 @@ class ActivityBulkMenuTest {
         composeTestRule.onNodeWithText("Fuel").assertDoesNotExist()
     }
 
+    private fun searchPicker(
+        picker: ActivityBulkPicker,
+        options: List<ActivityBulkOption>,
+        query: String,
+    ) {
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                ActivityBulkPickerSheet(picker, options, onDismiss = {}) { _, _ -> }
+            }
+        }
+        composeTestRule.onNode(hasSetTextAction()).performTextInput(query)
+    }
+
+    @Test
+    fun payeesMatchTheLettersInOrderWithAccentsIgnored() {
+        searchPicker(ActivityBulkPicker.PAYEE, listOf(ActivityBulkOption("t", "Tea"), ActivityBulkOption("c", "Café Nero")), "cfe nro")
+        composeTestRule.onNodeWithText("Café Nero").assertExists()
+        composeTestRule.onNodeWithText("Tea").assertDoesNotExist()
+    }
+
+    @Test
+    fun schedulesMatchTheirPayeeAndCategoriesTheirGroup() {
+        val rent = ActivityBulkOption("r", "Rent", keywords = listOf("Rent", "Landlord", "Checking", "1200"))
+        searchPicker(ActivityBulkPicker.SCHEDULE, listOf(rent, ActivityBulkOption("g", "Gym", keywords = listOf("Gym"))), "landlord")
+        composeTestRule.onNodeWithText("Rent").assertExists()
+        composeTestRule.onNodeWithText("Gym").assertDoesNotExist()
+    }
+
+    @Test
+    fun categoriesAlsoMatchTheirGroupName() {
+        val options = listOf(ActivityBulkOption("r", "Rent", group = "Bills"), ActivityBulkOption("f", "Food", group = "Everyday"))
+        searchPicker(ActivityBulkPicker.CATEGORY, options, "bills")
+        composeTestRule.onNodeWithText("Rent").assertExists()
+        composeTestRule.onNodeWithText("Food").assertDoesNotExist()
+    }
+
+    @Test
+    fun accountsHoldTheTypedTextWithAccentsIgnored() {
+        searchPicker(ActivityBulkPicker.ACCOUNT, listOf(ActivityBulkOption("e", "Épargne"), ActivityBulkOption("s", "Savings")), "EPAR")
+        composeTestRule.onNodeWithText("Épargne").assertExists()
+        composeTestRule.onNodeWithText("Savings").assertDoesNotExist()
+    }
+
     @Test
     fun aCapitalInATagSearchMatchesOnlyThatCase() {
         val options = listOf(ActivityBulkOption("Home", "#Home"), ActivityBulkOption("home", "#home"))
@@ -179,10 +222,11 @@ class ActivityBulkMenuTest {
             ActivityBulkSources(
                 categories =
                     listOf(
-                        record("food", "Food"),
+                        record("food", "Food", """{"cat_group":"bills"}"""),
                         record("old", "Old", """{"hidden":true}"""),
                         record("deleted", "Deleted", """{"deleted":true}"""),
                     ),
+                categoryGroups = listOf(record("bills", "Bills")),
                 payees = listOf(record("zed", "Zed"), record("cafe", "Cafe"), record("move", "Savings", """{"transfer_acct":"s"}""")),
                 accounts =
                     listOf(
@@ -191,8 +235,13 @@ class ActivityBulkMenuTest {
                         record("gone", "Gone", """{"closed":true}"""),
                     ),
                 schedules =
-                    listOf(LiveScheduleSummary("rent", "Rent", "2026-12-01", "{}", null, "Checking", null, null, null, "is", false)),
+                    listOf(
+                        LiveScheduleSummary("rent", "Rent", "2026-12-01", "{}", null, "Checking", "zed", -1200, null, "isapprox", false),
+                        LiveScheduleSummary("gym", "Gym", "2026-12-01", "{}", null, null, null, null, -3001L to -2000L, "isbetween", false),
+                        LiveScheduleSummary("pay", "Pay", "2026-12-01", "{}", null, null, null, 500, null, "is", false),
+                    ),
                 knownTags = listOf("Home", "home", "bills"),
+                formatAmount = { it.toString() },
             )
         val items = listOf(item("a", notes = "#work trip"))
 
@@ -206,7 +255,17 @@ class ActivityBulkMenuTest {
             listOf(null, "Off budget"),
             activityBulkOptions(ActivityBulkPicker.ACCOUNT, sources, items, none).map { it.subtitle },
         )
-        assertEquals(listOf("No schedule", "Rent"), titles(ActivityBulkPicker.SCHEDULE))
+        assertEquals(listOf("No schedule", "Rent", "Gym", "Pay"), titles(ActivityBulkPicker.SCHEDULE))
+        assertEquals(
+            listOf(
+                listOf("No schedule"),
+                listOf("Rent", "Zed", "Checking", "~1200"),
+                listOf("Gym", null, null, "±2500"),
+                listOf("Pay", null, null, "+500"),
+            ),
+            activityBulkOptions(ActivityBulkPicker.SCHEDULE, sources, items, none).map { it.keywords },
+        )
+        assertEquals(listOf(null, "Bills"), activityBulkOptions(ActivityBulkPicker.CATEGORY, sources, items, none).map { it.group })
         assertEquals(listOf("#bills", "#Home", "#home", "#work"), titles(ActivityBulkPicker.ADD_TAG))
         assertEquals(listOf("#work"), titles(ActivityBulkPicker.REMOVE_TAG))
 

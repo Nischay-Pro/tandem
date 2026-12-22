@@ -1,6 +1,8 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.actual.ActualPickerSearch
 import app.tandemforactual.data.actual.extractTagsFromText
+import app.tandemforactual.data.actual.matches
 import app.tandemforactual.data.database.BudgetRecordEntity
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -23,14 +25,8 @@ private fun budgetTag(body: JsonObject): BudgetTag? {
 /** The saved tag named [name], matched exactly as Actual matches tag colors. */
 fun List<BudgetTag>.tagNamed(name: String): BudgetTag? = firstOrNull { it.name == name }
 
-/** Saved tags matching [query] without its `#`, best first: names starting with it, then names containing it. */
-fun List<BudgetTag>.tagsMatching(query: String): List<BudgetTag> {
-    val text = query.removePrefix("#")
-    if (text.isEmpty()) return this
-    val starts = filter { it.name.startsWith(text, ignoreCase = true) }
-    val contains = filter { it !in starts && it.name.contains(text, ignoreCase = true) }
-    return starts.sortedBy { it.name.length } + contains
-}
+/** Saved tags matching [query], best first, as Actual's notes field suggests them. */
+fun List<BudgetTag>.tagsMatching(query: String): List<BudgetTag> = ActualPickerSearch.NOTE_TAGS.matches(this, query, BudgetTag::name)
 
 /** How many transactions in [notes] use each tag, as Actual reads tags. */
 fun tagUsage(notes: List<String?>): Map<String, Int> =
