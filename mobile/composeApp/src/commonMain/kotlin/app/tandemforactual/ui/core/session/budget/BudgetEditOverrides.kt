@@ -46,6 +46,9 @@ internal fun BudgetEditQueue.budgetMutationReviewsFor(budgetId: String): List<Ou
             it.status in setOf(UNCERTAIN_STATUS, CONFLICT_STATUS, REJECTED_STATUS)
     }
 
+/** Whether [operationId] is being sent to Actual right now, so it can no longer be discarded. */
+internal fun BudgetEditQueue.isSendingBudgetMutation(operationId: String): Boolean = sendingBudgetMutationOperationId == operationId
+
 internal fun BudgetEditQueue.budgetMutationWaitingForConnection(move: QueuedBudgetReorder): Boolean =
     budgetReorderQueue.waitingForConnection && budgetReorderQueue.moves.firstOrNull() == move
 

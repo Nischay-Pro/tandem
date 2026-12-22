@@ -4,6 +4,7 @@ package app.tandemforactual.ui.feature.reports
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import app.tandemforactual.data.actual.ActualPickerSearch
 import app.tandemforactual.data.planning.CustomReport
 import app.tandemforactual.data.planning.ReportBalance
 import app.tandemforactual.data.planning.ReportGraph
@@ -247,11 +248,22 @@ internal enum class ReportFilterKind(
     val title: StringResource,
     val all: StringResource,
     val chosenCount: PluralStringResource,
+    val search: ActualPickerSearch,
 ) {
-    ACCOUNTS(Res.string.module_accounts, Res.string.reports_filter_all_accounts, Res.plurals.reports_filter_accounts),
-    CATEGORIES(Res.string.budget_categories, Res.string.reports_filter_all_categories, Res.plurals.reports_filter_categories),
-    PAYEES(Res.string.menu_payees, Res.string.reports_filter_all_payees, Res.plurals.reports_filter_payees),
-    TAGS(Res.string.menu_tags, Res.string.reports_filter_all_tags, Res.plurals.reports_filter_tags),
+    ACCOUNTS(
+        Res.string.module_accounts,
+        Res.string.reports_filter_all_accounts,
+        Res.plurals.reports_filter_accounts,
+        ActualPickerSearch.NAMES,
+    ),
+    CATEGORIES(
+        Res.string.budget_categories,
+        Res.string.reports_filter_all_categories,
+        Res.plurals.reports_filter_categories,
+        ActualPickerSearch.CATEGORIES,
+    ),
+    PAYEES(Res.string.menu_payees, Res.string.reports_filter_all_payees, Res.plurals.reports_filter_payees, ActualPickerSearch.PAYEES),
+    TAGS(Res.string.menu_tags, Res.string.reports_filter_all_tags, Res.plurals.reports_filter_tags, ActualPickerSearch.TAGS),
     ;
 
     /** Whether [report] offers this filter: Budgeted reads categories only, and tags narrow a report grouped by tag. */

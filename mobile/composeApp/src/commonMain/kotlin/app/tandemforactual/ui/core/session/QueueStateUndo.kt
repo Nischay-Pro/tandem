@@ -49,6 +49,16 @@ internal fun BudgetReorderQueueState.undoOf(delete: QueuedBudgetReorder): List<Q
         .filter { it.kind == BudgetReorderKind.RESTORE_CATEGORY }
 }
 
+/** What [withdraw] takes out of the queue with [move]: the changes that need it, such as edits to a group it creates, and its undo. */
+internal fun BudgetReorderQueueState.withdrawnWith(move: QueuedBudgetReorder): List<QueuedBudgetReorder> =
+    failedMovesFor(move) + undoOf(move)
+
+/** [discardOperation] for a change that never left this device: its undo goes too, even at the head of the queue. */
+internal fun BudgetReorderQueueState.discardUnsentOperation(operationId: String): BudgetReorderQueueState {
+    val move = moves.firstOrNull { it.operationId == operationId } ?: return this
+    return undoOf(move).fold(this) { queue, restore -> queue.withdraw(restore) }.discardOperation(operationId)
+}
+
 /** Overrides for the items of [dropped] as [remainingMoves] alone set them, so each shows its earlier queued value. */
 internal fun BudgetReorderQueueState.withOverridesReplayed(
     dropped: List<QueuedBudgetReorder>,
