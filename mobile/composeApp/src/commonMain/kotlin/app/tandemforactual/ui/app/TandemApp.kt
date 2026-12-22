@@ -57,6 +57,7 @@ fun TandemApp(
     tabletopFold: StateFlow<TabletopFold?> = MutableStateFlow(null),
     onAutomaticBackupSettingsChanged: ((AutomaticBackupSettings) -> Unit)? = null,
     savedServerStore: DeviceCredentialStore? = null,
+    onBudgetOwnerChanged: (() -> Unit)? = null,
 ) {
     DeviceConnectivityMonitor()
     AppShell(
@@ -92,6 +93,7 @@ fun TandemApp(
             tabletopFold = tabletopFold,
             onAutomaticBackupSettingsChanged = onAutomaticBackupSettingsChanged,
             savedServerStore = savedServerStore,
+            onBudgetOwnerChanged = onBudgetOwnerChanged,
         ),
     )
 }

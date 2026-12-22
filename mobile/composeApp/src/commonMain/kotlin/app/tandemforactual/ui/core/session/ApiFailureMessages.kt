@@ -78,6 +78,7 @@ import app.tandemforactual.ui.generated.resources.session_api_tandem_not_ready
 import app.tandemforactual.ui.generated.resources.session_api_tandem_route_unavailable
 import app.tandemforactual.ui.generated.resources.session_read_only_mode
 import app.tandemforactual.ui.generated.resources.session_saved_not_refreshed
+import app.tandemforactual.ui.generated.resources.session_sync_other_account
 import app.tandemforactual.ui.generated.resources.session_sync_recovery_check_server
 import app.tandemforactual.ui.generated.resources.session_sync_recovery_choose_budget
 import app.tandemforactual.ui.generated.resources.session_sync_recovery_download_again
@@ -125,6 +126,7 @@ private val fixedFailureMessages: Map<String, StringResource> =
         INVALID_DEVICE_CREDENTIAL_ERROR_CODE to Res.string.session_api_invalid_device_credential,
         SIGN_IN_EXPIRED_ERROR_CODE to Res.string.session_api_invalid_device_credential,
         SIGN_IN_REQUIRED_ERROR_CODE to Res.string.session_api_sign_in_required,
+        IDENTITY_MISMATCH_ERROR_CODE to Res.string.session_sync_other_account,
         "api_key_not_allowed" to Res.string.session_api_key_not_allowed,
         "permission_denied" to Res.string.session_api_key_bank_permission,
         FILE_ACCESS_DENIED_ERROR_CODE to Res.string.session_api_key_budget_access,

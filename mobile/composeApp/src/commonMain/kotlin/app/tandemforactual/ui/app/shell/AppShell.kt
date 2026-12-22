@@ -37,7 +37,6 @@ internal fun AppShell(env: ShellEnvironment) {
     val navigator = ShellNavigator(shell, state, rememberCoroutineScope(), reduceMotion)
     StartupEffects(env, state, shell, navigator, mobileSession)
     ServerSwitchEffect(state, mobileSession)
-    SwitchedSelectionEffect(state, shell, mobileSession)
     AppSettingsEffects(env, state, mobileSession, appPreferencesStore)
     val ctx =
         ShellContext(
@@ -51,6 +50,7 @@ internal fun AppShell(env: ShellEnvironment) {
             LocalUriHandler.current,
             TandemHaptics(LocalHapticFeedback.current, enabled = !reduceMotion),
         )
+    HiddenSelectionEffect(ctx)
     NavigationEffects(ctx)
     RouteEntryEffects(ctx)
     val automaticSyncRequest = rememberAutomaticSync(ctx)

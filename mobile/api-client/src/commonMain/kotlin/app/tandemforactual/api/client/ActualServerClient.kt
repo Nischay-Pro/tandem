@@ -177,7 +177,7 @@ private fun reasonFor(
 internal fun JsonObject.serverText(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
 
 /** Actual's API keys, which open only the budgets they were made for. */
-private const val API_KEY_PREFIX = "actual_"
+internal const val API_KEY_PREFIX = "actual_"
 
 private val API_KEY_ROUTES =
     setOf(
