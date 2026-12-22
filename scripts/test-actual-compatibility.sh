@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Runs Tandem's direct-sync round trips against the pinned Actual server: budgets are seeded and encrypted with
 # Actual's own client, then the Kotlin client edits them and checks Actual reads the same results back. OpenID sign-in
-# runs against a fresh server of each supported release, since turning it on turns password sign-in off.
+# runs against a fresh server of each supported release, since turning it on turns password sign-in off. The twin run
+# plays the same offline edits with Actual's client and with Tandem, and checks both budgets end up the same.
 # With --edge, everything runs against Actual's current development build instead, to see upstream changes early.
 set -Eeuo pipefail
 
@@ -26,6 +27,15 @@ for i in "${!openid_images[@]}"; do
   openid_containers+=("$container-openid-$i")
   openid_urls+=("http://127.0.0.1:$((port + 1 + i))")
 done
+twin_containers=()
+twin_urls=("http://127.0.0.1:$port")
+for i in "${!openid_images[@]}"; do
+  if [ "$i" -gt 0 ]; then
+    twin_containers+=("$container-twin-$i")
+    twin_urls+=("http://127.0.0.1:$((port + ${#openid_images[@]} + i))")
+  fi
+done
+twin_volume="$container-twins"
 password="compatibility-test-only-password"
 
 dump_container_state() {
@@ -45,11 +55,12 @@ dump_container_state() {
 cleanup() {
   local status=$?
   if [ "$status" -ne 0 ]; then
-    for name in "$container" "${openid_containers[@]}"; do
+    for name in "$container" "${openid_containers[@]}" "${twin_containers[@]}"; do
       dump_container_state "$name"
     done
   fi
-  docker rm --force "$container" "${openid_containers[@]}" >/dev/null 2>&1 || true
+  docker rm --force "$container" "${openid_containers[@]}" "${twin_containers[@]}" >/dev/null 2>&1 || true
+  docker volume rm --force "$twin_volume" >/dev/null 2>&1 || true
   exit "$status"
 }
 trap cleanup EXIT
@@ -59,7 +70,11 @@ for i in "${!openid_containers[@]}"; do
   docker run --detach --name "${openid_containers[$i]}" --network host \
     --env ACTUAL_HOSTNAME=127.0.0.1 --env ACTUAL_PORT="${openid_urls[$i]##*:}" "${openid_images[$i]}" >/dev/null
 done
-for url in "http://127.0.0.1:$port" "${openid_urls[@]}"; do
+for i in "${!twin_containers[@]}"; do
+  docker run --detach --name "${twin_containers[$i]}" --publish "127.0.0.1:${twin_urls[$((i + 1))]##*:}:5006" \
+    "${openid_images[$((i + 1))]}" >/dev/null
+done
+for url in "${twin_urls[@]}" "${openid_urls[@]}"; do
   for _ in $(seq 1 60); do
     curl --silent --fail "$url/" >/dev/null && break
     sleep 2
@@ -69,6 +84,7 @@ for url in "http://127.0.0.1:$port" "${openid_urls[@]}"; do
 done
 
 docker run --rm --network host --volume "$repository_root:/workspace" --workdir /workspace \
+  --volume "$twin_volume:/twins" --env ACTUAL_TWIN_URLS="${twin_urls[*]}" \
   --env ACTUAL_URL="http://127.0.0.1:$port" --env ACTUAL_PASSWORD="$password" \
   "$node_image" sh -ec '
     if [ ! -d services/api/node_modules/@actual-app/api ]; then
@@ -76,6 +92,7 @@ docker run --rm --network host --volume "$repository_root:/workspace" --workdir 
       pnpm install --silent --frozen-lockfile --filter @tandem-for-actual/api
     fi
     node scripts/actual-fixtures/seed-parity.mjs
+    node scripts/actual-fixtures/twin-run.mjs before /twins
     cd services/api && node scripts/encrypt-budget.ts
     node scripts/encrypt-budget.ts "Encrypted household, newer key"
     node scripts/rekey-budget.ts "Encrypted household, newer key"
@@ -84,11 +101,15 @@ docker run --rm --network host --volume "$repository_root:/workspace" --workdir 
 (
   cd mobile
   ACTUAL_TEST_URL="http://127.0.0.1:$port" ACTUAL_TEST_PASSWORD="$password" \
-    ACTUAL_OPENID_TEST_URLS="${openid_urls[*]}" ./gradlew \
+    ACTUAL_OPENID_TEST_URLS="${openid_urls[*]}" ACTUAL_TWIN_URLS="${twin_urls[*]}" ./gradlew \
     :api-client:jvmTest --rerun \
     --tests "*ActualEditsRoundTripTest" --tests "*ActualEncryptedRoundTripTest" \
-    --tests "*ActualOpenIdRoundTripTest"
+    --tests "*ActualOpenIdRoundTripTest" --tests "*ConvergenceWithActualTest"
 )
+
+docker run --rm --network host --volume "$repository_root:/workspace" --workdir /workspace \
+  --volume "$twin_volume:/twins" --env ACTUAL_TWIN_URLS="${twin_urls[*]}" --env ACTUAL_PASSWORD="$password" \
+  "$node_image" node scripts/actual-fixtures/twin-run.mjs after /twins
 
 docker run --rm --network host --volume "$repository_root:/workspace" --workdir /workspace \
   --env ACTUAL_URL="http://127.0.0.1:$port" --env ACTUAL_PASSWORD="$password" \

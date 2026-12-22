@@ -12,7 +12,8 @@ pinned Actual server release:
 4. Turns on OpenID at a fresh server of each supported release, with a small
    provider the test runs itself, and signs in: the old kind of return address
    must be refused, the one Tandem listens on accepted, and the token must work.
-5. Imports bank rows with their own ids over an add, a transfer and a split
+5. Compares offline edits with Actual's own client. See [Twin run](#twin-run).
+6. Imports bank rows with their own ids over an add, a transfer and a split
    Tandem made, with Actual's own client, and fails if Actual adds any of them again.
 
 CI runs it in the API client job. Run it locally with Docker and the Android SDK:
@@ -20,6 +21,34 @@ CI runs it in the API client job. Run it locally with Docker and the Android SDK
 ```sh title="Run compatibility tests"
 ./scripts/test-actual-compatibility.sh
 ```
+
+## Twin run
+
+The twin run answers one question: when a phone edits a budget offline and
+someone else changes the same thing meanwhile, does Tandem end up with what
+Actual's own client would have?
+
+1. Two identical budgets are seeded, 50 days in the past.
+2. Actual's client plays the phone on one. Offline, it makes each edit on Monday.
+3. On both budgets, a second Actual client changes the same things on Tuesday and
+   syncs. A third edits on Tuesday too, but stays offline.
+4. The phone reconnects on Wednesday. On the other budget, Tandem is the phone
+   (`ConvergenceWithActualTest.kt`).
+5. The third device reconnects. A fresh Actual client then reads both budgets,
+   and every cell must match.
+
+It runs against the newest and the previous Actual release, and on an encrypted
+budget. The client that plays Actual is always the pinned `@actual-app/api`.
+
+The cases are in `scripts/actual-fixtures/twin-cases.mjs`. Where Tandem still
+differs from Actual, the case lists the cell under `differs` with both values.
+The run fails on a difference that isn't listed, and on a listed one that is
+gone. When Tandem starts to agree with Actual, delete the line.
+
+To add a case, add it there and make the same edit in
+`ConvergenceWithActualTest.kt`.
+
+## Other Actual versions
 
 `./scripts/test-actual-compatibility.sh --edge` runs the same tests against
 Actual's current development build. The `actual-edge.yml` workflow does that
