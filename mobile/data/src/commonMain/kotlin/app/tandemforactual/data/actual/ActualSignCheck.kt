@@ -194,8 +194,8 @@ class ActualSignCheck(
         const val DISMISSED = "signCheckDismissed:"
         const val FILE_PREFIX = "tandem-import-"
         const val PLAIN = "is_parent = 0 AND is_child = 0 AND transfer_id IS NULL AND starting_balance_flag = 0"
-        const val IMPORTED = "imported_id IS NOT NULL AND imported_id NOT LIKE 'tandem:%'"
-        const val MANUAL = "((imported_id IS NULL AND imported_payee IS NULL) OR imported_id LIKE 'tandem:%')"
+        const val IMPORTED = "imported_id IS NOT NULL AND imported_id NOT LIKE '$TANDEM_ID_PREFIX%'"
+        const val MANUAL = "((imported_id IS NULL AND imported_payee IS NULL) OR imported_id LIKE '$TANDEM_ID_PREFIX%')"
     }
 }
 

@@ -100,9 +100,9 @@ When the vault is open and saved, before each sync:
 2. Open each entry with the vault's keys. Entries that fail are dropped and
    counted.
 3. Add it through the outbox like any automation write: payee matching, the
-   external-id repeat check and Actual's rules on sync. The transaction id is
-   `tandem:<entry id>`, so an entry added before a crash is found and not
-   added again.
+   external-id repeat check and Actual's rules on sync. The entry id, as a UUID,
+   is the transaction's id, so an entry added before a crash is found and
+   not added again.
 4. Record the entry id in the vault, then move on. The file is emptied only
    after every entry is handled.
 5. Publish the newest public key.

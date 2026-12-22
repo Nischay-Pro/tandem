@@ -55,7 +55,13 @@ docker run --rm --network host --volume "$repository_root:/workspace" --workdir 
     cd services/api && node scripts/encrypt-budget.ts
   '
 
-cd mobile
-ACTUAL_TEST_URL="http://127.0.0.1:$port" ACTUAL_TEST_PASSWORD="$password" ./gradlew \
-  :api-client:jvmTest --rerun \
-  --tests "*ActualEditsRoundTripTest" --tests "*ActualEncryptedRoundTripTest"
+(
+  cd mobile
+  ACTUAL_TEST_URL="http://127.0.0.1:$port" ACTUAL_TEST_PASSWORD="$password" ./gradlew \
+    :api-client:jvmTest --rerun \
+    --tests "*ActualEditsRoundTripTest" --tests "*ActualEncryptedRoundTripTest"
+)
+
+docker run --rm --network host --volume "$repository_root:/workspace" --workdir /workspace \
+  --env ACTUAL_URL="http://127.0.0.1:$port" --env ACTUAL_PASSWORD="$password" \
+  "$node_image" node scripts/actual-fixtures/check-file-import.mjs

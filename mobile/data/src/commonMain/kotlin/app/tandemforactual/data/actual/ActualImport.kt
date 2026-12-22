@@ -346,7 +346,7 @@ class ActualImport(
     ): Map<String, Any?> =
         linkedMapOf(
             "imported_id" to
-                (match["imported_id"]?.takeIf { keepImportedId || bankId(it) == null } ?: trans["imported_id"] ?: match["imported_id"]),
+                (bankId(match["imported_id"]).takeIf { keepImportedId } ?: trans["imported_id"] ?: match["imported_id"]),
             "payee" to (match["payee"] ?: trans["payee"]),
             "category" to (match["category"] ?: trans["category"]),
             "imported_payee" to trans["imported_payee"],
@@ -425,8 +425,7 @@ class ActualImport(
     }
 }
 
-/** Transactions Tandem creates keep its own id in `imported_id`, which is never a bank's id and must not be replaced. */
-private const val TANDEM_ID_PREFIX = "tandem:"
 private const val MATCH_WINDOW_DAYS = 7
 
+/** A transaction's `imported_id` when a bank or a file gave it, not an earlier version of Tandem. */
 private fun bankId(importedId: Any?): String? = (importedId as String?)?.takeUnless { it.startsWith(TANDEM_ID_PREFIX) }

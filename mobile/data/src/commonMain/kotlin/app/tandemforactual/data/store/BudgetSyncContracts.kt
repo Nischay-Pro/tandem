@@ -173,6 +173,13 @@ interface BudgetSyncRemote {
     suspend fun discardUncertainOperation(operationId: String): RemoteOperationResult =
         throw BudgetSyncProtocolException("Server-confirmed removal is unavailable")
 
+    /** The id of the transaction behind each of [tandemIds], which an earlier version of Tandem queued changes under. */
+    suspend fun transactionIds(
+        budgetId: String,
+        tandemIds: Set<String>,
+        encryptionPassword: String?,
+    ): Map<String, String> = emptyMap()
+
     /** Returns null only for an authoritative HTTP 404 response. */
     suspend fun readTransaction(
         budgetId: String,

@@ -122,6 +122,7 @@ class ReceiptPhotosTest {
             photos.save("tandem:old", bytes(3))
             clock = 1_050
             photos.save("tandem:new", bytes(3))
+            photos.save("just-added", bytes(3))
             clock = 1_100
             var asked = emptySet<String>()
 
@@ -131,9 +132,9 @@ class ReceiptPhotosTest {
                     setOf("kept")
                 }
 
-            assertEquals(setOf("kept", "gone", "tandem:old", "tandem:new"), asked)
+            assertEquals(setOf("kept", "gone", "tandem:old", "tandem:new", "just-added"), asked)
             assertEquals(2, removed)
-            assertEquals(setOf("kept", "tandem:new"), photos.attached().first().keys)
+            assertEquals(setOf("kept", "tandem:new", "just-added"), photos.attached().first().keys)
         }
 
     @Test

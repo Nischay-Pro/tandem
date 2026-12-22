@@ -54,6 +54,9 @@ The update doesn't convert older amounts. Once you're on 26.12:
   reconciled the way Actual's bank sync does. A budget with its own SimpleFIN or
   Pluggy.ai credentials uses them instead of the server's, and a SimpleFIN setup
   token can be saved for one budget or, by an admin, for the whole server.
+- **Transactions you add.** Tandem saves them the way Actual saves its own, so when you
+  later import a bank file in Actual, each bank row matches the transaction you added
+  instead of adding it again. See [Transactions from earlier versions](#transactions-from-earlier-versions).
 - **Statement import.** CSV, TSV, QIF, OFX and QFX files are previewed on the
   device and matched against existing transactions, as Actual's import does.
 - **Sign-in.** Password and OpenID sign-in, using the Actual server's own
@@ -62,6 +65,22 @@ The update doesn't convert older amounts. Once you're on 26.12:
 - **Encryption.** End-to-end encrypted budgets use the same key derivation
   (PBKDF2-HMAC-SHA512) and AES-256-GCM as Actual. Tandem checks the budget
   password against Actual's test message and never sends it anywhere.
+
+## Transactions from earlier versions
+
+Tandem 2026.12.15 and earlier saved an id of its own with each transaction you added, in
+the field Actual keeps for a bank's id. Importing an OFX or QFX file in Actual then added
+those transactions a second time.
+
+The first time a newer Tandem syncs a budget, it empties that field on those transactions.
+Nothing else about them changes, reconciled ones included, and Change history leaves it
+out. [Read-only mode](../using/security/app-lock.md#lock-editing-read-only-mode) puts it off until you turn
+that mode off.
+
+Update Tandem on every device before you import a bank file in Actual. A device still on
+an earlier version keeps adding the old id, which an updated device clears on its next
+sync. An unsent edit on the older device can come up for review as deleted in Actual.
+Update that device and make the edit again.
 
 ## How it's checked
 

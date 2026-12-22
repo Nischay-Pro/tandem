@@ -86,6 +86,7 @@ class BudgetSyncCoordinator(
         repository.recoverInterruptedSyncWrites()
         repository.pruneTerminalWrites()
         if (reconcileUncertainOperationId == null) repository.markSyncStarted(budgetId)
+        repository.adoptTransactionIds(budgetId) { remote.transactionIds(budgetId, it, encryptionPassword) }
         // Verify current budget access before treating an operation 404 as safe to retry.
         val sync = reader.refresh(budgetId, encryptionPassword)
         val counts =

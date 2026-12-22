@@ -69,7 +69,7 @@ internal suspend fun TransactionController.createTransaction(
     confirmedFutureDate: String? = null,
     splitLines: List<NewSplitPart>? = null,
     rulesSetCategory: Boolean = false,
-    transactionId: String = "tandem:${Uuid.random()}",
+    transactionId: String = Uuid.random().toString(),
 ): Boolean {
     if (refuseTransactionWrite(uiText(Res.string.session_add_transaction_wrong_account))) return false
     val amount = parseNewTransactionAmount(amountText, displaySettings) ?: return false

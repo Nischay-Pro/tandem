@@ -44,7 +44,7 @@ class ActualBulkEditsTest {
             payee: String? = null,
             notes: String? = null,
         ): String {
-            val id = "tandem:${UUID.randomUUID()}"
+            val id = UUID.randomUUID().toString()
             val patch =
                 buildJsonObject {
                     put("account", checking)
@@ -219,7 +219,7 @@ class ActualBulkEditsTest {
                         put("category", groceries)
                     }
                 }
-            val splitId = "tandem:${UUID.randomUUID()}"
+            val splitId = UUID.randomUUID().toString()
             val splitPatch =
                 buildJsonObject {
                     put("account", checking)
@@ -239,7 +239,7 @@ class ActualBulkEditsTest {
             val counterpart = target(transfer).body.value("transferId") as String
             val sources = bulkDuplicateSources(listOf(line, target(transfer), target(counterpart)))
             assertEquals(listOf(line.parent?.id, transfer), sources.map { it.id })
-            val copies = sources.map { "tandem:${UUID.randomUUID()}".also { id -> submit(id, "create", bulkDuplicatePatch(it.body)) } }
+            val copies = sources.map { UUID.randomUUID().toString().also { id -> submit(id, "create", bulkDuplicatePatch(it.body)) } }
             val splitCopy = checkNotNull(reader.transaction(copies[0]))
             assertEquals(
                 (split.body["subtransactions"] as JsonArray).size,
@@ -254,7 +254,7 @@ class ActualBulkEditsTest {
         withBudget {
             val manual = create(notes = "from receipt")
             val other = create(payee = null)
-            db.execute("UPDATE transactions SET imported_description = 'BANK' WHERE financial_id = ?", other)
+            db.execute("UPDATE transactions SET imported_description = 'BANK' WHERE id = ?", other)
             val plan = checkNotNull(planBulkMerge(listOf(target(manual), target(other))).first)
             assertEquals(other, plan.keep.id)
             submit(plan.keep.id, "update", plan.keepFields, plan.keep.body, group = "merge")

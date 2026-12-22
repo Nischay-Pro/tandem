@@ -1,5 +1,6 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.actual.TANDEM_ID_PREFIX
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -25,7 +26,7 @@ fun planBulkMerge(selected: List<BulkTarget>): Pair<BulkMergePlan?, BulkMergeIss
     val (a, b) = selected
     val keepB =
         when {
-            (b.body.bulkText("importedId") != null) != (a.body.bulkText("importedId") != null) -> b.body.bulkText("importedId") != null
+            b.body.hasBankId() != a.body.hasBankId() -> b.body.hasBankId()
             else -> b.body.bulkText("importedPayee") != null && a.body.bulkText("importedPayee") == null
         }
     val (keep, drop) = if (keepB) b to a else a to b
@@ -41,6 +42,8 @@ fun planBulkMerge(selected: List<BulkTarget>): Pair<BulkMergePlan?, BulkMergeIss
     val fields = merged.filter { (field, value) -> keep.body[field].orJsonNull() != value }
     return BulkMergePlan(keep, drop, JsonObject(fields)) to null
 }
+
+private fun JsonObject.hasBankId(): Boolean = bulkText("importedId")?.startsWith(TANDEM_ID_PREFIX) == false
 
 private fun bulkMergeIssue(selected: List<BulkTarget>): BulkMergeIssue? =
     when {

@@ -199,7 +199,7 @@ class BulkTransactionEditsTest {
             assertTrue(session.transactions.duplicateTransactions(BUDGET, listOf("c1", "c2", "t1")))
             val creates = queued()
             assertEquals(2, creates.size)
-            assertTrue(creates.all { it.action == "CREATE" && it.recordId.startsWith("tandem:") })
+            assertTrue(creates.all { it.action == "CREATE" && !it.recordId.startsWith("tandem:") })
             val split = creates.first { "subtransactions" in it.patch() }
             assertEquals(2, (split.patch()["subtransactions"] as JsonArray).size)
 

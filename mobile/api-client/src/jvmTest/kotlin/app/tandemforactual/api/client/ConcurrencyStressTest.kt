@@ -59,7 +59,7 @@ class ConcurrencyStressTest {
             val budget = client.budget("group").also { it.sync() }
             val checking = budget.checking()
             val before = budget.transactions().size
-            val ids = List(60) { "tandem:${UUID.randomUUID()}" }
+            val ids = List(60) { UUID.randomUUID().toString() }
             coroutineScope {
                 val writes =
                     ids.mapIndexed { index, id ->
@@ -99,7 +99,7 @@ class ConcurrencyStressTest {
             val checking = budget.checking()
             repeat(5) { round ->
                 val operationId = UUID.randomUUID().toString()
-                val id = "tandem:${UUID.randomUUID()}"
+                val id = UUID.randomUUID().toString()
                 val outcomes =
                     List(25) { async { budget.submit(operationId, id, "create", create(checking, -100L - round), null) } }.awaitAll()
                 assertEquals(1, outcomes.toSet().size, "every retry must see the first outcome")
@@ -116,7 +116,7 @@ class ConcurrencyStressTest {
             val checking = budget.checking()
             val committed = mutableSetOf<String>()
             repeat(40) { round ->
-                val id = "tandem:${UUID.randomUUID()}"
+                val id = UUID.randomUUID().toString()
                 val job =
                     launch {
                         val outcome = budget.submit(UUID.randomUUID().toString(), id, "create", create(checking, -round - 1L), null)

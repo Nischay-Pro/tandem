@@ -161,7 +161,7 @@ suspend fun addAutomatedTransaction(
     source: String,
     todayIso: String,
     nowEpochMs: Long,
-    transactionId: String = "tandem:${Uuid.random()}",
+    transactionId: String = Uuid.random().toString(),
     reviewFirst: Boolean = false,
     writeLock: WriteLock = PreferenceWriteLock(database),
 ): AutomatedTransaction =

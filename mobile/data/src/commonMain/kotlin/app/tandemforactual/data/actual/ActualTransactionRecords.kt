@@ -7,7 +7,7 @@ import kotlinx.serialization.json.JsonPrimitive
 internal class ActualTransactionRecords(
     private val db: ActualDatabase,
 ) {
-    private val tandemId = Regex("^tandem:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", RegexOption.IGNORE_CASE)
+    private val ids = TandemTransactionIds(db)
     private val newestSortOrderFirst =
         compareByDescending<Row> {
             (it["sort_order"] as Number?)?.toDouble() ?: 0.0
@@ -28,7 +28,7 @@ internal class ActualTransactionRecords(
     fun record(id: String): ActualRecord? = byId(id)?.let(::toRecord)
 
     fun byId(id: String): JsonObject? {
-        val row = db.first("SELECT * FROM v_transactions WHERE id = ? OR imported_id = ?", id, id) ?: return null
+        val row = db.first("SELECT * FROM v_transactions WHERE id = ?", ids.rowId(id)) ?: return null
         val children =
             db
                 .query("SELECT * FROM v_transactions WHERE is_child = 1 AND parent_id = ?", row["id"])
@@ -43,11 +43,9 @@ internal class ActualTransactionRecords(
     private fun body(
         row: Row,
         subtransactions: List<JsonObject> = emptyList(),
-    ): JsonObject {
-        val importedId = row["imported_id"] as String?
-        val tandemId = importedId?.takeIf { tandemId.matches(it) }
-        return jsonObjectOf(
-            "id" to JsonPrimitive(tandemId ?: row["id"] as String),
+    ): JsonObject =
+        jsonObjectOf(
+            "id" to JsonPrimitive(row["id"] as String),
             "account" to jsonString(row["account"]),
             "amount" to jsonNumber(row["amount"]),
             "date" to JsonPrimitive(ActualMonths.dateString((row["date"] as Number).toLong())),
@@ -56,7 +54,7 @@ internal class ActualTransactionRecords(
             "notes" to jsonString((row["notes"] as String?)?.takeIf { it.isNotEmpty() }),
             "cleared" to jsonBool(row["cleared"]),
             "reconciled" to jsonBool(row["reconciled"]),
-            "importedId" to jsonString(if (tandemId == null) importedId else null),
+            "importedId" to jsonString(row["imported_id"]),
             "importedPayee" to jsonString(row["imported_payee"]),
             "startingBalance" to jsonBool(row["starting_balance_flag"]),
             "schedule" to jsonString(row["schedule"]),
@@ -67,5 +65,4 @@ internal class ActualTransactionRecords(
             TRANSACTION_SORT_ORDER_FIELD to jsonNumber(row["sort_order"]),
             "subtransactions" to JsonArray(subtransactions),
         )
-    }
 }
