@@ -21,6 +21,7 @@ Reconciling checks an account against a bank statement. You tick the transaction
 - Every ticked transaction is marked cleared and reconciled.
 - A transaction that was cleared but you unticked is marked uncleared.
 - A split is marked with all its parts, as Actual does. When a part is a transfer, its other side in the other account doesn't change.
+- Only transactions loaded in the list are marked. Older cleared ones still count in the cleared balance, so tap **Load older transactions** first to mark them too.
 - Transactions already reconciled aren't in the list and don't change.
 
 The changes are saved on this device and sent to Actual on the next sync: "Reconciliation saved on this device. Sync when you're ready."

@@ -38,6 +38,7 @@ import app.tandemforactual.ui.core.state.buildLiveTransactionItems
 import app.tandemforactual.ui.feature.accounts.reconcilableTransactions
 import app.tandemforactual.ui.feature.accounts.reconcileTickedIds
 import app.tandemforactual.ui.feature.accounts.reconciliationClearedBalanceMinor
+import app.tandemforactual.ui.feature.accounts.reconciliationDifferenceMinor
 import java.io.File
 import java.util.UUID
 import kotlin.test.Test
@@ -97,6 +98,12 @@ class ReconcileSplitsTest {
             return ActualTransactionOperations(writer)
                 .submit(write.operationId, write.recordId, write.action.lowercase(), patch, base)
                 .status
+        }
+
+        fun deleteTransferPart() {
+            val part = parts().last()
+            val deleted = ActualTransactionOperations(writer).submit("gone", part, "delete", JsonObject(emptyMap()), transaction(part))
+            assertEquals(OperationStatus.COMMITTED, deleted.status)
         }
 
         fun records(): List<RemoteBudgetRecord> =
@@ -162,31 +169,33 @@ class ReconcileSplitsTest {
         }
     }
 
-    private fun withPhone(block: suspend Phone.() -> Unit) =
-        runBlocking {
-            val file = File.createTempFile("reconcile-splits", ".sqlite")
-            file.writeBytes(File("src/commonMain/composeResources/$EMPTY_BUDGET").readBytes())
-            val actual = ActualBudget(file.path)
-            val database = newDatabase()
-            try {
-                val session =
-                    TandemMobileSession(
-                        TandemApiClient(),
-                        database,
-                        { 1_000L },
-                        credentialStore = memoryCredentialStore(storedSession("https://budget.example.test", "person-1")),
-                        currentDateIso = { TODAY },
-                    )
-                session.restoreStoredSession()
-                val repository = LocalBudgetRepository(database) { 1_000L }
-                repository.applyFullSnapshot(BUDGET, "generation-1", "cursor-1", null, actual.records())
-                Phone(actual, repository, session).block()
-            } finally {
-                database.close()
-                actual.db.close()
-                file.delete()
-            }
+    private fun withPhone(
+        before: ActualBudget.() -> Unit = {},
+        block: suspend Phone.() -> Unit,
+    ) = runBlocking {
+        val file = File.createTempFile("reconcile-splits", ".sqlite")
+        file.writeBytes(File("src/commonMain/composeResources/$EMPTY_BUDGET").readBytes())
+        val actual = ActualBudget(file.path).apply(before)
+        val database = newDatabase()
+        try {
+            val session =
+                TandemMobileSession(
+                    TandemApiClient(),
+                    database,
+                    { 1_000L },
+                    credentialStore = memoryCredentialStore(storedSession("https://budget.example.test", "person-1")),
+                    currentDateIso = { TODAY },
+                )
+            session.restoreStoredSession()
+            val repository = LocalBudgetRepository(database) { 1_000L }
+            repository.applyFullSnapshot(BUDGET, "generation-1", "cursor-1", null, actual.records())
+            Phone(actual, repository, session).block()
+        } finally {
+            database.close()
+            actual.db.close()
+            file.delete()
         }
+    }
 
     @Test
     fun aClearedSplitIsReconciledOnceWithItsPartsAndNotTheOtherSideOfItsTransfer() =
@@ -222,6 +231,19 @@ class ReconcileSplitsTest {
             assertEquals(-3_500L, clearedBalance(mapOf(actual.split to true)))
             send()
             for (id in actual.parts() + actual.split) assertEquals(JsonPrimitive(false), actual.transaction(id)["cleared"])
+        }
+
+    @Test
+    fun aSplitWithAnAmountLeftToAssignMatchesItsStatementByItsOwnTotal() =
+        withPhone(before = { deleteTransferPart() }) {
+            assertEquals(1, actual.parts().size)
+            assertEquals(0L, reconciliationDifferenceMinor(-3_500L, clearedBalance()))
+            assertEquals(0L, reconciliationDifferenceMinor(-500L, clearedBalance(mapOf(actual.split to false))))
+
+            reconcile(setOf(actual.split), mapOf(actual.split to false))
+
+            assertEquals(-500L, clearedBalance())
+            assertEquals(-3_500L, clearedBalance(mapOf(actual.split to true)))
         }
 
     @Test
