@@ -20,6 +20,7 @@ import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.claimNextWrite
 import app.tandemforactual.data.store.findRecord
+import app.tandemforactual.data.store.findUncategorizedTransactions
 import app.tandemforactual.data.store.markWriteRejected
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.remapPendingPayeeReferences
@@ -31,6 +32,10 @@ import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.automation.AutomationAmountFormat
 import app.tandemforactual.ui.core.automation.AutomationTransactionInput
 import app.tandemforactual.ui.core.automation.addAutomatedTransaction
+import app.tandemforactual.ui.core.format.ENGLISH_TRANSACTION_DATE_LABELS
+import app.tandemforactual.ui.core.format.MissingNames
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.navigation.openTransaction
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.createBudgetPayee
 import app.tandemforactual.ui.core.session.cachedRecord
@@ -42,13 +47,24 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.NewSplitPart
 import app.tandemforactual.ui.core.state.SplitEditLine
 import app.tandemforactual.ui.core.state.TransactionSplitDraft
+import app.tandemforactual.ui.core.state.buildLiveTransactionItems
 import app.tandemforactual.ui.core.state.findSplit
+import app.tandemforactual.ui.core.state.uncategorized
+import app.tandemforactual.ui.core.ui.activityTransactionSubtitle
 import app.tandemforactual.ui.design.feedback.TandemHaptics
+import app.tandemforactual.ui.feature.accounts.LoanPayment
+import app.tandemforactual.ui.feature.accounts.LoanPaymentAttempt
+import app.tandemforactual.ui.feature.accounts.LoanPaymentStep
+import app.tandemforactual.ui.feature.accounts.writeLoanPaymentStep
+import app.tandemforactual.ui.feature.review.setReviewCategory
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_split_transfer
 import java.io.File
 import java.util.UUID
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -532,6 +548,103 @@ class UnsentTransactionEditTest {
             val sent = send()
             assertEquals(JsonPrimitive(3_500), sent["amount"])
             assertEquals(JsonPrimitive("twice"), sent["notes"])
+        }
+
+    private suspend fun Phone.shownItem(id: String) =
+        buildLiveTransactionItems(
+            listOf(checkNotNull(repository.findRecord(BUDGET, "transaction", id))),
+            session.accountRecords,
+            session.payeeRecords,
+            session.categoryRecords,
+            null,
+            null,
+            TODAY,
+            ENGLISH_TRANSACTION_DATE_LABELS,
+            MissingNames("No payee", "No account"),
+        ).single()
+
+    @Test
+    fun anUnsentTransferOpensAsATransferAndSavesWithoutPickingItsAccountAgain() =
+        withPhone {
+            val id = add(amount = "-20.00", payeeId = actual.toSavings, categoryId = null, isTransfer = true)
+            val item = shownItem(id)
+            assertTrue(item.isTransfer)
+            assertEquals(TRANSFER, activityTransactionSubtitle(item.copy(notes = ""), showAccount = false, TRANSFER))
+            val state = AppState().apply { selectedBudgetId = BUDGET }
+            val navigation =
+                AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {})
+            openTransaction(state, navigation, item, isLive = true, navigate = false)
+            assertEquals(TRANSFER, state.transactionType)
+            assertEquals("Savings", state.transactionPayee)
+
+            state.transactionAmount = "25.00"
+            val job = Job()
+            val scope = CoroutineScope(currentCoroutineContext() + job)
+            val results = mutableListOf<Boolean>()
+            val actions = BudgetActions(state, session, navigation, scope, TandemHaptics(NoHaptics, enabled = true))
+            actions.saveTransaction(null) { results += it }
+            job.children.forEach { it.join() }
+            job.cancel()
+            assertEquals(listOf(true), results, session.transactionWriteMessage?.toString())
+
+            val sent = send()
+            assertEquals(JsonPrimitive(-2_500), sent["amount"])
+            assertEquals(JsonPrimitive(false), sent["isParent"])
+            assertEquals(JsonPrimitive(2_500), actual.transaction(sent.text("transferId"))["amount"])
+        }
+
+    @Test
+    fun aTransferIsNeverSplitIntoTransfers() =
+        withPhone {
+            val id = add(amount = "-10.00", payeeId = actual.toSavings, categoryId = null, isTransfer = true)
+            val lines = listOf(SplitEditLine(null, -700L, actual.food), SplitEditLine(null, -300L, actual.bills))
+            assertFalse(session.transactions.updateSplit(BUDGET, SplitEdit(id, lines, -1_000L, "split", actual.toSavings)))
+            assertEquals(uiText(Res.string.session_split_transfer), session.transactionWriteMessage)
+            editSplit(SplitEdit(id, lines, -1_000L, "bought", actual.shop))
+
+            val sent = send()
+            assertEquals(JsonPrimitive(true), sent["isParent"])
+            assertEquals(JsonNull, sent["transferId"])
+            assertEquals(JsonPrimitive(actual.shop), sent["payee"])
+        }
+
+    @Test
+    fun anUncategorizedTransferThatLeavesTheBudgetIsReviewedAndSentWithItsCategory() =
+        withPhone {
+            val id = add(amount = "-20.00", payeeId = actual.toBrokerage, categoryId = null, isTransfer = true)
+            assertEquals(listOf(id), repository.findUncategorizedTransactions(BUDGET).map { it.recordId })
+            val item = shownItem(id)
+            assertEquals(listOf(item), listOf(item).uncategorized())
+            val state = AppState().apply { selectedBudgetId = BUDGET }
+            assertTrue(session.setReviewCategory(state, item, actual.food), session.transactionWriteMessage?.toString())
+            assertEquals(emptyList(), repository.findUncategorizedTransactions(BUDGET))
+
+            val sent = send()
+            assertEquals(JsonPrimitive(-2_000), sent["amount"])
+            assertEquals(JsonPrimitive(actual.food), sent["category"])
+            assertEquals(JsonPrimitive(2_000), actual.transaction(sent.text("transferId"))["amount"])
+        }
+
+    @Test
+    fun aLoanPaymentsTransferTakesTheChosenCategory() =
+        withPhone {
+            val attempt = LoanPaymentAttempt(actual.checking, LoanPayment(9_000, 1_000, 0), categoryId = actual.bills)
+            val recorded =
+                writeLoanPaymentStep(
+                    AppState(),
+                    session,
+                    BUDGET,
+                    actual.brokerage,
+                    actual.toBrokerage,
+                    attempt,
+                    LoanPaymentStep.TRANSFER,
+                )
+            assertTrue(recorded, session.transactionWriteMessage?.toString())
+
+            val sent = send()
+            assertEquals(JsonPrimitive(-10_000), sent["amount"])
+            assertEquals(JsonPrimitive(actual.bills), sent["category"])
+            assertEquals(JsonNull, actual.transaction(sent.text("transferId"))["category"])
         }
 
     private fun Phone.parts() = listOf(NewSplitPart(-600L, actual.food, "milk", actual.shop), NewSplitPart(-400L, actual.bills))

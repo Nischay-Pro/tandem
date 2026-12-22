@@ -115,7 +115,7 @@ Opening a waiting change from [Pending changes](#pending-changes) shows the same
 
 ## Rejected changes
 
-A transaction edit marked **Rejected** didn't reach Actual, and Actual kept the previous value. The screen shows your edit's amount and **WHY IT WAS REJECTED**:
+A transaction edit marked **Rejected** didn't reach Actual, and Actual kept the previous value. A rejected **New transaction** was never added to Actual. The screen shows your edit's amount and **WHY IT WAS REJECTED**:
 
 - The account no longer exists in Actual, or is closed.
 - The payee or category no longer exists in Actual.

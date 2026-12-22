@@ -103,6 +103,90 @@ class LocalTransferOverlaysTest : LocalBudgetRepositoryFixtures() {
             }
         }
 
+    @Test
+    fun aWaitingEditIsATransferWhenItsPayeeIsAnotherAccount() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                val synced =
+                    listOf(
+                        listRecord("payee", "to-savings", """{"id":"to-savings","transfer_acct":"savings"}"""),
+                        listRecord("payee", "shop", """{"id":"shop","transfer_acct":null}"""),
+                        transaction(bodyJson = """{"id":"txn-1","amount":1000,"transferId":"other"}"""),
+                    )
+                repository.applySnapshot(BUDGET, GENERATION, "c1", synced)
+
+                suspend fun transferAfter(
+                    operation: String,
+                    payeeId: String?,
+                    json: String = """{"id":"txn-1","amount":1200,"transferId":"other"}""",
+                ): Boolean? {
+                    val projection = checkNotNull(updateRequest().optimisticProjection).copy(payeeId = payeeId)
+                    repository.enqueueWrite(updateRequest(operation, "key-$operation", optimistic = json, projection = projection))
+                    val written = database.budgetRecordDao().find(BUDGET, "transaction", "txn-1")?.transfer
+                    repository.applySnapshot(BUDGET, GENERATION, "c-$operation", synced)
+                    assertEquals(written, database.budgetRecordDao().find(BUDGET, "transaction", "txn-1")?.transfer)
+                    repository.discardWrite(operation)
+                    return written
+                }
+
+                assertEquals(true, transferAfter("op-1", "to-savings", """{"id":"txn-1","amount":1200}"""))
+                assertEquals(false, transferAfter("op-2", "shop"))
+                assertEquals(false, transferAfter("op-3", null))
+                assertEquals(true, transferAfter("op-4", "not-on-this-device"))
+                val split = """{"id":"txn-1","amount":1200,"subtransactions":[{"amount":700},{"amount":500}]}"""
+                assertEquals(false, transferAfter("op-5", "to-savings", split))
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun uncategorizedTransfersWaitForACategoryOnlyWhenTheyLeaveTheBudget() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+
+                fun moved(
+                    id: String,
+                    payeeId: String,
+                    categoryId: String? = null,
+                ) = transaction(
+                    recordId = id,
+                    bodyJson = """{"id":"$id","transferId":"other"}""",
+                    payeeId = payeeId,
+                    categoryId = categoryId,
+                )
+                repository.applySnapshot(
+                    BUDGET,
+                    GENERATION,
+                    "c1",
+                    listOf(
+                        listRecord("account", "savings", """{"id":"savings","offbudget":false}"""),
+                        listRecord("account", "brokerage", """{"id":"brokerage","offbudget":true}"""),
+                        listRecord("payee", "to-savings", """{"id":"to-savings","transfer_acct":"savings"}"""),
+                        listRecord("payee", "to-brokerage", """{"id":"to-brokerage","transfer_acct":"brokerage"}"""),
+                        moved("saved", "to-savings"),
+                        moved("invested", "to-brokerage"),
+                        moved("sorted", "to-brokerage", "food"),
+                    ),
+                )
+
+                assertEquals(listOf("invested"), repository.findUncategorizedTransactions(BUDGET).map { it.recordId })
+                assertEquals(1, attentionCount(repository, BUDGET))
+            } finally {
+                database.close()
+            }
+        }
+
+    private fun listRecord(
+        type: String,
+        id: String,
+        json: String,
+    ) = RemoteBudgetRecord(BUDGET, type, id, "revision-$id", json, GENERATION)
+
     private fun transferPair(): List<RemoteBudgetRecord> =
         listOf(
             transaction(recordId = OUT_ID, bodyJson = OUT_JSON, amountMinor = -1000L),

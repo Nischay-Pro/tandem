@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import app.tandemforactual.data.store.readAccountBalance
+import app.tandemforactual.ui.core.HIDDEN_FIELD
 import app.tandemforactual.ui.core.format.maskedAccountMoney
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -18,6 +19,8 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.SelectorItem
+import app.tandemforactual.ui.core.state.booleanValue
+import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.ui.AccountActionDropdown
 import app.tandemforactual.ui.core.usage.UsageState
@@ -117,9 +120,10 @@ internal fun CloseAccountDialog(
 }
 
 @Composable
-private fun rememberTransferCategories(mobileSession: TandemMobileSession): List<SelectorItem> =
+internal fun rememberTransferCategories(mobileSession: TandemMobileSession): List<SelectorItem> =
     remember(mobileSession.categoryRecords) {
         mobileSession.categoryRecords
+            .filterNot { it.recordBody()?.booleanValue(HIDDEN_FIELD) == true }
             .mapNotNull { record -> record.recordName()?.let { SelectorItem(record.recordId, it) } }
             .distinctBy(SelectorItem::id)
     }

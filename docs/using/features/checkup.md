@@ -26,7 +26,7 @@ Pull down at any time to check again. When nothing needs attention, the checkup 
 
 ### Uncategorized
 
-On-budget transactions with no category, so they don't count toward any category yet. Transfers, split parents, starting balances and transactions dated after today are left out. Only open on-budget accounts are checked.
+On-budget transactions with no category, so they don't count toward any category yet. Transfers between budget accounts, split parents, starting balances and transactions dated after today are left out. Only open on-budget accounts are checked.
 
 ### Possible duplicates
 

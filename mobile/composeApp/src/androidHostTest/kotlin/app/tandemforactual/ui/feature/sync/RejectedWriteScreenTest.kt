@@ -52,6 +52,9 @@ class RejectedWriteScreenTest {
     @Test
     fun aNewTransactionRefusedForItsWholeRecordCanBeSentAgain() {
         show("""{"id":"transaction-1","amount":-500}""")
+        composeTestRule.onNodeWithText("New transaction").assertExists()
+        composeTestRule.onNodeWithText("Actual didn’t add this transaction.").assertExists()
+        composeTestRule.onNodeWithText("Deleted transaction").assertDoesNotExist()
         composeTestRule.onNodeWithText("Try again").performScrollTo().performClick()
         assertEquals(listOf("operation-1"), retried)
     }

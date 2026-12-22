@@ -1,5 +1,6 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.database.BudgetRecordDao
 import app.tandemforactual.data.database.BudgetRecordEntity
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -27,7 +28,7 @@ private fun JsonObject.firstLong(vararg names: String): Long? =
     }
 
 internal suspend fun LocalBudgetRepository.applyLocalOverlay(
-    dao: app.tandemforactual.data.database.BudgetRecordDao,
+    dao: BudgetRecordDao,
     current: BudgetRecordEntity?,
     request: LocalWriteRequest,
 ) {
@@ -54,7 +55,7 @@ internal suspend fun LocalBudgetRepository.applyLocalOverlay(
             amountMinor = null,
             budgetMonth = null,
         )
-    val updated = base.withProjection(request.optimisticProjection).withOptimisticDetails(request)
+    val updated = base.withProjection(request.optimisticProjection).withOptimisticDetails(request).withTransferByPayee(dao)
     dao.put(updated)
     applySplitChildOverlays(dao, updated, request)
     hideTransferPartner(request)
@@ -89,6 +90,17 @@ private fun BudgetRecordEntity.withOptimisticDetails(request: LocalWriteRequest)
         isParent = searchMetadata?.isParent ?: false,
         sortOrder = searchMetadata?.sortOrder ?: newSortOrder(request),
     )
+}
+
+/**
+ * Actual links a transfer's other side only once the edit reaches it, so until then the payee tells whether a transaction
+ * is one. A split never is, only its lines, and a payee this device doesn't have leaves the answer as it was.
+ */
+private suspend fun BudgetRecordEntity.withTransferByPayee(dao: BudgetRecordDao): BudgetRecordEntity {
+    val json = localJson?.takeIf { recordType == TRANSACTION_RECORD_TYPE } ?: return this
+    if (isParent || !parseSubtransactions(json).isNullOrEmpty()) return copy(transfer = false)
+    val payee = payeeId?.let { dao.find(budgetId, "payee", it) ?: return this }
+    return copy(transfer = payee?.body()?.displayString("transfer_acct") != null)
 }
 
 /** Actual gives a new transaction the time it was made as its `sort_order`, so it leads its day until Actual's own arrives. */

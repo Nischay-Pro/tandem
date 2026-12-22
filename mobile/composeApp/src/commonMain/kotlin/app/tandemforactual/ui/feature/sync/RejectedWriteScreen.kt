@@ -9,6 +9,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.data.store.isRetryableRejectedCreate
 import app.tandemforactual.ui.core.REJECTED_STATUS
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -35,7 +36,9 @@ import app.tandemforactual.ui.generated.resources.sync_deleted_transaction
 import app.tandemforactual.ui.generated.resources.sync_keep_edit
 import app.tandemforactual.ui.generated.resources.sync_rejected_choose_budget_detail
 import app.tandemforactual.ui.generated.resources.sync_rejected_kept_previous
+import app.tandemforactual.ui.generated.resources.sync_rejected_new_transaction
 import app.tandemforactual.ui.generated.resources.sync_rejected_none
+import app.tandemforactual.ui.generated.resources.sync_rejected_not_added
 import app.tandemforactual.ui.generated.resources.sync_rejected_remove_message
 import app.tandemforactual.ui.generated.resources.sync_rejected_remove_title
 import app.tandemforactual.ui.generated.resources.sync_rejected_this_transaction
@@ -117,13 +120,15 @@ private fun RejectedEditDetails(
     onRetry: () -> Unit,
     onRemove: () -> Unit,
 ) {
+    val neverAdded = operation.action == LocalWriteAction.CREATE.name
     ReviewOutcomeCard(
         title = stringResource(Res.string.sync_rejected_title),
-        explanation = stringResource(Res.string.sync_rejected_kept_previous),
+        explanation = stringResource(if (neverAdded) Res.string.sync_rejected_not_added else Res.string.sync_rejected_kept_previous),
         isRejected = true,
     )
     SectionCard(
-        transaction?.payee ?: stringResource(Res.string.sync_deleted_transaction),
+        transaction?.payee
+            ?: stringResource(if (neverAdded) Res.string.sync_rejected_new_transaction else Res.string.sync_deleted_transaction),
         transaction?.dateLabel ?: operationAmountText,
     ) {
         ListRow(

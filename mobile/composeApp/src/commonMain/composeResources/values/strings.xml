@@ -5248,6 +5248,7 @@
     <string name="session_split_invalid">Check the split: each line needs an amount, and the lines must add up to the total.</string>
     <string name="session_split_save_failed">Tandem couldn’t save this split. Try again.</string>
     <string name="session_split_stale">This split isn’t up to date. Sync the budget before editing.</string>
+    <string name="session_split_transfer">A transfer can’t be split. Choose another payee first.</string>
     <string name="session_statement_rows_range">Choose 1 to 1,000 rows to apply.</string>
     <string name="session_storage_full">This device is out of storage. Free up space and try again.</string>
     <string name="session_sync_failed">Tandem couldn’t sync this budget. Try again shortly.</string>
@@ -6467,7 +6468,9 @@
     <string name="sync_receipts_manage">Manage</string>
     <string name="sync_rejected_choose_budget_detail">Open an Actual budget to review rejected changes.</string>
     <string name="sync_rejected_kept_previous">Actual kept the previous value.</string>
+    <string name="sync_rejected_new_transaction">New transaction</string>
     <string name="sync_rejected_none">No rejected edits need review.</string>
+    <string name="sync_rejected_not_added">Actual didn’t add this transaction.</string>
     <string name="sync_rejected_reason_account_closed">This account is closed in Actual. Choose another account and try again.</string>
     <string name="sync_rejected_reason_account_not_found">This account no longer exists in Actual. Choose another account and try again.</string>
     <string name="sync_rejected_reason_category_hidden">This category is hidden in Actual. Choose another category and try again.</string>

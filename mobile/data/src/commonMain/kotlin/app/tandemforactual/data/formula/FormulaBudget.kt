@@ -31,6 +31,7 @@ class FormulaBudget(
     private val payeeNames = payees.associate { it.field("id") to it.field("name") }
     private val categoryNames = categories.associate { it.field("id") to it.field("name") }
     private val accountById = accounts.associateBy { it.field("id") }
+    private val transferAccountOf = transferAccountsByPayee(payees)
     private val countingSources = CountingSources(transactions, categories, categoryGroups, payees, accounts)
 
     /** This budget read for the counting module, with Tandem's account [currencies]. */
@@ -81,7 +82,7 @@ class FormulaBudget(
             importedPayee = json.field("importedPayee") ?: json.field("imported_payee"),
             cleared = json.flag("cleared") == true,
             reconciled = json.flag("reconciled") == true,
-            transfer = (json.field("transferId") ?: json.field("transfer_id")) != null,
+            transfer = (json.field("transferId") ?: json.field("transfer_id") ?: transferAccountOf[json.field("payee")]) != null,
             parent = false,
             accountOffBudget = accountById[account]?.flag("offbudget"),
             names =
@@ -97,8 +98,6 @@ class FormulaBudget(
             startingBalance = json.flag("startingBalance") == true,
         )
     }
-
-    private val transferAccountOf = transferAccountsByPayee(payees)
 
     /** The account a transfer payee moves money to, or null for any other payee. */
     internal fun transferAccount(payee: String?): JsonObject? = accountById[transferAccountOf[payee]]

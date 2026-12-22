@@ -3,6 +3,16 @@ package app.tandemforactual.data.database
 import androidx.room3.Query
 import kotlinx.coroutines.flow.Flow
 
+/** The payees that move money to an off-budget account. Such a transfer has a category in Actual, as the money leaves the budget. */
+private const val OFF_BUDGET_TRANSFER_PAYEES =
+    """
+    SELECT payee.recordId FROM budget_records payee
+    JOIN budget_records account ON account.budgetId = payee.budgetId AND account.recordType = 'account'
+      AND account.recordId = json_extract(COALESCE(payee.localJson, payee.remoteJson), '$.transfer_acct')
+    WHERE payee.budgetId = :budgetId AND payee.recordType = 'payee'
+      AND json_extract(COALESCE(account.localJson, account.remoteJson), '$.offbudget') = 1
+    """
+
 interface BudgetTransactionQueries {
     @Query(
         """
@@ -34,7 +44,7 @@ interface BudgetTransactionQueries {
         """
     SELECT * FROM budget_records
     WHERE budgetId = :budgetId AND recordType = 'transaction'
-      AND categoryId IS NULL AND isParent = 0 AND (transfer IS NULL OR transfer = 0)
+      AND categoryId IS NULL AND isParent = 0 AND (transfer IS NULL OR transfer = 0 OR payeeId IN ($OFF_BUDGET_TRANSFER_PAYEES))
       AND localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
     ORDER BY recordDate DESC, sortOrder DESC, recordId ASC
@@ -46,7 +56,7 @@ interface BudgetTransactionQueries {
         """
     SELECT recordId FROM budget_records
     WHERE budgetId = :budgetId AND recordType = 'transaction'
-      AND categoryId IS NULL AND isParent = 0 AND (transfer IS NULL OR transfer = 0)
+      AND categoryId IS NULL AND isParent = 0 AND (transfer IS NULL OR transfer = 0 OR payeeId IN ($OFF_BUDGET_TRANSFER_PAYEES))
       AND (accountId IS NULL OR accountId NOT IN (:offBudgetAccountIds))
       AND localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
