@@ -66,3 +66,22 @@ fun waitingGroupOf(
 
 private val groupedKinds =
     setOf(QueuedEditKind.CREATE_CATEGORY, QueuedEditKind.REFRESH_CATEGORY_CREATE, QueuedEditKind.MOVE_CATEGORY_TO_GROUP)
+
+/**
+ * Whether figures leave out an edit named [action] while it's held for review: one that changes a month's amounts. The
+ * synced amounts may already include it, so counting it could count it twice.
+ */
+fun leftOutWhileHeld(action: String): Boolean = queuedEditKind(action) in amountKinds
+
+private val amountKinds =
+    setOf(
+        QueuedEditKind.SET_CATEGORY_AMOUNT,
+        QueuedEditKind.SET_CATEGORY_CARRYOVER,
+        QueuedEditKind.APPLY_BUDGET_TEMPLATE,
+        QueuedEditKind.APPLY_GOAL_TEMPLATES,
+        QueuedEditKind.COPY_BUDGET_MONTH,
+        QueuedEditKind.MOVE_BUDGET_MONEY,
+        QueuedEditKind.HOLD_BUDGET_NEXT_MONTH,
+        QueuedEditKind.RESET_BUDGET_HOLD,
+        QueuedEditKind.RESET_INCOME_CARRYOVER,
+    )
