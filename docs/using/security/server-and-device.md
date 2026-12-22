@@ -6,7 +6,7 @@ Open **Settings → Server and device** to see which server Tandem uses, change 
 
 ## Server
 
-- **Server URL**: your Actual server's address, with **Connected** or **Disconnected**. Tap it to enter a different address, then sign in to that server.
+- **Server URL**: your Actual server's address, with **Connected** or **Disconnected**. Tap it to enter a different address, then sign in to that server. Tandem asks first if that would delete [plans saved only on this device](../install/connect.md#plans-saved-only-on-this-device).
 - **Local address**: an optional second address for your home network or VPN. Its row shows **Optional · faster on your home network** until you add one, then **In use** or **Not in use**. See [Server connections](server-connections.md#local--lan-server-address-fallback).
 - **Connection security**: Android only. **Post-quantum TLS** when requests to the server in use go through the system's network stack on Android 14 and later and that stack is new enough to offer post-quantum key exchange, otherwise **Standard**. See [Server connections](server-connections.md#post-quantum-tls-on-android).
 - **Check connection**: shows while you're signed in. Tap it to ask your server again, and the **Server URL** row then shows whether it answered. The row reads **Checking…**, then **Checked just now** for a minute, then **Checked at** and the time.
@@ -53,4 +53,4 @@ Tandem checks what erasing would lose before **Erase** is enabled:
 
 Tandem warns you, but lets you erase, when a saved budget has changes Actual never got and no current sign-in owns it, because nobody can send them any more.
 
-If some Tandem extras, such as goals, deposits, retirement plans or payment formats, haven't synced anywhere else, Tandem lists them and warns that erasing deletes them for good. Tap **Back up first** to open **Export and backup**. Extras from other budgets need each budget opened and backed up.
+If some Tandem extras, such as goals, deposits, retirement plans or payment formats, haven't synced anywhere else, including any you keep private, Tandem lists them and warns that erasing deletes them for good. Tap **Back up first** to open **Export and backup**. Extras from other budgets need each budget opened and backed up. If an encrypted budget is locked, Tandem says it can't tell whether that one has any.

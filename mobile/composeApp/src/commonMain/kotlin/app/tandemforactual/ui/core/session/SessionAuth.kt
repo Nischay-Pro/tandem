@@ -3,7 +3,9 @@ package app.tandemforactual.ui.core.session
 import app.tandemforactual.api.client.AuthenticatedDevice
 import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.api.client.exportStoredSession
+import app.tandemforactual.api.client.listBudgets
 import app.tandemforactual.api.client.readActualLoginMethods
+import app.tandemforactual.api.client.restoreStoredSession
 import app.tandemforactual.api.client.signInWithPassword
 import app.tandemforactual.api.client.signInWithToken
 import app.tandemforactual.ui.core.NETWORK_ERROR_CODE
@@ -92,9 +94,19 @@ internal suspend fun TandemMobileSession.signInWithApiKey(
     key: String,
 ): Boolean = signIn(serverUrl, usingApiKey = true) { apiClient.signInWithToken(serverUrl, key) }
 
+/** Goes on with [TandemMobileSession.signInQuestion]'s sign-in, once the server still takes it, erasing what was asked about. */
+internal suspend fun TandemMobileSession.continueSignIn(): Boolean {
+    val question = signInQuestion ?: return false
+    signInQuestion = null
+    return signIn(question.atRisk.serverUrl, approved = question.atRisk.budgetIds) {
+        apiClient.restoreStoredSession(question.session).also { apiClient.listBudgets() }
+    }
+}
+
 private suspend fun TandemMobileSession.signIn(
     serverUrl: String,
     usingApiKey: Boolean = false,
+    approved: Set<String> = emptySet(),
     attempt: suspend () -> AuthenticatedDevice,
 ): Boolean {
     signInError = null
@@ -106,7 +118,7 @@ private suspend fun TandemMobileSession.signIn(
     val previousSession = apiClient.exportStoredSession()
     return try {
         val signedInDevice = attempt()
-        acceptAuthenticatedIdentity(signedInDevice, previousSession).also { accepted -> if (accepted) finishSignIn() }
+        acceptAuthenticatedIdentity(signedInDevice, previousSession, approved).also { accepted -> if (accepted) finishSignIn() }
     } catch (error: CancellationException) {
         throw error
     } catch (error: TandemApiException) {
@@ -128,7 +140,7 @@ private suspend fun TandemMobileSession.signIn(
         false
     } finally {
         isSigningIn = false
-        if (apiClient.isAuthenticated) loadCachedBudgets()
+        expectedResult { loadCachedBudgets() }
     }
 }
 
@@ -191,6 +203,6 @@ internal suspend fun TandemMobileSession.completeActualOpenIdSignIn(
     } finally {
         isSigningIn = false
         openIdLoginProofState.clear()
-        if (apiClient.isAuthenticated) loadCachedBudgets()
+        expectedResult { loadCachedBudgets() }
     }
 }

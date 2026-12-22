@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.api.client.AuthenticatedDevice
+import app.tandemforactual.api.client.exportStoredSession
 import app.tandemforactual.api.client.forgetSession
 import app.tandemforactual.api.client.restoreStoredSession
 import app.tandemforactual.data.store.AppPreferencesStore
@@ -19,17 +20,21 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.withLock
 import org.jetbrains.compose.resources.StringResource
 
-/** Saves local cache ownership before any sync can expose another account's records. */
+/**
+ * Saves local cache ownership before any sync can expose another account's records. False when it couldn't, or when
+ * [TandemMobileSession.signInQuestion] has to be answered first; [approved] budgets may lose the plans kept only here.
+ */
 internal suspend fun TandemMobileSession.acceptAuthenticatedIdentity(
     device: AuthenticatedDevice,
     previousSession: String?,
+    approved: Set<String> = emptySet(),
 ): Boolean {
+    signInQuestion = null
     ownerMutex.withLock { authenticatedDevice = device }
     val store = preferencesStore
-    val refusal = store?.let { claimBudgetCache(it, device) }
+    val refusal = store?.let { claimBudgetCache(it, device, approved) }
     if (refusal != null) {
-        restorePreviousSessionAfterSignIn(previousSession)
-        signInError = uiText(refusal)
+        refuseSignIn(refusal, previousSession)
     } else {
         connectedServerHeaders = apiClient.customHeaders
         if (store != null) clearSignInFailures()
@@ -38,16 +43,44 @@ internal suspend fun TandemMobileSession.acceptAuthenticatedIdentity(
     return refusal == null
 }
 
+private sealed interface ClaimRefusal {
+    class Blocked(
+        val message: StringResource,
+    ) : ClaimRefusal
+
+    class NeedsAnswer(
+        val atRisk: PlansAtRisk,
+    ) : ClaimRefusal
+}
+
+private suspend fun TandemMobileSession.refuseSignIn(
+    refusal: ClaimRefusal,
+    previousSession: String?,
+) {
+    val refused = apiClient.exportStoredSession()
+    restorePreviousSessionAfterSignIn(previousSession)
+    if (!previousSession.isNullOrBlank()) refreshLocalServerRoute()
+    when (refusal) {
+        is ClaimRefusal.Blocked -> signInError = uiText(refusal.message)
+        is ClaimRefusal.NeedsAnswer -> signInQuestion = refused?.let { SignInQuestion(refusal.atRisk, it) }
+    }
+}
+
 private suspend fun TandemMobileSession.claimBudgetCache(
     store: AppPreferencesStore,
     device: AuthenticatedDevice,
-): StringResource? {
+    approved: Set<String>,
+): ClaimRefusal? {
     val serverUrl = apiClient.currentServerUrl
-    if (serverUrl.isNullOrBlank() || !apiClient.isAuthenticated) return Res.string.session_sign_in_verify_failed
-    if (!budgetQueue.restoreBudgetReorderQueue()) return Res.string.session_sign_in_pending_check_failed
-    removeSampleBudgets()
+    if (serverUrl.isNullOrBlank() || !apiClient.isAuthenticated) {
+        return ClaimRefusal.Blocked(Res.string.session_sign_in_verify_failed)
+    }
+    if (!budgetQueue.restoreBudgetReorderQueue()) return ClaimRefusal.Blocked(Res.string.session_sign_in_pending_check_failed)
     val owner = serverIdentity(serverUrl, device.principalId)
-    if (!adoptLocalBudgets(store, owner)) return Res.string.session_sign_in_pending_other_account
+    val erase = budgetsToErase(store, owner) ?: return ClaimRefusal.Blocked(Res.string.session_sign_in_pending_other_account)
+    plansAtRisk(store, erase, owner, serverUrl, approved)?.let { return ClaimRefusal.NeedsAnswer(it) }
+    removeSampleBudgets()
+    eraseBudgets(store, erase)
     val previous = ownerMutex.withLock { store.activeServer().also { store.putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, owner) } }
     if (previous != null && previous != owner) closeBudgetsOfPreviousOwner()
     return null
@@ -61,16 +94,6 @@ internal suspend fun TandemMobileSession.closeBudgetsOfPreviousOwner() {
     transactions.undoNotices.forEach { transactions.dismissUndoNotice(it.id) }
     clearCachedBudgetPresentation()
     onOwnerChanged()
-}
-
-/** Readies the budgets for [owner] to sign in: [budgetsToErase] go. False when one has changes its server lacks. */
-internal suspend fun TandemMobileSession.adoptLocalBudgets(
-    store: AppPreferencesStore,
-    owner: String,
-): Boolean {
-    val erase = budgetsToErase(store, owner) ?: return false
-    eraseBudgets(store, erase)
-    return true
 }
 
 /**

@@ -68,5 +68,7 @@ private suspend fun TandemMobileSession.isTheirs(
 /** Whether [budgetId]'s copy here may hold something the server doesn't: waiting edits, plans, or a locked vault. */
 private suspend fun TandemMobileSession.holdsPrivateData(budgetId: String): Boolean =
     hasUnsentChanges(setOf(budgetId)) ||
-        unsyncedPlanningRecords().any { it.budgetId == budgetId } ||
+        listOfNotNull(mainStorage, budgetStorage)
+            .flatMap { it.database.planningRecordDao().deviceOnlyRecords() }
+            .any { it.budgetId == budgetId } ||
         withContext(Dispatchers.Default) { budgetVault?.hasStore(budgetId) == true }
