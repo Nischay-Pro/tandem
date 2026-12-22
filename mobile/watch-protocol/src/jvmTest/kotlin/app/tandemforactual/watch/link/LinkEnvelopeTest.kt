@@ -127,6 +127,13 @@ class LinkEnvelopeTest {
     }
 
     @Test
+    fun numbersWithAnUnclosedQuoteAreMalformed() {
+        assertEquals(LinkFailure.MALFORMED, failureOf("""{"t":"quick_add","id":5,"b":{"e":{"id":"e1","a":"\"8","at":1000}}}"""))
+        assertEquals(LinkFailure.MALFORMED, failureOf("""{"t":"pair_hello","b":{"v":["\"1",1],"c":"AAAA","m":"qr"}}"""))
+        assertEquals(0, decodeEnvelope("""{"t":"ping","id":"\"8","b":{}}""".encodeToByteArray()).id)
+    }
+
+    @Test
     fun oversizedNumbersAreMalformedBeforeAnythingUsesThem() {
         val oversized =
             kotlin.io.encoding.Base64

@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.state
 
+import app.tandemforactual.data.json.intOrNull
 import app.tandemforactual.ui.core.AMOUNT_FIELD
 import app.tandemforactual.ui.core.CATEGORY_FIELD
 import app.tandemforactual.ui.core.ID_FIELD
@@ -13,7 +14,6 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
 
 /**

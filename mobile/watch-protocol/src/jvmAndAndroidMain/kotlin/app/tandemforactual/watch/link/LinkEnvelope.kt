@@ -12,7 +12,6 @@ import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 
@@ -49,7 +48,7 @@ internal fun decodeEnvelope(bytes: ByteArray): Envelope =
     try {
         val root = watchJson.parseToJsonElement(bytes.decodeToString()).jsonObject
         val type = (root[ENVELOPE_TYPE] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: linkFailure(LinkFailure.MALFORMED)
-        val id = (root[ENVELOPE_ID] as? JsonPrimitive)?.intOrNull ?: 0
+        val id = (root[ENVELOPE_ID] as? JsonPrimitive)?.content?.toIntOrNull() ?: 0
         val message =
             type.takeIf { it in knownTypes }?.let {
                 val body = root[ENVELOPE_BODY]?.jsonObject ?: JsonObject(emptyMap())
@@ -57,6 +56,9 @@ internal fun decodeEnvelope(bytes: ByteArray): Envelope =
             }
         Envelope(id, message)
     } catch (e: IllegalArgumentException) {
+        linkFailure(LinkFailure.MALFORMED, e)
+    } catch (e: StringIndexOutOfBoundsException) {
+        // The JSON library reads past the end of a number sent as text with an unclosed quote, such as "\"8".
         linkFailure(LinkFailure.MALFORMED, e)
     }
 

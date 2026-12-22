@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.feature.schedules.components
 
+import app.tandemforactual.data.json.intOrNull
 import app.tandemforactual.ui.core.ACCOUNT_ID_FIELD
 import app.tandemforactual.ui.core.AMOUNT_MINOR_FIELD
 import app.tandemforactual.ui.core.AMOUNT_OP_FIELD
@@ -28,7 +29,6 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 

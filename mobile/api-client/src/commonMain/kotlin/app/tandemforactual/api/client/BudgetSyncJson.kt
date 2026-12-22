@@ -2,6 +2,7 @@ package app.tandemforactual.api.client
 
 import app.tandemforactual.data.actual.ActualSnapshot
 import app.tandemforactual.data.actual.jsMathRound
+import app.tandemforactual.data.json.longOrNull
 import app.tandemforactual.data.store.BudgetRecordDisplayMetadata
 import app.tandemforactual.data.store.BudgetSyncProtocolException
 import app.tandemforactual.data.store.LocalRecordProjection
@@ -14,7 +15,6 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.longOrNull
 
 object BudgetSyncJson {
     internal fun projectDirectSnapshot(

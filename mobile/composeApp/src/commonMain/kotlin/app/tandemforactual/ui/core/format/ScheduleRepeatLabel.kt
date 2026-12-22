@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.format
 
+import app.tandemforactual.data.json.intOrNull
 import app.tandemforactual.ui.core.FREQUENCY_FIELD
 import app.tandemforactual.ui.core.START_FIELD
 import app.tandemforactual.ui.core.TYPE_FIELD
@@ -65,7 +66,6 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 
 private val WEEKDAY_NAMES =
