@@ -1,6 +1,9 @@
 package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.api.client.TandemApiException
+import app.tandemforactual.data.actual.ActualDatabase
+import app.tandemforactual.data.database.ActualBudgetFiles
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
@@ -99,11 +102,19 @@ internal class PeopleRig(
     val server: PeopleServer = PeopleServer(),
     savedSession: String? = null,
     vault: EncryptedBudgetVault? = null,
+    budgetFiles: ActualBudgetFiles? = null,
 ) {
     val credentials = memoryCredentialStore(savedSession)
     val preferences = AppPreferencesStore(database)
     val repository = LocalBudgetRepository(database) { 1_000L }
-    val session = TandemMobileSession(TandemApiClient(http = server.http), database, { 1_000L }, credentials, budgetVault = vault)
+    val session =
+        TandemMobileSession(
+            TandemApiClient(http = server.http, budgetFiles = budgetFiles),
+            database,
+            { 1_000L },
+            credentials,
+            budgetVault = vault,
+        )
 
     suspend fun signIn(
         person: String,
@@ -133,6 +144,30 @@ internal class PeopleRig(
     fun onlyHeldBudget(): HeldBudget = session.heldBudgets.single()
 
     fun shownBudgets(): List<String> = session.cachedBudgets.map { it.budgetId }
+}
+
+/** Budget copies that can't be opened: [onOpen] says why. */
+internal class ClosedBudgetFiles(
+    private val onOpen: () -> TandemApiException,
+) : ActualBudgetFiles {
+    override fun open(budgetId: String): ActualDatabase? = throw onOpen()
+
+    override fun install(
+        budgetId: String,
+        bytes: ByteArray,
+    ): ActualDatabase = error("Nothing is downloaded")
+
+    override fun remove(budgetId: String) = Unit
+
+    override fun snapshot(
+        budgetId: String,
+        write: (path: String) -> Unit,
+    ): ByteArray = ByteArray(0)
+
+    override fun retire(
+        budgetId: String,
+        label: String,
+    ) = Unit
 }
 
 /** A vault that only knows it holds a locked copy of `budget-1`. */

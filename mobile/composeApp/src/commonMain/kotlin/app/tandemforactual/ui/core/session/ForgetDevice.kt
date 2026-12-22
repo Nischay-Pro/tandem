@@ -25,6 +25,7 @@ internal suspend fun TandemMobileSession.forgetDevice() {
 
             owner != null -> {
                 recoverExpected({ showBudgetsOf(owner, device) }) {}
+                loadBudgets()
             }
         }
     } finally {
@@ -81,8 +82,8 @@ private suspend fun TandemMobileSession.clearDeviceSession(hidden: Boolean) {
     clearStoredCredential()
     if (hidden) {
         closeBudgetsOfPreviousOwner()
-        loadCachedBudgets()
         hiddenSignOuts += 1
+        loadCachedBudgets()
     }
 }
 

@@ -59,7 +59,8 @@ internal suspend fun <T> TandemMobileSession.sendAsOwner(
     val elsewhere = budgetId in budgetsFromOtherServers()
     if (elsewhere || !isCurrentIdentityCacheOwner()) throw TandemApiException(IDENTITY_MISMATCH_ERROR_CODE)
     return apiClient.withExclusiveSession {
-        if (!apiClient.isSignedInAs(person)) throw TandemApiException(IDENTITY_MISMATCH_ERROR_CODE)
+        // A sign-out that waited its turn ahead of this has already hidden the budget.
+        if (!apiClient.isSignedInAs(person) || authenticatedDevice != person) throw TandemApiException(IDENTITY_MISMATCH_ERROR_CODE)
         send()
     }
 }
@@ -126,12 +127,14 @@ internal suspend fun TandemMobileSession.ownerToHide(): String? {
 private suspend fun TandemMobileSession.unconfirmedPersonIsApart(): Boolean =
     authenticatedDevice?.personConfirmed == false && apiClient.keepsPeopleApart()
 
-/** Leaves [owner]'s budgets on this device to them, so none shows until they sign in again. */
+/** Leaves [owner]'s budgets on this device to them, so none shows until they sign in again. Whatever is being sent ends first. */
 internal suspend fun TandemMobileSession.hideBudgetsOf(owner: String) {
     claimLocalBudgets(owner)
     ownerMutex.withLock {
-        preferencesStore?.putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, signedOutOwner(owner))
-        authenticatedDevice = null
+        apiClient.withExclusiveSession {
+            preferencesStore?.putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, signedOutOwner(owner))
+            authenticatedDevice = null
+        }
     }
 }
 
