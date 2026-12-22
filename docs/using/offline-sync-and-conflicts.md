@@ -150,5 +150,10 @@ device must receive confirmation from Actual before a conflict is resolved. Wait
 for the change to leave **Pending changes** before relying on it being saved in
 Actual.
 
+If Tandem closes while it's sending a budget change, the change keeps its place.
+This device records each budget change it applies, so sending it again never
+applies it twice. When Tandem opens again and finds the change already applied,
+it finishes it without asking. Otherwise **Try again** sends it.
+
 For server-side trust and encrypted budgets, see [Architecture and trust](../concepts/architecture-and-trust.md).
 For what Tandem sends to Actual, see [Actual compatibility](../concepts/actual-compatibility.md).
