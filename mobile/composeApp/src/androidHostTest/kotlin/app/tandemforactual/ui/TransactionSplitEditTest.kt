@@ -132,6 +132,33 @@ class TransactionSplitEditTest {
     }
 
     @Test
+    fun aPartThatMovesMoneyToABudgetAccountNeedsNoCategory() {
+        val json =
+            """{"id":"p","amount":-5000,"payee":"store","subtransactions":[""" +
+                """{"id":"c1","amount":-3000,"category":"food"},{"id":"c2","amount":-1500,"payee":"to-savings"},""" +
+                """{"id":"c3","amount":-500,"payee":null,"category":"home"}]}"""
+        val asked = mutableListOf<String?>()
+        val split =
+            findSplit(listOf(record("p", json, parent = true)), "p", names::get, format) { payeeId ->
+                asked += payeeId
+                payeeId == "to-savings"
+            }!!
+        assertEquals(listOf("store", "to-savings", null), asked)
+        assertEquals(listOf(false, true, false), split.lines.map { it.budgetTransfer })
+        val draft = TransactionSplitDraft(split.lines)
+        assertTrue(draft.isReady(5000, parse))
+        assertEquals(draft, TransactionSplitDraft.decode(draft.encode()))
+        val lines = draft.editedLines(parse, income = false)
+        assertEquals(
+            listOf(SplitEditLine("c1", -3000, "food"), SplitEditLine("c2", -1500, null), SplitEditLine("c3", -500, "home")),
+            lines,
+        )
+        val patch = splitEditPatch(Json.parseToJsonElement(json).jsonObject, SplitEdit("p", lines, -5000, "", "store"))
+        assertEquals(JsonNull, (patch["subtransactions"] as JsonArray)[1].jsonObject["category"])
+        assertFalse(TransactionSplitDraft(split.lines.map { it.copy(budgetTransfer = false) }).isReady(5000, parse))
+    }
+
+    @Test
     fun loadsTheParentIntoTheEditForm() {
         val state = AppState()
         val split = findSplit(records, "c1", names::get, format)!!

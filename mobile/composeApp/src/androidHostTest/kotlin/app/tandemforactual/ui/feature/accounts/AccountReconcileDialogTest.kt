@@ -7,6 +7,8 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
@@ -18,6 +20,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
@@ -39,16 +42,23 @@ class AccountReconcileDialogTest {
 
     private var statement by mutableStateOf("")
     private var selected by mutableStateOf(setOf<String>())
+    private val confirmed = mutableListOf<Long>()
 
-    private fun showDialog(hasMore: Boolean = false) {
-        val state = AppState().apply { budgetDisplaySettings = US_DOLLARS }
+    private fun showDialog(
+        hasMore: Boolean = false,
+        transactions: List<TransactionItem> = listOf(transfer(), purchase()),
+        settings: BudgetDisplaySettings = US_DOLLARS,
+        clearedBalanceMinor: Long = 0,
+        reduceMotion: Boolean = true,
+    ) {
+        val state = AppState().apply { budgetDisplaySettings = settings }
         composeTestRule.setContent {
-            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = reduceMotion) {
                 AccountReconcileDialog(
                     state = state,
                     accountName = "Everyday checking",
-                    clearedBalanceMinor = 0,
-                    transactions = listOf(transfer(), purchase()),
+                    clearedBalanceMinor = clearedBalanceMinor,
+                    transactions = transactions,
                     hasMoreTransactions = hasMore,
                     loadingMoreTransactions = false,
                     onLoadMoreTransactions = {},
@@ -59,7 +69,7 @@ class AccountReconcileDialogTest {
                     onStatementBalanceChange = { statement = it },
                     onSelectedChange = { id, tick -> selected = if (tick) selected + id else selected - id },
                     onDismiss = {},
-                    onConfirm = {},
+                    onConfirm = { differenceMinor, _ -> confirmed += differenceMinor },
                 )
             }
         }
@@ -74,6 +84,98 @@ class AccountReconcileDialogTest {
         composeTestRule.onNodeWithText("Cash wallet").assertExists()
         composeTestRule.onNodeWithText("Nov 1 · Transfer").assertExists()
         composeTestRule.onNodeWithText("Nov 2 · Groceries").assertExists()
+    }
+
+    @Test
+    fun aDifferenceIsOnlyAddedOnceItsAmountIsConfirmed() {
+        statement = "-65.00"
+        selected = setOf("transfer", "purchase")
+        showDialog()
+
+        composeTestRule.onNodeWithText("Mark reconciled").performClick()
+        composeTestRule.onNodeWithText("Create reconciliation transaction?").assertExists()
+        composeTestRule
+            .onNodeWithText(
+                "Your cleared balance -$62.50 needs -$2.50 to match your statement balance of -$65.00.",
+                substring = true,
+            ).assertExists()
+        composeTestRule.onNode(hasText("Cancel") and hasAnyAncestor(hasAnyDescendant(hasText("Create and reconcile")))).performClick()
+        composeTestRule.runOnIdle { assertEquals(emptyList(), confirmed) }
+
+        composeTestRule.onNodeWithText("Mark reconciled").performClick()
+        composeTestRule.onNodeWithText("Create and reconcile").performClick()
+        composeTestRule.runOnIdle { assertEquals(listOf(-250L), confirmed) }
+    }
+
+    @Test
+    fun aDifferenceThatAddsMoneyShowsAPlus() {
+        statement = "12.34"
+        showDialog(transactions = emptyList())
+
+        composeTestRule.onNodeWithText("Transactions").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Mark reconciled").performClick()
+        composeTestRule.onNodeWithText("needs +$12.34 to match", substring = true).assertExists()
+    }
+
+    @Test
+    fun aDoubleTapAddsTheDifferenceOnce() {
+        statement = "12.34"
+        showDialog(transactions = emptyList(), reduceMotion = false)
+
+        composeTestRule.onNodeWithText("Mark reconciled").performClick()
+        composeTestRule.onNodeWithText("Create and reconcile").performTouchInput { doubleClick() }
+
+        composeTestRule.runOnIdle { assertEquals(listOf(1_234L), confirmed) }
+    }
+
+    @Test
+    fun theQuestionShowsCentsWhenTheBudgetHidesThem() {
+        statement = "0.40"
+        showDialog(transactions = emptyList(), settings = US_DOLLARS.copy(hideFraction = true))
+
+        composeTestRule.onNodeWithText("Mark reconciled").performClick()
+        composeTestRule
+            .onNodeWithText("Your cleared balance $0.00 needs +$0.40 to match your statement balance of $0.40.", substring = true)
+            .assertExists()
+    }
+
+    @Test
+    fun theQuestionShowsAStoredFractionInACurrencyWithoutDecimals() {
+        statement = "100"
+        val yen = US_DOLLARS.copy(currencyCode = "JPY", currencySymbol = "¥", currencyFractionDigits = 0)
+        showDialog(transactions = emptyList(), settings = yen, clearedBalanceMinor = 9_950)
+
+        composeTestRule.onNodeWithText("Mark reconciled").performClick()
+        composeTestRule
+            .onNodeWithText("Your cleared balance ¥99.50 needs +¥0.50 to match your statement balance of ¥100.", substring = true)
+            .assertExists()
+    }
+
+    @Test
+    fun theQuestionStaysClosedOnceTheBalancesMatched() {
+        statement = "12.34"
+        showDialog(transactions = emptyList())
+
+        composeTestRule.onNodeWithText("Mark reconciled").performClick()
+        statement = "0"
+        composeTestRule.waitForIdle()
+        statement = "5"
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithText("Create reconciliation transaction?").assertDoesNotExist()
+        composeTestRule.runOnIdle { assertEquals(emptyList(), confirmed) }
+    }
+
+    @Test
+    fun aMatchingBalanceIsMarkedReconciledWithoutAsking() {
+        statement = "-62.50"
+        selected = setOf("transfer", "purchase")
+        showDialog()
+
+        composeTestRule.onNodeWithText("Mark reconciled").performClick()
+
+        composeTestRule.onNodeWithText("Create reconciliation transaction?").assertDoesNotExist()
+        composeTestRule.runOnIdle { assertEquals(listOf(0L), confirmed) }
     }
 
     @Test

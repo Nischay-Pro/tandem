@@ -3,7 +3,9 @@
 package app.tandemforactual.ui.core.state
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.data.store.transactionTakesCategory
 import app.tandemforactual.ui.core.SUBTRANSACTIONS_FIELD
+import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
 import app.tandemforactual.ui.core.format.MissingNames
 import app.tandemforactual.ui.core.format.TransactionDateLabels
 import app.tandemforactual.ui.design.templates.financeIcon
@@ -71,6 +73,7 @@ internal fun buildLiveTransactionItems(
     val payees = payeeRecords.namesById()
     val categories = categoryRecords.namesById()
     val offBudget = offBudgetAccountIds(accountRecords)
+    val offBudgetTransfers = offBudgetTransferPayees(records, payeeRecords, offBudget)
     val payeeIconCache = mutableMapOf<String, DrawableResource?>()
     return records.mapNotNull { record ->
         val amount = record.amountMinor ?: return@mapNotNull null
@@ -106,8 +109,25 @@ internal fun buildLiveTransactionItems(
             isTransfer = record.transfer == true,
             isSplitParent = record.isParent,
             isPendingSplit = pendingSplit,
+            takesCategory =
+                transactionTakesCategory(
+                    record.accountId in offBudget,
+                    (record.payeeId in offBudgetTransfers).takeIf { record.transfer == true },
+                ),
         )
     }
+}
+
+/** The payees of the transfers in [records] whose other account is off budget. */
+private fun offBudgetTransferPayees(
+    records: List<BudgetRecordEntity>,
+    payeeRecords: List<BudgetRecordEntity>,
+    offBudgetAccounts: Set<String>,
+): Set<String> {
+    val transferPayees = records.filter { it.transfer == true }.mapNotNullTo(mutableSetOf()) { it.payeeId }
+    return payeeRecords
+        .filter { it.recordId in transferPayees && it.recordBody()?.stringValue(TRANSFER_ACCT_COLUMN) in offBudgetAccounts }
+        .mapTo(mutableSetOf()) { it.recordId }
 }
 
 private fun List<BudgetRecordEntity>.namesById(): Map<String, String> =

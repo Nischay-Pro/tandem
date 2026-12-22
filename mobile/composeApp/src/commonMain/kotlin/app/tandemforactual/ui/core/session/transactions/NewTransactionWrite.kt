@@ -48,13 +48,13 @@ internal fun TransactionController.prepareNewTransactionWriteRequest(
     val split = target.splitLines?.let(::splitLinesJson)
     val requestedCategoryId = target.categoryId.takeIf { split == null }
     val patch =
-        newTransactionPatch(target.account, amount, date, payeeId, requestedCategoryId, notes)
+        newTransactionPatch(target.account.recordId, amount, date, payeeId, requestedCategoryId, notes)
             .withSplit(split)
             .let { if (rulesSetCategory) JsonObject(it + (RULES_SET_CATEGORY to JsonPrimitive(true))) else it }
     val optimistic =
         newTransactionOptimistic(
             transactionId,
-            target.account,
+            target.account.recordId,
             amount,
             date,
             payeeId,
@@ -75,8 +75,8 @@ internal fun TransactionController.prepareNewTransactionWriteRequest(
     )
 }
 
-private fun newTransactionPatch(
-    account: BudgetRecordEntity,
+internal fun newTransactionPatch(
+    accountId: String,
     amount: Long,
     date: String,
     payeeId: String?,
@@ -84,7 +84,7 @@ private fun newTransactionPatch(
     notes: String,
 ): JsonObject =
     buildJsonObject {
-        put(ACCOUNT_FIELD, account.recordId)
+        put(ACCOUNT_FIELD, accountId)
         put(AMOUNT_FIELD, amount)
         put(DATE_FIELD, date)
         put(PAYEE_FIELD, payeeId?.let(::JsonPrimitive) ?: JsonNull)
@@ -93,9 +93,9 @@ private fun newTransactionPatch(
         put(CLEARED_FIELD, false)
     }
 
-private fun newTransactionOptimistic(
+internal fun newTransactionOptimistic(
     transactionId: String,
-    account: BudgetRecordEntity,
+    accountId: String,
     amount: Long,
     date: String,
     payeeId: String?,
@@ -104,7 +104,7 @@ private fun newTransactionOptimistic(
 ): JsonObject =
     buildJsonObject {
         put(ID_FIELD, transactionId)
-        put(ACCOUNT_FIELD, account.recordId)
+        put(ACCOUNT_FIELD, accountId)
         put(AMOUNT_FIELD, amount)
         put(DATE_FIELD, date)
         put(PAYEE_FIELD, payeeId?.let(::JsonPrimitive) ?: JsonNull)

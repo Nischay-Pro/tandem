@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.session.transactions
 
+import app.tandemforactual.data.actual.createInput
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.BulkEditContext
@@ -163,8 +164,9 @@ private fun BulkSelection.queuedCreateWrite(
     fields: JsonObject,
     now: Long,
 ): BulkWrite? {
-    val createFields = JsonObject(fields - RECONCILED_FIELD)
-    if (!CREATE_FIELDS.containsAll(createFields.keys)) return null
+    val created = createInput(Json.parseToJsonElement(create.patchJson).jsonObject)
+    val createFields = if (RECONCILED_FIELD in created) fields else JsonObject(fields - RECONCILED_FIELD)
+    if (!CREATE_FIELDS.containsAll(createFields.keys - RECONCILED_FIELD)) return null
     val patch = create.editedCreatePatch(createFields)
     val optimistic = JsonObject(current + createFields)
     return BulkWrite(bulkRequest(budgetId, id, LocalWriteAction.CREATE, null, null, patch, optimistic, now), create)

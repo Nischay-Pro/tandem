@@ -12,9 +12,9 @@ Reconciling checks an account against a bank statement. You tick the transaction
 4. Watch the two rows at the bottom:
    - **Cleared balance**: the account's cleared balance with your ticks applied. As in Actual, it counts every cleared transaction the account has ever had, its starting balance included, whatever its date. The other side of a transfer starts uncleared, so a transfer into the account counts only once you tick it.
    - **Difference**: the statement balance minus the cleared balance. It says **Tick transactions until this is 0** until it reaches zero, then **Matches your statement**. While the statement balance is empty it says **Enter your statement balance**.
-5. When the difference is 0, tap **Mark reconciled**.
+5. Tap **Mark reconciled**. If there's still a difference, Tandem offers to [add it as a transaction](#statement-and-balance-dont-match).
 
-**Mark reconciled** stays off until the difference is exactly 0. To find an older transaction, tap **Load older transactions** at the end of the list.
+**Mark reconciled** stays off while the statement balance is empty. To find an older transaction, tap **Load older transactions** at the end of the list.
 
 ## What Mark reconciled does
 
@@ -26,12 +26,22 @@ The changes are saved on this device and sent to Actual on the next sync: "Recon
 
 ## When Reconcile isn't available
 
-- **Reconcile** is off for a closed account, in [read-only mode](../security/app-lock.md#lock-editing-read-only-mode), and when every transaction is already reconciled.
+- **Reconcile** is off for a closed account, in [read-only mode](../security/app-lock.md#lock-editing-read-only-mode), and until the account's transactions have loaded.
 - If a transaction in the account has an edit that hasn't synced yet, Tandem asks you to **Sync pending edits before reconciling this account.**
 
 ## Statement and balance don't match
 
-Tandem never adds an adjustment during reconcile. If the statement includes something that isn't in Tandem, add that transaction first. To set an account's balance straight to a known figure instead, use [Update the balance](accounts.md#update-the-balance), which adds one **Balance adjustment** transaction.
+If the statement includes something that isn't in Tandem, add that transaction first. If you can't find the difference, tap **Mark reconciled** anyway. **Create reconciliation transaction?** shows the cleared balance, the exact difference and the statement balance. Nothing is added until you tap **Create and reconcile**. **Cancel** goes back to your ticks. The amounts show their cents even when the budget hides decimals. If the cleared balance changes before the save, for example after a sync, nothing is added and Tandem asks you to check the difference again.
+
+The transaction is the one Actual's reconcile creates:
+
+- Its amount is the statement balance minus the cleared balance, so a statement of $1,000.00 against $1,002.50 cleared adds -$2.50.
+- It is dated today and cleared, with the note **Reconciliation balance adjustment** and no payee.
+- Your rules run on it, so one can give it a category. Otherwise it is uncategorized.
+
+It is marked reconciled together with the ticked transactions, in the same save. This works when every transaction is already reconciled too.
+
+To set an account's balance straight to a known figure instead, use [Update the balance](accounts.md#update-the-balance), which adds one **Balance adjustment** transaction.
 
 ## Accounts to reconcile
 

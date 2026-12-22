@@ -17,7 +17,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
-import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LocalRouteScrollState
 import app.tandemforactual.ui.design.feedback.HapticEvent
@@ -28,11 +27,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
-/** Whether saving has to wait for a category: spending or income on a budget account that isn't split. */
+/** Whether saving has to wait for a category: the transaction [takesCategory] and isn't split. */
 internal fun needsCategoryBeforeSave(
     state: AppState,
-    offBudget: Boolean,
-): Boolean = state.transactionType != TRANSFER && !offBudget && state.transactionSplit == null && state.transactionCategory.isBlank()
+    takesCategory: Boolean,
+): Boolean = takesCategory && state.transactionSplit == null && state.transactionCategory.isBlank()
 
 /** Save on the new-transaction form: a missing category is pointed out instead, and Save and add another keeps the form open. */
 @OptIn(ExperimentalFoundationApi::class)
@@ -72,7 +71,7 @@ internal class NewTransactionSave(
 @Composable
 internal fun rememberNewTransactionSave(
     state: AppState,
-    offBudget: Boolean,
+    takesCategory: Boolean,
     budgetAmountPreview: String?,
     dismissKeypad: () -> Unit,
     onCreateTransaction: (String?, Boolean) -> Unit,
@@ -85,7 +84,7 @@ internal fun rememberNewTransactionSave(
     val scope = rememberCoroutineScope()
     return NewTransactionSave(
         confirmations = confirmations,
-        needsCategory = needsCategoryBeforeSave(state, offBudget),
+        needsCategory = needsCategoryBeforeSave(state, takesCategory),
         categoryMissing = categoryMissing,
         addAnother = addAnother,
         categoryRequester = categoryRequester,

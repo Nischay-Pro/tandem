@@ -36,6 +36,7 @@ internal fun findSplit(
     recordId: String,
     categoryName: (String) -> String?,
     formatAmount: (Long) -> String,
+    isBudgetTransfer: (payeeId: String?) -> Boolean = { false },
 ): LoadedSplit? {
     fun parts(record: BudgetRecordEntity): List<JsonObject> =
         (record.recordBody()?.get(SUBTRANSACTIONS_FIELD) as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
@@ -56,6 +57,7 @@ internal fun findSplit(
                 id = part.id(),
                 notes = part.text(NOTES_FIELD).orEmpty(),
                 payeeId = part.text(PAYEE_FIELD)?.takeIf { it != parent.payeeId },
+                budgetTransfer = isBudgetTransfer(if (PAYEE_FIELD in part) part.text(PAYEE_FIELD) else parent.payeeId),
             )
         }
     return LoadedSplit(parent, lines).takeIf { lines.isNotEmpty() }

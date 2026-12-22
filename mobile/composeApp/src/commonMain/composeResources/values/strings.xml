@@ -409,6 +409,10 @@
     <string name="accounts_quick_import">Import</string>
     <string name="accounts_reconcile">Reconcile</string>
     <string name="accounts_reconcile_account">Reconcile account</string>
+    <string name="accounts_reconcile_adjustment_confirm">Create and reconcile</string>
+    <string name="accounts_reconcile_adjustment_message">Your cleared balance %1$s needs %2$s to match your statement balance of %3$s. Tandem adds one cleared transaction of %2$s dated today with the note “%4$s”, then marks it and the ticked transactions reconciled.</string>
+    <string name="accounts_reconcile_adjustment_note">Reconciliation balance adjustment</string>
+    <string name="accounts_reconcile_adjustment_title">Create reconciliation transaction?</string>
     <string name="accounts_reconcile_cleared_balance">Cleared balance</string>
     <string name="accounts_reconcile_difference">Difference</string>
     <string name="accounts_reconcile_enter_balance">Enter your statement balance</string>
@@ -5147,6 +5151,7 @@
         <item quantity="other">Deleted %1$d old receipt photos to keep within your receipt photo settings. Their transactions are unchanged.</item>
     </plurals>
     <string name="session_receipts_removed_title">Receipt photos deleted</string>
+    <string name="session_reconcile_balance_changed">The cleared balance just changed. Check the difference and try again.</string>
     <string name="session_reconcile_no_changes">No transaction changes to save.</string>
     <string name="session_reconcile_nothing">There are no unreconciled transactions to review.</string>
     <string name="session_reconcile_queue_failed">Couldn’t queue reconciliation changes. Try again.</string>
