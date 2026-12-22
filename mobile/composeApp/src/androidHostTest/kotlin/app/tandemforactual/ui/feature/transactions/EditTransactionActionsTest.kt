@@ -19,6 +19,8 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.transactions.signedEditAmount
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.SplitLine
+import app.tandemforactual.ui.core.state.TransactionSplitDraft
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.transactionTypeForSelection
 import app.tandemforactual.ui.design.theme.AccentChoice
@@ -158,6 +160,46 @@ class EditTransactionActionsTest {
         }
 
         composeTestRule.runOnIdle { state.transactionAmount = state.formatAmount(0) }
+
+        composeTestRule.onNodeWithContentDescription("Save transaction").assertIsNotEnabled()
+        composeTestRule.onNodeWithText("Enter an amount greater than zero.").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun aSplitCannotBeSavedAtZeroAndSaysWhy() {
+        val state =
+            AppState().apply {
+                selectedTransactionRecordId = "shop"
+                selectedTransactionAccountId = "checking"
+                selectedTransactionAmountMinor = -4_000L
+                newTransactionAccountId = "checking"
+                transactionType = SPENDING
+                transactionAmount = formatAmount(4_000)
+                selectedTransactionDate = transactionDate
+                selectedTransactionSplit = TransactionSplitDraft(listOf(SplitLine(1, formatAmount(4_000), "food", "Food", "c1")))
+                transactionSplit = selectedTransactionSplit
+            }
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                EditTransactionForm(
+                    state,
+                    AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {}),
+                    TandemMobileSession(TandemApiClient(), null, { 0L }),
+                    emptyList(),
+                    TransactionFormPickerState(),
+                    onSaveTransaction = { _, _ -> },
+                    onDeleteTransaction = {},
+                )
+            }
+        }
+
+        composeTestRule.runOnIdle { state.transactionAmount = state.formatAmount(0) }
+
+        composeTestRule.onNodeWithContentDescription("Save transaction").assertIsNotEnabled()
+        composeTestRule.onNodeWithText("Enter an amount greater than zero.").assertExists()
+
+        composeTestRule.runOnIdle { state.transactionSplit = null }
 
         composeTestRule.onNodeWithContentDescription("Save transaction").assertIsNotEnabled()
         composeTestRule.onNodeWithText("Enter an amount greater than zero.").assertExists()

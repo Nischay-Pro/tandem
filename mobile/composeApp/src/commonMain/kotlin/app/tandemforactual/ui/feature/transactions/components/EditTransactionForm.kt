@@ -67,7 +67,7 @@ private fun EditTransactionDetails(
 
 /**
  * An amount and a split, if there is one, that adds up to it; or a missing rate, which Save asks for. Zero is fine, as in
- * Actual, except in a transfer, which would forget which way its money goes.
+ * Actual, unless [editNeedsAmount].
  */
 private fun editAmountIsValid(
     state: AppState,
@@ -76,7 +76,7 @@ private fun editAmountIsValid(
     foreign: ForeignAmountForm,
 ): Boolean {
     if (foreign.needsRate) return true
-    val lowest = if (state.transactionType == TRANSFER) 1L else 0L
+    val lowest = if (state.editNeedsAmount) 1L else 0L
     return parsedAmount != null &&
         parsedAmount in lowest..MAX_TRANSACTION_AMOUNT_MINOR_UNITS &&
         state.transactionSplit?.isReady(amountMinorUnits, state::parseAmountMinorUnits) != false

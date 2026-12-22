@@ -134,6 +134,10 @@ private fun TransactionFormFeedback(
     }
 }
 
+/** A transfer at zero would forget which way its money goes, and a split, or one being removed, needs a total to divide. */
+internal val AppState.editNeedsAmount: Boolean
+    get() = transactionType == TRANSFER || transactionSplit != null || selectedTransactionSplit != null
+
 private fun transactionAmountInputErrorMessage(
     state: AppState,
     parsedAmount: Long?,
@@ -143,6 +147,6 @@ private fun transactionAmountInputErrorMessage(
         state.transactionAmount.isBlank() -> null
         parsedAmount == null -> transactionAmountInputError(state.transactionAmount, state.budgetDisplaySettings)
         parsedAmount < 0 -> uiText(Res.string.session_amount_positive)
-        parsedAmount == 0L && editing && state.transactionType == TRANSFER -> uiText(Res.string.session_amount_above_zero)
+        parsedAmount == 0L && editing && state.editNeedsAmount -> uiText(Res.string.session_amount_above_zero)
         else -> null
     }

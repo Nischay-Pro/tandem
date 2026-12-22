@@ -93,6 +93,32 @@ class ScheduleDraftMappingTest {
     }
 
     @Test
+    fun aRangeStoredLargerEndFirstOpensAndSavesInOrder() {
+        fun opened(range: Pair<Long, Long>) =
+            scheduleDraftValues(
+                LiveScheduleSummary("gym", "Gym", "2026-12-03", "\"2026-12-03\"", "checking", null, "shop", null, range, "isbetween", true),
+                null,
+                null,
+                ::format,
+            )
+
+        val spending = opened(-1_500L to -3_000L)
+        assertEquals(listOf("15.00", "30.00"), listOf(spending.amount, spending.amountMax))
+        assertNull(ScheduleEditDraft(spending).validationError(1_500, 3_000, nameRequired = false))
+        assertEquals(
+            Json.parseToJsonElement("""{"num1":-3000,"num2":-1500}"""),
+            ScheduleEditDraft(spending).scheduleFields(null, 1_500, 3_000, creating = false)["amountRangeMinor"],
+        )
+
+        val acrossZero = opened(1_000L to -500L)
+        assertEquals(listOf("-5.00", "10.00"), listOf(acrossZero.amount, acrossZero.amountMax))
+        assertEquals(
+            Json.parseToJsonElement("""{"num1":-500,"num2":1000}"""),
+            ScheduleEditDraft(acrossZero).scheduleFields(null, -500, 1_000, creating = false)["amountRangeMinor"],
+        )
+    }
+
+    @Test
     fun aTransactionStartsAMonthlyScheduleThatLeavesOutAnEmptyNameAndCategory() {
         val values = scheduleDraftValues(ScheduleSeed("t1", "checking", "gym", "", 4_550, "2026-11-20", "Gym"), ::format)
         val draft = ScheduleEditDraft(values)

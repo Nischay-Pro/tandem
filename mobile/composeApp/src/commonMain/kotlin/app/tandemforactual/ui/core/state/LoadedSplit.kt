@@ -11,6 +11,7 @@ import app.tandemforactual.ui.core.NOTES_FIELD
 import app.tandemforactual.ui.core.PARENT_ID_COLUMN
 import app.tandemforactual.ui.core.PARENT_ID_FIELD
 import app.tandemforactual.ui.core.PAYEE_FIELD
+import app.tandemforactual.ui.core.SPENDING
 import app.tandemforactual.ui.core.SUBTRANSACTIONS_FIELD
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import kotlinx.serialization.json.JsonArray
@@ -23,6 +24,9 @@ internal data class LoadedSplit(
     val parent: BudgetRecordEntity,
     val lines: List<SplitLine>,
 )
+
+/** Whether the forms take this for spending, whose split parts they show without their minus sign. */
+internal val BudgetRecordEntity.loadsAsSpending: Boolean get() = transactionTypeForSelection(isTransfer = false, amountMinor) == SPENDING
 
 /**
  * The whole split that [recordId] belongs to, whether it is the parent or one of the parts, or null when it isn't
@@ -42,7 +46,7 @@ internal fun findSplit(
         records.firstOrNull { it.recordId == recordId && (it.isParent || it.localJson.hasSplitLines()) }
             ?: records.firstOrNull { record -> record.isParent && parts(record).any { it.id() == recordId } }
             ?: return null
-    val spending = (parent.amountMinor ?: 0L) < 0
+    val spending = parent.loadsAsSpending
     val lines =
         parts(parent).mapIndexed { index, part ->
             val category = part.text(CATEGORY_FIELD).orEmpty()
