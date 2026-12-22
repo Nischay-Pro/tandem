@@ -61,6 +61,17 @@ class WaitingEditsAgreeTest {
         }
 
     @Test
+    fun savingTheQueueNeverLooksLikeAnotherBudget() =
+        withStoredBudget(emptyList()) { repository ->
+            repository.queue(*waiting)
+            assertEquals(setOf(BUDGET), repository.localBudgetIds())
+
+            repository.queue()
+            repository.removeBudget(BUDGET)
+            assertEquals(emptySet(), repository.localBudgetIds())
+        }
+
+    @Test
     fun aMoveQueuedBehindAnUnknownAmountCountsFromTheSyncedAmounts() =
         withStoredBudget(records) { repository ->
             val (set, move) = waiting
