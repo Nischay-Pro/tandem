@@ -48,22 +48,20 @@ import kotlin.math.abs
 internal enum class NumberKind { MONEY, PERCENT, DECIMAL, WHOLE }
 
 /**
- * A number field's rules. [fractionDigits] is the currency's for [NumberKind.MONEY] (never more than the stored amount
- * has) and 0 for [NumberKind.WHOLE]. A money field's largest value is [largestUnits], else the transaction maximum in the
- * currency's own units.
+ * A number field's rules. [fractionDigits] is the currency's for [NumberKind.MONEY] and 0 for [NumberKind.WHOLE]. Actual
+ * stores every amount in hundredths, so a money field types at most two decimals even in a three-decimal currency, as
+ * Add transaction does. A money field's largest value is [largestUnits], else the transaction maximum in its own units.
  */
 internal class NumberFieldSpec(
     val kind: NumberKind,
-    val fractionDigits: Int,
+    fractionDigits: Int,
     val integerDigits: Int = WIDE_INTEGER_DIGITS,
     val negative: Boolean = false,
     val grouped: Boolean = true,
     val unit: String? = null,
     val largestUnits: Long? = null,
 ) {
-    init {
-        require(kind != NumberKind.MONEY || fractionDigits in 0..STORED_AMOUNT_DIGITS)
-    }
+    val fractionDigits: Int = if (kind == NumberKind.MONEY) fractionDigits.coerceIn(0, STORED_AMOUNT_DIGITS) else fractionDigits
 
     val maxUnits: Long? =
         largestUnits ?: if (kind == NumberKind.MONEY) typedUnits(MAX_TRANSACTION_AMOUNT_MINOR_UNITS, fractionDigits) else null

@@ -5,7 +5,6 @@ import app.tandemforactual.ui.core.format.DecimalSeparators
 import app.tandemforactual.ui.core.format.canonicalNumber
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -390,8 +389,13 @@ class NumberKeypadStateTest {
     }
 
     @Test
-    fun aMoneyFieldWithMoreDecimalsThanStoredAmountsIsRefused() {
-        assertFailsWith<IllegalArgumentException> { NumberFieldSpec(NumberKind.MONEY, 3) }
+    fun aThreeDecimalCurrencyTypesTwoDecimalsAsAddTransactionDoes() {
+        assertEquals(2, NumberFieldSpec(NumberKind.MONEY, 3).fractionDigits)
+        assertEquals(0, NumberFieldSpec(NumberKind.MONEY, 0).fractionDigits)
+        val field = field(NumberFieldSpec(NumberKind.MONEY, 3))
+        val keys = field.keys()
+        keys.type('1', '2', '3', '4')
+        assertEquals("12.34", field.value)
     }
 
     @Test
