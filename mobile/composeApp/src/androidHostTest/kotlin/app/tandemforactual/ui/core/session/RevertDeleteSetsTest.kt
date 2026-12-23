@@ -62,4 +62,27 @@ class RevertDeleteSetsTest {
             )
             assertEquals(failed, revertDeleteSets(BudgetChangeHistory("node", listOf(set("a", delete("t1")))), setOf("t1")) { null })
         }
+
+    @Test
+    fun aSetThatAlsoChangedSomethingElseStaysAsItWasAndTheOtherSideOfATransferComesBack() =
+        runBlocking {
+            val undone = mutableListOf<String>()
+            val record: suspend (String) -> UndoResult? = {
+                undone += it
+                UndoResult(1, 0)
+            }
+            val mixed = BudgetChangeHistory("node", listOf(set("mixed", delete("t1"), edit("t9"))))
+            val failed = uiText(Res.string.session_undo_change_failed) to InlineMessageKind.ERROR
+            assertEquals(failed, revertDeleteSets(mixed, setOf("t1"), record))
+            val withOtherRow = BudgetChangeHistory("node", listOf(set("other", delete("t1"), RowChange("payees", "p", emptyList()))))
+            assertEquals(failed, revertDeleteSets(withOtherRow, setOf("t1"), record))
+            assertEquals(emptyList(), undone)
+
+            val transfer = BudgetChangeHistory("node", listOf(set("pair", delete("t1"), delete("t1-other"))))
+            assertEquals(
+                uiText(Res.string.sync_history_undo_done) to InlineMessageKind.SUCCESS,
+                revertDeleteSets(transfer, setOf("t1"), record),
+            )
+            assertEquals(listOf("pair"), undone)
+        }
 }

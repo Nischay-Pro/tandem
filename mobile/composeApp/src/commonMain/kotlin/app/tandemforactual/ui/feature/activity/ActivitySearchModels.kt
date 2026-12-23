@@ -95,6 +95,7 @@ internal fun buildSearchActivityRecords(
     counted: SearchCounting,
     offBudgetAccounts: Set<String> = emptySet(),
     categoryTransfers: Map<String, String> = emptyMap(),
+    transferPayees: Set<String> = emptySet(),
 ): List<ActivitySearchRecord> =
     records.mapNotNull { record ->
         val amount = record.amountMinor ?: return@mapNotNull null
@@ -117,7 +118,7 @@ internal fun buildSearchActivityRecords(
             reconciled = record.reconciled,
             approved = record.approved,
             matched = record.matched,
-            transfer = record.transfer == true,
+            transfer = record.transfer == true || (!record.isParent && record.payeeId in transferPayees),
             recordId = record.recordId,
             categoryGroupId = group?.groupId,
             categoryGroup = group?.groupName.orEmpty(),

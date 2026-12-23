@@ -43,6 +43,7 @@ import app.tandemforactual.ui.core.session.budget.setBudgetCategoryNote
 import app.tandemforactual.ui.core.session.budget.setBudgetMonthNote
 import app.tandemforactual.ui.core.session.budget.statementLedger
 import app.tandemforactual.ui.core.session.transactions.deleteTransactionsWithUndo
+import app.tandemforactual.ui.core.session.transactions.deletesSettled
 import app.tandemforactual.ui.core.session.transactions.undoNoticeActionLabel
 import app.tandemforactual.ui.core.session.transactions.undoTransactionDeletes
 import app.tandemforactual.ui.core.state.AppRoute
@@ -58,6 +59,7 @@ import app.tandemforactual.ui.generated.resources.session_api_address_unreachabl
 import app.tandemforactual.ui.generated.resources.session_transactions_deleted
 import app.tandemforactual.ui.generated.resources.session_undo
 import app.tandemforactual.ui.generated.resources.session_undo_change_failed
+import app.tandemforactual.ui.generated.resources.session_undo_still_sending
 import app.tandemforactual.ui.generated.resources.sync_try_again
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -120,8 +122,46 @@ class SessionBudgetWritesTest {
                     undoNoticeActionLabel(UndoNotice(9, "Archived".asUiText(), "budget-1", emptySet(), undo = {})),
                 )
                 assertNull(undoNoticeActionLabel(UndoNotice(10, "Saved".asUiText(), "budget-1", emptySet())))
+                assertTrue(second in session.transactions.undoNotices, "a failed Undo leaves the notice to try again")
+                assertFalse(second.id in session.transactions.undoing)
+                assertTrue(session.transactions.undoing.begin(second.id))
+                assertTrue(checkNotNull(second.applying)())
+                assertFalse(session.transactions.undoing.begin(second.id), "a second tap does nothing while Undo works")
+                session.transactions.undoTransactionDeletes(second)
+                assertEquals(failed, session.transactions.undoNotice)
+                session.transactions.undoing.end(second.id)
                 session.transactions.dismissUndoNotice(failed.id)
-                assertNull(session.transactions.undoNotice)
+                session.transactions.dismissUndoNotice(second.id)
+                session.transactions.undoTransactionDeletes(second)
+                assertNull(session.transactions.undoNotice, "an Undo for a notice that is gone does nothing")
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun undoWaitsForADeleteBeingSentAndSaysSoWhenItStaysSent(): Unit =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val preferences = AppPreferencesStore(database)
+                val repository = LocalBudgetRepository(database) { 1_000L }
+                seedCachedBudget(repository, preferences, withPendingWrite = false)
+                val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
+                session.loadLocalRecords("budget-1")
+                assertTrue(session.transactions.deleteTransactionsWithUndo("budget-1", setOf("txn-1")))
+                val notice = assertNotNull(session.transactions.undoNotice)
+                val delete = repository.readPendingWrites("budget-1").single { it.action == "DELETE" }
+                assertEquals(1, database.outboxDao().markSending(delete.operationId, 1_000L))
+
+                assertFalse(deletesSettled(repository, "budget-1", setOf("txn-1"), timeoutMillis = 300L))
+                assertTrue(deletesSettled(repository, "budget-1", setOf("other")))
+                session.transactions.undoTransactionDeletes(notice)
+
+                assertTrue(notice in session.transactions.undoNotices)
+                val message = assertNotNull(session.transactions.undoNotice)
+                assertEquals(uiText(Res.string.session_undo_still_sending), message.message)
+                session.stopWork()
             } finally {
                 database.close()
             }

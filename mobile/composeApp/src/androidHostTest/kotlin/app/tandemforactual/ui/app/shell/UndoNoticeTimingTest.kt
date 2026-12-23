@@ -42,7 +42,7 @@ class UndoNoticeTimingTest {
         assertEquals(UNDO_NOTICE_MILLIS, undoNoticeBaseMillis(plain))
         assertEquals(UNDO_NOTICE_MILLIS, undoNoticeBaseMillis(readOnlyNotice(4, ReadOnlyReason.LOCKED)))
         assertEquals(2_500L, UNDO_NOTICE_MILLIS)
-        assertEquals(3_000L, UNDO_ACTION_NOTICE_MILLIS)
+        assertEquals(8_000L, UNDO_ACTION_NOTICE_MILLIS)
     }
 
     @Test
