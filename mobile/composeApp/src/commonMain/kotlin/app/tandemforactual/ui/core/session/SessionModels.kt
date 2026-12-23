@@ -44,6 +44,12 @@ internal data class SyncPresentationState(
     fun stopped(): SyncPresentationState = copy(isSyncing = false, savingTransactions = null)
 }
 
+/** Counts each time an encrypted budget's [storage] is opened or closed, or its server left, and each try at [leaving] it. */
+internal data class StorageChanges(
+    val storage: Int = 0,
+    val leaving: Int = 0,
+)
+
 internal data class TransactionEditDetails(
     val accountId: String,
     val payeeId: String?,

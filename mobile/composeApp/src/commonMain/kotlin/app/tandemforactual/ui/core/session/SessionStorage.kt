@@ -7,9 +7,11 @@ import app.tandemforactual.data.database.closeDatabase
 import app.tandemforactual.data.store.budgetWrites
 import app.tandemforactual.data.store.removeBudget
 import app.tandemforactual.ui.core.MILLIS_PER_SECOND
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 internal fun TandemMobileSession.encryptedStorageMissing(budgetId: String): Boolean =
     budgetId in encryptedStorageRequired && budgetStorage?.budgetId != budgetId
@@ -27,7 +29,7 @@ internal suspend fun TandemMobileSession.bindEncryptedBudgetDatabase(
             budgetQueue.budgetQueueLoaded = false
             budgetQueue.budgetReorderQueueState = BudgetReorderQueueState()
             databaseGeneration += 1
-            storageChanges.update { it + 1 }
+            storageChanges.update { it.copy(storage = it.storage + 1) }
             if (syncCompleteBudgetId == budgetId) syncCompleteBudgetId = null
             replaced
         }
@@ -49,11 +51,13 @@ internal suspend fun TandemMobileSession.unbindEncryptedBudgetDatabase() {
     closeLockedCopy(budgetId)
 }
 
-/** Forgets what a password check for [budgetId] opened, when it ended too late to unlock the budget. */
+/** Forgets what a password check for [budgetId] opened, when it ended too late to unlock the budget. Not cancellable. */
 internal suspend fun TandemMobileSession.dropUnlock(budgetId: String) {
-    if (boundEncryptedBudgetId == budgetId) unbindEncryptedBudgetDatabase() else closeLockedCopy(budgetId)
-    // Last, as a sync this waited for keeps the password again.
-    scheduleActionEncryptionPasswords.remove(budgetId)
+    withContext(NonCancellable) {
+        if (boundEncryptedBudgetId == budgetId) unbindEncryptedBudgetDatabase() else closeLockedCopy(budgetId)
+        // Last, as a sync this waited for keeps the password again.
+        scheduleActionEncryptionPasswords.remove(budgetId)
+    }
 }
 
 /** Closes the Actual copy of a locked budget. It outlives the screen that locked it, and waits for a sync or edit running. */

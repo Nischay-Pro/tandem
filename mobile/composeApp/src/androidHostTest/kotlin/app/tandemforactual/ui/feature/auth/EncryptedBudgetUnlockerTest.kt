@@ -10,6 +10,8 @@ import app.tandemforactual.ui.core.session.PendingEncryptedBudget
 import app.tandemforactual.ui.core.session.SEALED_COPY_PASSWORD
 import app.tandemforactual.ui.core.session.SealedCopy
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.bindEncryptedBudgetDatabase
+import app.tandemforactual.ui.core.session.dropUnlock
 import app.tandemforactual.ui.core.session.markVaultUnsentEdits
 import app.tandemforactual.ui.core.session.newDatabase
 import app.tandemforactual.ui.core.session.stopWork
@@ -25,6 +27,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.runner.RunWith
@@ -115,6 +118,28 @@ class EncryptedBudgetUnlockerTest {
                 main.close()
                 saved.close()
             }
+        }
+
+    @Test
+    fun cancellingWhileALateCheckIsDroppedStillDropsIt(): Unit =
+        runBlocking {
+            val main = newDatabase()
+            val saved = newDatabase()
+            val session = TandemMobileSession(TandemApiClient(budgetFiles = SealedCopy), main, { 1_000L })
+            session.bindEncryptedBudgetDatabase("budget-1", saved)
+            session.scheduleActionEncryptionPasswords["budget-1"] = SEALED_COPY_PASSWORD
+            session.synchronizationMutex.lock()
+            val dropping = launch(Dispatchers.Unconfined) { session.dropUnlock("budget-1") }
+
+            dropping.cancel()
+            session.synchronizationMutex.unlock()
+            withTimeout(5_000) { dropping.join() }
+
+            assertNull(session.boundEncryptedBudgetId)
+            assertNull(session.scheduleActionEncryptionPasswords["budget-1"])
+            session.stopWork()
+            main.close()
+            saved.close()
         }
 
     @Test

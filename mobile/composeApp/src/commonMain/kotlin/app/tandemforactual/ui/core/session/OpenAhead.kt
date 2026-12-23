@@ -5,7 +5,9 @@ import app.tandemforactual.api.client.openAhead
 import app.tandemforactual.data.store.BudgetSyncSummary
 import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.data.store.markSyncFailed
+import app.tandemforactual.ui.core.SERVER_SWITCH_RECHECK_MILLIS
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -29,22 +31,32 @@ internal suspend fun TandemMobileSession.openAhead(
     }) { it }
 }
 
-/** Opens [budgetId], then runs [sync] with the synchronization lock held. */
+/**
+ * Opens [budgetId], then runs [sync] with the synchronization lock held. Signing out or switching server stops the
+ * opening; when that is refused, it starts again.
+ */
 internal suspend fun TandemMobileSession.openThenSynchronize(
     budgetId: String,
     password: String?,
     background: Boolean,
     sync: suspend () -> BudgetSyncSummary?,
 ): BudgetSyncSummary? {
-    val storageBefore = storageChanges.value
-    val serverBefore = apiClient.currentServerUrl.takeIf { isAuthenticated }
-    val failure = openAhead(budgetId, password)
+    val storageBefore = storageChanges.value.storage
+    val serverBefore = signedInServer()
+    var leaving = storageChanges.value.leaving
+    var failure = openAhead(budgetId, password)
+    while (storageChanges.value.leaving != leaving) {
+        leaving = storageChanges.value.leaving
+        while (isSigningOut || isSwitchingServer) delay(SERVER_SWITCH_RECHECK_MILLIS)
+        val stayed = storageChanges.value.storage == storageBefore && signedInServer() == serverBefore
+        if (stayed) failure = openAhead(budgetId, password)
+    }
     // This budget was left while it waited for its key, so there's nothing to sync into.
-    if (storageChanges.value != storageBefore) return null
+    if (storageChanges.value.storage != storageBefore) return null
     return withSynchronizationLock {
         when {
             // Signed out or on another server by now, which an opening budget doesn't hold up.
-            serverBefore != null && serverBefore != apiClient.currentServerUrl.takeIf { isAuthenticated } -> {
+            serverBefore != null && serverBefore != signedInServer() -> {
                 null
             }
 
@@ -59,6 +71,8 @@ internal suspend fun TandemMobileSession.openThenSynchronize(
         }
     }
 }
+
+private fun TandemMobileSession.signedInServer(): String? = apiClient.currentServerUrl.takeIf { isAuthenticated }
 
 /** Shows a sync of [budgetId] from before its budget opens, which can take a while, until it ends in any way. */
 internal suspend fun <T> TandemMobileSession.shownAsSyncing(
@@ -104,11 +118,15 @@ internal fun TandemMobileSession.failSync(
     return null
 }
 
-/** Ends the wait for a budget that is still opening, its first download included, as that holds the budget lock. */
-internal fun TandemMobileSession.stopOpening() = storageChanges.update { it + 1 }
+/**
+ * Ends the wait for a budget that is still opening, its first download included, as that holds the budget lock. Its sync
+ * goes on by itself when leaving the server [mayBeRefused] and is.
+ */
+internal fun TandemMobileSession.stopOpening(mayBeRefused: Boolean) =
+    storageChanges.update { if (mayBeRefused) it.copy(leaving = it.leaving + 1) else it.copy(storage = it.storage + 1) }
 
 private suspend fun TandemMobileSession.untilStorageChanges(
-    start: Int,
+    start: StorageChanges,
     work: suspend () -> Unit,
 ) {
     coroutineScope {

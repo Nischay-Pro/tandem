@@ -29,6 +29,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -180,6 +181,46 @@ class BudgetKeyUnlockTest {
     }
 
     @Test
+    fun aFirstDownloadStoppedForARefusedSignOutOrSwitchStartsAgain() {
+        val refused =
+            listOf<suspend TandemMobileSession.() -> Boolean>(
+                { signOutAndClearLocalData() },
+                {
+                    saveSavedServers(listOf(SavedServer(SECOND_SERVER, "unreadable", SECOND_SERVER, emptyList())))
+                    switchToSavedServer(savedServers.single())
+                },
+            )
+        for (leave in refused) {
+            val downloads = Channel<Unit>(Channel.UNLIMITED)
+            val stuck: suspend () -> Unit = {
+                downloads.send(Unit)
+                awaitCancellation()
+            }
+            val saved = memoryCredentialStore(storedSession(FIRST_SERVER, FIRST_PRINCIPAL))
+            var readable = true
+            val credentials =
+                object : DeviceCredentialStore by saved {
+                    override fun read() = saved.read().also { check(readable) { "locked keychain" } }
+                }
+            unlocking(iterations = 220_000, download = stuck, credentials = credentials) { session, vault ->
+                coroutineScope {
+                    session.bindEncryptedBudgetDatabase("budget-1", vault.create("budget-1", "budget-secret").database)
+                    val syncing = async(Dispatchers.Default) { session.synchronize("budget-1", "budget-secret") }
+                    withTimeout(WAIT_MILLIS) { downloads.receive() }
+                    readable = false
+
+                    assertFalse(withTimeout(WAIT_MILLIS) { session.leave() })
+
+                    withTimeout(WAIT_MILLIS) { downloads.receive() }
+                    assertTrue(session.isSyncing)
+                    assertEquals(FIRST_SERVER, session.apiClient.currentServerUrl)
+                    syncing.cancelAndJoin()
+                }
+            }
+        }
+    }
+
+    @Test
     fun aSyncThatCantOpenItsBudgetIsRecordedWithTheBudget() =
         unlocking(iterations = 220_000) { session, vault ->
             session.bindEncryptedBudgetDatabase("budget-1", vault.create("budget-1", "wrong").database)
@@ -214,6 +255,7 @@ class BudgetKeyUnlockTest {
         iterations: Int,
         keyWork: BudgetKeyWork = BudgetKeyWork(),
         download: suspend () -> Unit = {},
+        credentials: DeviceCredentialStore = memoryCredentialStore(storedSession(FIRST_SERVER, FIRST_PRINCIPAL)),
         check: suspend (TandemMobileSession, DiscardingVault) -> Unit,
     ) = runBlocking {
         val main = newDatabase()
@@ -225,7 +267,7 @@ class BudgetKeyUnlockTest {
                     TandemApiClient(http = encryptedServer(iterations, download), budgetFiles = NothingDownloaded, keyWork = keyWork),
                     main,
                     { 1_000L },
-                    memoryCredentialStore(storedSession(FIRST_SERVER, FIRST_PRINCIPAL)),
+                    credentials,
                     savedServerStore = memoryCredentialStore(),
                 )
             session.restoreStoredSession()
