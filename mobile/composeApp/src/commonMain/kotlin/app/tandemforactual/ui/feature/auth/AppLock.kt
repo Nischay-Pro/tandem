@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.core.platform.AppPresence
 import app.tandemforactual.ui.core.platform.elapsedMillisSinceBoot
+import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 
@@ -83,14 +84,25 @@ internal fun encryptedBudgetUnlockAccepted(
 ): Boolean = syncSucceeded || (!serverReachable && offlineCheck == true)
 
 /**
- * Whether the app lock isn't passed yet: on, and the device can check it. Where an encrypted budget asks for its own password,
- * that shows instead, and passing it counts for both.
+ * Whether the app lock isn't passed yet: on, the device can check it and something is on the device to protect. Where an
+ * encrypted budget asks for its own password, that shows instead, and passing it counts for both.
  */
 internal fun deviceLockShown(
     state: AppState,
     canAuthenticate: Boolean,
     unlocked: Boolean,
-): Boolean = state.biometricLockEnabled && canAuthenticate && !unlocked
+    holdsData: Boolean,
+): Boolean = state.biometricLockEnabled && canAuthenticate && !unlocked && holdsData
+
+/** Whether a server or a budget is on this device. It's true until the settings are read, so the lock never opens early. */
+internal fun holdsServerOrBudget(
+    state: AppState,
+    session: TandemMobileSession,
+): Boolean =
+    !state.settingsStorageReady ||
+        state.selectedBudgetId.isNotBlank() ||
+        session.isCredentialStored ||
+        session.savedServers.isNotEmpty()
 
 /** Whether a lock screen covers [route], so nothing behind it may be drawn, read aloud, focused or opened. */
 internal fun appContentLocked(
@@ -98,7 +110,8 @@ internal fun appContentLocked(
     route: AppRoute,
     canAuthenticate: Boolean,
     unlocked: Boolean,
-): Boolean = needsEncryptedBudgetUnlock(state, route) || deviceLockShown(state, canAuthenticate, unlocked)
+    holdsData: Boolean,
+): Boolean = needsEncryptedBudgetUnlock(state, route) || deviceLockShown(state, canAuthenticate, unlocked, holdsData)
 
 internal fun needsEncryptedBudgetUnlock(
     state: AppState,

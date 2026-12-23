@@ -1,12 +1,16 @@
 package app.tandemforactual.ui
 
+import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.ui.core.security.AppLockDelay
+import app.tandemforactual.ui.core.session.SavedServer
+import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.feature.auth.AppLockState
 import app.tandemforactual.ui.feature.auth.appContentLocked
 import app.tandemforactual.ui.feature.auth.deviceLockShown
 import app.tandemforactual.ui.feature.auth.encryptedBudgetUnlockAccepted
+import app.tandemforactual.ui.feature.auth.holdsServerOrBudget
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -113,13 +117,33 @@ class AppLockStateTest {
                 biometricLockEnabled = true
             }
 
-        assertTrue(deviceLockShown(state, canAuthenticate = true, unlocked = false))
-        assertTrue(appContentLocked(state, AppRoute.NEW_TRANSACTION, canAuthenticate = true, unlocked = false))
-        assertTrue(appContentLocked(state, AppRoute.SWITCH_BUDGET, canAuthenticate = true, unlocked = false))
-        assertFalse(appContentLocked(state, AppRoute.NEW_TRANSACTION, canAuthenticate = true, unlocked = true))
-        assertFalse(appContentLocked(state, AppRoute.NEW_TRANSACTION, canAuthenticate = false, unlocked = false))
+        assertTrue(deviceLockShown(state, canAuthenticate = true, unlocked = false, holdsData = true))
+        assertTrue(appContentLocked(state, AppRoute.NEW_TRANSACTION, canAuthenticate = true, unlocked = false, holdsData = true))
+        assertTrue(appContentLocked(state, AppRoute.SWITCH_BUDGET, canAuthenticate = true, unlocked = false, holdsData = true))
+        assertFalse(appContentLocked(state, AppRoute.NEW_TRANSACTION, canAuthenticate = true, unlocked = true, holdsData = true))
+        assertFalse(appContentLocked(state, AppRoute.NEW_TRANSACTION, canAuthenticate = false, unlocked = false, holdsData = true))
         state.biometricLockEnabled = false
-        assertFalse(appContentLocked(state, AppRoute.HOME, canAuthenticate = true, unlocked = false))
+        assertFalse(appContentLocked(state, AppRoute.HOME, canAuthenticate = true, unlocked = false, holdsData = true))
+    }
+
+    @Test
+    fun theDeviceLockWaitsWhileNeitherAServerNorABudgetIsOnTheDevice() {
+        val state = AppState().apply { biometricLockEnabled = true }
+        val session = TandemMobileSession(TandemApiClient(), null, { 0L })
+
+        assertTrue(holdsServerOrBudget(state, session), "the settings aren't read yet")
+        state.settingsStorageReady = true
+        assertFalse(holdsServerOrBudget(state, session))
+        assertFalse(deviceLockShown(state, canAuthenticate = true, unlocked = false, holdsData = false))
+        assertFalse(appContentLocked(state, AppRoute.WELCOME, canAuthenticate = true, unlocked = false, holdsData = false))
+        state.selectedBudgetId = "budget"
+        assertTrue(holdsServerOrBudget(state, session))
+        state.selectedBudgetId = ""
+        session.isCredentialStored = true
+        assertTrue(holdsServerOrBudget(state, session))
+        session.isCredentialStored = false
+        session.savedServers = listOf(SavedServer("https://actual.example.com", "", "", emptyList()))
+        assertTrue(holdsServerOrBudget(state, session))
     }
 
     @Test
@@ -131,15 +155,15 @@ class AppLockStateTest {
                 biometricLockEnabled = true
             }
 
-        assertTrue(appContentLocked(state, AppRoute.NEW_TRANSACTION, canAuthenticate = true, unlocked = true))
+        assertTrue(appContentLocked(state, AppRoute.NEW_TRANSACTION, canAuthenticate = true, unlocked = true, holdsData = true))
         assertTrue(
-            appContentLocked(state, AppRoute.SWITCH_BUDGET, canAuthenticate = true, unlocked = false),
+            appContentLocked(state, AppRoute.SWITCH_BUDGET, canAuthenticate = true, unlocked = false, holdsData = true),
             "the app lock covers every page",
         )
-        assertFalse(appContentLocked(state, AppRoute.SWITCH_BUDGET, canAuthenticate = true, unlocked = true))
+        assertFalse(appContentLocked(state, AppRoute.SWITCH_BUDGET, canAuthenticate = true, unlocked = true, holdsData = true))
         state.encryptedPassword = "secret"
-        assertFalse(appContentLocked(state, AppRoute.NEW_TRANSACTION, canAuthenticate = true, unlocked = true))
+        assertFalse(appContentLocked(state, AppRoute.NEW_TRANSACTION, canAuthenticate = true, unlocked = true, holdsData = true))
         state.biometricLockEnabled = false
-        assertFalse(appContentLocked(state, AppRoute.NEW_TRANSACTION, canAuthenticate = true, unlocked = false))
+        assertFalse(appContentLocked(state, AppRoute.NEW_TRANSACTION, canAuthenticate = true, unlocked = false, holdsData = true))
     }
 }

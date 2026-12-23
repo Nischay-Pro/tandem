@@ -93,7 +93,8 @@ internal fun AppLockGate(
     ForgetBudgetPasswordWhenLocked(state, mobileSession, authenticator, lockState)
     val budgetLocked = needsEncryptedBudgetUnlock(state, route)
     val lockedBehindBack = !budgetLocked && budgetLockedBehindBack(state, backTargetRoute, backProgress)
-    val appLocked = !budgetLocked && deviceLockShown(state, authenticator != null, lockState.unlocked)
+    val holdsData = holdsServerOrBudget(state, mobileSession)
+    val appLocked = !budgetLocked && deviceLockShown(state, authenticator != null, lockState.unlocked, holdsData)
     var prompting by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<StringResource?>(null) }
     var rejections by remember { mutableIntStateOf(0) }
