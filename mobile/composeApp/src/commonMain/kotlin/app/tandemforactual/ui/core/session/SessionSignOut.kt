@@ -303,29 +303,7 @@ private suspend fun TandemMobileSession.clearSignedOutState() {
     deviceRevocationError = null
     budgetError = null
     isLoadingBudgets = false
-    localSyncState = null
-    budgetDisplaySettings = null
-    budgetDisplaySettingsBudgetId = null
-    transactionRecords = emptyList()
-    uncategorizedTransactionRecords = emptyList()
-    activity.reset()
-    activitySearchRecords = emptyList()
-    activitySearchRecordsBudgetId = ""
-    payeeRecords = emptyList()
-    categoryRecords = emptyList()
-    categoryGroupRecords = emptyList()
-    budgetMonthIds = emptyList()
-    selectedBudgetMonthRecord = null
-    isLoadingSelectedBudgetMonth = false
-    selectedBudgetMonthObservationKey = ""
-    accountRecords = emptyList()
-    accountGroupRecords = emptyList()
-    scheduleRecords = emptyList()
-    ruleRecords = emptyList()
-    pendingWrites = emptyList()
-    conflictRecordsByRecordId = emptyMap()
-    cachedTransactionCount = 0
-    syncedTransactionCount = 0
+    clearBudgetRecordLists()
     conflicts.reset()
     transactionWriteMessage = null
     syncCompleteBudgetId = null

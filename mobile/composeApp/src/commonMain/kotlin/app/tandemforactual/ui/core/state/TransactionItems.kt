@@ -52,9 +52,10 @@ internal fun transactionCategoryName(
     accountId: String?,
     categories: Map<String, String>,
     offBudgetAccounts: Set<String>,
+    deletedCategory: String,
 ): String =
     when {
-        categoryId != null -> categories[categoryId] ?: categoryId
+        categoryId != null -> categories[categoryId] ?: deletedCategory
         accountId in offBudgetAccounts -> ""
         else -> "Uncategorized"
     }
@@ -86,9 +87,9 @@ internal fun buildLiveTransactionItems(
         val categoryName =
             when {
                 pendingSplit -> SPLIT_CATEGORY
-                else -> transactionCategoryName(categoryId, record.accountId, categories, offBudget)
+                else -> transactionCategoryName(categoryId, record.accountId, categories, offBudget, missing.deletedCategory)
             }
-        val displayedPayee = payeeName ?: record.payeeId ?: missing.payee
+        val displayedPayee = payeeName ?: record.payeeLabel(missing)
         TransactionItem(
             payee = displayedPayee,
             category = categoryName,
@@ -97,7 +98,7 @@ internal fun buildLiveTransactionItems(
             icon = displayedPayee.take(1).uppercase(),
             categoryIcon = financeIcon(categoryName),
             merchantIcon = payeeIconCache.getOrPut(displayedPayee) { merchantIconMatcher?.iconFor(displayedPayee) },
-            account = record.accountId?.let(accounts::get) ?: record.accountId ?: missing.account,
+            account = record.accountLabel(accounts, missing),
             accountId = record.accountId,
             recordId = record.recordId,
             notes = record.notes.orEmpty(),
@@ -130,6 +131,13 @@ private fun transferPayeesOffBudget(
         .mapNotNull { payee -> payee.recordBody()?.stringValue(TRANSFER_ACCT_COLUMN)?.let { payee.recordId to (it in offBudgetAccounts) } }
         .toMap()
 }
+
+private fun BudgetRecordEntity.payeeLabel(missing: MissingNames): String = payeeId?.let { missing.deletedPayee } ?: missing.payee
+
+private fun BudgetRecordEntity.accountLabel(
+    accounts: Map<String, String>,
+    missing: MissingNames,
+): String = accountId?.let { accounts[it] ?: missing.deletedAccount } ?: missing.account
 
 private fun List<BudgetRecordEntity>.namesById(): Map<String, String> =
     mapNotNull { record -> record.recordName()?.let { record.recordId to it } }.toMap()
