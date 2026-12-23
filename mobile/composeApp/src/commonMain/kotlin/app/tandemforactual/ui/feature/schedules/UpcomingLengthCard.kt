@@ -26,9 +26,6 @@ import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.schedules.setUpcomingLength
 import app.tandemforactual.ui.core.session.schedules.upcomingLength
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.design.buttons.ActionButtonRow
-import app.tandemforactual.ui.design.buttons.TandemActionButton
-import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
@@ -39,7 +36,9 @@ import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
+import app.tandemforactual.ui.design.sheets.SheetSecondary
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
@@ -175,7 +174,6 @@ private fun UpcomingLengthDialog(
                 TandemModalHeader(
                     stringResource(Res.string.schedules_upcoming_length_change),
                     onClose = onDismiss,
-                    leadingIcon = Lucide.CalendarClock,
                 )
             },
             actions = { LengthActions(canSave = chosen != null && chosen != current, onDismiss) { chosen?.let(onSave) } },
@@ -213,17 +211,12 @@ private fun LengthActions(
     onCancel: () -> Unit,
     onSave: () -> Unit,
 ) {
-    ActionButtonRow {
-        TandemActionButton(
-            stringResource(Res.string.schedules_upcoming_length_cancel),
-            TandemActionButtonTone.NEUTRAL,
-        ) { onCancel() }
-        TandemActionButton(
-            stringResource(Res.string.schedules_upcoming_length_save),
-            TandemActionButtonTone.PRIMARY,
-            enabled = canSave,
-        ) { onSave() }
-    }
+    SheetActions(
+        label = stringResource(Res.string.schedules_upcoming_length_save),
+        onClick = { onSave() },
+        enabled = canSave,
+        secondary = SheetSecondary(stringResource(Res.string.schedules_upcoming_length_cancel), { onCancel() }),
+    )
 }
 
 /** Actual's custom length: a number and a unit, reported as the length they make, or null while the number is unusable. */

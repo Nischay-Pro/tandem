@@ -4,6 +4,7 @@ package app.tandemforactual.ui.core.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -16,7 +17,8 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.api.client.FrankfurterRateSource
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.design.buttons.SecondaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.FieldErrorMessage
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -156,8 +158,10 @@ private fun ExchangeRateServerField(state: AppState) {
         )
         if (invalid) FieldErrorMessage(stringResource(Res.string.connections_rate_server_invalid))
         val saved = address.trim() == state.exchangeRateFetching.server
-        SecondaryButton(
+        TandemActionButton(
             stringResource(if (saved) Res.string.connections_rate_server_saved else Res.string.connections_rate_server_save),
+            TandemActionButtonTone.NEUTRAL,
+            Modifier.fillMaxWidth(),
             enabled = !saved,
         ) {
             val server = address.trim().takeIf { it.isEmpty() || FrankfurterRateSource.address(it) != null }

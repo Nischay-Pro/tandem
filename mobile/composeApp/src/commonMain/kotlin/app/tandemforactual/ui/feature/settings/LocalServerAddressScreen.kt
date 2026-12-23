@@ -1,6 +1,8 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.settings
+
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -9,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.ui.core.format.resolve
@@ -17,8 +20,8 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.configureLocalServer
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.design.buttons.PrimaryButton
-import app.tandemforactual.ui.design.buttons.SecondaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.FieldErrorMessage
 import app.tandemforactual.ui.design.feedback.InlineMessage
@@ -45,6 +48,27 @@ import app.tandemforactual.ui.generated.resources.server_save_and_check
 import app.tandemforactual.ui.generated.resources.server_your_server_address
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+
+@Composable
+private fun LocalAddressField(
+    address: String,
+    onChange: (String) -> Unit,
+) {
+    TextFieldCard(
+        stringResource(Res.string.server_local_address),
+        address,
+        onChange,
+        TextFieldOptions(
+            placeholder = "http://192.168.1.10:19753",
+            keyboardOptions =
+                KeyboardOptions(
+                    capitalization = KeyboardCapitalization.None,
+                    autoCorrectEnabled = false,
+                    keyboardType = KeyboardType.Uri,
+                ),
+        ),
+    )
+}
 
 @Composable
 internal fun LocalServerAddressScreen(
@@ -79,27 +103,16 @@ internal fun LocalServerAddressScreen(
     PageColumn {
         val mainAddress = state.serverUrl.ifBlank { stringResource(Res.string.server_your_server_address) }
         InfoBubble(stringResource(Res.string.server_local_address_explainer, mainAddress))
-        TextFieldCard(
-            stringResource(Res.string.server_local_address),
-            address,
-            {
-                address = it
-                checked = null
-            },
-            TextFieldOptions(
-                placeholder = "http://192.168.1.10:19753",
-                keyboardOptions =
-                    KeyboardOptions(
-                        capitalization = KeyboardCapitalization.None,
-                        autoCorrectEnabled = false,
-                        keyboardType = KeyboardType.Uri,
-                    ),
-            ),
-        )
+        LocalAddressField(address) {
+            address = it
+            checked = null
+        }
         FieldErrorMessage(mobileSession.localServerError?.resolve())
         LocalAddressCheckResult(checked, mobileSession.localServerError == null)
-        PrimaryButton(
+        TandemActionButton(
             stringResource(if (checking) Res.string.server_checking else Res.string.server_save_and_check),
+            TandemActionButtonTone.PRIMARY,
+            Modifier.fillMaxWidth(),
             enabled = address.isNotBlank() && !checking,
             loading = checking,
         ) {
@@ -110,7 +123,12 @@ internal fun LocalServerAddressScreen(
             }
         }
         if (mobileSession.localServerAddress.isNotBlank()) {
-            SecondaryButton(stringResource(Res.string.server_remove_local_address), enabled = !checking) {
+            TandemActionButton(
+                stringResource(Res.string.server_remove_local_address),
+                TandemActionButtonTone.NEUTRAL,
+                Modifier.fillMaxWidth(),
+                enabled = !checking,
+            ) {
                 check.discard()
                 state.localServerUrl = ""
                 address = ""

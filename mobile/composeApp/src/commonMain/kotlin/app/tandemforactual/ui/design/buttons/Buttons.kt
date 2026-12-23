@@ -4,11 +4,8 @@ package app.tandemforactual.ui.design.buttons
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -16,14 +13,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,17 +32,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import app.tandemforactual.ui.design.feedback.AnimatedReveal
-import app.tandemforactual.ui.design.feedback.AnimatedStatusText
 import app.tandemforactual.ui.design.feedback.HapticEvent
-import app.tandemforactual.ui.design.feedback.TandemLoadingIndicator
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.inputs.pointerHighlight
-import app.tandemforactual.ui.design.inputs.tandemPressable
-import app.tandemforactual.ui.design.sheets.RegisterFormSubmit
-import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -65,33 +52,6 @@ import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.X
 import org.jetbrains.compose.resources.stringResource
-
-@Composable
-internal fun PrimaryButton(
-    label: String,
-    enabled: Boolean = true,
-    modifier: Modifier = Modifier,
-    loading: Boolean = false,
-    onClick: () -> Unit,
-) {
-    TandemButton(TandemButtonStyle.PRIMARY, label, enabled, modifier, loading, onClick)
-}
-
-@Composable
-internal fun SecondaryButton(
-    label: String,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    onClick: () -> Unit,
-) {
-    TandemButton(TandemButtonStyle.SECONDARY, label, enabled, modifier, loading = false, onClick = onClick)
-}
-
-internal enum class TandemActionButtonTone {
-    PRIMARY,
-    NEUTRAL,
-    DESTRUCTIVE,
-}
 
 /** Android and Apple both ask for touch targets of at least 48dp / 44pt; the larger one covers both. */
 internal val MIN_TOUCH_TARGET = 48.dp
@@ -158,8 +118,6 @@ internal fun TandemModalHeader(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    titleSize: TextUnit = TandemTypography.sectionTitle,
-    leadingIcon: ImageVector? = null,
 ) {
     val palette = tandemPalette
     Row(
@@ -167,14 +125,11 @@ internal fun TandemModalHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {
-        if (leadingIcon != null) {
-            Icon(leadingIcon, contentDescription = null, modifier = Modifier.size(TandemIconSize.large), tint = palette.accent)
-        }
         Text(
             title,
             modifier = Modifier.weight(1f).semantics { heading() },
             color = palette.text,
-            fontSize = titleSize,
+            fontSize = TandemTypography.sectionTitle,
             fontWeight = FontWeight.Bold,
             fontFamily = tandemAlloFamily(),
         )
@@ -241,111 +196,6 @@ internal fun SelectableTile(
         contentAlignment = Alignment.Center,
         content = content,
     )
-}
-
-private enum class TandemButtonStyle {
-    PRIMARY,
-    SECONDARY,
-}
-
-@Composable
-private fun TandemButton(
-    style: TandemButtonStyle,
-    label: String,
-    enabled: Boolean,
-    modifier: Modifier,
-    loading: Boolean,
-    onClick: () -> Unit,
-) {
-    val palette = tandemPalette
-    val primary = style == TandemButtonStyle.PRIMARY
-    if (primary) RegisterFormSubmit(enabled && !loading, onClick)
-    val shape = RoundedCornerShape(TandemShapes.medium)
-    val backgroundColor by
-        animateColorAsState(
-            targetValue = if (primary && enabled) palette.accent else palette.raised,
-            animationSpec = tandemMotionSpec(tandemReduceMotion, TandemMotion.COLOR_MILLIS),
-            label = "tandem-button-background",
-        )
-    val borderColor by
-        animateColorAsState(
-            targetValue = if (enabled) palette.outline else palette.raised,
-            animationSpec = tandemMotionSpec(tandemReduceMotion, TandemMotion.COLOR_MILLIS),
-            label = "tandem-button-border",
-        )
-    val textColor by
-        animateColorAsState(
-            targetValue =
-                when {
-                    !enabled -> palette.muted
-                    primary -> palette.accentContent
-                    else -> palette.text
-                },
-            animationSpec = tandemMotionSpec(tandemReduceMotion, TandemMotion.COLOR_MILLIS),
-            label = "tandem-button-text",
-        )
-    val interactions = remember { MutableInteractionSource() }
-    Box(
-        modifier =
-            modifier
-                .busyInRow(loading)
-                .fillMaxWidth()
-                .heightIn(min = 52.dp)
-                .tandemPressable(interactions)
-                .clip(shape)
-                .then(
-                    if (primary) {
-                        Modifier.background(backgroundColor)
-                    } else {
-                        Modifier.background(palette.surface).border(1.dp, borderColor, shape)
-                    },
-                ).pointerHighlight(palette.text, shape, tandemReduceMotion, enabled && !loading)
-                .busySemantics(loading)
-                .clickable(
-                    interactionSource = interactions,
-                    indication = LocalIndication.current,
-                    enabled = enabled && !loading,
-                    role = Role.Button,
-                    onClickLabel = label,
-                    onClick = onClick,
-                ).padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.medium),
-        contentAlignment = Alignment.Center,
-    ) {
-        TandemButtonLabel(primary, loading, label, textColor)
-    }
-}
-
-@Composable
-private fun TandemButtonLabel(
-    primary: Boolean,
-    loading: Boolean,
-    label: String,
-    textColor: Color,
-) {
-    if (primary) {
-        Row(
-            modifier = Modifier.animateContentSize(tandemMotionSpec(tandemReduceMotion, TandemMotion.CONTENT_SIZE_MILLIS)),
-            horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AnimatedReveal(visible = loading, animateHeight = false) {
-                TandemLoadingIndicator(Modifier.size(17.dp), textColor, 2.dp)
-            }
-            AnimatedStatusText(
-                label,
-                textColor,
-                fontSize = TandemTypography.action,
-                fontWeight = FontWeight.Bold,
-            )
-        }
-    } else {
-        Text(
-            label,
-            color = textColor,
-            fontSize = TandemTypography.action,
-            fontWeight = FontWeight.Bold,
-        )
-    }
 }
 
 @Composable

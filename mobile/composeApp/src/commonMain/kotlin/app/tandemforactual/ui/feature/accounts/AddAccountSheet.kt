@@ -2,12 +2,8 @@
 
 package app.tandemforactual.ui.feature.accounts
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.DropdownMenu
 import androidx.compose.material.DropdownMenuItem
 import androidx.compose.material.Icon
@@ -19,10 +15,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -31,22 +23,18 @@ import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.recordName
-import app.tandemforactual.ui.design.buttons.ActionButtonRow
-import app.tandemforactual.ui.design.buttons.TandemActionButton
-import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
-import app.tandemforactual.ui.design.buttons.TandemIconButton
+import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
+import app.tandemforactual.ui.design.sheets.SheetSecondary
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.sheets.rememberDiscardChangesGuard
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.templates.ToggleRow
-import app.tandemforactual.ui.design.theme.TandemIconSize
-import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
-import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_add_account
@@ -59,13 +47,10 @@ import app.tandemforactual.ui.generated.resources.accounts_name_placeholder
 import app.tandemforactual.ui.generated.resources.accounts_no_group
 import app.tandemforactual.ui.generated.resources.accounts_off_budget_detail
 import app.tandemforactual.ui.generated.resources.bank_off_budget
-import app.tandemforactual.ui.generated.resources.common_close
+import com.composables.icons.lucide.EyeOff
 import com.composables.icons.lucide.FolderKey
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
-import com.composables.icons.lucide.Tags
-import com.composables.icons.lucide.WalletCards
-import com.composables.icons.lucide.X
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -111,7 +96,7 @@ internal fun AddAccountSheet(
                 stringResource(Res.string.accounts_off_budget_detail),
                 checked = sheet.offBudget,
                 enabled = !mobileSession.isPerformingBudgetAction,
-                leadingIcon = Lucide.Tags,
+                leadingIcon = Lucide.EyeOff,
                 onChange = { sheet.offBudget = it },
             )
             budgetActionFeedbackMessage(mobileSession)
@@ -129,22 +114,12 @@ private fun AddAccountSheetActions(
     onCancel: () -> Unit,
 ) {
     val balanceMinor = startingBalanceMinor(sheet.balance) { state.parseAmountMinorUnits(it) }
-    ActionButtonRow {
-        TandemActionButton(
-            stringResource(Res.string.accounts_cancel),
-            TandemActionButtonTone.NEUTRAL,
-            enabled = !mobileSession.isPerformingBudgetAction,
-            onClick = onCancel,
-        )
-        TandemActionButton(
+    SheetActions(
+        label =
             stringResource(
                 if (mobileSession.isPerformingBudgetAction) Res.string.accounts_adding else Res.string.accounts_add_account,
             ),
-            TandemActionButtonTone.PRIMARY,
-            icon = Lucide.Plus,
-            enabled = !mobileSession.isPerformingBudgetAction && sheet.name.isNotBlank() && balanceMinor != null,
-            loading = mobileSession.isPerformingBudgetAction,
-        ) {
+        onClick = {
             scope.launch {
                 val created =
                     mobileSession.budgetEdits.createBudgetAccount(
@@ -158,8 +133,12 @@ private fun AddAccountSheetActions(
                     )
                 if (created) sheet.visible = false
             }
-        }
-    }
+        },
+        enabled = !mobileSession.isPerformingBudgetAction && sheet.name.isNotBlank() && balanceMinor != null,
+        loading = mobileSession.isPerformingBudgetAction,
+        icon = Lucide.Plus,
+        secondary = SheetSecondary(stringResource(Res.string.accounts_cancel), onCancel, !mobileSession.isPerformingBudgetAction),
+    )
 }
 
 @Composable
@@ -167,36 +146,7 @@ private fun AddAccountSheetHeader(
     enabled: Boolean,
     onClose: () -> Unit,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        Box(
-            Modifier.size(42.dp).clip(CircleShape).background(tandemPalette.accentSurface),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                Lucide.WalletCards,
-                contentDescription = null,
-                modifier = Modifier.size(TandemIconSize.large),
-                tint = tandemPalette.accent,
-            )
-        }
-        Text(
-            stringResource(Res.string.accounts_add_account),
-            modifier = Modifier.weight(1f),
-            color = tandemPalette.text,
-            fontSize = TandemTypography.sectionTitle,
-            fontFamily = tandemAlloFamily(),
-            fontWeight = FontWeight.Bold,
-        )
-        TandemIconButton(
-            Lucide.X,
-            stringResource(Res.string.common_close),
-            sizeDp = 40,
-            iconSizeDp = 18,
-            containerColor = tandemPalette.raised,
-            enabled = enabled,
-            onClick = onClose,
-        )
-    }
+    TandemModalHeader(stringResource(Res.string.accounts_add_account), onClose = onClose, enabled = enabled)
 }
 
 /** Row with a dropdown for choosing the new account's group. */

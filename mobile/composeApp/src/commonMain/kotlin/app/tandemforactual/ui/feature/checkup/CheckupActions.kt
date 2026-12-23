@@ -11,7 +11,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.actual.HealthIssue
 import app.tandemforactual.data.actual.HealthIssueKind
@@ -127,7 +126,6 @@ internal val duplicateOrder =
 @Composable
 internal fun CheckupActionDialog(
     target: Pair<HealthIssue, HealthRow>?,
-    icon: ImageVector?,
     canOpen: Boolean,
     onDismiss: () -> Unit,
     onOpen: () -> Unit,
@@ -143,7 +141,7 @@ internal fun CheckupActionDialog(
             maxWidth = 480.dp,
             spacing = TandemSpacing.small,
             header = {
-                TandemModalHeader(row.name ?: stringResource(Res.string.accounts_no_payee), onClose = onDismiss, leadingIcon = icon)
+                TandemModalHeader(row.name ?: stringResource(Res.string.accounts_no_payee), onClose = onDismiss)
             },
         ) {
             CheckupActionRows(
@@ -232,7 +230,6 @@ internal fun CheckupActions(
     val transaction = acting?.let { (issue, row) -> transactionFor(row, duplicatesOf(issue, row), liveTransactions) }
     CheckupActionDialog(
         acting,
-        acting?.first?.kind?.icon(),
         canOpen = transaction != null,
         onDismiss = onDone,
         onOpen = {

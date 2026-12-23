@@ -22,6 +22,7 @@ import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.startPageChoices
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -29,10 +30,9 @@ import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
-import app.tandemforactual.ui.design.templates.ChoiceRow as DesignChoiceRow
+import app.tandemforactual.ui.design.templates.ChoiceRow
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.TandemSpacing
-import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.settings_last_account_used
 import app.tandemforactual.ui.generated.resources.settings_month_start_calendar
@@ -52,7 +52,6 @@ import com.composables.icons.lucide.BriefcaseBusiness
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.House
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.WalletCards
 import org.jetbrains.compose.resources.stringResource
 
 /** Open accounts a new transaction can start in, as (id, name). */
@@ -70,16 +69,16 @@ internal fun StartPreferencesSection(
 ) {
     val accounts = defaultAccountChoices(mobileSession.accountRecords)
     SectionCard(stringResource(Res.string.settings_start_and_new_transactions)) {
-        ChoiceRow(
+        ChoiceSettingRow(
             stringResource(Res.string.settings_open_on),
             Lucide.House,
             startPageChoices.map { it.name to stringResource(it.title) },
             state.startPageName.ifBlank { startPageChoices.first().name },
         ) { state.startPageName = it }
         DividerLine()
-        ChoiceRow(
+        ChoiceSettingRow(
             stringResource(Res.string.settings_new_transactions_go_to),
-            Lucide.WalletCards,
+            ConceptIcons.account,
             listOf("" to stringResource(Res.string.settings_last_account_used)) + accounts,
             state.defaultTransactionAccountId.takeIf { id -> accounts.any { it.first == id } }.orEmpty(),
         ) { state.defaultTransactionAccountId = it }
@@ -90,7 +89,7 @@ internal fun StartPreferencesSection(
 @Composable
 internal fun MonthStartSection(state: AppState) {
     SectionCard(stringResource(Res.string.settings_reports_and_insights), stringResource(Res.string.settings_reports_and_insights_detail)) {
-        ChoiceRow(
+        ChoiceSettingRow(
             stringResource(Res.string.settings_month_starts_on),
             Lucide.CalendarDays,
             (1..MonthStart.MAX_DAY).map { it.toString() to monthStartLabel(it).resolve() },
@@ -120,7 +119,7 @@ internal fun monthStartLabel(day: Int): UiText {
 }
 
 @Composable
-internal fun ChoiceRow(
+internal fun ChoiceSettingRow(
     title: String,
     icon: ImageVector,
     choices: List<Pair<String, String>>,
@@ -143,14 +142,12 @@ internal fun ChoiceRow(
             header = {
                 TandemModalHeader(
                     title = title,
-                    titleSize = TandemTypography.cardTitle,
                     onClose = { expanded = false },
-                    leadingIcon = icon,
                 )
             },
         ) {
             choices.forEach { (key, label) ->
-                DesignChoiceRow(
+                ChoiceRow(
                     title = label,
                     selected = key == selected,
                     onClick = {

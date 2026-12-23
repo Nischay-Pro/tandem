@@ -41,7 +41,8 @@ import app.tandemforactual.ui.core.format.regionNames
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.LiveAccountSummary
-import app.tandemforactual.ui.design.buttons.SecondaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.inputs.ToggleFilterPills
 import app.tandemforactual.ui.design.rows.FlagTile
@@ -117,11 +118,12 @@ internal fun CountriesStep(
     suggested.forEach { CountryCard(it, false, toggle) }
     val rest = available.filter { it !in regions && it !in suggested }
     if (rest.isEmpty()) return
-    SecondaryButton(
+    TandemActionButton(
         when {
             browsing -> stringResource(Res.string.retirement_setup_hide_countries)
             else -> pluralStringResource(Res.plurals.retirement_setup_browse_countries, rest.size, rest.size)
         },
+        TandemActionButtonTone.NEUTRAL,
         Modifier.fillMaxWidth(),
     ) {
         browsing = !browsing
@@ -261,7 +263,11 @@ private fun TrackedAccountPicker(
                 color = palette.muted,
                 fontSize = TandemTypography.label,
             )
-            SecondaryButton(stringResource(Res.string.retirement_setup_connect_it)) { navigation.open(AppRoute.BANK_CONNECTIONS) }
+            TandemActionButton(
+                stringResource(Res.string.retirement_setup_connect_it),
+                TandemActionButtonTone.NEUTRAL,
+                Modifier.fillMaxWidth(),
+            ) { navigation.open(AppRoute.BANK_CONNECTIONS) }
         }
     }
 }

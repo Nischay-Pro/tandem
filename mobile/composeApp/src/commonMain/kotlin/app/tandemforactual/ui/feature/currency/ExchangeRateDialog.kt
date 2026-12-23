@@ -46,8 +46,6 @@ import app.tandemforactual.ui.generated.resources.exchange_rate_remove_confirm
 import app.tandemforactual.ui.generated.resources.exchange_rate_remove_dismiss
 import app.tandemforactual.ui.generated.resources.exchange_rate_remove_message
 import app.tandemforactual.ui.generated.resources.exchange_rate_remove_title
-import com.composables.icons.lucide.ArrowLeftRight
-import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -70,7 +68,6 @@ internal fun ExchangeRateDialog(
                 TandemModalHeader(
                     stringResource(Res.string.currency_rate_title, currency.orEmpty(), budgetCurrency),
                     onClose = onDismiss,
-                    leadingIcon = Lucide.ArrowLeftRight,
                 )
             },
             actions = {

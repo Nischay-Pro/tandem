@@ -51,6 +51,7 @@ import app.tandemforactual.ui.design.buttons.TandemBackButton
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.buttons.TandemModalCloseButton
 import app.tandemforactual.ui.design.feedback.Badge
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.inputs.tandemPressable
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
@@ -87,7 +88,6 @@ import com.composables.icons.lucide.Menu
 import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.Settings
-import com.composables.icons.lucide.Store
 import com.composables.icons.lucide.X
 import org.jetbrains.compose.resources.stringResource
 
@@ -405,7 +405,7 @@ private fun AppHeaderActions(
         AppRoute.CHOOSE_PAYEE -> {
             if (state.selectedBudgetId.isNotBlank() && state.transactionType != TRANSFER) {
                 TandemIconButton(
-                    Lucide.Store,
+                    ConceptIcons.payee,
                     stringResource(Res.string.route_manage_payees),
                     onClick = { onOpenRoute(AppRoute.MANAGE_PAYEES) },
                 )

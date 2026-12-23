@@ -46,7 +46,7 @@ internal fun SettingsInfoCard(
     SheetCard(
         modifier = Modifier.padding(bottom = TandemSpacing.large),
         spacing = TandemSpacing.large,
-        header = { TandemModalHeader(title, onClose = onDismiss, titleSize = TandemTypography.cardTitle) },
+        header = { TandemModalHeader(title, onClose = onDismiss) },
     ) {
         groups.forEach { InfoGroupView(it) }
     }

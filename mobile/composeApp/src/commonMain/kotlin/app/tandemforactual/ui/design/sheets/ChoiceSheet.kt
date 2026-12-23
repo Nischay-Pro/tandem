@@ -26,10 +26,7 @@ import app.tandemforactual.data.actual.ActualPickerSearch
 import app.tandemforactual.data.actual.hasMoreToSearch
 import app.tandemforactual.data.actual.matches
 import app.tandemforactual.ui.core.PICKER_SEARCH_THRESHOLD
-import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
-import app.tandemforactual.ui.design.buttons.TandemActionButton
-import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -129,17 +126,10 @@ private fun ChoiceSheetActions(
     onClear: () -> Unit,
     onDone: () -> Unit,
 ) {
-    ActionButtonRow {
-        TandemActionButton(
-            stringResource(Res.string.choice_sheet_clear),
-            TandemActionButtonTone.NEUTRAL,
-            enabled = canClear,
-        ) {
-            onClear()
-        }
-        TandemActionButton(
-            stringResource(Res.string.choice_sheet_done),
-            TandemActionButtonTone.PRIMARY,
-        ) { onDone() }
-    }
+    SheetActions(
+        label = stringResource(Res.string.choice_sheet_done),
+        onClick = onDone,
+        secondary =
+            SheetSecondary(stringResource(Res.string.choice_sheet_clear), onClear, canClear),
+    )
 }

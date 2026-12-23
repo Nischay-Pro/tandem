@@ -177,7 +177,7 @@ private fun SyncIntervalDialog(
         SheetCard(
             spacing = TandemSpacing.small,
             header = {
-                TandemModalHeader(stringResource(Res.string.bank_sync_accounts), onClose = onDismiss, leadingIcon = Lucide.Clock)
+                TandemModalHeader(stringResource(Res.string.bank_sync_accounts), onClose = onDismiss)
             },
         ) {
             SYNC_INTERVAL_PRESETS.forEach { (minutes, label) ->

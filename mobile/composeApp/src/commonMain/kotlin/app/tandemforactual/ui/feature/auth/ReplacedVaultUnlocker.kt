@@ -2,12 +2,14 @@
 
 package app.tandemforactual.ui.feature.auth
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.platform.elapsedMillisSinceBoot
 import app.tandemforactual.ui.core.security.DeviceAuthenticator
@@ -20,7 +22,8 @@ import app.tandemforactual.ui.core.session.dropUnlock
 import app.tandemforactual.ui.core.session.reopenReplacedVault
 import app.tandemforactual.ui.core.session.unlockEncryptedBudget
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.design.buttons.PrimaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.FieldErrorMessage
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -145,12 +148,14 @@ internal fun ReplacedVaultForm(
         ),
     )
     FieldErrorMessage(form.error?.resolve())
-    PrimaryButton(
+    TandemActionButton(
         when {
             checking -> stringResource(Res.string.auth_unlocking)
             waitSeconds > 0 -> stringResource(Res.string.auth_try_again_in_seconds, waitSeconds)
             else -> stringResource(Res.string.auth_unlock)
         },
+        TandemActionButtonTone.PRIMARY,
+        Modifier.fillMaxWidth(),
         enabled = ready,
         loading = checking,
     ) { unlocker.submit(form.password) }

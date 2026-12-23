@@ -20,8 +20,6 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.schedules_make_schedule
 import app.tandemforactual.ui.generated.resources.sync_schedule_action_create
-import com.composables.icons.lucide.CalendarPlus
-import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.stringResource
 
 /** The new-schedule form in a sheet over the list of bills. */
@@ -73,6 +71,5 @@ private fun ScheduleCreateHeader(
             ),
         onClose = onClose,
         enabled = !mobileSession.isPerformingBudgetAction,
-        leadingIcon = Lucide.CalendarPlus,
     )
 }

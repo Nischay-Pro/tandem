@@ -154,7 +154,6 @@ private fun IconPickerContent(
         header = {
             TandemModalHeader(
                 title = stringResource(Res.string.icon_picker_title, itemName),
-                titleSize = TandemTypography.cardTitle,
                 onClose = close,
             )
         },

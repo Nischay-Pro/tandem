@@ -1,6 +1,7 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.onboarding
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,8 +22,9 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.budgetChoicesForSelection
-import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.buttons.SetupPrimaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
@@ -217,8 +219,18 @@ private fun NoServerBudgets(
             stringResource(Res.string.setup_ask_the_budget_owner_to),
         )
     newBudget()
-    SecondaryButton(stringResource(Res.string.setup_try_again), onClick = onRefreshBudgets)
-    SecondaryButton(stringResource(Res.string.setup_sign_in), onClick = onSignIn)
+    TandemActionButton(
+        stringResource(Res.string.setup_try_again),
+        TandemActionButtonTone.NEUTRAL,
+        Modifier.fillMaxWidth(),
+        onClick = onRefreshBudgets,
+    )
+    TandemActionButton(
+        stringResource(Res.string.setup_sign_in),
+        TandemActionButtonTone.NEUTRAL,
+        Modifier.fillMaxWidth(),
+        onClick = onSignIn,
+    )
 }
 
 @Composable
@@ -232,5 +244,10 @@ private fun SignInFirst(onSignIn: () -> Unit) {
             BodyText(stringResource(Res.string.setup_connect_this_device_to_your))
         }
     }
-    SecondaryButton(stringResource(Res.string.setup_sign_in), onClick = onSignIn)
+    TandemActionButton(
+        stringResource(Res.string.setup_sign_in),
+        TandemActionButtonTone.NEUTRAL,
+        Modifier.fillMaxWidth(),
+        onClick = onSignIn,
+    )
 }

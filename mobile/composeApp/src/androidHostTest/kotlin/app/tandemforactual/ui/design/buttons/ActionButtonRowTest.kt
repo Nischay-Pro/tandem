@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.design.buttons
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -86,7 +87,7 @@ class ActionButtonRowTest {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
                 Box(Modifier.width(371.dp)) {
                     ActionButtonRow {
-                        SecondaryButton("Not now") {}
+                        TandemActionButton("Not now", TandemActionButtonTone.NEUTRAL, Modifier.fillMaxWidth()) {}
                         TandemActionButton("Apply", TandemActionButtonTone.PRIMARY) {}
                     }
                 }

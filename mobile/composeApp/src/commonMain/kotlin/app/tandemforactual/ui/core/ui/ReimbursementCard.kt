@@ -217,7 +217,7 @@ private fun ReimbursementDialog(
         SheetCard(
             maxWidth = 480.dp,
             header = {
-                TandemModalHeader(stringResource(Res.string.reimbursement_expect), onClose = onClose, leadingIcon = Lucide.HandCoins)
+                TandemModalHeader(stringResource(Res.string.reimbursement_expect), onClose = onClose)
             },
             actions = { ReimbursementDialogButtons(existing == null, !state.readOnlyMode, minor != null, actions.remove, submit) },
         ) {

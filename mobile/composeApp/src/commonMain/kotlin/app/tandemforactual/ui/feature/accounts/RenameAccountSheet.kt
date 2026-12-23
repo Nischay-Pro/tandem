@@ -8,11 +8,10 @@ import app.tandemforactual.ui.core.session.budget.renameBudgetAccount
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
-import app.tandemforactual.ui.design.buttons.ActionButtonRow
-import app.tandemforactual.ui.design.buttons.TandemActionButton
-import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
+import app.tandemforactual.ui.design.sheets.SheetSecondary
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
@@ -55,25 +54,24 @@ internal fun RenameAccountSheet(
                     )
                 },
                 actions = {
-                    ActionButtonRow {
-                        TandemActionButton(
-                            stringResource(Res.string.accounts_cancel),
-                            TandemActionButtonTone.NEUTRAL,
-                            enabled = !mobileSession.isPerformingBudgetAction,
-                            onClick = onClose,
-                        )
-                        TandemActionButton(
+                    SheetActions(
+                        label =
                             stringResource(
                                 if (mobileSession.isPerformingBudgetAction) Res.string.accounts_saving else Res.string.accounts_rename_save,
                             ),
-                            TandemActionButtonTone.PRIMARY,
-                            icon = Lucide.Check,
-                            enabled = value.isNotBlank() && !mobileSession.isPerformingBudgetAction,
-                            loading = mobileSession.isPerformingBudgetAction,
-                        ) {
+                        onClick = {
                             scope.launch { if (renameAccount(state, mobileSession, account, value)) onClose() }
-                        }
-                    }
+                        },
+                        enabled = value.isNotBlank() && !mobileSession.isPerformingBudgetAction,
+                        loading = mobileSession.isPerformingBudgetAction,
+                        icon = Lucide.Check,
+                        secondary =
+                            SheetSecondary(
+                                stringResource(Res.string.accounts_cancel),
+                                onClose,
+                                !mobileSession.isPerformingBudgetAction,
+                            ),
+                    )
                 },
             ) {
                 val placeholder = stringResource(Res.string.accounts_name_rename_placeholder)
