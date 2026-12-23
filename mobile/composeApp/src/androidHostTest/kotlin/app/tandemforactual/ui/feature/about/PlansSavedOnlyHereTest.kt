@@ -36,12 +36,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-private const val OLD_COPY_WARNING = "Home has an old copy Tandem can’t open. It’s deleted too."
-private const val EARLIER_COPY_WARNING = "Home’s earlier copy from Download again is deleted too."
-private const val DELETE_WARNING = "Goals, debts and plans saved only here are lost."
+private const val OLD_COPY_WARNING = "Home has an old copy on this device that Tandem can’t open. It’s deleted too."
+private const val EARLIER_COPY_WARNING = "Home has an earlier copy that Download again set aside."
+private const val DELETE_WARNING = "This budget has goals, debts or other plans saved only on this device"
 
-private const val DELETE_CHANGES = "Some changes may not have reached Actual. Cancel and sync first."
-private const val REMOVE_CHANGES = "Some changes may exist only here and would be deleted for good. If you can, cancel and sync."
+private const val DELETE_CHANGES = "Some changes here may not have reached Actual yet"
+private const val REMOVE_CHANGES = "Some changes may be saved only on this device"
 
 @RunWith(RobolectricTestRunner::class)
 class PlansSavedOnlyHereTest {
@@ -146,7 +146,7 @@ class PlansSavedOnlyHereTest {
 
         composeTestRule.onNodeWithText("Remove from this device").performScrollTo().performClick()
 
-        awaitText("Unsynced changes. Sync or resolve them before removing.")
+        awaitText("This budget has changes Actual doesn’t have yet.")
         composeTestRule.onAllNodesWithText(REMOVE_CHANGES, substring = true).assertCountEquals(0)
     }
 

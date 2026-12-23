@@ -66,11 +66,13 @@
     <string name="card_network_none">Ingen</string>
     <string name="connections_all_services">Alle tjenester Tandem kobler til</string>
     <string name="connections_bank_logos">Vis banklogoer</string>
+    <string name="connections_bank_logos_detail">Tandem henter logoen til hver tilkoblet bank fra bankens nettside. Banken kan se at enheten din ba om logoen, men ingenting om budsjettet ditt.</string>
     <string name="connections_bank_logos_shared_limit">Banken ser bare at enheten din ba om logoen, ingenting om budsjettet</string>
     <string name="connections_bank_logos_shared_source">Logoer hentes fra nettsiden til hver tilkoblet bank</string>
     <string name="connections_bank_logos_short">Banklogoer</string>
     <string name="connections_bank_logos_subtitle">Fra bankenes egne nettsider</string>
     <string name="connections_exchange_rates">Hent valutakurser</string>
+    <string name="connections_exchange_rates_detail">Tandem henter daglige referansekurser for valutaene i budsjettet ditt fra Frankfurter, en gratis åpen kildekode-tjeneste. Bare valutakoder og datoer sendes.</string>
     <string name="connections_exchange_rates_shared_limit">Bare valutakoder og datoer sendes</string>
     <string name="connections_exchange_rates_shared_source">Daglige referansekurser fra Frankfurter, en gratis åpen kildekode-tjeneste</string>
     <string name="connections_exchange_rates_short">Valutakurser</string>
@@ -233,6 +235,7 @@
     <string name="setup_budget_is_ready">%1$s er klart. En lokal kopi er lagret på denne enheten.</string>
     <string name="setup_budgets">Budsjetter</string>
     <string name="setup_cancel">Avbryt</string>
+    <string name="setup_certificate_check">%1$s bruker et sertifikat enheten ikke stoler på, for eksempel et selvsignert sertifikat. Hvis dette er din egen server, sjekk at fingeravtrykket stemmer med det serveren viser.</string>
     <string name="setup_certificate_fingerprint">SHA-256-fingeravtrykk</string>
     <string name="setup_certificate_trust">Stol på dette sertifikatet for denne serveren</string>
     <string name="setup_change">Endre</string>

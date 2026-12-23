@@ -65,11 +65,13 @@
     <string name="card_network_none">Geen</string>
     <string name="connections_all_services">Elke dienst waarmee Tandem verbinding maakt</string>
     <string name="connections_bank_logos">Banklogo’s tonen</string>
+    <string name="connections_bank_logos_detail">Tandem downloadt het logo van elke gekoppelde bank vanaf de website van die bank. De bank ziet dat je apparaat het opvraagt, maar niets over je budget.</string>
     <string name="connections_bank_logos_shared_limit">De bank ziet dat je apparaat het opvraagt, niets over je budget</string>
     <string name="connections_bank_logos_shared_source">Logo’s komen van de website van elke gekoppelde bank</string>
     <string name="connections_bank_logos_short">Banklogo’s</string>
     <string name="connections_bank_logos_subtitle">Vanaf de eigen website van elke bank</string>
     <string name="connections_exchange_rates">Wisselkoersen ophalen</string>
+    <string name="connections_exchange_rates_detail">Tandem downloadt dagelijkse referentiekoersen voor de valuta in je budget via Frankfurter, een gratis open-sourcedienst. Alleen valutacodes en datums worden verstuurd.</string>
     <string name="connections_exchange_rates_shared_limit">Alleen valutacodes en datums worden verstuurd</string>
     <string name="connections_exchange_rates_shared_source">Dagelijkse referentiekoersen van Frankfurter, een gratis open-sourcedienst</string>
     <string name="connections_exchange_rates_short">Wisselkoersen</string>
@@ -223,6 +225,7 @@
     <string name="setup_budget_is_ready">%1$s staat klaar. Je eerste offline kopie is op dit apparaat opgeslagen.</string>
     <string name="setup_budgets">Budgetten</string>
     <string name="setup_cancel">Annuleren</string>
+    <string name="setup_certificate_check">%1$s gebruikt een certificaat dat dit apparaat niet vertrouwt, zoals een zelfondertekend certificaat. Als dit je eigen server is, controleer dan of deze vingerafdruk overeenkomt met die op je server.</string>
     <string name="setup_certificate_fingerprint">SHA-256-vingerafdruk</string>
     <string name="setup_certificate_trust">Dit certificaat vertrouwen voor deze server</string>
     <string name="setup_change">Wijzigen</string>

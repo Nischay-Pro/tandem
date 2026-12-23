@@ -47,8 +47,8 @@ Tandem checks what erasing would lose before **Erase** is enabled:
 
 - **Wait for the current sync or change to finish before signing out.**
 - **Some changes haven't reached Actual yet**, with the budget they're in. Open it, then sync or resolve its changes before signing out. This counts edits waiting to be sent and changes already saved in a budget's copy that couldn't be uploaded. The second kind isn't listed under **Pending changes**, and a sync sends it once [read-only](app-lock.md#lock-editing-read-only-mode) is off.
-- **A locked budget has unsynced changes. Unlock it and sync before signing out.**
-- **Budgets saved here under another sign-in have unsynced changes. Their owner must sign in and sync or remove them first.**
+- **A locked encrypted budget has changes Actual doesn't have yet. Unlock it and sync before signing out.**
+- **Budgets saved here under another sign-in have changes Actual doesn't have yet. Whoever made them needs to sign in and sync or remove them before you can erase this device.**
 - **Couldn't verify pending changes. Try again before signing out.**
 
 Tandem warns you, but lets you erase, when a saved budget has changes Actual never got and no current sign-in owns it, because nobody can send them any more.

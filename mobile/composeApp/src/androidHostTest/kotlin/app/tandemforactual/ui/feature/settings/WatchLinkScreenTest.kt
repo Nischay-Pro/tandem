@@ -87,7 +87,7 @@ class WatchLinkScreenTest {
     fun aTurnedDownCameraPointsToSettings() {
         showSteps(LinkFlowState(), CameraAccessStatus.DENIED)
 
-        composeTestRule.onNodeWithText("Camera access is off", substring = true).assertExists()
+        composeTestRule.onNodeWithText("Camera access is off for Tandem", substring = true).assertExists()
         composeTestRule.onNodeWithText("Open settings").performClick()
 
         assertEquals(listOf("camera"), actions)

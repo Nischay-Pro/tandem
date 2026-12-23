@@ -87,7 +87,7 @@ class BudgetMutationRejectionWordingTest {
     @Test
     fun aMoveStoppedOnThisDeviceNamesTheRuleItFailedAndNotActual() {
         assertEquals(
-            "Stopped here before reaching Actual. Your budget is unchanged." to
+            "Tandem stopped this change on this device before it reached Actual. Your budget is unchanged." to
                 "The source category doesn’t have that much. Nothing moved.",
             wording(MOVE_SOURCE_SHORT),
         )
@@ -104,7 +104,7 @@ class BudgetMutationRejectionWordingTest {
                 }
             }
         }
-        composeTestRule.onNodeWithText("Another device changed this after you. Choose which to keep.", substring = true).assertExists()
+        composeTestRule.onNodeWithText("Another device changed the same thing", substring = true).assertExists()
         composeTestRule.onNodeWithText("Use my change").performSemanticsAction(SemanticsActions.OnClick)
         composeTestRule.onNodeWithText("Keep Actual’s version").performSemanticsAction(SemanticsActions.OnClick)
         composeTestRule.waitForIdle()
@@ -114,8 +114,9 @@ class BudgetMutationRejectionWordingTest {
     @Test
     fun anUnnamedLocalCheckSaysItNeverReachedActual() {
         assertEquals(
-            "Stopped here before reaching Actual. Your budget is unchanged." to
-                "This change failed Tandem’s checks and wasn’t sent.",
+            "Tandem stopped this change on this device before it reached Actual. Your budget is unchanged." to
+                "A detail of this change didn’t pass Tandem’s checks on this device, so it was never sent to Actual. " +
+                "Refresh the budget and try again.",
             wording(INVALID_REQUEST_ERROR_CODE),
         )
     }
@@ -152,16 +153,16 @@ class BudgetMutationRejectionWordingTest {
         composeTestRule.waitForIdle()
 
         assertEquals(
-            "Saved on this device. Waiting to sync." to "Saved here and waiting to be sent.",
+            "Saved on this device. Waiting to sync." to "This change is saved on this device and is waiting to be sent to Actual.",
             kept,
         )
         assertEquals("Saved on this device", stranded.first)
-        assertTrue(stranded.second.startsWith("This change’s budget is gone from this server"), stranded.second)
+        assertTrue(stranded.second.startsWith("This server no longer has this change’s budget"), stranded.second)
     }
 
     @Test
     fun onlyAChangeActualRefusedSaysActualRejectedIt() {
-        assertEquals("Actual rejected this. The previous value is unchanged.", wording(OPERATION_REJECTED_ERROR_CODE).first)
+        assertEquals("Actual rejected this change. The previous value is unchanged.", wording(OPERATION_REJECTED_ERROR_CODE).first)
     }
 
     @Test
@@ -189,7 +190,7 @@ class BudgetMutationRejectionWordingTest {
         composeTestRule.waitForIdle()
 
         assertEquals(
-            listOf("If To budget has less than this on arrival, only that moves.", null, null),
+            listOf("If To budget has less than this when the change reaches Actual, only what it has moves.", null, null),
             notes,
         )
     }

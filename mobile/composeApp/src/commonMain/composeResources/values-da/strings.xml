@@ -66,11 +66,13 @@
     <string name="card_network_none">Ingen</string>
     <string name="connections_all_services">Alle tjenester, Tandem kontakter</string>
     <string name="connections_bank_logos">Vis banklogoer</string>
+    <string name="connections_bank_logos_detail">Tandem henter logoet for hver tilknyttet bank fra bankens hjemmeside. Banken kan se, at din enhed forespørger logoet, men intet om dit budget.</string>
     <string name="connections_bank_logos_shared_limit">Banken kan se, at din enhed henter logoet – intet om dit budget</string>
     <string name="connections_bank_logos_shared_source">Logoer hentes fra hver tilknyttet banks hjemmeside</string>
     <string name="connections_bank_logos_short">Banklogoer</string>
     <string name="connections_bank_logos_subtitle">Fra hver banks egen hjemmeside</string>
     <string name="connections_exchange_rates">Hent valutakurser</string>
+    <string name="connections_exchange_rates_detail">Tandem henter daglige referencekurser for valutaerne i dit budget fra Frankfurter, en gratis open source-tjeneste. Kun valutakoder og datoer sendes.</string>
     <string name="connections_exchange_rates_shared_limit">Kun valutakoder og datoer sendes</string>
     <string name="connections_exchange_rates_shared_source">Daglige referencekurser fra Frankfurter, en gratis open source-tjeneste</string>
     <string name="connections_exchange_rates_short">Valutakurser</string>
@@ -222,6 +224,7 @@
     <string name="setup_budget_is_ready">%1$s er klar. Din første offlinekopi er gemt på denne enhed.</string>
     <string name="setup_budgets">Budgetter</string>
     <string name="setup_cancel">Annuller</string>
+    <string name="setup_certificate_check">%1$s bruger et certifikat, som denne enhed ikke har tillid til – f.eks. et selvsigneret certifikat. Hvis det er din egen server, så tjek, at dette fingeraftryk stemmer med det, din server viser.</string>
     <string name="setup_certificate_fingerprint">SHA-256-fingeraftryk</string>
     <string name="setup_certificate_trust">Stol på dette certifikat for denne server</string>
     <string name="setup_change">Skift</string>

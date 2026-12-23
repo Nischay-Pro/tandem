@@ -44,7 +44,7 @@ class RecoveryKeyScanTest {
     fun theCameraIsAskedForOnlyAfterSayingWhy() {
         show(CameraAccessStatus.ASK)
 
-        composeTestRule.onNodeWithText("Tandem uses the camera only to read the QR code.", substring = true).assertExists()
+        composeTestRule.onNodeWithText("Tandem uses the camera only to read the QR code", substring = true).assertExists()
         assertEquals(0, requests)
         composeTestRule.onNodeWithText("Allow camera").performClick()
         assertEquals(1, requests)
@@ -55,7 +55,7 @@ class RecoveryKeyScanTest {
         val change = show(CameraAccessStatus.ASK)
         composeTestRule.runOnIdle { change(CameraAccessStatus.DENIED) }
 
-        composeTestRule.onNodeWithText("Camera access is off", substring = true).assertExists()
+        composeTestRule.onNodeWithText("Camera access is off for Tandem", substring = true).assertExists()
         composeTestRule.onNodeWithText("Allow camera").assertDoesNotExist()
         composeTestRule.onNodeWithText("Open settings").performClick()
         assertEquals(1, requests)
@@ -65,7 +65,7 @@ class RecoveryKeyScanTest {
     fun aDeviceWithoutACameraSaysSo() {
         show(CameraAccessStatus.UNAVAILABLE)
 
-        composeTestRule.onNodeWithText("No usable camera. Enter the recovery key instead.", substring = true).assertExists()
+        composeTestRule.onNodeWithText("This device has no camera Tandem can use", substring = true).assertExists()
         composeTestRule.onNodeWithText("Allow camera").assertDoesNotExist()
     }
 

@@ -63,11 +63,13 @@
     <string name="card_network_none">Aucun</string>
     <string name="connections_all_services">Tous les services contactés par Tandem</string>
     <string name="connections_bank_logos">Afficher les logos bancaires</string>
+    <string name="connections_bank_logos_detail">Tandem télécharge le logo de chaque banque liée directement depuis son site Web. La banque voit que votre appareil a fait une requête, mais rien au sujet de votre budget.</string>
     <string name="connections_bank_logos_shared_limit">La banque voit que votre appareil a fait une requête, sans rien savoir de votre budget</string>
     <string name="connections_bank_logos_shared_source">Les logos proviennent du site Web de chaque banque liée</string>
     <string name="connections_bank_logos_short">Logos bancaires</string>
     <string name="connections_bank_logos_subtitle">Depuis le site Web de chaque banque</string>
     <string name="connections_exchange_rates">Récupérer les taux de change</string>
+    <string name="connections_exchange_rates_detail">Tandem télécharge les taux de référence quotidiens pour les devises de votre budget depuis Frankfurter, un service gratuit et libre. Seuls les codes de devises et les dates sont envoyés.</string>
     <string name="connections_exchange_rates_shared_limit">Seuls les codes de devises et les dates sont envoyés</string>
     <string name="connections_exchange_rates_shared_source">Taux de référence quotidiens de Frankfurter, un service gratuit et libre</string>
     <string name="connections_exchange_rates_short">Taux de change</string>
@@ -216,6 +218,7 @@
     <string name="setup_budget_is_encrypted">%1$s est chiffré. Saisissez le mot de passe distinct utilisé pour l’ouvrir dans Actual.</string>
     <string name="setup_budget_is_ready">%1$s est prêt. Votre première copie hors ligne est enregistrée sur cet appareil.</string>
     <string name="setup_cancel">Annuler</string>
+    <string name="setup_certificate_check">%1$s utilise un certificat qui n’est pas reconnu par cet appareil, comme un certificat autosigné. S’il s’agit de votre propre serveur, vérifiez que cette empreinte correspond à celle affichée par votre serveur.</string>
     <string name="setup_certificate_fingerprint">Empreinte SHA-256</string>
     <string name="setup_certificate_trust">Faire confiance à ce certificat pour ce serveur</string>
     <string name="setup_change">Modifier</string>

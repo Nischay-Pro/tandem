@@ -69,11 +69,13 @@
     <string name="card_network_none">Žádná</string>
     <string name="connections_all_services">Všechny služby, se kterými Tandem komunikuje</string>
     <string name="connections_bank_logos">Zobrazovat loga bank</string>
+    <string name="connections_bank_logos_detail">Tandem stahuje logo každé propojené banky přímo z jejího webu. Banka vidí jen požadavek ze zařízení, nikoli informace o rozpočtu.</string>
     <string name="connections_bank_logos_shared_limit">Banka vidí jen požadavek ze zařízení, nic o rozpočtu</string>
     <string name="connections_bank_logos_shared_source">Loga pocházejí přímo z webu každé propojené banky</string>
     <string name="connections_bank_logos_short">Loga bank</string>
     <string name="connections_bank_logos_subtitle">Přímo z webu každé banky</string>
     <string name="connections_exchange_rates">Stahovat směnné kurzy</string>
+    <string name="connections_exchange_rates_detail">Tandem stahuje denní referenční kurzy pro měny v rozpočtu z bezplatné open-source služby Frankfurter. Odesílají se jen kódy měn a data.</string>
     <string name="connections_exchange_rates_shared_limit">Odesílají se jen kódy měn a data</string>
     <string name="connections_exchange_rates_shared_source">Denní referenční kurzy z bezplatné open-source služby Frankfurter</string>
     <string name="connections_exchange_rates_short">Směnné kurzy</string>
@@ -231,6 +233,7 @@
     <string name="setup_budget_is_ready">Rozpočet %1$s je připravený. První offline kopie je uložená v tomto zařízení.</string>
     <string name="setup_budgets">Rozpočty</string>
     <string name="setup_cancel">Zrušit</string>
+    <string name="setup_certificate_check">Server %1$s používá certifikát, kterému toto zařízení nedůvěřuje — například podepsaný samotným serverem. Pokud jde o váš vlastní server, ověřte, že tento otisk odpovídá otisku zobrazenému na serveru.</string>
     <string name="setup_certificate_fingerprint">Otisk SHA-256</string>
     <string name="setup_certificate_trust">Důvěřovat tomuto certifikátu pro tento server</string>
     <string name="setup_change">Změnit</string>

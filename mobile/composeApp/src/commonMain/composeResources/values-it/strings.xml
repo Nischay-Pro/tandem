@@ -67,11 +67,13 @@
     <string name="card_network_none">Nessuno</string>
     <string name="connections_all_services">Tutti i servizi contattati da Tandem</string>
     <string name="connections_bank_logos">Mostra loghi delle banche</string>
+    <string name="connections_bank_logos_detail">Tandem scarica il logo di ogni banca collegata dal suo sito web. La banca può vedere la richiesta dal dispositivo, ma nulla sul tuo budget.</string>
     <string name="connections_bank_logos_shared_limit">La banca vede la richiesta dal dispositivo, nulla sul tuo budget</string>
     <string name="connections_bank_logos_shared_source">I loghi provengono dal sito web di ogni banca collegata</string>
     <string name="connections_bank_logos_short">Loghi delle banche</string>
     <string name="connections_bank_logos_subtitle">Dal sito web di ogni banca</string>
     <string name="connections_exchange_rates">Scarica tassi di cambio</string>
+    <string name="connections_exchange_rates_detail">Tandem scarica i tassi di cambio giornalieri per le valute del budget da Frankfurter, un servizio gratuito e open source. Vengono inviati solo i codici valuta e le date.</string>
     <string name="connections_exchange_rates_shared_limit">Vengono inviati solo i codici valuta e le date</string>
     <string name="connections_exchange_rates_shared_source">Tassi di cambio giornalieri da Frankfurter, un servizio gratuito e open source</string>
     <string name="connections_exchange_rates_short">Tassi di cambio</string>
@@ -223,6 +225,7 @@
     <string name="setup_budget_is_ready">%1$s è pronto. La prima copia offline è stata salvata su questo dispositivo.</string>
     <string name="setup_budgets">Budget</string>
     <string name="setup_cancel">Annulla</string>
+    <string name="setup_certificate_check">%1$s usa un certificato non riconosciuto da questo dispositivo, come un certificato autofirmato. Se è il tuo server, controlla che questa impronta corrisponda a quella mostrata dal server.</string>
     <string name="setup_certificate_fingerprint">Impronta SHA-256</string>
     <string name="setup_certificate_trust">Considera attendibile questo certificato per questo server</string>
     <string name="setup_change">Cambia</string>

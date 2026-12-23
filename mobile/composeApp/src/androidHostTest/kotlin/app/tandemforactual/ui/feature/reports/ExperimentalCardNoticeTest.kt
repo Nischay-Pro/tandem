@@ -40,7 +40,8 @@ class ExperimentalCardNoticeTest {
             composeTestRule.runOnIdle { feature = shown }
             composeTestRule
                 .onNodeWithText(
-                    "Shown only while Actual’s experimental feature “$name” is on. Turn it on under Experimental features in Actual.",
+                    "Actual shows this card only while its experimental feature “$name” is on. Turn it on in Actual’s settings, " +
+                        "under Experimental features, to see the card here.",
                 ).assertExists()
         }
     }

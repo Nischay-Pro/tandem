@@ -46,7 +46,7 @@ class HeldBudgetNoticesTest {
         composeTestRule.onNodeWithText("“Trip” is saved on this device under another sign-in", substring = true).assertExists()
         composeTestRule.onAllNodesWithText("It was me").assertCountEquals(1)
         composeTestRule.onNodeWithText("It was me").performClick()
-        composeTestRule.onNodeWithText("plans saved only here become yours", substring = true).assertExists()
+        composeTestRule.onNodeWithText("retirement and other plans saved only on this device", substring = true).assertExists()
         composeTestRule.onNodeWithText("Yes, it was me").performClick()
 
         composeTestRule.waitUntil(5_000) { rig.session.heldBudgets.isEmpty() }

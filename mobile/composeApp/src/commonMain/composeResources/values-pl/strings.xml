@@ -69,11 +69,13 @@
     <string name="card_network_none">Brak</string>
     <string name="connections_all_services">Wszystkie usługi, z którymi łączy się Tandem</string>
     <string name="connections_bank_logos">Pokazuj logo banków</string>
+    <string name="connections_bank_logos_detail">Tandem pobiera logo każdego połączonego banku z jego strony internetowej. Bank widzi zapytanie z Twojego urządzenia, ale nie ma dostępu do żadnych danych o budżecie.</string>
     <string name="connections_bank_logos_shared_limit">Bank widzi zapytanie z Twojego urządzenia, ale nic poza tym — żadnych danych o budżecie</string>
     <string name="connections_bank_logos_shared_source">Logo pobierane ze strony internetowej każdego połączonego banku</string>
     <string name="connections_bank_logos_short">Logo banków</string>
     <string name="connections_bank_logos_subtitle">Ze strony internetowej każdego banku</string>
     <string name="connections_exchange_rates">Pobieraj kursy walut</string>
+    <string name="connections_exchange_rates_detail">Tandem pobiera dzienne kursy referencyjne dla walut w budżecie z Frankfurter — bezpłatnej usługi open source. Wysyłane są wyłącznie kody walut i daty.</string>
     <string name="connections_exchange_rates_shared_limit">Wysyłane są wyłącznie kody walut i daty</string>
     <string name="connections_exchange_rates_shared_source">Dzienne kursy referencyjne z Frankfurter — bezpłatnej usługi open source</string>
     <string name="connections_exchange_rates_short">Kursy walut</string>
@@ -236,6 +238,7 @@
     <string name="setup_budget_is_ready">Budżet „%1$s” jest gotowy. Pierwsza kopia offline została zapisana na tym urządzeniu.</string>
     <string name="setup_budgets">Budżety</string>
     <string name="setup_cancel">Anuluj</string>
+    <string name="setup_certificate_check">Serwer %1$s używa certyfikatu, któremu to urządzenie nie ufa (np. z podpisem własnym). Jeśli to Twój serwer, sprawdź, czy ten odcisk zgadza się z odciskiem wyświetlanym na serwerze.</string>
     <string name="setup_certificate_fingerprint">Odcisk SHA-256</string>
     <string name="setup_certificate_trust">Zaufaj temu certyfikatowi dla tego serwera</string>
     <string name="setup_change">Zmień</string>

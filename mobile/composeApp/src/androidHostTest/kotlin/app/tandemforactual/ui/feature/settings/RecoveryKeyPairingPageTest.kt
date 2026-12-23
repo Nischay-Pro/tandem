@@ -72,7 +72,7 @@ class RecoveryKeyPairingPageTest {
         show(PlanningSyncStatus.SYNCED)
 
         composeTestRule.onNode(hasText("Show as QR") and hasClickAction()).performClick()
-        composeTestRule.onNodeWithText("Anyone who sees this code can open your planning details.", substring = true).assertExists()
+        composeTestRule.onNodeWithText("Anyone who sees this code can open your planning details", substring = true).assertExists()
         qrCode().assertDoesNotExist()
 
         composeTestRule.onNodeWithText("Show QR code").performClick()
@@ -152,7 +152,7 @@ class RecoveryKeyPairingPageTest {
 
         composeTestRule.onNodeWithText("Scan QR code").assertDoesNotExist()
         composeTestRule.onNodeWithText("Enter recovery key").assertDoesNotExist()
-        composeTestRule.onNodeWithText("This budget needs no planning recovery key", substring = true).assertExists()
+        composeTestRule.onNodeWithText("This budget doesn’t use a planning recovery key", substring = true).assertExists()
     }
 
     @Test

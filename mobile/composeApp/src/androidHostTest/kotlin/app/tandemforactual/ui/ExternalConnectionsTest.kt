@@ -75,7 +75,7 @@ class ExternalConnectionsTest {
         composeTestRule.onNodeWithText("Connections to other services").performScrollTo()
         composeTestRule
             .onNodeWithText(
-                "Downloads each bank’s logo from its website. The bank sees that your device asked, nothing about your budget.",
+                "Tandem downloads each linked bank’s logo from that bank’s website. The bank can see that your device asked, but nothing about your budget.",
             ).assertExists()
         composeTestRule
             .onNodeWithText("Show bank logos")
@@ -136,7 +136,7 @@ class ExternalConnectionsTest {
 
         composeTestRule
             .onNodeWithText(
-                "Downloads daily rates from Frankfurter. Only currency codes and dates are sent.",
+                "Tandem downloads daily reference rates for your budget’s currencies from Frankfurter, a free, open-source service. Only currency codes and dates are sent.",
             ).performScrollTo()
         composeTestRule
             .onNodeWithText("Fetch exchange rates")

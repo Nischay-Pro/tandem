@@ -66,11 +66,13 @@
     <string name="card_network_none">无</string>
     <string name="connections_all_services">Tandem 会连接的所有服务</string>
     <string name="connections_bank_logos">显示银行图标</string>
+    <string name="connections_bank_logos_detail">Tandem 会直接从各关联银行的官网获取图标。银行仅会收到设备请求，不会获取任何预算数据。</string>
     <string name="connections_bank_logos_shared_limit">银行仅知晓设备发起了请求，无法获取任何预算信息</string>
     <string name="connections_bank_logos_shared_source">图标直接来自各关联银行官网</string>
     <string name="connections_bank_logos_short">银行图标</string>
     <string name="connections_bank_logos_subtitle">来自各银行官网</string>
     <string name="connections_exchange_rates">获取汇率</string>
+    <string name="connections_exchange_rates_detail">Tandem 会从免费开源的 Frankfurter 服务获取预算币种的每日参考汇率，仅发送币种代码和日期。</string>
     <string name="connections_exchange_rates_shared_limit">仅发送币种代码和日期</string>
     <string name="connections_exchange_rates_shared_source">来自免费开源服务 Frankfurter 的每日参考汇率</string>
     <string name="connections_exchange_rates_short">汇率</string>
@@ -229,6 +231,7 @@
     <string name="setup_budget_is_ready">“%1$s”已就绪，首次离线副本已保存至本设备。</string>
     <string name="setup_budgets">预算</string>
     <string name="setup_cancel">取消</string>
+    <string name="setup_certificate_check">%1$s 使用了本设备未信任的证书（例如自签名证书）。如果这是你自己的服务器，请核对下方指纹是否与服务器显示的一致。</string>
     <string name="setup_certificate_fingerprint">SHA-256 指纹</string>
     <string name="setup_certificate_trust">信任此服务器的证书</string>
     <string name="setup_change">更改</string>

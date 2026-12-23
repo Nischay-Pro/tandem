@@ -52,7 +52,7 @@ class UncertainWriteScreenTest {
         composeTestRule.onNodeWithText("Status unknown.").assertExists()
         composeTestRule
             .onNodeWithText(
-                "Actual couldn’t confirm the save. Check Actual first.",
+                "Actual couldn’t confirm whether this was saved. Check Actual before retrying.",
             ).assertExists()
         composeTestRule.onNodeWithText("Try again").performScrollTo().performClick()
         assertTrue(retryRequested)
@@ -188,7 +188,7 @@ class UncertainWriteScreenTest {
         composeTestRule.onNodeWithText("Status not found.").assertExists()
         composeTestRule
             .onNodeWithText(
-                "Actual has no record of this edit. Keep it or remove it.",
+                "Actual has no record of this edit. Keep it here or remove it.",
                 substring = true,
             ).assertExists()
         composeTestRule.onNodeWithText("Check again").assertExists()
