@@ -46,21 +46,16 @@ internal actual fun rememberStatementFilePicker(
                 }
             }
         }
-    return remember(launcher) {
-        {
-            launcher.launch(
-                arrayOf(
-                    "text/*",
-                    "application/json",
-                    BINARY_MIME_TYPE,
-                    OFX_MIME_TYPE,
-                    QFX_MIME_TYPE,
-                    INTUIT_QFX_MIME_TYPE,
-                ),
-            )
-        }
-    }
+    return remember(launcher, binary) { { launcher.launch(pickableMimeTypes(binary)) } }
 }
+
+/** File apps report a backup's type differently, so a [binary] pick offers every file and its content decides. */
+internal fun pickableMimeTypes(binary: Boolean): Array<String> =
+    if (binary) {
+        arrayOf("*/*")
+    } else {
+        arrayOf("text/*", "application/json", BINARY_MIME_TYPE, OFX_MIME_TYPE, QFX_MIME_TYPE, INTUIT_QFX_MIME_TYPE)
+    }
 
 internal fun readStatementFile(
     resolver: android.content.ContentResolver,

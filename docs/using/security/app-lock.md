@@ -12,7 +12,7 @@ Lock Tandem behind biometrics, block edits on this device, and see how encrypted
 2. Turn on **Biometric unlock**.
 3. Confirm with your fingerprint, face or device lock when your device asks.
 
-Tandem then asks for your device lock each time it starts, and again after it has been in the background for the **Lock after** time. An encrypted budget asks to be unlocked with its own password or biometrics instead, and that counts for the app lock too. If you choose another budget from there, Tandem asks for your device lock first.
+Tandem then asks for your device lock each time it starts, and again after it has been in the background for the **Lock after** time. An encrypted budget asks to be unlocked with its own password or biometrics instead, and that counts for the app lock too. If you choose another budget from there, Tandem asks for your device lock first. With no server and no budget or budget copy on the device, such as after **Sign out and erase data**, it doesn't ask. **Biometric unlock** stays on and asks again once there is one.
 
 When the switch can't be turned on, its description says why:
 

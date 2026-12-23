@@ -57,7 +57,11 @@ internal fun SavedServerSections(
     val busy = mobileSession.isSigningIn || mobileSession.isSwitchingServer
     var removing by remember { mutableStateOf<SavedServer?>(null) }
     mobileSession.savedServers.forEach { server ->
-        SectionCard(serverAddressHost(server.serverUrl), stringResource(Res.string.switch_budget_other_server)) {
+        SectionCard(
+            serverAddressHost(server.serverUrl),
+            stringResource(Res.string.switch_budget_other_server),
+            titleIsAddress = true,
+        ) {
             if (server.budgets.isEmpty()) {
                 SectionCardBody { BodyText(stringResource(Res.string.setup_no_budgets_available)) }
             }

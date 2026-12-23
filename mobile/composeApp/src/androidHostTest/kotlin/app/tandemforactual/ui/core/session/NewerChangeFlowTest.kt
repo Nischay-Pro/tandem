@@ -18,15 +18,23 @@ import app.tandemforactual.data.actual.ZipArchive
 import app.tandemforactual.data.database.ActualBudgetFiles
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.beginBudgetMutation
+import app.tandemforactual.data.store.cancelQueuedBudgetMutation
+import app.tandemforactual.data.store.completeBudgetMutationAfterConfirmation
 import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.ui.core.EMPTY_BUDGET
 import app.tandemforactual.ui.core.session.budget.copyBudgetMonth
+import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryCreate
 import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryDelete
+import app.tandemforactual.ui.core.session.budget.persistCurrentBudgetReorderQueue
 import app.tandemforactual.ui.core.session.budget.processQueuedBudgetReorders
 import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
 import app.tandemforactual.ui.core.session.budget.retryBudgetMutation
+import app.tandemforactual.ui.core.session.budget.sendHeadIfStillFirst
 import app.tandemforactual.ui.core.session.budget.setBudgetCategoryNote
+import app.tandemforactual.ui.core.session.budget.settleAfterSend
 import app.tandemforactual.ui.core.session.budget.undoBudgetCategoryDelete
+import app.tandemforactual.ui.core.session.feedback.BudgetActionOutcome
 import app.tandemforactual.ui.feature.budget.components.BudgetMonthTarget
 import app.tandemforactual.ui.feature.budget.components.MoneyMove
 import app.tandemforactual.ui.feature.budget.components.applyMoneyMove
@@ -43,11 +51,15 @@ import java.time.YearMonth
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -110,6 +122,167 @@ class NewerChangeFlowTest {
             send { assigned(food) == 120L }
             assertEquals(999L, assigned(rent))
         }
+
+    @Test
+    fun aFinishedEditAtTheHeadIsSkippedQuietlyAndTheNextOneIsSent() =
+        withBudget {
+            session.budgetEdits.setBudgetCategoryNote("budget-1", rent, "Done already", null)
+            val note = head().operationId
+            assign(food, 120)
+            finish(note)
+            send { assigned(food) == 120L && queueEmpty() }
+            assertTrue(
+                session.budgetQueue.budgetReorderQueue.statuses.values
+                    .none { it.message != null },
+            )
+        }
+
+    @Test
+    fun aSenderCancelledOnceActualHasTheEditStillMovesTheQueueOn() =
+        withBudget {
+            session.budgetEdits.setBudgetCategoryNote("budget-1", rent, "Sent", null)
+            val request = head()
+            session.budgetQueue.persistCurrentBudgetReorderQueue()
+            assertTrue(repository.beginBudgetMutation(request.operationId))
+            val applied = BudgetActionOutcome(appliedButRefreshFailed = false, shouldRetry = false, httpStatus = null, errorCode = null)
+            CoroutineScope(Dispatchers.Unconfined)
+                .launch(start = CoroutineStart.UNDISPATCHED) {
+                    coroutineContext.job.cancel()
+                    session.budgetQueue.settleAfterSend(request, true, false, applied, null, null, null, null)
+                }.join()
+            assertEquals("committed", status(request.operationId))
+            assertTrue(queueEmpty())
+        }
+
+    @Test
+    fun anEditBehindAFinishedCreateGetsTheIdActualGave() =
+        withBudget {
+            val gym = tablet.createBudgetCategory("budget-1", group, "Gym", null, "gym")
+            val local = session.budgetQueue.enqueueBudgetCategoryCreate("budget-1", group, "Gym", listOf(food, rent), null)
+            val create = head().operationId
+            assertTrue(session.budgetEdits.setBudgetCategoryNote("budget-1", checkNotNull(local), "Leg day", null))
+            val note =
+                session.budgetQueue.budgetReorderQueue.moves
+                    .last()
+                    .operationId
+            finish(create)
+            send { status(note) == "committed" && queueEmpty() }
+            assertTrue(gym in server.noteRows())
+            assertTrue(server.noteRows().none { it.startsWith("local-category") })
+        }
+
+    @Test
+    fun aQueueStoredWithAFinishedEditStartsWithoutIt() =
+        withBudget {
+            session.budgetEdits.setBudgetCategoryNote("budget-1", rent, "Done already", null)
+            val note = head().operationId
+            assign(food, 120)
+            finish(note)
+            session.budgetQueue.budgetQueueLoaded = false
+            session.budgetQueue.budgetReorderQueueState = BudgetReorderQueueState()
+            assertTrue(session.budgetQueue.restoreBudgetReorderQueue())
+            assertEquals(1, session.budgetQueue.budgetReorderQueue.moves.size)
+            send { assigned(food) == 120L && queueEmpty() }
+        }
+
+    @Test
+    fun anEditLeftSendingByACancelledSenderIsCommittedOnceByTheNextOne() =
+        withBudget {
+            val first = assign(food, 120)
+            time = maxOf(time, start + 4 * HOUR)
+            runBlocking {
+                val sender =
+                    launch(Dispatchers.Default, CoroutineStart.LAZY) { session.budgetQueue.processQueuedBudgetReorders() }
+                server.whenApplied = {
+                    server.whenApplied = null
+                    sender.cancel()
+                }
+                sender.start()
+                withTimeout(WAIT_MILLIS) {
+                    while (sender.isActive) {
+                        Snapshot.sendApplyNotifications()
+                        delay(20)
+                    }
+                }
+            }
+            assertEquals("sending", status(first))
+            val stored = server.messageCount()
+            send { status(first) == "committed" && queueEmpty() }
+            assertEquals(stored, server.messageCount())
+            session.budgetEdits.setBudgetCategoryNote("budget-1", rent, "Next", null)
+            val next = head().operationId
+            send { status(next) == "committed" && queueEmpty() }
+            assertEquals(120L, assigned(food))
+        }
+
+    @Test
+    fun aRowLeftSendingByAnotherSenderWhileTheLoopRunsIsRecovered() =
+        withBudget {
+            val first = assign(food, 120)
+            val request = head()
+            val queue = session.budgetQueue
+            time = maxOf(time, start + 4 * HOUR)
+            queue.isCorrectingBudgetMutation = true
+            runBlocking {
+                val loop = launch(Dispatchers.Default) { queue.processQueuedBudgetReorders() }
+                val other =
+                    launch(Dispatchers.Default, CoroutineStart.LAZY) {
+                        session.withNothingSending { queue.sendHeadIfStillFirst(request) }
+                    }
+                server.whenApplied = {
+                    server.whenApplied = null
+                    other.cancel()
+                }
+                other.join()
+                assertEquals("sending", status(first))
+                val stored = server.messageCount()
+                queue.isCorrectingBudgetMutation = false
+                withTimeout(WAIT_MILLIS) {
+                    while (status(first) != "committed" || !queueEmpty()) {
+                        Snapshot.sendApplyNotifications()
+                        delay(20)
+                    }
+                }
+                assertEquals(stored, server.messageCount())
+                loop.cancelAndJoin()
+            }
+            session.budgetEdits.setBudgetCategoryNote("budget-1", rent, "Next", null)
+            val next = head().operationId
+            send { status(next) == "committed" && queueEmpty() }
+            assertEquals(120L, assigned(food))
+        }
+
+    @Test
+    fun anEditWithNoStoredRowThatCantBeStoredAgainFailsInsteadOfVanishing() =
+        withBudget {
+            session.budgetEdits.setBudgetCategoryNote("budget-1", rent, "Lost", null)
+            val lost = head()
+            session.budgetEdits.setBudgetCategoryNote("budget-1", food, "Kept", null)
+            session.budgetQueue.persistCurrentBudgetReorderQueue()
+            assertTrue(repository.cancelQueuedBudgetMutation(lost.operationId))
+            session.budgetQueue.budgetQueueLoaded = false
+            session.budgetQueue.sendMutex.withLock { session.budgetQueue.sendHeadIfStillFirst(lost) }
+            session.budgetQueue.budgetQueueLoaded = true
+            assertEquals(1, session.budgetQueue.budgetReorderQueue.moves.size)
+            assertTrue(
+                session.budgetQueue.budgetReorderQueue.statuses.values
+                    .any { it.message != null },
+            )
+        }
+
+    private fun Rig.head() =
+        session.budgetQueue.budgetReorderQueue.moves
+            .first()
+
+    private fun Rig.queueEmpty() =
+        session.budgetQueue.budgetReorderQueue.moves
+            .isEmpty()
+
+    private suspend fun Rig.finish(operationId: String) {
+        session.budgetQueue.persistCurrentBudgetReorderQueue()
+        assertTrue(repository.beginBudgetMutation(operationId))
+        repository.completeBudgetMutationAfterConfirmation(operationId)
+    }
 
     @Test
     fun undoingAnEditInReviewKeepsTheNewerAmount() =
@@ -213,6 +386,8 @@ class NewerChangeFlowTest {
         val repository: LocalBudgetRepository,
         val food: String,
         val rent: String,
+        val group: String,
+        val server: PlainActualServer,
         private val setTime: (Long) -> Unit,
     ) {
         var time = 0L
@@ -304,7 +479,7 @@ class NewerChangeFlowTest {
                 assertTrue(session.isAuthenticated)
                 session.loadBudgets()
                 assertTrue(session.budgetQueue.restoreBudgetReorderQueue())
-                Rig(session, tablet, repository, food, rent) { now = it }.also { it.time = start }.block()
+                Rig(session, tablet, repository, food, rent, group, server) { now = it }.also { it.time = start }.block()
                 session.stopWork()
             } finally {
                 database.close()
@@ -313,6 +488,18 @@ class NewerChangeFlowTest {
 
     /** An Actual server with one empty budget that downloads and syncs. */
     private class PlainActualServer {
+        var whenApplied: (() -> Unit)? = null
+
+        @Synchronized
+        fun messageCount() = messages.size
+
+        @Synchronized
+        fun noteRows() =
+            messages.values
+                .map { SyncProtocol.decodeMessage(it.content) }
+                .filter { it.dataset == "notes" }
+                .map { it.row }
+
         private val archive = ZipArchive.write(mapOf("db.sqlite" to File("src/commonMain/composeResources/$EMPTY_BUDGET").readBytes()))
         private val messages = linkedMapOf<String, MessageEnvelope>()
         private var merkle = MerkleTrie.fromJson("{}")
@@ -365,6 +552,7 @@ class NewerChangeFlowTest {
                     merkle = merkle.insert(checkNotNull(ActualTimestamp.parse(message.timestamp)))
                 }
             }
+            if (sent.messages.isNotEmpty()) whenApplied?.invoke()
             val known = sent.messages.map { it.timestamp }.toSet()
             val missing = messages.values.filter { it.timestamp > sent.since && it.timestamp !in known }
             return SyncProtocol.encode(SyncResponse(missing, merkle.prune().toJson().toString()))

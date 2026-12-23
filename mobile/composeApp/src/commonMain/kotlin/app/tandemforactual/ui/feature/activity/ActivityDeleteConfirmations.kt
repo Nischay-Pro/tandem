@@ -59,10 +59,9 @@ internal fun ActivityBulkDeleteEffect(
         if (selection.confirmBulkDelete) {
             selection.isDeletingSelection = true
             try {
-                if (deleteTransactionSelection(mobileSession, budgetId, selection.selectedTransactionIds)) {
-                    selection.selectedTransactionIds = emptySet()
-                    selection.selectionMode = false
-                }
+                val outcome = deleteTransactionSelection(mobileSession, budgetId, selection.selectedTransactionIds)
+                selection.selectedTransactionIds = outcome.remaining
+                if (outcome.done) selection.selectionMode = false
             } finally {
                 selection.isDeletingSelection = false
                 selection.confirmBulkDelete = false

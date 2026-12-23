@@ -4480,6 +4480,7 @@
     <string name="rules_this_rule">this rule</string>
     <string name="rules_to">To</string>
     <string name="rules_using">Using %1$s</string>
+    <string name="rules_value_empty">empty</string>
     <string name="savings_goal_date">Target date (optional)</string>
     <string name="savings_goal_delete_confirm">Delete goal</string>
     <string name="savings_goal_delete_dismiss">Keep goal</string>
@@ -4501,6 +4502,7 @@
     <string name="savings_goals_saved_of_target_monthly">%1$s of %2$s · about %3$s a month</string>
     <string name="savings_goals_target">Target %1$s</string>
     <string name="savings_goals_target_by">Target %1$s by %2$s</string>
+    <string name="schedule_actions_wait_for_sync">A waiting change must sync first.</string>
     <string name="schedule_completed_notice">Completed %1$s</string>
     <string name="schedule_delete">Delete</string>
     <string name="schedule_delete_hint">Confirm deleting this schedule in the alert.</string>
@@ -5001,7 +5003,6 @@
     <string name="session_category_restore_name_taken">Another category has this name. Rename it, then add this one.</string>
     <string name="session_category_restore_unavailable">Can’t undo after a restart. Add the category again.</string>
     <string name="session_category_update_failed">Couldn’t update this category. Try again.</string>
-    <string name="session_change_no_longer_pending">This change is no longer pending.</string>
     <string name="session_change_save_failed">Couldn’t save this change on this device.</string>
     <string name="session_change_storage_unavailable">Can’t save this change. Restart the app.</string>
     <string name="session_check_change_failed">Tandem couldn’t check this change. Try again.</string>
@@ -5212,10 +5213,10 @@
     <string name="session_queue_saved_refreshing_item">Saved in Actual. Refreshing the new budget item.</string>
     <string name="session_queue_saved_waiting_refresh">Saved in Actual. Waiting for the budget to refresh.</string>
     <string name="session_queue_sign_in_to_send">Saved on this device. Sign in again to send it.</string>
-    <string name="session_queue_waiting_connection">Saved on this device. Waiting for a connection to Tandem.</string>
+    <string name="session_queue_waiting_connection">Saved on this device. Waiting for a connection to Actual.</string>
     <string name="session_queue_waiting_connection_refresh">Waiting for a connection to refresh this category group.</string>
     <string name="session_queue_waiting_read_only">Waiting on this device until read-only is off.</string>
-    <string name="session_queue_waiting_recovery">Saved on this device. Waiting for Tandem to recover.</string>
+    <string name="session_queue_waiting_recovery">Saved on this device. Waiting for Actual to recover.</string>
     <string name="session_queue_waiting_refresh_retry">Saved here. Waiting to refresh Actual before retrying.</string>
     <string name="session_queue_waiting_server_update">Saved here. Waiting for your Tandem server to update.</string>
     <string name="session_read_only_actual">This Actual version is no longer supported. Update Actual to make changes.</string>

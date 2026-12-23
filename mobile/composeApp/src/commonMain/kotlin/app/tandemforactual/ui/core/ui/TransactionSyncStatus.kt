@@ -84,6 +84,9 @@ internal fun transactionSyncOperations(pendingWrites: List<OutboxOperationEntity
     return changes + posts
 }
 
+/** The status that most needs the person's attention, or null with none. */
+internal fun mostUrgentSyncStatus(statuses: List<String>): String? = statuses.maxByOrNull(::transactionSyncRank)
+
 /** The change a row waits on: its own, else for the other side of a waiting transfer the change of the transfer it follows. */
 internal fun transactionSyncOperation(
     syncOperations: Map<String, OutboxOperationEntity>,

@@ -388,6 +388,8 @@ private fun scheduleAction(
     recordId: String,
     action: String,
     patchJson: String,
+    status: String = "queued",
+    createdAt: Long = 1L,
 ) = OutboxOperationEntity(
     operationId = id,
     idempotencyKey = "schedule-action:$id",
@@ -405,10 +407,10 @@ private fun scheduleAction(
     optimisticPayeeId = null,
     optimisticAmountMinor = null,
     optimisticBudgetMonth = null,
-    status = "queued",
+    status = status,
     attemptCount = 0,
     serverOperationId = null,
     lastErrorCode = null,
-    createdAtEpochMs = 1L,
-    updatedAtEpochMs = 1L,
+    createdAtEpochMs = createdAt,
+    updatedAtEpochMs = createdAt,
 )

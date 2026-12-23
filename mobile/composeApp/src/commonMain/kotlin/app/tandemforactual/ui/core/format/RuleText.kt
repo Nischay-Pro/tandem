@@ -107,6 +107,7 @@ import app.tandemforactual.ui.generated.resources.rules_op_on_budget
 import app.tandemforactual.ui.generated.resources.rules_op_one_of
 import app.tandemforactual.ui.generated.resources.rules_runs_first
 import app.tandemforactual.ui.generated.resources.rules_runs_last
+import app.tandemforactual.ui.generated.resources.rules_value_empty
 import app.tandemforactual.ui.generated.resources.schedules_money_in
 import app.tandemforactual.ui.generated.resources.schedules_money_out
 import app.tandemforactual.ui.generated.resources.session_list_and
@@ -125,6 +126,7 @@ import app.tandemforactual.ui.generated.resources.templates_delete_transaction
 import app.tandemforactual.ui.generated.resources.transactions_split_transaction
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -314,19 +316,44 @@ internal fun ruleConditionSummary(
 
                     else -> ruleFieldLabel(wireField)
                 }
-            ruleCondition(field, condition.stringValue(OP_FIELD) ?: IS_OPERATOR, values.text(wireField, condition[VALUE_FIELD]))
+            val raw = condition[VALUE_FIELD]
+            ruleCondition(
+                field,
+                condition.stringValue(OP_FIELD) ?: IS_OPERATOR,
+                values.text(wireField, raw),
+                raw == null || raw is JsonNull,
+            )
         }.let { if (anyMatch) it.joinedWithOrs() else it.joinedWithDots() } ?: uiText(Res.string.rules_every_transaction)
+
+private val NULLABLE_OPERATORS = setOf(IS_OPERATOR, IS_NOT_OPERATOR)
 
 private fun ruleCondition(
     field: UiText,
     op: String,
     value: UiText?,
+    valueIsEmpty: Boolean,
 ): UiText {
     val template = ruleOperators[op]?.second
     return when {
-        value == null -> uiText(Res.string.rules_condition_no_value, field, ruleOperatorLabel(op))
-        template != null -> uiText(template, field, value)
-        else -> uiText(Res.string.rules_condition_other, field, op, value)
+        value == null && valueIsEmpty && template != null && op in NULLABLE_OPERATORS -> {
+            uiText(
+                template,
+                field,
+                uiText(Res.string.rules_value_empty),
+            )
+        }
+
+        value == null -> {
+            uiText(Res.string.rules_condition_no_value, field, ruleOperatorLabel(op))
+        }
+
+        template != null -> {
+            uiText(template, field, value)
+        }
+
+        else -> {
+            uiText(Res.string.rules_condition_other, field, op, value)
+        }
     }
 }
 
