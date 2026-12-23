@@ -17,6 +17,7 @@ import app.tandemforactual.ui.core.TO_CATEGORY_ID_FIELD
 import app.tandemforactual.ui.core.TYPE_FIELD
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BudgetReorderKind
+import app.tandemforactual.ui.core.session.EditIdentity
 import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
 import app.tandemforactual.ui.core.session.budget.BudgetEdits
 import app.tandemforactual.ui.generated.resources.Res
@@ -34,6 +35,7 @@ internal suspend fun BudgetEdits.setBudgetCategoryAmount(
     month: String,
     amountMinor: Long,
     encryptionPassword: String?,
+    identity: EditIdentity = EditIdentity(),
 ): Boolean {
     if (amountMinor !in -ACTUAL_MAX_SAFE_AMOUNT..ACTUAL_MAX_SAFE_AMOUNT) {
         host.feedback.budgetActionMessage = uiText(Res.string.session_assigned_too_large)
@@ -49,6 +51,7 @@ internal suspend fun BudgetEdits.setBudgetCategoryAmount(
             put(AMOUNT_MINOR_FIELD, amountMinor)
         },
         encryptionPassword,
+        identity = identity,
     )
 }
 
@@ -122,6 +125,7 @@ internal suspend fun BudgetEdits.holdBudgetForNextMonth(
     month: String,
     amountMinor: Long,
     encryptionPassword: String?,
+    identity: EditIdentity = EditIdentity(),
 ): Boolean =
     queue.enqueueOfflineBudgetMutation(
         budgetId,
@@ -133,12 +137,14 @@ internal suspend fun BudgetEdits.holdBudgetForNextMonth(
             put(AMOUNT_MINOR_FIELD, amountMinor)
         },
         encryptionPassword,
+        identity = identity,
     )
 
 internal suspend fun BudgetEdits.resetBudgetHold(
     budgetId: String,
     month: String,
     encryptionPassword: String?,
+    identity: EditIdentity = EditIdentity(),
 ): Boolean =
     queue.enqueueOfflineBudgetMutation(
         budgetId,
@@ -147,6 +153,7 @@ internal suspend fun BudgetEdits.resetBudgetHold(
         "budget-$month",
         buildJsonObject { put(MONTH_FIELD, month) },
         encryptionPassword,
+        identity = identity,
     )
 
 /** Stops every income category holding its money for next month, in [month] alone, as Actual's menu does. */
@@ -172,6 +179,7 @@ internal suspend fun BudgetEdits.moveBudgetMoney(
     amountMinor: Long,
     encryptionPassword: String?,
     noteAmount: String? = null,
+    identity: EditIdentity = EditIdentity(),
 ): Boolean {
     if (fromCategoryId == toCategoryId || amountMinor <= 0L) {
         host.feedback.budgetActionMessage = uiText(Res.string.session_move_money_invalid)
@@ -190,6 +198,7 @@ internal suspend fun BudgetEdits.moveBudgetMoney(
             noteAmount?.let { put(NOTE_AMOUNT_FIELD, it) }
         },
         encryptionPassword,
+        identity = identity,
     )
 }
 
@@ -202,6 +211,7 @@ internal suspend fun BudgetEdits.undoBudgetMoneyMove(
     month: String,
     moved: MovedMoney,
     encryptionPassword: String?,
+    identity: EditIdentity = EditIdentity(),
 ): Boolean =
     queue.enqueueOfflineBudgetMutation(
         budgetId,
@@ -223,6 +233,7 @@ internal suspend fun BudgetEdits.undoBudgetMoneyMove(
             )
         },
         encryptionPassword,
+        identity = identity,
     )
 
 internal suspend fun BudgetEdits.setBudgetType(

@@ -84,6 +84,7 @@ suspend fun TandemApiClient.importBudgetAccountTransactions(
                         it.importedId,
                         cleared = true.takeIf { reviewed },
                         matchId = it.matchId,
+                        fileAmount = it.fileAmountMinor,
                     )
                 },
                 reviewed,
@@ -111,6 +112,10 @@ suspend fun TandemApiClient.budgetAccountLedger(
                 it.importedId,
                 it.cleared,
                 it.reconciled,
+                it.bankSynced,
+                it.fileDate,
+                it.fileAmount,
+                it.filePayee,
             )
         }
     }

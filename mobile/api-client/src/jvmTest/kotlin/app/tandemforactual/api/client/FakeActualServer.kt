@@ -10,6 +10,7 @@ import app.tandemforactual.data.actual.MessageEnvelope
 import app.tandemforactual.data.actual.SyncProtocol
 import app.tandemforactual.data.actual.SyncResponse
 import app.tandemforactual.data.database.ActualBudgetFiles
+import app.tandemforactual.data.database.SetAsideCopy
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
@@ -381,6 +382,11 @@ internal class TempBudgetFiles : ActualBudgetFiles {
         file(budgetId).renameTo(directory.resolve("$budgetId-$label.sqlite"))
     }
 
+    override fun setAsideCopies(budgetId: String): List<SetAsideCopy> =
+        directory.listFiles { file -> file.name.startsWith("$budgetId-reset-") && file.extension == "sqlite" }.orEmpty().map { copy ->
+            SetAsideCopy(keyInfo = null) { ActualDatabase(BundledSQLiteDriver().open(copy.path)) }
+        }
+
     override fun open(budgetId: String): ActualDatabase? =
         file(budgetId)
             .takeIf {
@@ -459,6 +465,16 @@ internal class SealingBudgetFiles(
         plain.remove(budgetId)
         sealed(budgetId).delete()
     }
+}
+
+/** How many changes the device's copy still holds, after trying to send them when [sendFirst]. */
+internal suspend fun TandemApiClient.unsentBudgetChanges(
+    budgetId: String,
+    password: String?,
+    sendFirst: Boolean = false,
+): Int {
+    if (sendFirst) budget(budgetId, password, download = false).syncWhenPossible()
+    return deviceCopyChanges(budgetId, password).count
 }
 
 /** An API key in the shape Actual makes them, which the fake server accepts wherever Actual does. */

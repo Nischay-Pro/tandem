@@ -78,8 +78,8 @@ class LocalBudgetQueriesTest : LocalBudgetRepositoryFixtures() {
                         cleared("future-spend", "2099-12-31", -500L, """"cleared":true"""),
                         cleared("atm-in", "2026-12-05", 6_000L, """"cleared":false,"transferId":"atm-out""""),
                         cleared("split", "2026-12-06", -900L, """"cleared":true,"isParent":true"""),
-                        cleared("split-a", "2026-12-06", -400L, """"cleared":true,"isChild":true"""),
-                        cleared("split-b", "2026-12-06", -500L, """"cleared":true,"isChild":true"""),
+                        cleared("split-a", "2026-12-06", -400L, """"cleared":true,"isChild":true,"parentId":"split""""),
+                        cleared("split-b", "2026-12-06", -500L, """"cleared":true,"isChild":true,"parentId":"split""""),
                     ),
                 )
 
@@ -389,6 +389,38 @@ class LocalBudgetQueriesTest : LocalBudgetRepositoryFixtures() {
                 database.close()
             }
         }
+
+    @Test
+    fun aNewSplitWaitingToSyncCountsNeitherOnTheAppIconNorOnHome() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                repository.applySnapshot(BUDGET, GENERATION, "c1", emptyList())
+                val lines = """[{"amount":-600,"category":"food"},{"amount":-400,"category":"fun"}]"""
+                repository.enqueueWrite(newTransaction("split", ""","subtransactions":$lines"""))
+                repository.enqueueWrite(newTransaction("plain", ""","subtransactions":[]"""))
+
+                assertEquals(listOf("plain"), repository.findUncategorizedTransactions(BUDGET).map { it.recordId })
+                assertEquals(1, attentionCount(repository, BUDGET))
+            } finally {
+                database.close()
+            }
+        }
+
+    private fun newTransaction(
+        id: String,
+        extra: String,
+    ): LocalWriteRequest {
+        val json = """{"id":"$id","account":"checking","date":"2026-12-20","amount":-1000$extra}"""
+        return createRequest(recordId = id).copy(
+            operationId = "op-$id",
+            idempotencyKey = "key-$id",
+            patchJson = json,
+            optimisticJson = json,
+            optimisticProjection = LocalRecordProjection("2026-12-20", "checking", null, null, -1000L, null),
+        )
+    }
 
     @Test
     fun localRecordsSupportLiveObservationAndIndexedFilters() =

@@ -39,6 +39,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.TABULAR_NUMERALS
+import app.tandemforactual.ui.core.format.labelInSentence
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.theme.TandemIconSize
@@ -294,7 +295,7 @@ private fun TextFieldDecoration(
         if (options.isSecret) {
             TandemIconButton(
                 if (secretRevealed) Lucide.EyeOff else Lucide.Eye,
-                stringResource(if (secretRevealed) Res.string.field_hide_secret else Res.string.field_show_secret, label),
+                stringResource(if (secretRevealed) Res.string.field_hide_secret else Res.string.field_show_secret, labelInSentence(label)),
                 sizeDp = 32,
                 iconSizeDp = 18,
                 tint = palette.muted,

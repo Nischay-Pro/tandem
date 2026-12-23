@@ -40,7 +40,10 @@ class ActualBudgetEdits(
         accountId: String,
         rows: List<ImportRow>,
         reviewed: Boolean = false,
-    ): ImportResult = ActualImport(writer).reconcile(accountId, rows, reviewed = reviewed)
+    ): ImportResult =
+        ActualImport(writer)
+            .reconcile(accountId, rows, reviewed = reviewed)
+            .also { TandemFileImports(db).add(it.rows) }
 
     val schedules = ActualScheduleEdits(writer, today)
 

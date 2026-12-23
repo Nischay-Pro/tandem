@@ -16,9 +16,15 @@ import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.plans_at_risk_budget
+import app.tandemforactual.ui.generated.resources.plans_at_risk_changes
 import app.tandemforactual.ui.generated.resources.plans_at_risk_confirm
+import app.tandemforactual.ui.generated.resources.plans_at_risk_earlier_copy
 import app.tandemforactual.ui.generated.resources.plans_at_risk_keep
 import app.tandemforactual.ui.generated.resources.plans_at_risk_locked
+import app.tandemforactual.ui.generated.resources.plans_at_risk_lost
+import app.tandemforactual.ui.generated.resources.plans_at_risk_lost_address
+import app.tandemforactual.ui.generated.resources.plans_at_risk_lost_keep
+import app.tandemforactual.ui.generated.resources.plans_at_risk_lost_other_sign_in
 import app.tandemforactual.ui.generated.resources.plans_at_risk_message
 import app.tandemforactual.ui.generated.resources.plans_at_risk_old_copy
 import app.tandemforactual.ui.generated.resources.plans_at_risk_other_sign_in
@@ -27,7 +33,7 @@ import app.tandemforactual.ui.generated.resources.session_saved_budget
 import app.tandemforactual.ui.generated.resources.setup_cancel
 import org.jetbrains.compose.resources.stringResource
 
-/** Asks before a sign-in deletes plans kept only on this device, naming the budgets that are this person's own. */
+/** Asks before a sign-in deletes plans or changes kept only on this device, naming the budgets that are this person's own. */
 @Composable
 internal fun PlansAtRiskDialog(
     state: AppState,
@@ -40,7 +46,9 @@ internal fun PlansAtRiskDialog(
         message = stringResource(Res.string.plans_at_risk_message, atRisk.serverUrl),
         confirmLabel = stringResource(Res.string.plans_at_risk_confirm),
         dismissLabel = stringResource(Res.string.setup_cancel),
+        preferDismiss = atRisk.losesChanges,
         content = {
+            LostChangesNotice(state, atRisk)
             atRisk.plans.groupBy { it.budgetId }.forEach { (budgetId, plans) ->
                 InlineMessage(
                     stringResource(Res.string.plans_at_risk_budget, savedBudgetName(state, budgetId), planList(plans).resolve()),
@@ -50,9 +58,18 @@ internal fun PlansAtRiskDialog(
             atRisk.lockedBudgetIds.forEach { budgetId ->
                 InlineMessage(stringResource(Res.string.plans_at_risk_locked, savedBudgetName(state, budgetId)), InlineMessageKind.WARNING)
             }
+            atRisk.changedBudgetIds.forEach { budgetId ->
+                InlineMessage(stringResource(Res.string.plans_at_risk_changes, savedBudgetName(state, budgetId)), InlineMessageKind.WARNING)
+            }
             atRisk.setAsideBudgetIds.forEach { budgetId ->
                 InlineMessage(
                     stringResource(Res.string.plans_at_risk_old_copy, savedBudgetName(state, budgetId)),
+                    InlineMessageKind.WARNING,
+                )
+            }
+            atRisk.earlierCopyBudgetIds.forEach { budgetId ->
+                InlineMessage(
+                    stringResource(Res.string.plans_at_risk_earlier_copy, savedBudgetName(state, budgetId)),
                     InlineMessageKind.WARNING,
                 )
             }
@@ -64,6 +81,23 @@ internal fun PlansAtRiskDialog(
         onDismissRequest = onCancel,
         onConfirm = onContinue,
     )
+}
+
+/** Names the budgets whose changes nothing can send any more, and how to keep them if their server comes back. */
+@Composable
+private fun LostChangesNotice(
+    state: AppState,
+    atRisk: PlansAtRisk,
+) {
+    if (!atRisk.losesChanges) return
+    atRisk.lostBudgetIds.forEach { budgetId ->
+        InlineMessage(stringResource(Res.string.plans_at_risk_lost, savedBudgetName(state, budgetId)), InlineMessageKind.WARNING)
+    }
+    if (atRisk.losesHiddenChanges) {
+        InlineMessage(stringResource(Res.string.plans_at_risk_lost_other_sign_in), InlineMessageKind.WARNING)
+    }
+    val addresses = atRisk.lostServerUrls.joinToString("\n").ifEmpty { stringResource(Res.string.plans_at_risk_lost_address) }
+    InlineMessage(stringResource(Res.string.plans_at_risk_lost_keep, addresses), InlineMessageKind.INFO)
 }
 
 @Composable

@@ -153,6 +153,7 @@ internal fun AppHeader(
             onOpenMenu,
             onBudget,
         ) {
+            if (onAddTransaction != null) HeaderAddButton(addTransactionEnabled, onAddTransaction)
             AppHeaderActions(
                 route,
                 state,

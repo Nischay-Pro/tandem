@@ -40,7 +40,6 @@ import app.tandemforactual.ui.core.state.isTab
 import app.tandemforactual.ui.core.state.loadMerchantIconCatalog
 import app.tandemforactual.ui.core.state.loadMerchantIconMatcherPack
 import app.tandemforactual.ui.design.theme.TandemMotion
-import app.tandemforactual.ui.feature.onboarding.abandonedServerAddressFix
 import app.tandemforactual.ui.feature.onboarding.changeServerAddress
 import app.tandemforactual.ui.feature.transactions.receipt.fillFromSharedText
 import app.tandemforactual.ui.feature.transactions.receipt.fillNewTransaction
@@ -103,9 +102,13 @@ internal fun NavigationEffects(ctx: ShellContext) {
     }
     SideEffect { mobileSession.feedback.setBudgetActionRoute(ctx.routeEntry) }
     LaunchedEffect(route) { state.dropRequestsLeftBehind(route) }
-    LaunchedEffect(route, mobileSession.isAuthenticated, mobileSession.openIdLoginProofState.addsServer) {
-        val connected = mobileSession.apiClient.currentServerUrl.takeIf { mobileSession.isAuthenticated }
-        abandonedServerAddressFix(route, state.serverUrl, connected)?.let { changeServerAddress(state, it) }
+    LaunchedEffect(
+        route,
+        mobileSession.isAuthenticated,
+        mobileSession.openIdLoginProofState.addsServer,
+        mobileSession.isFinishingSignIn,
+    ) {
+        serverAddressToPutBack(route, state.serverUrl, mobileSession)?.let { changeServerAddress(state, it) }
         if (route != AppRoute.SERVER_ADDRESS && route != AppRoute.SIGN_IN) {
             mobileSession.finishAddingServer()
             mobileSession.restoreConnectedServerHeaders()

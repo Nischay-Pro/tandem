@@ -17,7 +17,7 @@ internal const val TRANSACTION_RECORD_TYPE = "transaction"
 
 /**
  * Keeps split child overlays in `budget_records` consistent with optimistic parent writes so
- * `WHERE isParent = 0` balance and cleared-balance queries stay accurate before sync.
+ * `WHERE isParent = 0` balance queries stay accurate before sync. The cleared balance counts the split itself instead.
  */
 internal suspend fun applySplitChildOverlays(
     dao: BudgetRecordDao,

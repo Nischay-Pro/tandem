@@ -3,7 +3,6 @@
 package app.tandemforactual.ui.feature.budget
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -11,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -125,18 +125,16 @@ private fun CategoryGroupNameActions(
     onDelete: (() -> Unit)? = null,
 ) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+        ActionButtonRow {
             TandemActionButton(
                 stringResource(Res.string.budget_cancel),
                 TandemActionButtonTone.NEUTRAL,
-                Modifier.weight(1f),
                 enabled = !busy,
                 onClick = onDismiss,
             )
             TandemActionButton(
                 saveLabel,
                 TandemActionButtonTone.PRIMARY,
-                Modifier.weight(1f),
                 icon = Lucide.Check,
                 enabled = enabled && !busy,
                 loading = busy,

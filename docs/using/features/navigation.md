@@ -23,7 +23,7 @@ Tap the menu button in the header to open the **App Menu**:
 
 - **Settings** and **Switch budget**: always at the top, next to the close button.
 - **Budget card**: the budget's name, which also opens **Settings**, and its sync state, which opens the **Sync Center**.
-- **Find a feature**: type a word such as `reports`, `bills` or `retirement` to jump straight to a screen. `lock` or `read-only` finds **Lock editing**, which shows only when you search for it or pin it.
+- **Find a feature**: type a word such as `reports`, `bills` or `retirement` to jump straight to a screen. `lock` or `read-only` finds **Lock editing**, which shows only when you search for it or pin it. So do the Budget tab's tools: `template` or `overwrite` finds **Plan templates**, and **Copy last month**, **Auto-assign** and **Hold for next month** turn up the same way.
 - **Pinned**: tap **Edit**, or the pin next to a search result, to keep the tools you use most at the top. Tap **Done** when you're finished.
 - **All features**: expand it to browse every other feature in one list.
 - **Advanced**: switch between Minimal and Advanced mode.
@@ -55,6 +55,8 @@ Rows of choices and filters, such as the account types in **Accounts**, the filt
 Tandem adjusts to screen size and posture:
 
 - **Phones**: one column, laid out for one-handed reach and quick entry.
+- **Turning the phone or folding it**: an open sheet and what you typed in it stay when a list and its details move apart or together.
+- **Short windows**: on a phone on its side, **Add transaction** is in the header instead of floating over the page.
 - **Unfolded foldables**: a list and its details side by side, kept clear of the hinge and tabletop posture so controls never straddle the fold.
 - **Tablets and iPad**: list and details side by side in Accounts, Activity, Budget, Reports and Settings. Until you pick something, the details side says what will appear there, such as **Choose a setting**.
 

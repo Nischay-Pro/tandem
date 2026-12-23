@@ -33,7 +33,7 @@ If the month has no budget yet, Budget shows **No plan for this month**. Sync a 
 
 Use **Add group** at the bottom to create a category group, and **Add transaction** for a new transaction. Once you scroll, both shrink to their icons. On a narrow screen or with large text, **Add group** shows only its icon.
 
-A small sync icon next to an amount means the change is saved on this device and **Waiting to sync**. When you change an amount, move money or hold money, Tandem shows a notice with a button to undo it.
+A small sync icon next to an amount means the change is saved on this device and **Waiting to sync**. When you change an amount, move money or hold money, Tandem shows a notice with a button to undo it. Undoing a change that hasn't synced yet takes it back without sending anything.
 
 A transaction waiting to sync already counts, as Actual will count it once it syncs: in its category's spending and balance, the month's totals, and later months' rollover, overspending and To Budget. Edits to its amount, date, category or account, deletes, splits and transfers count the same way, and a transaction in an off-budget account doesn't count. A change with an unknown status, or one that needs review, isn't counted until it's resolved, as Actual may already have it.
 

@@ -15,10 +15,10 @@ import app.tandemforactual.ui.core.state.SelectorItem
 import app.tandemforactual.ui.core.ui.CategoryPickerContent
 import app.tandemforactual.ui.core.ui.CategoryPickerDialog
 import app.tandemforactual.ui.core.ui.categoryLeading
-import app.tandemforactual.ui.design.feedback.InlineMessage
-import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
+import app.tandemforactual.ui.design.rows.RowProblem
 import app.tandemforactual.ui.design.rows.rowsAmongFields
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_delete_must_select_category
@@ -48,16 +48,15 @@ internal fun DeleteDestinationPicker(
     val hiddenLabel = stringResource(Res.string.budget_named_hidden)
     val choices = remember(destinations, hiddenLabel) { deleteDestinationChoices(destinations) { hiddenLabel.replace("%1\$s", it) } }
     val destination = destinations.firstOrNull { it.id == selectedId }
+    val missing = stringResource(Res.string.budget_delete_must_select_category).takeIf { showError && destination == null }
     CompositionLocalProvider(*rowsAmongFields) {
         ListRow(
             stringResource(Res.string.budget_move_transactions_to),
             destination?.name ?: stringResource(Res.string.route_choose_category),
             leading = destination?.let { state.categoryLeading(it.id, it.name) } ?: RowLeading.Icon(Lucide.Tags),
+            options = ListRowOptions(problem = RowProblem(missing)),
             onClick = { picking = true },
         )
-    }
-    if (showError && destination == null) {
-        InlineMessage(stringResource(Res.string.budget_delete_must_select_category), InlineMessageKind.ERROR)
     }
     CategoryPickerDialog(
         visible = picking,

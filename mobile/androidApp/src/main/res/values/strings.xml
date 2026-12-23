@@ -73,6 +73,7 @@
   <string name="widget_category_over">%1$s over</string>
   <string name="widget_category_overspent">%1$s · overspent</string>
   <string name="widget_category_title">Left to spend</string>
+  <string name="widget_category_title_tap_adds">Left to spend. Tap to add a transaction</string>
   <string name="widget_choose_accounts">Tap to choose accounts.</string>
   <string name="widget_choose_budget">Open Tandem to choose a budget.</string>
   <string name="widget_choose_categories">Tap to choose categories.</string>

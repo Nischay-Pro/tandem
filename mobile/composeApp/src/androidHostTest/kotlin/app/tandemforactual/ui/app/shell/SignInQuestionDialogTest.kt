@@ -53,12 +53,19 @@ class SignInQuestionDialogTest {
     private val passwordOnly =
         ActualLoginMethods(apiKeys = false, bootstrapped = true, loginMethod = "password", availableLoginMethods = emptyList())
     private var landedOn: AppRoute? = null
+
+    /** How many requests to open a page another page change still turns away. */
+    private var busyRequests = 0
     private var route by mutableStateOf(AppRoute.SIGN_IN)
     private val navigation =
         AppNavigation(
             open = {
-                landedOn = it
-                route = it
+                if (busyRequests > 0) {
+                    busyRequests -= 1
+                } else {
+                    landedOn = it
+                    route = it
+                }
             },
             reset = { landedOn = it },
             replaceTop = {},
@@ -68,12 +75,16 @@ class SignInQuestionDialogTest {
             backToList = {},
         )
 
-    private fun askAs(person: String) {
+    private fun askAs(
+        person: String,
+        withPendingWrite: Boolean = false,
+    ) {
         runBlocking {
             rig.signIn(ANA)
-            rig.saveBudget(ownerOf(ANA), withPendingWrite = false)
+            rig.saveBudget(ownerOf(ANA), withPendingWrite)
             PlanningStore(rig.database.planningRecordDao(), "budget-1", PlanningCipher(PlanningCipher.newKey())) { 1L }
                 .put("goal-1", SavingsGoal.TYPE, JsonObject(emptyMap()))
+            if (withPendingWrite) rig.server.goneHosts += "people.example.test"
             assertFalse(rig.session.signInWithApiKey(NEW_ADDRESS, "token-$person"))
         }
         composeTestRule.setContent {
@@ -103,6 +114,14 @@ class SignInQuestionDialogTest {
     }
 
     @Test
+    fun changesNothingCanSendAnyMoreAreNamedWithTheWayBack() {
+        askAs(ANA, withPendingWrite = true)
+
+        composeTestRule.onNodeWithText("Home has changes made on this device that never reached Actual", substring = true).assertExists()
+        composeTestRule.onNodeWithText("no longer has the budget: $PEOPLE_SERVER.", substring = true).assertExists()
+    }
+
+    @Test
     fun continuingFinishesTheSignIn() {
         askAs(ANA)
 
@@ -127,6 +146,62 @@ class SignInQuestionDialogTest {
         assertNull(rig.session.signInError)
         rig.session.actualLoginMethods = passwordOnly
         waitFor { rig.session.signInError != null }
+    }
+
+    @Test
+    fun aFailureDuringAnotherPageChangeStillOpensTheSignInScreen() {
+        route = AppRoute.HOME
+        askAs(ANA)
+        rig.server.signInsWork = false
+        busyRequests = 2
+
+        composeTestRule.onNodeWithText("Delete and sign in").performClick()
+
+        waitFor { landedOn == AppRoute.SIGN_IN }
+        rig.session.actualLoginMethods = passwordOnly
+        waitFor { rig.session.signInError != null }
+    }
+
+    @Test
+    fun aSignInScreenThatNeverOpensIsNotAskedForForever() {
+        route = AppRoute.HOME
+        askAs(ANA)
+        rig.server.signInsWork = false
+        busyRequests = 20
+
+        composeTestRule.onNodeWithText("Delete and sign in").performClick()
+
+        waitFor { busyRequests < 20 }
+        repeat(20) {
+            composeTestRule.mainClock.advanceTimeBy(1_000)
+            composeTestRule.waitForIdle()
+        }
+        assertEquals(17, busyRequests)
+        assertNull(landedOn)
+    }
+
+    @Test
+    fun openingAnotherPageMeanwhileStopsAskingForTheSignInScreen() {
+        route = AppRoute.HOME
+        askAs(ANA)
+        rig.server.signInsWork = false
+        busyRequests = 20
+        composeTestRule.onNodeWithText("Delete and sign in").performClick()
+        waitFor { busyRequests < 20 }
+
+        var turnedAway = 0
+        composeTestRule.runOnIdle {
+            route = AppRoute.ACCOUNTS
+            turnedAway = busyRequests
+        }
+        composeTestRule.waitForIdle()
+        repeat(5) {
+            composeTestRule.mainClock.advanceTimeBy(1_000)
+            composeTestRule.waitForIdle()
+        }
+
+        assertEquals(turnedAway, busyRequests)
+        assertEquals(AppRoute.ACCOUNTS, route)
     }
 
     @Test

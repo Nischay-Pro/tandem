@@ -183,12 +183,11 @@ class StatementMatchingTest {
     }
 
     @Test
-    fun recognisesAStatementImportedBeforeByItsRowsOrAnOldBankId() {
+    fun recognisesAStatementImportedBeforeByTheBanksIds() {
         val parsed = fixture("sgml-checking.ofx").transactions
         val ledger =
             parsed.take(5).mapIndexed { index, draft ->
-                val importedId = if (index == 0) draft.bankId else draft.importedId
-                ledger("t$index", draft.date, draft.amountMinor, draft.payeeName, importedId = importedId)
+                ledger("t$index", draft.date, draft.amountMinor, draft.payeeName, importedId = draft.bankId)
             }
         val review = reviewStatement(parsed, ledger)
 
@@ -209,7 +208,7 @@ class StatementMatchingTest {
     fun anAmountAlreadyTakenByAnImportedRowIsExplained() {
         val first = row("2026-11-04", -700, "Cinema")
         val second = row("2026-11-05", -700, "Snacks")
-        val ledger = listOf(ledger("t", "2026-11-04", -700, "Cinema", importedId = first.importedId))
+        val ledger = listOf(ledger("t", "2026-11-04", -700, "Cinema", importedId = first.hashId))
         val review = reviewStatement(listOf(first, second), ledger)
 
         assertEquals(StatementRowStatus.IMPORTED, review.rows[0].status)
@@ -232,7 +231,7 @@ class StatementMatchingTest {
 
         val items = review.applyItems(actions)
         assertEquals(listOf(null, "u1"), items.map { it.matchId })
-        assertTrue(items.none { it.importedId.startsWith("fit") })
+        assertEquals(listOf("fit-1", "fit-2"), items.map { it.importedId })
         assertEquals(StatementApplySummary(matched = 1, created = 1, skipped = 0, later = 0), review.summary(actions))
         assertEquals(
             pluralUiText(Res.plurals.accounts_import_apply_changes, 2, 2),
@@ -308,7 +307,15 @@ class StatementMatchingTest {
         amount: Long,
         payee: String,
         bankId: String? = null,
-    ) = StatementImportDraft(date, amount, payee, null, StatementImportIds().next(date, amount, payee + bankId.orEmpty()), bankId)
+    ) = StatementImportDraft(
+        date,
+        amount,
+        payee,
+        null,
+        StatementImportIds().next(date, amount, payee + bankId.orEmpty()),
+        bankId,
+        savedId = bankId,
+    )
 
     private fun ledger(
         id: String,
@@ -316,7 +323,21 @@ class StatementMatchingTest {
         amount: Long,
         payee: String?,
         importedId: String? = null,
-    ) = StatementLedgerTransaction(id, date, amount, payee, null, null, importedId, cleared = false, reconciled = false)
+    ) = StatementLedgerTransaction(
+        id,
+        date,
+        amount,
+        payee,
+        null,
+        null,
+        importedId,
+        cleared = false,
+        reconciled = false,
+        bankSynced = false,
+        fileDate = null,
+        fileAmountMinor = null,
+        filePayee = null,
+    )
 
     private fun fixture(name: String): StatementParseResult =
         parseStatementImport(

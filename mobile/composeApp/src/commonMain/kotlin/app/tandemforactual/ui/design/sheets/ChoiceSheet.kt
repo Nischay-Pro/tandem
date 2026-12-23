@@ -2,7 +2,6 @@
 
 package app.tandemforactual.ui.design.sheets
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,6 +26,7 @@ import app.tandemforactual.data.actual.ActualPickerSearch
 import app.tandemforactual.data.actual.hasMoreToSearch
 import app.tandemforactual.data.actual.matches
 import app.tandemforactual.ui.core.PICKER_SEARCH_THRESHOLD
+import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -129,14 +129,10 @@ private fun ChoiceSheetActions(
     onClear: () -> Unit,
     onDone: () -> Unit,
 ) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    ActionButtonRow {
         TandemActionButton(
             stringResource(Res.string.choice_sheet_clear),
             TandemActionButtonTone.NEUTRAL,
-            Modifier.weight(1f),
             enabled = canClear,
         ) {
             onClear()
@@ -144,7 +140,6 @@ private fun ChoiceSheetActions(
         TandemActionButton(
             stringResource(Res.string.choice_sheet_done),
             TandemActionButtonTone.PRIMARY,
-            Modifier.weight(1f),
         ) { onDone() }
     }
 }

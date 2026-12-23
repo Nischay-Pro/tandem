@@ -57,6 +57,8 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.plans_at_risk_locked_copy
+import app.tandemforactual.ui.generated.resources.plans_at_risk_some_changes
+import app.tandemforactual.ui.generated.resources.plans_at_risk_some_earlier_copy
 import app.tandemforactual.ui.generated.resources.plans_at_risk_some_old_copy
 import app.tandemforactual.ui.generated.resources.server_actual_password_not_saved
 import app.tandemforactual.ui.generated.resources.server_back_up_first
@@ -170,6 +172,7 @@ internal fun ServerDeviceScreen(
             scope.launch {
                 if (mobileSession.signOutAndClearLocalData()) {
                     eraseDeviceSecrets(encryptedBudgetVault, authenticator, backgroundKeyStore, backupSecrets)
+                    state.biometricBudgetIds = emptySet()
                     state.clearBudgetSession()
                     navigation.reset(AppRoute.WELCOME)
                 }
@@ -447,8 +450,14 @@ private fun EraseDataConfirmation(
             if (ready?.copies?.locked == true) {
                 InlineMessage(stringResource(Res.string.plans_at_risk_locked_copy), InlineMessageKind.WARNING)
             }
+            if (ready?.copies?.changes == true && ready.blocker == null) {
+                InlineMessage(stringResource(Res.string.plans_at_risk_some_changes), InlineMessageKind.WARNING)
+            }
             if (ready?.copies?.setAside == true) {
                 InlineMessage(stringResource(Res.string.plans_at_risk_some_old_copy), InlineMessageKind.WARNING)
+            }
+            if (ready?.copies?.earlierCopies == true) {
+                InlineMessage(stringResource(Res.string.plans_at_risk_some_earlier_copy), InlineMessageKind.WARNING)
             }
             ready?.loss?.let {
                 InlineMessage(

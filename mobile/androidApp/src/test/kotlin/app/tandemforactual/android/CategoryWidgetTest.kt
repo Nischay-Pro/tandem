@@ -79,6 +79,14 @@ class CategoryWidgetTest {
     }
 
     @Test
+    fun aWidgetWithoutTheAddButtonSaysThatATapAdds() {
+        val title = { side: Float -> shown(side, "Coffee").findViewById<View>(R.id.widget_title).contentDescription }
+
+        assertEquals("Left to spend. Tap to add a transaction", title(163f))
+        assertEquals("Left to spend", title(300f))
+    }
+
+    @Test
     fun oneCategoryShowsAsALargeAmount() {
         val views = shown(163f, "Coffee")
 

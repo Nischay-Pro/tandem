@@ -9,12 +9,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.platform.elapsedMillisSinceBoot
 import app.tandemforactual.ui.core.security.DeviceAuthenticator
 import app.tandemforactual.ui.core.security.budgetPasswordSecretId
 import app.tandemforactual.ui.core.session.EncryptedBudgetUnlockResult
 import app.tandemforactual.ui.core.session.EncryptedBudgetVault
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.UnlockSecret
+import app.tandemforactual.ui.core.session.dropUnlock
 import app.tandemforactual.ui.core.session.reopenReplacedVault
 import app.tandemforactual.ui.core.session.unlockEncryptedBudget
 import app.tandemforactual.ui.core.state.AppState
@@ -45,10 +47,12 @@ internal class ReplacedVaultUnlocker(
     private val session: TandemMobileSession,
     private val authenticator: DeviceAuthenticator?,
     private val vault: EncryptedBudgetVault,
+    private val lockState: AppLockState,
     private val form: EncryptedBudgetUnlockForm,
     private val progress: EncryptedBudgetUnlockProgress,
     private val scope: CoroutineScope,
     private val promptTitle: String,
+    private val elapsedMillis: () -> Long = ::elapsedMillisSinceBoot,
     private val onUnlocked: (password: String) -> Unit,
 ) {
     private val budgetId = state.selectedBudgetId
@@ -58,7 +62,7 @@ internal class ReplacedVaultUnlocker(
         attempt { proven ->
             session.reopenReplacedVault(vault, budgetId, proven, UnlockSecret(typed)).also {
                 if (it == EncryptedBudgetUnlockResult.VAULT_PASSWORD_WRONG) {
-                    state.countUnlockFailure(session.nowEpochMillis())
+                    state.countUnlockFailure(elapsedMillis())
                     form.rejections++
                 }
             }
@@ -68,8 +72,10 @@ internal class ReplacedVaultUnlocker(
     fun trySaved() {
         if (authenticator == null || progress.prompting || progress.checking) return
         progress.prompting = true
+        val lock = lockState.timeoutLocks
         authenticator.readSecret(secretId, promptTitle) { secret ->
             progress.prompting = false
+            if (lockState.lockedSince(lock)) return@readSecret
             if (secret == null) {
                 form.savedMayOpenVault = authenticator.hasStoredSecret(secretId)
             } else {
@@ -90,12 +96,14 @@ internal class ReplacedVaultUnlocker(
 
     private fun attempt(check: suspend (proven: String) -> EncryptedBudgetUnlockResult?) {
         val proven = form.provenPassword
-        if (proven == null || progress.checking || session.nowEpochMillis() < state.unlockRetryAtEpochMillis) return
+        if (proven == null || progress.checking || state.unlockWait.left(elapsedMillis()) > 0L) return
         progress.checking = true
+        val lock = lockState.timeoutLocks
         form.error = null
         scope.launch {
             try {
                 val result = check(proven)
+                if (lockState.lockedSince(lock)) return@launch session.dropUnlock(budgetId)
                 if (result == EncryptedBudgetUnlockResult.UNLOCKED) {
                     form.provenPassword = null
                     onUnlocked(proven)

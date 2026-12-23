@@ -1,11 +1,9 @@
 package app.tandemforactual.ui.feature.transactions
-import app.tandemforactual.ui.core.INCOME
-import app.tandemforactual.ui.core.SPENDING
-import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LoadedSplit
 import app.tandemforactual.ui.core.state.TransactionSplitDraft
+import app.tandemforactual.ui.core.state.transactionTypeForSelection
 
 /** A past transaction copied into a new one dated today; a split keeps every part, as Actual's duplicate does. */
 internal data class AddAgainDraft(
@@ -51,12 +49,7 @@ internal fun AppState.addAgainDraft(
 
 internal fun AppState.applyAddAgain(draft: AddAgainDraft) {
     transactionAmount = formatAmount(kotlin.math.abs(draft.amountMinor))
-    transactionType =
-        when {
-            draft.transfer -> TRANSFER
-            draft.amountMinor < 0 -> SPENDING
-            else -> INCOME
-        }
+    transactionType = transactionTypeForSelection(draft.transfer, draft.amountMinor)
     newTransactionPayeeId = draft.payeeId
     transactionPayee = draft.payeeName
     newTransactionCategoryId = draft.categoryId

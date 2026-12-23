@@ -34,6 +34,7 @@ import app.tandemforactual.ui.app.KeyboardCommands
 import app.tandemforactual.ui.app.TandemApp
 import app.tandemforactual.ui.app.WindowHinge
 import app.tandemforactual.ui.app.separatingVerticalHinge
+import app.tandemforactual.ui.core.platform.AppPresence
 import app.tandemforactual.ui.core.session.AutomaticBackupSettings
 import app.tandemforactual.ui.core.session.NetworkKind
 import app.tandemforactual.ui.core.session.SyncNetwork
@@ -66,7 +67,7 @@ class MainActivity : FragmentActivity() {
             openSettingsIfBlocked = false
         }
     private val appResumeEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-    private val appInForeground = MutableStateFlow(false)
+    private val presence = AppPresence(onScreen = false)
     private val networkRestoredEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private val syncSignalState = SyncSignalState<Network>()
     private var networkCallbackRegistered = false
@@ -173,7 +174,7 @@ class MainActivity : FragmentActivity() {
                     onStartupComplete = { appStartupComplete = true },
                     savedServerStore = remember { AndroidDeviceCredentialStore(applicationContext, SAVED_SERVERS_STORE) },
                     appResumeEvents = appResumeEvents,
-                    appInForeground = appInForeground,
+                    presence = presence,
                     networkRestoredEvents = networkRestoredEvents,
                     deviceAuthenticator = deviceAuthenticator,
                     encryptedBudgetVault = encryptedBudgetVault,
@@ -239,7 +240,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onStart() {
         super.onStart()
-        appInForeground.value = true
+        presence.update(onScreen = true)
         AppVisibility.visible = true
         PhoneWatch.checkPairing(this)
         if (!networkCallbackRegistered) {
@@ -250,7 +251,7 @@ class MainActivity : FragmentActivity() {
     }
 
     override fun onStop() {
-        appInForeground.value = false
+        presence.update(onScreen = false)
         AppVisibility.visible = false
         WatchPairing.phoneBudgetOpen.value = false
         TandemWidgets.refresh(this)

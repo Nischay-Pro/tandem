@@ -6,25 +6,37 @@ import app.tandemforactual.data.store.SignInKind
 import app.tandemforactual.data.store.budgetServers
 import app.tandemforactual.data.store.ownerKind
 import app.tandemforactual.data.store.ownerPerson
+import app.tandemforactual.data.store.ownerServerUrl
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * What signing in to [serverUrl] would delete for good: [plans] kept only on this device, and [lockedBudgetIds], encrypted
- * copies that can't be checked for any, and [setAsideBudgetIds], old copies nothing can open. [hiddenBudgetIds] may not be
- * this person's, so nothing else is said about them.
+ * What signing in to [serverUrl] would delete for good: [plans] kept only on this device, [lockedBudgetIds], encrypted
+ * copies that can't be checked for any, [changedBudgetIds], whose copies may hold changes Actual doesn't have,
+ * [earlierCopyBudgetIds], whose copy set aside by Download again may, [setAsideBudgetIds], old vaults nothing can open, and
+ * [lostBudgetIds], whose changes certainly never reached it and can't be sent any more to [lostServerUrls].
+ * [hiddenBudgetIds] may not be this person's, so nothing else is said about them.
  */
 internal class PlansAtRisk(
     val serverUrl: String,
     val plans: List<UnsyncedPlanningRecord>,
     val lockedBudgetIds: Set<String>,
     val setAsideBudgetIds: Set<String>,
+    val changedBudgetIds: Set<String>,
+    val earlierCopyBudgetIds: Set<String>,
+    val lostBudgetIds: Set<String>,
+    val lostServerUrls: Set<String>,
     val hiddenBudgetIds: Set<String>,
+    val losesHiddenChanges: Boolean,
 ) {
-    val budgetIds: Set<String>
-        get() = plans.mapTo(mutableSetOf()) { it.budgetId } + lockedBudgetIds + setAsideBudgetIds + hiddenBudgetIds
+    val losesChanges: Boolean get() = lostBudgetIds.isNotEmpty() || losesHiddenChanges
 
-    /** Whether a backup could keep any of it; nothing can back up an old copy. */
+    val budgetIds: Set<String>
+        get() =
+            plans.mapTo(mutableSetOf()) { it.budgetId } + lockedBudgetIds + setAsideBudgetIds + changedBudgetIds +
+                earlierCopyBudgetIds + lostBudgetIds + hiddenBudgetIds
+
+    /** Whether a backup could keep any of it; nothing can back up an old copy, and changes have to be synced instead. */
     val canBeKept: Boolean get() = plans.isNotEmpty() || lockedBudgetIds.isNotEmpty() || hiddenBudgetIds.isNotEmpty()
 }
 
@@ -39,29 +51,43 @@ internal class SwitchQuestion(
     val server: SavedServer,
 )
 
-/** The plans that erasing [erase] for [owner] would lose, or null when there are none beyond those [approved]. */
+/** What erasing [erase] for [owner] would lose, [lostChanges]' [lost] included; null when it's nothing beyond [approved] budgets. */
 internal suspend fun TandemMobileSession.plansAtRisk(
     store: AppPreferencesStore,
     erase: Set<String>,
     owner: String,
     serverUrl: String,
     approved: Set<String>,
+    lost: Set<String>,
 ): PlansAtRisk? {
     if (erase.isEmpty()) return null
     val plans = unsyncedPlanningRecords().filter { it.budgetId in erase }
     val locked = lockedCopies(erase)
+    val changed = copiesMaybeUnsent(erase) - lost
     val setAside = setAsideCopies(erase)
-    val atRisk = plans.mapTo(mutableSetOf()) { it.budgetId } + locked + setAside
+    val earlier = earlierCopiesWithChanges(erase)
+    val atRisk = plans.mapTo(mutableSetOf()) { it.budgetId } + locked + setAside + changed + earlier + lost
     if (approved.containsAll(atRisk)) return null
     val preferences = store.read()
     val active = preferences[AppPreferencesStore.ACTIVE_SERVER_KEY].orEmpty()
     val servers = budgetServers(preferences)
     val shown = atRisk.filterTo(mutableSetOf()) { (servers[it] ?: active) == active && isSamePerson(active, owner) }
-    return PlansAtRisk(serverUrl, plans.filter { it.budgetId in shown }, locked intersect shown, setAside intersect shown, atRisk - shown)
+    return PlansAtRisk(
+        serverUrl = serverUrl,
+        plans = plans.filter { it.budgetId in shown },
+        lockedBudgetIds = locked intersect shown,
+        setAsideBudgetIds = setAside intersect shown,
+        changedBudgetIds = changed intersect shown,
+        earlierCopyBudgetIds = earlier intersect shown,
+        lostBudgetIds = lost intersect shown,
+        lostServerUrls = (lost intersect shown).mapNotNullTo(mutableSetOf()) { ownerServerUrl(servers[it] ?: active) },
+        hiddenBudgetIds = atRisk - shown,
+        losesHiddenChanges = !shown.containsAll(lost),
+    )
 }
 
-/** The encrypted copies among [budgetIds] whose plans can't be read, because they're locked. */
-private suspend fun TandemMobileSession.lockedCopies(budgetIds: Set<String>): Set<String> =
+/** The encrypted copies among [budgetIds] whose plans and changes can't be read, because they're locked. */
+internal suspend fun TandemMobileSession.lockedCopies(budgetIds: Set<String>): Set<String> =
     withContext(Dispatchers.Default) {
         budgetIds.filterTo(mutableSetOf()) { it != boundEncryptedBudgetId && budgetVault?.hasStore(it) == true }
     }
@@ -70,16 +96,18 @@ private suspend fun TandemMobileSession.setAsideCopies(budgetIds: Set<String>): 
     withContext(Dispatchers.Default) { budgetIds intersect budgetVault?.setAsideBudgetIds.orEmpty() }
 
 /**
- * Whether deleting some budgets loses [plans] kept only on this device, [locked] copies that can't be checked for any, or
- * old copies that were [setAside].
+ * Whether deleting some budgets loses [plans] kept only on this device, [locked] copies that can't be checked for any, old
+ * vaults that were [setAside], or copies that may hold [changes] Actual doesn't have, [earlierCopies] ones included.
  */
 internal class PlanLoss(
     val plans: Boolean,
     val locked: Boolean,
     val setAside: Boolean = false,
+    val changes: Boolean,
+    val earlierCopies: Boolean,
 )
 
-/** Plans and locked copies when this device's data can't be read, so the person is warned either way. */
+/** All but old vaults when this device's data can't be read, so the person is warned either way. */
 private suspend fun TandemMobileSession.planLossOr(budgetIds: suspend () -> Set<String>): PlanLoss =
     recoverExpected({
         val ids = budgetIds()
@@ -87,8 +115,10 @@ private suspend fun TandemMobileSession.planLossOr(budgetIds: suspend () -> Set<
             plans = unsyncedPlanningRecords().any { it.budgetId in ids },
             locked = lockedCopies(ids).isNotEmpty(),
             setAside = setAsideCopies(ids).isNotEmpty(),
+            changes = copiesMaybeUnsent(ids).isNotEmpty(),
+            earlierCopies = earlierCopiesWithChanges(ids).isNotEmpty(),
         )
-    }) { PlanLoss(plans = true, locked = true) }
+    }) { PlanLoss(plans = true, locked = true, changes = true, earlierCopies = true) }
 
 internal suspend fun TandemMobileSession.planLossFor(budgetId: String): PlanLoss = planLossOr { setOf(budgetId) }
 

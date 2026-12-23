@@ -62,6 +62,9 @@ interface DeviceAuthenticator : PasswordCheckStore {
 
     fun biometricKind(): BiometricKind = BiometricKind.ANY
 
+    /** Whether [authenticate] may open the system's own PIN screen, whose answer comes only once the app is back. */
+    val promptLeavesApp: Boolean get() = false
+
     fun authenticate(
         title: String,
         onResult: (DeviceAuthResult) -> Unit,

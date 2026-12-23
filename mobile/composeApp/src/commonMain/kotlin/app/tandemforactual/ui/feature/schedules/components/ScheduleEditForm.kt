@@ -2,11 +2,7 @@
 
 package app.tandemforactual.ui.feature.schedules.components
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.core.AMOUNT_FIELD
 import app.tandemforactual.ui.core.ISAPPROX_OPERATOR
 import app.tandemforactual.ui.core.IS_BETWEEN_OPERATOR
@@ -17,6 +13,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatAmount
+import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.SegmentedSelector
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -24,12 +21,12 @@ import app.tandemforactual.ui.design.feedback.FeedbackMessageOwner
 import app.tandemforactual.ui.design.feedback.FieldErrorMessage
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.rows.RowProblem
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.MoneyAmountInput
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.templates.ToggleRow
-import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.feature.schedules.scheduleFieldErrorMessage
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_cancel
@@ -104,18 +101,16 @@ private fun ScheduleEditActions(
     onSave: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+    ActionButtonRow {
         TandemActionButton(
             stringResource(Res.string.accounts_cancel),
             TandemActionButtonTone.NEUTRAL,
-            modifier = Modifier.weight(1f),
             enabled = !saving,
             onClick = onCancel,
         )
         TandemActionButton(
             if (saving) stringResource(Res.string.schedules_saving) else saveLabel,
             TandemActionButtonTone.PRIMARY,
-            modifier = Modifier.weight(1f),
             icon = Lucide.Check,
             enabled = !saving,
             loading = saving,
@@ -123,6 +118,11 @@ private fun ScheduleEditActions(
         )
     }
 }
+
+/** The problem saving found in a picker row's [field]. */
+@Composable
+internal fun ScheduleEditDraft.rowProblem(field: String): RowProblem =
+    RowProblem(scheduleFieldErrorMessage(editError, editErrorField, field)?.let { stringResource(it.message) })
 
 @Composable
 internal fun ScheduleFieldError(

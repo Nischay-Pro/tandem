@@ -57,8 +57,10 @@ class CategoryTemplateUndoTest {
 
     private fun TandemMobileSession.note() = budgetQueue.noteOverridesFor("budget-1", BudgetReorderKind.SET_CATEGORY_NOTE)["category-1"]
 
+    private fun TandemMobileSession.waiting() = budgetQueue.budgetReorderQueue.moves
+
     @Test
-    fun applyingTemplatesSaysWhatChangedAndUndoPutsTheAssignedAmountBack() =
+    fun applyingTemplatesSaysWhatChangedAndUndoTakesItBackUnsent() =
         withSession { session ->
             assertTrue(session.applyCategoryTemplatesWithUndo(target, household, emptySet(), outcome(25_00), money))
             assertEquals(25_00L, session.assigned())
@@ -68,7 +70,8 @@ class CategoryTemplateUndoTest {
 
             session.transactions.runUndo(notice)
             assertNull(session.transactions.undoNotice)
-            assertEquals(140_00L, session.assigned())
+            assertNull(session.assigned(), "the templates never reached Actual, so the budget's own amount shows again")
+            assertTrue(session.waiting().isEmpty(), "nothing is left to send")
         }
 
     @Test
@@ -97,7 +100,7 @@ class CategoryTemplateUndoTest {
         }
 
     @Test
-    fun removingATemplateLineCanBeUndoneToTheWholeNote() =
+    fun removingATemplateLineCanBeUndoneUnsent() =
         withSession { session ->
             val note = "Groceries and cleaning\n#template 25\n#goal 300"
             assertTrue(session.removeGoalTemplateWithUndo(target, "category-1", note, 0, "$25.00 a month"))
@@ -107,7 +110,8 @@ class CategoryTemplateUndoTest {
 
             session.transactions.runUndo(notice)
             assertNull(session.transactions.undoNotice)
-            assertEquals(note, session.note())
+            assertNull(session.note(), "the edit never reached Actual, so the budget's own note shows again")
+            assertTrue(session.waiting().isEmpty(), "nothing is left to send")
         }
 
     private fun BudgetMonthTarget.copyTo(budgetId: String) = BudgetMonthTarget(budgetId, month, encryptionPassword)

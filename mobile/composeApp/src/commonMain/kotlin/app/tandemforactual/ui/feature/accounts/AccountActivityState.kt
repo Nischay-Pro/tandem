@@ -38,6 +38,7 @@ internal class AccountActivityState(
     loadingOlder: MutableState<Boolean>,
     clearedBalanceMinor: MutableState<Long?>,
     loaded: MutableState<Boolean>,
+    reconcilable: MutableState<List<TransactionItem>>,
 ) {
     var activity by activity
     var offset by offset
@@ -45,6 +46,7 @@ internal class AccountActivityState(
     var loadingOlder by loadingOlder
     var clearedBalanceMinor by clearedBalanceMinor
     var loaded by loaded
+    var reconcilable by reconcilable
 }
 
 /** Loading until the account's first page arrives, so an account with activity never flashes as empty. */
@@ -83,9 +85,18 @@ internal fun rememberAccountActivityState(
         remember(mobileSession, state.selectedBudgetId, liveAccount?.id) {
             mutableStateOf(mobileSession.activity.cachedAccountActivity(state.selectedBudgetId, liveAccount?.id.orEmpty()) != null)
         }
+    val reconcilable =
+        remember(mobileSession, state.selectedBudgetId, liveAccount?.id) {
+            mutableStateOf(
+                mobileSession.activity
+                    .cachedAccountActivity(state.selectedBudgetId, liveAccount?.id.orEmpty())
+                    ?.reconcilable
+                    .orEmpty(),
+            )
+        }
     val loadingOlder = remember(state.selectedBudgetId, liveAccount?.id) { mutableStateOf(false) }
     val clearedBalanceMinor = remember(state.selectedBudgetId, liveAccount?.id) { mutableStateOf<Long?>(null) }
-    return AccountActivityState(activity, offset, hasMore, loadingOlder, clearedBalanceMinor, loaded)
+    return AccountActivityState(activity, offset, hasMore, loadingOlder, clearedBalanceMinor, loaded, reconcilable)
 }
 
 /** Keeps the account's activity pages and cleared balance in sync with the local database. */
@@ -125,7 +136,7 @@ internal fun AccountActivityEffects(
             return@LaunchedEffect
         }
         accountActivityFlow.collect { records ->
-            val page =
+            val items =
                 withContext(Dispatchers.Default) {
                     buildLiveTransactionItems(
                         records,
@@ -138,15 +149,17 @@ internal fun AccountActivityEffects(
                         dateLabels,
                         missing,
                         categoryTransfers,
-                    ).filterNot(TransactionItem::isSplitParent)
+                    )
                 }
+            val page = items.filterNot(TransactionItem::isSplitParent)
             val hasMore = records.size == limit
             activity.activity = page
+            activity.reconcilable = withContext(Dispatchers.Default) { reconcilableTransactions(records, items) }
             activity.hasMore = hasMore
             mobileSession.activity.cacheAccountActivity(
                 state.selectedBudgetId,
                 accountId,
-                AccountActivitySnapshot(page, activity.offset, hasMore),
+                AccountActivitySnapshot(page, activity.offset, hasMore, activity.reconcilable),
             )
             activity.loadingOlder = false
             activity.loaded = true

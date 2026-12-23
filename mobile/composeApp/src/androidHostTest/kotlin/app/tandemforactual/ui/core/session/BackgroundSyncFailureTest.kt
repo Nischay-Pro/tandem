@@ -98,6 +98,23 @@ class BackgroundSyncFailureTest {
         }
 
     @Test
+    fun aSyncOfTheOldBudgetLeavesTheNewOnesFinishedDownloadAlone() =
+        withExpiredSession { session ->
+            session.observedBudgetId = "budget-2"
+            session.syncCompleteBudgetId = "budget-2"
+            session.syncedTransactionCount = 12
+
+            assertNull(session.synchronize("budget-1", null))
+
+            assertEquals("budget-2", session.syncCompleteBudgetId)
+            assertEquals(12, session.syncedTransactionCount)
+
+            session.observedBudgetId = "budget-1"
+            assertNull(session.synchronize("budget-1", null))
+            assertNull(session.syncCompleteBudgetId)
+        }
+
+    @Test
     fun switchingBudgetsLeavesTheOldBudgetsErrorBehind() =
         withExpiredSession { session ->
             assertNull(session.synchronize("budget-1", null))

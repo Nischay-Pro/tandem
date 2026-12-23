@@ -20,6 +20,7 @@ import app.tandemforactual.ui.feature.onboarding.cleanServerAddress
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Asks about plans a sign-in would delete, wherever it was started: a password, an API key, the browser or app start. A
@@ -41,7 +42,7 @@ internal fun SignInQuestionDialog(
         onCancel = { scope.launch { mobileSession.declineSignIn() } },
         onContinue = {
             scope.launch {
-                val signedIn = mobileSession.continueSignIn()
+                val signedIn = mobileSession.holdSignInPage({ it }) { continueSignIn() }
                 if (signedIn || route != AppRoute.SIGN_IN) state.serverUrl = cleanServerAddress(question.atRisk.serverUrl)
                 if (signedIn) {
                     state.actualPassword = ""
@@ -63,10 +64,24 @@ private suspend fun showOnSignInScreen(
     route: () -> AppRoute,
 ) {
     mobileSession.clearActualLoginMethodState()
-    navigation.open(AppRoute.SIGN_IN)
     val address = state.serverUrl
-    snapshotFlow { route() == AppRoute.SIGN_IN }.first { it }
+    openUntilShown(navigation, route)
     val left = { route() != AppRoute.SIGN_IN || state.serverUrl != address }
     snapshotFlow { left() || mobileSession.actualLoginMethods != null || mobileSession.signInError != null }.first { it }
     if (!left() && mobileSession.signInError == null) mobileSession.reportSignInError(failure)
 }
+
+/** Asks for the sign-in screen again while another page change still turns the request away, until any page has opened. */
+private suspend fun openUntilShown(
+    navigation: AppNavigation,
+    route: () -> AppRoute,
+) {
+    val from = route()
+    repeat(OPEN_ATTEMPTS) {
+        navigation.open(AppRoute.SIGN_IN)
+        if (withTimeoutOrNull(OPEN_RETRY_MILLIS) { snapshotFlow(route).first { it != from } } != null) return
+    }
+}
+
+private const val OPEN_ATTEMPTS = 3
+private const val OPEN_RETRY_MILLIS = 600L

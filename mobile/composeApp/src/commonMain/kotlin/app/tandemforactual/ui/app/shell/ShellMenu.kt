@@ -13,11 +13,13 @@ import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
 import app.tandemforactual.ui.core.format.platformAppVersionName
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.syncMomentFormatTemplates
+import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.serverUpdateNotices
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.InterfaceMode
+import app.tandemforactual.ui.core.state.isTrackingBudget
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.stringValue
@@ -33,8 +35,6 @@ internal fun ShellMenu(chrome: ShellChromeState) {
     val state = ctx.state
     val mobileSession = ctx.mobileSession
     val navigation = ctx.navigation
-    val payeeRecords = mobileSession.payeeRecords
-    val payeeCount = remember(payeeRecords) { payeeRecords.count { it.recordBody()?.stringValue(TRANSFER_ACCT_COLUMN) == null } }
     val openFromMenu: (AppRoute) -> Unit = ctx::openFromMenu
     AppMenu(
         visible = state.menuOpen && state.selectedBudgetId.isNotBlank(),
@@ -47,7 +47,7 @@ internal fun ShellMenu(chrome: ShellChromeState) {
                 advanced = state.interfaceMode == InterfaceMode.ADVANCED,
                 ruleCount = mobileSession.ruleRecords.size,
                 scheduleCount = ctx.shell.liveSchedules.size,
-                payeeCount = payeeCount,
+                payeeCount = rememberPayeeCount(mobileSession),
                 conflictCount = mobileSession.pendingWrites.transactionConflicts().size,
                 reimbursementsOwedMinor =
                     mobileSession.planning.reimbursements
@@ -75,6 +75,8 @@ internal fun ShellMenu(chrome: ShellChromeState) {
                     navigation.openAccountsList(state.interfaceMode, ctx.route)
                 },
                 onFeedback = { ctx.uriHandler.openUri("https://github.com/Nischay-Pro/tandem/issues") },
+                tracking = state.isTrackingBudget,
+                openBudgetSheet = ctx::openBudgetSheet,
             ),
         onClose = { state.menuOpen = false },
         onBudgetSettings = { openFromMenu(AppRoute.SETTINGS) },
@@ -111,4 +113,11 @@ internal fun AppState.dropRequestsLeftBehind(route: AppRoute) {
     if (!route.isTransactionForm()) receiptScanRequested = false
     if (route != AppRoute.ACCOUNTS) choosingStatementAccount = false
     if (route != AppRoute.ACCOUNTS && route != AppRoute.ACCOUNT_DETAIL) statementPickAccountId = null
+}
+
+/** How many payees there are, without the ones that stand for accounts. */
+@Composable
+private fun rememberPayeeCount(mobileSession: TandemMobileSession): Int {
+    val payees = mobileSession.payeeRecords
+    return remember(payees) { payees.count { it.recordBody()?.stringValue(TRANSFER_ACCT_COLUMN) == null } }
 }

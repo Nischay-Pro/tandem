@@ -100,7 +100,7 @@ class ReplacedVaultUnlockTest {
     @Test
     fun aRefusedSavedPasswordGoesWhenTheRightOneIsntSavedInstead() {
         for (refused in listOf(true, false)) {
-            val authenticator = SavedPassword("nope")
+            val authenticator = SavedPassword("nope").apply { stores = false }
             val asked = EncryptedBudgetUnlockForm(hasStoredPassword = true, rememberWithBiometrics = true, error = null)
             asked.savedWasRefused = refused
 
@@ -108,6 +108,43 @@ class ReplacedVaultUnlockTest {
 
             assertEquals(if (refused) 1 else 0, authenticator.deleted)
             assertEquals(SEALED_COPY_PASSWORD, state.encryptedPassword)
+        }
+    }
+
+    @Test
+    fun anOldPasswordAcceptedAfterTheNextLockOpensNothing(): Unit =
+        runBlocking {
+            session.encryptedStorageRequired = setOf("budget-1")
+            val opened = mutableListOf<String>()
+            vault.beforeChange = {
+                lockState.onForegroundChanged(foreground = false, delayMillis = 1_000L)
+                clock += 1_000L
+                lockState.onForegroundChanged(foreground = true, delayMillis = 1_000L)
+            }
+
+            replaced(null) { opened += it }.submit("other")
+            withTimeout(5_000) { while (progress.checking) delay(5) }
+
+            assertEquals(emptyList(), opened)
+            assertNull(session.boundEncryptedBudgetId)
+            assertEquals(SEALED_COPY_PASSWORD, vault.password, "the copy already takes the right password")
+        }
+
+    @Test
+    fun aBudgetsBiometricsChoiceIsItsOwn() {
+        for (appLock in listOf(true, false)) {
+            state.biometricLockEnabled = appLock
+            for (keep in listOf(true, false)) {
+                state.biometricBudgetIds = setOf("budget-2") + if (keep) emptySet() else setOf("budget-1")
+                val form = EncryptedBudgetUnlockForm(hasStoredPassword = false, rememberWithBiometrics = keep, error = null)
+
+                val authenticator = SavedPassword("other")
+                unlockerFor(form, authenticator).rememberChoice(SEALED_COPY_PASSWORD, fromBiometrics = false)
+
+                assertEquals(if (keep) 1 else 0, authenticator.savePrompts, "only a ticked box asks for biometrics")
+                assertEquals(if (keep) setOf("budget-1", "budget-2") else setOf("budget-2"), state.biometricBudgetIds)
+                assertEquals(appLock, state.biometricLockEnabled)
+            }
         }
     }
 
@@ -163,6 +200,7 @@ class ReplacedVaultUnlockTest {
     }
 
     private var clock = 0L
+    private val lockState = AppLockState { clock }
     private val form =
         EncryptedBudgetUnlockForm(hasStoredPassword = true, rememberWithBiometrics = false, error = null).apply {
             provenPassword = SEALED_COPY_PASSWORD
@@ -177,11 +215,12 @@ class ReplacedVaultUnlockTest {
         session,
         authenticator,
         vault,
+        lockState,
         form,
         progress,
         CoroutineScope(Dispatchers.Unconfined),
         "Unlock",
-        onUnlocked,
+        onUnlocked = onUnlocked,
     )
 
     private fun unlocker(
@@ -213,7 +252,6 @@ class ReplacedVaultUnlockTest {
         progress = EncryptedBudgetUnlockProgress(),
         scope = CoroutineScope(Dispatchers.Unconfined),
         canUseBiometrics = authenticator != null,
-        retryAtMillis = 0L,
         prompts = UnlockPromptTitles("Unlock", "Speed up", "Remember"),
     )
 
@@ -221,6 +259,8 @@ class ReplacedVaultUnlockTest {
         private val password: String,
     ) : DeviceAuthenticator {
         var deleted = 0
+        var stores = true
+        var savePrompts = 0
 
         override fun isAvailable() = true
 
@@ -235,6 +275,16 @@ class ReplacedVaultUnlockTest {
             onResult: (String?) -> Unit,
         ) = onResult(password)
 
+        override fun storeSecret(
+            id: String,
+            secret: String,
+            title: String,
+            onResult: (Boolean) -> Unit,
+        ) {
+            savePrompts += 1
+            onResult(stores)
+        }
+
         override fun deleteSecret(id: String) {
             deleted += 1
         }
@@ -245,6 +295,7 @@ class ReplacedVaultUnlockTest {
         private val saved: TandemDatabase,
     ) : EncryptedBudgetVault {
         var created = 0
+        var beforeChange = {}
 
         override fun hasStore(budgetId: String) = true
 
@@ -258,7 +309,10 @@ class ReplacedVaultUnlockTest {
             oldPassword: String,
             oldKey: ByteArray?,
             newPassword: String,
-        ): Boolean = (oldPassword == password).also { if (it) password = newPassword }
+        ): Boolean {
+            beforeChange()
+            return (oldPassword == password).also { if (it) password = newPassword }
+        }
 
         override suspend fun create(
             budgetId: String,

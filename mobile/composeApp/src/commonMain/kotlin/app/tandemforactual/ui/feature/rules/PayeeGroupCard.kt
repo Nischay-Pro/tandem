@@ -2,19 +2,16 @@
 
 package app.tandemforactual.ui.feature.rules
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.tandemforactual.data.store.PayeeDuplicateGroup
 import app.tandemforactual.data.store.PayeeUsage
 import app.tandemforactual.ui.core.ui.ChoiceSearchDialog
+import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -24,7 +21,6 @@ import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.ToggleRow
-import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_name
 import app.tandemforactual.ui.generated.resources.rules_cleanup_add_payee
@@ -83,11 +79,10 @@ internal fun PayeeGroupCard(
         }
         SectionCardBody {
             TextFieldCard(stringResource(Res.string.accounts_name), edit.name ?: group.name, { edit = edit.copy(name = it) })
-            Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium), verticalAlignment = Alignment.CenterVertically) {
+            ActionButtonRow {
                 TandemActionButton(
                     stringResource(Res.string.rules_cleanup_merge_into, result?.name ?: group.name),
                     TandemActionButtonTone.PRIMARY,
-                    modifier = Modifier.weight(1f),
                     icon = Lucide.Merge,
                     enabled = enabled && result != null,
                     onClick = { result?.let(onMerge) },
@@ -95,7 +90,6 @@ internal fun PayeeGroupCard(
                 TandemActionButton(
                     stringResource(Res.string.rules_cleanup_not_the_same),
                     TandemActionButtonTone.NEUTRAL,
-                    modifier = Modifier.weight(1f),
                     icon = Lucide.X,
                     enabled = enabled,
                     onClick = onNotDuplicates,

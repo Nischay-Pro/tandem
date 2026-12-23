@@ -66,8 +66,15 @@ class IosActualBudgetFilesTest {
         val second = checkNotNull(files.open(id))
         assertEquals(2L, second.first("SELECT v FROM t")!!["v"])
         second.close()
-        files.remove(id)
+        files.retire(id, "reset-1")
         assertNull(files.open(id))
+        val setAside = files.setAsideCopies(id).single()
+        assertNull(setAside.keyInfo)
+        val kept = setAside.open(null)
+        assertEquals(2L, kept.first("SELECT v FROM t")!!["v"])
+        kept.close()
+        files.remove(id)
+        assertEquals(0, files.setAsideCopies(id).size)
         assertFailsWith<IllegalArgumentException> { files.install(id, ByteArray(0)) }
         assertFailsWith<IllegalArgumentException> { files.open("../other") }
     }

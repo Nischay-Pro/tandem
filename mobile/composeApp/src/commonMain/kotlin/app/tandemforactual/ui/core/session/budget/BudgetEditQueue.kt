@@ -33,6 +33,9 @@ internal class BudgetEditQueue(
 
     internal var sendingBudgetMutationOperationId by mutableStateOf<String?>(null)
 
+    /** Reviewed edits being sent again, so a second tap waits for the first. */
+    internal var retryingOperationIds by mutableStateOf(emptySet<String>())
+
     internal var budgetReorderRetrySignal by mutableStateOf(0)
 
     internal var budgetOrderFlushSignal by mutableStateOf(0)

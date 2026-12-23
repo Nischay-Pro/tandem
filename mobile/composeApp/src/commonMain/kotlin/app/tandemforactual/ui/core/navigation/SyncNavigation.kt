@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.navigation
 
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.ui.core.CONFLICT_STATUS
+import app.tandemforactual.ui.core.session.waitsForNewerChoice
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -37,14 +38,17 @@ internal fun openNeedsReview(
         }
     }
 
-/** Opens the schedule [operation] changes, or the change itself when its [budgetReplaced] and it can only be removed. */
+/**
+ * Opens the schedule [operation] changes, or the change itself when its [budgetReplaced] and it can only be removed, or
+ * when it waits for a choice between it and a newer one.
+ */
 internal fun openScheduleChange(
     state: AppState,
     navigation: AppNavigation,
     operation: OutboxOperationEntity,
     budgetReplaced: Boolean,
 ) {
-    if (budgetReplaced) {
+    if (budgetReplaced || operation.waitsForNewerChoice()) {
         state.selectedConflictOperationId = operation.operationId
         navigation.open(AppRoute.UNCERTAIN_WRITE)
     } else {

@@ -12,22 +12,28 @@ Lock Tandem behind biometrics, block edits on this device, and see how encrypted
 2. Turn on **Biometric unlock**.
 3. Confirm with your fingerprint, face or device lock when your device asks.
 
-What it does depends on the budget that's open:
-
-- **Standard budgets**: Tandem asks for your device lock each time it starts, and again after it has been in the background for the **Lock after** time.
-- **Encrypted budgets**: Tandem saves the budget encryption password on this device, in the Android Keystore or the iOS Keychain, protected by your biometrics. From then on your fingerprint or face opens the budget instead of the password. Unlock the budget with its password first. Until then the switch says **Unlock this budget before setting up biometric unlock**.
+Tandem then asks for your device lock each time it starts, and again after it has been in the background for the **Lock after** time. An encrypted budget asks to be unlocked with its own password or biometrics instead, and that counts for the app lock too. If you choose another budget from there, Tandem asks for your device lock first.
 
 When the switch can't be turned on, its description says why:
 
 - **Set up a screen lock on this device first**: the device has no screen lock.
-- **Set up fingerprint or secure face unlock on this device first**: an encrypted budget needs strong biometrics, not only a PIN or a face unlock your device rates as weak.
 - **Not available on this device**: the device can't check biometrics at all.
 
-To turn it off, switch off **Biometric unlock** and confirm with your biometrics. As the switch says, turning it off removes all saved budget encryption passwords on this device. If the check fails, the reason shows under the switch.
+To turn it off, switch off **Biometric unlock** and confirm with your biometrics. Budget passwords you saved behind biometrics stay saved, because each budget has [its own choice](#open-an-encrypted-budget-with-biometrics). If the check fails, the reason shows under the switch.
+
+### Open an encrypted budget with biometrics
+
+**Use biometrics to unlock this budget** saves the open budget's encryption password on this device, in the Android Keystore or the iOS Keychain, protected by your biometrics. From then on your fingerprint or face opens that budget instead of the password. It's separate from **Biometric unlock**: neither turns the other on or off, and each encrypted budget has its own choice.
+
+Tick it when you unlock the budget, or turn it on here while the budget is open. Turning it off removes that budget's saved password. If the saved password stops working, for example after the password was changed in Actual or you added a fingerprint to the device, Tandem asks for the password and saves the new one if the box is ticked.
+
+It needs strong biometrics, not only a PIN or a face unlock your device rates as weak. Without them the switch says **Set up fingerprint or secure face unlock on this device first**.
+
+If you used **Biometric unlock** with an encrypted budget before the two were separate, both stay on.
 
 ### Lock after
 
-While **Biometric unlock** is on, **Lock after** sets how long Tandem can stay in the background before it asks again: **Immediately**, **1 min** (the default), **5 min** or **15 min**. A short setting means checking another app, such as your bank's, makes you unlock again.
+**Lock after** shows while **Biometric unlock** is on or an encrypted budget is open. It sets how long Tandem can stay in the background before it asks again: **Immediately**, **1 min** (the default), **5 min** or **15 min**. Time while your device sleeps counts too, and changing its clock makes no difference. A short setting means checking another app, such as your bank's, makes you unlock again.
 
 The same time applies to an unlocked encrypted budget, even with **Biometric unlock** off: once Tandem has been in the background that long, it forgets the budget encryption password and the budget asks to be unlocked again.
 
@@ -55,7 +61,7 @@ If the password doesn't open the budget, Tandem says why:
 - **Too many incorrect passwords. Try again in a few minutes.**
 - **Tandem can't read this budget's encryption key. Update Tandem, then try again.** The password isn't the problem. A newer Actual made the key in a way this version of Tandem doesn't know, or the key on the server is damaged. Your saved password is kept.
 
-After 5 wrong passwords in a row, Tandem makes you wait 30 seconds before the next try, and the button counts down (**Try again in** a number of seconds). Each further 5 wrong tries waits longer: 2 minutes, then 10 minutes, then 30 minutes. A correct password resets the count.
+After 5 wrong passwords in a row, Tandem makes you wait 30 seconds before the next try, and the button counts down (**Try again in** a number of seconds). Each further 5 wrong tries waits longer: 2 minutes, then 10 minutes, then 30 minutes. Changing your device's date or time doesn't shorten the wait, and restarting the device starts it again. A correct password resets the count.
 
 ### After a new encryption key in Actual
 
@@ -76,7 +82,7 @@ An earlier version of Tandem could make this device's copy of a budget with a pa
 
 ## Lock budget
 
-When an encrypted budget is unlocked, tap the menu button in the Budget header and choose **Lock budget**. Tandem closes the budget and forgets its encryption password for this session. To open the budget again, enter the password, or use biometrics if **Biometric unlock** saved it.
+When an encrypted budget is unlocked, tap the menu button in the Budget header and choose **Lock budget**. Tandem closes the budget and forgets its encryption password for this session. To open the budget again, enter the password, or use biometrics if you saved it.
 
 ## Encrypted budget
 

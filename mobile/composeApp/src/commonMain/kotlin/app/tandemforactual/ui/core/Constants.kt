@@ -228,6 +228,9 @@ internal const val SERVER_SWITCH_RECHECK_MILLIS = 100L
 /** How long a server switch waits for a refresh or edit in progress before asking to try again. */
 internal const val SERVER_SWITCH_WAIT_MILLIS = 30_000L
 
+/** How long a sign-in elsewhere waits for the old server to answer before its unsent changes count as lost. */
+internal const val OLD_SERVER_CHECK_MILLIS = 10_000L
+
 internal const val DELETED_RECORD_REVISION = "deleted"
 
 internal const val IMAGE_TYPE = "public.image"
@@ -248,6 +251,7 @@ internal const val TRANSACTION_RECORD = "transaction"
 
 internal const val COMMITTED_STATUS = "committed"
 internal const val CONFLICT_STATUS = "conflict"
+internal const val SUPERSEDED_STATUS = "superseded"
 internal const val DISCARDED_STATUS = "discarded"
 internal const val QUEUED_STATUS = "queued"
 internal const val REJECTED_STATUS = "rejected"
@@ -255,11 +259,13 @@ internal const val SENDING_STATUS = "sending"
 internal const val UNCERTAIN_STATUS = "uncertain"
 
 internal const val CREATE_ACTION = "create"
+internal const val COMPLETE_ACTION = "complete"
 internal const val DELETE_ACTION = "delete"
 internal const val EDIT_ACTION = "edit"
 internal const val LINKED_BANKS_ACCOUNTS_ACTION = "banks"
 internal const val POST_ACTION = "post"
 internal const val RENAME_ACTION = "rename"
+internal const val RESTART_ACTION = "restart"
 internal const val RESTORE_ACTION = "restore"
 internal const val SKIP_ACTION = "skip"
 internal const val UNPOST_ACTION = "unpost"
@@ -305,6 +311,7 @@ internal const val SPLIT_TRANSFER_UNSUPPORTED_ERROR_CODE = "split-transfer-unsup
 
 internal const val ACTUAL_UNSUPPORTED_KEY = "actualUnsupported"
 internal const val BACKGROUND_SYNC_ENABLED_KEY = "backgroundSyncEnabled"
+internal const val BIOMETRIC_BUDGETS_KEY = "biometricBudgetIds"
 internal const val BIOMETRIC_LOCK_ENABLED_KEY = "biometricLockEnabled"
 internal const val BUDGET_CATEGORY_STYLE_KEY = "budgetCategoryStyle"
 internal const val CONFLICT_REVIEW_ALERTS_KEY = "conflictReviewAlerts"
@@ -318,6 +325,7 @@ internal const val REJECTED_EDIT_ALERTS_KEY = "rejectedEditAlerts"
 internal const val RULE_FIELD_KEY = "field"
 internal const val SELECTED_BUDGET_ENCRYPTED_KEY = "selectedBudgetEncrypted"
 internal const val SELECTED_BUDGET_ID_KEY = "selectedBudgetId"
+internal const val CACHED_BUDGET_CATALOG_KEY = "cachedBudgetCatalogJson"
 internal const val SELECTED_BUDGET_KEY = "selectedBudget"
 internal const val SERVER_URL_KEY = "serverUrl"
 internal const val SYNC_NETWORK_KEY = "syncNetwork"
@@ -383,6 +391,7 @@ internal const val EXPECTED_POSTED_FIELD = "expectedPosted"
 internal const val EXTERNAL_FIELD = "external"
 internal const val FIELDS_FIELD = "fields"
 internal const val FORCE_FIELD = "force"
+internal const val FILE_AMOUNT_MINOR_FIELD = "fileAmountMinor"
 internal const val FORMAT_FIELD = "format"
 internal const val FROM_CATEGORY_ID_FIELD = "fromCategoryId"
 internal const val GROUP_FIELD = "group"

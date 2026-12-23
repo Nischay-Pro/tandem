@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -25,6 +24,7 @@ import app.tandemforactual.ui.core.state.LocalRouteScrollState
 import app.tandemforactual.ui.core.state.MerchantIconMatcherPack
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.formatAmount
+import app.tandemforactual.ui.core.state.rememberAcrossPanes
 import app.tandemforactual.ui.core.state.startsDateGroup
 import app.tandemforactual.ui.core.ui.ScheduledOccurrencesCard
 import app.tandemforactual.ui.core.ui.TransactionRow
@@ -72,7 +72,7 @@ internal fun AccountDetailScreen(
     val scrollRestore = rememberAccountDetailScrollRestore(state)
     val activity = rememberAccountActivityState(state, mobileSession, liveAccount)
     val reconcile = rememberAccountReconcileState(state, liveAccount)
-    val balanceUpdate = remember { mutableStateOf(false) }
+    val balanceUpdate = state.paneMemory.rememberAcrossPanes("balance-open", liveAccount?.id) { mutableStateOf(false) }
     val statementImport = rememberStatementImportState(state, liveAccount)
     val pickStatementFile = rememberStatementFilePicker { file -> statementImport.onFilePicked(file, state, liveAccount) }
     StatementImportEffects(statementImport, state, mobileSession, liveAccount, pickStatementFile)
@@ -80,7 +80,8 @@ internal fun AccountDetailScreen(
     AccountDetailScrollRestoreEffect(scrollRestore, isForegroundRoute, accountName, activity.activity.size, routeScrollState)
     val review = rememberToApprove(state, mobileSession, liveAccount?.id)
     val shownAccountActivity = activity.activity.filter { it.recordId !in review.waiting }
-    val reconciliationCandidates = shownAccountActivity.filter { !it.isSplitParent && it.reconciled != true && it.recordId != null }
+    val reconciliationCandidates =
+        activity.reconcilable.filter { it.recordId !in review.waiting && it.reconciled != true && it.recordId != null }
     PageColumn {
         if (liveAccount == null) {
             Heading(stringResource(Res.string.accounts_details), stringResource(Res.string.accounts_not_on_device))

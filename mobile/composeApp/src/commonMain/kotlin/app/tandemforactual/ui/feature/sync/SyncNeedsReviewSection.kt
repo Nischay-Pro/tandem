@@ -26,6 +26,7 @@ import app.tandemforactual.ui.core.AMOUNT_FIELD
 import app.tandemforactual.ui.core.CATEGORY_FIELD
 import app.tandemforactual.ui.core.CATEGORY_ID_FIELD
 import app.tandemforactual.ui.core.CLEARED_FIELD
+import app.tandemforactual.ui.core.COMPLETE_ACTION
 import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.CREATE_ACTION
 import app.tandemforactual.ui.core.DATE_FIELD
@@ -37,6 +38,7 @@ import app.tandemforactual.ui.core.PAYEE_ID_FIELD
 import app.tandemforactual.ui.core.POST_ACTION
 import app.tandemforactual.ui.core.RECONCILED_FIELD
 import app.tandemforactual.ui.core.REJECTED_STATUS
+import app.tandemforactual.ui.core.RESTART_ACTION
 import app.tandemforactual.ui.core.SKIP_ACTION
 import app.tandemforactual.ui.core.UNPOST_ACTION
 import app.tandemforactual.ui.core.UNSKIP_ACTION
@@ -46,6 +48,8 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetMutationStatusLabel
 import app.tandemforactual.ui.core.session.decodeBudgetReorderQueue
 import app.tandemforactual.ui.core.session.schedules.scheduleRestoreRefusal
+import app.tandemforactual.ui.core.session.shownStatus
+import app.tandemforactual.ui.core.session.waitsForNewerChoice
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -83,18 +87,22 @@ import app.tandemforactual.ui.generated.resources.sync_needs_review
 import app.tandemforactual.ui.generated.resources.sync_review_item
 import app.tandemforactual.ui.generated.resources.sync_schedule_fallback_name
 import app.tandemforactual.ui.generated.resources.sync_schedule_fallback_title
+import app.tandemforactual.ui.generated.resources.sync_schedule_summary_complete
 import app.tandemforactual.ui.generated.resources.sync_schedule_summary_create
 import app.tandemforactual.ui.generated.resources.sync_schedule_summary_delete
 import app.tandemforactual.ui.generated.resources.sync_schedule_summary_edit
 import app.tandemforactual.ui.generated.resources.sync_schedule_summary_post
+import app.tandemforactual.ui.generated.resources.sync_schedule_summary_restart
 import app.tandemforactual.ui.generated.resources.sync_schedule_summary_review
 import app.tandemforactual.ui.generated.resources.sync_schedule_summary_skip
 import app.tandemforactual.ui.generated.resources.sync_schedule_summary_unpost
 import app.tandemforactual.ui.generated.resources.sync_schedule_summary_unskip
+import app.tandemforactual.ui.generated.resources.sync_schedule_title_complete
 import app.tandemforactual.ui.generated.resources.sync_schedule_title_create
 import app.tandemforactual.ui.generated.resources.sync_schedule_title_delete
 import app.tandemforactual.ui.generated.resources.sync_schedule_title_edit
 import app.tandemforactual.ui.generated.resources.sync_schedule_title_post
+import app.tandemforactual.ui.generated.resources.sync_schedule_title_restart
 import app.tandemforactual.ui.generated.resources.sync_schedule_title_skip
 import app.tandemforactual.ui.generated.resources.sync_schedule_title_unpost
 import app.tandemforactual.ui.generated.resources.sync_schedule_title_unskip
@@ -153,8 +161,8 @@ internal fun SyncNeedsReviewSection(
                 summary =
                     scheduleRestoreRefusal(operation.lastErrorCode.takeIf { operation.status == REJECTED_STATUS })?.resolve()
                         ?: scheduleActionSummary(operation.action, schedule, state),
-                status = stringResource(writeStatusLabel(operation.status)),
-                isRejected = operation.status == REJECTED_STATUS,
+                status = stringResource(writeStatusLabel(operation.shownStatus)),
+                isRejected = operation.status == REJECTED_STATUS && !operation.waitsForNewerChoice(),
                 attention = true,
                 showDivider = transactionsNeedingReview.isNotEmpty() || index > 0,
                 onClick = {
@@ -190,8 +198,8 @@ private fun BudgetMutationReviewRows(
             summary =
                 mutation?.let { budgetMutationPendingSummary(it, state, mobileSession) }
                     ?: budgetMutationTitle(operation.action, itemName),
-            status = stringResource(budgetMutationStatusLabel(operation.status)),
-            isRejected = operation.status == REJECTED_STATUS,
+            status = stringResource(budgetMutationStatusLabel(operation)),
+            isRejected = operation.status == REJECTED_STATUS && !operation.waitsForNewerChoice(),
             attention = true,
             showDivider = afterOtherRows || index > 0,
             onClick = {
@@ -332,6 +340,8 @@ internal fun scheduleActionTitle(
         EDIT_ACTION -> stringResource(Res.string.sync_schedule_title_edit, name)
         CREATE_ACTION -> stringResource(Res.string.sync_schedule_title_create, name)
         DELETE_ACTION -> stringResource(Res.string.sync_schedule_title_delete, name)
+        COMPLETE_ACTION -> stringResource(Res.string.sync_schedule_title_complete, name)
+        RESTART_ACTION -> stringResource(Res.string.sync_schedule_title_restart, name)
         else -> stringResource(Res.string.sync_schedule_fallback_title)
     }
 }
@@ -351,6 +361,8 @@ private fun scheduleActionSummary(
             UNPOST_ACTION -> stringResource(Res.string.sync_schedule_summary_unpost)
             UNSKIP_ACTION -> stringResource(Res.string.sync_schedule_summary_unskip)
             DELETE_ACTION -> stringResource(Res.string.sync_schedule_summary_delete)
+            COMPLETE_ACTION -> stringResource(Res.string.sync_schedule_summary_complete)
+            RESTART_ACTION -> stringResource(Res.string.sync_schedule_summary_restart)
             EDIT_ACTION -> stringResource(Res.string.sync_schedule_summary_edit)
             CREATE_ACTION -> stringResource(Res.string.sync_schedule_summary_create)
             else -> null

@@ -1,10 +1,35 @@
 package app.tandemforactual.ui.feature.accounts
 
+import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.ui.core.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
+import app.tandemforactual.ui.core.PARENT_ID_COLUMN
+import app.tandemforactual.ui.core.PARENT_ID_FIELD
+import app.tandemforactual.ui.core.SPLIT_CATEGORY
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
+import app.tandemforactual.ui.core.state.recordBody
+import app.tandemforactual.ui.core.state.stringValue
+
+/**
+ * An account's transactions as its statement and Actual's reconcile see them: a split once, by its own total and tick, and
+ * none of its parts, which follow it.
+ */
+internal fun reconcilableTransactions(
+    records: List<BudgetRecordEntity>,
+    items: List<TransactionItem>,
+): List<TransactionItem> {
+    val parts = records.filter(BudgetRecordEntity::isSplitPart).mapTo(HashSet()) { it.recordId }
+    return items
+        .filterNot { it.recordId in parts }
+        .map { if (it.isSplitParent) it.copy(category = SPLIT_CATEGORY) else it }
+}
+
+private fun BudgetRecordEntity.isSplitPart(): Boolean {
+    val body = recordBody() ?: return false
+    return body.stringValue(PARENT_ID_FIELD) != null || body.stringValue(PARENT_ID_COLUMN) != null
+}
 
 internal fun reconcileTickedIds(
     transactions: List<TransactionItem>,

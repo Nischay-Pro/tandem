@@ -13,8 +13,8 @@ pinned Actual server release:
    provider the test runs itself, and signs in: the old kind of return address
    must be refused, the one Tandem listens on accepted, and the token must work.
 5. Compares offline edits with Actual's own client. See [Twin run](#twin-run).
-6. Imports bank rows with their own ids over an add, a transfer and a split
-   Tandem made, with Actual's own client, and fails if Actual adds any of them again.
+6. Imports bank rows with their own ids over an add, a transfer, a split
+   and statement rows Tandem made, with Actual's own client, and fails if Actual adds any of them again.
 
 CI runs it in the API client job. Run it locally with Docker and the Android SDK:
 
@@ -45,7 +45,9 @@ differs from Actual, the case lists the cell under `differs` with both values.
 The run fails on a difference that isn't listed, and on a listed one that is
 gone. When Tandem starts to agree with Actual, delete the line.
 
-Tandem's side sends each edit through the API client. It doesn't cover the app's
+Tandem's side sends each edit through the API client, with the time it was made.
+When another device changed the same thing since, Tandem asks instead of sending,
+and the test checks that it does. Nobody answers here, so Actual's version stays. It doesn't cover the app's
 own queue of waiting edits: its order, its merging or how it shows them.
 
 To add a case, add it there and make the same edit in

@@ -3,10 +3,12 @@ package app.tandemforactual.ui.feature.budget.components
 import app.tandemforactual.data.actual.GoalTemplateOutcome
 import app.tandemforactual.data.actual.noteWithoutTemplateLine
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.EditIdentity
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.applyGoalTemplates
 import app.tandemforactual.ui.core.session.budget.previewGoalTemplates
 import app.tandemforactual.ui.core.session.budget.setBudgetCategoryNote
+import app.tandemforactual.ui.core.session.budget.undoEdit
 import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.generated.resources.Res
@@ -39,7 +41,8 @@ internal suspend fun TandemMobileSession.applyCategoryTemplatesWithUndo(
     money: ((Long) -> String)?,
 ): Boolean {
     val ids = listOf(category.id)
-    val queued = budgetEdits.applyGoalTemplates(target.budgetId, target.month, true, ids, skipped, preview, target.encryptionPassword)
+    val edit = EditIdentity()
+    val queued = budgetEdits.applyGoalTemplates(target.budgetId, target.month, true, ids, skipped, preview, target.encryptionPassword, edit)
     if (!queued) return false
     val previous = category.assignedMinor
     val applied = preview.values.firstOrNull { it.categoryId == category.id }?.budgeted ?: previous
@@ -54,7 +57,11 @@ internal suspend fun TandemMobileSession.applyCategoryTemplatesWithUndo(
         } else {
             uiText(Res.string.budget_templates_applied_notice, category.name, money(previous), money(applied))
         }
-    transactions.showUndoNotice(message, target.budgetId) { applyMoneyMove(target, MoneyMove.SetAssigned(category.id, previous, applied)) }
+    transactions.showUndoNotice(message, target.budgetId) {
+        budgetQueue.undoEdit(target.budgetId, edit.operationId) {
+            applyMoneyMove(target, MoneyMove.SetAssigned(category.id, previous, applied), it)
+        }
+    }
     return true
 }
 
@@ -67,9 +74,12 @@ internal suspend fun TandemMobileSession.removeGoalTemplateWithUndo(
     description: String,
 ): Boolean {
     val password = target.encryptionPassword
-    if (!budgetEdits.setBudgetCategoryNote(target.budgetId, categoryId, noteWithoutTemplateLine(note, index), password)) return false
+    val edit = EditIdentity()
+    if (!budgetEdits.setBudgetCategoryNote(target.budgetId, categoryId, noteWithoutTemplateLine(note, index), password, edit)) return false
     transactions.showUndoNotice(uiText(Res.string.budget_template_removed_notice, description), target.budgetId) {
-        budgetEdits.setBudgetCategoryNote(target.budgetId, categoryId, note, password)
+        budgetQueue.undoEdit(target.budgetId, edit.operationId) {
+            budgetEdits.setBudgetCategoryNote(target.budgetId, categoryId, note, password, it)
+        }
     }
     return true
 }
