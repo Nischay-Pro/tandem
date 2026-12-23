@@ -5,26 +5,25 @@ package app.tandemforactual.ui.feature.retirement
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.regions.us.pension.SocialSecurity
 import app.tandemforactual.data.regions.us.pension.SpousalBenefit
 import app.tandemforactual.data.regions.us.pension.SpousalReason
-import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
-import app.tandemforactual.ui.core.MAX_MONTHLY_AMOUNT_DIGITS
+import app.tandemforactual.ui.core.MAX_MONTHLY_WHOLE_UNITS
 import app.tandemforactual.ui.core.MONTHS_PER_YEAR
 import app.tandemforactual.ui.core.YEAR_LENGTH
+import app.tandemforactual.ui.core.format.toHundredths
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.LabelAndValue
-import app.tandemforactual.ui.design.templates.TextFieldCard
-import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.design.templates.FormNumberField
+import app.tandemforactual.ui.design.templates.planMoneySpec
+import app.tandemforactual.ui.design.templates.wholeSpec
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -64,13 +63,12 @@ internal fun fullAgeText(months: Int): String =
 @Composable
 internal fun SpousalBenefitFields(
     draft: SpouseDraft,
-    ownAmount: String,
+    ownAmount: String?,
     startAge: Int,
     birthYear: Int?,
     currency: String,
 ) {
     val palette = tandemPalette
-    val number = KeyboardOptions(keyboardType = KeyboardType.Number)
     Text(
         stringResource(Res.string.retirement_spousal_title),
         color = palette.text,
@@ -78,17 +76,21 @@ internal fun SpousalBenefitFields(
         fontWeight = FontWeight.Medium,
     )
     InlineMessage(stringResource(Res.string.retirement_spousal_intro), InlineMessageKind.INFO)
-    TextFieldCard(
+    FormNumberField(
+        "spousal.monthly",
         stringResource(Res.string.retirement_spousal_spouse_monthly),
+        planMoneySpec(MAX_MONTHLY_WHOLE_UNITS),
         draft.monthly,
-        { draft.monthly = it.filter(Char::isDigit).take(MAX_MONTHLY_AMOUNT_DIGITS) },
-        TextFieldOptions(placeholder = stringResource(Res.string.retirement_optional), keyboardOptions = number),
+        { draft.monthly = it },
+        placeholder = stringResource(Res.string.retirement_optional),
     )
-    TextFieldCard(
+    FormNumberField(
+        "spousal.birthYear",
         stringResource(Res.string.retirement_spousal_spouse_birth_year),
+        wholeSpec(YEAR_LENGTH),
         draft.birthYear,
-        { draft.birthYear = it.filter(Char::isDigit).take(YEAR_LENGTH) },
-        TextFieldOptions(placeholder = stringResource(Res.string.retirement_optional), keyboardOptions = number),
+        { draft.birthYear = it },
+        placeholder = stringResource(Res.string.retirement_optional),
     )
     draft.birthYearOrNull?.let { year ->
         Text(
@@ -98,7 +100,7 @@ internal fun SpousalBenefitFields(
         )
     }
     val spouse = draft.toBenefit() ?: return
-    val ownMinor = (ownAmount.toLongOrNull() ?: 0) * HUNDREDTHS_PER_UNIT
+    val ownMinor = ownAmount.toHundredths() ?: 0L
     val benefit = SocialSecurity.spousal(ownMinor, startAge, birthYear, spouse.monthlyMinor, spouse.birthYear)
     SpousalResult(benefit, currency)
     val spouseYear = spouse.birthYear

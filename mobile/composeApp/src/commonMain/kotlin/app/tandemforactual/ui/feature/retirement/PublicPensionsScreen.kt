@@ -6,13 +6,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.planning.PensionEstimate
 import app.tandemforactual.data.planning.SpouseBenefit
 import app.tandemforactual.data.regions.Region
@@ -20,9 +18,11 @@ import app.tandemforactual.data.regions.global.pension.PublicPension
 import app.tandemforactual.data.regions.global.pension.PublicPensions
 import app.tandemforactual.data.regions.us.pension.SocialSecurity
 import app.tandemforactual.ui.core.HIDDEN_AMOUNT
-import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
-import app.tandemforactual.ui.core.MAX_MONTHLY_AMOUNT_DIGITS
+import app.tandemforactual.ui.core.MAX_MONTHLY_WHOLE_UNITS
+import app.tandemforactual.ui.core.format.hundredthsText
+import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.toHundredths
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
@@ -37,9 +37,11 @@ import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.templates.FormNumberField
+import app.tandemforactual.ui.design.templates.NumberKeypadPage
 import app.tandemforactual.ui.design.templates.PageColumn
-import app.tandemforactual.ui.design.templates.TextFieldCard
-import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.design.templates.planMoneySpec
+import app.tandemforactual.ui.design.templates.wholeSpec
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -87,45 +89,50 @@ internal fun PublicPensionsScreen(
     val today = platformTodayIsoDate()
     val spousal = SocialSecurity.canClaimSpousal(mobileSession.planning.maritalStatus) && pensions.any { it.id == SocialSecurity.ID }
     val spouse = remember { SpouseDraft(mobileSession.planning.spouseBenefit) }
-    PageColumn(verticalSpacing = TandemSpacing.large) {
-        PensionsIntro()
-        pensions.forEach { pension ->
-            val onAmountChange: (String) -> Unit = { drafts.amounts[pension.id] = it }
-            val age = drafts.age(pension, birthYear)
-            PensionCard(
-                pension,
-                pension.startAgesFor(birthYear),
-                drafts.amount(pension),
-                onAmountChange,
-                age,
-                { drafts.setAge(pension, it) },
-            ) {
-                PensionHelp(pension, today, birthYear, onAmountChange)
-                if (spousal && pension.id == SocialSecurity.ID && age != null) {
-                    SpousalBenefitFields(spouse, drafts.amount(pension), age, birthYear, pension.currency)
+    NumberKeypadPage(state.budgetDisplaySettings.numberSeparators()) { keypad ->
+        PageColumn(verticalSpacing = TandemSpacing.large) {
+            PensionsIntro()
+            pensions.forEach { pension ->
+                val onAmountChange: (String?) -> Unit = { drafts.setAmount(pension, it) }
+                val age = drafts.age(pension, birthYear)
+                PensionCard(
+                    pension,
+                    pension.startAgesFor(birthYear),
+                    drafts.amount(pension),
+                    onAmountChange,
+                    age,
+                    { drafts.setAge(pension, it) },
+                ) {
+                    PensionHelp(pension, today, birthYear, onAmountChange)
+                    if (spousal && pension.id == SocialSecurity.ID && age != null) {
+                        SpousalBenefitFields(spouse, drafts.amount(pension), age, birthYear, pension.currency)
+                    }
                 }
             }
-        }
-        TandemActionButton(
-            stringResource(Res.string.retirement_pensions_save),
-            TandemActionButtonTone.PRIMARY,
-            Modifier.fillMaxWidth(),
-            enabled = !state.readOnlyMode && !drafts.anyBlocksSave(pensions, birthYear),
-            loading = submit.running,
-        ) {
-            val spouseBenefit = spouse.toBenefit().takeIf { spousal }
-            val changed =
-                pensions
-                    .associate { pension -> pension.id to drafts.estimate(pension, birthYear, spouseBenefit) }
-                    .filter { (id, estimate) -> estimate != saved[id] }
-            submit.attempt {
-                val budgetId = state.selectedBudgetId
-                val pensionsSaved = mobileSession.planning.savePensionEstimates(budgetId, changed)
-                if (pensionsSaved && (!spousal || mobileSession.planning.saveSpouseBenefit(budgetId, spouseBenefit))) navigation.back()
+            TandemActionButton(
+                stringResource(Res.string.retirement_pensions_save),
+                TandemActionButtonTone.PRIMARY,
+                Modifier.fillMaxWidth(),
+                enabled = !state.readOnlyMode && !drafts.anyBlocksSave(pensions, birthYear),
+                loading = submit.running,
+            ) {
+                if (!keypad.commit()) return@TandemActionButton
+                val spouseBenefit = spouse.toBenefit().takeIf { spousal }
+                val changed =
+                    pensions
+                        .associate { pension -> pension.id to drafts.estimate(pension, birthYear, spouseBenefit) }
+                        .filter { (id, estimate) -> estimate != saved[id] }
+                submit.attempt {
+                    val budgetId = state.selectedBudgetId
+                    val pensionsSaved = mobileSession.planning.savePensionEstimates(budgetId, changed)
+                    if (pensionsSaved && (!spousal || mobileSession.planning.saveSpouseBenefit(budgetId, spouseBenefit))) navigation.back()
+                }
             }
         }
     }
 }
+
+private const val START_AGE_DIGITS = 2
 
 /** The typed monthly amounts and chosen start ages, by pension id. */
 private class PensionDrafts(
@@ -134,12 +141,19 @@ private class PensionDrafts(
     val amounts =
         mutableStateMapOf<String, String>().apply {
             saved.forEach { (id, e) ->
-                if (e.monthlyMinor > 0) put(id, (e.monthlyMinor / HUNDREDTHS_PER_UNIT).toString())
+                if (e.monthlyMinor > 0) put(id, e.monthlyMinor.hundredthsText())
             }
         }
     private val ages = mutableStateMapOf<String, Int>().apply { saved.forEach { (id, e) -> put(id, e.startAge) } }
 
-    fun amount(pension: PublicPension): String = amounts[pension.id].orEmpty()
+    fun amount(pension: PublicPension): String? = amounts[pension.id]
+
+    fun setAmount(
+        pension: PublicPension,
+        text: String?,
+    ) {
+        if (text == null) amounts.remove(pension.id) else amounts[pension.id] = text
+    }
 
     fun age(
         pension: PublicPension,
@@ -164,7 +178,7 @@ private class PensionDrafts(
         birthYear: Int?,
         spouseBenefit: SpouseBenefit?,
     ): PensionEstimate? {
-        val typed = amounts[pension.id]?.toLongOrNull()?.takeIf { it > 0 }?.times(HUNDREDTHS_PER_UNIT)
+        val typed = amounts[pension.id].toHundredths()?.takeIf { it > 0 }
         val monthly = typed ?: 0L.takeIf { pension.id == SocialSecurity.ID && spouseBenefit != null }
         val age = age(pension, birthYear)
         return monthly?.let { m -> age?.let { PensionEstimate(pension.id, m, it) } }
@@ -175,14 +189,13 @@ private class PensionDrafts(
 private fun PensionCard(
     pension: PublicPension,
     startAges: List<Int>,
-    amount: String,
-    onAmountChange: (String) -> Unit,
+    amount: String?,
+    onAmountChange: (String?) -> Unit,
     age: Int?,
     onAgeChange: (Int?) -> Unit,
     help: @Composable () -> Unit,
 ) {
     val palette = tandemPalette
-    val number = KeyboardOptions(keyboardType = KeyboardType.Number)
     SectionCard(pension.displayName, stringResource(pension.descriptionResource)) {
         Column(Modifier.padding(TandemSpacing.large), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
             if (startAges.size > 1) {
@@ -190,11 +203,12 @@ private fun PensionCard(
                 WrappingFilterPills(options, age ?: startAges.first(), { onAgeChange(it) })
             }
             if (startAges.isEmpty()) {
-                TextFieldCard(
+                FormNumberField(
+                    "pension.${pension.id}.age",
                     stringResource(Res.string.retirement_pensions_start_age),
-                    age?.toString().orEmpty(),
-                    { onAgeChange(it.filter(Char::isDigit).take(2).toIntOrNull()) },
-                    TextFieldOptions(keyboardOptions = number),
+                    wholeSpec(START_AGE_DIGITS),
+                    age?.toString(),
+                    { onAgeChange(it?.toIntOrNull()) },
                 )
                 when {
                     needsStartAge(amount, age) -> {
@@ -212,18 +226,17 @@ private fun PensionCard(
                     }
                 }
             }
-            TextFieldCard(
+            FormNumberField(
+                "pension.${pension.id}.monthly",
                 if (age == null) {
                     stringResource(Res.string.retirement_pensions_monthly)
                 } else {
                     stringResource(Res.string.retirement_pensions_monthly_at, age)
                 },
+                planMoneySpec(MAX_MONTHLY_WHOLE_UNITS),
                 amount,
-                { onAmountChange(it.filter(Char::isDigit).take(MAX_MONTHLY_AMOUNT_DIGITS)) },
-                TextFieldOptions(
-                    placeholder = stringResource(Res.string.retirement_optional),
-                    keyboardOptions = number,
-                ),
+                onAmountChange,
+                placeholder = stringResource(Res.string.retirement_optional),
             )
             help()
             Text(
@@ -237,16 +250,16 @@ private fun PensionCard(
 
 /** An amount with no start age can't be saved, so saving waits for the age. */
 private fun needsStartAge(
-    amount: String,
+    amount: String?,
     age: Int?,
-): Boolean = age == null && (amount.toLongOrNull() ?: 0L) > 0
+): Boolean = age == null && (amount.toHundredths() ?: 0L) > 0
 
 /** An amount saves only with a start age [pension] can have. */
 private fun blocksSave(
     pension: PublicPension,
-    amount: String,
+    amount: String?,
     age: Int?,
-): Boolean = (amount.toLongOrNull() ?: 0L) > 0 && (age == null || !pension.acceptsStartAge(age))
+): Boolean = (amount.toHundredths() ?: 0L) > 0 && (age == null || !pension.acceptsStartAge(age))
 
 private data class PensionRow(
     val estimate: PensionEstimate,
