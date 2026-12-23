@@ -3135,7 +3135,7 @@
     <string name="plans_at_risk_earlier_copy">%1$s has an earlier copy that Download again set aside. It may hold changes Actual never got, and it’s deleted too.</string>
     <string name="plans_at_risk_keep">To keep them, cancel and back up each budget first. After signing in here, restore the Tandem extras from those backups. Back up now needs the budget’s own server, but automatic backups to a folder don’t.</string>
     <string name="plans_at_risk_locked">%1$s is encrypted and locked, so Tandem can’t tell whether it has any.</string>
-    <string name="plans_at_risk_locked_copy">An encrypted budget is locked, so Tandem can’t tell whether it has plans or unsent changes. Any saved only on this device are deleted too.</string>
+    <string name="plans_at_risk_locked_copy">A locked encrypted budget may hold unsent changes or plans, and those are deleted too.</string>
     <string name="plans_at_risk_lost">%1$s has changes made on this device that never reached Actual. They’ll be deleted for good.</string>
     <string name="plans_at_risk_lost_address">the old address</string>
     <string name="plans_at_risk_lost_keep">Tandem can’t send those changes, because their server can’t be reached or no longer has the budget: %1$s. To keep them, cancel. Once it works again, go back to that address and sync.</string>
@@ -5218,10 +5218,10 @@
     <string name="session_queue_saved_refreshing_item">Saved in Actual. Refreshing the new budget item.</string>
     <string name="session_queue_saved_waiting_refresh">Saved in Actual. Waiting for the budget to refresh.</string>
     <string name="session_queue_sign_in_to_send">Saved on this device. Sign in again to send it.</string>
-    <string name="session_queue_waiting_connection">Saved on this device. Waiting for a connection to Tandem.</string>
+    <string name="session_queue_waiting_connection">Saved on this device. Waiting for a connection to Actual.</string>
     <string name="session_queue_waiting_connection_refresh">Waiting for a connection to refresh this category group.</string>
     <string name="session_queue_waiting_read_only">Waiting on this device until read-only is off.</string>
-    <string name="session_queue_waiting_recovery">Saved on this device. Waiting for Tandem to recover.</string>
+    <string name="session_queue_waiting_recovery">Saved on this device. Waiting for Actual to recover.</string>
     <string name="session_queue_waiting_refresh_retry">Saved on this device. Waiting to refresh Actual before trying again.</string>
     <string name="session_queue_waiting_server_update">Saved on this device. Waiting for your Tandem server to be updated.</string>
     <string name="session_read_only_actual">Tandem no longer supports this Actual server’s version. Update Actual to make changes again.</string>
@@ -5283,7 +5283,7 @@
     <string name="session_schedule_restore_name_taken">Another schedule now has this name, so Tandem couldn’t bring it back. Rename that schedule, then add this one again.</string>
     <string name="session_schedule_save_failed">Couldn’t save this schedule on this device. Try again.</string>
     <string name="session_schedule_status_conflict">The schedule changed in Actual. Refresh it before choosing an action.</string>
-    <string name="session_schedule_status_queued">%1$s saved on this device. Waiting for a connection to Tandem.</string>
+    <string name="session_schedule_status_queued">%1$s saved on this device. Waiting for a connection to Actual.</string>
     <string name="session_schedule_status_rejected">Actual rejected this %1$s. Check the schedule in Actual.</string>
     <string name="session_schedule_status_sending">%1$s is being sent to Actual.</string>
     <string name="session_schedule_status_sign_in">Sign in again to send this scheduled action to Actual.</string>
@@ -6002,7 +6002,7 @@
     <string name="sync_conflict_last_synced_actual">Last synced Actual</string>
     <string name="sync_conflict_needs_review_title">Needs review.</string>
     <string name="sync_conflict_next_up">Next up</string>
-    <string name="sync_conflict_no_actual_version">No Actual version is saved on this device yet. Connect to Tandem to load it before choosing.</string>
+    <string name="sync_conflict_no_actual_version">No Actual version is saved on this device yet. Connect to Actual to load it before choosing.</string>
     <string name="sync_conflict_none_discarded">No changes will be discarded</string>
     <string name="sync_conflict_none_need_review">No changes need your review right now.</string>
     <string name="sync_conflict_not_checked">Not checked</string>
