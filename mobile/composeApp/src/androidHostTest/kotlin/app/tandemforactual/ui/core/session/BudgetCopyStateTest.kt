@@ -10,11 +10,12 @@ import app.tandemforactual.ui.core.FILE_HAS_RESET_ERROR_CODE
 import app.tandemforactual.ui.core.VAULTS_WITH_UNSENT_EDITS_KEY
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -79,13 +80,15 @@ class BudgetCopyStateTest {
                         .onEach {
                             if (first) repository.enqueueSeedWrite()
                             first = false
-                        }.take(3)
-                        .toList()
+                        }.transformWhile { copies ->
+                            emit(copies)
+                            (copies["budget-1"]?.waiting ?: 0) == 0
+                        }.toList()
                 }
 
-            assertEquals(listOf(false, true, true), seen.map { "budget-1" in it })
+            assertFalse("budget-1" in seen.first())
             assertEquals(BudgetCopyState(downloaded = false), seen.first()["budget-2"])
-            assertEquals(listOf(true, true), seen.drop(1).map { (it["budget-1"]?.waiting ?: 0) > 0 })
+            assertEquals(1, seen.count { "budget-1" in it })
         }
 
     @Test
