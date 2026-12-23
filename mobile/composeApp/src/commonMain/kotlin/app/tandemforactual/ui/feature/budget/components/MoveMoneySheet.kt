@@ -24,6 +24,7 @@ import app.tandemforactual.ui.core.TO_BUDGET_ID
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.EditIdentity
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
@@ -319,12 +320,15 @@ private fun submitMove(
         } else {
             uiText(Res.string.budget_undo_moved, state.formatCurrency(amount), from, to)
         }
+    val edit = EditIdentity()
     scope.launch {
-        val moved = mobileSession.applyMoneyMove(target, move)
+        val moved = mobileSession.applyMoneyMove(target, move, edit)
         haptics.performResult(moved)
         if (moved) {
             sheets.showMoveMoneyDialog = false
-            mobileSession.transactions.showUndoNotice(message, target.budgetId) { mobileSession.applyMoneyMove(target, move.undo()) }
+            mobileSession.transactions.showUndoNotice(message, target.budgetId) {
+                mobileSession.undoMoneyMove(target, move, edit.operationId)
+            }
         }
     }
 }

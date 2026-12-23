@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.session.schedules
 
 import app.tandemforactual.data.store.cancelQueuedScheduleAction
+import app.tandemforactual.data.store.discardWrite
 import app.tandemforactual.ui.core.COMPLETE_ACTION
 import app.tandemforactual.ui.core.DELETE_ACTION
 import app.tandemforactual.ui.core.POST_ACTION
@@ -12,6 +13,7 @@ import app.tandemforactual.ui.core.SKIP_ACTION
 import app.tandemforactual.ui.core.UNPOST_ACTION
 import app.tandemforactual.ui.core.UNSKIP_ACTION
 import app.tandemforactual.ui.core.session.recoverExpected
+import app.tandemforactual.ui.core.session.waitsForNewerChoice
 import kotlinx.serialization.json.JsonObject
 
 /**
@@ -77,12 +79,22 @@ private suspend fun ScheduleActionController.dropWaiting(
     scheduleId: String,
     action: String,
 ): Boolean {
-    val waiting = pendingScheduleActionsFor(budgetId, scheduleId).lastOrNull { it.action == action && it.status == QUEUED_STATUS }
+    val waiting =
+        pendingScheduleActionsFor(budgetId, scheduleId).lastOrNull {
+            it.action == action && (it.status == QUEUED_STATUS || it.waitsForNewerChoice())
+        }
     val repository = host.repository
     val dropped =
         waiting != null &&
             repository != null &&
-            recoverExpected({ repository.cancelQueuedScheduleAction(waiting.operationId) }) { false }
+            recoverExpected({
+                if (waiting.waitsForNewerChoice()) {
+                    repository.discardWrite(waiting.operationId)
+                    true
+                } else {
+                    repository.cancelQueuedScheduleAction(waiting.operationId)
+                }
+            }) { false }
     if (dropped) refreshScheduleActionQueue(budgetId)
     return dropped
 }

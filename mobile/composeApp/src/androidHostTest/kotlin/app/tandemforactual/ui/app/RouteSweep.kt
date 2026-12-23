@@ -182,6 +182,7 @@ internal fun sampleScreenContext(
         onRefreshBudgets = {},
         onPrepareBudgetUnlock = {},
         onOpenSelectedBudget = {},
+        onAppLockOn = {},
         onRetrySync = {},
         backgroundSyncSupported = true,
         merchantIconMatcher = null,

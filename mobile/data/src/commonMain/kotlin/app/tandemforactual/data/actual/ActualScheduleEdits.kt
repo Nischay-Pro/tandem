@@ -70,24 +70,11 @@ class ActualScheduleEdits(
                 ?: fail("No rule found for schedule")
         val old = rule.getValue("conditions").jsonArray.map { it.jsonObject }
         val conditions = editedConditions(old, fields, payeeId, accountId)
-        val actions = withCategory(syncAmountActions(conditions, rule.getValue("actions").jsonArray), fields)
-        writer.update(
-            "rules",
-            ruleId,
-            linkedMapOf(
-                "conditions" to stringifyJson(JsonArray(conditions.map(::withInternalField))),
-                "actions" to stringifyJson(JsonArray(actions.map { withInternalField(it.jsonObject) })),
-            ),
-        )
+        val oldActions = rule.getValue("actions").jsonArray
+        val actions = withCategory(syncAmountActions(conditions, oldActions), fields)
+        writer.update("rules", ruleId, changedRuleFields(old, conditions, oldActions, actions))
         if (accountOrDateChanged(old, conditions)) setNextDate(id, conditions, NextDate.RESET)
-        writer.update(
-            "schedules",
-            id,
-            linkedMapOf(
-                "posts_transaction" to if (posts) 1L else 0L,
-                "name" to (name ?: schedule.value("name")),
-            ),
-        )
+        writer.update("schedules", id, changedScheduleFields(schedule, posts, name))
         if (posts) allowAutoPostingToRunAgainToday()
     }
 
@@ -151,6 +138,37 @@ internal fun List<JsonObject>.nameTaken(
     id: String,
     name: String,
 ) = any { it.value("id") != id && (it.value("name") as String?)?.trim() == name }
+
+/** Only what the edit changed, so it can't take back another device's later change to the rest of the rule. */
+private fun changedRuleFields(
+    oldConditions: List<JsonObject>,
+    conditions: List<JsonObject>,
+    oldActions: JsonArray,
+    actions: JsonArray,
+): Map<String, Any?> =
+    buildMap {
+        if (withoutTypes(oldConditions) != withoutTypes(conditions)) {
+            put("conditions", stringifyJson(JsonArray(conditions.map(::withInternalField))))
+        }
+        if (withoutTypes(oldActions) !=
+            withoutTypes(actions)
+        ) {
+            put("actions", stringifyJson(JsonArray(actions.map { withInternalField(it.jsonObject) })))
+        }
+    }
+
+/** Reading a rule adds each part's type, which a part built from the edit doesn't have. */
+private fun withoutTypes(parts: List<JsonElement>) = parts.map { it.jsonObject - "type" }
+
+private fun changedScheduleFields(
+    schedule: JsonObject,
+    posts: Boolean,
+    name: String?,
+): Map<String, Any?> =
+    buildMap {
+        if (posts != (schedule.value("posts_transaction") == true)) put("posts_transaction", if (posts) 1L else 0L)
+        if (name != null && name != schedule.value("name")) put("name", name)
+    }
 
 /** The trimmed name an edit sets, if it sets one; an edit can't clear the name. */
 private fun editedName(fields: JsonObject): String? {

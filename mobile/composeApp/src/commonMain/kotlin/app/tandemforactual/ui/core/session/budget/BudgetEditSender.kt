@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.session.budget
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import app.tandemforactual.api.client.madeAt
 import app.tandemforactual.data.store.beginBudgetMutation
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.reasonFor
@@ -17,12 +18,12 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
-import app.tandemforactual.ui.core.session.budget.BudgetEdits
 import app.tandemforactual.ui.core.session.budgetMutationFailureMessage
 import app.tandemforactual.ui.core.session.failHeadAfterSend
 import app.tandemforactual.ui.core.session.feedback.recordBudgetActionOutcome
 import app.tandemforactual.ui.core.session.foldOrderDrafts
 import app.tandemforactual.ui.core.session.hasOrderDraftsAtHead
+import app.tandemforactual.ui.core.session.heldMoves
 import app.tandemforactual.ui.core.session.holdForReview
 import app.tandemforactual.ui.core.session.isOrderDraft
 import app.tandemforactual.ui.core.session.isWaitingForPassword
@@ -56,6 +57,10 @@ internal suspend fun BudgetEditQueue.processQueuedBudgetReorders() {
 
             request.isOrderDraft() -> {
                 running = foldOrderDraftsWhenReady()
+            }
+
+            request in budgetReorderQueue.heldMoves() -> {
+                observedRetrySignal = awaitChoiceOrPassOver(request, observedRetrySignal)
             }
 
             else -> {
@@ -130,6 +135,7 @@ internal suspend fun BudgetEditQueue.passOverBudgetElsewhere(budgetId: String): 
     if (host.writeLock.serverReasonFor(budgetId) == null) return false
     val ready =
         budgetReorderQueue.moves
+            .minus(budgetReorderQueue.heldMoves())
             .distinctBy { it.budgetId }
             .firstOrNull {
                 !it.isWaitingForPassword() && it.budgetId !in host.replacedBudgets && host.writeLock.reasonFor(it.budgetId) == null
@@ -281,7 +287,9 @@ private suspend fun BudgetEditQueue.sendBudgetMutation(request: QueuedBudgetReor
                 if (isRefreshOnlyRequest) {
                     host.synchronize(request.budgetId, request.encryptionPassword, background = true) != null
                 } else {
-                    val dispatched = dispatch(request)
+                    // An import matches its rows against the budget as it is now, so it has nothing older to protect.
+                    val editedAt = request.editedAtEpochMs.takeUnless { request.kind == BudgetReorderKind.IMPORT_STATEMENT }
+                    val dispatched = madeAt(editedAt) { dispatch(request) }
                     createdCategoryGroupId = dispatched.categoryGroupId
                     createdCategoryId = dispatched.categoryId
                     createdPayeeId = dispatched.payeeId

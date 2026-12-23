@@ -36,6 +36,7 @@ import app.tandemforactual.ui.core.security.hidesContentInAppSwitcher
 import app.tandemforactual.ui.core.session.budget.budgetMutationsWaitingForConnection
 import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationCount
 import app.tandemforactual.ui.core.session.shouldShowBudgetCreateAction
+import app.tandemforactual.ui.core.session.shownStatus
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.MainCloudStatus
 import app.tandemforactual.ui.core.state.headerSyncCaption
@@ -92,7 +93,7 @@ internal class ShellChromeState(
             else -> {
                 headerSyncCaption(
                     mainCloudStatus,
-                    ctx.mobileSession.pendingWrites.map { it.status },
+                    ctx.mobileSession.pendingWrites.map { it.shownStatus },
                     ctx.mobileSession.localSyncState?.lastSyncedAtEpochMs,
                     headerClockMs.value,
                     formatMoment = { moment, now -> formatMomentAtEpochMilliseconds(moment, now, templates) },
@@ -196,7 +197,7 @@ internal fun mainCloudStatus(
         isSyncing = mobileSession.isSyncing,
         hasSyncError = mobileSession.syncError != null,
         persistedSyncStatus = mobileSession.localSyncState?.status,
-        pendingWriteStatuses = mobileSession.pendingWrites.map { it.status },
+        pendingWriteStatuses = mobileSession.pendingWrites.map { it.shownStatus },
         hasSuccessfulSync = mobileSession.localSyncState?.lastSyncedAtEpochMs != null,
         hasPendingBudgetChanges = mobileSession.budgetQueue.pendingBudgetMutationCount(state.selectedBudgetId) > 0,
         budgetChangesWaitingForConnection = mobileSession.budgetQueue.budgetMutationsWaitingForConnection(state.selectedBudgetId),
@@ -239,7 +240,7 @@ internal fun ShellHeader(
             onBack = ctx.navigator::handleCurrentRouteBack,
             onSync = { navigation.open(AppRoute.SYNC_CENTER) },
             syncStatus = chrome.mainCloudStatus,
-            pendingWriteStatuses = mobileSession.pendingWrites.map { it.status },
+            pendingWriteStatuses = mobileSession.pendingWrites.map { it.shownStatus },
             onBudget = { navigation.open(AppRoute.SWITCH_BUDGET) },
             onOpenRoute = navigation.open,
             actualConnected = mobileSession.isServerReachable,

@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.session.schedules
 
+import app.tandemforactual.data.actual.CHANGED_ON_ANOTHER_DEVICE
 import app.tandemforactual.data.actual.SCHEDULE_RESTORE_CHANGED
 import app.tandemforactual.data.actual.SCHEDULE_RESTORE_NAME_TAKEN
 import app.tandemforactual.data.database.OutboxOperationEntity
@@ -25,6 +26,7 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_schedule_action_delete
 import app.tandemforactual.ui.generated.resources.session_schedule_action_other
+import app.tandemforactual.ui.generated.resources.session_schedule_changed_elsewhere
 import app.tandemforactual.ui.generated.resources.session_schedule_restore_changed
 import app.tandemforactual.ui.generated.resources.session_schedule_restore_name_taken
 import app.tandemforactual.ui.generated.resources.session_schedule_status_conflict
@@ -98,7 +100,11 @@ internal fun scheduleActionStatusText(operation: OutboxOperationEntity): UiText 
 private fun rejectedText(
     errorCode: String?,
     actionLabel: UiText,
-): UiText = scheduleRestoreRefusal(errorCode) ?: uiText(Res.string.session_schedule_status_rejected, actionLabel)
+): UiText =
+    when (errorCode) {
+        CHANGED_ON_ANOTHER_DEVICE -> uiText(Res.string.session_schedule_changed_elsewhere)
+        else -> scheduleRestoreRefusal(errorCode) ?: uiText(Res.string.session_schedule_status_rejected, actionLabel)
+    }
 
 /** Why a schedule's Undo was refused, or null when [errorCode] isn't one of its refusals. */
 internal fun scheduleRestoreRefusal(errorCode: String?): UiText? = scheduleRestoreRefusals[errorCode]?.let(::uiText)

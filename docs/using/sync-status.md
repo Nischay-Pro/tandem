@@ -12,7 +12,7 @@ and does not handle budget edits.)
 - **Waiting to sync** (**Waiting** on a transaction): the change is saved on this device and is sent on the next sync.
 - **Syncing** (**Sending** in history): Tandem is sending the change to Actual.
 - **Status unknown** (**Unconfirmed** on a transaction): Tandem sent the change but didn't get a final answer. It may already be in Actual. Check its status before trying again. Until then, budget figures, widgets and the watch show the amounts last synced, without a budget amount, move, hold or rollover change whose status is unknown, so it never counts twice. One marked **Needs review** is left out too. See [Changes Tandem couldn't confirm](offline-sync-and-conflicts.md#changes-tandem-couldnt-confirm).
-- **Needs review**: Actual changed or removed the same record while this edit was waiting. Compare the versions and choose what to keep. See [Review a conflict](offline-sync-and-conflicts.md#review-a-conflict).
+- **Needs review**: Actual changed or removed the same record while this edit was waiting. Compare the versions and choose what to keep. See [Review a conflict](offline-sync-and-conflicts.md#review-a-conflict) for transactions, and [When another device changed the same thing](offline-sync-and-conflicts.md#when-another-device-changed-the-same-thing) for budget and schedule changes.
 - **Rejected** (**Change rejected**): the change wasn't applied, either because Actual refused it or because Tandem's own checks stopped it on this device, and the previous value stays. Open it to see why. See [Rejected changes](offline-sync-and-conflicts.md#rejected-changes).
 - **Saved** or **Sent**: Actual confirmed the change.
 - **Discarded**: the change was removed from this device before it reached Actual.
