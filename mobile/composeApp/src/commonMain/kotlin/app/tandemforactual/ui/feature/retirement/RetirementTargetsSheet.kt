@@ -2,14 +2,12 @@
 
 package app.tandemforactual.ui.feature.retirement
 
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.planning.RetirementTargets
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.AUD_CURRENCY_CODE
@@ -18,10 +16,10 @@ import app.tandemforactual.ui.core.EUR_CURRENCY_CODE
 import app.tandemforactual.ui.core.GBP_CURRENCY_CODE
 import app.tandemforactual.ui.core.INR_CURRENCY_CODE
 import app.tandemforactual.ui.core.USD_CURRENCY_CODE
-import app.tandemforactual.ui.core.format.formatAmount
-import app.tandemforactual.ui.core.format.parseAmountMinorUnits
-import app.tandemforactual.ui.core.ui.amountOptions
-import app.tandemforactual.ui.core.ui.parseRateBasisPoints
+import app.tandemforactual.ui.core.format.hundredthsText
+import app.tandemforactual.ui.core.format.numberSeparators
+import app.tandemforactual.ui.core.format.toHundredths
+import app.tandemforactual.ui.core.ui.toRateBasisPoints
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -29,11 +27,15 @@ import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.sheets.rememberFormDiscardGuard
-import app.tandemforactual.ui.design.templates.TextFieldCard
-import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.design.templates.FormNumberField
+import app.tandemforactual.ui.design.templates.NumberKeypadSlot
+import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
+import app.tandemforactual.ui.design.templates.budgetMoneySpec
+import app.tandemforactual.ui.design.templates.percentSpec
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.retirement_optional
 import app.tandemforactual.ui.generated.resources.retirement_outlook_private
 import app.tandemforactual.ui.generated.resources.retirement_outlook_save
 import app.tandemforactual.ui.generated.resources.retirement_rate_rule
@@ -84,13 +86,12 @@ internal fun salarySettings(
  */
 internal fun typedTargets(
     targets: RetirementTargets,
-    rate: String,
-    salary: String,
-    settings: BudgetDisplaySettings?,
+    rate: String?,
+    salary: String?,
     currency: String,
 ): RetirementTargets? {
-    val basisPoints = parseRateBasisPoints(rate) ?: return null
-    val salaryMinor = if (salary.isBlank()) null else parseAmountMinorUnits(salary, settings)?.takeIf { it > 0 } ?: return null
+    val basisPoints = rate.toRateBasisPoints() ?: return null
+    val salaryMinor = if (salary == null) null else salary.toHundredths()?.takeIf { it > 0 } ?: return null
     return targets.copy(
         targetSavingsRateBasisPoints = basisPoints,
         salaryMinor = salaryMinor,
@@ -112,33 +113,47 @@ internal fun RetirementTargetsSheet(
     onDismiss: () -> Unit,
     onSave: (RetirementTargets) -> Unit,
 ) {
-    var rate by remember(visible) { mutableStateOf(percentText(targets.targetSavingsRateBasisPoints).removeSuffix("%")) }
-    var salary by remember(visible) { mutableStateOf(targets.salaryMinor?.let { formatAmount(it, settings) }.orEmpty()) }
+    var rate by remember(visible) { mutableStateOf<String?>(targets.targetSavingsRateBasisPoints.toLong().hundredthsText()) }
+    var salary by remember(visible) { mutableStateOf(targets.salaryMinor?.hundredthsText()) }
     var invalid by remember(visible) { mutableStateOf(false) }
-    val decimal = TextFieldOptions(keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-    val close = rememberFormDiscardGuard(visible, listOf(rate, salary), onDiscard = onDismiss)
-    TandemTaskSheet(visible = visible, onDismissRequest = close, onDismissed = {}) {
-        SheetCard(
-            header = { TandemModalHeader(stringResource(Res.string.retirement_targets_title), onClose = close) },
-            actions = {
-                SheetActions(
-                    label = stringResource(Res.string.retirement_outlook_save),
-                    onClick = {
-                        val typed = typedTargets(targets, rate, salary, settings, salaryCurrency)
-                        invalid = typed == null
-                        typed?.let(onSave)
-                    },
-                    enabled = saving.enabled,
-                    loading = saving.running,
+    ProvideNumberKeypad(settings.numberSeparators()) { keypad ->
+        val close = rememberFormDiscardGuard(visible, listOf(rate, salary, keypad.sumWaiting), onDiscard = onDismiss)
+        TandemTaskSheet(visible = visible, onDismissRequest = close, onDismissed = {}) {
+            SheetCard(
+                header = { TandemModalHeader(stringResource(Res.string.retirement_targets_title), onClose = close) },
+                actions = {
+                    NumberKeypadSlot()
+                    SheetActions(
+                        label = stringResource(Res.string.retirement_outlook_save),
+                        onClick = {
+                            if (!keypad.commit()) return@SheetActions
+                            val typed = typedTargets(targets, rate, salary, salaryCurrency)
+                            invalid = typed == null
+                            typed?.let(onSave)
+                        },
+                        enabled = saving.enabled,
+                        loading = saving.running,
+                    )
+                },
+            ) {
+                FormNumberField("targets.rate", stringResource(Res.string.retirement_targets_rate), percentSpec(), rate, { rate = it })
+                Text(stringResource(Res.string.retirement_rate_rule), color = tandemPalette.muted, fontSize = TandemTypography.label)
+                FormNumberField(
+                    "targets.salary",
+                    stringResource(Res.string.retirement_targets_salary),
+                    budgetMoneySpec(settings),
+                    salary,
+                    { salary = it },
+                    placeholder = stringResource(Res.string.retirement_optional),
                 )
-            },
-        ) {
-            TextFieldCard(stringResource(Res.string.retirement_targets_rate), rate, { rate = it }, decimal)
-            Text(stringResource(Res.string.retirement_rate_rule), color = tandemPalette.muted, fontSize = TandemTypography.label)
-            TextFieldCard(stringResource(Res.string.retirement_targets_salary), salary, { salary = it }, settings.amountOptions())
-            Text(stringResource(Res.string.retirement_targets_salary_hint), color = tandemPalette.muted, fontSize = TandemTypography.label)
-            if (invalid) InlineMessage(stringResource(Res.string.retirement_targets_error), InlineMessageKind.ERROR)
-            Text(stringResource(Res.string.retirement_outlook_private), color = tandemPalette.muted, fontSize = TandemTypography.label)
+                Text(
+                    stringResource(Res.string.retirement_targets_salary_hint),
+                    color = tandemPalette.muted,
+                    fontSize = TandemTypography.label,
+                )
+                if (invalid) InlineMessage(stringResource(Res.string.retirement_targets_error), InlineMessageKind.ERROR)
+                Text(stringResource(Res.string.retirement_outlook_private), color = tandemPalette.muted, fontSize = TandemTypography.label)
+            }
         }
     }
 }

@@ -2,11 +2,6 @@
 
 package app.tandemforactual.ui.feature.accounts
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
@@ -15,33 +10,29 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.input.KeyboardType
+import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.observeAccountBalanceThrough
+import app.tandemforactual.ui.core.format.hundredthsText
+import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.toHundredths
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.transactions.createTransaction
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.maskAmount
-import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.rememberAcrossPanes
 import app.tandemforactual.ui.core.ui.rememberSubmitOnce
-import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
-import app.tandemforactual.ui.design.feedback.HapticEvent
-import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
-import app.tandemforactual.ui.design.templates.TextFieldCard
-import app.tandemforactual.ui.design.templates.TextFieldOptions
-import app.tandemforactual.ui.design.theme.TandemShapes
-import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.design.templates.FormNumberField
+import app.tandemforactual.ui.design.templates.NumberKeypadSlot
+import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
+import app.tandemforactual.ui.design.templates.budgetMoneySpec
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
@@ -52,11 +43,6 @@ import app.tandemforactual.ui.generated.resources.accounts_balance_enter_number
 import app.tandemforactual.ui.generated.resources.accounts_balance_save
 import app.tandemforactual.ui.generated.resources.accounts_new_balance
 import app.tandemforactual.ui.generated.resources.accounts_update_balance
-import app.tandemforactual.ui.generated.resources.reconcile_sign_make_negative
-import app.tandemforactual.ui.generated.resources.reconcile_sign_make_positive
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Minus
-import com.composables.icons.lucide.Plus
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
@@ -79,70 +65,56 @@ internal fun AccountBalanceDialog(
     onDismiss: () -> Unit,
     onSave: (adjustmentMinor: Long) -> Unit,
 ) {
-    var draft by state.paneMemory.rememberAcrossPanes("balance-draft", visible) { mutableStateOf(state.formatAmount(current)) }
-    val target = state.parseAmountMinorUnits(draft)
+    var draft by state.paneMemory.rememberAcrossPanes("balance-draft", visible) { mutableStateOf(current.hundredthsText()) }
+    val target = draft.toHundredths()
     val adjustment = target?.let { balanceAdjustmentMinor(current, it) }
-    TandemChoiceDialog(visible = visible, onDismissRequest = onDismiss) {
-        SheetCard(
-            header = {
-                TandemModalHeader(stringResource(Res.string.accounts_update_balance), onClose = onDismiss)
-            },
-            actions = {
-                SheetActions(
-                    label = stringResource(Res.string.accounts_balance_save),
-                    onClick = {
-                        adjustment?.let(onSave)
-                    },
-                    enabled = adjustment != null,
-                    loading = saving,
-                )
-            },
-        ) {
-            BalanceDraftField(stringResource(Res.string.accounts_new_balance), draft, saving) { draft = it }
-            BalanceAdjustmentText(state, target, adjustment)
+    ProvideNumberKeypad(state.budgetDisplaySettings.numberSeparators()) { keypad ->
+        TandemChoiceDialog(visible = visible, onDismissRequest = onDismiss) {
+            SheetCard(
+                header = {
+                    TandemModalHeader(stringResource(Res.string.accounts_update_balance), onClose = onDismiss)
+                },
+                actions = {
+                    NumberKeypadSlot()
+                    SheetActions(
+                        label = stringResource(Res.string.accounts_balance_save),
+                        onClick = {
+                            if (!keypad.commit()) return@SheetActions
+                            draft.toHundredths()?.let { balanceAdjustmentMinor(current, it) }?.let(onSave)
+                        },
+                        enabled = adjustment != null,
+                        loading = saving,
+                    )
+                },
+            ) {
+                BalanceDraftField("balance.new", stringResource(Res.string.accounts_new_balance), draft, state.budgetDisplaySettings) {
+                    draft =
+                        it
+                }
+                BalanceAdjustmentText(state, target, adjustment)
+            }
         }
     }
 }
 
-/** An amount field with a sign button, so a balance owed is easy to enter. */
+/** An amount that may be negative, so a balance owed is typed with the keypad's sign key. */
 @Composable
 internal fun BalanceDraftField(
+    id: String,
     label: String,
     draft: String,
-    saving: Boolean,
+    settings: BudgetDisplaySettings?,
     onDraftChange: (String) -> Unit,
 ) {
-    val negative = statementBalanceIsNegative(draft)
-    val focusManager = LocalFocusManager.current
-    val haptics = rememberTandemHaptics()
-    val palette = tandemPalette
-    val signLabel =
-        stringResource(if (negative) Res.string.reconcile_sign_make_positive else Res.string.reconcile_sign_make_negative)
-    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        Box(Modifier.weight(1f)) {
-            TextFieldCard(
-                label,
-                draft,
-                onDraftChange,
-                TextFieldOptions(keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)),
-            )
-        }
-        TandemIconButton(
-            if (negative) Lucide.Minus else Lucide.Plus,
-            signLabel,
-            sizeDp = 52,
-            iconSizeDp = 20,
-            enabled = !saving,
-            tint = if (negative) palette.negative else palette.text,
-            containerColor = if (negative) palette.negative.copy(alpha = BALANCE_SIGN_WASH) else palette.surface,
-            shape = RoundedCornerShape(TandemShapes.medium),
-            borderColor = if (negative) palette.negative else palette.outline,
-        ) {
-            focusManager.clearFocus()
-            haptics.perform(HapticEvent.SELECTION)
-            onDraftChange(toggleStatementBalanceSign(draft))
-        }
-    }
+    FormNumberField(
+        id,
+        label,
+        budgetMoneySpec(settings, negative = true, withSymbol = true),
+        draft.ifEmpty {
+            null
+        },
+        { onDraftChange(it.orEmpty()) },
+    )
 }
 
 @Composable

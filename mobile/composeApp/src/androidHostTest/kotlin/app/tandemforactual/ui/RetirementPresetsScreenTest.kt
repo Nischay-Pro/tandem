@@ -2,16 +2,15 @@ package app.tandemforactual.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertContentDescriptionContains
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.test.performTextReplacement
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.planning.PlanningSettings
 import app.tandemforactual.data.planning.RetirementProfile
@@ -23,10 +22,12 @@ import app.tandemforactual.data.regions.au.retirement.superannuation.AuSuper
 import app.tandemforactual.data.regions.global.pension.PublicPensions
 import app.tandemforactual.data.regions.uk.pension.UkStatePension
 import app.tandemforactual.data.regions.uk.retirement.pension.UkPension
+import app.tandemforactual.ui.core.format.platformDeviceSeparators
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.design.templates.moneyDisplay
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
@@ -35,6 +36,7 @@ import app.tandemforactual.ui.feature.retirement.PublicPensionsScreen
 import app.tandemforactual.ui.feature.retirement.defaultStartAge
 import app.tandemforactual.ui.feature.retirement.planMoney
 import app.tandemforactual.ui.feature.retirement.planMoneyExact
+import app.tandemforactual.ui.pressNumber
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -58,6 +60,9 @@ class RetirementPresetsScreenTest {
     private val observing = databases.scope()
     private val state = AppState().apply { selectedBudgetId = BUDGET }
     private var backs = 0
+
+    private fun shown(hundredths: Long) = moneyDisplay(hundredths, 2, platformDeviceSeparators())
+
     private val navigation =
         AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = { backs++ }, backToList = {})
 
@@ -80,9 +85,8 @@ class RetirementPresetsScreenTest {
         syncProfiles(listOf(RetirementProfile(UkPension.id)))
         show { PlanLimitsScreen(state, navigation, session) }
 
-        val fields = composeTestRule.onAllNodes(hasSetTextAction())
-        fields[1].performTextReplacement("300000")
-        fields[2].performTextReplacement("300000")
+        composeTestRule.pressNumber("Threshold income for", "30000000")
+        composeTestRule.pressNumber("Adjusted income for", "30000000")
         composeTestRule.onNodeWithText("Relief at source").performSemanticsAction(SemanticsActions.OnClick)
         composeTestRule.onNodeWithText("Relief at source").assertIsSelected()
         composeTestRule.onNodeWithText("£40,000", substring = true).assertExists()
@@ -110,7 +114,7 @@ class RetirementPresetsScreenTest {
         show { PlanLimitsScreen(state, navigation, session) }
 
         composeTestRule.onNodeWithText("myGov shows this", substring = true).assertExists()
-        composeTestRule.onAllNodes(hasSetTextAction())[1].performTextReplacement("5000")
+        composeTestRule.pressNumber("Unused concessional cap carried forward", "500000")
         composeTestRule.onNodeWithText("Save limits").performScrollTo().performClick()
 
         composeTestRule.waitUntil(5_000) { backs == 1 }
@@ -135,9 +139,9 @@ class RetirementPresetsScreenTest {
         show { PlanLimitsScreen(state, navigation, session) }
 
         composeTestRule.onNodeWithText("Worked out from your super accounts", substring = true).assertExists()
-        composeTestRule.onAllNodes(hasSetTextAction())[3].performTextReplacement("1900000")
-        composeTestRule.onAllNodes(hasSetTextAction())[4].performTextReplacement("3000")
-        composeTestRule.onAllNodes(hasSetTextAction())[5].performTextReplacement("5000")
+        composeTestRule.pressNumber("Total super balance on 30 June", "190000000")
+        composeTestRule.pressNumber("Personal contributions you’ll claim", "300000", index = 0)
+        composeTestRule.pressNumber("Personal contributions you’ll claim", "500000", index = 1)
         composeTestRule.onNodeWithText("Save limits").performScrollTo().performClick()
 
         composeTestRule.waitUntil(5_000) { backs == 1 }
@@ -157,10 +161,10 @@ class RetirementPresetsScreenTest {
 
         composeTestRule.onNodeWithText("Monthly estimate at 68").assertExists()
         composeTestRule.onNodeWithText("Qualifying years on your record").assertExists()
-        composeTestRule.onAllNodes(hasSetTextAction())[1].performTextReplacement("35")
+        composeTestRule.pressNumber("Qualifying years on your record", "35")
         val year = UkPension.planYear(platformTodayIsoDate())
-        val monthly = UkStatePension.monthly(UkStatePension.weekly(year, 35)) / 100
-        composeTestRule.onNode(hasSetTextAction() and hasText(monthly.toString())).assertExists()
+        val monthly = UkStatePension.monthly(UkStatePension.weekly(year, 35))
+        composeTestRule.onNodeWithContentDescription("Monthly estimate at 68: ${shown(monthly)}", substring = true).assertExists()
         composeTestRule.onNodeWithText("Starts at age").assertExists()
         composeTestRule.onNodeWithText("Monthly estimate").assertExists()
     }
@@ -172,10 +176,18 @@ class RetirementPresetsScreenTest {
 
         composeTestRule.onNodeWithText("Use the couple rate").performScrollTo().performClick()
         val rate = AuAgePension.rateOn(platformTodayIsoDate())
-        val couple = AuAgePension.monthly(rate.coupleEachMinor) / 100
-        composeTestRule.onNode(hasSetTextAction() and hasText(couple.toString())).assertExists()
+        val couple = AuAgePension.monthly(rate.coupleEachMinor)
+        composeTestRule
+            .onNodeWithContentDescription(
+                "Monthly estimate",
+                substring = true,
+            ).assertContentDescriptionContains(shown(couple), substring = true)
         composeTestRule.onNodeWithText("Use the single rate").performScrollTo().performClick()
-        composeTestRule.onNode(hasSetTextAction() and hasText((AuAgePension.monthly(rate.singleMinor) / 100).toString())).assertExists()
+        composeTestRule
+            .onNodeWithContentDescription(
+                "Monthly estimate",
+                substring = true,
+            ).assertContentDescriptionContains(shown(AuAgePension.monthly(rate.singleMinor)), substring = true)
         assertEquals(1, composeTestRule.onAllNodesWithText("Age Pension").fetchSemanticsNodes().size)
     }
 

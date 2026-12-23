@@ -3,26 +3,26 @@
 package app.tandemforactual.ui.feature.retirement
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.regions.au.pension.AuAgePension
 import app.tandemforactual.data.regions.global.pension.PublicPension
 import app.tandemforactual.data.regions.uk.pension.UkStatePension
 import app.tandemforactual.data.regions.uk.retirement.pension.UkPension
 import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
+import app.tandemforactual.ui.core.MAX_SHORT_NUMBER_DIGITS
+import app.tandemforactual.ui.core.format.hundredthsText
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
-import app.tandemforactual.ui.design.templates.TextFieldCard
-import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.design.templates.FormNumberField
+import app.tandemforactual.ui.design.templates.wholeSpec
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.retirement_optional
 import app.tandemforactual.ui.generated.resources.retirement_pensions_au_full
@@ -51,7 +51,7 @@ internal fun PensionHelp(
     pension: PublicPension,
     today: String,
     birthYear: Int?,
-    onAmountChange: (String) -> Unit,
+    onAmountChange: (String?) -> Unit,
 ) {
     when (pension.id) {
         UkStatePension.ID -> UkStatePensionHelp(UkPension.planYear(today), birthYear, onAmountChange)
@@ -65,9 +65,9 @@ internal fun PensionHelp(
 private fun UkStatePensionHelp(
     year: Int,
     birthYear: Int?,
-    onAmountChange: (String) -> Unit,
+    onAmountChange: (String?) -> Unit,
 ) {
-    var years by remember { mutableStateOf("") }
+    var years by remember { mutableStateOf<String?>(null) }
     if (birthYear != null && UkStatePension.inChangeOver(birthYear)) {
         InlineMessage(stringResource(Res.string.retirement_pensions_uk_change_over, UkStatePension.age(birthYear)), InlineMessageKind.INFO)
     }
@@ -79,21 +79,16 @@ private fun UkStatePensionHelp(
         ),
         InlineMessageKind.INFO,
     )
-    TextFieldCard(
+    FormNumberField(
+        "pension.uk.years",
         stringResource(Res.string.retirement_pensions_uk_years),
+        wholeSpec(MAX_SHORT_NUMBER_DIGITS),
         years,
         { typed ->
-            years = typed.filter(Char::isDigit).take(2)
-            years.toIntOrNull()?.let {
-                onAmountChange(
-                    (UkStatePension.monthly(UkStatePension.weekly(year, it)) / HUNDREDTHS_PER_UNIT).toString(),
-                )
-            }
+            years = typed
+            typed?.toIntOrNull()?.let { onAmountChange(UkStatePension.monthly(UkStatePension.weekly(year, it)).hundredthsText()) }
         },
-        TextFieldOptions(
-            placeholder = stringResource(Res.string.retirement_optional),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        ),
+        placeholder = stringResource(Res.string.retirement_optional),
     )
 }
 
@@ -102,7 +97,7 @@ private fun UkStatePensionHelp(
 private fun AgePensionHelp(
     today: String,
     currency: String,
-    onAmountChange: (String) -> Unit,
+    onAmountChange: (String?) -> Unit,
 ) {
     val rate = AuAgePension.rateOn(today)
     InlineMessage(
@@ -118,13 +113,13 @@ private fun AgePensionHelp(
         TandemActionButtonTone.NEUTRAL,
         Modifier.fillMaxWidth(),
     ) {
-        onAmountChange((AuAgePension.monthly(rate.singleMinor) / HUNDREDTHS_PER_UNIT).toString())
+        onAmountChange(AuAgePension.monthly(rate.singleMinor).hundredthsText())
     }
     TandemActionButton(
         stringResource(Res.string.retirement_pensions_au_use_couple),
         TandemActionButtonTone.NEUTRAL,
         Modifier.fillMaxWidth(),
     ) {
-        onAmountChange((AuAgePension.monthly(rate.coupleEachMinor) / HUNDREDTHS_PER_UNIT).toString())
+        onAmountChange(AuAgePension.monthly(rate.coupleEachMinor).hundredthsText())
     }
 }

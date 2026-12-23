@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import app.tandemforactual.data.planning.SpouseBenefit
+import app.tandemforactual.ui.core.format.DecimalSeparators
+import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
@@ -27,7 +29,9 @@ class SpousalStartsLaterLineTest {
     ) {
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                Column { SpousalBenefitFields(SpouseDraft(spouse), ownAmount, startAge, 1965, "USD") }
+                ProvideNumberKeypad(DecimalSeparators('.', ',')) {
+                    Column { SpousalBenefitFields(SpouseDraft(spouse), ownAmount, startAge, 1965, "USD") }
+                }
             }
         }
     }

@@ -242,11 +242,12 @@ internal fun numberDisplay(
     separators: DecimalSeparators,
 ): String {
     val units = text.takeIf { spec.kind == NumberKind.MONEY }?.plainNumberToUnits(spec.fractionDigits)
-    return if (units !=
-        null
-    ) {
-        moneyDisplay(units, spec.fractionDigits, separators, spec.grouped)
-    } else {
-        text.formatPlainNumber(separators, spec.grouped)
-    }
+    val number =
+        if (units != null) {
+            moneyDisplay(units, spec.fractionDigits, separators, spec.grouped)
+        } else {
+            text.formatPlainNumber(separators, spec.grouped)
+        }
+    val prefix = spec.prefix ?: return number
+    return if (number.startsWith("-")) "-$prefix${number.removePrefix("-")}" else "$prefix$number"
 }

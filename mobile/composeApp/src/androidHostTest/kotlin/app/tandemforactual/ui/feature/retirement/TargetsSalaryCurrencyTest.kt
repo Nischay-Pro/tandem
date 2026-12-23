@@ -22,11 +22,11 @@ class TargetsSalaryCurrencyTest {
     fun aSalaryKeptInDollarsIsTypedInDollarsOnAEuroOrYenBudget() {
         val onEuros = salarySettings(euros, "USD", "EUR")
         assertEquals(BudgetDisplaySettings("USD", "$", 2, "dot-comma", false, "before", false), onEuros)
-        val typed = typedTargets(RetirementTargets(), "15", "90000", onEuros, "USD")
+        val typed = typedTargets(RetirementTargets(), "15", "90000", "USD")
         assertEquals(RetirementTargets(1_500, 9_000_000, salaryCurrency = "USD"), typed)
         val onYen = salarySettings(yen, "USD", "JPY")
         assertEquals(BudgetDisplaySettings("USD", "$", 2, "comma-dot", false, "before", false), onYen)
-        val cents = typedTargets(RetirementTargets(), "15", "90000.50", onYen, "USD")
+        val cents = typedTargets(RetirementTargets(), "15", "90000.5", "USD")
         assertEquals(RetirementTargets(1_500, 9_000_050, salaryCurrency = "USD"), cents)
     }
 

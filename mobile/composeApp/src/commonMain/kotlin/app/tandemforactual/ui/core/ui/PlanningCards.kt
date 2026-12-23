@@ -18,6 +18,7 @@ import app.tandemforactual.ui.core.AFTER_AMOUNT_SYMBOL_POSITION
 import app.tandemforactual.ui.core.BASIS_POINTS_PER_PERCENT
 import app.tandemforactual.ui.core.PERCENT
 import app.tandemforactual.ui.core.format.formatCurrency
+import app.tandemforactual.ui.core.format.toHundredths
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.deletePlanningWithUndo
@@ -56,7 +57,6 @@ import app.tandemforactual.ui.generated.resources.planning_sync_sign_in_expired_
 import app.tandemforactual.ui.generated.resources.planning_sync_storage_full_detail
 import app.tandemforactual.ui.generated.resources.planning_sync_synced_detail
 import app.tandemforactual.ui.generated.resources.planning_sync_waiting_detail
-import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -79,6 +79,9 @@ internal fun parseRateBasisPoints(value: String): Int? {
     val (whole, fraction) = (text.split('.') + "").let { it[0] to it[1].padEnd(2, '0') }
     return (whole.toInt() * BASIS_POINTS_PER_PERCENT + fraction.toInt()).takeIf { it <= MAX_RATE_BASIS_POINTS }
 }
+
+/** A typed percentage such as "5.25" in basis points (525), or null when it is empty or above 100. */
+internal fun String?.toRateBasisPoints(): Int? = toHundredths()?.toInt()?.takeIf { it in 0..MAX_RATE_BASIS_POINTS }
 
 internal fun formatRateBasisPoints(basisPoints: Int): String =
     "${basisPoints / BASIS_POINTS_PER_PERCENT}.${(basisPoints % BASIS_POINTS_PER_PERCENT).toString().padStart(2, '0')}%"
@@ -268,4 +271,4 @@ internal fun MissingRatesMessage(currencies: List<String>) {
     }
 }
 
-private const val MAX_RATE_BASIS_POINTS = PERCENT * BASIS_POINTS_PER_PERCENT
+internal const val MAX_RATE_BASIS_POINTS = PERCENT * BASIS_POINTS_PER_PERCENT
