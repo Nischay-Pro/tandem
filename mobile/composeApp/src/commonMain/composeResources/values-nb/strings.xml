@@ -140,7 +140,6 @@
     <string name="mode_advanced_short">Kompakt og detaljert</string>
     <string name="mode_detail">Begge bruker samme budsjett og data. Du kan bytte når som helst i Innstillinger.</string>
     <string name="mode_minimal">Enkel</string>
-    <string name="mode_minimal_detail">En ryddig Hjem-visning med de viktigste valgene og tydelig veiledning. Alle budsjettfunksjoner er fortsatt tilgjengelige.</string>
     <string name="mode_minimal_short">Rolig og oversiktlig</string>
     <string name="mode_title">Hvor detaljert vil du ha det?</string>
     <string name="module_accounts">Kontoer</string>
@@ -331,7 +330,6 @@
     <string name="watch_bill_on_glance">Neste regning i oversikten</string>
     <string name="watch_bill_on_glance_detail">Viser neste regning under igjen å bruke, i tillegg til på regningssiden.</string>
     <string name="watch_categories_on_glance">Kategorier i oversikten</string>
-    <string name="watch_detail">Klokken viser hvor mye du har igjen å bruke og de neste regningene dine, og registrerer transaksjoner via Tandem på denne enheten. Klokken logger aldri inn og lagrer ingen kopi av budsjettet ditt.</string>
     <string name="watch_per_day_first">Vis beløp per dag først</string>
     <string name="watch_pinned">Festede kategorier</string>
     <string name="watch_pinned_empty">Åpne budsjettet én gang for å velge kategorier.</string>

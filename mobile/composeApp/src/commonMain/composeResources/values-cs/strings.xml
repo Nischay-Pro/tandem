@@ -143,7 +143,6 @@
     <string name="mode_advanced_short">Kompaktní a podrobné</string>
     <string name="mode_detail">Oba režimy používají stejný rozpočet i data. Přepnout můžete kdykoli v Nastavení.</string>
     <string name="mode_minimal">Jednoduchý</string>
-    <string name="mode_minimal_detail">Přehledná obrazovka Domů, pár hlavních akcí a srozumitelné vysvětlivky. Všechny funkce rozpočtu zůstávají k dispozici.</string>
     <string name="mode_minimal_short">Přehledný a bez rušení</string>
     <string name="mode_title">Jak podrobné rozhraní vám vyhovuje?</string>
     <string name="module_accounts">Účty</string>
@@ -333,7 +332,6 @@
     <string name="watch_bill_on_glance">Další platba v přehledu</string>
     <string name="watch_bill_on_glance_detail">Zobrazí nadcházející platbu pod zbývající částkou k utracení i na obrazovce plateb.</string>
     <string name="watch_categories_on_glance">Kategorie v přehledu</string>
-    <string name="watch_detail">Hodinky ukazují, kolik zbývá k utracení a jaké platby vás čekají, a přidávají transakce přes Tandem v tomto zařízení. V hodinkách se nic nepřihlašuje ani se tam neukládá kopie rozpočtu.</string>
     <string name="watch_per_day_first">Nejprve částka na den</string>
     <string name="watch_pinned">Připnuté kategorie</string>
     <string name="watch_pinned_empty">Pro výběr kategorií nejprve jednou otevřete rozpočet.</string>

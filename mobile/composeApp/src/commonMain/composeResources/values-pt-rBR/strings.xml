@@ -140,7 +140,6 @@
     <string name="mode_advanced_short">Compacto e detalhado</string>
     <string name="mode_detail">Os dois modos usam o mesmo orçamento e os mesmos dados. Você pode trocar quando quiser em Configurações.</string>
     <string name="mode_minimal">Minimalista</string>
-    <string name="mode_minimal_detail">Um Início direto ao ponto, com poucas ações principais e explicações simples. Todos os recursos do orçamento continuam aqui.</string>
     <string name="mode_minimal_short">Limpo e direto</string>
     <string name="mode_title">Qual nível de detalhe você prefere?</string>
     <string name="module_accounts">Contas</string>
@@ -334,7 +333,6 @@
     <string name="watch_bill_on_glance">Próxima conta no resumo</string>
     <string name="watch_bill_on_glance_detail">Mostra a próxima conta abaixo do disponível para gastar, além da tela de contas.</string>
     <string name="watch_categories_on_glance">Categorias no resumo</string>
-    <string name="watch_detail">O relógio mostra quanto há disponível para gastar e suas próximas contas, além de registrar transações pelo Tandem neste aparelho. Ele não faz login nem guarda uma cópia do seu orçamento.</string>
     <string name="watch_per_day_first">Destacar o valor por dia</string>
     <string name="watch_pinned">Categorias fixadas</string>
     <string name="watch_pinned_empty">Abra o orçamento uma vez para escolher as categorias.</string>

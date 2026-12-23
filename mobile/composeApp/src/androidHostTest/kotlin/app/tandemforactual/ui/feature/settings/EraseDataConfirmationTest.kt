@@ -221,6 +221,6 @@ class EraseDataConfirmationTest {
     private companion object {
         const val BLOCKED =
             "Changes haven’t reached Actual yet: Saved budget. Open that budget and sync or resolve them first."
-        const val MAYBE_UNSENT = "Some changes may be saved only on this device and would be deleted for good."
+        const val MAYBE_UNSENT = "Some changes may exist only on this device and would be deleted for good."
     }
 }

@@ -140,7 +140,6 @@
     <string name="mode_advanced_short">Compacto y detallado</string>
     <string name="mode_detail">Ambos usan el mismo presupuesto y los mismos datos. Puedes cambiarlo cuando quieras en Ajustes.</string>
     <string name="mode_minimal">Minimalista</string>
-    <string name="mode_minimal_detail">Un Inicio despejado, con las acciones clave y explicaciones claras. Todas las funciones del presupuesto siguen aquí.</string>
     <string name="mode_minimal_short">Sencillo y sin ruido</string>
     <string name="mode_title">¿Cuánto detalle quieres ver?</string>
     <string name="module_accounts">Cuentas</string>
@@ -329,7 +328,6 @@
     <string name="watch_bill_on_glance">Próximo pago en el resumen</string>
     <string name="watch_bill_on_glance_detail">Muestra el próximo pago debajo de lo disponible para gastar, además de en la pantalla de pagos.</string>
     <string name="watch_categories_on_glance">Categorías en el resumen</string>
-    <string name="watch_detail">El reloj muestra lo que queda disponible para gastar y los próximos pagos, y permite añadir movimientos a través de Tandem en este dispositivo. El reloj nunca inicia sesión ni guarda copias de tu presupuesto.</string>
     <string name="watch_per_day_first">Priorizar el importe diario</string>
     <string name="watch_pinned">Categorías fijadas</string>
     <string name="watch_pinned_empty">Abre el presupuesto una vez para elegir sus categorías.</string>

@@ -41,7 +41,7 @@ private const val EARLIER_COPY_WARNING = "Home has an earlier copy that Download
 private const val DELETE_WARNING = "Goals, debts and other plans saved only on this device are lost"
 
 private const val DELETE_CHANGES = "Some changes may not have reached Actual yet"
-private const val REMOVE_CHANGES = "Some changes may be saved only on this device"
+private const val REMOVE_CHANGES = "Some changes may exist only on this device"
 
 @RunWith(RobolectricTestRunner::class)
 class PlansSavedOnlyHereTest {

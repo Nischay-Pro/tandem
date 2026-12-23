@@ -140,7 +140,6 @@
     <string name="mode_advanced_short">Compatto e dettagliato</string>
     <string name="mode_detail">Entrambe usano lo stesso budget e gli stessi dati. Puoi cambiare in qualsiasi momento in Impostazioni.</string>
     <string name="mode_minimal">Essenziale</string>
-    <string name="mode_minimal_detail">Una Home pulita, poche azioni principali e indicazioni chiare. Tutte le funzioni di budget restano disponibili.</string>
     <string name="mode_minimal_short">Pulita e ordinata</string>
     <string name="mode_title">Quanti dettagli vuoi vedere?</string>
     <string name="module_accounts">Conti</string>
@@ -322,7 +321,6 @@
     <string name="watch_bill_on_glance">Prossima scadenza nel riepilogo</string>
     <string name="watch_bill_on_glance_detail">Mostra la prossima scadenza sotto quanto resta da spendere, oltre che nella pagina delle scadenze.</string>
     <string name="watch_categories_on_glance">Categorie nel riepilogo</string>
-    <string name="watch_detail">Lo smartwatch mostra quanto resta da spendere e le prossime scadenze, e aggiunge transazioni tramite Tandem su questo dispositivo. Non effettua l’accesso e non conserva copie del budget.</string>
     <string name="watch_per_day_first">Importo giornaliero in evidenza</string>
     <string name="watch_pinned">Categorie fissate</string>
     <string name="watch_pinned_empty">Apri il budget una volta per scegliere le categorie.</string>

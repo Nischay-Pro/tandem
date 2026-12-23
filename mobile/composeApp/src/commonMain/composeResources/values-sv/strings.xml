@@ -140,7 +140,6 @@
     <string name="mode_advanced_short">Kompakt och detaljerad</string>
     <string name="mode_detail">Båda använder samma budget och data. Du kan byta när du vill i Inställningar.</string>
     <string name="mode_minimal">Enkelt</string>
-    <string name="mode_minimal_detail">En lugn hemskärm med de viktigaste åtgärderna och tydlig vägledning. Alla budgetfunktioner finns fortfarande kvar.</string>
     <string name="mode_minimal_short">Avskalat och lugnt</string>
     <string name="mode_title">Hur mycket vill du se åt gången?</string>
     <string name="module_accounts">Konton</string>
@@ -322,7 +321,6 @@
     <string name="watch_bill_on_glance">Nästa räkning i översikten</string>
     <string name="watch_bill_on_glance_detail">Visar nästa räkning under kvar att spendera, samt på räkningssidan.</string>
     <string name="watch_categories_on_glance">Kategorier i översikten</string>
-    <string name="watch_detail">Klockan visar vad som finns kvar att spendera och dina kommande räkningar, och lägger till transaktioner via Tandem på den här enheten. Klockan loggar aldrig in och sparar ingen kopia av din budget.</string>
     <string name="watch_per_day_first">Visa belopp per dag först</string>
     <string name="watch_pinned">Fästa kategorier</string>
     <string name="watch_pinned_empty">Öppna budgeten en gång så kan du välja kategorier.</string>

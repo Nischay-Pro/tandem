@@ -138,7 +138,6 @@
     <string name="mode_advanced_short">Compact en gedetailleerd</string>
     <string name="mode_detail">Beide gebruiken hetzelfde budget en dezelfde gegevens. Je wisselt altijd via Instellingen.</string>
     <string name="mode_minimal">Eenvoudig</string>
-    <string name="mode_minimal_detail">Een rustig overzicht, een paar hoofdtaken en duidelijke uitleg. Alle budgetfuncties blijven beschikbaar.</string>
     <string name="mode_minimal_short">Rustig en overzichtelijk</string>
     <string name="mode_title">Hoeveel details wil je zien?</string>
     <string name="module_accounts">Rekeningen</string>
@@ -323,7 +322,6 @@
     <string name="watch_bill_on_glance">Volgende rekening in het overzicht</string>
     <string name="watch_bill_on_glance_detail">Toont de eerstvolgende rekening onder nog te besteden en op het rekeningenoverzicht.</string>
     <string name="watch_categories_on_glance">Categorieën in het overzicht</string>
-    <string name="watch_detail">Je horloge toont wat je nog te besteden hebt en je eerstvolgende rekeningen, en voegt transacties toe via Tandem op dit apparaat. Er wordt op je horloge niet ingelogd en geen kopie van je budget bewaard.</string>
     <string name="watch_per_day_first">Beginnen met een bedrag per dag</string>
     <string name="watch_pinned">Vastgezette categorieën</string>
     <string name="watch_pinned_empty">Open het budget een keer om categorieën te kiezen.</string>

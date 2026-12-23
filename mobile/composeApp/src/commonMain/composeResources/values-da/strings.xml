@@ -139,7 +139,6 @@
     <string name="mode_advanced_short">Kompakt og detaljeret</string>
     <string name="mode_detail">Begge bruger det samme budget og de samme data. Du kan skifte når som helst i Indstillinger.</string>
     <string name="mode_minimal">Enkel</string>
-    <string name="mode_minimal_detail">En rolig Hjem-skærm med få hovedhandlinger og enkel vejledning. Alle budgetfunktioner er her stadig.</string>
     <string name="mode_minimal_short">Fokuseret og rolig</string>
     <string name="mode_title">Hvor mange detaljer vil du have?</string>
     <string name="module_accounts">Konti</string>
@@ -321,7 +320,6 @@
     <string name="watch_bill_on_glance">Næste regning på oversigten</string>
     <string name="watch_bill_on_glance_detail">Viser næste regning under tilbage at bruge – og på regningssiden.</string>
     <string name="watch_categories_on_glance">Kategorier på oversigten</string>
-    <string name="watch_detail">Uret viser, hvad du har tilbage at bruge, og dine næste regninger, og kan tilføje transaktioner via Tandem på denne enhed. Uret logger aldrig ind og gemmer ingen kopi af dit budget.</string>
     <string name="watch_per_day_first">Vis beløb pr. dag øverst</string>
     <string name="watch_pinned">Fastgjorte kategorier</string>
     <string name="watch_pinned_empty">Åbn budgettet én gang for at vælge kategorier.</string>

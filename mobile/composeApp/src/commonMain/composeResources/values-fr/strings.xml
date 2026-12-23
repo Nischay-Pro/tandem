@@ -132,7 +132,6 @@
     <string name="mode_advanced_detail">Des écrans plus complets avec comptes, rapports et outils avancés accessibles en un geste.</string>
     <string name="mode_advanced_short">Compact et détaillé</string>
     <string name="mode_detail">Votre budget et vos données restent identiques. Changez de mode à tout moment dans Paramètres.</string>
-    <string name="mode_minimal_detail">Un accueil épuré, l’essentiel en un coup d’œil et des repères clairs. Toutes les fonctions de budget restent accessibles.</string>
     <string name="mode_minimal_short">Simple et épuré</string>
     <string name="mode_title">Quel niveau de détail préférez-vous ?</string>
     <string name="module_accounts">Comptes</string>
@@ -317,7 +316,6 @@
     <string name="watch_bill_on_glance">Prochaine facture dans l’aperçu</string>
     <string name="watch_bill_on_glance_detail">Affiche la prochaine facture sous le reste à dépenser, en plus de la page des factures.</string>
     <string name="watch_categories_on_glance">Catégories dans l’aperçu</string>
-    <string name="watch_detail">Votre montre affiche le reste à dépenser et vos prochaines factures, et ajoute des transactions via Tandem sur cet appareil. Elle ne se connecte pas et ne stocke aucune copie de votre budget.</string>
     <string name="watch_per_day_first">Afficher d’abord le budget par jour</string>
     <string name="watch_pinned">Catégories épinglées</string>
     <string name="watch_pinned_empty">Ouvrez le budget une première fois pour choisir ses catégories.</string>

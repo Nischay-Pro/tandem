@@ -79,7 +79,7 @@ class WatchLinkScreenTest {
         showSteps(LinkFlowState(stage = LinkStage.CHECKING, notice = LinkNotice.WRONG_CODE, slow = true))
 
         composeTestRule.onNodeWithText("Checking with your watch…").assertExists()
-        composeTestRule.onNodeWithText("That didn’t match what your watch shows", substring = true).assertExists()
+        composeTestRule.onNodeWithText("That didn’t match your watch", substring = true).assertExists()
         composeTestRule.onNodeWithText("No watch yet", substring = true).assertExists()
     }
 
@@ -117,7 +117,7 @@ class WatchLinkScreenTest {
     fun nearbyDevicesIsAskedForOnlyAfterSayingWhy() {
         show { WatchLinkBody(linking, NearbyDevicesAccess(NearbyDevicesStatus.ASK) { actions += "nearby" }, {}, {}) }
 
-        composeTestRule.onNodeWithText("Tandem talks to your watch over Bluetooth", substring = true).assertExists()
+        composeTestRule.onNodeWithText("Allow Nearby devices", substring = true).assertExists()
         composeTestRule.onNodeWithText("Allow Nearby devices").performClick()
         assertEquals(listOf("nearby"), actions)
         assertEquals(0, linking.windows.size)

@@ -143,7 +143,6 @@
     <string name="mode_advanced_short">Kompaktowy i szczegółowy</string>
     <string name="mode_detail">Oba tryby korzystają z tego samego budżetu i danych. Zmienisz je w każdej chwili w Ustawieniach.</string>
     <string name="mode_minimal">Prosty</string>
-    <string name="mode_minimal_detail">Przejrzysty ekran Start, najważniejsze akcje i proste wskazówki. Nadal masz dostęp do wszystkich funkcji budżetu.</string>
     <string name="mode_minimal_short">Przejrzysty i uporządkowany</string>
     <string name="mode_title">Ile szczegółów chcesz widzieć?</string>
     <string name="module_accounts">Konta</string>
@@ -340,7 +339,6 @@
     <string name="watch_bill_on_glance">Najbliższy rachunek na podglądzie</string>
     <string name="watch_bill_on_glance_detail">Pokazuje najbliższy rachunek pod kwotą do wydania oraz na ekranie rachunków.</string>
     <string name="watch_categories_on_glance">Kategorie na podglądzie</string>
-    <string name="watch_detail">Zegarek pokazuje kwotę do wydania i najbliższe rachunki, a transakcje dodaje przez Tandem na tym urządzeniu. Nie loguje się osobno ani nie przechowuje kopii budżetu.</string>
     <string name="watch_per_day_first">Najpierw kwota dzienna</string>
     <string name="watch_pinned">Przypięte kategorie</string>
     <string name="watch_pinned_empty">Otwórz budżet raz, aby wybrać kategorie.</string>
