@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.state
 
 import app.tandemforactual.data.planning.GoalSplit
 import app.tandemforactual.data.planning.PayoffStrategy
+import app.tandemforactual.data.store.isDemoBudgetId
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -60,17 +61,22 @@ internal fun PlanningInputs.toJson() =
         ),
     )
 
-/** Inputs read back from a backup's JSON; anything missing or unreadable stays at its starting value. */
+/** The largest amount a typed input can hold, in minor units, so a backup with absurd figures can't overflow a sum. */
+private const val MAX_INPUT_MINOR = 100_000_000_000L
+
+private const val MAX_PERCENT = 100L
+
+/** Inputs read back from a backup's JSON; anything missing stays at its starting value and amounts are held to a sane range. */
 internal fun planningInputsFrom(json: JsonObject) =
     PlanningInputs(
         goalMonthly = json.typed("goalMonthly"),
         goalSplit = GoalSplit.entries.firstOrNull { it.name == json.stringValue("goalSplit") } ?: GoalSplit.PRIORITY,
         goalOrder = (json["goalOrder"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull },
         debtStrategy = PayoffStrategy.entries.firstOrNull { it.name == json.stringValue("debtStrategy") } ?: PayoffStrategy.AVALANCHE,
-        debtExtraMinor = json.longValue("debtExtra"),
-        whatIfIncomeChangeMinor = json.longValue("whatIfIncome") ?: 0L,
-        whatIfSpendingChangeMinor = json.longValue("whatIfSpending") ?: 0L,
-        whatIfToDebtPercent = json.longValue("whatIfToDebt"),
+        debtExtraMinor = json.longValue("debtExtra")?.coerceIn(0L, MAX_INPUT_MINOR),
+        whatIfIncomeChangeMinor = (json.longValue("whatIfIncome") ?: 0L).coerceIn(-MAX_INPUT_MINOR, MAX_INPUT_MINOR),
+        whatIfSpendingChangeMinor = (json.longValue("whatIfSpending") ?: 0L).coerceIn(-MAX_INPUT_MINOR, MAX_INPUT_MINOR),
+        whatIfToDebtPercent = json.longValue("whatIfToDebt")?.coerceIn(0L, MAX_PERCENT),
         extraMoney = json.typed("extraMoney"),
     )
 
@@ -82,6 +88,12 @@ internal fun savedPlanningInputsJson(
     saved: String?,
     budgetId: String,
 ): JsonObject? = decodePlanningInputs(saved)[budgetId]?.toJson()
+
+/** Forgets the inputs typed for a sample that is no longer on this device; a budget's own inputs stay with it. */
+internal fun AppState.dropInputsOfRemovedSamples(onDevice: Set<String>) {
+    val kept = planningInputsByBudget.filterKeys { !isDemoBudgetId(it) || it in onDevice }
+    if (kept.size != planningInputsByBudget.size) planningInputsByBudget = kept
+}
 
 /** Puts back the inputs a backup carries as [budgetId]'s, when it has any. */
 internal fun AppState.restorePlanningInputs(

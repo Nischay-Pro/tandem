@@ -319,6 +319,7 @@ internal const val SPLIT_TRANSFER_UNSUPPORTED_ERROR_CODE = "split-transfer-unsup
 
 internal const val ACTUAL_UNSUPPORTED_KEY = "actualUnsupported"
 internal const val BACKGROUND_SYNC_ENABLED_KEY = "backgroundSyncEnabled"
+internal const val CONNECTIONS_ASKED_KEY = "connectionsAsked"
 internal const val BIOMETRIC_BUDGETS_KEY = "biometricBudgetIds"
 internal const val BIOMETRIC_LOCK_ENABLED_KEY = "biometricLockEnabled"
 internal const val BUDGET_CATEGORY_STYLE_KEY = "budgetCategoryStyle"

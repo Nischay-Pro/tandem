@@ -74,6 +74,19 @@ class BudgetChooserBackTest {
     }
 
     @Test
+    fun backFromTheOnlyFirstSyncPageOfAnOwnBudgetLeavesSetupAndAsksNoMore() {
+        val state = AppState().apply { selectedBudgetId = "budget-1" }
+        val shell = shellAt(AppRoute.FIRST_SYNC)
+        val navigator = ShellNavigator(shell, state, CoroutineScope(Dispatchers.Unconfined), reduceMotion = true)
+
+        assertTrue(backStaysInApp(shell.backStack, transactionSheetActive = false, state))
+        navigator.handleCurrentRouteBack()
+
+        assertEquals(listOf(AppRoute.HOME), shell.backStack.map { it.route })
+        assertTrue(state.connectionsAsked)
+    }
+
+    @Test
     fun backFromTheOnlySignInPageOfAnExistingBudgetDoesNothing() {
         val state = AppState().apply { selectedBudgetId = "budget-1" }.also { it.hasCompletedSyncOnboarding = true }
         val shell = shellAt(AppRoute.SIGN_IN)

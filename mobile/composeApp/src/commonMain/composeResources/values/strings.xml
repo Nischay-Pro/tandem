@@ -890,7 +890,7 @@
     <string name="backup_restore_as_new_action">Restore as new budget</string>
     <string name="backup_restore_as_new_detail">Uploads a copy to your Actual server and opens it here</string>
     <string name="backup_restore_extras_action">Restore extras</string>
-    <string name="backup_restore_extras_message">Brings the Tandem extras into “%1$s” and replaces the matching ones on every device that shares this budget. The budget itself isn’t changed.</string>
+    <string name="backup_restore_extras_message">Brings the Tandem extras into “%1$s” and replaces the matching ones on every device that shares this budget. It also replaces the amounts typed in this budget’s plans on this device. The budget itself isn’t changed.</string>
     <string name="backup_restore_extras_only">Restore only the Tandem extras</string>
     <string name="backup_restore_extras_only_detail">Into “%1$s”, leaving the budget as it is</string>
     <string name="backup_restore_failed">Couldn’t restore. Nothing changed. Check the connection and try again.</string>

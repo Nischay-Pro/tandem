@@ -188,6 +188,7 @@ private fun leaveStartupRoute(
                 state.selectedBudgetId = firstCachedBudget.budgetId
                 state.selectedBudgetEncrypted = firstCachedBudget.isEncrypted
                 if (setupUnfinished(state)) {
+                    state.connectionsAsked = true
                     backStack.clear()
                     backStack.add(navigator.newRouteEntry(AppRoute.FIRST_SYNC))
                 } else {

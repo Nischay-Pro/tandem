@@ -15,6 +15,10 @@ import app.tandemforactual.ui.core.SELECTED_BUDGET_KEY
 import app.tandemforactual.ui.core.state.PLANNING_INPUTS_KEY
 import app.tandemforactual.ui.core.state.savedPlanningInputsJson
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 
 /** A folder automatic backups are saved in, as the platform reaches it. */
@@ -81,23 +85,30 @@ suspend fun runAutomaticBackup(
     database: TandemDatabase,
     platform: AutomaticBackupPlatform,
     now: Long,
-): AutomaticBackupResult? {
-    val store = AppPreferencesStore(database)
-    return try {
-        val preferences = store.read()
-        val settings = AutomaticBackupSettings.from(preferences)
-        val lastMade =
-            listOf(AutomaticBackupSettings.LAST_RUN, AutomaticBackupSettings.LAST_MADE)
-                .mapNotNull { preferences[it]?.toLongOrNull() }
-                .maxOrNull()
-        if (!AutomaticBackups.due(settings, lastMade, now, preferences[AutomaticBackupSettings.LAST_DESTINATION])) return null
-        attempt(settings, preferences, database, platform, now).also { record(store, it, now, settings.destination) }
-    } catch (error: CancellationException) {
-        throw error
-    } catch (_: Exception) {
-        AutomaticBackupResult.failed(BackupProblem.BACKUP).also { result -> runCatching { record(store, result, now, null) } }
+): AutomaticBackupResult? =
+    backupLock.withLock {
+        val store = AppPreferencesStore(database)
+        try {
+            val preferences = store.read()
+            val settings = AutomaticBackupSettings.from(preferences)
+            val lastMade =
+                listOf(AutomaticBackupSettings.LAST_RUN, AutomaticBackupSettings.LAST_MADE)
+                    .mapNotNull { preferences[it]?.toLongOrNull() }
+                    .maxOrNull()
+            val lastDestination = preferences[AutomaticBackupSettings.LAST_DESTINATION] ?: settings.destination
+            if (!AutomaticBackups.due(settings, lastMade, now, lastDestination)) return@withLock null
+            val result = attempt(settings, preferences, database, platform, now)
+            withContext(NonCancellable) { record(store, result, now, settings.destination) }
+            result
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            AutomaticBackupResult.failed(BackupProblem.BACKUP).also { result -> runCatching { record(store, result, now, null) } }
+        }
     }
-}
+
+/** One backup at a time in this process, so a periodic and a one-time check never save the same file twice. */
+private val backupLock = Mutex()
 
 private suspend fun record(
     store: AppPreferencesStore,

@@ -5,6 +5,7 @@ import app.tandemforactual.ui.app.accountDetailKey
 import app.tandemforactual.ui.app.activityDetailKey
 import app.tandemforactual.ui.app.isTransactionForm
 import app.tandemforactual.ui.app.listDetailPage
+import app.tandemforactual.ui.app.navigationRoutes
 import app.tandemforactual.ui.core.SPENDING
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.navigation.openGeneralActivitySearch
@@ -22,6 +23,7 @@ import app.tandemforactual.ui.core.state.routeContentStateKey
 import app.tandemforactual.ui.core.state.routeHasUnsavedChanges
 import app.tandemforactual.ui.core.state.selectAppTabNavigation
 import app.tandemforactual.ui.core.state.selectAppTabRootNavigation
+import app.tandemforactual.ui.core.state.startPage
 import app.tandemforactual.ui.core.state.tabReselectAction
 import app.tandemforactual.ui.core.state.transactionFormHasUnsavedChanges
 import app.tandemforactual.ui.design.theme.TandemMotion
@@ -271,15 +273,27 @@ private fun ShellNavigator.reselectTab(tab: AppRoute) {
     }
 }
 
-/** The setup step Back leads to from a lone setup page: sign-in from the budget list, the address from first-time sign-in. */
+/**
+ * The page Back leads to from a lone setup page: sign-in from the budget list, the address from first-time sign-in, and
+ * from the first sync of a budget that is already here, the start page.
+ */
 internal fun loneSetupBack(
     backStack: List<AppRouteEntry>,
     state: AppState,
 ): AppRoute? =
     when {
         backStack.size != 1 -> null
+
         backStack.last().route == AppRoute.BUDGET_CHOOSER -> AppRoute.SIGN_IN
+
         backStack.last().route == AppRoute.SIGN_IN && !hasOwnBudget(state) -> AppRoute.SERVER_ADDRESS
+
+        backStack.last().route == AppRoute.FIRST_SYNC &&
+            hasOwnBudget(
+                state,
+            )
+        -> startPage(state.startPageName, navigationRoutes(state.interfaceMode))
+
         else -> null
     }
 
@@ -293,6 +307,7 @@ internal fun backStaysInApp(
 private fun ShellNavigator.startBack() {
     val setupStep = loneSetupBack(shell.backStack, state)
     if (setupStep != null) {
+        if (shell.backStack.last().route == AppRoute.FIRST_SYNC) state.connectionsAsked = true
         if (shell.backGestureCommitPending || shell.backGestureCancelJob != null) {
             shell.backGestureCancelJob?.cancel()
             shell.backGestureCancelJob = null

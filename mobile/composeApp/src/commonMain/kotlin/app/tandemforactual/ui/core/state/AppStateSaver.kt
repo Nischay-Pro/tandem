@@ -8,6 +8,7 @@ import app.tandemforactual.ui.core.BIOMETRIC_LOCK_ENABLED_KEY
 import app.tandemforactual.ui.core.BUDGET_CATEGORY_STYLE_KEY
 import app.tandemforactual.ui.core.CACHED_BUDGET_CATALOG_KEY
 import app.tandemforactual.ui.core.CONFLICT_REVIEW_ALERTS_KEY
+import app.tandemforactual.ui.core.CONNECTIONS_ASKED_KEY
 import app.tandemforactual.ui.core.ENCRYPTED_WIDGET_AMOUNTS_KEY
 import app.tandemforactual.ui.core.HAS_COMPLETED_SYNC_ONBOARDING_KEY
 import app.tandemforactual.ui.core.PINNED_CATEGORY_IDS_KEY
@@ -99,6 +100,7 @@ internal val appStateSaver: Saver<AppState, Any> =
                     ENCRYPTED_WIDGET_AMOUNTS_KEY to state.encryptedWidgetAmounts,
                     SYNC_NETWORK_KEY to state.syncNetwork.name,
                     HAS_COMPLETED_SYNC_ONBOARDING_KEY to state.hasCompletedSyncOnboarding,
+                    CONNECTIONS_ASKED_KEY to state.connectionsAsked,
                     SYNC_REMINDERS_KEY to state.syncReminders,
                     CONFLICT_REVIEW_ALERTS_KEY to state.conflictReviewAlerts,
                     REJECTED_EDIT_ALERTS_KEY to state.rejectedEditAlerts,
@@ -188,6 +190,7 @@ internal val appStateSaver: Saver<AppState, Any> =
                 encryptedWidgetAmounts = saved[ENCRYPTED_WIDGET_AMOUNTS_KEY] as? Boolean ?: encryptedWidgetAmounts
                 syncNetwork = SyncNetwork.restore(saved[SYNC_NETWORK_KEY] as? String) ?: syncNetwork
                 hasCompletedSyncOnboarding = saved[HAS_COMPLETED_SYNC_ONBOARDING_KEY] as? Boolean ?: hasCompletedSyncOnboarding
+                connectionsAsked = saved[CONNECTIONS_ASKED_KEY] as? Boolean ?: connectionsAsked
                 syncReminders = saved[SYNC_REMINDERS_KEY] as? Boolean ?: syncReminders
                 conflictReviewAlerts = saved[CONFLICT_REVIEW_ALERTS_KEY] as? Boolean ?: conflictReviewAlerts
                 rejectedEditAlerts = saved[REJECTED_EDIT_ALERTS_KEY] as? Boolean ?: rejectedEditAlerts

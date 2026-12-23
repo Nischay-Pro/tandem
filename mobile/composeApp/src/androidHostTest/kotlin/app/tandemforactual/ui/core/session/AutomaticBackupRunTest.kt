@@ -6,10 +6,14 @@ import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.ui.BACKUP_NOW
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -70,8 +74,49 @@ class AutomaticBackupRunTest {
             val store = AppPreferencesStore(database)
             store.putValue(AutomaticBackupSettings.ENABLED, "true")
             assertNull(runAutomaticBackup(database, SignedOut(), BACKUP_NOW))
+            assertNull(store.read()[AutomaticBackupSettings.LAST_RUN])
+            assertNull(store.read()[AutomaticBackupResult.KEY])
+
             store.putValue(AutomaticBackupSettings.FOLDER, "content://new")
-            assertEquals(AutomaticBackupResult.skipped(BackupProblem.NO_BUDGET), runAutomaticBackup(database, SignedOut(), BACKUP_NOW))
+            val second = runAutomaticBackup(database, SignedOut(), BACKUP_NOW + 1_000)
+
+            assertEquals(AutomaticBackupResult.skipped(BackupProblem.NO_BUDGET), second)
+            assertEquals(second, AutomaticBackupResult.decode(store.read()[AutomaticBackupResult.KEY]))
+        }
+
+    @Test
+    fun anUpdateWithoutARecordedDestinationDoesNotMakeAnExtraBackup() =
+        withDatabase { database ->
+            val store = AppPreferencesStore(database)
+            store.putValue(AutomaticBackupSettings.ENABLED, "true")
+            store.putValue(AutomaticBackupSettings.FOLDER, "content://backups")
+            store.putValue(AutomaticBackupSettings.LAST_RUN, (BACKUP_NOW - 60_000).toString())
+            store.putValue(AutomaticBackupSettings.LAST_MADE, (BACKUP_NOW - 60_000).toString())
+            assertNull(runAutomaticBackup(database, SignedOut(), BACKUP_NOW))
+        }
+
+    @Test
+    fun twoChecksAtOnceNeverRunTogether() =
+        withDatabase { database ->
+            val store = AppPreferencesStore(database)
+            store.putValue(AutomaticBackupSettings.ENABLED, "true")
+            store.putValue(AutomaticBackupSettings.FOLDER, "content://backups")
+            store.putValue("selectedBudgetId", "budget")
+            val inside = AtomicInteger()
+            var most = 0
+            val platform =
+                object : AutomaticBackupPlatform by SignedOut("session") {
+                    override fun storedSession(): String? {
+                        most = maxOf(most, inside.incrementAndGet())
+                        Thread.sleep(50)
+                        inside.decrementAndGet()
+                        return "session"
+                    }
+                }
+            coroutineScope {
+                List(2) { async(Dispatchers.Default) { runAutomaticBackup(database, platform, BACKUP_NOW) } }.awaitAll()
+            }
+            assertEquals(1, most)
         }
 
     @Test

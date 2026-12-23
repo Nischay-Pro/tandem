@@ -15,6 +15,8 @@ internal fun AppState.clearErasedBudgets() {
     accountPhotos = emptyMap()
     automaticBackup = AutomaticBackupSettings()
     automaticBackupLastRun = null
+    automaticBackupLastMade = null
+    automaticBackupLastDestination = null
     automaticBackupResult = null
     automationBudgets = ""
     automationReadsEnabled = false

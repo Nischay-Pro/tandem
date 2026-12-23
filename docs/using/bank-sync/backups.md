@@ -32,7 +32,7 @@ If it can't, Tandem says why, for example:
 2. Choose **Daily**, **Every 3 days**, **Weekly** or **Monthly**. Choose **Off** to stop. A note above the choices says where backups go: a folder you choose on this device, and WebDAV too if you set that up.
 3. If you haven't picked a place yet, Tandem asks for a folder. You can change it any time under **Save to**.
 
-Tandem makes the first backup within seconds of turning backups on and choosing a folder, and again when you change the folder. After that the status says _Next backup after_ a date.
+Tandem makes the first backup within seconds of turning backups on and choosing a folder, and again when you change the folder. After that the status says _Next backup after_ a date, or _soon_ while a new folder is waiting for its first copy. The page updates by itself when a backup finishes.
 
 Tandem keeps the newest seven backups of each budget in the folder and deletes older ones. It writes each file under a temporary name first, so a half-written backup never looks complete.
 
@@ -108,7 +108,7 @@ Tandem then shows what's in it: the **Budget** name and **Budget size**, when th
 Then choose where it goes:
 
 - **Restore as a new budget**: uploads a copy to your Actual server as a new budget named after the original with "(restored)" added, brings in its Tandem extras, and opens it here. The budget you have open stays as it is. An end-to-end encrypted budget asks for its **Budget encryption password** and keeps the same encryption key. Tap **Restore as new budget**.
-- **Restore only the Tandem extras**: brings the extras into the budget you have open and replaces the matching ones on every device that shares it. The budget itself isn't changed. Tap **Restore extras**.
+- **Restore only the Tandem extras**: brings the extras into the budget you have open and replaces the matching ones on every device that shares it. It also replaces the amounts typed in this budget's plans on this device. The budget itself isn't changed. Tap **Restore extras**.
 
 A file with only Tandem extras offers only the second choice. Tandem doesn't replace a budget on this device only, because the next sync with Actual would undo it.
 

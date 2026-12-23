@@ -178,6 +178,7 @@ private fun FirstSyncStatusText(
             InlineMessage(stringResource(Res.string.setup_your_last_saved_copy_is), InlineMessageKind.INFO)
             SecondaryButton(stringResource(Res.string.setup_open_saved_copy)) {
                 state.pendingBudgetSelectionOrigin = null
+                state.connectionsAsked = true
                 selectLatestCachedMonth(state, mobileSession.budgetMonthIds, mobileSession.transactionRecords)
                 navigation.selectTab(AppRoute.HOME)
             }

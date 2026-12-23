@@ -64,6 +64,9 @@ data class AutomaticBackupResult(
 ) {
     enum class Outcome { SAVED, SKIPPED, FAILED }
 
+    /** Whether trying again soon can help; a lost folder, a WebDAV password or a signed-out device need the person first. */
+    val retryLater: Boolean get() = outcome == Outcome.FAILED && problem == BackupProblem.BACKUP
+
     fun encode(): String =
         listOf(outcome.name, savedTo.encode(), problem?.name.orEmpty(), waiting.encode(), budgetSyncedAt?.toString().orEmpty())
             .joinToString(";")
@@ -103,6 +106,15 @@ data class AutomaticBackupResult(
 
     companion object {
         const val KEY = "internal:auto-backup-last-result"
+
+        /** What a background check writes, so a page showing it can follow along. */
+        val STATUS_KEYS =
+            listOf(
+                KEY,
+                AutomaticBackupSettings.LAST_RUN,
+                AutomaticBackupSettings.LAST_MADE,
+                AutomaticBackupSettings.LAST_DESTINATION,
+            )
         private const val WAITING_FIELD = 3
         private const val SYNCED_AT_FIELD = 4
 

@@ -53,7 +53,7 @@ internal fun BudgetSummaryCard(
 ) {
     SectionCard(
         stringResource(module.title()),
-        stringResource(if (state.isTrackingBudget) Res.string.module_budget_summary_tracking_detail else module.detail()),
+        stringResource(module.detail(state.isTrackingBudget)),
         stringResource(Res.string.sync_open_label),
         onClick = { navigation.selectTab(AppRoute.BUDGET) },
     ) {

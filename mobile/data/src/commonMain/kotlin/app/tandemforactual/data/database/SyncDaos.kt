@@ -67,6 +67,9 @@ interface AppPreferenceDao {
     @Query("SELECT * FROM app_preferences")
     suspend fun readAll(): List<AppPreferenceEntity>
 
+    @Query("SELECT * FROM app_preferences WHERE name IN (:names)")
+    fun observe(names: List<String>): Flow<List<AppPreferenceEntity>>
+
     @Query("DELETE FROM app_preferences")
     suspend fun clearAll()
 

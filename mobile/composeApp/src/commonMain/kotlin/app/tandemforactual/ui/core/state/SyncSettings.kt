@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.core.BACKGROUND_SYNC_ENABLED_KEY
+import app.tandemforactual.ui.core.CONNECTIONS_ASKED_KEY
 import app.tandemforactual.ui.core.ENCRYPTED_WIDGET_AMOUNTS_KEY
 import app.tandemforactual.ui.core.HAS_COMPLETED_SYNC_ONBOARDING_KEY
 import app.tandemforactual.ui.core.SYNC_NETWORK_KEY
@@ -29,9 +30,16 @@ internal interface SyncSettings {
 
     /** When an automatic backup last reached a destination, as the background task recorded it. */
     var automaticBackupLastRun: Long?
+
+    /** When the last backup was made, even if it is only queued for WebDAV, and where it went; see [AutomaticBackups.nextDue]. */
+    var automaticBackupLastMade: Long?
+    var automaticBackupLastDestination: String?
     var automaticBackupResult: AutomaticBackupResult?
     var syncNetwork: SyncNetwork
     var hasCompletedSyncOnboarding: Boolean
+
+    /** The questions about connections to other services were answered or left once, so they are never asked again. */
+    var connectionsAsked: Boolean
 
     /** Where this device syncs planning details; a device choice that never syncs. */
     var planningSyncBackend: PlanningSyncBackend
@@ -51,6 +59,8 @@ internal interface SyncSettings {
 
     fun restoreAutomaticBackupStatus(saved: Map<String, String>) {
         automaticBackupLastRun = saved[AutomaticBackupSettings.LAST_RUN]?.toLongOrNull()
+        automaticBackupLastMade = saved[AutomaticBackupSettings.LAST_MADE]?.toLongOrNull()
+        automaticBackupLastDestination = saved[AutomaticBackupSettings.LAST_DESTINATION]
         automaticBackupResult = AutomaticBackupResult.decode(saved[AutomaticBackupResult.KEY])
     }
 }
@@ -68,9 +78,12 @@ internal class SyncSettingsState : SyncSettings {
     override var encryptedWidgetAmounts by mutableStateOf(false)
     override var automaticBackup by mutableStateOf(AutomaticBackupSettings())
     override var automaticBackupLastRun by mutableStateOf<Long?>(null)
+    override var automaticBackupLastMade by mutableStateOf<Long?>(null)
+    override var automaticBackupLastDestination by mutableStateOf<String?>(null)
     override var automaticBackupResult by mutableStateOf<AutomaticBackupResult?>(null)
     override var syncNetwork by mutableStateOf(SyncNetwork.ANY)
     override var hasCompletedSyncOnboarding by mutableStateOf(false)
+    override var connectionsAsked by mutableStateOf(false)
     override var planningSyncBackend by mutableStateOf(PlanningSyncBackend.GATEWAY)
     override var planningSyncFolder by mutableStateOf<String?>(null)
     override var planningSyncFolderLabel by mutableStateOf<String?>(null)
@@ -87,6 +100,7 @@ internal fun SyncSettings.syncPreferences(): Map<String, String> =
         ENCRYPTED_WIDGET_AMOUNTS_KEY to encryptedWidgetAmounts.toString(),
         SYNC_NETWORK_KEY to syncNetwork.name,
         HAS_COMPLETED_SYNC_ONBOARDING_KEY to hasCompletedSyncOnboarding.toString(),
+        CONNECTIONS_ASKED_KEY to connectionsAsked.toString(),
         PlanningSyncBackend.KEY to planningSyncBackend.name,
         PlanningSyncBackend.FOLDER_KEY to planningSyncFolder.orEmpty(),
         PlanningSyncBackend.FOLDER_LABEL_KEY to planningSyncFolderLabel.orEmpty(),
@@ -103,6 +117,7 @@ internal fun SyncSettings.restoreSyncSettings(saved: Map<String, String>) {
     restoreAutomaticBackupStatus(saved)
     syncNetwork = SyncNetwork.restore(saved[SYNC_NETWORK_KEY]) ?: syncNetwork
     hasCompletedSyncOnboarding = saved[HAS_COMPLETED_SYNC_ONBOARDING_KEY]?.toBooleanStrictOrNull() ?: hasCompletedSyncOnboarding
+    connectionsAsked = saved[CONNECTIONS_ASKED_KEY]?.toBooleanStrictOrNull() ?: connectionsAsked
     planningSyncBackend = PlanningSyncBackend.restore(saved[PlanningSyncBackend.KEY]) ?: planningSyncBackend
     planningSyncFolder = saved[PlanningSyncBackend.FOLDER_KEY]?.takeIf(String::isNotBlank)
     planningSyncFolderLabel = saved[PlanningSyncBackend.FOLDER_LABEL_KEY]?.takeIf(String::isNotBlank)

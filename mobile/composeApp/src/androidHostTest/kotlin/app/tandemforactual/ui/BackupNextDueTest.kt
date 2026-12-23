@@ -33,6 +33,8 @@ class BackupNextDueTest {
         selectedBudgetId = "b1"
         automaticBackup = settings
         automaticBackupLastRun = lastRun
+        automaticBackupLastMade = lastRun
+        automaticBackupLastDestination = settings.destination
     }
 
     @Test
@@ -70,6 +72,8 @@ class BackupNextDueTest {
         assertEquals(uiText(Res.string.backup_next, formatLiveDate(due)), nextBackupNote(state(lastRun = now), encryption))
         assertEquals(uiText(Res.string.backup_next_soon), nextBackupNote(state(lastRun = null), encryption))
         assertEquals(uiText(Res.string.backup_next_soon), nextBackupNote(state(lastRun = 1_000L), encryption))
+        val elsewhere = state(lastRun = now).apply { automaticBackupLastDestination = "content://tree/Old" }
+        assertEquals(uiText(Res.string.backup_next_soon), nextBackupNote(elsewhere, encryption))
     }
 
     @Test

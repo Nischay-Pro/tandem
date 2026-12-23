@@ -96,9 +96,26 @@ class BudgetRowTest {
     }
 
     @Test
+    fun theConnectionQuestionsArePendingOnlyForAnOwnBudgetNeitherFinishedNorAsked() {
+        val states = listOf(true, false)
+        for (own in states) {
+            for (completed in states) {
+                for (asked in states) {
+                    assertEquals(
+                        "own=$own completed=$completed asked=$asked",
+                        own && !completed && !asked,
+                        connectionsPending(own, completed, asked),
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
     fun setupIsUnfinishedOnlyForAnOwnBudgetBeforeItsEnd() {
         assertTrue(setupUnfinished(AppState().apply { selectedBudgetId = "home" }))
         assertFalse(setupUnfinished(AppState().apply { selectedBudgetId = "home" }.also { it.hasCompletedSyncOnboarding = true }))
+        assertFalse(setupUnfinished(AppState().apply { selectedBudgetId = "home" }.also { it.connectionsAsked = true }))
         assertFalse(setupUnfinished(AppState().apply { selectedBudgetId = SampleBudget.ENVELOPE.budgetId }))
         assertFalse(setupUnfinished(AppState()))
     }

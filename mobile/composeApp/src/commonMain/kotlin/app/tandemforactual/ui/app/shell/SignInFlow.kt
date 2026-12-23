@@ -108,7 +108,6 @@ internal fun useSwitchedServer(
 }
 
 private fun clearSelection(state: AppState) {
-    state.planningInputsByBudget = emptyMap()
     state.pendingBudgetSelectionOrigin = null
     state.selectedBudget = ""
     state.selectedBudgetId = ""

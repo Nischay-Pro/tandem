@@ -109,7 +109,15 @@ internal fun nextBackupNote(
 ): UiText? {
     val settings = state.automaticBackup
     if (!settings.enabled || settings.destination == null || automaticBackupProblem(state, encryption) != null) return null
-    val due = AutomaticBackups.nextDue(settings, state.automaticBackupLastRun)?.let(::platformIsoDateAtEpochMilliseconds)
+    val due =
+        AutomaticBackups
+            .nextDue(
+                settings,
+                state.automaticBackupLastMade.takeIf {
+                    (state.automaticBackupLastDestination ?: settings.destination) ==
+                        settings.destination
+                },
+            )?.let(::platformIsoDateAtEpochMilliseconds)
     return if (due == null || due <= platformTodayIsoDate()) {
         uiText(Res.string.backup_next_soon)
     } else {

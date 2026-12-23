@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.ui.core.platform.backupsMadeWhenOpen
 import app.tandemforactual.ui.core.platform.rememberBackupFolderPicker
+import app.tandemforactual.ui.core.session.AutomaticBackupResult
 import app.tandemforactual.ui.core.session.AutomaticBackupSettings
 import app.tandemforactual.ui.core.session.LocalBackupSecrets
 import app.tandemforactual.ui.core.session.SyncNetwork
@@ -94,7 +95,7 @@ internal fun AutomaticBackupsSection(
     var choosing by remember { mutableStateOf<BackupChoice?>(null) }
     var settingWebDav by remember { mutableStateOf(false) }
     LaunchedEffect(preferences) {
-        preferences?.let { store -> runCatching { store.read() }.onSuccess(state::restoreAutomaticBackupStatus) }
+        preferences?.observe(AutomaticBackupResult.STATUS_KEYS)?.collect(state::restoreAutomaticBackupStatus)
     }
     SectionCard(stringResource(Res.string.backup_automatic_section)) {
         ListRow(
