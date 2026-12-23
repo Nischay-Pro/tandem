@@ -14,6 +14,7 @@ import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.regions.us.retirement.k401.Vesting
 import app.tandemforactual.data.regions.us.retirement.k401.VestingStep
 import app.tandemforactual.ui.core.BASIS_POINTS_PER_PERCENT
+import app.tandemforactual.ui.core.MAX_YEARS_DIGITS
 import app.tandemforactual.ui.core.MONTHS_PER_YEAR
 import app.tandemforactual.ui.core.PERCENT
 import app.tandemforactual.ui.core.YEAR_LENGTH
@@ -40,6 +42,8 @@ import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.inputs.PillGrid
 import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.templates.FormNumberField
+import app.tandemforactual.ui.design.templates.currentNumberKeypad
+import app.tandemforactual.ui.design.templates.newRowId
 import app.tandemforactual.ui.design.templates.percentSpec
 import app.tandemforactual.ui.design.templates.wholeSpec
 import app.tandemforactual.ui.design.theme.TandemIconSize
@@ -64,13 +68,12 @@ import com.composables.icons.lucide.Settings
 import com.composables.icons.lucide.Trash2
 import org.jetbrains.compose.resources.stringResource
 
-private const val VESTING_YEARS_DIGITS = 2
-
 /** One vesting step being edited: after how many years, and how much is yours by then. */
 internal class StepDraft(
     years: String?,
     percent: String?,
 ) {
+    val id = newRowId()
     var years by mutableStateOf(years)
     var percent by mutableStateOf(percent)
 
@@ -104,6 +107,7 @@ internal fun AdvancedMatchCard(
     joined: JoinedDate,
 ) {
     var open by remember { mutableStateOf(steps.isNotEmpty()) }
+    val keypad = currentNumberKeypad()
     SurfaceCard {
         AdvancedMatchHeader(open) { open = !open }
         AnimatedVisibility(open) {
@@ -117,6 +121,7 @@ internal fun AdvancedMatchCard(
                     vestingPresets.mapIndexed { index, (label, _) -> index to stringResource(label) },
                     vestingPresets.indexOfFirst { it.second == current },
                     { index ->
+                        keypad.close()
                         steps.clear()
                         steps.addAll(
                             vestingPresets[index]
@@ -185,27 +190,33 @@ private fun JoinedFields(joined: JoinedDate) {
 /** Each step as years of service and the share that's yours, with a button to add another. */
 @Composable
 private fun VestingSteps(steps: MutableList<StepDraft>) {
+    val keypad = currentNumberKeypad()
     steps.forEachIndexed { index, step ->
-        Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                FormNumberField(
-                    "vesting.step.$index.years",
-                    stringResource(Res.string.retirement_vesting_after_years),
-                    wholeSpec(VESTING_YEARS_DIGITS),
-                    step.years,
-                    { step.years = it },
-                )
+        key(step.id) {
+            Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    FormNumberField(
+                        "vesting.step.${step.id}.years",
+                        stringResource(Res.string.retirement_vesting_after_years),
+                        wholeSpec(MAX_YEARS_DIGITS),
+                        step.years,
+                        { step.years = it },
+                    )
+                }
+                Column(Modifier.weight(1f)) {
+                    FormNumberField(
+                        "vesting.step.${step.id}.percent",
+                        stringResource(Res.string.retirement_vesting_yours_percent),
+                        percentSpec(),
+                        step.percent,
+                        { step.percent = it },
+                    )
+                }
+                TandemIconButton(Lucide.Trash2, stringResource(Res.string.retirement_vesting_remove_step)) {
+                    keypad.commit()
+                    steps.removeAt(index)
+                }
             }
-            Column(Modifier.weight(1f)) {
-                FormNumberField(
-                    "vesting.step.$index.percent",
-                    stringResource(Res.string.retirement_vesting_yours_percent),
-                    percentSpec(),
-                    step.percent,
-                    { step.percent = it },
-                )
-            }
-            TandemIconButton(Lucide.Trash2, stringResource(Res.string.retirement_vesting_remove_step)) { steps.removeAt(index) }
         }
     }
     TandemActionButton(

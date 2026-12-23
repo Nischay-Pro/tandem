@@ -35,9 +35,8 @@ import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.automation.AutomationAccess
 import app.tandemforactual.ui.core.automation.AutomationException
 import app.tandemforactual.ui.core.automation.AutomationTarget
-import app.tandemforactual.ui.core.format.budgetSeparators
 import app.tandemforactual.ui.core.format.monthIdOf
-import app.tandemforactual.ui.core.format.platformDeviceSeparators
+import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.visibleDecimals
 import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.editingLocked
@@ -236,7 +235,7 @@ internal suspend fun watchAccount(
 
 /** The budget's symbol, separators and decimals, as the phone writes them. */
 internal fun watchMoneyFormat(settings: BudgetDisplaySettings?): WatchMoneyFormat {
-    val separators = settings?.let { budgetSeparators(it.numberFormat) } ?: platformDeviceSeparators()
+    val separators = settings.numberSeparators()
     return WatchMoneyFormat(
         symbol = settings?.currencySymbol.orEmpty(),
         symbolAfter = settings?.currencySymbolPosition == AFTER_AMOUNT_SYMBOL_POSITION,

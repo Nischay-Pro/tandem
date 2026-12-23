@@ -35,6 +35,7 @@ import app.tandemforactual.ui.design.templates.percentSpec
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.retirement_optional
 import app.tandemforactual.ui.generated.resources.retirement_outlook_private
 import app.tandemforactual.ui.generated.resources.retirement_outlook_save
 import app.tandemforactual.ui.generated.resources.retirement_rate_rule
@@ -115,8 +116,8 @@ internal fun RetirementTargetsSheet(
     var rate by remember(visible) { mutableStateOf<String?>(targets.targetSavingsRateBasisPoints.toLong().hundredthsText()) }
     var salary by remember(visible) { mutableStateOf(targets.salaryMinor?.hundredthsText()) }
     var invalid by remember(visible) { mutableStateOf(false) }
-    val close = rememberFormDiscardGuard(visible, listOf(rate, salary), onDiscard = onDismiss)
     ProvideNumberKeypad(settings.numberSeparators()) { keypad ->
+        val close = rememberFormDiscardGuard(visible, listOf(rate, salary, keypad.sumWaiting), onDiscard = onDismiss)
         TandemTaskSheet(visible = visible, onDismissRequest = close, onDismissed = {}) {
             SheetCard(
                 header = { TandemModalHeader(stringResource(Res.string.retirement_targets_title), onClose = close) },
@@ -143,6 +144,7 @@ internal fun RetirementTargetsSheet(
                     budgetMoneySpec(settings),
                     salary,
                     { salary = it },
+                    placeholder = stringResource(Res.string.retirement_optional),
                 )
                 Text(
                     stringResource(Res.string.retirement_targets_salary_hint),

@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -17,8 +18,10 @@ import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.planning.RetirementTargets
 import app.tandemforactual.data.planning.RrspInputs
 import app.tandemforactual.data.regions.ca.retirement.rrsp.Rrsp
+import app.tandemforactual.data.regions.global.retirement.RetirementPlans
 import app.tandemforactual.data.regions.us.pension.SocialSecurity
 import app.tandemforactual.data.regions.us.retirement.k401.K401
+import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -194,5 +197,56 @@ class RetirementNumberFieldsTest {
         opened++
         composeTestRule.waitForIdle()
         assertEquals("Earned income in ${year - 1}: 100,000.50", fieldText("Earned income in ${year - 1}"))
+    }
+
+    @Test
+    fun aCurrencyWithoutDecimalsTakesWholeUnitsAndHasNoDecimalKey() {
+        var saved: RetirementTargets? = null
+        val yen = BudgetDisplaySettings("JPY", "¥", 0, "comma-dot", false, "before", false)
+        show {
+            RetirementTargetsSheet(
+                true,
+                RetirementTargets(
+                    hideMilestones = true,
+                ),
+                yen,
+                "JPY",
+                SaveState(enabled = true, running = false),
+                {},
+                {
+                    saved =
+                        it
+                },
+            )
+        }
+
+        composeTestRule.pressNumber("Target savings rate", "10")
+        composeTestRule.pressNumber("Yearly salary", "9000000")
+        composeTestRule.onNodeWithContentDescription("Decimal separator").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Save").performClick()
+        composeTestRule.waitUntil(5_000) { saved != null }
+        assertEquals(900_000_000L, saved?.salaryMinor)
+    }
+
+    @Test
+    fun aPlanLimitKeepsItsDecimalWhenSavedAndOpenedAgain() {
+        syncProfiles(listOf(RetirementProfile(K401.id)))
+        show { PlanLimitsScreen(state, navigation, session) }
+        val name = RetirementPlans.byId(K401.id)!!.displayName
+
+        composeTestRule.pressNumber("$name limit for", "23000.5")
+        composeTestRule.onNodeWithText("Save limits").performScrollTo().performClick()
+
+        composeTestRule.waitUntil(5_000) { backs == 1 }
+        composeTestRule.waitUntil(5_000) {
+            session.planning.retirementProfiles
+                .first()
+                .limitOverrides.values
+                .contains(2_300_050L)
+        }
+
+        opened++
+        composeTestRule.waitForIdle()
+        assertEquals("23,000.50", fieldText("$name limit for").substringAfterLast(": "))
     }
 }

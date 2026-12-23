@@ -1,0 +1,41 @@
+package app.tandemforactual.ui.design.templates
+
+import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.BASIS_POINTS_PER_PERCENT
+import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
+import app.tandemforactual.ui.core.MAX_PERCENT_DIGITS
+import app.tandemforactual.ui.core.MAX_PLAN_WHOLE_UNITS
+import app.tandemforactual.ui.core.STORED_AMOUNT_DIGITS
+
+private const val PERCENT_SIGN = "%"
+
+/** An amount in the budget's currency, with the currency's own decimals. */
+internal fun budgetMoneySpec(settings: BudgetDisplaySettings?): NumberFieldSpec =
+    moneySpec(settings?.currencyFractionDigits ?: STORED_AMOUNT_DIGITS)
+
+/** Every amount field is built here, so how amounts are typed (cents first or whole units first) is chosen in one place. */
+private fun moneySpec(
+    fractionDigits: Int,
+    largestUnits: Long? = null,
+): NumberFieldSpec = NumberFieldSpec(NumberKind.MONEY, fractionDigits, largestUnits = largestUnits)
+
+/** A percentage with up to two decimals, 5 being 5 %, and nothing above [largest]. */
+internal fun percentSpec(largest: Int = 100): NumberFieldSpec =
+    NumberFieldSpec(
+        NumberKind.PERCENT,
+        STORED_AMOUNT_DIGITS,
+        MAX_PERCENT_DIGITS,
+        unit = PERCENT_SIGN,
+        largestUnits = largest.toLong() * BASIS_POINTS_PER_PERCENT,
+    )
+
+/** A whole percentage such as a share, 1 to [largest], with no decimal key. */
+internal fun wholePercentSpec(largest: Int = 100): NumberFieldSpec =
+    NumberFieldSpec(NumberKind.PERCENT, 0, MAX_PERCENT_DIGITS, unit = PERCENT_SIGN, largestUnits = largest.toLong())
+
+/** A whole number such as an age, a year or a count, of at most [digits] digits, never grouped. */
+internal fun wholeSpec(digits: Int): NumberFieldSpec = NumberFieldSpec(NumberKind.WHOLE, 0, digits, grouped = false)
+
+/** An amount kept in hundredths whatever the currency, as plans keep theirs, of at most [largestWhole] whole units. */
+internal fun planMoneySpec(largestWhole: Long = MAX_PLAN_WHOLE_UNITS): NumberFieldSpec =
+    moneySpec(STORED_AMOUNT_DIGITS, largestUnits = largestWhole * HUNDREDTHS_PER_UNIT)

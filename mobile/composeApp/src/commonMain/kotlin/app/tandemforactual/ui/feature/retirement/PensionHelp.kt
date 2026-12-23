@@ -14,6 +14,7 @@ import app.tandemforactual.data.regions.global.pension.PublicPension
 import app.tandemforactual.data.regions.uk.pension.UkStatePension
 import app.tandemforactual.data.regions.uk.retirement.pension.UkPension
 import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
+import app.tandemforactual.ui.core.MAX_YEARS_DIGITS
 import app.tandemforactual.ui.core.format.hundredthsText
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -43,8 +44,6 @@ internal fun planMoneyExact(
     minor: Long,
     currency: String,
 ): String = planMoney(minor, currency) + "." + (kotlin.math.abs(minor) % HUNDREDTHS_PER_UNIT).toString().padStart(2, '0')
-
-private const val QUALIFYING_YEARS_DIGITS = 2
 
 /** Published full rates that fill in the monthly estimate, for the pensions that have them. */
 @Composable
@@ -83,7 +82,7 @@ private fun UkStatePensionHelp(
     FormNumberField(
         "pension.uk.years",
         stringResource(Res.string.retirement_pensions_uk_years),
-        wholeSpec(QUALIFYING_YEARS_DIGITS),
+        wholeSpec(MAX_YEARS_DIGITS),
         years,
         { typed ->
             years = typed

@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.planning.RetirementOutlook
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.MAX_AGE_DIGITS
 import app.tandemforactual.ui.core.format.hundredthsText
 import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.toHundredths
@@ -48,8 +49,6 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val OLDEST_AGE = 120
-
-private const val AGE_DIGITS = 3
 
 /** The fields of the assumptions sheet as typed. */
 internal class OutlookFields(
@@ -162,14 +161,14 @@ private fun OutlookFieldRows(
     FormNumberField(
         "outlook.retireAt",
         stringResource(Res.string.retirement_outlook_retire_at),
-        wholeSpec(AGE_DIGITS),
+        wholeSpec(MAX_AGE_DIGITS),
         fields.retirementAge,
         { fields.retirementAge = it },
     )
     FormNumberField(
         "outlook.planTo",
         stringResource(Res.string.retirement_outlook_plan_to),
-        wholeSpec(AGE_DIGITS),
+        wholeSpec(MAX_AGE_DIGITS),
         fields.targetAge,
         { fields.targetAge = it },
     )

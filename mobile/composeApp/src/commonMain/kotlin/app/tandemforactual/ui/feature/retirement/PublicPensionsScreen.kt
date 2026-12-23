@@ -19,6 +19,7 @@ import app.tandemforactual.data.regions.global.pension.PublicPensions
 import app.tandemforactual.data.regions.us.pension.SocialSecurity
 import app.tandemforactual.ui.core.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.MAX_MONTHLY_WHOLE_UNITS
+import app.tandemforactual.ui.core.MAX_YEARS_DIGITS
 import app.tandemforactual.ui.core.format.hundredthsText
 import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
@@ -132,8 +133,6 @@ internal fun PublicPensionsScreen(
     }
 }
 
-private const val START_AGE_DIGITS = 2
-
 /** The typed monthly amounts and chosen start ages, by pension id. */
 private class PensionDrafts(
     saved: Map<String, PensionEstimate>,
@@ -206,7 +205,7 @@ private fun PensionCard(
                 FormNumberField(
                     "pension.${pension.id}.age",
                     stringResource(Res.string.retirement_pensions_start_age),
-                    wholeSpec(START_AGE_DIGITS),
+                    wholeSpec(MAX_YEARS_DIGITS),
                     age?.toString(),
                     { onAgeChange(it?.toIntOrNull()) },
                 )

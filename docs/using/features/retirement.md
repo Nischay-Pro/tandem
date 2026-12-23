@@ -430,7 +430,7 @@ On the Retirement and savings page, tap **Public pensions** (**Add your Social S
 For each one:
 
 1. Pick when it starts, such as **Start at 67**.
-2. Enter the **Monthly estimate at 67** from your latest statement, in whole units of that country's currency.
+2. Enter the **Monthly estimate at 67** from your latest statement, in that country's currency. Type the decimal point for whole amounts, such as 2500.50.
 3. Tap **Save estimates**. Leave a field blank to remove that estimate.
 
 The page then lists each pension with **From age 67** and **$2,100 a month**.
