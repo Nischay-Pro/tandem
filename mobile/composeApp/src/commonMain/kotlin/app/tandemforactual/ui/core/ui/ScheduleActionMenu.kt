@@ -52,6 +52,7 @@ import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.common_close
+import app.tandemforactual.ui.generated.resources.schedule_actions_wait_for_sync
 import app.tandemforactual.ui.generated.resources.schedule_completed_notice
 import app.tandemforactual.ui.generated.resources.schedule_delete
 import app.tandemforactual.ui.generated.resources.schedule_delete_hint
@@ -316,6 +317,12 @@ private fun ScheduleCompletionButton(
     }
 }
 
+/** Says why the buttons are off while a change to the schedule is still waiting. */
+@Composable
+internal fun ScheduleActionsWaitNotice(show: Boolean) {
+    if (show) InlineMessage(stringResource(Res.string.schedule_actions_wait_for_sync), InlineMessageKind.INFO)
+}
+
 /** A schedule's waiting changes and its post, skip, complete, edit and delete buttons; [onPosted] runs once a post or skip is queued. */
 @Composable
 internal fun ScheduleActionMenu(
@@ -344,6 +351,7 @@ internal fun ScheduleActionMenu(
         )
     }
     val enabled = !busy && !blocked
+    ScheduleActionsWaitNotice(blocked && !schedule.completed)
     if (!schedule.completed) {
         SchedulePostButtons(state, mobileSession, schedule, scope, enabled, onPosted = onPosted)
         if (schedule.canSkip) ScheduleSkipButton(state, mobileSession, schedule, scope, enabled, onSkipped = onPosted)
