@@ -1,11 +1,21 @@
+@file:Suppress("ktlint:standard:function-naming")
+
 package app.tandemforactual.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.format.numberSeparators
+import app.tandemforactual.ui.design.templates.NumberKeypadSlot
+import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
 
 private const val DECIMAL_KEY_NAME = "Decimal separator"
 
@@ -31,3 +41,17 @@ internal fun ComposeContentTestRule.numberFieldText(
         .fetchSemanticsNode()
         .config[SemanticsProperties.ContentDescription]
         .first()
+
+/** [content] under a number keypad with its slot, as a screen with number fields has. */
+@Composable
+internal fun WithNumberKeypad(
+    settings: BudgetDisplaySettings?,
+    content: @Composable () -> Unit,
+) {
+    ProvideNumberKeypad(settings.numberSeparators()) {
+        Column {
+            Box(Modifier.weight(1f, fill = false)) { content() }
+            NumberKeypadSlot()
+        }
+    }
+}

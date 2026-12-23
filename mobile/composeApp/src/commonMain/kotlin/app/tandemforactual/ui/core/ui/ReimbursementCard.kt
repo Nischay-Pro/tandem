@@ -10,8 +10,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.Reimbursement
+import app.tandemforactual.data.regions.global.retirement.RetirementPlan
 import app.tandemforactual.data.regions.global.retirement.RetirementPlans
 import app.tandemforactual.ui.core.format.formatAmount
+import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.uiText
@@ -37,8 +39,11 @@ import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
+import app.tandemforactual.ui.design.templates.NumberKeypadSlot
+import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.design.templates.currentNumberKeypad
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
@@ -199,17 +204,33 @@ private fun ReimbursementDialog(
     actions: ReimbursementDialogActions,
     onClose: () -> Unit,
 ) {
+    ProvideNumberKeypad(state.budgetDisplaySettings.numberSeparators()) {
+        ReimbursementDialogContent(state, mobileSession, amount, existing, actions, onClose)
+    }
+}
+
+@Composable
+private fun ReimbursementDialogContent(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    amount: Long,
+    existing: Reimbursement?,
+    actions: ReimbursementDialogActions,
+    onClose: () -> Unit,
+) {
     var from by remember { mutableStateOf(existing?.from.orEmpty()) }
-    var owed by remember { mutableStateOf(formatAmount(existing?.amountMinor ?: -amount, state.budgetDisplaySettings)) }
+    var owed by remember { mutableStateOf(formatAmount(abs(existing?.amountMinor ?: -amount), state.budgetDisplaySettings)) }
     var claimBy by remember { mutableStateOf(existing?.claimBy) }
     val minor = reimbursementOwed(state.parseAmountMinorUnits(owed))
     val date = state.transactionDate.takeIf { it.length == 10 && it[4] == '-' }
     val claimPlans = claimPlansFor(mobileSession)
+    val keypad = currentNumberKeypad()
     val submit = {
-        if (minor != null) {
+        val owedNow = if (keypad.commit()) reimbursementOwed(state.parseAmountMinorUnits(owed)) else null
+        if (owedNow != null) {
             val item =
-                existing?.copy(amountMinor = minor, from = from.trim().ifBlank { null }, claimBy = claimBy)
-                    ?: state.reimbursementFor(minor, from, date, claimBy)
+                existing?.copy(amountMinor = owedNow, from = from.trim().ifBlank { null }, claimBy = claimBy)
+                    ?: state.reimbursementFor(owedNow, from, date, claimBy)
             actions.save(item, if (existing == null) Res.string.reimbursement_tracked else Res.string.reimbursement_saved)
         }
     }
@@ -219,34 +240,56 @@ private fun ReimbursementDialog(
             header = {
                 TandemModalHeader(stringResource(Res.string.reimbursement_expect), onClose = onClose)
             },
-            actions = { ReimbursementDialogButtons(existing == null, !state.readOnlyMode, minor != null, actions.remove, submit) },
+            actions = {
+                NumberKeypadSlot()
+                ReimbursementDialogButtons(
+                    existing == null,
+                    !state.readOnlyMode,
+                    minor != null || keypad.sumWaiting,
+                    actions.remove,
+                    submit,
+                )
+            },
         ) {
-            if (claimPlans.isNotEmpty()) {
-                WrappingFilterPills(claimPlans.map { it.displayName to it.displayName }, from, { name ->
-                    from = name
-                    val plan = claimPlans.first { it.displayName == name }
-                    claimBy = date?.let { Reimbursement.claimDeadline(plan.id, it) }
-                })
-            }
-            TextFieldCard(
-                stringResource(Res.string.reimbursement_from),
-                from,
-                { from = it },
-                TextFieldOptions(placeholder = stringResource(Res.string.reimbursement_from_placeholder)),
-            )
-            TextFieldCard(stringResource(Res.string.reimbursement_owed), owed, { owed = it }, state.budgetDisplaySettings.amountOptions())
-            if (minor == null) InlineMessage(stringResource(Res.string.reimbursement_amount_invalid), InlineMessageKind.ERROR)
-            DateField(stringResource(Res.string.reimbursement_claim_by), claimBy, stringResource(Res.string.reimbursement_no_deadline), {
-                claimBy =
-                    it
-            })
-            Text(
-                stringResource(Res.string.reimbursement_private_note),
-                color = tandemPalette.muted,
-                fontSize = TandemTypography.label,
-            )
+            ReimbursementFields(state, claimPlans, date, from, { from = it }, owed, { owed = it }, claimBy, { claimBy = it }, minor != null)
         }
     }
+}
+
+@Composable
+private fun ReimbursementFields(
+    state: AppState,
+    claimPlans: List<RetirementPlan>,
+    date: String?,
+    from: String,
+    onFrom: (String) -> Unit,
+    owed: String,
+    onOwed: (String) -> Unit,
+    claimBy: String?,
+    onClaimBy: (String?) -> Unit,
+    amountValid: Boolean,
+) {
+    if (claimPlans.isNotEmpty()) {
+        WrappingFilterPills(claimPlans.map { it.displayName to it.displayName }, from, { name ->
+            onFrom(name)
+            val plan = claimPlans.first { it.displayName == name }
+            onClaimBy(date?.let { Reimbursement.claimDeadline(plan.id, it) })
+        })
+    }
+    TextFieldCard(
+        stringResource(Res.string.reimbursement_from),
+        from,
+        onFrom,
+        TextFieldOptions(placeholder = stringResource(Res.string.reimbursement_from_placeholder)),
+    )
+    AmountTextField(state.budgetDisplaySettings, "reimbursement.owed", stringResource(Res.string.reimbursement_owed), owed, onOwed)
+    if (!amountValid) InlineMessage(stringResource(Res.string.reimbursement_amount_invalid), InlineMessageKind.ERROR)
+    DateField(stringResource(Res.string.reimbursement_claim_by), claimBy, stringResource(Res.string.reimbursement_no_deadline), onClaimBy)
+    Text(
+        stringResource(Res.string.reimbursement_private_note),
+        color = tandemPalette.muted,
+        fontSize = TandemTypography.label,
+    )
 }
 
 @Composable

@@ -4,7 +4,6 @@ package app.tandemforactual.ui.feature.accounts
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,23 +12,20 @@ import androidx.compose.runtime.saveable.autoSaver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.planning.Compounding
 import app.tandemforactual.data.planning.DepositTerms
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.ISO_DATE
-import app.tandemforactual.ui.core.RATE_INPUT_MAX_LENGTH
-import app.tandemforactual.ui.core.format.formatAmount
-import app.tandemforactual.ui.core.format.parseAmountMinorUnits
+import app.tandemforactual.ui.core.format.hundredthsText
+import app.tandemforactual.ui.core.format.numberSeparators
+import app.tandemforactual.ui.core.format.toHundredths
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.ofState
 import app.tandemforactual.ui.core.state.rememberAcrossPanes
 import app.tandemforactual.ui.core.ui.DateField
-import app.tandemforactual.ui.core.ui.amountOptions
-import app.tandemforactual.ui.core.ui.formatRateBasisPoints
-import app.tandemforactual.ui.core.ui.parseRateBasisPoints
 import app.tandemforactual.ui.core.ui.rememberSubmitOnce
+import app.tandemforactual.ui.core.ui.toRateBasisPoints
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -41,8 +37,11 @@ import app.tandemforactual.ui.design.sheets.DestructiveConfirmation
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.sheets.rememberDiscardChangesGuard
-import app.tandemforactual.ui.design.templates.TextFieldCard
-import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.design.templates.FormNumberField
+import app.tandemforactual.ui.design.templates.NumberKeypadSlot
+import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
+import app.tandemforactual.ui.design.templates.budgetMoneySpec
+import app.tandemforactual.ui.design.templates.percentSpec
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_deposit_added_monthly
@@ -71,12 +70,11 @@ internal fun depositTermsFrom(
     compounding: Compounding,
     contribution: String,
     maturesOn: String,
-    settings: BudgetDisplaySettings?,
 ): Result<DepositTerms> {
-    val rateBasisPoints = parseRateBasisPoints(rate)
-    val monthly = contribution.takeIf { it.isNotBlank() }?.let { parseAmountMinorUnits(it, settings) } ?: 0L
+    val rateBasisPoints = rate.ifEmpty { null }.toRateBasisPoints()
+    val monthly = contribution.toHundredths() ?: 0L
     val date = maturesOn.trim().takeIf { it.isNotEmpty() }
-    val badAmount = contribution.isNotBlank() && (parseAmountMinorUnits(contribution, settings) ?: -1) < 0
+    val badAmount = contribution.isNotBlank() && (contribution.toHundredths() ?: -1) < 0
     val problem =
         when {
             rateBasisPoints == null || rateBasisPoints < 0 -> Res.string.accounts_deposit_rate_problem
@@ -102,20 +100,23 @@ private val DepositDraftSaver =
         restore = { DepositDraft(it[0], Compounding.valueOf(it[1]), it[2], it[3]) },
     )
 
-private fun depositDraft(
-    terms: DepositTerms?,
-    settings: BudgetDisplaySettings?,
-) = DepositDraft(
-    rate = terms?.rateBasisPoints?.let { formatRateBasisPoints(it).removeSuffix("%") }.orEmpty(),
-    compounding = terms?.compounding ?: Compounding.QUARTERLY,
-    contribution =
-        terms
-            ?.monthlyContributionMinor
-            ?.takeIf { it > 0 }
-            ?.let { formatAmount(it, settings) }
-            .orEmpty(),
-    maturesOn = terms?.maturesOn.orEmpty(),
-)
+private fun depositDraft(terms: DepositTerms?) =
+    DepositDraft(
+        rate =
+            terms
+                ?.rateBasisPoints
+                ?.toLong()
+                ?.hundredthsText()
+                .orEmpty(),
+        compounding = terms?.compounding ?: Compounding.QUARTERLY,
+        contribution =
+            terms
+                ?.monthlyContributionMinor
+                ?.takeIf { it > 0 }
+                ?.hundredthsText()
+                .orEmpty(),
+        maturesOn = terms?.maturesOn.orEmpty(),
+    )
 
 @Composable
 internal fun DepositTermsSheet(
@@ -129,7 +130,7 @@ internal fun DepositTermsSheet(
     val settings = state.budgetDisplaySettings
     val panes = state.paneMemory
     var draft by panes.rememberAcrossPanes("deposit-draft", account.id, terms?.id, visible, saver = DepositDraftSaver.ofState()) {
-        mutableStateOf(depositDraft(terms, settings))
+        mutableStateOf(depositDraft(terms))
     }
     var error by remember(terms?.id, visible) { mutableStateOf<StringResource?>(null) }
     val submit = rememberSubmitOnce()
@@ -138,20 +139,24 @@ internal fun DepositTermsSheet(
     }
     val started = panes.rememberAcrossPanes("deposit-started", account.id, terms?.id, visible, saver = autoSaver<String>()) { "$draft" }
     val close = rememberDiscardChangesGuard("$draft" != started, onDismiss)
-    TandemTaskSheet(visible = visible, onDismissRequest = close, onDismissed = {}) {
-        SheetCard(
-            header = { TandemModalHeader(account.name, onClose = close) },
-            actions = {
-                DepositTermsActions(canRemove = terms != null, saving = submit.running, onRemove = { save(null) }) {
-                    val id = terms?.id ?: Uuid.random().toString()
-                    val result = with(draft) { depositTermsFrom(id, account.id, rate, compounding, contribution, maturesOn, settings) }
-                    error = (result.exceptionOrNull() as? DepositTermsProblem)?.text
-                    result.getOrNull()?.let(save)
-                }
-            },
-        ) {
-            DepositFields(draft, settings) { draft = it }
-            error?.let { InlineMessage(stringResource(it), InlineMessageKind.ERROR) }
+    ProvideNumberKeypad(settings.numberSeparators()) { keypad ->
+        TandemTaskSheet(visible = visible, onDismissRequest = close, onDismissed = {}) {
+            SheetCard(
+                header = { TandemModalHeader(account.name, onClose = close) },
+                actions = {
+                    NumberKeypadSlot()
+                    DepositTermsActions(canRemove = terms != null, saving = submit.running, onRemove = { save(null) }) {
+                        if (!keypad.commit()) return@DepositTermsActions
+                        val id = terms?.id ?: Uuid.random().toString()
+                        val result = with(draft) { depositTermsFrom(id, account.id, rate, compounding, contribution, maturesOn) }
+                        error = (result.exceptionOrNull() as? DepositTermsProblem)?.text
+                        result.getOrNull()?.let(save)
+                    }
+                },
+            ) {
+                DepositFields(draft, settings) { draft = it }
+                error?.let { InlineMessage(stringResource(it), InlineMessageKind.ERROR) }
+            }
         }
     }
 }
@@ -162,21 +167,21 @@ private fun DepositFields(
     settings: BudgetDisplaySettings?,
     onChange: (DepositDraft) -> Unit,
 ) {
-    TextFieldCard(
+    FormNumberField(
+        "deposit.rate",
         stringResource(Res.string.accounts_deposit_yearly_rate),
-        draft.rate,
-        { onChange(draft.copy(rate = it.take(RATE_INPUT_MAX_LENGTH))) },
-        TextFieldOptions(
-            placeholder = formatRateBasisPoints(SAMPLE_YEARLY_RATE_BASIS_POINTS).removeSuffix("%"),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        ),
+        percentSpec(),
+        draft.rate.ifEmpty { null },
+        { onChange(draft.copy(rate = it.orEmpty())) },
+        placeholder = SAMPLE_YEARLY_RATE_BASIS_POINTS.toLong().hundredthsText(),
     )
     WrappingFilterPills(compoundingLabels(), draft.compounding, { onChange(draft.copy(compounding = it)) })
-    TextFieldCard(
+    FormNumberField(
+        "deposit.contribution",
         stringResource(Res.string.accounts_deposit_added_monthly),
-        draft.contribution,
-        { onChange(draft.copy(contribution = it)) },
-        settings.amountOptions(),
+        budgetMoneySpec(settings),
+        draft.contribution.ifEmpty { null },
+        { onChange(draft.copy(contribution = it.orEmpty())) },
     )
     DateField(
         stringResource(Res.string.accounts_deposit_matures_on),

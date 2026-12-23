@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -26,11 +25,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.RATE_FRACTION_DIGITS
+import app.tandemforactual.ui.core.RATE_INTEGER_DIGITS
 import app.tandemforactual.ui.core.format.displayTransactionDate
+import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.formatAmount
+import app.tandemforactual.ui.core.ui.AmountTextField
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -42,8 +43,10 @@ import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
-import app.tandemforactual.ui.design.templates.TextFieldCard
-import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.design.templates.FormNumberField
+import app.tandemforactual.ui.design.templates.NumberKeypadSlot
+import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
+import app.tandemforactual.ui.design.templates.decimalSpec
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -123,21 +126,9 @@ internal fun ForeignAmountDetails(
         val foreign = form.foreign ?: last.value ?: return@AnimatedReveal
         val entry = form.entry
         val account = form.account
-        val focus: (Boolean) -> Unit = { if (it) form.amountEntry.keypadVisible = false }
         SectionCard(stringResource(Res.string.transactions_fx_title)) {
             SectionCardBody {
-                TextFieldCard(
-                    stringResource(Res.string.exchange_rate_field, foreign, account.code),
-                    entry.rateText,
-                    { entry.typeRate(it, state, account) },
-                    TextFieldOptions(placeholder = "1.08", keyboardOptions = DECIMAL_KEYBOARD, onFocusedChange = focus),
-                )
-                TextFieldCard(
-                    stringResource(Res.string.transactions_fx_charged, account.code),
-                    state.transactionAmount,
-                    { entry.typeCharged(it, state, account) },
-                    TextFieldOptions(placeholder = state.formatAmount(0), keyboardOptions = DECIMAL_KEYBOARD, onFocusedChange = focus),
-                )
+                ForeignRateFields(state, entry, account, foreign, "fx")
                 ForeignRateSource(state, form)
                 ForeignRateStatus(state, entry)
                 ForeignFeeFields(state, form)
@@ -156,52 +147,71 @@ internal fun ForeignRatePrompt(
     val account = form.account
     val foreign = form.foreign
     val close = { entry.rateRequested = false }
-    TandemChoiceDialog(visible = entry.rateRequested && foreign != null, onDismissRequest = close) {
-        val code = foreign ?: return@TandemChoiceDialog
-        SheetCard(
-            header = {
-                TandemModalHeader(stringResource(Res.string.transactions_fx_prompt_title), onClose = close)
-            },
-            actions = {
-                TandemActionButton(
-                    stringResource(Res.string.transactions_fx_prompt_use),
-                    TandemActionButtonTone.PRIMARY,
-                    Modifier.fillMaxWidth(),
-                    enabled = !form.needsRate,
-                ) {
-                    entry.saveBlocked = false
-                    close()
-                }
-                TandemActionButton(
-                    stringResource(Res.string.transactions_fx_prompt_later),
-                    TandemActionButtonTone.NEUTRAL,
-                    Modifier.fillMaxWidth(),
-                ) {
-                    close()
-                }
-            },
-        ) {
-            val why = rateLookupReason(entry, rateSourceName(state))
-            Text(
-                listOfNotNull(why, stringResource(Res.string.transactions_fx_type_rate)).joinToString(" "),
-                color = tandemPalette.muted,
-                fontSize = TandemTypography.compactBody,
-            )
-            if (entry.saveBlocked) InlineMessage(stringResource(Res.string.transactions_fx_save_needs_rate), InlineMessageKind.WARNING)
-            TextFieldCard(
-                stringResource(Res.string.exchange_rate_field, code, account.code),
-                entry.rateText,
-                { entry.typeRate(it, state, account) },
-                TextFieldOptions(placeholder = "1.08", keyboardOptions = DECIMAL_KEYBOARD, autoFocus = true),
-            )
-            TextFieldCard(
-                stringResource(Res.string.transactions_fx_charged, account.code),
-                state.transactionAmount,
-                { entry.typeCharged(it, state, account) },
-                TextFieldOptions(placeholder = state.formatAmount(0), keyboardOptions = DECIMAL_KEYBOARD),
-            )
+    ProvideNumberKeypad(state.budgetDisplaySettings.numberSeparators()) { keypad ->
+        TandemChoiceDialog(visible = entry.rateRequested && foreign != null, onDismissRequest = close) {
+            val code = foreign ?: return@TandemChoiceDialog
+            SheetCard(
+                header = {
+                    TandemModalHeader(stringResource(Res.string.transactions_fx_prompt_title), onClose = close)
+                },
+                actions = {
+                    NumberKeypadSlot()
+                    TandemActionButton(
+                        stringResource(Res.string.transactions_fx_prompt_use),
+                        TandemActionButtonTone.PRIMARY,
+                        Modifier.fillMaxWidth(),
+                        enabled = !form.needsRate,
+                    ) {
+                        if (!keypad.commit()) return@TandemActionButton
+                        entry.saveBlocked = false
+                        close()
+                    }
+                    TandemActionButton(
+                        stringResource(Res.string.transactions_fx_prompt_later),
+                        TandemActionButtonTone.NEUTRAL,
+                        Modifier.fillMaxWidth(),
+                    ) {
+                        close()
+                    }
+                },
+            ) {
+                val why = rateLookupReason(entry, rateSourceName(state))
+                Text(
+                    listOfNotNull(why, stringResource(Res.string.transactions_fx_type_rate)).joinToString(" "),
+                    color = tandemPalette.muted,
+                    fontSize = TandemTypography.compactBody,
+                )
+                if (entry.saveBlocked) InlineMessage(stringResource(Res.string.transactions_fx_save_needs_rate), InlineMessageKind.WARNING)
+                ForeignRateFields(state, entry, account, code, "fxprompt")
+            }
         }
     }
+}
+
+/** The rate, and the amount the account was charged, which follow each other. */
+@Composable
+private fun ForeignRateFields(
+    state: AppState,
+    entry: ForeignAmountEntry,
+    account: TransactionCurrency,
+    foreign: String,
+    idPrefix: String,
+) {
+    FormNumberField(
+        "$idPrefix.rate",
+        stringResource(Res.string.exchange_rate_field, foreign, account.code),
+        decimalSpec(RATE_FRACTION_DIGITS, RATE_INTEGER_DIGITS),
+        entry.rateText.ifEmpty { null },
+        { entry.typeRate(it.orEmpty(), state, account) },
+        placeholder = "1.08",
+    )
+    AmountTextField(
+        state.budgetDisplaySettings,
+        "$idPrefix.charged",
+        stringResource(Res.string.transactions_fx_charged, account.code),
+        state.transactionAmount,
+        { entry.typeCharged(it, state, account) },
+    )
 }
 
 @Composable
@@ -277,5 +287,3 @@ private fun rateStatusText(
         }
     return listOfNotNull(why, rate).joinToString(" ")
 }
-
-private val DECIMAL_KEYBOARD = KeyboardOptions(keyboardType = KeyboardType.Decimal)

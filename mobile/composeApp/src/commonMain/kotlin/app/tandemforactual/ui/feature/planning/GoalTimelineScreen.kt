@@ -31,6 +31,7 @@ import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.monthFromNow
+import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -41,8 +42,8 @@ import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.planningInputs
 import app.tandemforactual.ui.core.state.updatePlanningInputs
+import app.tandemforactual.ui.core.ui.AmountTextField
 import app.tandemforactual.ui.core.ui.MissingRatesMessage
-import app.tandemforactual.ui.core.ui.amountOptions
 import app.tandemforactual.ui.core.ui.rememberPlanningEditors
 import app.tandemforactual.ui.core.ui.saved
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
@@ -56,9 +57,9 @@ import app.tandemforactual.ui.design.rows.ListRowAction
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.templates.NumberKeypadPage
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.PageColumns
-import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -121,13 +122,7 @@ internal fun GoalTimelineScreen(
     }
     val converter = mobileSession.budgetCurrencyConverter(state)
     val accounts = remember(liveAccounts, converter) { converter.inBudgetCurrency(liveAccounts) }
-    val suggested =
-        remember(goals, month, today, accounts) {
-            goals.sumOf { goal ->
-                val saved = goal.saved(month, accounts) ?: 0
-                goal.targetDate?.let { PlanningMath.monthlyToTarget(goal.targetMinor, saved, PlanningMath.monthsBetween(today, it)) } ?: 0
-            }
-        }
+    val suggested = rememberSuggestedMonthly(goals, month, today, accounts)
     val typed = state.planningInputs
     val amountText = typed.goalMonthly ?: if (suggested > 0) formatAmount(suggested, state.budgetDisplaySettings) else ""
     val split = typed.goalSplit
@@ -136,41 +131,57 @@ internal fun GoalTimelineScreen(
     val inputs = ordered.map { GoalInput(it.id, it.targetMinor - (it.saved(month, accounts) ?: 0)) }
     val plan = remember(inputs, monthly, split) { GoalTimeline.plan(inputs, monthly, split) }
     val horizon = plan.goals.maxOfOrNull { it.reachedMonth ?: 0 }?.coerceAtLeast(1) ?: 1
-    PageColumns(
-        primary = {
-            GoalTimelineSummary(state, goals.size, plan, monthly, today, inputs)
-            GoalTimelineControls(
-                state,
-                amountText,
-                { state.updatePlanningInputs { copy(goalMonthly = it) } },
-                split,
-            ) { state.updatePlanningInputs { copy(goalSplit = it) } }
-            GoalTimelineCard(plan, ordered, split, today, horizon)
-        },
-        secondary = {
-            GoalPriorityList(
-                state = state,
-                ordered = ordered,
-                plan = plan,
-                inputs = inputs,
-                split = split,
-                today = today,
-                saved = { it.saved(month, accounts) },
-                onEdit = { editors.editGoal(it) },
-                onMoveUp = { index ->
-                    val order = ordered.map { it.id }.toMutableList().apply { add(index - 1, removeAt(index)) }
-                    state.updatePlanningInputs { copy(goalOrder = order) }
-                },
-            )
-            MissingRatesMessage(
-                converter.missingRates(
-                    liveAccounts.filter { account -> goals.any { it.accountId == account.id } },
-                ),
-            )
-            InlineMessage(stringResource(Res.string.planning_goals_note), InlineMessageKind.INFO)
-        },
-    )
+    NumberKeypadPage(state.budgetDisplaySettings.numberSeparators()) {
+        PageColumns(
+            primary = {
+                GoalTimelineSummary(state, goals.size, plan, monthly, today, inputs)
+                GoalTimelineControls(
+                    state,
+                    amountText,
+                    { state.updatePlanningInputs { copy(goalMonthly = it) } },
+                    split,
+                ) { state.updatePlanningInputs { copy(goalSplit = it) } }
+                GoalTimelineCard(plan, ordered, split, today, horizon)
+            },
+            secondary = {
+                GoalPriorityList(
+                    state = state,
+                    ordered = ordered,
+                    plan = plan,
+                    inputs = inputs,
+                    split = split,
+                    today = today,
+                    saved = { it.saved(month, accounts) },
+                    onEdit = { editors.editGoal(it) },
+                    onMoveUp = { index ->
+                        val order = ordered.map { it.id }.toMutableList().apply { add(index - 1, removeAt(index)) }
+                        state.updatePlanningInputs { copy(goalOrder = order) }
+                    },
+                )
+                MissingRatesMessage(
+                    converter.missingRates(
+                        liveAccounts.filter { account -> goals.any { it.accountId == account.id } },
+                    ),
+                )
+                InlineMessage(stringResource(Res.string.planning_goals_note), InlineMessageKind.INFO)
+            },
+        )
+    }
 }
+
+@Composable
+private fun rememberSuggestedMonthly(
+    goals: List<SavingsGoal>,
+    month: LiveBudgetMonthSummary?,
+    today: String,
+    accounts: List<LiveAccountSummary>,
+): Long =
+    remember(goals, month, today, accounts) {
+        goals.sumOf { goal ->
+            val saved = goal.saved(month, accounts) ?: 0
+            goal.targetDate?.let { PlanningMath.monthlyToTarget(goal.targetMinor, saved, PlanningMath.monthsBetween(today, it)) } ?: 0
+        }
+    }
 
 /** The goals in the order they were moved to, then the others by target date, earliest first and undated last. */
 internal fun List<SavingsGoal>.inFundingOrder(moved: List<String>): List<SavingsGoal> {
@@ -198,11 +209,12 @@ private fun GoalTimelineControls(
     split: GoalSplit,
     onSplit: (GoalSplit) -> Unit,
 ) {
-    TextFieldCard(
+    AmountTextField(
+        state.budgetDisplaySettings,
+        "goals.monthly",
         stringResource(Res.string.planning_goals_each_month),
         amountText,
         onAmountText,
-        state.budgetDisplaySettings.amountOptions(),
     )
     WrappingFilterPills(
         listOf(

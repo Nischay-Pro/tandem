@@ -4,6 +4,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import app.tandemforactual.ui.WithNumberKeypad
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.SplitLine
@@ -97,7 +98,7 @@ class TransactionSplitRemovalTest {
             AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {})
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                TransactionSplitCard(state, navigation, totalMinor, onDismissKeypad = {})
+                WithNumberKeypad(state.budgetDisplaySettings) { TransactionSplitCard(state, navigation, totalMinor, onDismissKeypad = {}) }
             }
         }
     }

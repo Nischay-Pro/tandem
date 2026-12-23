@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -15,8 +14,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.ACCOUNT_FIELD
 import app.tandemforactual.ui.core.HAS_ANY_TAG_OPERATOR
 import app.tandemforactual.ui.core.HAS_TAGS_OPERATOR
@@ -25,12 +24,14 @@ import app.tandemforactual.ui.core.MATCHES_OPERATOR
 import app.tandemforactual.ui.core.PAYEE_FIELD
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.ruleOperatorLabel
+import app.tandemforactual.ui.core.ui.AmountTextField
 import app.tandemforactual.ui.core.ui.DateField
 import app.tandemforactual.ui.design.buttons.SegmentedSelector
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.design.templates.currentNumberKeypad
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -101,16 +102,20 @@ internal fun RuleConditionEditor(
     choices: RuleChoices,
     removable: Boolean,
     dateRanges: Boolean,
+    settings: BudgetDisplaySettings?,
     onChange: (RuleConditionDraft) -> Unit,
     onRemove: () -> Unit,
 ) {
+    val keypad = currentNumberKeypad()
     Column {
         RuleItemHeader(
             stringResource(Res.string.rules_condition_number, number),
             removable,
             stringResource(Res.string.rules_remove_condition, number),
-            onRemove,
-        )
+        ) {
+            keypad.close()
+            onRemove()
+        }
         RuleChoiceField(
             stringResource(Res.string.rules_field),
             stringResource(condition.field.label),
@@ -127,7 +132,7 @@ internal fun RuleConditionEditor(
         when {
             condition.op in BUDGET_OPS -> Unit
             condition.field.usesIds -> RuleConditionIds(condition, choices, onChange)
-            else -> RuleConditionValueFields(condition, onChange)
+            else -> RuleConditionValueFields(number, condition, settings, onChange)
         }
     }
 }
@@ -159,7 +164,9 @@ private fun RuleConditionIds(
 /** The text or amount a non-id condition compares against. */
 @Composable
 private fun RuleConditionValueFields(
+    number: Int,
     condition: RuleConditionDraft,
+    settings: BudgetDisplaySettings?,
     onChange: (RuleConditionDraft) -> Unit,
 ) {
     val field = condition.field
@@ -172,7 +179,7 @@ private fun RuleConditionValueFields(
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {
         if (field.usesAmount) {
-            RuleAmountFields(condition, onChange)
+            RuleAmountFields(number, condition, settings, onChange)
         } else if (field.usesDate) {
             RuleDateFields(condition, onChange)
         } else {
@@ -218,35 +225,42 @@ private fun RuleDateFields(
 /** One amount, or a from and to amount for "is between". */
 @Composable
 private fun RuleAmountFields(
+    number: Int,
     condition: RuleConditionDraft,
+    settings: BudgetDisplaySettings?,
     onChange: (RuleConditionDraft) -> Unit,
 ) {
-    val amountOptions = TextFieldOptions(keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
     if (condition.op == IS_BETWEEN_OPERATOR) {
         Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                TextFieldCard(
+                AmountTextField(
+                    settings,
+                    "rule.$number.from",
                     stringResource(Res.string.rules_from),
                     condition.amountText,
                     { onChange(condition.copy(amountText = it)) },
-                    amountOptions,
+                    negative = true,
                 )
             }
             Column(Modifier.weight(1f)) {
-                TextFieldCard(
+                AmountTextField(
+                    settings,
+                    "rule.$number.to",
                     stringResource(Res.string.rules_to),
                     condition.amountMaxText,
                     { onChange(condition.copy(amountMaxText = it)) },
-                    amountOptions,
+                    negative = true,
                 )
             }
         }
     } else {
-        TextFieldCard(
+        AmountTextField(
+            settings,
+            "rule.$number.amount",
             stringResource(Res.string.budget_amount),
             condition.amountText,
             { onChange(condition.copy(amountText = it)) },
-            amountOptions,
+            negative = true,
         )
     }
     if (condition.field == RuleConditionField.AMOUNT) {

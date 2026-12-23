@@ -113,7 +113,10 @@ internal fun ExchangeRatesScreen(
             }
         }
     }
-    ExchangeRateDialog(editing, budgetCurrency, mobileSession.planning.exchangeRates, onDismiss = { editing = null }) { rate, delete ->
+    ExchangeRateDialog(editing, budgetCurrency, state.budgetDisplaySettings, mobileSession.planning.exchangeRates, onDismiss = {
+        editing =
+            null
+    }) { rate, delete ->
         submit.attempt {
             if (mobileSession.planning.replaceExchangeRateOn(state.selectedBudgetId, rate, delete)) editing = null
         }

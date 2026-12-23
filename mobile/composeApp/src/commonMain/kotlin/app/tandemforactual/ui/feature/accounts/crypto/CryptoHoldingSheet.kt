@@ -4,7 +4,6 @@ package app.tandemforactual.ui.feature.accounts.crypto
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,17 +12,16 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.api.client.CryptoCoin
 import app.tandemforactual.data.planning.CryptoHolding
-import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.UNITS_FRACTION_DIGITS
 import app.tandemforactual.ui.core.format.budgetCurrencyCode
-import app.tandemforactual.ui.core.format.formatAmount
-import app.tandemforactual.ui.core.format.parseAmountMinorUnits
+import app.tandemforactual.ui.core.format.hundredthsText
+import app.tandemforactual.ui.core.format.numberSeparators
+import app.tandemforactual.ui.core.format.toHundredths
 import app.tandemforactual.ui.core.session.planning.CryptoMarket
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
-import app.tandemforactual.ui.core.ui.amountOptions
 import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -37,11 +35,14 @@ import app.tandemforactual.ui.design.sheets.DestructiveConfirmation
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.sheets.rememberFormDiscardGuard
-import app.tandemforactual.ui.design.templates.TextFieldCard
-import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.design.templates.FormNumberField
+import app.tandemforactual.ui.design.templates.NumberKeypadSlot
+import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
+import app.tandemforactual.ui.design.templates.budgetMoneySpec
+import app.tandemforactual.ui.design.templates.decimalSpec
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.feature.accounts.HoldingProblem
-import app.tandemforactual.ui.feature.accounts.parseUnits
+import app.tandemforactual.ui.feature.accounts.plainUnits
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.crypto_sheet_account
 import app.tandemforactual.ui.generated.resources.crypto_sheet_choose_coin
@@ -77,11 +78,10 @@ private val CryptoDraftSaver =
 internal fun cryptoHoldingFrom(
     existing: CryptoHolding?,
     draft: CryptoDraft,
-    settings: BudgetDisplaySettings?,
 ): Result<CryptoHolding> {
     val coin = draft.coin
-    val quantity = parseUnits(draft.quantity)
-    val value = draft.value.takeIf { it.isNotBlank() }?.let { parseAmountMinorUnits(it, settings) ?: -1L }
+    val quantity = plainUnits(draft.quantity)
+    val value = draft.value.takeIf { it.isNotBlank() }?.let { it.toHundredths() ?: -1L }
     val problem = cryptoDraftProblem(coin, quantity, value)
     if (problem != null || coin == null || quantity == null) {
         return Result.failure(HoldingProblem(problem ?: Res.string.crypto_sheet_coin_problem))
@@ -140,7 +140,7 @@ internal fun CryptoHoldingSheet(
                 holding?.symbol.orEmpty(),
                 holding?.name.orEmpty(),
                 holding?.quantity.orEmpty(),
-                holding?.manualValueMinor?.let { formatAmount(it, state.budgetDisplaySettings) }.orEmpty(),
+                holding?.manualValueMinor?.hundredthsText().orEmpty(),
                 holding?.accountId.orEmpty(),
             ),
         )
@@ -153,34 +153,31 @@ internal fun CryptoHoldingSheet(
         submit.attempt { if (!onSave(saved)) error = Res.string.holding_sheet_change_failed }
     }
     val close = rememberFormDiscardGuard(holding?.id to visible, listOf(draft), saved = true, onDismiss)
-    TandemTaskSheet(visible = visible, onDismissRequest = close, onDismissed = {}) {
-        SheetCard(
-            header = { TandemModalHeader(holding?.name ?: stringResource(Res.string.crypto_sheet_new), onClose = close) },
-            actions = {
-                CryptoSheetActions(removable = holding != null, submit.running, onRemove = { save(null) }) {
-                    val result = cryptoHoldingFrom(holding, draft, state.budgetDisplaySettings)
-                    error = (result.exceptionOrNull() as? HoldingProblem)?.text
-                    result.getOrNull()?.let(save)
-                }
-            },
-        ) {
-            val coin = draft.coin
-            ListRow(
-                coin?.name ?: stringResource(Res.string.crypto_sheet_choose_coin),
-                coin?.symbol ?: stringResource(Res.string.crypto_sheet_coin),
-                leading = RowLeading.Icon(Lucide.Bitcoin),
-                onClick = { picking = true },
-            )
-            CryptoFields(draft, state) { draft = it }
-            if (accounts.isNotEmpty() || draft.accountId.isNotBlank()) {
+    ProvideNumberKeypad(state.budgetDisplaySettings.numberSeparators()) { keypad ->
+        TandemTaskSheet(visible = visible, onDismissRequest = close, onDismissed = {}) {
+            SheetCard(
+                header = { TandemModalHeader(holding?.name ?: stringResource(Res.string.crypto_sheet_new), onClose = close) },
+                actions = {
+                    NumberKeypadSlot()
+                    CryptoSheetActions(removable = holding != null, submit.running, onRemove = { save(null) }) {
+                        if (!keypad.commit()) return@CryptoSheetActions
+                        val result = cryptoHoldingFrom(holding, draft)
+                        error = (result.exceptionOrNull() as? HoldingProblem)?.text
+                        result.getOrNull()?.let(save)
+                    }
+                },
+            ) {
+                val coin = draft.coin
                 ListRow(
-                    stringResource(Res.string.crypto_sheet_account),
-                    accounts.firstOrNull { it.id == draft.accountId }?.name ?: stringResource(Res.string.crypto_sheet_no_account),
-                    leading = RowLeading.Icon(Lucide.Link),
-                    onClick = { linking = true },
+                    coin?.name ?: stringResource(Res.string.crypto_sheet_choose_coin),
+                    coin?.symbol ?: stringResource(Res.string.crypto_sheet_coin),
+                    leading = RowLeading.Icon(Lucide.Bitcoin),
+                    onClick = { picking = true },
                 )
+                CryptoFields(draft, state) { draft = it }
+                LinkedAccountRow(draft.accountId, accounts) { linking = true }
+                error?.let { InlineMessage(stringResource(it), InlineMessageKind.ERROR) }
             }
-            error?.let { InlineMessage(stringResource(it), InlineMessageKind.ERROR) }
         }
     }
     CoinPicker(picking, state, market, onDismiss = { picking = false }) {
@@ -194,22 +191,39 @@ internal fun CryptoHoldingSheet(
 }
 
 @Composable
+private fun LinkedAccountRow(
+    accountId: String,
+    accounts: List<LiveAccountSummary>,
+    onClick: () -> Unit,
+) {
+    if (accounts.isEmpty() && accountId.isBlank()) return
+    ListRow(
+        stringResource(Res.string.crypto_sheet_account),
+        accounts.firstOrNull { it.id == accountId }?.name ?: stringResource(Res.string.crypto_sheet_no_account),
+        leading = RowLeading.Icon(Lucide.Link),
+        onClick = onClick,
+    )
+}
+
+@Composable
 private fun CryptoFields(
     draft: CryptoDraft,
     state: AppState,
     onChange: (CryptoDraft) -> Unit,
 ) {
-    TextFieldCard(
+    FormNumberField(
+        "crypto.quantity",
         stringResource(Res.string.crypto_sheet_quantity),
-        draft.quantity,
-        { onChange(draft.copy(quantity = it)) },
-        TextFieldOptions(placeholder = "0", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)),
+        decimalSpec(UNITS_FRACTION_DIGITS),
+        draft.quantity.ifEmpty { null },
+        { onChange(draft.copy(quantity = it.orEmpty())) },
     )
-    TextFieldCard(
+    FormNumberField(
+        "crypto.value",
         stringResource(Res.string.crypto_sheet_value, state.budgetCurrencyCode),
-        draft.value,
-        { onChange(draft.copy(value = it)) },
-        state.budgetDisplaySettings.amountOptions(),
+        budgetMoneySpec(state.budgetDisplaySettings),
+        draft.value.ifEmpty { null },
+        { onChange(draft.copy(value = it.orEmpty())) },
     )
 }
 

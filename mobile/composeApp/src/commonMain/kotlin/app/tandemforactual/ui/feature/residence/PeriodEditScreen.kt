@@ -20,6 +20,7 @@ import app.tandemforactual.ui.core.MONTH_START
 import app.tandemforactual.ui.core.YEAR_LENGTH
 import app.tandemforactual.ui.core.format.displayName
 import app.tandemforactual.ui.core.format.flagCode
+import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -32,6 +33,7 @@ import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.ConfirmedDestructiveButton
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmation
+import app.tandemforactual.ui.design.templates.NumberKeypadPage
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -77,29 +79,39 @@ internal fun PeriodEditScreen(
     val problem = periodProblem(from, through, draft.ongoing)
     val newId = remember(existing?.id) { "period-${Random.nextLong().toULong().toString(36)}" }
     val submit = rememberSubmitOnce()
-    PageColumn(verticalSpacing = TandemSpacing.large) {
-        PeriodPlaceCard(draft)
-        PeriodDatesCard(draft, problem)
-        TandemActionButton(
-            stringResource(Res.string.debt_terms_save),
-            TandemActionButtonTone.PRIMARY,
-            Modifier.fillMaxWidth(),
-            enabled = problem == null && from != null && !state.readOnlyMode,
-            loading = submit.running,
-        ) {
-            val period = JurisdictionPeriod(existing?.id ?: newId, draft.kind, draft.region, from!!, through)
-            submit.attempt {
-                val planning = mobileSession.planning
-                if (planning.saveJurisdictionPeriods(state.selectedBudgetId, listOf(period))) {
-                    planning.addRegion(state.selectedBudgetId, draft.region)
-                    navigation.back()
+    NumberKeypadPage(state.budgetDisplaySettings.numberSeparators()) { keypad ->
+        PageColumn(verticalSpacing = TandemSpacing.large) {
+            PeriodPlaceCard(draft)
+            PeriodDatesCard(draft, problem)
+            TandemActionButton(
+                stringResource(Res.string.debt_terms_save),
+                TandemActionButtonTone.PRIMARY,
+                Modifier.fillMaxWidth(),
+                enabled = problem == null && from != null && !state.readOnlyMode,
+                loading = submit.running,
+            ) {
+                if (!keypad.commit()) return@TandemActionButton
+                val period =
+                    JurisdictionPeriod(
+                        existing?.id ?: newId,
+                        draft.kind,
+                        draft.region,
+                        draft.from ?: return@TandemActionButton,
+                        draft.through,
+                    )
+                submit.attempt {
+                    val planning = mobileSession.planning
+                    if (planning.saveJurisdictionPeriods(state.selectedBudgetId, listOf(period))) {
+                        planning.addRegion(state.selectedBudgetId, draft.region)
+                        navigation.back()
+                    }
                 }
             }
-        }
-        if (existing != null) {
-            PeriodDeleteButton(enabled = !state.readOnlyMode && !submit.running) {
-                submit.attempt {
-                    if (mobileSession.planning.deleteJurisdictionPeriod(state.selectedBudgetId, existing.id)) navigation.back()
+            if (existing != null) {
+                PeriodDeleteButton(enabled = !state.readOnlyMode && !submit.running) {
+                    submit.attempt {
+                        if (mobileSession.planning.deleteJurisdictionPeriod(state.selectedBudgetId, existing.id)) navigation.back()
+                    }
                 }
             }
         }
@@ -152,6 +164,7 @@ private fun PeriodDatesCard(
     SectionCard(stringResource(Res.string.residence_dates)) {
         Column(Modifier.padding(TandemSpacing.large), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
             MonthField(
+                "period.from",
                 stringResource(Res.string.residence_from),
                 draft.fromYear,
                 draft.fromMonth,
@@ -168,6 +181,7 @@ private fun PeriodDatesCard(
             )
             if (!draft.ongoing) {
                 MonthField(
+                    "period.through",
                     stringResource(Res.string.residence_through),
                     draft.toYear,
                     draft.toMonth,

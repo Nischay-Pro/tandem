@@ -14,17 +14,17 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.planning.Holding
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.CURRENCY_CODE_LENGTH
-import app.tandemforactual.ui.core.format.budgetCurrencyCode
-import app.tandemforactual.ui.core.format.formatAmount
-import app.tandemforactual.ui.core.format.parseAmountMinorUnits
+import app.tandemforactual.ui.core.UNITS_FRACTION_DIGITS
+import app.tandemforactual.ui.core.format.canonicalNumber
+import app.tandemforactual.ui.core.format.hundredthsText
+import app.tandemforactual.ui.core.format.numberSeparators
+import app.tandemforactual.ui.core.format.toHundredths
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.ofState
 import app.tandemforactual.ui.core.state.rememberAcrossPanes
-import app.tandemforactual.ui.core.ui.amountOptions
 import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -36,8 +36,13 @@ import app.tandemforactual.ui.design.sheets.DestructiveConfirmation
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.sheets.rememberDiscardChangesGuard
+import app.tandemforactual.ui.design.templates.FormNumberField
+import app.tandemforactual.ui.design.templates.NumberKeypadSlot
+import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.design.templates.budgetMoneySpec
+import app.tandemforactual.ui.design.templates.decimalSpec
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.holding_sheet_change_failed
@@ -84,45 +89,8 @@ private val HoldingDraftSaver =
         restore = { HoldingDraft(it[0], it[1], it[2], it[3], it[4]) },
     )
 
-private val THOUSANDS_COMMA_GROUP = Regex("""^[1-9]\d{0,2}(,\d{3})+$""")
-private val COMMA_DECIMAL_FORMATS = setOf("dot-comma", "space-comma", "apostrophe-comma")
-
-/** Units as a plain decimal, handling thousands separators and locale decimal commas; null unless above zero. */
-internal fun parseUnits(
-    text: String,
-    settings: BudgetDisplaySettings? = null,
-): String? {
-    val compact = text.trim().replace(" ", "").replace("\u00A0", "")
-    if (compact.isEmpty()) return null
-    val hasDot = '.' in compact
-    val hasComma = ',' in compact
-    val normalized =
-        when {
-            hasDot && hasComma -> {
-                if (compact.lastIndexOf(',') > compact.lastIndexOf('.')) {
-                    compact.replace(".", "").replace(',', '.')
-                } else {
-                    compact.replace(",", "")
-                }
-            }
-
-            hasComma -> {
-                val commaCount = compact.count { it == ',' }
-                val commaDecimal = settings?.numberFormat in COMMA_DECIMAL_FORMATS
-                when {
-                    commaCount > 1 -> if (THOUSANDS_COMMA_GROUP.matches(compact)) compact.replace(",", "") else return null
-                    !commaDecimal && THOUSANDS_COMMA_GROUP.matches(compact) -> compact.replace(",", "")
-                    else -> compact.replace(',', '.')
-                }
-            }
-
-            else -> {
-                compact
-            }
-        }
-    val value = normalized.toDoubleOrNull() ?: return null
-    return normalized.takeIf { value > 0 && value.isFinite() }
-}
+/** Units as typed, a plain decimal; null unless above zero. */
+internal fun plainUnits(text: String): String? = text.canonicalNumber()?.takeIf { it != "0" && !it.startsWith("-") }
 
 /** The holding the form describes, keeping [existing]'s id and price date, or the first thing to fix. */
 internal fun holdingFrom(
@@ -130,13 +98,12 @@ internal fun holdingFrom(
     accountId: String,
     accountCurrency: String,
     draft: HoldingDraft,
-    settings: BudgetDisplaySettings?,
     today: String,
 ): Result<Holding> {
     val name = draft.name.trim()
-    val units = parseUnits(draft.units, settings)
-    val cost = parseAmountMinorUnits(draft.cost, settings)
-    val price = draft.price.takeIf { it.isNotBlank() }?.let { parseAmountMinorUnits(it, settings) ?: -1L }
+    val units = plainUnits(draft.units)
+    val cost = draft.cost.toHundredths()
+    val price = draft.price.takeIf { it.isNotBlank() }?.let { it.toHundredths() ?: -1L }
     val currency = draft.currency.trim().uppercase()
     val problem = holdingDraftProblem(name, units, cost, price, currency)
     if (problem != null || units == null ||
@@ -196,8 +163,8 @@ internal fun HoldingSheet(
             HoldingDraft(
                 holding?.name.orEmpty(),
                 holding?.units.orEmpty(),
-                holding?.costBasisMinor?.let { formatAmount(it, settings) }.orEmpty(),
-                holding?.priceMinor?.let { formatAmount(it, settings) }.orEmpty(),
+                holding?.costBasisMinor?.hundredthsText().orEmpty(),
+                holding?.priceMinor?.hundredthsText().orEmpty(),
                 holding?.currency.orEmpty(),
             ),
         )
@@ -209,19 +176,23 @@ internal fun HoldingSheet(
     }
     val started = panes.rememberAcrossPanes("holding-started", accountId, holding?.id, visible, saver = autoSaver<String>()) { "$draft" }
     val close = rememberDiscardChangesGuard("$draft" != started, onDismiss)
-    TandemTaskSheet(visible = visible, onDismissRequest = close, onDismissed = {}) {
-        SheetCard(
-            header = { TandemModalHeader(holding?.name ?: stringResource(Res.string.holding_sheet_new), onClose = close) },
-            actions = {
-                HoldingSheetActions(removable = holding != null, submit.running, onRemove = { save(null) }) {
-                    val result = holdingFrom(holding, accountId, accountCurrency, draft, state.budgetDisplaySettings, today)
-                    error = (result.exceptionOrNull() as? HoldingProblem)?.text
-                    result.getOrNull()?.let(save)
-                }
-            },
-        ) {
-            HoldingFields(draft, accountCurrency, state) { draft = it }
-            error?.let { InlineMessage(stringResource(it), InlineMessageKind.ERROR) }
+    ProvideNumberKeypad(settings.numberSeparators()) { keypad ->
+        TandemTaskSheet(visible = visible, onDismissRequest = close, onDismissed = {}) {
+            SheetCard(
+                header = { TandemModalHeader(holding?.name ?: stringResource(Res.string.holding_sheet_new), onClose = close) },
+                actions = {
+                    NumberKeypadSlot()
+                    HoldingSheetActions(removable = holding != null, submit.running, onRemove = { save(null) }) {
+                        if (!keypad.commit()) return@HoldingSheetActions
+                        val result = holdingFrom(holding, accountId, accountCurrency, draft, today)
+                        error = (result.exceptionOrNull() as? HoldingProblem)?.text
+                        result.getOrNull()?.let(save)
+                    }
+                },
+            ) {
+                HoldingFields(draft, accountCurrency, settings) { draft = it }
+                error?.let { InlineMessage(stringResource(it), InlineMessageKind.ERROR) }
+            }
         }
     }
 }
@@ -262,24 +233,36 @@ private fun HoldingSheetActions(
 private fun HoldingFields(
     draft: HoldingDraft,
     accountCurrency: String,
-    state: AppState,
+    settings: BudgetDisplaySettings?,
     onChange: (HoldingDraft) -> Unit,
 ) {
-    val decimal = TextFieldOptions(placeholder = "0", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
     TextFieldCard(
         stringResource(Res.string.holding_sheet_name),
         draft.name,
         { onChange(draft.copy(name = it.take(NAME_LIMIT))) },
         TextFieldOptions(keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters)),
     )
-    TextFieldCard(stringResource(Res.string.holding_sheet_units), draft.units, { onChange(draft.copy(units = it)) }, decimal)
-    TextFieldCard(
-        stringResource(Res.string.holding_sheet_cost),
-        draft.cost,
-        { onChange(draft.copy(cost = it)) },
-        if (accountCurrency == state.budgetCurrencyCode) state.budgetDisplaySettings.amountOptions() else decimal,
+    FormNumberField(
+        "holding.units",
+        stringResource(Res.string.holding_sheet_units),
+        decimalSpec(UNITS_FRACTION_DIGITS),
+        draft.units.ifEmpty { null },
+        { onChange(draft.copy(units = it.orEmpty())) },
     )
-    TextFieldCard(stringResource(Res.string.holding_sheet_price), draft.price, { onChange(draft.copy(price = it)) }, decimal)
+    FormNumberField(
+        "holding.cost",
+        stringResource(Res.string.holding_sheet_cost),
+        budgetMoneySpec(settings),
+        draft.cost.ifEmpty { null },
+        { onChange(draft.copy(cost = it.orEmpty())) },
+    )
+    FormNumberField(
+        "holding.price",
+        stringResource(Res.string.holding_sheet_price),
+        budgetMoneySpec(settings),
+        draft.price.ifEmpty { null },
+        { onChange(draft.copy(price = it.orEmpty())) },
+    )
     TextFieldCard(
         stringResource(Res.string.holding_sheet_currency),
         draft.currency,

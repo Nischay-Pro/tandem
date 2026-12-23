@@ -18,6 +18,7 @@ import app.tandemforactual.data.actual.CardPayment
 import app.tandemforactual.data.actual.CardPaymentMatches
 import app.tandemforactual.ui.core.format.displayTransactionDate
 import app.tandemforactual.ui.core.format.maskedAccountMoney
+import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -28,6 +29,7 @@ import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.rememberAcrossPanes
+import app.tandemforactual.ui.core.ui.AmountTextField
 import app.tandemforactual.ui.core.ui.CardReadinessRow
 import app.tandemforactual.ui.core.ui.DatePickerDialog
 import app.tandemforactual.ui.core.ui.maskedName
@@ -43,7 +45,9 @@ import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.ChoiceRow
-import app.tandemforactual.ui.design.templates.MoneyAmountInput
+import app.tandemforactual.ui.design.templates.NumberKeypadSlot
+import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
+import app.tandemforactual.ui.design.templates.currentNumberKeypad
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
@@ -121,24 +125,38 @@ internal fun CardPaymentSheet(
     val amount = state.parseAmountMinorUnits(draft.amountText)
     CardPaymentMatchLookup(visible, draft, amount, state, mobileSession)
     val payment = cardPayment(draft.cardId, draft.fundingId, amount, draft.date, draft.matches, draft.useMatches)
-    TandemTaskSheet(visible = visible, onDismissRequest = onDismiss, onDismissed = {}) {
-        SheetCard(
-            header = { TandemModalHeader(stringResource(Res.string.card_pay_title), onClose = onDismiss) },
-            actions = { CardPaymentConfirmButton(state, mobileSession, card, amount, payment, onDismiss) },
-        ) {
-            AccountPicker(stringResource(Res.string.card_pay_card), cards.map { it.account.id to it.account.name }, draft.cardId) {
-                draft.start(it, paymentSources(mobileSession.accountRecords, it), today)
+    ProvideNumberKeypad(state.budgetDisplaySettings.numberSeparators()) {
+        TandemTaskSheet(visible = visible, onDismissRequest = onDismiss, onDismissed = {}) {
+            SheetCard(
+                header = { TandemModalHeader(stringResource(Res.string.card_pay_title), onClose = onDismiss) },
+                actions = {
+                    NumberKeypadSlot()
+                    CardPaymentConfirmButton(state, mobileSession, card, amount, payment, onDismiss) {
+                        cardPayment(
+                            draft.cardId,
+                            draft.fundingId,
+                            state.parseAmountMinorUnits(draft.amountText),
+                            draft.date,
+                            draft.matches,
+                            draft.useMatches,
+                        )
+                    }
+                },
+            ) {
+                AccountPicker(stringResource(Res.string.card_pay_card), cards.map { it.account.id to it.account.name }, draft.cardId) {
+                    draft.start(it, paymentSources(mobileSession.accountRecords, it), today)
+                }
+                CardPaymentAmounts(state, mobileSession, card, draft)
+                if (sources.isEmpty()) {
+                    InlineMessage(stringResource(Res.string.card_pay_no_sources), InlineMessageKind.WARNING)
+                } else {
+                    AccountPicker(stringResource(Res.string.card_pay_from), sources, draft.fundingId) { draft.fundingId = it }
+                }
+                CardPaymentDate(draft, cardPaymentDates(today, rememberCardDueDate(mobileSession, card)))
+                CardPaymentMatchNotice(draft, cards.map { it.account.id to it.account.name } + sources, payment != null)
+                BodyText(stringResource(Res.string.card_pay_explainer))
+                mobileSession.budgetActionMessage?.let { InlineMessage(it.resolve(), InlineMessageKind.WARNING) }
             }
-            CardPaymentAmounts(state, mobileSession, card, draft)
-            if (sources.isEmpty()) {
-                InlineMessage(stringResource(Res.string.card_pay_no_sources), InlineMessageKind.WARNING)
-            } else {
-                AccountPicker(stringResource(Res.string.card_pay_from), sources, draft.fundingId) { draft.fundingId = it }
-            }
-            CardPaymentDate(draft, cardPaymentDates(today, rememberCardDueDate(mobileSession, card)))
-            CardPaymentMatchNotice(draft, cards.map { it.account.id to it.account.name } + sources, payment != null)
-            BodyText(stringResource(Res.string.card_pay_explainer))
-            mobileSession.budgetActionMessage?.let { InlineMessage(it.resolve(), InlineMessageKind.WARNING) }
         }
     }
 }
@@ -179,17 +197,20 @@ private fun CardPaymentConfirmButton(
     amount: Long?,
     payment: CardPayment?,
     onDismiss: () -> Unit,
+    paymentNow: () -> CardPayment?,
 ) {
+    val keypad = currentNumberKeypad()
     val busy = mobileSession.isPerformingBudgetAction
     val password = state.encryptedPassword.takeIf(String::isNotBlank)
     TandemActionButton(
         stringResource(Res.string.card_pay_confirm, state.maskedAccountMoney(amount ?: 0, currencyOf(mobileSession, card))),
         TandemActionButtonTone.PRIMARY,
         Modifier.fillMaxWidth(),
-        enabled = payment != null && !state.readOnlyMode && !busy,
+        enabled = (payment != null || keypad.sumWaiting) && !state.readOnlyMode && !busy,
         loading = busy,
     ) {
-        val chosen = payment ?: return@TandemActionButton
+        if (!keypad.commit()) return@TandemActionButton
+        val chosen = paymentNow() ?: return@TandemActionButton
         mobileSession.sessionScope.launch {
             if (mobileSession.budgetEdits.payCard(state.selectedBudgetId, chosen, password)) onDismiss()
         }
@@ -213,6 +234,7 @@ private fun CardPaymentAmounts(
     val setAside = card.readiness?.coveredMinor?.takeIf { currency == null }
     val suggestions = cardPaymentSuggestions(rememberStatementOwed(mobileSession, card), owed, setAside)
     val entered = state.parseAmountMinorUnits(draft.amountText)
+    val keypad = currentNumberKeypad()
     suggestions.forEach { suggestion ->
         val title =
             when (suggestion.choice) {
@@ -225,13 +247,18 @@ private fun CardPaymentAmounts(
             state.maskedAccountMoney(suggestion.amountMinor, currency),
             selected = entered == suggestion.amountMinor,
             subtitleIsAmount = true,
-        ) { draft.amountText = state.formatAmount(suggestion.amountMinor) }
+        ) {
+            keypad.close()
+            draft.amountText = state.formatAmount(suggestion.amountMinor)
+        }
     }
-    MoneyAmountInput(
+    AmountTextField(
+        state.budgetDisplaySettings,
+        "card.pay.amount",
         stringResource(Res.string.card_pay_amount),
         draft.amountText,
-        state.formatCurrency(0),
         { draft.amountText = it },
+        placeholder = state.formatCurrency(0),
     )
 }
 

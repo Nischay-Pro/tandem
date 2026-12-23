@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.design.buttons.SegmentedSelector
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
@@ -56,6 +57,7 @@ internal fun RuleConditionsCard(
     draft: RuleDraft,
     choices: RuleChoices,
     dateRanges: Boolean,
+    settings: BudgetDisplaySettings?,
     onDraftChange: (RuleDraft) -> Unit,
     onEdited: () -> Unit,
 ) {
@@ -87,6 +89,7 @@ internal fun RuleConditionsCard(
                     choices = choices,
                     removable = draft.conditions.size > 1,
                     dateRanges = dateRanges,
+                    settings = settings,
                     onChange = { next ->
                         onDraftChange(draft.copy(conditions = draft.conditions.toMutableList().also { it[index] = next }))
                         onEdited()

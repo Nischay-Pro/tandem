@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.queued.toBudgetCap
 import app.tandemforactual.ui.core.TO_BUDGET_ID
 import app.tandemforactual.ui.core.format.formatAmount
+import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.EditIdentity
@@ -34,6 +35,7 @@ import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
+import app.tandemforactual.ui.core.ui.AmountTextField
 import app.tandemforactual.ui.core.ui.CategoryPickerContent
 import app.tandemforactual.ui.core.ui.CategoryPickerDialog
 import app.tandemforactual.ui.core.ui.SelectorBalances
@@ -52,7 +54,9 @@ import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.SheetSecondary
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
-import app.tandemforactual.ui.design.templates.MoneyAmountInput
+import app.tandemforactual.ui.design.templates.NumberKeypadSlot
+import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
+import app.tandemforactual.ui.design.templates.currentNumberKeypad
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -96,58 +100,80 @@ internal fun MoveMoneySheet(
 ) {
     var picking by remember { mutableStateOf<MoveMoneySide?>(null) }
     val haptics = rememberTandemHaptics()
-    TandemTaskSheet(
-        visible = visible,
-        onDismissRequest = { if (!mobileSession.isPerformingBudgetAction) sheets.showMoveMoneyDialog = false },
-        onDismissed = { picking = null },
-    ) {
-        if (category != null) {
-            val toBudgetLabel = stringResource(Res.string.budget_to_budget)
-            val choices =
-                remember(moveMoneyCategories, toBudgetMinor, toBudgetLabel) {
-                    MoveMoneyChoices(moveMoneyCategories, toBudgetMinor, toBudgetLabel)
+    ProvideNumberKeypad(state.budgetDisplaySettings.numberSeparators()) { keypad ->
+        TandemTaskSheet(
+            visible = visible,
+            onDismissRequest = { if (!mobileSession.isPerformingBudgetAction) sheets.showMoveMoneyDialog = false },
+            onDismissed = { picking = null },
+        ) {
+            if (category != null) {
+                val toBudgetLabel = stringResource(Res.string.budget_to_budget)
+                val choices =
+                    remember(moveMoneyCategories, toBudgetMinor, toBudgetLabel) {
+                        MoveMoneyChoices(moveMoneyCategories, toBudgetMinor, toBudgetLabel)
+                    }
+                val balances = state.categoryBalances()
+                val amountMinor = state.parseAmountMinorUnits(sheets.moveMoneyAmountDraft)
+                val moveFor = { amount: Long? ->
+                    choices.move(sheets.moveMoneyFromId, sheets.moveMoneyToId, amount, state.budgetDisplaySettings)
                 }
-            val balances = state.categoryBalances()
-            val amountMinor = state.parseAmountMinorUnits(sheets.moveMoneyAmountDraft)
-            val move = choices.move(sheets.moveMoneyFromId, sheets.moveMoneyToId, amountMinor, state.budgetDisplaySettings)
-            val canMove = move != null && !state.readOnlyMode && !mobileSession.isPerformingBudgetAction
-            val submit = { if (canMove) submitMove(state, mobileSession, sheets, choices, move, scope, haptics) }
-            SheetCard(
-                maxWidth = 480.dp,
-                header = {
-                    BudgetSheetTitle(
-                        stringResource(Res.string.budget_move_money),
-                        mobileSession,
-                    ) { sheets.showMoveMoneyDialog = false }
-                },
-                actions = { MoveMoneyActions(mobileSession, sheets, canMove, submit) },
-            ) {
-                MoveMoneySideRow(
-                    stringResource(Res.string.budget_move_from),
-                    Lucide.Minus,
-                    choices.item(sheets.moveMoneyFromId),
-                    balances,
-                ) { picking = MoveMoneySide.FROM }
-                MoveMoneySideRow(
-                    stringResource(Res.string.budget_move_to_side),
-                    Lucide.Plus,
-                    choices.item(sheets.moveMoneyToId),
-                    balances,
-                ) { picking = MoveMoneySide.TO }
-                MoneyAmountInput(
-                    label = stringResource(Res.string.budget_amount),
-                    value = sheets.moveMoneyAmountDraft,
-                    placeholder = state.formatAmount(0),
-                    onValueChange = { sheets.moveMoneyAmountDraft = it },
-                    fractionDigits = state.budgetDisplaySettings?.currencyFractionDigits ?: 2,
-                    onDone = submit,
-                )
-                MoveAmountHints(state, sheets, choices, amountMinor)
-                budgetActionFeedbackMessage(mobileSession)
+                val canMove =
+                    (moveFor(amountMinor) != null || keypad.sumWaiting) && !state.readOnlyMode && !mobileSession.isPerformingBudgetAction
+                val submit = {
+                    val move = if (canMove && keypad.commit()) moveFor(state.parseAmountMinorUnits(sheets.moveMoneyAmountDraft)) else null
+                    if (move != null) submitMove(state, mobileSession, sheets, choices, move, scope, haptics)
+                }
+                SheetCard(
+                    maxWidth = 480.dp,
+                    header = {
+                        BudgetSheetTitle(
+                            stringResource(Res.string.budget_move_money),
+                            mobileSession,
+                        ) { sheets.showMoveMoneyDialog = false }
+                    },
+                    actions = {
+                        NumberKeypadSlot()
+                        MoveMoneyActions(mobileSession, sheets, canMove, submit)
+                    },
+                ) {
+                    MoveMoneyFields(state, sheets, choices, balances, amountMinor) { picking = it }
+                    budgetActionFeedbackMessage(mobileSession)
+                }
+                MoveMoneyPicker(picking, choices, balances, sheets) { picking = null }
             }
-            MoveMoneyPicker(picking, choices, balances, sheets) { picking = null }
         }
     }
+}
+
+@Composable
+private fun MoveMoneyFields(
+    state: AppState,
+    sheets: CategoryDetailSheetState,
+    choices: MoveMoneyChoices,
+    balances: SelectorBalances,
+    amountMinor: Long?,
+    onPick: (MoveMoneySide) -> Unit,
+) {
+    MoveMoneySideRow(
+        stringResource(Res.string.budget_move_from),
+        Lucide.Minus,
+        choices.item(sheets.moveMoneyFromId),
+        balances,
+    ) { onPick(MoveMoneySide.FROM) }
+    MoveMoneySideRow(
+        stringResource(Res.string.budget_move_to_side),
+        Lucide.Plus,
+        choices.item(sheets.moveMoneyToId),
+        balances,
+    ) { onPick(MoveMoneySide.TO) }
+    AmountTextField(
+        state.budgetDisplaySettings,
+        "move.amount",
+        stringResource(Res.string.budget_amount),
+        sheets.moveMoneyAmountDraft,
+        { sheets.moveMoneyAmountDraft = it },
+    )
+    MoveAmountHints(state, sheets, choices, amountMinor)
 }
 
 /** Move all, and how much a move out of To budget actually moves when it has less than the amount. */
@@ -181,9 +207,17 @@ private fun MoveAllPill(
     choices: MoveMoneyChoices,
     amountMinor: Long?,
 ) {
+    val keypad = currentNumberKeypad()
     choices.item(sheets.moveMoneyFromId)?.balanceMinor?.takeIf { it > 0L }?.let { all ->
         val palette = tandemPalette
-        val action = TouchTargetAction(onClick = { sheets.moveMoneyAmountDraft = state.formatAmount(all) }, selected = amountMinor == all)
+        val action =
+            TouchTargetAction(
+                onClick = {
+                    keypad.close()
+                    sheets.moveMoneyAmountDraft = state.formatAmount(all)
+                },
+                selected = amountMinor == all,
+            )
         TouchTarget(action) { pressFeedback ->
             Text(
                 stringResource(Res.string.budget_move_all),

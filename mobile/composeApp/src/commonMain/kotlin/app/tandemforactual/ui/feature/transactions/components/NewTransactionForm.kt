@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.app.routes.CategoryPickerModel
 import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
+import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
@@ -107,6 +108,8 @@ private fun NewTransactionFormContent(
     TransactionFormScaffold(
         layout,
         amountEntry.keypadVisible,
+        state.budgetDisplaySettings.numberSeparators(),
+        onNumberKeypadOpen = dismissKeypad,
         keypad = foreign.keypad(state, layout, editing = false, dismissKeypad),
     ) {
         TransactionFormPage(amountEntry.keypadVisible || notesFocused, dismissKeypad) {

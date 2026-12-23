@@ -3,16 +3,15 @@
 package app.tandemforactual.ui.feature.transactions.components
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.planning.ForeignFeeSplit
 import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.format.maskedAccountMoney
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatAmount
+import app.tandemforactual.ui.core.ui.AmountTextField
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -56,15 +55,12 @@ internal fun ForeignFeeFields(
     if (!entry.showsFee(state.transactionType)) return
     val account = form.account
     val focus: (Boolean) -> Unit = { if (it) form.amountEntry.keypadVisible = false }
-    TextFieldCard(
+    AmountTextField(
+        state.budgetDisplaySettings,
+        "fee.amount",
         stringResource(Res.string.foreign_fee_amount, account.code),
         entry.feeText ?: state.formatAmount(entry.feeMinor),
         { entry.typeFee(it, state, account) },
-        TextFieldOptions(
-            placeholder = state.formatAmount(0),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            onFocusedChange = focus,
-        ),
     )
     TextFieldCard(
         stringResource(Res.string.foreign_fee_label_field),

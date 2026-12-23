@@ -14,15 +14,17 @@ import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
 import app.tandemforactual.ui.core.format.formatCurrency
+import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.ui.amountOptions
+import app.tandemforactual.ui.core.ui.AmountTextField
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
-import app.tandemforactual.ui.design.templates.TextFieldCard
+import app.tandemforactual.ui.design.templates.NumberKeypadSlot
+import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -106,33 +108,43 @@ internal fun WhatIfAmountDialog(
 ) {
     var draft by remember(increase) { mutableStateOf("") }
     val settings = state.budgetDisplaySettings
-    val amount = parseAmountMinorUnits(draft, settings)?.takeIf { it > 0 }
-    TandemChoiceDialog(visible = increase != null, onDismissRequest = onDismiss) {
-        SheetCard(
-            header = {
-                TandemModalHeader(
-                    stringResource(
-                        if (increase == true) Res.string.planning_what_if_custom_increase else Res.string.planning_what_if_custom_decrease,
-                    ),
-                    onClose = onDismiss,
+    ProvideNumberKeypad(settings.numberSeparators()) { keypad ->
+        TandemChoiceDialog(visible = increase != null, onDismissRequest = onDismiss) {
+            SheetCard(
+                header = {
+                    TandemModalHeader(
+                        stringResource(
+                            if (increase ==
+                                true
+                            ) {
+                                Res.string.planning_what_if_custom_increase
+                            } else {
+                                Res.string.planning_what_if_custom_decrease
+                            },
+                        ),
+                        onClose = onDismiss,
+                    )
+                },
+                actions = {
+                    NumberKeypadSlot()
+                    SheetActions(
+                        label = stringResource(Res.string.planning_what_if_apply),
+                        onClick = {
+                            val amount = if (keypad.commit()) parseAmountMinorUnits(draft, settings)?.takeIf { it > 0 } else null
+                            amount?.let { onConfirm(if (increase == true) it else -it) }
+                        },
+                        enabled = parseAmountMinorUnits(draft, settings)?.takeIf { it > 0 } != null || keypad.sumWaiting,
+                    )
+                },
+            ) {
+                AmountTextField(
+                    settings,
+                    "whatif.amount",
+                    stringResource(Res.string.planning_what_if_amount_each_month),
+                    draft,
+                    { draft = it },
                 )
-            },
-            actions = {
-                SheetActions(
-                    label = stringResource(Res.string.planning_what_if_apply),
-                    onClick = {
-                        amount?.let { onConfirm(if (increase == true) it else -it) }
-                    },
-                    enabled = amount != null,
-                )
-            },
-        ) {
-            TextFieldCard(
-                stringResource(Res.string.planning_what_if_amount_each_month),
-                draft,
-                { draft = it },
-                settings.amountOptions(),
-            )
+            }
         }
     }
 }

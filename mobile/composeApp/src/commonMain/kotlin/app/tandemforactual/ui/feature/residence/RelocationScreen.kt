@@ -21,6 +21,7 @@ import app.tandemforactual.data.planning.RelocationStep
 import app.tandemforactual.data.regions.Region
 import app.tandemforactual.ui.core.format.displayName
 import app.tandemforactual.ui.core.format.flagCode
+import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.CoveragePlanning
@@ -34,6 +35,7 @@ import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.inputs.PillGrid
 import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.templates.NumberKeypadPage
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -100,44 +102,47 @@ internal fun RelocationScreen(
     val moveMonth = monthId(year, month)
     val steps = JurisdictionTimeline.review(from, destination, planning.retirementProfiles.map { it.planId }.toSet())
     val scope = rememberCoroutineScope()
-    PageColumn(verticalSpacing = TandemSpacing.large) {
-        if (saved) {
-            InlineMessage(stringResource(Res.string.residence_move_saved, destination.displayName()), InlineMessageKind.SUCCESS)
-        }
-        SectionCard(stringResource(Res.string.residence_the_move), moveDetail(from)) {
-            Column(Modifier.padding(TandemSpacing.large), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
-                Text(stringResource(Res.string.relocation_moving_to), color = tandemPalette.muted, fontSize = TandemTypography.label)
-                DestinationPills(from, to) { to = it }
-                MonthField(stringResource(Res.string.residence_move_starting), year, month, { year = it }, { month = it })
-                NewJobChoice(newJob) { newJob = it }
+    NumberKeypadPage(state.budgetDisplaySettings.numberSeparators()) { keypad ->
+        PageColumn(verticalSpacing = TandemSpacing.large) {
+            if (saved) {
+                InlineMessage(stringResource(Res.string.residence_move_saved, destination.displayName()), InlineMessageKind.SUCCESS)
             }
-        }
-        RelocationChecklist(steps, destination) { step ->
-            when (step) {
-                is RelocationStep.ConsiderPlan -> navigation.open(AppRoute.RETIREMENT_SETUP)
-                is RelocationStep.NewCurrency -> navigation.open(AppRoute.EXCHANGE_RATES)
-                else -> Unit
-            }
-        }
-        TandemActionButton(
-            stringResource(if (saved) Res.string.session_save_saved else Res.string.residence_save_move),
-            TandemActionButtonTone.PRIMARY,
-            Modifier.fillMaxWidth(),
-            enabled = moveMonth != null && !saved && !state.readOnlyMode,
-            loading = saving,
-        ) {
-            if (saving || saved) return@TandemActionButton
-            saving = true
-            movedFrom = from
-            scope.launch {
-                try {
-                    saved = saveMove(planning, state.selectedBudgetId, destination, moveMonth!!, newJob)
-                } finally {
-                    saving = false
+            SectionCard(stringResource(Res.string.residence_the_move), moveDetail(from)) {
+                Column(Modifier.padding(TandemSpacing.large), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
+                    Text(stringResource(Res.string.relocation_moving_to), color = tandemPalette.muted, fontSize = TandemTypography.label)
+                    DestinationPills(from, to) { to = it }
+                    MonthField("move.start", stringResource(Res.string.residence_move_starting), year, month, { year = it }, { month = it })
+                    NewJobChoice(newJob) { newJob = it }
                 }
             }
+            RelocationChecklist(steps, destination) { step ->
+                when (step) {
+                    is RelocationStep.ConsiderPlan -> navigation.open(AppRoute.RETIREMENT_SETUP)
+                    is RelocationStep.NewCurrency -> navigation.open(AppRoute.EXCHANGE_RATES)
+                    else -> Unit
+                }
+            }
+            TandemActionButton(
+                stringResource(if (saved) Res.string.session_save_saved else Res.string.residence_save_move),
+                TandemActionButtonTone.PRIMARY,
+                Modifier.fillMaxWidth(),
+                enabled = moveMonth != null && !saved && !state.readOnlyMode,
+                loading = saving,
+            ) {
+                if (saving || saved || !keypad.commit()) return@TandemActionButton
+                val startMonth = monthId(year, month) ?: return@TandemActionButton
+                saving = true
+                movedFrom = from
+                scope.launch {
+                    try {
+                        saved = saveMove(planning, state.selectedBudgetId, destination, startMonth, newJob)
+                    } finally {
+                        saving = false
+                    }
+                }
+            }
+            InlineMessage(stringResource(Res.string.relocation_tax_note), InlineMessageKind.INFO)
         }
-        InlineMessage(stringResource(Res.string.relocation_tax_note), InlineMessageKind.INFO)
     }
 }
 

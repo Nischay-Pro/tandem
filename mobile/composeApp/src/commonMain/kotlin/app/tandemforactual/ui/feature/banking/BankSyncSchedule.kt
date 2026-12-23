@@ -5,7 +5,6 @@ package app.tandemforactual.ui.feature.banking
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -14,9 +13,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.actual.ActualBankSync
 import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.platformDeviceSeparators
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
@@ -34,8 +33,11 @@ import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
-import app.tandemforactual.ui.design.templates.TextFieldCard
-import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.design.templates.FormNumberField
+import app.tandemforactual.ui.design.templates.NumberKeypadSlot
+import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
+import app.tandemforactual.ui.design.templates.currentNumberKeypad
+import app.tandemforactual.ui.design.templates.wholeSpec
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -173,19 +175,22 @@ private fun SyncIntervalDialog(
 ) {
     var custom by remember { mutableStateOf(isCustomSyncInterval(current)) }
     LaunchedEffect(visible) { if (visible) custom = isCustomSyncInterval(current) }
-    TandemChoiceDialog(visible = visible, onDismissRequest = onDismiss) {
-        SheetCard(
-            spacing = TandemSpacing.small,
-            header = {
-                TandemModalHeader(stringResource(Res.string.bank_sync_accounts), onClose = onDismiss)
-            },
-        ) {
-            SYNC_INTERVAL_PRESETS.forEach { (minutes, label) ->
-                IntervalRow(stringResource(label), selected = !custom && minutes == current) { onPick(minutes) }
+    ProvideNumberKeypad(platformDeviceSeparators()) {
+        TandemChoiceDialog(visible = visible, onDismissRequest = onDismiss) {
+            SheetCard(
+                spacing = TandemSpacing.small,
+                header = {
+                    TandemModalHeader(stringResource(Res.string.bank_sync_accounts), onClose = onDismiss)
+                },
+                actions = { NumberKeypadSlot() },
+            ) {
+                SYNC_INTERVAL_PRESETS.forEach { (minutes, label) ->
+                    IntervalRow(stringResource(label), selected = !custom && minutes == current) { onPick(minutes) }
+                }
+                DividerLine()
+                IntervalRow(stringResource(Res.string.bank_sync_custom), selected = custom) { custom = true }
+                AnimatedReveal(custom) { CustomInterval(current, onPick) }
             }
-            DividerLine()
-            IntervalRow(stringResource(Res.string.bank_sync_custom), selected = custom) { custom = true }
-            AnimatedReveal(custom) { CustomInterval(current, onPick) }
         }
     }
 }
@@ -210,14 +215,16 @@ private fun CustomInterval(
     val start = if (current > 0) SYNC_INTERVAL_UNITS.first { current % it.minutes == 0 } else SYNC_INTERVAL_UNITS.first { it.minutes == 60 }
     var unit by remember(current) { mutableStateOf(start.minutes) }
     var count by remember(current) { mutableStateOf(if (current > 0) (current / start.minutes).toString() else "2") }
+    val keypad = currentNumberKeypad()
     val minutes = customSyncInterval(count, unit)
     val raised = count.trim().toIntOrNull()?.let { it * unit < ActualBankSync.MIN_SYNC_INTERVAL_MINUTES } == true
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
-        TextFieldCard(
+        FormNumberField(
+            "bank.interval",
             stringResource(Res.string.bank_sync_every),
-            count,
-            { count = it.filter(Char::isDigit).take(MAX_SYNC_INTERVAL_DIGITS) },
-            TextFieldOptions(keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)),
+            wholeSpec(MAX_SYNC_INTERVAL_DIGITS),
+            count.ifEmpty { null },
+            { count = it.orEmpty() },
         )
         WrappingFilterPills(SYNC_INTERVAL_UNITS.reversed().map { it.minutes to stringResource(it.name) }, unit, { unit = it })
         if (raised) {
@@ -234,7 +241,7 @@ private fun CustomInterval(
             Modifier.fillMaxWidth(),
             enabled = minutes != null,
         ) {
-            minutes?.let(onPick)
+            if (keypad.commit()) customSyncInterval(count, unit)?.let(onPick)
         }
     }
 }

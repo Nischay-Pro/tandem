@@ -4,7 +4,6 @@ package app.tandemforactual.ui.feature.schedules
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -12,12 +11,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.actual.UPCOMING_LENGTH_PRESETS
 import app.tandemforactual.data.actual.UPCOMING_LENGTH_UNITS
 import app.tandemforactual.data.actual.customUpcomingLengthParts
 import app.tandemforactual.data.actual.isCustomUpcomingLength
 import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.platformDeviceSeparators
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
@@ -40,8 +39,10 @@ import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.SheetSecondary
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
-import app.tandemforactual.ui.design.templates.TextFieldCard
-import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.design.templates.FormNumberField
+import app.tandemforactual.ui.design.templates.NumberKeypadSlot
+import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
+import app.tandemforactual.ui.design.templates.wholeSpec
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.schedules_upcoming_length
@@ -167,27 +168,35 @@ private fun UpcomingLengthDialog(
             custom = isCustomUpcomingLength(current)
         }
     }
-    TandemChoiceDialog(visible = visible, onDismissRequest = onDismiss) {
-        SheetCard(
-            spacing = TandemSpacing.small,
-            header = {
-                TandemModalHeader(
-                    stringResource(Res.string.schedules_upcoming_length_change),
-                    onClose = onDismiss,
-                )
-            },
-            actions = { LengthActions(canSave = chosen != null && chosen != current, onDismiss) { chosen?.let(onSave) } },
-        ) {
-            InlineMessage(stringResource(Res.string.schedules_upcoming_length_detail), InlineMessageKind.INFO)
-            UPCOMING_LENGTH_PRESETS.forEachIndexed { index, preset ->
-                LengthRow(stringResource(PRESET_LABELS[index]), selected = !custom && preset == chosen) {
-                    custom = false
-                    chosen = preset
+    ProvideNumberKeypad(platformDeviceSeparators()) { keypad ->
+        TandemChoiceDialog(visible = visible, onDismissRequest = onDismiss) {
+            SheetCard(
+                spacing = TandemSpacing.small,
+                header = {
+                    TandemModalHeader(
+                        stringResource(Res.string.schedules_upcoming_length_change),
+                        onClose = onDismiss,
+                    )
+                },
+                actions = {
+                    NumberKeypadSlot()
+                    LengthActions(canSave = chosen != null && chosen != current, onDismiss) {
+                        if (keypad.commit()) chosen?.let(onSave)
+                    }
+                },
+            ) {
+                InlineMessage(stringResource(Res.string.schedules_upcoming_length_detail), InlineMessageKind.INFO)
+                UPCOMING_LENGTH_PRESETS.forEachIndexed { index, preset ->
+                    LengthRow(stringResource(PRESET_LABELS[index]), selected = !custom && preset == chosen) {
+                        keypad.close()
+                        custom = false
+                        chosen = preset
+                    }
                 }
+                DividerLine()
+                LengthRow(stringResource(Res.string.schedules_upcoming_length_custom), selected = custom) { custom = true }
+                AnimatedReveal(custom) { CustomLength(current) { chosen = it } }
             }
-            DividerLine()
-            LengthRow(stringResource(Res.string.schedules_upcoming_length_custom), selected = custom) { custom = true }
-            AnimatedReveal(custom) { CustomLength(current) { chosen = it } }
         }
     }
 }
@@ -228,15 +237,22 @@ private fun CustomLength(
     val (startCount, startUnit) = customUpcomingLengthParts(current.takeIf(::isCustomUpcomingLength) ?: CUSTOM_START)
     var count by remember(current) { mutableStateOf(startCount.toString()) }
     var unit by remember(current) { mutableStateOf(startUnit.takeIf { it in UPCOMING_LENGTH_UNITS } ?: UPCOMING_LENGTH_UNITS.first()) }
-    LaunchedEffect(count, unit) { onChange(customUpcomingLength(count, unit)) }
+    LaunchedEffect(Unit) { onChange(customUpcomingLength(count, unit)) }
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
-        TextFieldCard(
+        FormNumberField(
+            "length.count",
             stringResource(Res.string.schedules_upcoming_length_number),
-            count,
-            { count = it.filter(Char::isDigit).take(MAX_LENGTH_DIGITS) },
-            TextFieldOptions(keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)),
+            wholeSpec(MAX_LENGTH_DIGITS),
+            count.ifEmpty { null },
+            {
+                count = it.orEmpty()
+                onChange(customUpcomingLength(count, unit))
+            },
         )
         val units = UPCOMING_LENGTH_UNITS.mapIndexed { index, choice -> choice to stringResource(UNIT_NAMES[index]) }
-        WrappingFilterPills(units, unit, { unit = it })
+        WrappingFilterPills(units, unit, {
+            unit = it
+            onChange(customUpcomingLength(count, unit))
+        })
     }
 }

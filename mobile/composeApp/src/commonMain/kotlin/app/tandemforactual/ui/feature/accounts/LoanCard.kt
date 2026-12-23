@@ -13,6 +13,7 @@ import app.tandemforactual.data.planning.DebtKind
 import app.tandemforactual.data.planning.PlanningMath
 import app.tandemforactual.data.planning.SpendingInsights
 import app.tandemforactual.ui.core.MONTH_LENGTH
+import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.reportMonthLabel
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -22,6 +23,7 @@ import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.rememberAcrossPanes
+import app.tandemforactual.ui.core.ui.AmountTextField
 import app.tandemforactual.ui.core.ui.FormMessageEffect
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.InlineMessage
@@ -32,7 +34,8 @@ import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
-import app.tandemforactual.ui.design.templates.MoneyAmountInput
+import app.tandemforactual.ui.design.templates.NumberKeypadSlot
+import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_deposit_interest
 import app.tandemforactual.ui.generated.resources.accounts_loan
@@ -115,17 +118,31 @@ internal fun LoanCard(
             )
         }
         SectionCardBody {
-            MoneyAmountInput(
-                stringResource(Res.string.planning_debt_extra_each_month),
-                extraText,
-                state.formatCurrency(0),
-                { extraText = it },
-            )
+            ExtraPaymentField(state, extraText) { extraText = it }
             faster?.let { extraPaymentSavings(base, it) }?.let { (months, interest) ->
                 BodyText(pluralStringResource(Res.plurals.accounts_loan_paid_off_sooner, months, months, money(interest)))
             }
         }
         LoanScheduleRows((faster ?: base).take(SCHEDULE_SHOWN), today, money)
+    }
+}
+
+@Composable
+private fun ExtraPaymentField(
+    state: AppState,
+    text: String,
+    onChange: (String) -> Unit,
+) {
+    ProvideNumberKeypad(state.budgetDisplaySettings.numberSeparators()) {
+        AmountTextField(
+            state.budgetDisplaySettings,
+            "loan.extra",
+            stringResource(Res.string.planning_debt_extra_each_month),
+            text,
+            onChange,
+            placeholder = state.formatCurrency(0),
+        )
+        NumberKeypadSlot()
     }
 }
 

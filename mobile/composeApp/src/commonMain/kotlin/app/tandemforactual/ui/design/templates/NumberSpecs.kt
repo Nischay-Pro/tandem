@@ -44,12 +44,16 @@ private fun moneySpec(
 ): NumberFieldSpec =
     NumberFieldSpec(NumberKind.MONEY, fractionDigits, negative = negative, unit = unit, largestUnits = largestUnits, prefix = prefix)
 
-/** A percentage with up to two decimals, 5 being 5 %, and nothing above [largest]. */
-internal fun percentSpec(largest: Int = 100): NumberFieldSpec =
+/** A percentage with up to two decimals, 5 being 5 %, and nothing above [largest]; with [negative] it may also be below zero. */
+internal fun percentSpec(
+    largest: Int = 100,
+    negative: Boolean = false,
+): NumberFieldSpec =
     NumberFieldSpec(
         NumberKind.PERCENT,
         STORED_AMOUNT_DIGITS,
         MAX_PERCENT_DIGITS,
+        negative = negative,
         unit = PERCENT_SIGN,
         largestUnits = largest.toLong() * BASIS_POINTS_PER_PERCENT,
     )

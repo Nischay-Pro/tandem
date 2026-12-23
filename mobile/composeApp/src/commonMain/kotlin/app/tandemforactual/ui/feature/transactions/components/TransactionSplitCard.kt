@@ -2,71 +2,43 @@
 
 package app.tandemforactual.ui.feature.transactions.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Icon
 import androidx.compose.material.IconButton
-import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import app.tandemforactual.ui.core.TABULAR_NUMERALS
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.LocalRouteScrollState
 import app.tandemforactual.ui.core.state.SplitLine
 import app.tandemforactual.ui.core.state.TransactionSplitDraft
-import app.tandemforactual.ui.core.state.finishAmount
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.wholeLine
+import app.tandemforactual.ui.core.ui.AmountTextField
 import app.tandemforactual.ui.design.buttons.HeaderTextButton
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.icons.ConceptIcons
-import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.templates.NumberKeypadState
 import app.tandemforactual.ui.design.templates.TransactionPickerRow
-import app.tandemforactual.ui.design.templates.amountFractionTransformation
-import app.tandemforactual.ui.design.theme.TandemShapes
+import app.tandemforactual.ui.design.templates.currentNumberKeypad
 import app.tandemforactual.ui.design.theme.TandemSpacing
-import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.route_choose_category
@@ -90,7 +62,6 @@ import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Scale
 import com.composables.icons.lucide.Split
 import com.composables.icons.lucide.X
-import kotlinx.coroutines.flow.collectLatest
 import org.jetbrains.compose.resources.stringResource
 
 /** Starts splitting the transaction, with the form's category and amount on the first line. */
@@ -199,18 +170,29 @@ private fun SplitLineRow(
     leftMinor: Long,
     onChooseCategory: () -> Unit,
 ) {
-    val parse = state::parseAmountMinorUnits
-    val focus =
-        rememberSplitAmountFocus {
-            state.transactionSplit = state.transactionSplit?.finishAmount(line.key, parse, state::formatAmount)
-        }
-    Column(Modifier.bringIntoViewRequester(focus.requester)) {
-        SplitLineFields(state, line, focus, onChooseCategory)
-        if (focus.focused) {
+    val keypad = currentNumberKeypad()
+    val id = "split.${line.key}"
+    val transferLabel = stringResource(Res.string.transactions_type_transfer)
+    val partName = line.categoryName.ifBlank { if (line.budgetTransfer) transferLabel else "" }
+    Column(Modifier.padding(bottom = TandemSpacing.small), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+        SplitLineHeader(state, line, partName, transferLabel, keypad, onChooseCategory)
+        AmountTextField(
+            state.budgetDisplaySettings,
+            id,
+            stringResource(
+                Res.string.transactions_split_amount_for,
+                partName.ifBlank { stringResource(Res.string.transactions_split_this_part) },
+            ),
+            line.amountText,
+            { state.transactionSplit = state.transactionSplit?.setAmount(line.key, it) },
+            Modifier.padding(horizontal = TandemSpacing.medium),
+            negative = true,
+        )
+        if (keypad.activeId == id) {
             TandemActionButton(
                 stringResource(Res.string.transactions_split_use_remaining, state.formatCurrency(kotlin.math.abs(leftMinor))),
                 TandemActionButtonTone.NEUTRAL,
-                Modifier.fillMaxWidth().padding(bottom = TandemSpacing.small),
+                Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.medium),
                 icon = Lucide.Split,
                 enabled = leftMinor != 0L,
             ) {
@@ -221,14 +203,14 @@ private fun SplitLineRow(
 }
 
 @Composable
-private fun SplitLineFields(
+private fun SplitLineHeader(
     state: AppState,
     line: SplitLine,
-    focus: SplitAmountFocus,
+    partName: String,
+    transferLabel: String,
+    keypad: NumberKeypadState,
     onChooseCategory: () -> Unit,
 ) {
-    val transferLabel = stringResource(Res.string.transactions_type_transfer)
-    val partName = line.categoryName.ifBlank { if (line.budgetTransfer) transferLabel else "" }
     Row(
         Modifier.fillMaxWidth().padding(end = TandemSpacing.small),
         verticalAlignment = Alignment.CenterVertically,
@@ -251,11 +233,13 @@ private fun SplitLineFields(
                 )
             }
         }
-        SplitAmountField(state, line.amountText, partName, focus) { text ->
-            state.transactionSplit = state.transactionSplit?.setAmount(line.key, text)
-        }
         val removedName = partName.ifBlank { stringResource(Res.string.transactions_split_this_part) }
-        IconButton(onClick = { state.removeSplitPart(line.key) }) {
+        IconButton(
+            onClick = {
+                keypad.close()
+                state.removeSplitPart(line.key)
+            },
+        ) {
             Icon(
                 Lucide.X,
                 contentDescription = stringResource(Res.string.transactions_split_remove, removedName),
@@ -263,92 +247,4 @@ private fun SplitLineFields(
             )
         }
     }
-}
-
-@Composable
-private fun SplitAmountField(
-    state: AppState,
-    value: String,
-    categoryName: String,
-    focus: SplitAmountFocus,
-    onValueChange: (String) -> Unit,
-) {
-    val palette = tandemPalette
-    val shape = RoundedCornerShape(TandemShapes.control)
-    val description =
-        stringResource(
-            Res.string.transactions_split_amount_for,
-            categoryName.ifBlank { stringResource(Res.string.transactions_split_this_part) },
-        )
-    Column(
-        Modifier
-            .width(112.dp)
-            .defaultMinSize(minHeight = 48.dp)
-            .clip(shape)
-            .background(palette.surface)
-            .border(1.dp, palette.border, shape)
-            .padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.small),
-        verticalArrangement = Arrangement.Center,
-    ) {
-        BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            visualTransformation = amountFractionTransformation(state.budgetDisplaySettings?.currencyFractionDigits ?: 2),
-            textStyle =
-                TextStyle(
-                    color = palette.text,
-                    fontSize = TandemTypography.body,
-                    lineHeight = TandemTypography.bodyLineHeight,
-                    fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.End,
-                    fontFeatureSettings = TABULAR_NUMERALS,
-                ),
-            cursorBrush = SolidColor(palette.accent),
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .onFocusChanged { focus.focused = it.isFocused }
-                    .semantics {
-                        contentDescription = description
-                    },
-            decorationBox = { inner ->
-                Box(contentAlignment = Alignment.CenterEnd) {
-                    if (value.isEmpty()) {
-                        Text(
-                            state.formatAmount(0),
-                            color = palette.muted,
-                            fontSize = TandemTypography.body,
-                            lineHeight = TandemTypography.bodyLineHeight,
-                            style = tabularTextStyle,
-                        )
-                    }
-                    inner()
-                }
-            },
-        )
-    }
-}
-
-/** Whether a part's amount field has focus, and how the part is kept in view above the save bar while the keyboard opens. */
-private class SplitAmountFocus(
-    val requester: BringIntoViewRequester,
-) {
-    var focused by mutableStateOf(false)
-}
-
-/** Tracks the field's focus, keeps it in view while focused, and runs [onFinish] when it loses focus. */
-@Composable
-private fun rememberSplitAmountFocus(onFinish: () -> Unit): SplitAmountFocus {
-    val focus = remember { SplitAmountFocus(BringIntoViewRequester()) }
-    val scroll = LocalRouteScrollState.current
-    val finish by rememberUpdatedState(onFinish)
-    var wasFocused by remember { mutableStateOf(false) }
-    LaunchedEffect(focus.focused) {
-        if (wasFocused && !focus.focused) finish()
-        wasFocused = focus.focused
-        if (focus.focused) snapshotFlow { scroll?.maxValue }.collectLatest { focus.requester.bringIntoView() }
-    }
-    return focus
 }

@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.formatAmount
+import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.EditIdentity
@@ -24,6 +25,7 @@ import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
+import app.tandemforactual.ui.core.ui.AmountTextField
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.TandemHaptics
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
@@ -33,7 +35,8 @@ import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.SheetSecondary
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
-import app.tandemforactual.ui.design.templates.MoneyAmountInput
+import app.tandemforactual.ui.design.templates.NumberKeypadSlot
+import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.feature.budget.categoryAssignedInMonth
@@ -72,49 +75,54 @@ internal fun AssignedAmountSheet(
     toBudgetMinor: Long? = null,
 ) {
     val haptics = rememberTandemHaptics()
-    TandemTaskSheet(
-        visible = visible,
-        onDismissRequest = { if (!mobileSession.isPerformingBudgetAction) sheets.showAssignedAmountDialog = false },
-        onDismissed = {},
-    ) {
-        if (category != null) {
-            val parsedAmount = state.parseAmountMinorUnits(sheets.assignedAmountDraft)
-            val canSave =
-                !state.readOnlyMode &&
-                    !mobileSession.isPerformingBudgetAction &&
-                    parsedAmount != null &&
-                    parsedAmount >= 0 &&
-                    parsedAmount != category.assignedMinor
-            val save = {
-                if (canSave) {
-                    saveAssignedAmount(state, mobileSession, category, parsedAmount, sheets, scope, haptics)
+    ProvideNumberKeypad(state.budgetDisplaySettings.numberSeparators()) { keypad ->
+        TandemTaskSheet(
+            visible = visible,
+            onDismissRequest = { if (!mobileSession.isPerformingBudgetAction) sheets.showAssignedAmountDialog = false },
+            onDismissed = {},
+        ) {
+            if (category != null) {
+                val parsedAmount = state.parseAmountMinorUnits(sheets.assignedAmountDraft)
+
+                fun savable(amount: Long?) = amount != null && amount >= 0 && amount != category.assignedMinor
+                val canSave =
+                    !state.readOnlyMode && !mobileSession.isPerformingBudgetAction && (savable(parsedAmount) || keypad.sumWaiting)
+                val save = {
+                    val amount = if (canSave && keypad.commit()) state.parseAmountMinorUnits(sheets.assignedAmountDraft) else null
+                    if (amount != null &&
+                        savable(amount)
+                    ) {
+                        saveAssignedAmount(state, mobileSession, category, amount, sheets, scope, haptics)
+                    }
                 }
-            }
-            SheetCard(
-                maxWidth = 460.dp,
-                header = {
-                    BudgetSheetTitle(
-                        stringResource(Res.string.budget_title_amount, title),
-                        mobileSession,
-                    ) { sheets.showAssignedAmountDialog = false }
-                },
-                actions = { AssignedAmountActions(mobileSession, sheets, canSave, save) },
-            ) {
-                Text("${category.name} · ${state.selectedMonth}", color = tandemPalette.muted, fontSize = TandemTypography.caption)
-                MoneyAmountInput(
-                    label = stringResource(Res.string.budget_amount),
-                    value = sheets.assignedAmountDraft,
-                    placeholder = state.formatAmount(0),
-                    onValueChange = { sheets.assignedAmountDraft = it },
-                    fractionDigits = state.budgetDisplaySettings?.currencyFractionDigits ?: 2,
-                    autoFocus = true,
-                    onDone = save,
-                )
-                AssignQuickFillPills(state, mobileSession, category, toBudgetMinor, parsedAmount) {
-                    sheets.assignedAmountDraft = state.formatAmount(it)
+                SheetCard(
+                    maxWidth = 460.dp,
+                    header = {
+                        BudgetSheetTitle(
+                            stringResource(Res.string.budget_title_amount, title),
+                            mobileSession,
+                        ) { sheets.showAssignedAmountDialog = false }
+                    },
+                    actions = {
+                        NumberKeypadSlot()
+                        AssignedAmountActions(mobileSession, sheets, canSave, save)
+                    },
+                ) {
+                    Text("${category.name} · ${state.selectedMonth}", color = tandemPalette.muted, fontSize = TandemTypography.caption)
+                    AmountTextField(
+                        state.budgetDisplaySettings,
+                        "assigned.amount",
+                        stringResource(Res.string.budget_amount),
+                        sheets.assignedAmountDraft,
+                        { sheets.assignedAmountDraft = it },
+                    )
+                    AssignQuickFillPills(state, mobileSession, category, toBudgetMinor, parsedAmount) {
+                        keypad.close()
+                        sheets.assignedAmountDraft = state.formatAmount(it)
+                    }
+                    toBudgetMinor?.let { ToBudgetLeft(state, toBudgetLeft(it, category.assignedMinor, parsedAmount)) }
+                    budgetActionFeedbackMessage(mobileSession)
                 }
-                toBudgetMinor?.let { ToBudgetLeft(state, toBudgetLeft(it, category.assignedMinor, parsedAmount)) }
-                budgetActionFeedbackMessage(mobileSession)
             }
         }
     }

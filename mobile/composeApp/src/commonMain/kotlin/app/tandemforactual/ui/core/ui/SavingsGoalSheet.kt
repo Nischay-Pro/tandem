@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.format.formatAmount
+import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LiveCategorySummary
@@ -40,10 +41,12 @@ import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.sheets.rememberFormDiscardGuard
-import app.tandemforactual.ui.design.templates.MoneyAmountInput
+import app.tandemforactual.ui.design.templates.NumberKeypadSlot
+import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.templates.ToggleRow
+import app.tandemforactual.ui.design.templates.currentNumberKeypad
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_delete
@@ -85,6 +88,23 @@ internal fun SavingsGoalSheet(
     onDelete: (SavingsGoal) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    ProvideNumberKeypad(settings.numberSeparators()) {
+        SavingsGoalContent(goal, visible, month, settings, onSave, onDelete, onDismiss)
+    }
+}
+
+@OptIn(ExperimentalUuidApi::class)
+@Composable
+private fun SavingsGoalContent(
+    goal: SavingsGoal?,
+    visible: Boolean,
+    month: LiveBudgetMonthSummary?,
+    settings: BudgetDisplaySettings?,
+    onSave: (SavingsGoal) -> Unit,
+    onDelete: (SavingsGoal) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val keypad = currentNumberKeypad()
     var name by remember(goal, visible) { mutableStateOf(goal?.name.orEmpty()) }
     var target by remember(goal, visible) { mutableStateOf(goal?.targetMinor?.let { formatAmount(it, settings) }.orEmpty()) }
     var date by remember(goal, visible) { mutableStateOf(goal?.targetDate.orEmpty()) }
@@ -92,8 +112,7 @@ internal fun SavingsGoalSheet(
     var keepPrivate by remember(goal, visible) { mutableStateOf(goal?.shared != true) }
     var choosingCategory by remember { mutableStateOf(false) }
     var triedSaving by remember(visible) { mutableStateOf(false) }
-    val amount = parseAmountMinorUnits(target, settings)
-    val error = savingsGoalProblem(name, amount, date).takeIf { triedSaving }
+    val error = savingsGoalProblem(name, parseAmountMinorUnits(target, settings), date).takeIf { triedSaving }
     val categories = month?.groups.orEmpty().flatMap { it.categories }
     val close = rememberFormDiscardGuard(goal to visible, listOf(name, target, date, categoryId, keepPrivate), onDiscard = onDismiss)
     TandemTaskSheet(visible = visible, onDismissRequest = close, onDismissed = {}) {
@@ -103,8 +122,11 @@ internal fun SavingsGoalSheet(
                 TandemModalHeader(stringResource(title), onClose = close)
             },
             actions = {
+                NumberKeypadSlot()
                 SavingsGoalActions(goal, onDelete) {
+                    if (!keypad.commit()) return@SavingsGoalActions
                     triedSaving = true
+                    val amount = parseAmountMinorUnits(target, settings)
                     if (savingsGoalProblem(name, amount, date) == null && amount != null) {
                         val form = SavingsGoalForm(name, date, categoryId, keepPrivate)
                         onSave(form.toGoal(goal?.id ?: Uuid.random().toString(), amount, settings?.currencyCode.orEmpty()))
@@ -124,17 +146,9 @@ internal fun SavingsGoalSheet(
                 date.ifBlank { null },
                 stringResource(Res.string.savings_goal_no_date),
             ) { date = it.orEmpty() }
-            ListRow(
-                stringResource(Res.string.savings_goal_track_category),
-                categories.firstOrNull { it.id == categoryId }?.name ?: stringResource(Res.string.sync_value_none),
-                onClick = { choosingCategory = true },
-                leading = RowLeading.Icon(ConceptIcons.category),
-            )
-            ToggleRow(
-                stringResource(Res.string.planning_keep_private),
-                stringResource(Res.string.planning_keep_private_detail),
-                keepPrivate,
-            ) { keepPrivate = it }
+            SavingsGoalOptions(categories.firstOrNull { it.id == categoryId }?.name, keepPrivate, { keepPrivate = it }) {
+                choosingCategory = true
+            }
             error?.let { InlineMessage(stringResource(it), InlineMessageKind.ERROR) }
         }
     }
@@ -142,6 +156,27 @@ internal fun SavingsGoalSheet(
         categoryId = it
         choosingCategory = false
     }
+}
+
+@Composable
+private fun SavingsGoalOptions(
+    categoryName: String?,
+    keepPrivate: Boolean,
+    onKeepPrivateChange: (Boolean) -> Unit,
+    onChooseCategory: () -> Unit,
+) {
+    ListRow(
+        stringResource(Res.string.savings_goal_track_category),
+        categoryName ?: stringResource(Res.string.sync_value_none),
+        onClick = onChooseCategory,
+        leading = RowLeading.Icon(ConceptIcons.category),
+    )
+    ToggleRow(
+        stringResource(Res.string.planning_keep_private),
+        stringResource(Res.string.planning_keep_private_detail),
+        keepPrivate,
+        onChange = onKeepPrivateChange,
+    )
 }
 
 @Composable
@@ -167,13 +202,7 @@ private fun SavingsGoalTargetField(
     settings: BudgetDisplaySettings?,
     onChange: (String) -> Unit,
 ) {
-    MoneyAmountInput(
-        label = stringResource(Res.string.savings_goal_target),
-        value = target,
-        placeholder = formatAmount(0, settings),
-        onValueChange = onChange,
-        fractionDigits = settings?.currencyFractionDigits ?: 2,
-    )
+    AmountTextField(settings, "goal.target", stringResource(Res.string.savings_goal_target), target, onChange)
 }
 
 private class SavingsGoalForm(
