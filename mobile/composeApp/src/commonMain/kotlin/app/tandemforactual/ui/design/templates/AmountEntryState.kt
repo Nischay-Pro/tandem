@@ -1,4 +1,4 @@
-package app.tandemforactual.ui.feature.transactions.components
+package app.tandemforactual.ui.design.templates
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -16,7 +16,7 @@ import app.tandemforactual.ui.design.inputs.decodeAmountExpression
 import app.tandemforactual.ui.design.inputs.encoded
 
 /** The amount keypad and its calculator, kept across recreation. */
-internal class TransactionAmountEntryState(
+internal class AmountEntryState(
     keypadVisible: Boolean,
     expression: AmountExpression = AmountExpression(),
     enterNewOperand: Boolean = false,
@@ -33,7 +33,7 @@ internal class TransactionAmountEntryState(
     val sumWaiting: Boolean get() = expression.operators.isNotEmpty()
 
     companion object {
-        val Saver: Saver<TransactionAmountEntryState, Any> =
+        val Saver: Saver<AmountEntryState, Any> =
             listSaver(
                 save = {
                     listOf(
@@ -45,7 +45,7 @@ internal class TransactionAmountEntryState(
                     )
                 },
                 restore = {
-                    TransactionAmountEntryState(
+                    AmountEntryState(
                         keypadVisible = it[0] as Boolean,
                         expression = decodeAmountExpression(it[1] as String),
                         enterNewOperand = it[2] as Boolean,
@@ -58,18 +58,18 @@ internal class TransactionAmountEntryState(
 }
 
 @Composable
-internal fun rememberTransactionAmountEntryState(
+internal fun rememberAmountEntryState(
     vararg keys: Any?,
     keypadVisible: Boolean,
-): TransactionAmountEntryState =
-    rememberSaveable(*keys, saver = TransactionAmountEntryState.Saver) {
-        TransactionAmountEntryState(keypadVisible)
+): AmountEntryState =
+    rememberSaveable(*keys, saver = AmountEntryState.Saver) {
+        AmountEntryState(keypadVisible)
     }
 
 /** Works out any waiting sum with [finishSum], then hides the keypad, the focused field and the software keyboard; a sum that can't be worked out keeps the keypad open. */
 @Composable
 internal fun dismissKeypadAction(
-    entry: TransactionAmountEntryState,
+    entry: AmountEntryState,
     finishSum: () -> Boolean,
 ): () -> Unit {
     val focusManager = LocalFocusManager.current
@@ -87,7 +87,7 @@ internal fun dismissKeypadAction(
 }
 
 /** Drops a half-finished sum and decimal entry, as when the amount's currency changes. */
-internal fun TransactionAmountEntryState.resetCalculator() {
+internal fun AmountEntryState.resetCalculator() {
     expression = AmountExpression()
     amountEntryMessage = null
     enterNewOperand = false
@@ -95,7 +95,7 @@ internal fun TransactionAmountEntryState.resetCalculator() {
 }
 
 /** Opens the keypad with an entered amount selected, so the next key replaces it as in Actual's amount fields; a waiting sum carries on. */
-internal fun TransactionAmountEntryState.showKeypad(amountMinor: Long) {
+internal fun AmountEntryState.showKeypad(amountMinor: Long) {
     if (keypadVisible) return
     if (expression.operators.isEmpty()) {
         resetCalculator()
@@ -105,7 +105,7 @@ internal fun TransactionAmountEntryState.showKeypad(amountMinor: Long) {
 }
 
 /** The sum waiting for its next number, such as "12.00 +", or null with none. */
-internal fun TransactionAmountEntryState.pendingExpression(
+internal fun AmountEntryState.pendingExpression(
     fractionDigits: Int,
     format: (Long) -> String,
 ): String? {

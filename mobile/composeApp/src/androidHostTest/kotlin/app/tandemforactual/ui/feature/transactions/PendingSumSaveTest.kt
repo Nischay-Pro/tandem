@@ -23,6 +23,12 @@ import app.tandemforactual.ui.core.state.SplitLine
 import app.tandemforactual.ui.core.state.TransactionSplitDraft
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
+import app.tandemforactual.ui.design.templates.AmountEntryState
+import app.tandemforactual.ui.design.templates.dismissKeypadAction
+import app.tandemforactual.ui.design.templates.finishAmountSum
+import app.tandemforactual.ui.design.templates.keypadActions
+import app.tandemforactual.ui.design.templates.pendingExpression
+import app.tandemforactual.ui.design.templates.showKeypad
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
@@ -30,15 +36,9 @@ import app.tandemforactual.ui.feature.transactions.components.EditTransactionFor
 import app.tandemforactual.ui.feature.transactions.components.ForeignAmountEntry
 import app.tandemforactual.ui.feature.transactions.components.ForeignAmountForm
 import app.tandemforactual.ui.feature.transactions.components.NewTransactionForm
-import app.tandemforactual.ui.feature.transactions.components.TransactionAmountEntryState
 import app.tandemforactual.ui.feature.transactions.components.TransactionCurrency
 import app.tandemforactual.ui.feature.transactions.components.TransactionFormPickerState
 import app.tandemforactual.ui.feature.transactions.components.amountTarget
-import app.tandemforactual.ui.feature.transactions.components.dismissKeypadAction
-import app.tandemforactual.ui.feature.transactions.components.finishAmountSum
-import app.tandemforactual.ui.feature.transactions.components.keypadActions
-import app.tandemforactual.ui.feature.transactions.components.pendingExpression
-import app.tandemforactual.ui.feature.transactions.components.showKeypad
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.transactions_divide_by_zero
 import kotlin.test.assertEquals
@@ -134,7 +134,7 @@ class PendingSumSaveTest {
     @Test
     fun dismissingTheKeypadWorksOutTheSumOrStaysOpenWhenItCant() {
         val state = AppState().apply { transactionAmount = formatAmount(0) }
-        val entry = TransactionAmountEntryState(keypadVisible = true)
+        val entry = AmountEntryState(keypadVisible = true)
         val target = state.amountTarget(editing = false)
         val actions = entry.keypadActions(target) {}
         var dismiss: () -> Unit = {}
@@ -160,7 +160,7 @@ class PendingSumSaveTest {
     @Test
     fun saveAfterSumFinishesTheSumBeforeSavingOrBlocksIt() {
         val state = AppState().apply { transactionAmount = formatAmount(0) }
-        val form = ForeignAmountForm(ForeignAmountEntry(), TransactionCurrency("USD", 2), TransactionAmountEntryState(keypadVisible = true))
+        val form = ForeignAmountForm(ForeignAmountEntry(), TransactionCurrency("USD", 2), AmountEntryState(keypadVisible = true))
         val actions = form.amountEntry.keypadActions(form.amountTarget(state, editing = false)) {}
         val saved = mutableListOf<String>()
         var dismissed = false
@@ -193,7 +193,7 @@ class PendingSumSaveTest {
     ) {
         state.transactionSplit = splitOfFive()
         val form =
-            ForeignAmountForm(ForeignAmountEntry(), TransactionCurrency("USD", 2), TransactionAmountEntryState(keypadVisible = false))
+            ForeignAmountForm(ForeignAmountEntry(), TransactionCurrency("USD", 2), AmountEntryState(keypadVisible = false))
         var rejected = 0
         form.onReject = { rejected++ }
         form.amountEntry.showKeypad(form.amountTarget(state, editing).read())
