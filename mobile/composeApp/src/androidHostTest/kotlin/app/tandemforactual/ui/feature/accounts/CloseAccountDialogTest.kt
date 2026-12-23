@@ -87,7 +87,7 @@ class CloseAccountDialogTest {
         }
         composeTestRule
             .onNodeWithText(
-                "in future-dated transactions, so its balance needs to go somewhere",
+                "in future-dated transactions. Pick where its balance goes",
                 substring = true,
             ).assertExists()
         composeTestRule.onNodeWithText("Close account").assertIsNotEnabled()

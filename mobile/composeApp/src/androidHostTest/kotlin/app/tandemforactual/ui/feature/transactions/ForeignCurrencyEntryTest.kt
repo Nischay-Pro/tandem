@@ -142,7 +142,7 @@ class ForeignCurrencyEntryTest {
         composeTestRule.onNodeWithText("Saved rate · ", substring = true).assertExists()
         composeTestRule.onNodeWithContentDescription("About this rate").performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText("the rate you saved in Tandem", substring = true).assertExists()
+        composeTestRule.onNodeWithText("The rate you saved in Tandem", substring = true).assertExists()
 
         composeTestRule.runOnIdle { entry.typeRate("1.3", state, account) }
         composeTestRule.onNodeWithText("Your rate").assertExists()

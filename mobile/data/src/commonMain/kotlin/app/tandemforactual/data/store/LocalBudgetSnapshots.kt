@@ -214,6 +214,7 @@ private suspend fun LocalBudgetRepository.finishSnapshot(
             lastErrorCode = null,
         ),
     )
+    reconcilePostedBills(budgetId)
 }
 
 private fun LocalBudgetRepository.stagedPage(

@@ -6,6 +6,7 @@ import app.tandemforactual.data.queued.TransactionLookups
 import app.tandemforactual.data.queued.queuedMonths
 import app.tandemforactual.data.queued.total
 import app.tandemforactual.data.queued.transactionActivity
+import app.tandemforactual.data.store.PostedBills
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -208,6 +209,68 @@ class WaitingTransactionParityTest {
         }
     }
 
+    @Test
+    fun aBillPostedWhileOfflineCountsAsTheTransactionActualAddsOnPosting() {
+        for (name in listOf("parity-envelope", "parity-tracking")) {
+            for (postDate in listOf(null, "2026-11-25", "2026-12-20")) {
+                for (ruled in listOf(false, true)) {
+                    postedBillAgrees(name, postDate, ruled)
+                }
+            }
+        }
+    }
+
+    private fun postedBillAgrees(
+        name: String,
+        postDate: String?,
+        ruled: Boolean,
+    ) {
+        val bill = "bill-${UUID.randomUUID()}"
+        var scheduleId = ""
+        agrees(
+            name,
+            prepare = {
+                scheduleId = one("SELECT id FROM schedules WHERE tombstone = 0")!!["id"] as String
+                if (ruled) addCategoryRule(scheduleId, id("categories", "Dining"))
+            },
+            send = { edits.schedules.post(scheduleId, nextDateOf(scheduleId), 0, bill, postDate ?: nextDateOf(scheduleId)) },
+        ) { Change(null, postedBill(scheduleId, bill, postDate ?: nextDateOf(scheduleId))) }
+    }
+
+    private fun BudgetEditsFixture.nextDateOf(scheduleId: String) = checkNotNull(edits.schedules.nextDate(scheduleId))
+
+    private fun BudgetEditsFixture.addCategoryRule(
+        scheduleId: String,
+        category: String,
+    ) {
+        val payee =
+            (
+                ActualBudgetReader(db)
+                    .read(EDITS_TODAY)
+                    .records
+                    .first { it.id == scheduleId }
+                    .body["payee"] as JsonPrimitive
+            ).content
+        db.execute(
+            "INSERT INTO rules (id, stage, conditions, actions, conditions_op, tombstone) VALUES (?, NULL, ?, ?, 'and', 0)",
+            UUID.randomUUID().toString(),
+            """[{"op":"is","field":"payee","value":"$payee"}]""",
+            """[{"op":"set","field":"category","value":"$category"}]""",
+        )
+    }
+
+    private fun BudgetEditsFixture.postedBill(
+        scheduleId: String,
+        transactionId: String,
+        date: String,
+    ): JsonObject {
+        val records = ActualBudgetReader(db).read(EDITS_TODAY).records
+
+        fun bodies(type: String) = records.filter { it.type == type }.map { it.body }
+        val bills = PostedBills(bodies("schedule"), bodies("rule"), bodies("category"), bodies("payee"), bodies("account"))
+        return checkNotNull(bills.transaction(scheduleId, transactionId, date))
+    }
+
     private class Change(
         val before: JsonObject?,
         val after: JsonObject?,
@@ -306,6 +369,7 @@ class WaitingTransactionParityTest {
         prepare: BudgetEditsFixture.() -> Unit = {},
         edits: BudgetEditsFixture.() -> List<QueuedBudgetEdit> = { emptyList() },
         after: BudgetEditsFixture.() -> Unit = {},
+        send: BudgetEditsFixture.(Change) -> Unit = { submit(it) },
         change: BudgetEditsFixture.(JsonObject?) -> Change,
     ) {
         val f = editsFixture(name)
@@ -317,7 +381,7 @@ class WaitingTransactionParityTest {
         val lookups = f.lookups(listOfNotNull(waiting.before, waiting.after))
         val activity = transactionActivity(waiting.before, waiting.after, lookups)
         val queued = f.edits()
-        f.submit(waiting)
+        f.send(waiting)
         f.after()
         val walked = queuedMonths(synced, queued, listOf(activity).total())
         val expected = figures(f.months())

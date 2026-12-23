@@ -693,7 +693,7 @@
     <string name="automation_date_format">Use a date written as year-month-day, such as %1$s.</string>
     <string name="automation_date_too_far">That date is too far ahead. Use a date in the next few years.</string>
     <string name="automation_encrypted">Encrypted budgets</string>
-    <string name="automation_encrypted_android">Saves while locked wait, sealed, until you unlock the budget. Reads need Schedule background sync.</string>
+    <string name="automation_encrypted_android">Saves while locked wait, sealed, until you next unlock the budget. Reads work only while Schedule background sync keeps the password on this device.</string>
     <string name="automation_encrypted_shortcuts">Saves while locked wait, sealed, until you next unlock the budget. Reads work only with Read while locked on.</string>
     <string name="automation_error_actual_unsupported">Tandem no longer supports your Actual server’s version. Update Actual to add transactions again.</string>
     <string name="automation_error_amounts_hidden">Amounts are hidden in Tandem. Turn off Hide budget amounts to read them.</string>
@@ -4962,6 +4962,7 @@
     <string name="session_bulk_merge_split">Split transactions can’t be merged.</string>
     <string name="session_bulk_merge_sync_first">Sync these transactions before merging them.</string>
     <string name="session_bulk_merged">Merged 2 transactions</string>
+    <string name="session_bulk_message_left_out">%1$s · %2$s left out: bill waiting to sync</string>
     <string name="session_bulk_message_unchanged">%1$s · %2$s, %3$s unchanged</string>
     <string name="session_bulk_moved">Moved</string>
     <string name="session_bulk_nothing_to_change">Nothing to change. They already match or are syncing.</string>
@@ -5365,6 +5366,7 @@
     <string name="session_transaction_needs_review">Review it in Pending Changes before editing.</string>
     <string name="session_transaction_no_changes">There are no transaction changes to save.</string>
     <string name="session_transaction_open_failed">Couldn’t open this transaction. Sync first.</string>
+    <string name="session_transaction_posted_bill_waiting">Posted bill waiting to sync. Change it after it syncs, or use Undo in Pending changes first.</string>
     <string name="session_transaction_save_unconfirmed">Couldn’t confirm the save. Check Activity before adding it again.</string>
     <string name="session_transaction_saved_waiting">Saved on this device and waiting to sync.</string>
     <string name="session_transaction_saved_waiting_long">Saved here and waiting to sync.</string>
@@ -5856,9 +5858,9 @@
         <item quantity="one">Waiting to sync · %1$d change</item>
         <item quantity="other">Waiting to sync · %1$d changes</item>
     </plurals>
-    <string name="sync_center_actual_ending_detail">Your Actual version loses support in the next Tandem update. Update to %1$s or newer to keep editing.</string>
+    <string name="sync_center_actual_ending_detail">The next Tandem update that adds a newer Actual release drops support for this one. Update Actual to %1$s or newer to keep editing from Tandem.</string>
     <string name="sync_center_actual_ending_title">Support for Actual %1$s ends soon</string>
-    <string name="sync_center_actual_newer">Actual %1$s is newer than the version Tandem was checked with (%2$s). Some things may differ.</string>
+    <string name="sync_center_actual_newer">Your server runs Actual %1$s, which is newer than the version Tandem was checked with (%2$s). Some things may differ from Actual.</string>
     <string name="sync_center_actual_outdated_detail">Tandem needs Actual %1$s or newer. This budget is read-only until you update your server.</string>
     <string name="sync_center_actual_outdated_title">Actual server %1$s is older than Tandem supports</string>
     <string name="sync_center_bank_failed">Failed: %1$s</string>
@@ -7035,7 +7037,7 @@
     <string name="watch_link_notice_wrong_code">That didn’t match your watch. Tap Try again on the watch, then scan or type what it shows.</string>
     <string name="watch_link_open_settings">Open settings</string>
     <string name="watch_link_permission_denied">Nearby devices is off for Tandem. Allow it in system settings under Permissions, then come back.</string>
-    <string name="watch_link_permission_reason">Allow Nearby devices so Tandem can reach your watch over Bluetooth. It never uses your location.</string>
+    <string name="watch_link_permission_reason">Tandem talks to your watch over Bluetooth. Allow Nearby devices so it can connect. Tandem never scans for devices or uses your location.</string>
     <string name="watch_link_scan_hint">Point the camera at the QR code on your watch.</string>
     <string name="watch_link_scan_instead">Scan QR code instead</string>
     <string name="watch_link_slow">No watch yet. Check it’s paired, Bluetooth is on for both, and the watch shows Link phone.</string>
@@ -7077,7 +7079,7 @@
         <item quantity="other">%1$d pinned</item>
     </plurals>
     <string name="watch_title">Watch</string>
-    <string name="what_counts_actual_defaults">With every switch on, Tandem’s totals match Actual’s. Custom reports and dashboards follow Actual’s rules.</string>
+    <string name="what_counts_actual_defaults">With every switch on, Tandem’s totals match Actual’s. These are Actual’s defaults.</string>
     <string name="what_counts_contributions">Contributions and loan payments</string>
     <string name="what_counts_contributions_detail">Categorized transfers to off-budget accounts, such as retirement contributions and loan payments</string>
     <string name="what_counts_crypto">Crypto</string>

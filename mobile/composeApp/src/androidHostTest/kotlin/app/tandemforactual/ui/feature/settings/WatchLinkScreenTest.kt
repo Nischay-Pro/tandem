@@ -117,7 +117,7 @@ class WatchLinkScreenTest {
     fun nearbyDevicesIsAskedForOnlyAfterSayingWhy() {
         show { WatchLinkBody(linking, NearbyDevicesAccess(NearbyDevicesStatus.ASK) { actions += "nearby" }, {}, {}) }
 
-        composeTestRule.onNodeWithText("Allow Nearby devices", substring = true).assertExists()
+        composeTestRule.onNodeWithText("Tandem talks to your watch over Bluetooth", substring = true).assertExists()
         composeTestRule.onNodeWithText("Allow Nearby devices").performClick()
         assertEquals(listOf("nearby"), actions)
         assertEquals(0, linking.windows.size)
