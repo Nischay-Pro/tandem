@@ -67,13 +67,11 @@
     <string name="card_network_none">Nenhuma</string>
     <string name="connections_all_services">Todos os serviços que o Tandem acessa</string>
     <string name="connections_bank_logos">Mostrar logos dos bancos</string>
-    <string name="connections_bank_logos_detail">O Tandem baixa o logo de cada banco conectado diretamente do site oficial. O banco consegue ver que seu aparelho fez a solicitação, mas não tem acesso a nada do seu orçamento.</string>
     <string name="connections_bank_logos_shared_limit">O banco vê que seu aparelho fez o pedido, mas nada sobre o seu orçamento</string>
     <string name="connections_bank_logos_shared_source">Os logos vêm do site de cada banco conectado</string>
     <string name="connections_bank_logos_short">Logos de bancos</string>
     <string name="connections_bank_logos_subtitle">Direto do site de cada banco</string>
     <string name="connections_exchange_rates">Buscar cotações de câmbio</string>
-    <string name="connections_exchange_rates_detail">O Tandem baixa cotações diárias de referência para as moedas do seu orçamento no Frankfurter, um serviço gratuito e de código aberto. Só os códigos das moedas e as datas são enviados.</string>
     <string name="connections_exchange_rates_shared_limit">Só os códigos das moedas e as datas são enviados</string>
     <string name="connections_exchange_rates_shared_source">Cotações diárias de referência do Frankfurter, serviço gratuito e de código aberto</string>
     <string name="connections_exchange_rates_short">Cotações de câmbio</string>

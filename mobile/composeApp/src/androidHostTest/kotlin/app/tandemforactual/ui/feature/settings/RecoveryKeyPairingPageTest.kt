@@ -152,7 +152,7 @@ class RecoveryKeyPairingPageTest {
 
         composeTestRule.onNodeWithText("Scan QR code").assertDoesNotExist()
         composeTestRule.onNodeWithText("Enter recovery key").assertDoesNotExist()
-        composeTestRule.onNodeWithText("This budget doesn’t use a planning recovery key", substring = true).assertExists()
+        composeTestRule.onNodeWithText("This budget needs no planning recovery key", substring = true).assertExists()
     }
 
     @Test

@@ -54,10 +54,10 @@ When you pick an encrypted budget from the budget list, Tandem asks for its **Bu
 If the password doesn't open the budget, Tandem says why:
 
 - **That budget encryption password didn't unlock this budget. It may have changed in Actual.**
-- **Your saved budget encryption password no longer works.** Tandem asks for the current password, and replaces the saved one when you unlock the budget.
-- **That budget encryption password didn't unlock this budget. Enter the one you use to open it in Actual.** Changes waiting on this device are kept, and so is a saved password.
+- **Saved password no longer works.** Tandem asks for the current password, and replaces the saved one when you unlock the budget.
+- **Wrong password. Changes waiting on this device are kept.** Changes waiting on this device are kept, and so is a saved password.
 - **Connect to the internet to unlock this budget for the first time.** Tandem checks a new password with Actual, and also when this device no longer has the details to check it. After one online unlock, the same password also opens the budget offline.
-- **Your Actual sign-in has ended, and Tandem needs it to check this password.** This device no longer has the details to check it. Tap **Choose another budget** to sign in again.
+- **Sign-in ended.** This device no longer has the details to check it. Tap **Choose another budget** to sign in again.
 - **Too many incorrect passwords. Try again in a few minutes.**
 - **Tandem can't read this budget's encryption key. Update Tandem, then try again.** The password isn't the problem. A newer Actual made the key in a way this version of Tandem doesn't know, or the key on the server is damaged. Your saved password is kept.
 

@@ -296,14 +296,14 @@ internal class PlanningStartOverTest : PlanningStartOverFixture() {
         composeTestRule.onNodeWithText("Start over without the recovery key").performClick()
         waitForText("Planning details synced so far are deleted")
         composeTestRule.onNodeWithText("Start over").performClick()
-        waitForText("This device can open the synced planning details after all, so nothing was deleted.")
+        waitForText("This device can open the planning details, so nothing was deleted.")
         assertEquals(PlanningSyncStatus.SYNCED, tablet.planning.syncStatus)
         assertTrue(folder.files.keys.containsAll(before))
         composeTestRule.onNodeWithContentDescription("Dismiss message").performClick()
         composeTestRule.waitForIdle()
         composeTestRule
             .onNodeWithText(
-                "This device can open the synced planning details after all, so nothing was deleted.",
+                "This device can open the planning details, so nothing was deleted.",
             ).assertDoesNotExist()
     }
 
@@ -399,6 +399,6 @@ internal class PlanningStartOverTest : PlanningStartOverFixture() {
     }
 
     private companion object {
-        const val UNFINISHED = "An earlier start over hasn’t finished. Sync planning details, then try again."
+        const val UNFINISHED = "An earlier start over hasn’t finished. Sync, then try again."
     }
 }

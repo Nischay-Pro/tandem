@@ -24,7 +24,7 @@ If it can't, Tandem says why, for example:
 - _Tandem couldn't reach the Actual server to download the budget._ Check the connection and try again.
 - _This device isn't signed in to the Actual server._ Sign in, then try again.
 - _The budget is locked._ Unlock it with its budget encryption password, then try again.
-- _Backups of an encrypted budget must be encrypted too._ Set a backup passphrase, then try again.
+- _Encrypted budgets need an encrypted backup._ Set a passphrase.
 
 ## Automatic backups
 

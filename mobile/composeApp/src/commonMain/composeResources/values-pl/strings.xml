@@ -69,13 +69,11 @@
     <string name="card_network_none">Brak</string>
     <string name="connections_all_services">Wszystkie usługi, z którymi łączy się Tandem</string>
     <string name="connections_bank_logos">Pokazuj logo banków</string>
-    <string name="connections_bank_logos_detail">Tandem pobiera logo każdego połączonego banku z jego strony internetowej. Bank widzi zapytanie z Twojego urządzenia, ale nie ma dostępu do żadnych danych o budżecie.</string>
     <string name="connections_bank_logos_shared_limit">Bank widzi zapytanie z Twojego urządzenia, ale nic poza tym — żadnych danych o budżecie</string>
     <string name="connections_bank_logos_shared_source">Logo pobierane ze strony internetowej każdego połączonego banku</string>
     <string name="connections_bank_logos_short">Logo banków</string>
     <string name="connections_bank_logos_subtitle">Ze strony internetowej każdego banku</string>
     <string name="connections_exchange_rates">Pobieraj kursy walut</string>
-    <string name="connections_exchange_rates_detail">Tandem pobiera dzienne kursy referencyjne dla walut w budżecie z Frankfurter — bezpłatnej usługi open source. Wysyłane są wyłącznie kody walut i daty.</string>
     <string name="connections_exchange_rates_shared_limit">Wysyłane są wyłącznie kody walut i daty</string>
     <string name="connections_exchange_rates_shared_source">Dzienne kursy referencyjne z Frankfurter — bezpłatnej usługi open source</string>
     <string name="connections_exchange_rates_short">Kursy walut</string>
