@@ -46,6 +46,8 @@ internal const val BACKUP_WEBDAV_STORE = "automatic_backup_webdav"
 internal object AutomaticBackupScheduler {
     internal const val UNIQUE_WORK_NAME = "tandem-automatic-backup"
     internal const val UPLOAD_WORK_NAME = "tandem-automatic-backup-upload"
+    internal const val FIRST_WORK_NAME = "tandem-automatic-backup-first"
+    internal const val SETTINGS_SAVED_SECONDS = 5L
     private const val CHECKS_PER_INTERVAL = 4
 
     fun schedule(
@@ -59,8 +61,12 @@ internal object AutomaticBackupScheduler {
                 ExistingPeriodicWorkPolicy.UPDATE,
                 periodicRequest(settings.intervalHours),
             )
+            if (settings.destination != null) {
+                workManager.enqueueUniqueWork(FIRST_WORK_NAME, ExistingWorkPolicy.KEEP, firstBackupRequest())
+            }
         } else {
             workManager.cancelUniqueWork(UNIQUE_WORK_NAME)
+            workManager.cancelUniqueWork(FIRST_WORK_NAME)
         }
     }
 
@@ -83,6 +89,10 @@ internal object AutomaticBackupScheduler {
 
     internal fun periodicRequest(intervalHours: Int): PeriodicWorkRequest =
         PeriodicWorkRequestBuilder<AutomaticBackupWorker>(checkHours(intervalHours), TimeUnit.HOURS).build()
+
+    /** One check soon after a change, once the choices are saved, so a new folder gets its backup without a wait. */
+    internal fun firstBackupRequest(): OneTimeWorkRequest =
+        OneTimeWorkRequestBuilder<AutomaticBackupWorker>().setInitialDelay(SETTINGS_SAVED_SECONDS, TimeUnit.SECONDS).build()
 
     internal fun checkHours(intervalHours: Int): Long = (intervalHours / CHECKS_PER_INTERVAL).coerceAtLeast(1).toLong()
 

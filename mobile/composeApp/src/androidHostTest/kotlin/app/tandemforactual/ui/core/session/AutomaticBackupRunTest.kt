@@ -49,7 +49,29 @@ class AutomaticBackupRunTest {
             store.putValue(AutomaticBackupSettings.ENABLED, "true")
             store.putValue(AutomaticBackupSettings.FOLDER, "content://backups")
             store.putValue(AutomaticBackupSettings.LAST_RUN, (BACKUP_NOW - 60_000).toString())
+            store.putValue(AutomaticBackupSettings.LAST_DESTINATION, "content://backups")
             assertNull(runAutomaticBackup(database, SignedOut(), BACKUP_NOW))
+        }
+
+    @Test
+    fun aNewFolderGetsItsBackupBeforeTheIntervalIsOver() =
+        withDatabase { database ->
+            val store = AppPreferencesStore(database)
+            store.putValue(AutomaticBackupSettings.ENABLED, "true")
+            store.putValue(AutomaticBackupSettings.LAST_RUN, (BACKUP_NOW - 60_000).toString())
+            store.putValue(AutomaticBackupSettings.LAST_DESTINATION, "content://old")
+            store.putValue(AutomaticBackupSettings.FOLDER, "content://new")
+            assertEquals(AutomaticBackupResult.skipped(BackupProblem.NO_BUDGET), runAutomaticBackup(database, SignedOut(), BACKUP_NOW))
+        }
+
+    @Test
+    fun aFirstFolderGetsItsBackupAtOnce() =
+        withDatabase { database ->
+            val store = AppPreferencesStore(database)
+            store.putValue(AutomaticBackupSettings.ENABLED, "true")
+            assertNull(runAutomaticBackup(database, SignedOut(), BACKUP_NOW))
+            store.putValue(AutomaticBackupSettings.FOLDER, "content://new")
+            assertEquals(AutomaticBackupResult.skipped(BackupProblem.NO_BUDGET), runAutomaticBackup(database, SignedOut(), BACKUP_NOW))
         }
 
     @Test

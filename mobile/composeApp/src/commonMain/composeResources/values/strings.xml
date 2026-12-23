@@ -860,6 +860,7 @@
     <string name="backup_interval_weekly">Weekly</string>
     <string name="backup_intro">Backups contain your Actual budget and Tandem extras, such as goals, debt details, reimbursements and saved reports.</string>
     <string name="backup_last">Last backup: %1$s</string>
+    <string name="backup_last_automatic">Last backup: %1$s, automatic</string>
     <string name="backup_made_when_open">Backups are made when Tandem opens or refreshes in the background</string>
     <string name="backup_needs_passphrase">Backups of an encrypted budget must be encrypted too. Set a backup passphrase, then try again.</string>
     <string name="backup_network_any">Wi-Fi or mobile data</string>
@@ -867,6 +868,8 @@
     <string name="backup_network_title">Back up using</string>
     <string name="backup_network_webdav">%1$s for WebDAV uploads</string>
     <string name="backup_network_wifi">Wi-Fi only</string>
+    <string name="backup_next">Next backup after %1$s</string>
+    <string name="backup_next_soon">Next backup soon</string>
     <string name="backup_none_yet">No backup yet</string>
     <string name="backup_not_a_backup">That file isn’t a Tandem backup.</string>
     <string name="backup_not_encrypted">Not encrypted</string>
@@ -2650,6 +2653,7 @@
     <string name="module_accounts_detail">Balances across your accounts</string>
     <string name="module_budget_summary">Budget</string>
     <string name="module_budget_summary_detail">What’s left to budget this month</string>
+    <string name="module_budget_summary_tracking_detail">Income minus spending this month</string>
     <string name="module_card_readiness">Card payments</string>
     <string name="module_card_readiness_detail">What’s set aside for each credit card and what’s carried as debt</string>
     <string name="module_category_progress">Spending at a glance</string>
@@ -5615,6 +5619,7 @@
     <string name="setup_sample_envelope_detail">Give every dollar a job each month</string>
     <string name="setup_sample_failed">Tandem couldn’t set up the sample budget. Try again.</string>
     <string name="setup_sample_opening">Setting up the sample…</string>
+    <string name="setup_sample_removed_on_connect">Connecting to a server removes the sample from this device.</string>
     <string name="setup_sample_title">Try with sample data</string>
     <string name="setup_sample_tracking">Tracking budget</string>
     <string name="setup_sample_tracking_detail">Plan spending and see it against what came in</string>

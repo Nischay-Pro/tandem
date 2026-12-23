@@ -22,6 +22,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.BudgetSelectionSnapshot
 import app.tandemforactual.ui.core.state.isTab
 import app.tandemforactual.ui.feature.onboarding.nextSetupRoute
+import app.tandemforactual.ui.feature.onboarding.setupUnfinished
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_sign_in_no_browser
 import app.tandemforactual.ui.generated.resources.session_sign_in_page_open_failed
@@ -151,6 +152,11 @@ internal class SignInActions(
                         mobileSession.hasCachedBudgetSnapshot(selected.budgetId)
                 )
         when {
+            isCached && setupUnfinished(state) -> {
+                state.pendingBudgetSelectionOrigin = previousSelection
+                navigation.open(AppRoute.FIRST_SYNC)
+            }
+
             isCached -> {
                 if (switchingBudget) {
                     state.budgetSwitchSplashId = selected.budgetId

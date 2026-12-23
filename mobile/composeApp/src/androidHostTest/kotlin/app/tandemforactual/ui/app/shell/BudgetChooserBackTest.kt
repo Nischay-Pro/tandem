@@ -23,12 +23,15 @@ class BudgetChooserBackTest {
 
     @Test
     fun backStaysInTheAppFromTheBudgetListInSetupAndFromAnyPageWithOneBefore() {
-        assertTrue(backStaysInApp(entries(AppRoute.BUDGET_CHOOSER), transactionSheetActive = false))
-        assertTrue(backStaysInApp(entries(AppRoute.SIGN_IN, AppRoute.BUDGET_CHOOSER), transactionSheetActive = false))
-        assertFalse(backStaysInApp(entries(AppRoute.SIGN_IN), transactionSheetActive = false))
-        assertFalse(backStaysInApp(entries(AppRoute.HOME), transactionSheetActive = false))
-        assertFalse(backStaysInApp(entries(AppRoute.BUDGET_CHOOSER), transactionSheetActive = true))
-        assertFalse(backStaysInApp(emptyList(), transactionSheetActive = false))
+        val setup = AppState()
+        val signedUp = AppState().apply { selectedBudgetId = "budget-1" }.also { it.hasCompletedSyncOnboarding = true }
+        assertTrue(backStaysInApp(entries(AppRoute.BUDGET_CHOOSER), transactionSheetActive = false, setup))
+        assertTrue(backStaysInApp(entries(AppRoute.SIGN_IN, AppRoute.BUDGET_CHOOSER), transactionSheetActive = false, setup))
+        assertTrue(backStaysInApp(entries(AppRoute.SIGN_IN), transactionSheetActive = false, setup))
+        assertFalse(backStaysInApp(entries(AppRoute.SIGN_IN), transactionSheetActive = false, signedUp))
+        assertFalse(backStaysInApp(entries(AppRoute.HOME), transactionSheetActive = false, setup))
+        assertFalse(backStaysInApp(entries(AppRoute.BUDGET_CHOOSER), transactionSheetActive = true, setup))
+        assertFalse(backStaysInApp(emptyList(), transactionSheetActive = false, setup))
     }
 
     @Test
@@ -61,8 +64,18 @@ class BudgetChooserBackTest {
     }
 
     @Test
-    fun backFromAnotherOnlyPageDoesNothing() {
-        val state = AppState()
+    fun backFromTheOnlySignInPageOfASetupGoesToTheServerAddress() {
+        val shell = shellAt(AppRoute.SIGN_IN)
+        val navigator = ShellNavigator(shell, AppState(), CoroutineScope(Dispatchers.Unconfined), reduceMotion = true)
+
+        navigator.handleCurrentRouteBack()
+
+        assertEquals(listOf(AppRoute.SERVER_ADDRESS), shell.backStack.map { it.route })
+    }
+
+    @Test
+    fun backFromTheOnlySignInPageOfAnExistingBudgetDoesNothing() {
+        val state = AppState().apply { selectedBudgetId = "budget-1" }.also { it.hasCompletedSyncOnboarding = true }
         val shell = shellAt(AppRoute.SIGN_IN)
         val navigator = ShellNavigator(shell, state, CoroutineScope(Dispatchers.Unconfined), reduceMotion = true)
 

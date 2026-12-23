@@ -44,7 +44,8 @@ internal fun decodePlanningInputs(saved: String?): Map<String, PlanningInputs> =
         null
     }.orEmpty()
 
-private fun PlanningInputs.toJson() =
+/** One budget's inputs as the JSON a backup carries. */
+internal fun PlanningInputs.toJson() =
     JsonObject(
         mapOf(
             "goalMonthly" to JsonPrimitive(goalMonthly),
@@ -59,7 +60,8 @@ private fun PlanningInputs.toJson() =
         ),
     )
 
-private fun planningInputsFrom(json: JsonObject) =
+/** Inputs read back from a backup's JSON; anything missing or unreadable stays at its starting value. */
+internal fun planningInputsFrom(json: JsonObject) =
     PlanningInputs(
         goalMonthly = json.typed("goalMonthly"),
         goalSplit = GoalSplit.entries.firstOrNull { it.name == json.stringValue("goalSplit") } ?: GoalSplit.PRIORITY,
@@ -74,3 +76,17 @@ private fun planningInputsFrom(json: JsonObject) =
 
 /** Typed text as it was left, so an emptied field stays empty. */
 private fun JsonObject.typed(name: String): String? = (this[name] as? JsonPrimitive)?.contentOrNull
+
+/** The inputs saved for [budgetId], as the JSON a backup carries; null when none were typed. */
+internal fun savedPlanningInputsJson(
+    saved: String?,
+    budgetId: String,
+): JsonObject? = decodePlanningInputs(saved)[budgetId]?.toJson()
+
+/** Puts back the inputs a backup carries as [budgetId]'s, when it has any. */
+internal fun AppState.restorePlanningInputs(
+    budgetId: String,
+    inputs: JsonObject?,
+) {
+    inputs?.let { planningInputsByBudget = planningInputsByBudget + (budgetId to planningInputsFrom(it)) }
+}

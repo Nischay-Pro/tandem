@@ -34,6 +34,7 @@ import app.tandemforactual.ui.generated.resources.home_overspent
 import app.tandemforactual.ui.generated.resources.home_saved
 import app.tandemforactual.ui.generated.resources.home_set_up
 import app.tandemforactual.ui.generated.resources.home_to_review
+import app.tandemforactual.ui.generated.resources.module_budget_summary_tracking_detail
 import app.tandemforactual.ui.generated.resources.section_see_all
 import app.tandemforactual.ui.generated.resources.sync_open_label
 import app.tandemforactual.ui.generated.resources.sync_review
@@ -52,7 +53,7 @@ internal fun BudgetSummaryCard(
 ) {
     SectionCard(
         stringResource(module.title()),
-        stringResource(module.detail()),
+        stringResource(if (state.isTrackingBudget) Res.string.module_budget_summary_tracking_detail else module.detail()),
         stringResource(Res.string.sync_open_label),
         onClick = { navigation.selectTab(AppRoute.BUDGET) },
     ) {

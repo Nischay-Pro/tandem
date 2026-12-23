@@ -10,10 +10,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -25,6 +27,7 @@ import app.tandemforactual.ui.app.shell.headerShowsBack
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.platform.DeviceConnectivity
 import app.tandemforactual.ui.core.session.BudgetCopyState
+import app.tandemforactual.ui.core.session.SampleBudget
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -67,6 +70,37 @@ class BudgetRowTest {
             "Family, Encrypted, Changes waiting",
             "Savings, Encrypted, Locked",
         ).forEach { composeTestRule.onNodeWithContentDescription(it).assertExists() }
+    }
+
+    @Test
+    fun aSampleRowSaysItStaysOnThisDeviceInsteadOfWhenItSynced() {
+        val sample = BudgetCatalogItem(SampleBudget.ENVELOPE.budgetId, "Sample budget", false)
+        val synced = mapOf(sample.budgetId to BudgetCopyState(downloaded = true, lastSyncedAtEpochMs = NOW - FIVE_MINUTES))
+        show { BudgetRow(sample, BudgetRowStates(synced, offline = false, nowEpochMs = NOW)) {} }
+
+        composeTestRule.onNodeWithText("Sample data \u00b7 stays on this device").assertExists()
+        composeTestRule.onAllNodesWithText("Synced 5 min ago").assertCountEquals(0)
+    }
+
+    @Test
+    fun theSignInStepSaysConnectingRemovesASampleOnlyWhileOneIsOpen() {
+        val sample = AppState().apply { selectedBudgetId = SampleBudget.ENVELOPE.budgetId }
+        show { SampleRemovalNote(sample) }
+        composeTestRule.onNodeWithText("Connecting to a server removes the sample from this device.").assertExists()
+    }
+
+    @Test
+    fun theSignInStepSaysNothingAboutASampleForAnOwnBudget() {
+        show { SampleRemovalNote(AppState().apply { selectedBudgetId = "home" }) }
+        composeTestRule.onAllNodesWithText("Connecting to a server removes the sample from this device.").assertCountEquals(0)
+    }
+
+    @Test
+    fun setupIsUnfinishedOnlyForAnOwnBudgetBeforeItsEnd() {
+        assertTrue(setupUnfinished(AppState().apply { selectedBudgetId = "home" }))
+        assertFalse(setupUnfinished(AppState().apply { selectedBudgetId = "home" }.also { it.hasCompletedSyncOnboarding = true }))
+        assertFalse(setupUnfinished(AppState().apply { selectedBudgetId = SampleBudget.ENVELOPE.budgetId }))
+        assertFalse(setupUnfinished(AppState()))
     }
 
     @Test

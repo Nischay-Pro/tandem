@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.platformIsoDateAtEpochMilliseconds
+import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.AutomaticBackups
@@ -26,6 +27,9 @@ import app.tandemforactual.ui.design.rows.rowJumpTarget
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.backup_last
+import app.tandemforactual.ui.generated.resources.backup_last_automatic
+import app.tandemforactual.ui.generated.resources.backup_next
+import app.tandemforactual.ui.generated.resources.backup_next_soon
 import app.tandemforactual.ui.generated.resources.backup_none_yet
 import app.tandemforactual.ui.generated.resources.backup_not_encrypted
 import app.tandemforactual.ui.generated.resources.backup_now
@@ -47,11 +51,11 @@ internal fun BackupNowCard(
 ) {
     SurfaceCard {
         ListRow(
-            lastBackupDate(state)?.let { stringResource(Res.string.backup_last, formatLiveDate(it)) }
-                ?: stringResource(Res.string.backup_none_yet),
+            lastBackupTitle(state),
             listOfNotNull(
                 stringResource(if (encryption.on) Res.string.setup_encrypted else Res.string.backup_not_encrypted),
                 automaticBackupProblem(state, encryption)?.resolve(),
+                nextBackupNote(state, encryption)?.resolve(),
                 if (state.automaticBackup.enabled) {
                     staleBackupNote(state.automaticBackupResult) { formatLiveDate(platformIsoDateAtEpochMilliseconds(it)) }?.resolve()
                 } else {
@@ -75,9 +79,43 @@ internal fun BackupNowCard(
     }
 }
 
-/** The newer of the last Back up now and the last automatic backup, as an ISO date. */
-internal fun lastBackupDate(state: AppState): String? =
-    listOfNotNull(state.backupLog.sharedOn, state.automaticBackupLastRun?.let(::platformIsoDateAtEpochMilliseconds)).maxOrNull()
+/** The newest backup, by Back up now or automatic, as an ISO date. */
+internal class LastBackup(
+    val date: String,
+    val automatic: Boolean,
+)
+
+internal fun lastBackup(state: AppState): LastBackup? {
+    val manual = state.backupLog.sharedOn
+    val automatic = state.automaticBackupLastRun?.let(::platformIsoDateAtEpochMilliseconds)
+    return when {
+        automatic != null && (manual == null || automatic >= manual) -> LastBackup(automatic, automatic = true)
+        manual != null -> LastBackup(manual, automatic = false)
+        else -> null
+    }
+}
+
+@Composable
+private fun lastBackupTitle(state: AppState): String =
+    lastBackup(state)?.let {
+        stringResource(if (it.automatic) Res.string.backup_last_automatic else Res.string.backup_last, formatLiveDate(it.date))
+    }
+        ?: stringResource(Res.string.backup_none_yet)
+
+/** When the next automatic backup is due, or that it's coming soon; null while backups are off, paused or have a problem. */
+internal fun nextBackupNote(
+    state: AppState,
+    encryption: BackupEncryption,
+): UiText? {
+    val settings = state.automaticBackup
+    if (!settings.enabled || settings.destination == null || automaticBackupProblem(state, encryption) != null) return null
+    val due = AutomaticBackups.nextDue(settings, state.automaticBackupLastRun)?.let(::platformIsoDateAtEpochMilliseconds)
+    return if (due == null || due <= platformTodayIsoDate()) {
+        uiText(Res.string.backup_next_soon)
+    } else {
+        uiText(Res.string.backup_next, formatLiveDate(due))
+    }
+}
 
 /** Why automatic backups aren't running or what they're waiting for, in a few words, or null while they're fine or off. */
 internal fun automaticBackupProblem(

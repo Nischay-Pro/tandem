@@ -4,6 +4,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.api.client.budgetBackup
 import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.planning.BackupArchive
 import app.tandemforactual.data.planning.PlanningCipher
 import app.tandemforactual.data.planning.PlanningStore
 import app.tandemforactual.data.store.ReadingOnly
@@ -19,6 +20,7 @@ import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -52,6 +54,10 @@ data class AutomaticBackupSettings(
     val webDavUrl: String? = null,
     val webDavUser: String? = null,
 ) {
+    /** Where backups go, as one value; null while there's no folder or WebDAV to go to. */
+    val destination: String?
+        get() = listOfNotNull(folder, webDavUrl).joinToString("|").ifEmpty { null }
+
     fun toPreferences(): Map<String, String> =
         mapOf(
             ENABLED to enabled.toString(),
@@ -75,6 +81,7 @@ data class AutomaticBackupSettings(
         const val WEBDAV_USER = "autoBackupWebDavUser"
         const val LAST_RUN = "internal:auto-backup-last-run"
         const val LAST_MADE = "internal:auto-backup-last-made"
+        const val LAST_DESTINATION = "internal:auto-backup-last-destination"
 
         fun from(preferences: Map<String, String>): AutomaticBackupSettings {
             val defaults = AutomaticBackupSettings()
@@ -99,17 +106,24 @@ object AutomaticBackups {
     const val STALE_AFTER_MILLIS = MILLIS_PER_DAY
 
     /**
-     * Whether a backup is due: switched on, with a folder or WebDAV to go to, and the interval has passed since the
-     * last one was made.
+     * Whether a backup is due: switched on, with a folder or WebDAV to go to, and either the interval has passed since
+     * the last one was made or it went somewhere other than where backups go now.
      */
     fun due(
         settings: AutomaticBackupSettings,
         lastRun: Long?,
         now: Long,
+        lastDestination: String? = settings.destination,
     ): Boolean =
         settings.enabled &&
-            (settings.folder != null || settings.webDavUrl != null) &&
-            (lastRun == null || now - lastRun >= settings.intervalHours * MILLIS_PER_HOUR)
+            settings.destination != null &&
+            (lastRun == null || lastDestination != settings.destination || now - lastRun >= settings.intervalHours * MILLIS_PER_HOUR)
+
+    /** When the next backup is due after one at [lastRun], or null while none is coming or none was made yet. */
+    fun nextDue(
+        settings: AutomaticBackupSettings,
+        lastRun: Long?,
+    ): Long? = lastRun?.takeIf { settings.enabled && settings.destination != null }?.plus(settings.intervalHours * MILLIS_PER_HOUR)
 
     /** When the device's copy last synced, if that was long enough before [now] for the status to mention it. */
     fun staleSince(
@@ -217,22 +231,23 @@ object AutomaticBackups {
         encryptionPassword: String?,
         budgetName: String,
         passphrase: String?,
+        planningInputs: JsonObject? = null,
         now: () -> Long,
     ): ByteArray {
         val key = PlanningKeyring(planningKeys).existingKey(budgetId)
-        val planning =
+        val records =
             key?.let {
-                planningBackupJson(
-                    PlanningStore(
-                        planningDatabase.planningRecordDao(),
-                        budgetId,
-                        PlanningCipher(it),
-                        writeLock = ReadingOnly,
-                        now = now,
-                    ).backupRecords(),
-                    PlanningBackupSource(budgetId, budgetName, platformTodayIsoDate()),
-                )
+                PlanningStore(
+                    planningDatabase.planningRecordDao(),
+                    budgetId,
+                    PlanningCipher(it),
+                    writeLock = ReadingOnly,
+                    now = now,
+                ).backupRecords()
             }
+        val planning =
+            planningBackupJson(records.orEmpty(), PlanningBackupSource(budgetId, budgetName, platformTodayIsoDate()), planningInputs)
+                .takeIf { records != null || planningInputs != null }
         return client.budgetBackup(budgetId, encryptionPassword, budgetName, planning, passphrase, download = false)
     }
 }
@@ -248,6 +263,7 @@ internal data class PlanningBackupSource(
 internal fun planningBackupJson(
     records: List<Triple<String, String, kotlinx.serialization.json.JsonObject>>,
     source: PlanningBackupSource,
+    inputs: JsonObject? = null,
 ): String =
     buildJsonObject {
         put(FORMAT_FIELD, PLANNING_BACKUP_FORMAT)
@@ -255,6 +271,7 @@ internal fun planningBackupJson(
         put(BUDGET_ID_FIELD, source.budgetId)
         put("budgetName", source.budgetName)
         put("createdOn", source.createdOn)
+        inputs?.let { put(BackupArchive.INPUTS_FIELD, it) }
         put(
             "records",
             JsonArray(

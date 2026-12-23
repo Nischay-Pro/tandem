@@ -9,11 +9,11 @@ Open **Settings → Export and backup** to back up your budget and Tandem extras
 A Tandem backup is one file with the budget open in Tandem and its Tandem extras:
 
 - **Your Actual budget**: Actual's own budget database. An unencrypted backup is a zip that Actual's web app can import as is.
-- **Tandem extras**: what Tandem keeps beside the budget, such as savings goals, debt and deposit terms, retirement settings, pay schedules, reimbursements, shared bills, transaction templates, saved searches and custom reports. Receipt photos go in too while **Include in backups** is on under [Receipt photos](receipt-scanning.md#receipt-photos).
+- **Tandem extras**: what Tandem keeps beside the budget, such as savings goals (with the goal timeline's **Each month** amount), debt and deposit terms, the debt payoff order and extra payment, the What if and Extra money inputs, retirement settings, pay schedules, reimbursements, shared bills, transaction templates, saved searches and custom reports. Receipt photos go in too while **Include in backups** is on under [Receipt photos](receipt-scanning.md#receipt-photos).
 
 A backup is for one budget. To back up another budget, switch to it first.
 
-At the top of the screen Tandem shows **Last backup** and its date (or **No backup yet**), whether backups are **Encrypted** or **Not encrypted**, and any problem with automatic backups.
+At the top of the screen Tandem shows **Last backup** and its date, with _automatic_ after it when the newest one was made automatically (or **No backup yet**), when the next automatic backup is due, whether backups are **Encrypted** or **Not encrypted**, and any problem with automatic backups.
 
 ## Back up now
 
@@ -31,6 +31,8 @@ If it can't, Tandem says why, for example:
 1. Under **Automatic backups**, tap **Back up**.
 2. Choose **Daily**, **Every 3 days**, **Weekly** or **Monthly**. Choose **Off** to stop. A note above the choices says where backups go: a folder you choose on this device, and WebDAV too if you set that up.
 3. If you haven't picked a place yet, Tandem asks for a folder. You can change it any time under **Save to**.
+
+Tandem makes the first backup within seconds of turning backups on and choosing a folder, and again when you change the folder. After that the status says _Next backup after_ a date.
 
 Tandem keeps the newest seven backups of each budget in the folder and deletes older ones. It writes each file under a temporary name first, so a half-written backup never looks complete.
 

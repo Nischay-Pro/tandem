@@ -70,12 +70,19 @@ data class AutomaticBackupResult(
 
     /**
      * The preferences to write for this run. The last-run time moves only when a destination has the backup; the
-     * last-made time also moves when a copy is queued, so the schedule doesn't make another while it waits.
+     * last-made time and the [destination] it went to also move when a copy is queued, so the schedule doesn't make
+     * another while it waits but does as soon as backups go somewhere else.
      */
-    fun preferences(now: Long): Map<String, String> =
-        mapOf(KEY to encode()) +
+    fun preferences(
+        now: Long,
+        destination: String? = null,
+    ): Map<String, String> {
+        val made = savedTo.isNotEmpty() || waiting.isNotEmpty()
+        return mapOf(KEY to encode()) +
             (if (savedTo.isEmpty()) emptyMap() else mapOf(AutomaticBackupSettings.LAST_RUN to now.toString())) +
-            (if (savedTo.isEmpty() && waiting.isEmpty()) emptyMap() else mapOf(AutomaticBackupSettings.LAST_MADE to now.toString()))
+            (if (made) mapOf(AutomaticBackupSettings.LAST_MADE to now.toString()) else emptyMap()) +
+            destination?.takeIf { made }?.let { mapOf(AutomaticBackupSettings.LAST_DESTINATION to it) }.orEmpty()
+    }
 
     /** This run once the queued WebDAV copy has been uploaded. */
     fun uploaded(): AutomaticBackupResult =

@@ -491,6 +491,7 @@ internal class AppState :
                 "interfaceMode" to interfaceMode.name,
                 "experienceSettingsJson" to experienceSettingsJson,
                 "backupLogJson" to backupLogJson,
+                PLANNING_INPUTS_KEY to encodePlanningInputs(planningInputsByBudget),
                 "unlockFailureCount" to unlockFailureCount.toString(),
                 "localServerUrl" to localServerUrl,
                 LAST_TRANSACTION_ACCOUNT_ID_KEY to lastTransactionAccountId,
@@ -557,6 +558,7 @@ internal class AppState :
         interfaceMode = InterfaceMode.entries.firstOrNull { it.name == saved["interfaceMode"] } ?: interfaceMode
         experienceSettingsJson = saved.restoredString("experienceSettingsJson", experienceSettingsJson)
         backupLogJson = saved.restoredString("backupLogJson", backupLogJson)
+        planningInputsByBudget = saved[PLANNING_INPUTS_KEY]?.let(::decodePlanningInputs) ?: planningInputsByBudget
         restoreDeviceHistory(saved)
         restoreNotificationSettings(saved)
         restoreReportSettings(saved)

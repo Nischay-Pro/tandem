@@ -12,7 +12,10 @@ import app.tandemforactual.data.store.sharedBudgetId
 import app.tandemforactual.data.store.stopIfErasedSince
 import app.tandemforactual.ui.core.SELECTED_BUDGET_ENCRYPTED_KEY
 import app.tandemforactual.ui.core.SELECTED_BUDGET_KEY
+import app.tandemforactual.ui.core.state.PLANNING_INPUTS_KEY
+import app.tandemforactual.ui.core.state.savedPlanningInputsJson
 import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.json.JsonObject
 
 /** A folder automatic backups are saved in, as the platform reaches it. */
 interface BackupFolderAccess {
@@ -67,6 +70,7 @@ private data class BackupBudget(
     val id: String,
     val name: String,
     val encrypted: Boolean,
+    val planningInputs: JsonObject? = null,
 )
 
 /**
@@ -86,12 +90,12 @@ suspend fun runAutomaticBackup(
             listOf(AutomaticBackupSettings.LAST_RUN, AutomaticBackupSettings.LAST_MADE)
                 .mapNotNull { preferences[it]?.toLongOrNull() }
                 .maxOrNull()
-        if (!AutomaticBackups.due(settings, lastMade, now)) return null
-        attempt(settings, preferences, database, platform, now).also { record(store, it, now) }
+        if (!AutomaticBackups.due(settings, lastMade, now, preferences[AutomaticBackupSettings.LAST_DESTINATION])) return null
+        attempt(settings, preferences, database, platform, now).also { record(store, it, now, settings.destination) }
     } catch (error: CancellationException) {
         throw error
     } catch (_: Exception) {
-        AutomaticBackupResult.failed(BackupProblem.BACKUP).also { result -> runCatching { record(store, result, now) } }
+        AutomaticBackupResult.failed(BackupProblem.BACKUP).also { result -> runCatching { record(store, result, now, null) } }
     }
 }
 
@@ -99,7 +103,8 @@ private suspend fun record(
     store: AppPreferencesStore,
     result: AutomaticBackupResult,
     now: Long,
-) = result.preferences(now).forEach { (name, value) -> store.putValue(name, value) }
+    destination: String?,
+) = result.preferences(now, destination).forEach { (name, value) -> store.putValue(name, value) }
 
 private suspend fun attempt(
     settings: AutomaticBackupSettings,
@@ -112,7 +117,13 @@ private suspend fun attempt(
         sharedBudgetId(preferences) ?: return AutomaticBackupResult.skipped(BackupProblem.NO_BUDGET)
     val storedSession = platform.storedSession() ?: return AutomaticBackupResult.skipped(BackupProblem.SIGNED_OUT)
     val name = preferences[SELECTED_BUDGET_KEY]?.takeIf { it.isNotBlank() } ?: "Budget"
-    val budget = BackupBudget(budgetId, name, preferences[SELECTED_BUDGET_ENCRYPTED_KEY]?.toBooleanStrictOrNull() == true)
+    val budget =
+        BackupBudget(
+            budgetId,
+            name,
+            preferences[SELECTED_BUDGET_ENCRYPTED_KEY]?.toBooleanStrictOrNull() == true,
+            savedPlanningInputsJson(preferences[PLANNING_INPUTS_KEY], budgetId),
+        )
     val client = platform.apiClient()
     return try {
         attemptWith(client, settings, budget, storedSession, database, platform, now)
@@ -223,7 +234,16 @@ private suspend fun backup(
     try {
         val source = vault ?: database
         val bytes =
-            AutomaticBackups.build(client, source, platform.planningKeys(), budget.id, password, budget.name, passphrase) {
+            AutomaticBackups.build(
+                client,
+                source,
+                platform.planningKeys(),
+                budget.id,
+                password,
+                budget.name,
+                passphrase,
+                budget.planningInputs,
+            ) {
                 kotlin.time.Clock.System
                     .now()
                     .toEpochMilliseconds()

@@ -114,6 +114,7 @@ internal fun SignInScreen(
                 stringResource(if (hasOwnBudget(state)) Res.string.setup_welcome_back else Res.string.setup_sign_in_to_actual),
                 stringResource(Res.string.setup_sign_in_with_your_existing),
             )
+            SampleRemovalNote(state)
             SignInServerRow(state, navigation)
             if (serverAddressIsValid(state.serverUrl)) SignInTransportWarning(state.serverUrl)
             if (loginMethods != null && mobileSession.signInError == null) ServerReachableNote()

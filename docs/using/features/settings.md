@@ -12,7 +12,7 @@ Type in **Search settings** at the top to find a setting by name, by the words u
 
 ## Sample data
 
-While the sample budget is open, a **Sample data** card comes first. The sample is a made-up household that stays on this device, never syncs and can't be changed.
+While the sample budget is open, a **Sample data** card comes first. The sample is a made-up household that stays on this device, never syncs and can't be changed. The Budget tab and **Switch budget** say so too. Connecting to a server removes the sample, and the sign-in page tells you before it does.
 
 - **Remove sample** deletes it and goes back to the start.
 - **Connect to Actual** opens the server address screen so you can sign in to your own server.

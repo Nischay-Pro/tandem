@@ -5,6 +5,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import app.tandemforactual.api.client.BudgetCatalogItem
+import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.ui.core.format.formatDateAtEpochMilliseconds
 import app.tandemforactual.ui.core.format.formatMomentAtEpochMilliseconds
 import app.tandemforactual.ui.core.format.platformIsoDateAtEpochMilliseconds
@@ -22,6 +23,7 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_row_changes_waiting
 import app.tandemforactual.ui.generated.resources.budget_row_not_downloaded
 import app.tandemforactual.ui.generated.resources.security_encrypted_budget_locked
+import app.tandemforactual.ui.generated.resources.shell_sample_caption
 import app.tandemforactual.ui.generated.resources.sync_changes_waiting
 import app.tandemforactual.ui.generated.resources.sync_needs_review
 import org.jetbrains.compose.resources.pluralStringResource
@@ -41,6 +43,7 @@ internal class BudgetRowStates(
     /** The one thing most worth knowing about [budget]'s copy, or null when Tandem knows nothing about it. */
     @Composable
     fun detail(budget: BudgetCatalogItem): String? {
+        if (isDemoBudgetId(budget.budgetId)) return stringResource(Res.string.shell_sample_caption)
         val copy = of(budget) ?: return null
         return when {
             copy.needsReview -> stringResource(Res.string.sync_needs_review)

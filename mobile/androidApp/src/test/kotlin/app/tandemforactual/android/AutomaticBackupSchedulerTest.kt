@@ -21,6 +21,16 @@ class AutomaticBackupSchedulerTest {
     }
 
     @Test
+    fun aFirstCheckRunsOnceAfterTheChoicesAreSaved() {
+        val request = AutomaticBackupScheduler.firstBackupRequest()
+
+        assertFalse(request.workSpec.isPeriodic)
+        assertEquals(TimeUnit.SECONDS.toMillis(5), request.workSpec.initialDelay)
+        assertEquals(AutomaticBackupWorker::class.java.name, request.workSpec.workerClassName)
+        assertEquals(NetworkType.NOT_REQUIRED, request.workSpec.constraints.requiredNetworkType)
+    }
+
+    @Test
     fun backupsAreCheckedFourTimesPerIntervalAndAtMostHourly() {
         assertEquals(42L, AutomaticBackupScheduler.checkHours(168))
         assertEquals(180L, AutomaticBackupScheduler.checkHours(720))
