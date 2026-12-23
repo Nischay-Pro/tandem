@@ -24,6 +24,7 @@ import app.tandemforactual.ui.core.format.canonicalNumber
 import app.tandemforactual.ui.core.format.parsePastedNumber
 import app.tandemforactual.ui.core.format.plainNumberToRoundedUnits
 import app.tandemforactual.ui.core.format.plainNumberToUnits
+import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.storedHundredths
 import app.tandemforactual.ui.core.format.typedUnits
 import app.tandemforactual.ui.core.format.uiText
@@ -271,7 +272,15 @@ private fun refusalFor(
     val limits = client.spec.pasteLimits
     val wide = NumberLimits(limits.integerDigits, WIDE_FRACTION_DIGITS, limits.negative)
     val tooLong = parsePastedNumber(pasted, client.separators, wide, client.spec.pasteRules) is PastedNumber.Value
-    return if (tooLong) uiText(Res.string.templates_number_decimals, limits.fractionDigits) else uiText(Res.string.templates_paste_refused)
+    return if (tooLong) {
+        pluralUiText(
+            Res.plurals.templates_number_decimals,
+            limits.fractionDigits,
+            limits.fractionDigits,
+        )
+    } else {
+        uiText(Res.string.templates_paste_refused)
+    }
 }
 
 /** Typing carries on after a pasted amount: 7.5 goes on as 7.51, so a pasted whole amount keeps its point. */
@@ -393,7 +402,7 @@ private fun NumberKeypadState.textActions(client: NumberClient): AmountKeypadAct
             if (next != null) {
                 change(next)
             } else if ('.' in current()) {
-                message = uiText(Res.string.templates_number_decimals, limits.fractionDigits)
+                message = pluralUiText(Res.plurals.templates_number_decimals, limits.fractionDigits, limits.fractionDigits)
             } else {
                 message = uiText(Res.string.templates_number_too_large)
             }

@@ -115,7 +115,7 @@ class ArchitectureTest {
     @Test
     fun numberFieldsDoNotUseThePhonesKeyboard() {
         val converted = listOf("feature.retirement").map { "$root.$it" }
-        val phoneKeyboard = Regex("""KeyboardType\s*\.\s*(Number|Decimal|NumberPassword)\b""")
+        val phoneKeyboard = Regex("""KeyboardType\s*\.\s*(\w+\s*\.\s*)?(Number|Decimal|NumberPassword)\b|\bamountOptions\(""")
         check(
             "number-keyboard",
             files

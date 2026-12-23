@@ -3,6 +3,7 @@ package app.tandemforactual.ui.design.templates
 import androidx.compose.runtime.saveable.SaverScope
 import app.tandemforactual.ui.core.format.DecimalSeparators
 import app.tandemforactual.ui.core.format.canonicalNumber
+import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.templates_number_decimals
@@ -530,9 +531,9 @@ class NumberKeypadStateTest {
         val keys = field.keys()
         keys.type('5', '.', '2', '5', '5')
         assertEquals("5.25", field.value)
-        assertEquals(uiText(Res.string.templates_number_decimals, 2), field.keypad.message)
+        assertEquals(pluralUiText(Res.plurals.templates_number_decimals, 2, 2), field.keypad.message)
         keys.type('1')
-        assertEquals(uiText(Res.string.templates_number_decimals, 2), field.keypad.message)
+        assertEquals(pluralUiText(Res.plurals.templates_number_decimals, 2, 2), field.keypad.message)
         keys.onDelete()
         assertNull(field.keypad.message)
     }
@@ -552,7 +553,7 @@ class NumberKeypadStateTest {
         field.keys()
         field.keypad.paste("f", "5.255")
         assertNull(field.value)
-        assertEquals(uiText(Res.string.templates_number_decimals, 2), field.keypad.message)
+        assertEquals(pluralUiText(Res.plurals.templates_number_decimals, 2, 2), field.keypad.message)
         field.keypad.paste("f", "five")
         assertEquals(uiText(Res.string.templates_paste_refused), field.keypad.message)
     }
