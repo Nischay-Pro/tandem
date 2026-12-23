@@ -500,10 +500,14 @@ class NumberKeypadStateTest {
         assertEquals("12.34", stored.value)
 
         listOf(pasted, stored).forEach { field ->
-            val keys = field.keys()
-            keys.type('5')
-            assertEquals("125", field.value)
+            field.keys().type('5')
+            assertEquals("5", field.value)
         }
+        val typedAfterPaste = field(NumberFieldSpec(NumberKind.MONEY, 0))
+        val pasteKeys = typedAfterPaste.keys()
+        typedAfterPaste.keypad.paste("f", "12.34")
+        pasteKeys.type('5')
+        assertEquals("125", typedAfterPaste.value)
         val deleted = field(NumberFieldSpec(NumberKind.MONEY, 0), "12.34")
         deleted.keys().onDelete()
         assertEquals("1", deleted.value)

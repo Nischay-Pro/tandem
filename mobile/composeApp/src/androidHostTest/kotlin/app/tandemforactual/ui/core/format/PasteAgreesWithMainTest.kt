@@ -48,7 +48,7 @@ class PasteAgreesWithMainTest {
         separators: DecimalSeparators,
         digits: Int,
     ): Pair<String?, Long?> {
-        val spec = NumberFieldSpec(NumberKind.MONEY, digits)
+        val spec = NumberFieldSpec(NumberKind.MONEY, digits, negative = true)
         val pasted = (parsePastedNumber(text, separators, spec.pasteLimits) as? PastedNumber.Value)?.text
         return pasted to pasted?.plainNumberToUnits(STORED_AMOUNT_DIGITS)
     }
