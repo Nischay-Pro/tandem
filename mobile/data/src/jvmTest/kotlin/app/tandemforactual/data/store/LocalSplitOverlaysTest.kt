@@ -230,6 +230,57 @@ class LocalSplitOverlaysTest : LocalBudgetRepositoryFixtures() {
         }
 
     @Test
+    fun editingASplitKeepsTheTransferPartsPayeeSoItStaysATransfer() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+
+                fun part(
+                    id: String,
+                    body: String,
+                    payee: String?,
+                ) = RemoteBudgetRecord(
+                    budgetId = BUDGET,
+                    recordType = "transaction",
+                    recordId = id,
+                    revision = "rev-1",
+                    bodyJson = body,
+                    generation = GENERATION,
+                    recordDate = "2026-11-20",
+                    accountId = "checking",
+                    payeeId = payee,
+                    amountMinor = -5_000L,
+                )
+                repository.applySnapshot(
+                    BUDGET,
+                    GENERATION,
+                    "c1",
+                    listOf(
+                        part("parent-1", PARENT_BASE_JSON, null),
+                        part("child-1", """{"id":"child-1","parentId":"parent-1","account":"checking","amount":-5000}""", null),
+                        part(
+                            "child-2",
+                            """{"id":"child-2","parentId":"parent-1","account":"checking","payee":"to-savings","transferId":"other","amount":-5000}""",
+                            "to-savings",
+                        ),
+                    ),
+                )
+                val edited =
+                    """{"id":"parent-1","account":"checking","date":"2026-11-20","amount":-10000,"isParent":true,""" +
+                        """"subtransactions":[{"id":"child-1","amount":-5000,"category":"cat-a"},{"id":"child-2","amount":-5000}]}"""
+                val projection = LocalRecordProjection("2026-11-20", "checking", null, null, -10_000L, null)
+                repository.enqueueWrite(updateWrite("op-edit", "parent-1", edited, projection))
+
+                val part = database.budgetRecordDao().find(BUDGET, "transaction", "child-2")
+                assertEquals("to-savings", part?.payeeId)
+                assertEquals(true, part?.transfer)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
     fun searchableSplitsNameTheirPartsBeforeAndAfterActualHasThem() =
         runBlocking {
             val database = newDatabase()
