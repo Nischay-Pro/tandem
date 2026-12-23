@@ -167,13 +167,22 @@ private suspend fun <T> TandemMobileSession.undoneWhenCancelled(
         throw error
     }
 
+private fun closeUnused(
+    vault: EncryptedBudgetVault,
+    budgetId: String,
+    opened: TandemDatabase,
+) {
+    vault.forgetKey(budgetId)
+    runCatching { opened.closeDatabase() }
+}
+
 private suspend fun TandemMobileSession.useVault(
     vault: EncryptedBudgetVault,
     budgetId: String,
     password: String,
     existing: TandemDatabase,
 ): EncryptedBudgetUnlockResult =
-    undoneWhenCancelled(budgetId, undo = { wasBound -> if (!wasBound) runCatching { existing.closeDatabase() } }) {
+    undoneWhenCancelled(budgetId, undo = { wasBound -> if (!wasBound) closeUnused(vault, budgetId, existing) }) {
         bindEncryptedBudgetDatabase(budgetId, existing)
         scheduleActionEncryptionPasswords[budgetId] = password
         removeBudgetFromMainStorage(budgetId)

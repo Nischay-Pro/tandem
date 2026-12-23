@@ -62,6 +62,38 @@ class EncryptedBudgetUnlockerTest {
         }
 
     @Test
+    fun cancellingWhileTheVaultOpensForgetsItsKey(): Unit =
+        runBlocking {
+            val main = newDatabase()
+            val saved = newDatabase()
+            val session = TandemMobileSession(TandemApiClient(budgetFiles = SealedCopy), main, { 1_000L })
+            val state = AppState()
+            val progress = EncryptedBudgetUnlockProgress()
+            val opening = CompletableDeferred<Unit>()
+            val release = CompletableDeferred<Unit>()
+            val forgotten = mutableListOf<String>()
+            unlocker(session, state, form(), progress, forgotten = forgotten) {
+                opening.complete(Unit)
+                release.await()
+                saved
+            }.submit(SEALED_COPY_PASSWORD, fromBiometrics = false)
+            opening.await()
+            val check = checkNotNull(progress.check)
+
+            progress.cancel()
+            release.complete(Unit)
+            withTimeout(5_000) { check.join() }
+
+            assertEquals(listOf("budget-1"), forgotten)
+            assertNull(session.boundEncryptedBudgetId)
+            assertNull(session.scheduleActionEncryptionPasswords["budget-1"])
+            assertEquals(0, state.unlockFailureCount)
+            session.stopWork()
+            main.close()
+            saved.close()
+        }
+
+    @Test
     fun aSavedPasswordIsKeptWhileThereIsAVaultItMayOpen(): Unit =
         runBlocking {
             for ((unsent, hasVault) in listOf(true to true, false to true, false to false)) {
@@ -260,12 +292,13 @@ class EncryptedBudgetUnlockerTest {
         authenticator: DeviceAuthenticator? = null,
         hasVault: Boolean = true,
         lockState: AppLockState = AppLockState(),
+        forgotten: MutableList<String> = mutableListOf(),
         open: suspend () -> TandemDatabase?,
     ) = EncryptedBudgetUnlocker(
         state = state.apply { selectedBudgetId = "budget-1" },
         mobileSession = session,
         authenticator = authenticator,
-        vault = ScriptedVault(hasVault, open),
+        vault = ScriptedVault(hasVault, forgotten, open),
         lockState = lockState,
         onUnlocked = {},
         form = form,
@@ -277,6 +310,7 @@ class EncryptedBudgetUnlockerTest {
 
     private class ScriptedVault(
         private val hasVault: Boolean,
+        private val forgotten: MutableList<String>,
         private val onOpen: suspend () -> TandemDatabase?,
     ) : EncryptedBudgetVault {
         override fun hasStore(budgetId: String) = hasVault
@@ -290,6 +324,10 @@ class EncryptedBudgetUnlockerTest {
             budgetId: String,
             password: String,
         ): PendingEncryptedBudget = error("not used")
+
+        override fun forgetKey(budgetId: String) {
+            forgotten += budgetId
+        }
 
         override fun delete(budgetId: String) = Unit
 
