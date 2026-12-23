@@ -495,10 +495,10 @@ class TransferSidesTest : TransferSidesFixtures() {
             assertEquals(mapOf("t1-transfer" to "t1"), repository.waitingTransferSideIds(BUDGET, listOf("t1", "t1-transfer", "opening")))
 
             database.budgetRecordDao().clearLocalOverlay(BUDGET, "transaction", "t1")
-            assertFailsWith<WaitingPostedBillException> {
+            assertFailsWith<WaitingTransferSideException> {
                 repository.enqueueWrite(write("op-stale", "t1-transfer", LocalWriteAction.UPDATE, side, side))
             }
-            assertEquals(emptyMap(), repository.waitingTransferSideIds(BUDGET, listOf("t1-transfer")))
+            assertEquals(mapOf("t1-transfer" to "t1"), repository.waitingTransferSideIds(BUDGET, listOf("t1-transfer")))
         }
 
     @Test
