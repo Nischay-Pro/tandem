@@ -147,23 +147,7 @@ internal class ShellNavigator(
             }
 
             BackRequestDisposition.START -> {
-                if (beginRouteTransition()) {
-                    val backAnimationWasRunning = shell.backGestureCancelJob != null
-                    shell.backGestureCancelJob?.cancel()
-                    shell.backGestureCancelJob = null
-                    if (shell.backGestureCommitPending || backAnimationWasRunning) {
-                        shell.backGestureCommitPending = false
-                        shell.backGestureProgress = 1f
-                        shell.skipNextRouteTransition = true
-                        popRoute()
-                    } else if (backStack.size > 1) {
-                        // Button back runs the same route pair and progress transform as predictive back.
-                        startBackButtonTransition()
-                    } else if (backStack.lastOrNull()?.route == AppRoute.BUDGET_CHOOSER) {
-                        shell.routeTransitionDirection = -1f
-                        backStack[backStack.lastIndex] = newRouteEntry(AppRoute.SIGN_IN)
-                    }
-                }
+                if (beginRouteTransition()) startBack()
             }
         }
     }
@@ -283,6 +267,41 @@ private fun ShellNavigator.reselectTab(tab: AppRoute) {
         }
 
         TabReselectAction.NONE -> {}
+    }
+}
+
+/** Whether Back stays in the app: from any page that has one before it, and from the budget list in setup, which goes back to sign-in. */
+internal fun backStaysInApp(
+    backStack: List<AppRouteEntry>,
+    transactionSheetActive: Boolean,
+): Boolean = (backStack.size > 1 || backStack.lastOrNull()?.route == AppRoute.BUDGET_CHOOSER) && !transactionSheetActive
+
+private fun ShellNavigator.startBack() {
+    if (shell.backStack.size == 1 && shell.backStack.lastOrNull()?.route == AppRoute.BUDGET_CHOOSER) {
+        if (shell.backGestureCommitPending || shell.backGestureCancelJob != null) {
+            shell.backGestureCancelJob?.cancel()
+            shell.backGestureCancelJob = null
+            shell.backGestureCommitPending = false
+            shell.backGestureProgress = 1f
+            shell.skipNextRouteTransition = true
+        } else {
+            cancelBackGesture()
+        }
+        shell.routeTransitionDirection = -1f
+        shell.backStack[shell.backStack.lastIndex] = newRouteEntry(AppRoute.SIGN_IN)
+        return
+    }
+    val backAnimationWasRunning = shell.backGestureCancelJob != null
+    shell.backGestureCancelJob?.cancel()
+    shell.backGestureCancelJob = null
+    if (shell.backGestureCommitPending || backAnimationWasRunning) {
+        shell.backGestureCommitPending = false
+        shell.backGestureProgress = 1f
+        shell.skipNextRouteTransition = true
+        popRoute()
+    } else if (shell.backStack.size > 1) {
+        // Button back runs the same route pair and progress transform as predictive back.
+        startBackButtonTransition()
     }
 }
 

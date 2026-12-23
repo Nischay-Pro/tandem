@@ -11,9 +11,9 @@ import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.security.AppLockDelay
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.pendingEditCount
 import app.tandemforactual.ui.core.session.readOnlyConfirmationLines
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.unsentWrites
 import app.tandemforactual.ui.design.buttons.SegmentedSelector
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.BodyText
@@ -69,7 +69,7 @@ internal fun SecurityScreen(
     mobileSession: TandemMobileSession,
     onAppLockOn: () -> Unit = {},
 ) {
-    val pendingWrites = mobileSession.pendingWrites.unsentWrites().size
+    val pendingWrites = mobileSession.pendingEditCount(state.selectedBudgetId)
     val hasBankLinks = mobileSession.banking.linkedAccountsForBudget(state.selectedBudgetId).isNotEmpty()
     PageColumn {
         AppAccessSection(state, pendingWrites, hasBankLinks, onAppLockOn)
