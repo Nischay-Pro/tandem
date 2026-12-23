@@ -75,7 +75,7 @@ class ExternalConnectionsTest {
         composeTestRule.onNodeWithText("Connections to other services").performScrollTo()
         composeTestRule
             .onNodeWithText(
-                "Downloads each bank’s logo. The bank sees your device asked, not your budget.",
+                "Tandem downloads each linked bank’s logo from that bank’s website. The bank can see that your device asked, but nothing about your budget.",
             ).assertExists()
         composeTestRule
             .onNodeWithText("Show bank logos")
