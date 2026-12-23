@@ -196,6 +196,13 @@ class RuleTextTest {
                 text.conditions.load(),
             )
             assertEquals("has all tags", ruleOperatorLabel("hasTags").load())
+            val emptyPayee =
+                ruleText(
+                    rule("""{"conditions":[{"field":"payee","op":"is","value":null},{"field":"payee","op":"isNot"}]}"""),
+                    emptyMap(),
+                    usd,
+                )
+            assertEquals("Payee is empty · Payee is not empty", emptyPayee.conditions.load())
             assertEquals("is off budget", ruleOperatorLabel("offBudget").load())
         }
 

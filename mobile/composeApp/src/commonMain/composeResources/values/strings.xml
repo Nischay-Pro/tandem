@@ -4486,6 +4486,7 @@
     <string name="rules_this_rule">this rule</string>
     <string name="rules_to">To</string>
     <string name="rules_using">Using %1$s</string>
+    <string name="rules_value_empty">empty</string>
     <string name="savings_goal_date">Target date (optional)</string>
     <string name="savings_goal_delete_confirm">Delete goal</string>
     <string name="savings_goal_delete_dismiss">Keep goal</string>

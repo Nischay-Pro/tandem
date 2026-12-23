@@ -107,6 +107,7 @@ import app.tandemforactual.ui.generated.resources.rules_op_on_budget
 import app.tandemforactual.ui.generated.resources.rules_op_one_of
 import app.tandemforactual.ui.generated.resources.rules_runs_first
 import app.tandemforactual.ui.generated.resources.rules_runs_last
+import app.tandemforactual.ui.generated.resources.rules_value_empty
 import app.tandemforactual.ui.generated.resources.schedules_money_in
 import app.tandemforactual.ui.generated.resources.schedules_money_out
 import app.tandemforactual.ui.generated.resources.session_list_and
@@ -317,6 +318,8 @@ internal fun ruleConditionSummary(
             ruleCondition(field, condition.stringValue(OP_FIELD) ?: IS_OPERATOR, values.text(wireField, condition[VALUE_FIELD]))
         }.let { if (anyMatch) it.joinedWithOrs() else it.joinedWithDots() } ?: uiText(Res.string.rules_every_transaction)
 
+private val NULLABLE_OPERATORS = setOf(IS_OPERATOR, IS_NOT_OPERATOR)
+
 private fun ruleCondition(
     field: UiText,
     op: String,
@@ -324,6 +327,7 @@ private fun ruleCondition(
 ): UiText {
     val template = ruleOperators[op]?.second
     return when {
+        value == null && template != null && op in NULLABLE_OPERATORS -> uiText(template, field, uiText(Res.string.rules_value_empty))
         value == null -> uiText(Res.string.rules_condition_no_value, field, ruleOperatorLabel(op))
         template != null -> uiText(template, field, value)
         else -> uiText(Res.string.rules_condition_other, field, op, value)
