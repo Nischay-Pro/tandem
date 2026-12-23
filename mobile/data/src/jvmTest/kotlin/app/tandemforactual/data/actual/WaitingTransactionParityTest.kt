@@ -102,6 +102,95 @@ class WaitingTransactionParityTest {
         ) { expense("2026-10-12", dining, -40_000) }
     }
 
+    @Test
+    fun trackingIncomeThatRollsOverReachesLaterMonths() {
+        agrees("parity-tracking") { expense("2026-09-10", "Salary", 250_000) }
+        agrees(
+            "parity-tracking",
+            edits = { listOf(rollover(id("categories", "Income"), "2026-09")) },
+            after = { edits.setBudgetCarryover(id("categories", "Income"), "2026-09", true) },
+        ) { expense("2026-10-02", "Income", 250_000) }
+    }
+
+    @Test
+    fun aBudgetWaitingOnTrackingIncomeThatRollsOverReachesLaterMonths() =
+        agrees(
+            "parity-tracking",
+            edits = { listOf(budget(id("categories", "Salary"), "2026-10", 100_000)) },
+            after = { edits.setBudgetAmount(id("categories", "Salary"), "2026-10", 100_000) },
+        ) { expense("2026-10-02", "Salary", 250_000) }
+
+    @Test
+    fun trackingIncomeEditedDeletedOrMovedCountsInItsNewPlace() = changesToIncomeAgree("parity-tracking")
+
+    @Test
+    fun envelopeIncomeEditedDeletedOrMovedCountsInItsNewPlace() = changesToIncomeAgree("parity-envelope")
+
+    private fun changesToIncomeAgree(name: String) {
+        for (category in listOf("Income", "Salary")) {
+            val existing: BudgetEditsFixture.() -> Change = { expense("2026-10-12", category, 80_000) }
+            for (patch in listOf(
+                buildJsonObject { put("amount", 95_000) },
+                buildJsonObject { put("date", "2026-09-03") },
+                buildJsonObject { put("date", "2026-11-03") },
+                buildJsonObject { put("category", "Groceries") },
+            )) {
+                agrees(name, existing = existing) { base -> update(base!!, patch) }
+            }
+            agrees(name, existing = existing) { base -> Change(base, null) }
+        }
+    }
+
+    @Test
+    fun hiddenIncomeCountsAsActualCountsIt() {
+        for (name in listOf("parity-envelope", "parity-tracking")) {
+            for (category in listOf("Income", "Salary")) {
+                agrees(
+                    name,
+                    existing = { expense("2026-10-12", category, 80_000) },
+                    prepare = { edits.manageCategory(id("categories", category), "hide", null, null) },
+                ) { base -> update(base!!, buildJsonObject { put("amount", 95_000) }) }
+            }
+        }
+    }
+
+    @Test
+    fun aDepositBringsAnOverspentCategoryThatRollsOverBackAboveZero() {
+        for (name in listOf("parity-envelope", "parity-tracking")) {
+            for (date in listOf("2026-09-20", "2026-10-20")) {
+                agrees(
+                    name,
+                    before = { edits.setBudgetCarryover(id("categories", "Groceries"), "2026-09", true) },
+                    existing = { expense("2026-09-10", "Groceries", -500_000) },
+                ) { expense(date, "Groceries", 900_000) }
+            }
+        }
+    }
+
+    @Test
+    fun aSplitWithAnIncomeLineCountsItAsIncome() {
+        for (name in listOf("parity-envelope", "parity-tracking")) {
+            agrees(name) {
+                val split = expense("2026-10-12", "Groceries", -3_000).after!!
+                val lines = listOf(line(5_000, "Income"), line(-8_000, "Groceries"))
+                Change(null, JsonObject(split + ("category" to JsonNull) + ("subtransactions" to JsonArray(lines))))
+            }
+        }
+    }
+
+    @Test
+    fun incomeInACategoryWaitingToBeDeletedCountsInItsTransferCategory() {
+        for (name in listOf("parity-envelope", "parity-tracking")) {
+            for ((deleted, target) in listOf("Starting Balances" to "Income", "Income" to "Starting Balances")) {
+                agrees(
+                    name,
+                    edits = { listOf(delete(id("categories", deleted), id("categories", target))) },
+                    after = { edits.deleteCategory(id("categories", deleted), id("categories", target)) },
+                ) { expense("2026-10-12", deleted, 40_000) }
+            }
+        }
+    }
+
     private class Change(
         val before: JsonObject?,
         val after: JsonObject?,
@@ -158,6 +247,35 @@ class WaitingTransactionParityTest {
         id: String,
         target: String,
     ) = QueuedBudgetEdit(QueuedEditKind.DELETE_CATEGORY, id, target, null, "delete-$id")
+
+    private fun rollover(
+        id: String,
+        month: String,
+    ) = QueuedBudgetEdit(
+        QueuedEditKind.SET_CATEGORY_CARRYOVER,
+        id,
+        null,
+        buildJsonObject {
+            put("month", month)
+            put("enabled", true)
+        },
+        "rollover-$id",
+    )
+
+    private fun budget(
+        id: String,
+        month: String,
+        amount: Long,
+    ) = QueuedBudgetEdit(
+        QueuedEditKind.SET_CATEGORY_AMOUNT,
+        id,
+        null,
+        buildJsonObject {
+            put("month", month)
+            put("amountMinor", amount)
+        },
+        "budget-$id",
+    )
 
     /**
      * Applies [existing] in Actual, reads the months, then waits [change] and [edits] on them; once Actual applies them

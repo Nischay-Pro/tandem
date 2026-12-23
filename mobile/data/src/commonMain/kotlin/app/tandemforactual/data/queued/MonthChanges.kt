@@ -74,9 +74,9 @@ fun walkMonths(
 /**
  * Walks [months], the last one shown, as Actual's sheet runs once [edits] sync. Each spending category's leftover is its
  * budget, its spending and what it carries in: last month's leftover in full when it rolls over, else only when
- * positive in an envelope budget and not at all in a tracking one. A delete with a transfer category merges the deleted
- * categories into it, its budget set in every month as Actual's doTransfer sets it, and a delete without one drops the
- * category from every total. An envelope budget's To Budget changes by the budgets and the overspending that doesn't roll
+ * positive in an envelope budget and not at all in a tracking one. A tracking budget's income has a leftover too, its
+ * budget less what it received. A delete with a transfer category merges the deleted categories into it, its budget set
+ * in every month as Actual's doTransfer sets it, and a delete without one drops the category from every total. An envelope budget's To Budget changes by the budgets and the overspending that doesn't roll
  * over, month after month.
  *
  * Actual applies queued edits in the order they were made, so a hold or a move out of To Budget is capped by To Budget
@@ -145,10 +145,14 @@ private class MonthRow(
     val balance: Long,
     val carryover: Boolean,
     val income: Boolean,
+    val ownIncome: Boolean,
     val hidden: Boolean,
     val waiting: Long,
 ) {
-    val carryIn: Long get() = balance - assigned - activity
+    /** Actual's sign for activity in the balance: a tracking budget takes it off a category whose own flag says income. */
+    fun sign(envelope: Boolean): Long = if (ownIncome && !envelope) -1L else 1L
+
+    fun carryIn(envelope: Boolean): Long = balance - assigned - sign(envelope) * activity
 
     fun counted(envelope: Boolean): Boolean = income && (envelope || !hidden)
 }
@@ -165,6 +169,7 @@ private fun JsonObject.monthRows(waiting: Map<String, Long>): Map<String, MonthR
                         balance = category.balanceMinor(),
                         carryover = category.flag(CARRYOVER_FIELD) == true,
                         income = group.isIncomeGroup() == true,
+                        ownIncome = category.flag(IS_INCOME_COLUMN) ?: (group.isIncomeGroup() == true),
                         hidden = category.isHiddenCategory(),
                         waiting = waiting[id] ?: 0L,
                     )
@@ -221,7 +226,10 @@ private class MonthWalk(
     fun pendingRow(
         id: String,
         waiting: Long,
-    ) = MonthRow(0L, 0L, 0L, carryover = false, income = id in pendingIncome, hidden = false, waiting = waiting)
+    ): MonthRow {
+        val income = id in pendingIncome
+        return MonthRow(0L, 0L, 0L, carryover = false, income = income, ownIncome = income, hidden = false, waiting = waiting)
+    }
 
     fun run(months: List<Pair<String, JsonObject>>): List<MonthChanges> =
         months.map { (monthId, month) ->
@@ -251,8 +259,9 @@ private class MonthWalk(
         val monthHomes = categoryHomes(month, pendingCategories, groupIds)
         val edits = monthEdits(monthId, month, queued, monthHomes, carried + overspent + income, reached, waiting)
         val survivors =
-            (rows.filterValues { !it.income }.keys + parts.keys + edits.merged.keys)
-                .filter { it !in gone && it !in transfers && !(rows[it]?.income ?: (homes.groupOf[it] in homes.incomeGroupIds)) }
+            (rows.keys + parts.keys + edits.merged.keys)
+                .filter { it !in gone && it !in transfers }
+                .filterNot { envelope && (rows[it]?.income ?: (homes.groupOf[it] in homes.incomeGroupIds)) }
         val budgeted =
             rows.values.filterNot { it.income }.sumOf { it.assigned } - survivors.sumOf { edits.merged[it] ?: rows[it]?.assigned ?: 0L }
         val leftovers = survivors.mapNotNull { id -> leftover(id, rows, edits)?.let { id to it } }.toMap()
@@ -266,10 +275,12 @@ private class MonthWalk(
     ): Leftover? {
         val present = (parts[id] ?: setOf(id)).mapNotNull(rows::get)
         if (present.isEmpty()) return null
-        val carryIn = previous?.leftovers?.get(id)?.let { rolledOver(it.leftover, it.carryover, envelope) } ?: present.sumOf { it.carryIn }
+        val carryIn =
+            previous?.leftovers?.get(id)?.let { rolledOver(it.leftover, it.carryover, envelope) }
+                ?: present.sumOf { it.carryIn(envelope) }
         val budget = edits.merged[id] ?: rows[id]?.assigned ?: 0L
         val carryover = (edits.carryovers[id] ?: rows[id]?.carryover) == true
-        return Leftover(budget + present.sumOf { it.activity + it.waiting } + carryIn, carryover, carryIn)
+        return Leftover(budget + present.sumOf { it.sign(envelope) * (it.activity + it.waiting) } + carryIn, carryover, carryIn)
     }
 
     fun overspentChange(before: WalkedMonth): Long {
@@ -281,23 +292,23 @@ private class MonthWalk(
         val rows = month.rows
         val carry =
             month.leftovers.mapValues { (id, left) ->
-                left.carryIn - (parts[id] ?: setOf(id)).sumOf { rows[it]?.carryIn ?: 0L }
+                left.carryIn - (parts[id] ?: setOf(id)).sumOf { rows[it]?.carryIn(envelope) ?: 0L }
             }
-        val waiting = waitingIn(rows)
+        val waiting = waitingIn(rows) { 1L }
+        val balances = waitingIn(rows) { it.sign(envelope) }
         val merged =
             parts.mapValues { (target, all) ->
                 val sources = (all - target).mapNotNull(rows::get)
-                val added = waiting[target] ?: 0L
                 TransferredFigures(
                     sources.sumOf { it.assigned },
-                    sources.sumOf { it.activity } + added,
-                    sources.sumOf { it.balance } + (carry[target] ?: 0L) + added,
+                    sources.sumOf { it.activity } + (waiting[target] ?: 0L),
+                    sources.sumOf { it.balance } + (carry[target] ?: 0L) + (balances[target] ?: 0L),
                 )
             }
         val totals = sheetTotals(rows, carry)
         val incoming =
             (carry.keys + waiting.keys)
-                .associateWith { TransferredFigures(0L, waiting[it] ?: 0L, (carry[it] ?: 0L) + (waiting[it] ?: 0L)) }
+                .associateWith { TransferredFigures(0L, waiting[it] ?: 0L, (carry[it] ?: 0L) + (balances[it] ?: 0L)) }
                 .filterValues { it.activityMinor != 0L || it.balanceMinor != 0L }
         return MonthChanges(
             edits = month.edits,
@@ -311,10 +322,15 @@ private class MonthWalk(
         )
     }
 
-    /** What waiting transactions add to each category's spending, a transfer category's with its deleted categories'. */
-    fun waitingIn(rows: Map<String, MonthRow>): Map<String, Long> {
+    /** What waiting transactions add to each category, times its [sign], a transfer category's with its deleted categories'. */
+    fun waitingIn(
+        rows: Map<String, MonthRow>,
+        sign: (MonthRow) -> Long,
+    ): Map<String, Long> {
         val waiting = rows.filterValues { it.waiting != 0L }.keys - gone - transfers.keys + parts.keys
-        return waiting.associateWith { id -> (parts[id] ?: setOf(id)).sumOf { rows[it]?.waiting ?: 0L } }.filterValues { it != 0L }
+        return waiting
+            .associateWith { id -> (parts[id] ?: setOf(id)).mapNotNull(rows::get).sumOf { sign(it) * it.waiting } }
+            .filterValues { it != 0L }
     }
 
     /**
