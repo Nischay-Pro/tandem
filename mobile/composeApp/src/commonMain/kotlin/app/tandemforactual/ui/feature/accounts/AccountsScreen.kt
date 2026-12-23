@@ -281,7 +281,18 @@ private fun visibleAccountGroups(
             null
         } else {
             group.copy(
-                total = counting?.let { state.formatCounted(it.accountsTotal(accounts.map(AccountListItemUi::id))) }.orEmpty(),
+                total =
+                    counting
+                        ?.let {
+                            state.formatCounted(
+                                it.groupTotal(
+                                    accounts.associate { account ->
+                                        account.id to
+                                            (account.balanceMinor ?: 0L)
+                                    },
+                                ),
+                            )
+                        }.orEmpty(),
                 accounts = accounts,
             )
         }

@@ -84,7 +84,7 @@ Tap an account to open it. The top shows its icon, name, **On budget** or **Off 
 
 For an account in another currency, the approximate value in the budget's currency is shown under the balance. Other accounts show nothing under it, since the name and budget status are already at the top.
 
-As in Actual, an account's balance counts a split by its own total, even when its parts don't add up to it, and so does the cleared balance in [Reconcile](reconcile.md). The check that decides whether a closing account still holds money counts the parts, as Actual's does, and so do net worth and reports.
+As in Actual, an account's balance counts a split by its own total, even when its parts don't add up to it. So do the cleared balance in [Reconcile](reconcile.md), the account type totals on the Accounts screen (they equal the rows under them) and the running balance beside each transaction. The check that decides whether a closing account still holds money counts the parts, as Actual's does, and so do net worth, the on-budget and off-budget totals and reports.
 
 ### Quick actions
 

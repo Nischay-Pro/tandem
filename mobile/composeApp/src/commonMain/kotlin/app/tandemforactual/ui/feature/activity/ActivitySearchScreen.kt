@@ -288,8 +288,8 @@ private fun ColumnScope.ActivitySearchResultList(
     val balances =
         remember(sortedResultIndices, searchableRecords, balanceNow) {
             balanceNow?.let { now ->
-                val amounts = sortedResultIndices.mapNotNull { index -> searchableRecords.getOrNull(index)?.amountMinorUnits }
-                runningBalances(amounts, now)
+                val rows = sortedResultIndices.mapNotNull { index -> searchableRecords.getOrNull(index) }
+                runningBalances(registerSteps(rows, searchableRecords), now)
             }
         }
     val isLiveBudget = state.selectedBudgetId.isNotBlank()

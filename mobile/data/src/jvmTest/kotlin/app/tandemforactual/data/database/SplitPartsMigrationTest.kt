@@ -25,10 +25,12 @@ class SplitPartsMigrationTest {
                 try {
                     val dao = database.budgetRecordDao()
                     assertEquals(
-                        listOf("camel", "local", "snake"),
+                        listOf("camel", "gone", "local", "snake", "split/prefixed"),
                         dao.findSplitChildren("budget", "split").map { it.recordId }.sorted(),
                     )
+                    assertEquals(listOf("broken/prefixed"), dao.findSplitChildren("budget", "broken").map { it.recordId })
                     assertEquals(emptyList(), dao.findSplitChildren("budget", ""))
+                    assertEquals(emptyList(), dao.findSplitChildren("budget", "  "))
                 } finally {
                     database.close()
                 }
@@ -53,6 +55,12 @@ class SplitPartsMigrationTest {
                 row("blank", remote = """{"id":"blank","parent_id":""}"""),
                 row("split", remote = """{"id":"split","is_parent":true}"""),
                 row("invalid", remote = "not json"),
+                row("split/prefixed", remote = """{"id":"split/prefixed"}"""),
+                row("broken/prefixed", remote = "not json"),
+                row("spaced", remote = """{"id":"spaced","parent_id":"  "}"""),
+                row("gone", remote = """{"id":"gone","parent_id":"split"}""", deleted = true),
+                "INSERT INTO budget_records (budgetId, recordType, recordId, remoteJson, localDeleted, remoteDeleted, " +
+                    """syncGeneration) VALUES ('budget', 'payee', 'a/b', '{"parent_id":"split"}', 0, 0, 'g')""",
                 "UPDATE room_master_table SET identity_hash = '$VERSION_15_IDENTITY'",
                 "PRAGMA user_version = 15",
             ).forEach(connection::execSQL)
@@ -65,8 +73,11 @@ class SplitPartsMigrationTest {
         id: String,
         remote: String,
         local: String? = null,
+        deleted: Boolean = false,
     ) = "INSERT INTO budget_records (budgetId, recordType, recordId, remoteJson, localJson, localDeleted, remoteDeleted, " +
-        "syncGeneration) VALUES ('budget', 'transaction', '$id', '$remote', ${local?.let { "'$it'" } ?: "NULL"}, 0, 0, 'g')"
+        "syncGeneration) VALUES ('budget', 'transaction', '$id', '$remote', ${local?.let {
+            "'$it'"
+        } ?: "NULL"}, 0, ${if (deleted) 1 else 0}, 'g')"
 
     private companion object {
         const val VERSION_15_IDENTITY = "5177cb38d3d9bfe1195013fbd4af14ca"

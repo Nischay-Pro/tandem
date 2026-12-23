@@ -35,6 +35,7 @@ class OutboxMigrationTest {
                     assertNull(outbox.find("op-queued")?.appliedAtEpochMs)
                     assertEquals(7L, outbox.find("op-uploading")?.appliedAtEpochMs)
                     assertNull(outbox.find("op-retried")?.appliedAtEpochMs)
+                    assertEquals(listOf("part"), database.budgetRecordDao().findSplitChildren("budget", "split").map { it.recordId })
                 } finally {
                     database.close()
                 }
@@ -56,6 +57,8 @@ class OutboxMigrationTest {
                 row("op-queued", serverOperationId = "NULL", error = "NULL", updated = 5),
                 row("op-uploading", serverOperationId = "'op-uploading'", error = "'network-error'", updated = 7),
                 row("op-retried", serverOperationId = "'op-retried'", error = "NULL", updated = 9),
+                "INSERT INTO budget_records (budgetId, recordType, recordId, remoteJson, localDeleted, remoteDeleted, syncGeneration) " +
+                    """VALUES ('budget', 'transaction', 'part', '{"parent_id":"split"}', 0, 0, 'g')""",
                 "UPDATE room_master_table SET identity_hash = '$VERSION_14_IDENTITY'",
                 "PRAGMA user_version = 14",
             ).forEach(connection::execSQL)

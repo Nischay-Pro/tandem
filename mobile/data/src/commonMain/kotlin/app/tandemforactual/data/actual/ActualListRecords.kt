@@ -13,7 +13,7 @@ internal class ActualListRecords(
     fun accounts(notes: Map<String, String>): List<ActualRecord> {
         val balances =
             db
-                .query("SELECT acct, sum(amount) AS balance FROM transactions WHERE isChild = 0 AND tombstone = 0 GROUP BY acct")
+                .query("SELECT acct, sum(amount) AS balance FROM transactions WHERE parent_id IS NULL AND tombstone = 0 GROUP BY acct")
                 .associate { it["acct"] to it["balance"] }
         return db.query("SELECT * FROM accounts WHERE tombstone = 0 ORDER BY sort_order, name").map {
             val balance = balances[it["id"]]

@@ -215,7 +215,7 @@ internal fun BudgetRecordEntity.restoredFromRemote(): BudgetRecordEntity {
         transfer = searchMetadata?.transfer,
         isParent = searchMetadata?.isParent ?: false,
         sortOrder = searchMetadata?.sortOrder ?: 0.0,
-        parentId = searchMetadata?.parentId,
+        parentId = searchMetadata?.parentId ?: partsSplitFromId(recordId).takeIf { recordType == TRANSACTION_RECORD_TYPE },
     )
 }
 

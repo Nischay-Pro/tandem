@@ -26,10 +26,12 @@ internal val INDEX_SPLIT_PARTS_15_TO_16: Migration =
         override suspend fun migrate(connection: SQLiteConnection) {
             connection.execSQL("ALTER TABLE budget_records ADD COLUMN parentId TEXT")
             connection.execSQL(
-                "UPDATE budget_records SET parentId = NULLIF(CAST(COALESCE(" +
+                "UPDATE budget_records SET parentId = NULLIF(TRIM(CAST(COALESCE(" +
+                    "CASE WHEN json_valid(COALESCE(localJson, remoteJson)) = 1 THEN COALESCE(" +
                     "json_extract(COALESCE(localJson, remoteJson), '$.parentId'), " +
-                    "json_extract(COALESCE(localJson, remoteJson), '$.parent_id')) AS TEXT), '') " +
-                    "WHERE recordType = 'transaction' AND json_valid(COALESCE(localJson, remoteJson)) = 1",
+                    "json_extract(COALESCE(localJson, remoteJson), '$.parent_id')) END, " +
+                    "CASE WHEN instr(recordId, '/') > 1 THEN substr(recordId, 1, instr(recordId, '/') - 1) END) AS TEXT)), '') " +
+                    "WHERE recordType = 'transaction'",
             )
             connection.execSQL(
                 "CREATE INDEX IF NOT EXISTS index_budget_records_budgetId_recordType_parentId " +
