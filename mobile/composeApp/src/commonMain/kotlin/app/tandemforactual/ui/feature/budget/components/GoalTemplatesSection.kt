@@ -14,10 +14,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import app.tandemforactual.data.actual.GoalTemplateOutcome
 import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.applyGoalTemplates
 import app.tandemforactual.ui.core.session.budget.checkGoalTemplates
+import app.tandemforactual.ui.core.session.budget.noteOverridesFor
 import app.tandemforactual.ui.core.session.budget.previewGoalTemplates
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.ActionButtonRow
@@ -63,12 +66,16 @@ internal fun GoalTemplatesSection(
     var preview by remember(state.selectedBudgetId, state.selectedMonthId) { mutableStateOf<GoalTemplatesPreview?>(null) }
     var confirming by remember(state.selectedBudgetId, state.selectedMonthId) { mutableStateOf(false) }
     val skipped = mobileSession.planning.snoozedTargets(state.selectedMonthId)
-    LaunchedEffect(state.selectedBudgetId, state.selectedMonthId, skipped) {
+    val waitingNotes = mobileSession.budgetQueue.noteOverridesFor(state.selectedBudgetId, BudgetReorderKind.SET_CATEGORY_NOTE)
+    LaunchedEffect(state.selectedBudgetId, state.selectedMonthId, skipped, waitingNotes) {
         val edits = mobileSession.budgetEdits
-        val fill = edits.previewGoalTemplates(state.selectedBudgetId, state.selectedMonthId, false, null, skipped, password)
-        val overwrite = edits.previewGoalTemplates(state.selectedBudgetId, state.selectedMonthId, true, null, skipped, password)
+        val previewing: suspend (Boolean) -> GoalTemplateOutcome? = { force ->
+            edits.previewGoalTemplates(state.selectedBudgetId, state.selectedMonthId, force, null, skipped, password, waitingNotes)
+        }
+        val fill = previewing(false)
+        val overwrite = previewing(true)
         if (fill != null && overwrite != null) {
-            preview = GoalTemplatesPreview(fill, overwrite, edits.checkGoalTemplates(state.selectedBudgetId, password))
+            preview = GoalTemplatesPreview(fill, overwrite, edits.checkGoalTemplates(state.selectedBudgetId, password, waitingNotes))
         }
     }
     val apply: (Boolean) -> Unit = { force ->

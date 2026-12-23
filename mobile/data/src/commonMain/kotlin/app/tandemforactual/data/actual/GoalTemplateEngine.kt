@@ -7,6 +7,8 @@ import kotlinx.serialization.json.contentOrNull
 
 /** Marks a category whose templates live in `goal_def`, where Actual ignores template lines in its note. */
 private const val AUTOMATIONS_SOURCE = "ui"
+private const val WAITING_CATEGORY_SQL =
+    "SELECT id, name, '' AS note, template_settings AS settings FROM categories WHERE id = ? AND tombstone = 0"
 
 /** What applying templates did: how many categories it filled, or why it filled none, and targets it skipped. */
 data class GoalTemplateOutcome(
@@ -25,6 +27,7 @@ class GoalTemplateEngine(
     private val db: ActualDatabase,
     private val today: String,
     private val release: ActualRelease,
+    private val waitingNotes: Map<String, String> = emptyMap(),
 ) {
     private val tracking = db.first("SELECT value FROM preferences WHERE id = 'budgetType'")?.get("value") == "tracking"
 
@@ -51,16 +54,29 @@ class GoalTemplateEngine(
         val templates: List<GoalTemplate>,
     )
 
-    /** `getCategoriesWithTemplates`: categories whose note has template lines, in the order Actual's query returns them. */
-    private fun noteTemplates(): List<NoteTemplates> =
-        db
-            .query(
-                "SELECT c.id AS id, c.name AS name, n.note AS note, c.template_settings AS settings FROM notes n " +
-                    "JOIN categories c ON n.id = c.id WHERE c.id = n.id AND c.tombstone = 0 " +
-                    "AND (lower(note) LIKE '%#template%' OR lower(note) LIKE '%#goal%')",
-            ).filter { source(it["settings"]) != AUTOMATIONS_SOURCE }
-            .map { NoteTemplates(it["id"] as String, it["name"] as String, goalTemplatesFromNote(it["note"] as String, release)) }
-            .filter { it.templates.isNotEmpty() }
+    /**
+     * `getCategoriesWithTemplates`: categories whose note has template lines, in the order Actual's query returns them. A
+     * note still waiting to sync, [waitingNotes], stands in for the one Actual has.
+     */
+    private fun noteTemplates(): List<NoteTemplates> {
+        val saved =
+            db
+                .query(
+                    "SELECT c.id AS id, c.name AS name, n.note AS note, c.template_settings AS settings FROM notes n " +
+                        "JOIN categories c ON n.id = c.id WHERE c.id = n.id AND c.tombstone = 0 " +
+                        "AND (lower(note) LIKE '%#template%' OR lower(note) LIKE '%#goal%')",
+                )
+        val added =
+            waitingNotes.keys
+                .filter { id -> saved.none { it["id"] == id } }
+                .flatMap { id -> db.query(WAITING_CATEGORY_SQL, id) }
+        return (saved + added)
+            .filter { source(it["settings"]) != AUTOMATIONS_SOURCE }
+            .map {
+                val id = it["id"] as String
+                NoteTemplates(id, it["name"] as String, goalTemplatesFromNote(waitingNotes[id] ?: it["note"] as String, release))
+            }.filter { it.templates.isNotEmpty() }
+    }
 
     private fun source(settings: Any?): String? =
         (settings as? String)

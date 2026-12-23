@@ -13,16 +13,20 @@ suspend fun TandemApiClient.previewBudgetGoalTemplates(
     categoryIds: List<String>?,
     skipped: Set<String>,
     encryptionPassword: String?,
+    waitingNotes: Map<String, String> = emptyMap(),
 ): GoalTemplateOutcome =
     call {
-        budget(budgetId, encryptionPassword).goalTemplates(today(), actualRelease()) { it.preview(month, force, categoryIds, skipped) }
+        budget(budgetId, encryptionPassword).goalTemplates(today(), actualRelease(), waitingNotes) {
+            it.preview(month, force, categoryIds, skipped)
+        }
     }
 
 /** Template lines that don't parse and schedules they name that don't exist, worded as Actual's check words them. */
 suspend fun TandemApiClient.checkBudgetGoalTemplates(
     budgetId: String,
     encryptionPassword: String?,
-): List<String> = call { budget(budgetId, encryptionPassword).goalTemplates(today(), actualRelease()) { it.check() } }
+    waitingNotes: Map<String, String> = emptyMap(),
+): List<String> = call { budget(budgetId, encryptionPassword).goalTemplates(today(), actualRelease(), waitingNotes) { it.check() } }
 
 /**
  * Actual's "Apply budget templates" for [month]; [force] overwrites amounts, [categoryIds] limits it to those categories

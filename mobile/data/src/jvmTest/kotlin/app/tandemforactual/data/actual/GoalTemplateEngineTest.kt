@@ -23,6 +23,28 @@ class GoalTemplateEngineTest {
     }
 
     @Test
+    fun aNoteWaitingToSyncStandsInForTheOneActualHas() {
+        val f = parity.fixture("envelope")
+        val plain =
+            f.db
+                .query("SELECT id FROM categories WHERE tombstone = 0 AND is_income = 0 AND id NOT IN (SELECT id FROM notes)")
+                .first()["id"] as String
+        val waiting = f.engine().preview("2026-09", force = false)
+        assertEquals(26, waiting.applied)
+
+        val added = GoalTemplateEngine(f.db, f.today, f.release, mapOf(plain to "#template 75")).preview("2026-09", force = false)
+        assertEquals(27, added.applied)
+        assertEquals(75_00L, added.values.first { it.categoryId == plain }.budgeted)
+
+        val removed = GoalTemplateEngine(f.db, f.today, f.release, mapOf(f.id("Rent") to "")).preview("2026-09", force = false)
+        assertEquals(25, removed.applied)
+        assertTrue(removed.values.none { it.categoryId == f.id("Rent") })
+
+        val replaced = GoalTemplateEngine(f.db, f.today, f.release, mapOf(f.id("Rent") to "#template 10")).preview("2026-09", force = false)
+        assertEquals(10_00L, replaced.values.first { it.categoryId == f.id("Rent") }.budgeted)
+    }
+
+    @Test
     fun aPreviewReportsProblemsInsteadOfAmountsAndSkipsPassedTargets() {
         val preview = parity.fixture("errors").engine().preview("2026-11", force = false)
         assertEquals(0, preview.applied)
