@@ -66,7 +66,7 @@ Tap **Pay this card** on the card's **Payment readiness** card, or **Pay a card*
 4. Pick the date. It starts on **Today**. When the card's terms have a **Due day of the month**, **On the due date** picks its next due date: with a statement closing day, the latest statement's while it's unpaid, otherwise the open cycle's. **Another date** opens a calendar for any other day.
 5. Tap **Pay** with the amount.
 
-"A card payment is a transfer between your own accounts, so spending already budgeted on the card isn't budgeted twice." Tandem records it the way Actual records any transfer: one transaction leaves the paying account and one arrives in the card, each with the other account as its payee, linked to each other and without a category.
+"A card payment is a transfer between your accounts, so card spending isn't budgeted twice." Tandem records it the way Actual records any transfer: one transaction leaves the paying account and one arrives in the card, each with the other account as its payee, linked to each other and without a category.
 
 ### A payment that's already there
 

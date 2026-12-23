@@ -228,7 +228,6 @@
     <string name="setup_budget_is_ready">%1$s está listo. Ya tienes tu primera copia sin conexión en este dispositivo.</string>
     <string name="setup_budgets">Presupuestos</string>
     <string name="setup_cancel">Cancelar</string>
-    <string name="setup_certificate_check">%1$s usa un certificado en el que este dispositivo no confía, como uno autofirmado. Si es tu propio servidor, comprueba que esta huella coincida con la que muestra el servidor.</string>
     <string name="setup_certificate_fingerprint">Huella SHA-256</string>
     <string name="setup_certificate_trust">Confiar en este certificado para este servidor</string>
     <string name="setup_change">Cambiar</string>
@@ -273,7 +272,6 @@
     <string name="setup_opening_your_budget">Abriendo tu presupuesto</string>
     <string name="setup_optional">OPCIONAL</string>
     <string name="setup_password">Contraseña</string>
-    <string name="setup_password_saved_with_biometrics">No es tu contraseña de inicio de sesión de Actual. Tandem la guarda en este dispositivo protegida por biometría.</string>
     <string name="setup_preparing_your_offline_copy">Preparando tu copia sin conexión.</string>
     <string name="setup_progress_step">Progreso de configuración. Paso %1$d de 4: %2$s.</string>
     <string name="setup_secure_connection">Conexión segura</string>

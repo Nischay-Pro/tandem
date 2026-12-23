@@ -85,7 +85,7 @@ class RuleFindingsTest {
         composeTestRule
             .onNodeWithText(
                 "These rules make the same changes and differ only in the imported payee they look for. " +
-                    "One rule that matches any of them does the same job.",
+                    "One rule matching any of them does the job.",
             ).assertExists()
         composeTestRule.onNodeWithText("Rule 2 · Runs last").assertExists()
         composeTestRule.onNodeWithText("Imported payee is Tea").performClick()

@@ -234,7 +234,6 @@
     <string name="setup_budget_is_ready">%1$s er klart. En lokal kopi er lagret på denne enheten.</string>
     <string name="setup_budgets">Budsjetter</string>
     <string name="setup_cancel">Avbryt</string>
-    <string name="setup_certificate_check">%1$s bruker et sertifikat enheten ikke stoler på, for eksempel et selvsignert sertifikat. Hvis dette er din egen server, sjekk at fingeravtrykket stemmer med det serveren viser.</string>
     <string name="setup_certificate_fingerprint">SHA-256-fingeravtrykk</string>
     <string name="setup_certificate_trust">Stol på dette sertifikatet for denne serveren</string>
     <string name="setup_change">Endre</string>
@@ -278,7 +277,6 @@
     <string name="setup_opening_your_budget">Åpner budsjettet ditt</string>
     <string name="setup_optional">VALGFRITT</string>
     <string name="setup_password">Passord</string>
-    <string name="setup_password_saved_with_biometrics">Dette er ikke innloggingspassordet ditt for Actual. Tandem lagrer det på denne enheten, beskyttet med biometri.</string>
     <string name="setup_preparing_your_offline_copy">Klargjør den lokale kopien din.</string>
     <string name="setup_progress_step">Oppsett. Trinn %1$d av 4: %2$s.</string>
     <string name="setup_secure_connection">Sikker tilkobling</string>

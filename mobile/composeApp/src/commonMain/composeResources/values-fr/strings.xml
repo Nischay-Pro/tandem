@@ -216,7 +216,6 @@
     <string name="setup_budget_is_encrypted">%1$s est chiffré. Saisissez le mot de passe spécifique utilisé pour l’ouvrir dans Actual.</string>
     <string name="setup_budget_is_ready">%1$s est prêt. Votre première copie hors ligne est enregistrée sur cet appareil.</string>
     <string name="setup_cancel">Annuler</string>
-    <string name="setup_certificate_check">%1$s utilise un certificat non reconnu par cet appareil, par exemple un certificat auto-signé. S’il s’agit de votre serveur, vérifiez que cette empreinte correspond bien à la sienne.</string>
     <string name="setup_certificate_fingerprint">Empreinte SHA-256</string>
     <string name="setup_certificate_trust">Faire confiance à ce certificat pour ce serveur</string>
     <string name="setup_change">Modifier</string>
@@ -261,7 +260,6 @@
     <string name="setup_opening_your_budget">Ouverture de votre budget</string>
     <string name="setup_optional">FACULTATIF</string>
     <string name="setup_password">Mot de passe</string>
-    <string name="setup_password_saved_with_biometrics">Ce n’est pas votre mot de passe de connexion Actual. Tandem l’enregistre sur cet appareil, protégé par biométrie.</string>
     <string name="setup_preparing_your_offline_copy">Préparation de votre copie hors ligne.</string>
     <string name="setup_progress_step">Progression de la configuration. Étape %1$d sur 4 : %2$s.</string>
     <string name="setup_secure_connection">Connexion sécurisée</string>

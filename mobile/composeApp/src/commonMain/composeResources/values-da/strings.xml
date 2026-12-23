@@ -223,7 +223,6 @@
     <string name="setup_budget_is_ready">%1$s er klar. Din første offlinekopi er gemt på denne enhed.</string>
     <string name="setup_budgets">Budgetter</string>
     <string name="setup_cancel">Annuller</string>
-    <string name="setup_certificate_check">%1$s bruger et certifikat, som denne enhed ikke har tillid til – f.eks. et selvsigneret certifikat. Hvis det er din egen server, så tjek, at dette fingeraftryk stemmer med det, din server viser.</string>
     <string name="setup_certificate_fingerprint">SHA-256-fingeraftryk</string>
     <string name="setup_certificate_trust">Stol på dette certifikat for denne server</string>
     <string name="setup_change">Skift</string>
@@ -268,7 +267,6 @@
     <string name="setup_opening_your_budget">Åbner dit budget</string>
     <string name="setup_optional">VALGFRIT</string>
     <string name="setup_password">Adgangskode</string>
-    <string name="setup_password_saved_with_biometrics">Det er ikke din login-adgangskode til Actual. Tandem gemmer den på denne enhed, beskyttet med biometri.</string>
     <string name="setup_preparing_your_offline_copy">Klargør din offlinekopi.</string>
     <string name="setup_progress_step">Opsætning. Trin %1$d af 4: %2$s.</string>
     <string name="setup_secure_connection">Sikker forbindelse</string>

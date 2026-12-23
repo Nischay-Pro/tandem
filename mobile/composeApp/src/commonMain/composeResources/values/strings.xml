@@ -148,7 +148,7 @@
     <string name="accounts_close_category">Budget category (optional)</string>
     <string name="accounts_close_category_info">This account is off budget, so moving the balance there needs a category.</string>
     <string name="accounts_close_category_required">Budget category</string>
-    <string name="accounts_close_future_dated">This account has %1$s in future-dated transactions, so its balance needs to go somewhere before it closes.</string>
+    <string name="accounts_close_future_dated">This account has %1$s in future-dated transactions. Pick where its balance goes.</string>
     <string name="accounts_close_message">Actual will close this account and unlink its bank connection.</string>
     <string name="accounts_close_message_delete">This account has no transactions, so it will be deleted.</string>
     <string name="accounts_close_message_keep">Actual will close this account and keep its transactions.</string>
@@ -241,7 +241,7 @@
         <item quantity="other">%1$d rows already in Actual will be skipped.</item>
     </plurals>
     <string name="accounts_import_already_in_actual_label">Already in Actual</string>
-    <string name="accounts_import_amount_ambiguous">Couldn’t read the amount “%1$s”. This amount is ambiguous. Remove the grouping mark or include the decimal mark.</string>
+    <string name="accounts_import_amount_ambiguous">Couldn’t read “%1$s”. Remove the grouping mark or include the decimal mark.</string>
     <string name="accounts_import_amount_conflicting_signs">This amount has conflicting signs. Use a single sign.</string>
     <string name="accounts_import_amount_decimals">Couldn’t read the amount “%1$s”. Check its decimal places.</string>
     <string name="accounts_import_amount_missing">An amount is missing. Enter an amount for this row.</string>
@@ -268,7 +268,7 @@
     <string name="accounts_import_csv_unfinished_quote">The CSV contains an unfinished quoted value.</string>
     <string name="accounts_import_csv_unreadable">Couldn’t read this CSV.</string>
     <string name="accounts_import_currency_unsupported">This budget’s currency format isn’t supported for statement imports.</string>
-    <string name="accounts_import_damaged">Couldn’t read this file. It may be damaged or saved in another format. Export it from your bank again.</string>
+    <string name="accounts_import_damaged">Couldn’t read this file. It may be damaged. Export it from your bank again.</string>
     <string name="accounts_import_date_format">Date format</string>
     <string name="accounts_import_date_invalid">Couldn’t read this date. Check the selected date format.</string>
     <string name="accounts_import_date_unreadable">Couldn’t read the date “%1$s”. Check the selected date format.</string>
@@ -286,10 +286,10 @@
         <item quantity="one">%1$d transaction in Actual has this amount. Choose the right one.</item>
         <item quantity="other">%1$d transactions in Actual have this amount. Choose the right one.</item>
     </plurals>
-    <string name="accounts_import_explain_group">Several rows from this merchant on this day have the same amount. Pair each one with its transaction.</string>
+    <string name="accounts_import_explain_group">Several rows from this merchant on this day have the same amount. Pair each with its transaction.</string>
     <string name="accounts_import_explain_imported">Imported before, so it’s skipped.</string>
     <string name="accounts_import_explain_matched">Same amount in Actual, %1$s.</string>
-    <string name="accounts_import_explain_may_be_another">The transaction with this amount may be a different purchase. Match it if it’s the same one, or choose New to add this row.</string>
+    <string name="accounts_import_explain_may_be_another">That transaction may be a different purchase. Match it if it’s the same one, or choose New.</string>
     <string name="accounts_import_explain_new">Not in Actual yet.</string>
     <plurals name="accounts_import_explain_no_same_amount">
         <item quantity="one">Nothing in Actual has this exact amount within %1$d day.</item>
@@ -300,7 +300,7 @@
         <item quantity="other">This account has no transactions within %1$d days of this date.</item>
     </plurals>
     <string name="accounts_import_explain_opposite_sign">Actual has %1$s on %2$s. This statement may show spending as positive amounts.</string>
-    <string name="accounts_import_explain_other_amount">The transaction with this row’s bank ID has a different amount. Match it if it’s the same one, or choose New to add this row.</string>
+    <string name="accounts_import_explain_other_amount">The transaction with this bank ID has a different amount. Match it if it’s the same one, or choose New.</string>
     <plurals name="accounts_import_explain_too_far">
         <item quantity="one">The closest %1$s in Actual is %2$s, more than %3$d day away.</item>
         <item quantity="other">The closest %1$s in Actual is %2$s, more than %3$d days away.</item>
@@ -415,7 +415,7 @@
     <string name="accounts_reconcile">Reconcile</string>
     <string name="accounts_reconcile_account">Reconcile account</string>
     <string name="accounts_reconcile_adjustment_confirm">Create and reconcile</string>
-    <string name="accounts_reconcile_adjustment_message">Your cleared balance %1$s needs %2$s to match your statement balance of %3$s. Tandem adds one cleared transaction of %2$s dated today with the note “%4$s”, then marks it and the ticked transactions reconciled.</string>
+    <string name="accounts_reconcile_adjustment_message">Cleared balance %1$s needs %2$s to match the statement balance %3$s. Adds a cleared transaction dated today with the note “%4$s” and reconciles it with the ticked ones.</string>
     <string name="accounts_reconcile_adjustment_note">Reconciliation balance adjustment</string>
     <string name="accounts_reconcile_adjustment_title">Create reconciliation transaction?</string>
     <string name="accounts_reconcile_cleared_balance">Cleared balance</string>
@@ -479,7 +479,7 @@
     <string name="activity_choose_budget">Choose budget</string>
     <string name="activity_delete_reconciled_confirm">Delete</string>
     <string name="activity_delete_reconciled_dismiss">Keep it</string>
-    <string name="activity_delete_reconciled_message">This transaction was reconciled against a statement. Deleting it can make the account stop matching that statement. You can undo until the budget syncs.</string>
+    <string name="activity_delete_reconciled_message">Deleting a reconciled transaction can make the account stop matching its statement. You can undo until the budget syncs.</string>
     <string name="activity_delete_reconciled_title">Delete a reconciled transaction?</string>
     <string name="activity_delete_selected">Delete selected</string>
     <string name="activity_edit_selected">Edit selected</string>
@@ -995,7 +995,7 @@
     <string name="bank_failure_account_missing">the bank no longer shares this account</string>
     <string name="bank_failure_message_reconnect">Last sync failed because %1$s. Reconnect it in Actual’s web app, or link a different account.</string>
     <string name="bank_failure_message_sign_in">Last sync failed because %1$s. Sign in at the bank again to reconnect it.</string>
-    <string name="bank_failure_message_unreadable">Last sync failed because %1$s. Tandem skipped this account, so nothing was saved. Try again later. If it keeps failing, sync it from Actual’s web app.</string>
+    <string name="bank_failure_message_unreadable">Last sync failed because %1$s. Nothing was saved. Try again later, or sync from Actual’s web app.</string>
     <string name="bank_failure_needs_attention">the bank needs attention</string>
     <string name="bank_failure_rate_limited">the bank asked to wait before syncing again</string>
     <string name="bank_failure_sign_in_required">the bank needs you to sign in again</string>
@@ -1053,7 +1053,7 @@
     <string name="bank_relink_detail">Keeps this budget account and its history</string>
     <string name="bank_relink_other">Link to a different bank account</string>
     <string name="bank_review_new">Review new bank transactions</string>
-    <string name="bank_review_new_detail">Bank sync adds #unreviewed to the notes of each new transaction, so it waits under To approve on its account until you approve it. Shared with Actual.</string>
+    <string name="bank_review_new_detail">New transactions get #unreviewed in their notes and wait under To approve until you approve them. Shared with Actual.</string>
     <string name="bank_server_unreachable">Couldn’t reach your Actual server. Check your connection and try again.</string>
     <string name="bank_server_unreachable_retry">Couldn’t reach your Actual server. Try again.</string>
     <string name="bank_set_up">Set up</string>
@@ -1065,7 +1065,7 @@
     <string name="bank_simplefin_access_check_failed">Couldn’t check your server access. You can still save a token for this budget.</string>
     <string name="bank_simplefin_budget_only">Saved for this budget only. Only a server admin can set a token for every budget.</string>
     <string name="bank_simplefin_checking_access">Checking server access…</string>
-    <string name="bank_simplefin_intro">Paste a setup token from SimpleFIN Bridge. Your Actual server uses it to connect and keeps the access. Tandem doesn’t store it.</string>
+    <string name="bank_simplefin_intro">Paste a setup token from SimpleFIN Bridge. Your Actual server keeps the access, not Tandem.</string>
     <string name="bank_simplefin_paste">Paste token</string>
     <string name="bank_simplefin_remove">Remove this budget’s token</string>
     <string name="bank_simplefin_remove_detail">The budget goes back to the server’s token, if there is one</string>
@@ -1078,7 +1078,7 @@
     <string name="bank_simplefin_token_rejected">SimpleFIN didn’t accept the token. Get a new setup token and set it up again.</string>
     <string name="bank_sync_accounts">Sync accounts</string>
     <string name="bank_sync_custom">Custom interval</string>
-    <string name="bank_sync_detail">Linked accounts sync once any hasn’t synced in this long: while Tandem is open, and in the background when Schedule background sync is on. Shared with Actual.</string>
+    <string name="bank_sync_detail">Syncs linked accounts once any is this out of date, in the background too if Schedule background sync is on. Shared with Actual.</string>
     <string name="bank_sync_every">Every</string>
     <string name="bank_sync_every_12_hours">Every 12 hours</string>
     <string name="bank_sync_every_day">Every day</string>
@@ -1196,9 +1196,9 @@
     <string name="budget_copying">Copying…</string>
     <string name="budget_create_group">Create group</string>
     <string name="budget_delete">Delete</string>
-    <string name="budget_delete_category_in_use">%1$s is used by existing transactions or has a budgeted amount in at least one month. Are you sure you want to delete it? If so, you must select another category to transfer existing transactions and balance to.</string>
+    <string name="budget_delete_category_in_use">%1$s has transactions or budgeted amounts. Pick another category to receive its transactions and balance.</string>
     <string name="budget_delete_group">Delete group</string>
-    <string name="budget_delete_group_message">Categories in the group %1$s are used by existing transactions or have a budgeted amount in at least one month. Are you sure you want to delete it? If so, you must select another category to transfer existing transactions and balance to.</string>
+    <string name="budget_delete_group_message">Categories in %1$s have transactions or budgeted amounts. Pick another category to receive their transactions and balance.</string>
     <string name="budget_delete_must_select_category">You must select a category.</string>
     <string name="budget_delete_named">Delete %1$s?</string>
     <string name="budget_delete_template">Delete %1$s</string>
@@ -1234,7 +1234,7 @@
         <item quantity="one">%1$d category already has an amount that its template changes. Overwriting replaces them, as Actual does.</item>
         <item quantity="other">%1$d categories already have amounts that their templates change. Overwriting replaces them, as Actual does.</item>
     </plurals>
-    <string name="budget_goal_templates_source">Uses the #template and #goal lines from each category’s note, so results match Apply budget templates in Actual.</string>
+    <string name="budget_goal_templates_source">Uses the #template and #goal lines in each category’s note, as Apply budget templates does in Actual.</string>
     <string name="budget_got_it">Got it</string>
     <string name="budget_grid_all">All</string>
     <string name="budget_grid_balance">Balance</string>
@@ -1270,7 +1270,7 @@
     <string name="budget_hide_hidden_items">Hide hidden items</string>
     <string name="budget_hide_named">Hide %1$s</string>
     <string name="budget_hold_amount">Hold amount</string>
-    <string name="budget_hold_automatic_detail">Income categories set to hold their money are holding it for next month, so you can’t hold more by hand.</string>
+    <string name="budget_hold_automatic_detail">Income categories set to hold their money already hold it for next month.</string>
     <string name="budget_hold_capped">To budget has only %1$s, so that’s what will be held.</string>
     <string name="budget_hold_divide_by_zero">Can’t divide by zero.</string>
     <string name="budget_hold_largest_amount">Largest amount is %1$s.</string>
@@ -1296,7 +1296,7 @@
     <string name="budget_locked_allow">Allow on this device</string>
     <string name="budget_locked_clear_failed">Couldn’t remove the saved password from this device, so this stays on. Try again.</string>
     <string name="budget_locked_keep_off">Keep it off</string>
-    <string name="budget_locked_risk">Your budget stays encrypted on the server, but anyone who gets into this device and its apps could open it. Leave this off to keep the password only in your head and sync while unlocked.</string>
+    <string name="budget_locked_risk">Anyone who gets into this device and its apps could open the budget. Leave this off to keep the password only in your head.</string>
     <string name="budget_locked_save_failed">Couldn’t save the password on this device, so this stays off. Try again.</string>
     <string name="budget_locked_sync_unavailable">Encrypted budgets sync only while unlocked.</string>
     <string name="budget_month_note">Month note</string>
@@ -1360,13 +1360,13 @@
     <string name="budget_pref_planning">Planning</string>
     <string name="budget_pref_remaining_amounts">Remaining category amounts</string>
     <string name="budget_pref_rollover_detail">Turn on for a category from its page in Budget</string>
-    <string name="budget_pref_rollover_envelope_note">Unused money always stays in its category. Overspending rollover only changes where a shortfall comes from.</string>
-    <string name="budget_pref_rollover_tracking_note">Without rollover, each month starts from its own plan. With it, a category’s leftover or overspending carries forward.</string>
+    <string name="budget_pref_rollover_envelope_note">Unused money stays in its category. Rollover only changes where overspending comes from.</string>
+    <string name="budget_pref_rollover_tracking_note">With rollover, a category’s leftover or overspending carries forward. Without it, each month starts fresh.</string>
     <string name="budget_pref_selected_actual_budget">Selected Actual budget</string>
     <string name="budget_pref_start_of_week">Start of week</string>
     <string name="budget_pref_sync_center_detail">Sync now, see status, and review changes</string>
     <string name="budget_pref_sync_on_open">Sync while a budget is open</string>
-    <string name="budget_pref_sync_on_open_detail">Check for server changes when you open a budget or come back to Tandem, then every minute while it’s open</string>
+    <string name="budget_pref_sync_on_open_detail">Checks for server changes when you open a budget or return to Tandem, then every minute</string>
     <string name="budget_pref_sync_over">Sync over</string>
     <string name="budget_pref_sync_over_detail">Automatic syncs use this. Sync now always works.</string>
     <string name="budget_pref_uses_actual">Uses Actual budget settings</string>
@@ -1375,7 +1375,7 @@
     <string name="budget_projected_savings">Projected savings</string>
     <string name="budget_quick_assign_last_month">Assign last month’s spending</string>
     <string name="budget_quick_budget_last_month">Budget last month’s spending</string>
-    <string name="budget_read_locked_keeps">To let Siri and Shortcuts read this budget while it’s locked, and sync it in the background, Tandem keeps its password in this device’s Keychain, usable after the first unlock since restart.</string>
+    <string name="budget_read_locked_keeps">Keeps this budget’s password in the Keychain, usable after the first unlock since restart, so Siri, Shortcuts and background sync can read it while locked.</string>
     <string name="budget_read_locked_needs_unlock">Unlock the budget to allow reading while locked</string>
     <string name="budget_read_locked_off">Off: open Tandem to unlock it</string>
     <string name="budget_read_locked_on">Siri, Shortcuts and background sync can read it</string>
@@ -1426,13 +1426,13 @@
     <string name="budget_status_unknown_detail">Tandem hasn’t confirmed these edits. Check their status.</string>
     <string name="budget_still_to_spend">You can still spend</string>
     <string name="budget_still_to_spend_per_day">About %1$s a day</string>
-    <string name="budget_sync_locked_keeps">To sync in the background and let automation apps read this budget while it’s locked, Tandem keeps its password in this device’s protected storage, where it can be used without your fingerprint or the password.</string>
+    <string name="budget_sync_locked_keeps">Keeps this budget’s password in protected storage, usable without your fingerprint or password, so background sync and automation apps can read it while locked.</string>
     <string name="budget_sync_locked_needs_unlock">Unlock the budget to allow syncing while locked</string>
     <string name="budget_sync_locked_off">Off: syncs only while unlocked</string>
     <string name="budget_sync_locked_on">Keeps the password on this device so syncs and automation apps work while locked</string>
     <string name="budget_sync_locked_question">Sync while locked?</string>
     <string name="budget_sync_locked_title">Schedule background sync</string>
-    <string name="budget_sync_stopped">Background sync stopped because this device no longer had this budget’s password, for example after it changed in Actual. Turn on Schedule background sync to start it again.</string>
+    <string name="budget_sync_stopped">Background sync stopped because this device no longer has the budget’s password. Turn on Schedule background sync to restart it.</string>
     <string name="budget_target_snooze">Snooze target this month</string>
     <string name="budget_target_snoozed">Snoozed this month</string>
     <string name="budget_target_snoozed_detail">This target asks for nothing this month, and templates skip it. It counts again next month.</string>
@@ -1570,7 +1570,7 @@
         <item quantity="one">%1$d category already has an amount this month. Applying “%2$s” replaces them.</item>
         <item quantity="other">%1$d categories already have amounts this month. Applying “%2$s” replaces them.</item>
     </plurals>
-    <string name="budget_templates_set_in_actual">These templates are set with budget automations in Actual, not in the category’s note. Tandem applies them, but you can only add, change or remove them in Actual.</string>
+    <string name="budget_templates_set_in_actual">These templates are set with budget automations in Actual. Add, change or remove them there.</string>
     <plurals name="budget_templates_still_empty">
         <item quantity="one">%1$d category with templates · %2$d still empty</item>
         <item quantity="other">%1$d categories with templates · %2$d still empty</item>
@@ -1591,9 +1591,9 @@
     <string name="budget_type_keep_tracking">Keep tracking</string>
     <string name="budget_type_switch">Switch</string>
     <string name="budget_type_switch_to_envelope">Switch to envelope?</string>
-    <string name="budget_type_switch_to_envelope_changes">Income is assigned to categories again, and To budget, holds and moving money come back. Your tracking plans are kept and come back if you switch again.</string>
+    <string name="budget_type_switch_to_envelope_changes">Income is assigned to categories again, and To budget, holds and moving money return. Tracking plans are kept.</string>
     <string name="budget_type_switch_to_tracking">Switch to tracking?</string>
-    <string name="budget_type_switch_to_tracking_changes">Categories get a monthly plan instead of money. To budget, holds and moving money go away, and income categories get an expected amount. Your envelope amounts are kept and come back if you switch again.</string>
+    <string name="budget_type_switch_to_tracking_changes">Categories get a monthly plan and income categories an expected amount. To budget, holds and moving money go away. Envelope amounts are kept.</string>
     <string name="budget_type_tracking">Tracking</string>
     <string name="budget_type_tracking_description">Each category gets a monthly plan, and you see what you spent and saved against it.</string>
     <string name="budget_undo_held">Held %1$s for next month</string>
@@ -1605,7 +1605,7 @@
     <string name="budget_undo_set_hidden">Changed %1$s</string>
     <string name="budget_unpin">Remove from Essentials</string>
     <string name="budget_waiting_to_sync">Waiting to sync</string>
-    <string name="budget_widget_amounts_detail">Widgets open this budget with the password kept on this device. App lock and Hide budget amounts still hide amounts.</string>
+    <string name="budget_widget_amounts_detail">Widgets use the password kept on this device. App lock and Hide budget amounts still hide amounts.</string>
     <string name="budget_widget_amounts_title">Show amounts in widgets</string>
     <string name="budget_word_assigned">Assigned</string>
     <string name="budget_word_expected">Expected</string>
@@ -1622,7 +1622,7 @@
     <string name="card_pay_date_due">On the due date</string>
     <string name="card_pay_date_other">Another date</string>
     <string name="card_pay_date_today">Today</string>
-    <string name="card_pay_explainer">A card payment is a transfer between your own accounts, so spending already budgeted on the card isn’t budgeted twice.</string>
+    <string name="card_pay_explainer">A card payment is a transfer between your accounts, so card spending isn’t budgeted twice.</string>
     <string name="card_pay_from">Pay from</string>
     <string name="card_pay_home_row">Pay a card</string>
     <string name="card_pay_home_row_detail">Choose a card, an amount and the account it comes from</string>
@@ -1645,7 +1645,7 @@
     <string name="card_ready_interest">Estimated interest</string>
     <string name="card_ready_interest_detail">A month at %1$s APR, on debt that carries over</string>
     <string name="card_ready_interest_short">About %1$s interest a month</string>
-    <string name="card_ready_link_category">Spending from funded categories is already covered. Pick this card’s debt category in its terms to tell carried debt apart.</string>
+    <string name="card_ready_link_category">Spending from funded categories is already covered. Pick this card’s debt category to tell carried debt apart.</string>
     <string name="card_ready_no_rate">No rate for %1$s yet</string>
     <string name="card_ready_no_rate_detail">Add a rate for %1$s to compare this card with your budget.</string>
     <string name="card_ready_off_budget">Off-budget cards aren’t paid from categories, so only the balance is shown.</string>
@@ -1756,15 +1756,15 @@
     <string name="checkup_rule_missing">Rule no longer on this device</string>
     <string name="checkup_rule_missing_action">It uses a %1$s that no longer exists, so it can’t make the change it promises.</string>
     <string name="checkup_rule_missing_condition">It looks for a %1$s that no longer exists, so that part never matches.</string>
-    <string name="checkup_rule_near_duplicate_detail">These rules make the same changes and differ only in the %1$s they look for. One rule that matches any of them does the same job.</string>
+    <string name="checkup_rule_near_duplicate_detail">These rules make the same changes and differ only in the %1$s they look for. One rule matching any of them does the job.</string>
     <string name="checkup_rule_needs_fixing">Needs fixing</string>
     <string name="checkup_rule_never_runs">Never runs</string>
     <string name="checkup_rule_no_actions_detail">It has no actions, so transactions it matches stay as they are.</string>
     <string name="checkup_rule_no_conditions_detail">It has no conditions, and Actual only runs rules that have at least one.</string>
-    <string name="checkup_rule_no_op_detail">Setting the %1$s has no effect: it’s empty, matches what the rule looks for, or a later step in the same rule replaces it.</string>
+    <string name="checkup_rule_no_op_detail">Setting the %1$s has no effect: it’s empty, already matches, or a later step replaces it.</string>
     <string name="checkup_rule_number">Rule %1$d</string>
     <string name="checkup_rule_points_to_deleted">Points to something deleted</string>
-    <string name="checkup_rule_shadowed_detail">Whenever it runs, the rule below also runs afterwards in the same stage and sets the %1$s, so its changes never stick.</string>
+    <string name="checkup_rule_shadowed_detail">The rule below runs afterwards in the same stage and sets the %1$s, so these changes never stick.</string>
     <string name="checkup_rule_step_changes_nothing">Has a step that changes nothing</string>
     <string name="checkup_rule_stop_listing">Stop listing this here</string>
     <string name="checkup_rule_suggestion">Suggestion</string>
@@ -1844,9 +1844,9 @@
     <string name="crypto_add">Add coin</string>
     <string name="crypto_balance_updated">Balance adjustment added</string>
     <string name="crypto_holdings">Holdings</string>
-    <string name="crypto_intro">Track the coins you hold and what they’re worth. Your holdings stay in Tandem. Actual only sees the balance updates you choose to make.</string>
+    <string name="crypto_intro">Track the coins you hold and their value. Holdings stay in Tandem. Actual only sees balance updates you choose.</string>
     <string name="crypto_picker_failed">Couldn’t reach CoinLore. Pick from the saved list, or type the coin’s name.</string>
-    <string name="crypto_picker_offline">Turn on Look up crypto prices in Connected services to pick from CoinLore’s list, or type the coin’s name.</string>
+    <string name="crypto_picker_offline">Turn on Look up crypto prices to pick from CoinLore’s list, or type the coin’s name.</string>
     <string name="crypto_picker_search">Search coins</string>
     <string name="crypto_picker_search_all">Search all coins for “%1$s”</string>
     <string name="crypto_picker_search_hint">Name or symbol</string>
@@ -1857,7 +1857,7 @@
     <string name="crypto_prices_as_of">Prices as of %1$s, %2$s. Data provided by CoinLore.</string>
     <string name="crypto_prices_busy">CoinLore is busy, so prices update later. The last prices still count.</string>
     <string name="crypto_prices_off">Look up prices on CoinLore</string>
-    <string name="crypto_prices_off_detail">Off. Turn on Look up crypto prices in Connected services. Until then, coins count at the value you enter.</string>
+    <string name="crypto_prices_off_detail">Off. Turn on Look up crypto prices in Connected services. Until then, coins use the value you enter.</string>
     <string name="crypto_prices_unknown">CoinLore has no price for %1$s. Enter a value by hand instead.</string>
     <string name="crypto_prices_unreachable">Couldn’t reach CoinLore. The last prices still count.</string>
     <string name="crypto_prices_unreadable">CoinLore sent prices Tandem couldn’t read. The last prices still count.</string>
@@ -1886,7 +1886,7 @@
     <string name="currency_date_invalid">Use a date like 2026-11-21.</string>
     <string name="currency_estimates_note">Converted values are estimates. Rates move.</string>
     <string name="currency_fetch_next_time">Tandem fetches rates the next time this budget opens or syncs.</string>
-    <string name="currency_intro">Actual keeps each budget in one currency. Mark accounts that hold another currency and add a rate, and Tandem shows their balances in their own currency and an approximate total in %1$s. Actual’s balances never change.</string>
+    <string name="currency_intro">Actual keeps each budget in one currency. Mark accounts in another currency and add a rate to see their own balances and an approximate total in %1$s. Actual’s balances never change.</string>
     <string name="currency_last_fetched">Last fetched %1$s.</string>
     <string name="currency_missing_rates">Add a rate for %1$s to include those accounts in the total.</string>
     <string name="currency_needs_rate">Needs a rate</string>
@@ -1979,7 +1979,7 @@
     <string name="export_range_all">Everything</string>
     <string name="export_range_year">This year</string>
     <string name="export_section">Export</string>
-    <string name="extension_sync_found_detail">Another device already syncs planning details through it. Scan the QR code it shows for its recovery key, or enter the key, to sync them here too.</string>
+    <string name="extension_sync_found_detail">Another device already syncs planning details. Scan its QR code or enter its recovery key to sync them here too.</string>
     <string name="extension_sync_found_enter_key">Enter recovery key</string>
     <string name="extension_sync_found_setup_detail">Sync planning details, such as savings goals and debt plans, across your devices? If you skip, they stay on this device.</string>
     <string name="extension_sync_found_skip">Skip</string>
@@ -2006,7 +2006,7 @@
     <string name="foreign_fee_error_flat">Enter a flat fee of zero or more, such as 0.50.</string>
     <string name="foreign_fee_error_percent">Enter a percent from 0 to 100, such as 3 or 2.75.</string>
     <string name="foreign_fee_flat">Flat fee per purchase in %1$s</string>
-    <string name="foreign_fee_intro">What this account charges for each purchase in another currency. When you type an amount in another currency on this account, Tandem adds the fee.</string>
+    <string name="foreign_fee_intro">What this account charges per purchase in another currency. Tandem adds it when you enter a foreign amount.</string>
     <string name="foreign_fee_label">%1$s · %2$s</string>
     <string name="foreign_fee_label_field">Fee label</string>
     <string name="foreign_fee_percent">Percent of each purchase</string>
@@ -2097,9 +2097,9 @@
     <string name="headers_missing_value">Header “%1$s” needs a value.</string>
     <string name="headers_reserved">“%1$s” is managed by Tandem and can’t be set here.</string>
     <string name="held_budget_claim_confirm">Yes, it was me</string>
-    <string name="held_budget_claim_message">Changes still waiting there will sync under your sign-in. Goals, debts, retirement and other plans saved only on this device will be yours. You can’t undo this.</string>
+    <string name="held_budget_claim_message">Waiting changes will sync under your sign-in. Goals, debts, retirement and other plans saved only here become yours. This can’t be undone.</string>
     <string name="held_budget_claim_title">Did you save “%1$s” here?</string>
-    <string name="held_budget_other_person">“%1$s” is saved on this device under another sign-in, so it stays closed. To open it here, sign in that way and remove it from this device first.</string>
+    <string name="held_budget_other_person">“%1$s” is saved here under another sign-in, so it stays closed. Sign in that way and remove it to open it here.</string>
     <string name="held_budget_unknown">Tandem can’t tell who saved “%1$s” on this device, so it stays closed.</string>
     <string name="held_budget_unknown_claim">It was me</string>
     <string name="help_disclosure_collapsed">Collapsed</string>
@@ -2171,11 +2171,11 @@
     <string name="household_another_device">Another device</string>
     <string name="household_devices">Devices</string>
     <string name="household_devices_detail">Names show in change history. They come from each device and aren’t verified by Actual.</string>
-    <string name="household_intro">Actual decides who can open this budget. Everyone who can sees the same accounts and transactions, and their changes sync to you.</string>
+    <string name="household_intro">Actual decides who can open this budget. Everyone who can sees the same accounts and transactions.</string>
     <string name="household_invite">Join our budget “%1$s” in Tandem. Install Tandem, enter the server address %2$s and sign in with the account our Actual admin made for you.</string>
     <string name="household_invite_default_budget">Budget</string>
     <string name="household_invite_default_server">our Actual server</string>
-    <string name="household_month_detail">Spending by whose account paid it. Who owns each account is kept in Tandem and never written to Actual.</string>
+    <string name="household_month_detail">Spending by whose account paid it. Account owners stay in Tandem, never written to Actual.</string>
     <string name="household_month_edit">Edit people and accounts</string>
     <string name="household_month_joint">Joint accounts</string>
     <string name="household_month_joint_shared">%1$s of it shared costs, already split</string>
@@ -2216,7 +2216,7 @@
     <string name="household_setup_shared_detail">Spending in these categories is split between everyone, whoever paid.</string>
     <string name="household_setup_shares_invalid">Shares must add up to 100%, or all be left blank.</string>
     <string name="household_setup_stop">Stop splitting</string>
-    <string name="household_setup_stop_message">People, account owners and shared categories are removed from Tandem. Your budget in Actual doesn’t change.</string>
+    <string name="household_setup_stop_message">Removes people, account owners and shared categories from Tandem. Actual doesn’t change.</string>
     <string name="household_setup_stop_title">Stop splitting spending?</string>
     <string name="household_share_invite">Share an invite</string>
     <string name="household_share_openid">Your server uses OpenID, so each person gets their own sign-in</string>
@@ -2235,11 +2235,11 @@
     <string name="household_step_add">Add them in Actual</string>
     <string name="household_step_add_detail">In Actual’s settings, open the user directory and add the person.</string>
     <string name="household_step_openid">Turn on OpenID in Actual</string>
-    <string name="household_step_openid_detail">An admin sets up OpenID sign-in in Actual’s settings. Actual shares budgets per person only with OpenID.</string>
+    <string name="household_step_openid_detail">An admin sets up OpenID in Actual’s settings. Actual shares budgets per person only with OpenID.</string>
     <string name="household_step_password">Share the budget encryption password</string>
     <string name="household_step_password_detail">This budget is encrypted. Tell them its budget encryption password in person, never in the invite.</string>
     <string name="household_step_planning">Share planning details</string>
-    <string name="household_step_planning_detail">Shared goals and debt details reach their device once it has the planning recovery key from Settings.</string>
+    <string name="household_step_planning_detail">Shared goals and debt details reach their device once it has the planning recovery key.</string>
     <string name="household_step_sign_in">They sign in with Tandem</string>
     <string name="household_step_sign_in_detail">They enter %1$s and sign in. The budget then shows up in their list.</string>
     <string name="household_this_budget">this budget</string>
@@ -2350,7 +2350,7 @@
         <item quantity="one">%1$d category may overspend</item>
         <item quantity="other">%1$d categories may overspend</item>
     </plurals>
-    <string name="insights_forecast_note">Estimates follow how your spending usually lands after this point in the month, from up to 6 months of history, adjusted for your pace so far. Without history, spending so far is stretched over the month. They’re a guide, not a promise.</string>
+    <string name="insights_forecast_note">Estimates use how your spending usually lands after this point in the month, from up to 6 months of history. They’re a guide, not a promise.</string>
     <string name="insights_forecast_nothing">Nothing to forecast yet</string>
     <string name="insights_forecast_nothing_detail">Spending recorded this month will be projected here.</string>
     <string name="insights_forecast_on_pace">On pace to spend</string>
@@ -2439,8 +2439,8 @@
     <string name="insights_subscriptions_monthly">About each month</string>
     <string name="insights_subscriptions_next_around">next around %1$s</string>
     <string name="insights_subscriptions_none">No subscriptions found</string>
-    <string name="insights_subscriptions_none_detail">Tandem looks for a payee charged at least three times, weekly, monthly, every quarter or yearly, for a similar amount.</string>
-    <string name="insights_subscriptions_note">Found on this device from your transactions. Each amount is the latest charge. The monthly total converts weekly, quarterly and yearly charges to a monthly amount.</string>
+    <string name="insights_subscriptions_none_detail">A payee charged at least three times at a regular interval for a similar amount.</string>
+    <string name="insights_subscriptions_note">Found on this device from your transactions. Amounts are the latest charge, and the monthly total converts other intervals.</string>
     <string name="insights_subscriptions_price_increases">Price increases</string>
     <string name="insights_subscriptions_price_rise">Up from %1$s · +%2$d% · +%3$s a year</string>
     <string name="insights_subscriptions_scheduled">scheduled</string>
@@ -3330,7 +3330,7 @@
     <string name="reports_age_of_money_card_trend">Age of Money over the card’s period</string>
     <string name="reports_age_of_money_declining">Declining</string>
     <string name="reports_age_of_money_explain">Explain Age of Money</string>
-    <string name="reports_age_of_money_help">How long money sits before you spend it. Tandem spends your oldest income first and averages the age of the money behind your last 10 payments.</string>
+    <string name="reports_age_of_money_help">How long money sits before you spend it. Oldest income is spent first, averaged over your last 10 payments.</string>
     <string name="reports_age_of_money_improving">Improving</string>
     <string name="reports_age_of_money_incomplete">Some spending had no recorded income left to pay for it, so this figure is incomplete.</string>
     <string name="reports_age_of_money_month_end">At the end of %1$s</string>
@@ -3381,7 +3381,7 @@
     <string name="reports_crossover_years">%1$s years</string>
     <string name="reports_crossover_years_to_retire">Years to retire</string>
     <string name="reports_custom_detail">Build your own by category, payee or account</string>
-    <string name="reports_custom_empty_message">Pick a period, group by category, payee or account, and filter down to what you want to see. Save it to come back later.</string>
+    <string name="reports_custom_empty_message">Pick a period, group by category, payee or account, and filter. Save it to return later.</string>
     <string name="reports_custom_empty_title">Build your own report</string>
     <string name="reports_custom_enter_dates">Enter both dates like 2026-01-31.</string>
     <string name="reports_custom_nothing_matches">Nothing matches</string>
@@ -3391,11 +3391,11 @@
         <item quantity="one">%1$d transaction across %2$d %3$s</item>
         <item quantity="other">%1$d transactions across %2$d %3$s</item>
     </plurals>
-    <string name="reports_dashboard_custom_report">This card shows one of Actual’s custom reports. Tandem keeps its own custom reports apart from Actual’s, so see this one in Actual on the desktop.</string>
+    <string name="reports_dashboard_custom_report">This is one of Actual’s custom reports. See it in Actual on the desktop.</string>
     <string name="reports_dashboard_empty">No cards on this dashboard</string>
     <string name="reports_dashboard_empty_detail">Add a formula card below, or add other cards in Actual on the desktop and sync to see them here.</string>
     <string name="reports_dashboard_empty_in_actual">Add cards in Actual on the desktop and sync to see them here.</string>
-    <string name="reports_dashboard_experimental_off">Actual shows this card only while its experimental feature “%1$s” is on. Turn it on in Actual’s settings, under Experimental features, to see the card here.</string>
+    <string name="reports_dashboard_experimental_off">Shown only while Actual’s experimental feature “%1$s” is on. Turn it on under Experimental features in Actual.</string>
     <string name="reports_dashboard_formula_error">Formula error: %1$s</string>
     <string name="reports_dashboard_formula_start">Formula must start with =</string>
     <string name="reports_dashboard_formula_unsupported">This formula uses %1$s, which Tandem can’t calculate yet. See the result in Actual.</string>
@@ -3451,7 +3451,7 @@
         <item quantity="one">%1$s scheduled transaction included (filtered running total)</item>
         <item quantity="other">%1$s scheduled transactions included (filtered running total)</item>
     </plurals>
-    <string name="reports_forecast_empty">No transactions are included in this report. Change its filters, accounts or dates to see a projected balance.</string>
+    <string name="reports_forecast_empty">No transactions in this report. Change its filters, accounts or dates.</string>
     <string name="reports_forecast_ending">Ending: %1$s</string>
     <string name="reports_forecast_filtered_none">Filtered running total only. No scheduled transactions fall in this range.</string>
     <string name="reports_forecast_from_today">From today: %1$s – %2$s</string>
@@ -3477,7 +3477,7 @@
     <string name="reports_formula_new_title">New formula card</string>
     <string name="reports_formula_preview">Preview</string>
     <string name="reports_formula_queries">Queries</string>
-    <string name="reports_formula_queries_hint">A query adds up the transactions in its time frame that match its filters. Tap QUERY or QUERY_COUNT under one to use it in the formula.</string>
+    <string name="reports_formula_queries_hint">A query adds up matching transactions in its time frame. Tap QUERY or QUERY_COUNT under one to use it.</string>
     <string name="reports_formula_query_add">Add query</string>
     <string name="reports_formula_query_choose_date">Choose a date</string>
     <string name="reports_formula_query_end">End</string>
@@ -3665,7 +3665,7 @@
     <string name="residence_checklist">What to look at</string>
     <string name="residence_checklist_detail">Nothing here closes or changes an account</string>
     <string name="residence_dates">Dates</string>
-    <string name="residence_empty_detail">Keep where you lived, worked and paid tax, with dates. Retirement plans from each country keep their history when you move, and Tandem can walk you through a move.</string>
+    <string name="residence_empty_detail">Keep where you lived, worked and paid tax, with dates. Retirement plans keep their history when you move.</string>
     <string name="residence_empty_title">Add where you’ve lived</string>
     <string name="residence_ended">Ended</string>
     <string name="residence_from">From</string>
@@ -3678,7 +3678,7 @@
     <string name="residence_move_starting">Starting</string>
     <string name="residence_moving">I’m moving</string>
     <string name="residence_overlap_lived">Lived in %1$s and %2$s in the same months. Check the dates.</string>
-    <string name="residence_overlap_tax">Tax resident of %1$s and %2$s in the same months. Cross-border tax is worth checking with a professional.</string>
+    <string name="residence_overlap_tax">Tax resident of %1$s and %2$s in the same months. Worth checking with a professional.</string>
     <string name="residence_overlap_worked">Worked in %1$s and %2$s in the same months.</string>
     <string name="residence_period">Period</string>
     <string name="residence_period_delete_confirm">Delete period</string>
@@ -3700,10 +3700,10 @@
     <string name="residence_step_currency">Accounts in %1$s</string>
     <string name="residence_step_currency_detail">Set the currency of accounts you open there, so net worth converts them with dated rates.</string>
     <string name="residence_step_currency_local">Accounts in the local currency</string>
-    <string name="residence_step_employer_plan">Run through your employer. Contributions usually stop when that job ends. You keep the balance and its history.</string>
+    <string name="residence_step_employer_plan">Run through your employer. Contributions usually stop when the job ends. You keep the balance.</string>
     <string name="residence_step_review">Still yours. Check whether you can keep paying in while you live in %1$s.</string>
     <string name="residence_step_tax_year">The tax year you move</string>
-    <string name="residence_step_tax_year_detail">It usually counts in both %1$s and %2$s, whose tax years may start on different dates. Worth checking with a professional.</string>
+    <string name="residence_step_tax_year_detail">Often counts in both %1$s and %2$s, whose tax years differ. Worth checking with a professional.</string>
     <string name="residence_still_there">Still there</string>
     <string name="residence_the_move">The move</string>
     <string name="residence_through">Through</string>
@@ -3736,8 +3736,8 @@
         <item quantity="one">%1$s order older than two years was left out.</item>
         <item quantity="other">%1$s orders older than two years were left out.</item>
     </plurals>
-    <string name="retail_orders_intro">Import the order history file a store lets you download, such as Amazon, Target or Costco. Tandem matches each order to the transaction that paid for it and splits it by item. Nothing changes until you confirm.</string>
-    <string name="retail_orders_items_hint">Each item gets its share of the transaction, so tax and shipping are spread over the items. Tap an item to change its category.</string>
+    <string name="retail_orders_intro">Import the order history file a store lets you download, such as Amazon or Target. Each order is matched to its transaction and split by item. Nothing changes until you confirm.</string>
+    <string name="retail_orders_items_hint">Each item gets its share of the transaction, including tax and shipping. Tap an item to change its category.</string>
     <plurals name="retail_orders_items_more">
         <item quantity="one">%1$s and %2$s more</item>
         <item quantity="other">%1$s and %2$s more</item>
@@ -4281,7 +4281,7 @@
         <item quantity="one">Apply to %1$s transaction</item>
         <item quantity="other">Apply to %1$s transactions</item>
     </plurals>
-    <string name="rules_apply_matches_message">The rule changes new transactions from now on. It can also change the transactions it already matches.</string>
+    <string name="rules_apply_matches_message">Changes new transactions from now on. It can also change the ones it already matches.</string>
     <string name="rules_apply_matches_title">Apply this rule now?</string>
     <string name="rules_apply_newest_only">Only the newest %1$s transactions were checked, so older ones that match stay as they are.</string>
     <string name="rules_apply_not_now">Not now</string>
@@ -4352,13 +4352,13 @@
         <item quantity="other">%1$d of %2$d rules</item>
     </plurals>
     <string name="rules_default_category">Default category</string>
-    <string name="rules_default_category_detail">This works by adding a rule that gives this payee’s new transactions this category. You can also change the rule on the Rules page.</string>
+    <string name="rules_default_category_detail">Adds a rule giving this payee’s new transactions this category. Change it on the Rules page.</string>
     <string name="rules_delete">Delete</string>
     <string name="rules_delete_payee">Delete payee?</string>
     <string name="rules_delete_payee_message">Its transactions lose this payee, and rules that name it may stop working.</string>
     <string name="rules_delete_payee_title">Delete %1$s?</string>
     <string name="rules_delete_rule">Delete rule</string>
-    <string name="rules_delete_rule_message">Actual will stop applying it to new and imported transactions. Transactions it already changed stay as they are.</string>
+    <string name="rules_delete_rule_message">Actual stops applying it to new transactions. Transactions it already changed stay as they are.</string>
     <string name="rules_delete_rule_title">Delete this rule?</string>
     <string name="rules_deleting">Deleting…</string>
     <string name="rules_done">Done</string>
@@ -4567,7 +4567,7 @@
     </plurals>
     <string name="schedules_discovery_choose">Choose payments to add</string>
     <string name="schedules_discovery_failed">Couldn’t look through this budget’s transactions.</string>
-    <string name="schedules_discovery_intro">Tap each payment you want to schedule, then add them. Payments that already have a schedule aren’t shown.</string>
+    <string name="schedules_discovery_intro">Tap each payment to schedule, then add them. Payments with a schedule aren’t shown.</string>
     <string name="schedules_discovery_next">Next %1$s</string>
     <string name="schedules_discovery_none">No recurring payments found</string>
     <string name="schedules_discovery_none_detail">Payments to the same payee, for a similar amount, at a regular interval show here.</string>
@@ -4688,7 +4688,7 @@
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>
     </plurals>
-    <string name="schedules_upcoming_length_detail">Change how many days in advance of the scheduled date a scheduled transaction appears in the account ledger as upcoming. This only affects how schedules are displayed and not how budget data is stored. It can be changed at any time.</string>
+    <string name="schedules_upcoming_length_detail">How many days ahead a scheduled transaction shows in the ledger as upcoming. Doesn’t change stored budget data.</string>
     <plurals name="schedules_upcoming_length_months">
         <item quantity="one">%1$d month</item>
         <item quantity="other">%1$d months</item>
@@ -5537,7 +5537,7 @@
     <string name="setup_alerts_uncategorized">New transactions to categorize</string>
     <string name="setup_alerts_uncategorized_detail">When new transactions come in without a category</string>
     <string name="setup_api_key">API key</string>
-    <string name="setup_api_key_note">Make a key in Actual under Settings → Security. Tandem opens only the budgets the key was made for, and you can revoke it there at any time.</string>
+    <string name="setup_api_key_note">Make a key in Actual under Settings → Security. It opens only the budgets it was made for.</string>
     <string name="setup_api_key_placeholder">Key from Actual</string>
     <string name="setup_ask_the_budget_owner_to">Ask the budget owner to grant access.</string>
     <string name="setup_available_budgets">AVAILABLE BUDGETS</string>
@@ -5548,11 +5548,11 @@
     <string name="setup_budget_is_encrypted">%1$s is encrypted. Enter the separate password you use to open it in Actual.</string>
     <string name="setup_budget_is_ready">%1$s is ready. Your first offline copy is saved on this device.</string>
     <string name="setup_budget_new_key">If this budget got a new encryption key in Actual, enter the password chosen for that key.</string>
-    <string name="setup_budget_password_help">Whoever turned on encryption for this budget in Actual chose it, and neither Tandem nor your server can reset it. If Actual on another device still has the budget open, create a new key in its encryption settings, then enter the new password here.</string>
+    <string name="setup_budget_password_help">Chosen when encryption was turned on in Actual, and it can’t be reset. If another device still has the budget open, create a new key in its encryption settings.</string>
     <string name="setup_budget_password_question">Don’t have this password?</string>
     <string name="setup_budgets">Budgets</string>
     <string name="setup_cancel">Cancel</string>
-    <string name="setup_certificate_check">%1$s uses a certificate this device doesn’t trust, such as a self-signed one. If it’s your own server, check that this fingerprint matches the one your server shows.</string>
+    <string name="setup_certificate_check">%1$s uses a certificate this device doesn’t trust. If it’s your server, check that this fingerprint matches the one it shows.</string>
     <string name="setup_certificate_fingerprint">SHA-256 fingerprint</string>
     <string name="setup_certificate_trust">Trust this certificate for this server</string>
     <string name="setup_change">Change</string>
@@ -5570,7 +5570,7 @@
     <string name="setup_couldn_t_save_a_complete">Couldn’t save a complete offline copy.</string>
     <string name="setup_create_budget">Create</string>
     <string name="setup_custom_headers_detail">For servers behind an access proxy that needs its own headers</string>
-    <string name="setup_custom_headers_help">Only if a login page sits in front of your Actual server, such as Cloudflare Access or Authelia. Tandem can’t fill in that page, so ask whoever set it up for a service token and enter each header on its own line, for example CF-Access-Client-Id and CF-Access-Client-Secret. These aren’t your Actual password.</string>
+    <string name="setup_custom_headers_help">Only needed if a login page such as Cloudflare Access sits in front of your server. Ask whoever set it up for a service token and enter each header on its own line. These aren’t your Actual password.</string>
     <string name="setup_custom_headers_question">Do I need these?</string>
     <string name="setup_done">Done</string>
     <string name="setup_downloading_a_local_copy_so">Downloading a local copy so your budget is ready when you’re offline.</string>
@@ -5584,7 +5584,7 @@
     <string name="setup_for_actual_budget">FOR ACTUAL BUDGET</string>
     <string name="setup_get_started">Connect to Actual</string>
     <string name="setup_keep_tandem_open_for_the">Keep Tandem open for the first download.</string>
-    <string name="setup_kept_changes_notice">Some of your changes didn’t finish syncing. This server no longer has their budget, or you can’t open it there, so Tandem can’t send them. They’re kept in the saved copy marked below. Open it, then Sync Center, to see them. If one is missing from the new budget, enter it again there.</string>
+    <string name="setup_kept_changes_notice">Some changes couldn’t sync because this server no longer has their budget. They’re kept in the saved copy below. Open it, then Sync Center, to see them.</string>
     <string name="setup_loading_budgets">Loading budgets</string>
     <string name="setup_making_it_yours">Making it yours.</string>
     <string name="setup_need_help_setting_up_the">How Tandem works</string>
@@ -5605,11 +5605,11 @@
     <string name="setup_opening_your_budget">Opening your budget</string>
     <string name="setup_optional">OPTIONAL</string>
     <string name="setup_password">Password</string>
-    <string name="setup_password_saved_with_biometrics">This is not your Actual sign-in password. Tandem saves it on this device, protected by your biometrics.</string>
+    <string name="setup_password_saved_with_biometrics">Not your Actual sign-in password. Saved on this device, protected by biometrics.</string>
     <string name="setup_preparing_your_offline_copy">Preparing your offline copy.</string>
     <string name="setup_progress_step">Setup progress. Step %1$d of 4: %2$s.</string>
     <string name="setup_public_http_warning">Data may not be secure over this public HTTP connection. Use HTTPS.</string>
-    <string name="setup_sample_detail">A made-up household with a year of history. It stays on this device, never syncs, and you can remove it at any time.</string>
+    <string name="setup_sample_detail">A made-up household with a year of history. It stays on this device and never syncs.</string>
     <string name="setup_sample_envelope">Envelope budget</string>
     <string name="setup_sample_envelope_detail">Give every dollar a job each month</string>
     <string name="setup_sample_failed">Tandem couldn’t set up the sample budget. Try again.</string>
@@ -5629,16 +5629,16 @@
     <string name="setup_server_2">SERVER</string>
     <string name="setup_server_address_invalid">That doesn’t look like a server address yet. Enter it like budget.example.com or 192.168.1.20:5006.</string>
     <string name="setup_server_is_reachable">Server is reachable</string>
-    <string name="setup_server_password_not_set">This Actual server has no Actual password yet. Open it in a browser to set one, then come back here to sign in.</string>
+    <string name="setup_server_password_not_set">This server has no Actual password yet. Set one in a browser, then sign in here.</string>
     <string name="setup_server_url">Server URL</string>
     <string name="setup_set_server_address">Set server address</string>
     <string name="setup_sign_in">Sign in</string>
-    <string name="setup_sign_in_api_key_help">A key made in Actual that signs Tandem in instead of your Actual password. It can’t unlock an encrypted budget. Tandem asks for that budget’s encryption password later.</string>
+    <string name="setup_sign_in_api_key_help">A key made in Actual that signs in instead of your password. Encrypted budgets still need their encryption password.</string>
     <string name="setup_sign_in_api_key_question">What’s an API key?</string>
     <string name="setup_sign_in_first">Sign in first</string>
-    <string name="setup_sign_in_openid_help">Your Actual server signs people in with OpenID, so Tandem opens your browser at the same sign-in page you use for Actual on the web. If a budget is encrypted, Tandem asks for its encryption password after you sign in.</string>
+    <string name="setup_sign_in_openid_help">Opens your browser at the same sign-in page Actual uses on the web.</string>
     <string name="setup_sign_in_openid_question">Which account is this?</string>
-    <string name="setup_sign_in_password_help">It’s the password you type when Actual asks you to sign in on the web. It isn’t the login for a page in front of your server, such as Cloudflare Access or Authelia. Add that under Custom headers on the server screen. It isn’t a budget’s encryption password either. Tandem asks for that later if a budget needs one. Forgot it? Whoever runs your Actual server can reset it.</string>
+    <string name="setup_sign_in_password_help">The password you type to sign in to Actual on the web. Forgot it? Whoever runs your server can reset it.</string>
     <string name="setup_sign_in_password_question">Which password is this?</string>
     <string name="setup_sign_in_to_actual">Sign in to Actual.</string>
     <string name="setup_sign_in_to_this_server">Sign in to this server to choose a budget.</string>
@@ -6776,8 +6776,8 @@
     <string name="tap_to_pay_link">Link a card</string>
     <string name="tap_to_pay_save">Save</string>
     <string name="tap_to_pay_setup">How to set it up</string>
-    <string name="tap_to_pay_step_action">Add Tandem’s Log card payment action and give it the Amount, Merchant and Card from the shortcut input</string>
-    <string name="tap_to_pay_step_failure">If a payment can’t be logged, its notification opens a new transaction with it filled in, so nothing is lost</string>
+    <string name="tap_to_pay_step_action">Add Tandem’s Log card payment action with the Amount, Merchant and Card from the shortcut input</string>
+    <string name="tap_to_pay_step_failure">If a payment can’t be logged, its notification opens a new transaction filled in</string>
     <string name="tap_to_pay_step_link">Back here, link each card to the account its payments go to</string>
     <string name="tap_to_pay_step_open">In Shortcuts, open Automation and tap New Automation</string>
     <string name="tap_to_pay_step_review">Turn on Review before adding to approve each payment first</string>
@@ -6882,16 +6882,16 @@
     <string name="transactions_fx_kept">The rate saved with this transaction.</string>
     <string name="transactions_fx_look_up">Look up the rate</string>
     <string name="transactions_fx_looking_up">Looking up the rate for %1$s…</string>
-    <string name="transactions_fx_market_about">This is the mid-market rate from %1$s, the midpoint between buying and selling. Banks and card networks usually charge a little more, so change it to match your statement.</string>
+    <string name="transactions_fx_market_about">The mid-market rate from %1$s. Banks usually charge a little more, so change it to match your statement.</string>
     <string name="transactions_fx_no_currency_description">Budget without a currency. Choose this amount’s currency</string>
-    <string name="transactions_fx_off">Fetching exchange rates is off, so Tandem doesn’t look rates up. You can turn it on in Settings → Connected services.</string>
+    <string name="transactions_fx_off">Exchange rates are off. Turn them on in Settings → Connected services.</string>
     <string name="transactions_fx_offline">You’re offline, so Tandem can’t look the rate up.</string>
     <string name="transactions_fx_prompt_later">Not now</string>
     <string name="transactions_fx_prompt_title">What rate did your bank use?</string>
     <string name="transactions_fx_prompt_use">Use this rate</string>
     <string name="transactions_fx_recent">Recent</string>
     <string name="transactions_fx_save_needs_rate">Add a rate to save this transaction.</string>
-    <string name="transactions_fx_saved_about">This is the rate you saved in Tandem for this day. Your bank may have used another, so change it to match your statement.</string>
+    <string name="transactions_fx_saved_about">The rate you saved in Tandem for this day. Change it to match your statement.</string>
     <string name="transactions_fx_search">Search currencies</string>
     <string name="transactions_fx_search_hint">Name, code or country</string>
     <string name="transactions_fx_source_market">Market rate · %1$s</string>
@@ -6908,7 +6908,7 @@
     <string name="transactions_not_synced_to_actual">Changes not synced to Actual</string>
     <string name="transactions_open_budget_first">Open an Actual budget before adding or editing a transaction.</string>
     <string name="transactions_order_filled_in">Filled in from the order. Check the details before saving.</string>
-    <string name="transactions_order_other_currency">This order was paid in another currency, so its total (%1$s) is in the notes. Enter the amount in your budget’s currency.</string>
+    <string name="transactions_order_other_currency">This order was paid in another currency, total %1$s in the notes. Enter the amount in your budget’s currency.</string>
     <string name="transactions_payee_came_in_as">Came in as “%1$s”</string>
     <string name="transactions_payee_text">Payee text</string>
     <string name="transactions_read_only_actual_detail">Tandem no longer supports your Actual server’s version. Update Actual to edit this transaction.</string>
@@ -7081,7 +7081,7 @@
         <item quantity="other">%1$d pinned</item>
     </plurals>
     <string name="watch_title">Watch</string>
-    <string name="what_counts_actual_defaults">With every switch on, Tandem counts as Actual does and its totals match Actual’s. These are Actual’s defaults. Custom reports, dashboards and the budget itself always follow Actual’s own rules.</string>
+    <string name="what_counts_actual_defaults">With every switch on, Tandem’s totals match Actual’s. These are Actual’s defaults. Custom reports and dashboards follow Actual’s rules.</string>
     <string name="what_counts_contributions">Contributions and loan payments</string>
     <string name="what_counts_contributions_detail">Categorized transfers to off-budget accounts, such as retirement contributions and loan payments</string>
     <string name="what_counts_crypto">Crypto</string>
@@ -7093,7 +7093,7 @@
     <string name="what_counts_loans">Loans and mortgages</string>
     <string name="what_counts_loans_detail">What you owe on accounts set to Loan or Mortgage</string>
     <string name="what_counts_net_worth">Net worth</string>
-    <string name="what_counts_net_worth_detail">Tandem works out each account’s type from its name, its pension plan and its coins. You can change it in the account’s options.</string>
+    <string name="what_counts_net_worth_detail">Each account’s type comes from its name, pension plan and coins. Change it in the account’s options.</string>
     <string name="what_counts_retirement">Retirement accounts</string>
     <string name="what_counts_retirement_detail">Accounts set to Retirement or linked to a pension plan such as a 401(k), IRA or RRSP</string>
     <string name="what_counts_spending">Spending</string>

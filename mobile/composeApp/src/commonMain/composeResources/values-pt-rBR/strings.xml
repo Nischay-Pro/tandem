@@ -233,7 +233,6 @@
     <string name="setup_budget_is_ready">%1$s está pronto. Sua primeira cópia offline foi salva neste aparelho.</string>
     <string name="setup_budgets">Orçamentos</string>
     <string name="setup_cancel">Cancelar</string>
-    <string name="setup_certificate_check">%1$s usa um certificado em que este aparelho não confia, como um certificado autoassinado. Se o servidor for seu, confira se esta impressão digital bate com a exibida por ele.</string>
     <string name="setup_certificate_fingerprint">Impressão digital SHA-256</string>
     <string name="setup_certificate_trust">Confiar neste certificado para este servidor</string>
     <string name="setup_change">Alterar</string>
@@ -278,7 +277,6 @@
     <string name="setup_opening_your_budget">Abrindo seu orçamento</string>
     <string name="setup_optional">OPCIONAL</string>
     <string name="setup_password">Senha</string>
-    <string name="setup_password_saved_with_biometrics">Esta não é a senha de login do Actual. O Tandem salva essa senha neste aparelho, protegida pela sua biometria.</string>
     <string name="setup_preparing_your_offline_copy">Preparando sua cópia offline.</string>
     <string name="setup_progress_step">Progresso da configuração. Etapa %1$d de 4: %2$s.</string>
     <string name="setup_secure_connection">Conexão segura</string>

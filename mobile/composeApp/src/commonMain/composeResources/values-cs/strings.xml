@@ -232,7 +232,6 @@
     <string name="setup_budget_is_ready">Rozpočet %1$s je připravený. První offline kopie je uložená v tomto zařízení.</string>
     <string name="setup_budgets">Rozpočty</string>
     <string name="setup_cancel">Zrušit</string>
-    <string name="setup_certificate_check">Server %1$s používá certifikát, kterému toto zařízení nedůvěřuje — například podepsaný samotným serverem. Pokud jde o váš vlastní server, ověřte, že tento otisk odpovídá otisku zobrazenému na serveru.</string>
     <string name="setup_certificate_fingerprint">Otisk SHA-256</string>
     <string name="setup_certificate_trust">Důvěřovat tomuto certifikátu pro tento server</string>
     <string name="setup_change">Změnit</string>
@@ -277,7 +276,6 @@
     <string name="setup_opening_your_budget">Otevírání rozpočtu</string>
     <string name="setup_optional">VOLITELNÉ</string>
     <string name="setup_password">Heslo</string>
-    <string name="setup_password_saved_with_biometrics">Nejde o přihlašovací heslo do Actual. Tandem ho uloží v tomto zařízení a ochrání biometrií.</string>
     <string name="setup_preparing_your_offline_copy">Příprava offline kopie.</string>
     <string name="setup_progress_step">Postup nastavení. Krok %1$d ze 4: %2$s.</string>
     <string name="setup_secure_connection">Zabezpečené připojení</string>

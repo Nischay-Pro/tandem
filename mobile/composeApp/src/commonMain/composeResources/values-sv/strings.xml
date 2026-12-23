@@ -224,7 +224,6 @@
     <string name="setup_budget_is_ready">%1$s är klar. Din första offlinekopia har sparats på den här enheten.</string>
     <string name="setup_budgets">Budgetar</string>
     <string name="setup_cancel">Avbryt</string>
-    <string name="setup_certificate_check">%1$s använder ett certifikat som den här enheten inte litar på, till exempel ett självsignerat. Om det är din egen server kontrollerar du att fingeravtrycket stämmer med det som servern visar.</string>
     <string name="setup_certificate_fingerprint">SHA-256-fingeravtryck</string>
     <string name="setup_certificate_trust">Lita på certifikatet för den här servern</string>
     <string name="setup_change">Ändra</string>
@@ -269,7 +268,6 @@
     <string name="setup_opening_your_budget">Öppnar din budget</string>
     <string name="setup_optional">VALFRITT</string>
     <string name="setup_password">Lösenord</string>
-    <string name="setup_password_saved_with_biometrics">Det här är inte ditt inloggningslösenord till Actual. Tandem sparar det på den här enheten, skyddat med biometri.</string>
     <string name="setup_preparing_your_offline_copy">Förbereder din offlinekopia.</string>
     <string name="setup_progress_step">Konfiguration. Steg %1$d av 4: %2$s.</string>
     <string name="setup_secure_connection">Säker anslutning</string>
