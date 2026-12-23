@@ -3,6 +3,7 @@ package app.tandemforactual.data.actual
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -33,6 +34,7 @@ class MovedCategoryTransactionsTest {
                 put("amount", -1234)
                 put("date", "2026-11-21")
                 put("payee", JsonNull)
+                put("category", JsonNull)
                 put("notes", JsonNull)
                 put("cleared", false)
             }
@@ -53,15 +55,20 @@ class MovedCategoryTransactionsTest {
         f.edits.deleteCategory(fourth, third)
         f.edits.deleteCategory(third, null)
 
+        fun inGroceries() = f.db.query("SELECT id FROM transactions WHERE category = ? AND tombstone = 0", groceries).size
+        val before = inGroceries()
         val expense = submit(JsonObject(create + ("category" to JsonPrimitive(first))))
         assertEquals(OperationStatus.COMMITTED, expense.status)
         val split =
             submit(JsonObject(create + ("subtransactions" to JsonArray(listOf(line(-1000, groceries), line(-234, first))))))
         assertEquals(OperationStatus.COMMITTED, split.status)
 
-        assertEquals(3, f.db.query("SELECT id FROM transactions WHERE category = ? AND tombstone = 0", groceries).size)
+        assertEquals(before + 3, inGroceries())
         assertEquals(0, f.db.query("SELECT id FROM transactions WHERE category IN (?, ?)", first, second).size)
 
+        assertFailsWith<InvalidTransactionRequestException> {
+            submit(JsonObject(create + ("subtransactions" to JsonArray(listOf(JsonPrimitive("odd"))))))
+        }
         assertEquals("category-not-found", submit(JsonObject(create + ("category" to JsonPrimitive(third)))).errorCode)
         assertEquals("category-not-found", submit(JsonObject(create + ("category" to JsonPrimitive(fourth)))).errorCode)
         assertEquals("category-not-found", submit(JsonObject(create + ("category" to JsonPrimitive("missing")))).errorCode)

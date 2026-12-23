@@ -4,7 +4,6 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
 
 /** Resolves a deleted category to the one it was deleted into, as Actual's category mapping does on every read. */
 internal class MovedCategories(
@@ -22,7 +21,7 @@ internal class MovedCategories(
 
     private fun line(element: JsonElement): JsonElement {
         val fields = element as? JsonObject ?: return element
-        val id = (fields["category"] as? JsonPrimitive)?.contentOrNull ?: return element
+        val id = (fields["category"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return element
         return JsonObject(fields + ("category" to JsonPrimitive(moved(id))))
     }
 
