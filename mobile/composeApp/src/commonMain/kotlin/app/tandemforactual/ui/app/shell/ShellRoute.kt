@@ -277,7 +277,7 @@ private fun ShellRoutePage(
         }
         val barSpace = rememberBottomBarSpace(chrome, visibleRoute, includeChrome)
         Box(Modifier.weight(1f).fillMaxWidth().then(barSpace?.let { Modifier.bottomBarPage(it) } ?: Modifier)) {
-            val actions = routeFloatingActions(ctx, visibleRoute)
+            val actions = routeFloatingActions(ctx, visibleRoute, chrome.window.compactHeight)
             CompositionLocalProvider(
                 LocalFloatingActionClearance provides if (actions.any) FloatingActionClearance else 0.dp,
                 LocalBottomBarSpace provides barSpace,
@@ -342,6 +342,7 @@ private data class FloatingActionsShown(
 private fun routeFloatingActions(
     ctx: ShellContext,
     visibleRoute: AppRoute,
+    compactHeight: Boolean,
 ): FloatingActionsShown {
     val state = ctx.state
     val mobileSession = ctx.mobileSession
@@ -354,9 +355,7 @@ private fun routeFloatingActions(
     return FloatingActionsShown(
         sync = visibleRoute == AppRoute.UNCERTAIN_WRITE && pendingSyncOperation != null,
         add =
-            visibleRoute in QUICK_ADD_TABS &&
-                state.selectedBudgetId.isNotBlank() &&
-                !needsEncryptedBudgetUnlock(state, visibleRoute),
+            !compactHeight && offersQuickAdd(state, visibleRoute),
     )
 }
 
@@ -416,5 +415,3 @@ private fun BoxScope.RouteFloatingActions(
         }
     }
 }
-
-private val QUICK_ADD_TABS = setOf(AppRoute.HOME, AppRoute.ACTIVITY, AppRoute.ACCOUNTS)

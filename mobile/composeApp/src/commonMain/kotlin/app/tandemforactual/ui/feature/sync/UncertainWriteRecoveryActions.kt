@@ -3,13 +3,12 @@
 package app.tandemforactual.ui.feature.sync
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -38,20 +37,14 @@ internal fun UncertainWriteRecoveryActions(
                     modifier = Modifier.fillMaxWidth(),
                     onClick = onCheckAgain,
                 )
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                ActionButtonRow {
                     PrimaryButton(
                         stringResource(Res.string.sync_try_again),
                         enabled = !readOnly && !isSyncing,
-                        modifier = Modifier.weight(1f),
                         onClick = onRetry,
                     )
                     SecondaryButton(
                         stringResource(Res.string.sync_remove_edit),
-                        modifier = Modifier.weight(1f),
                         enabled = !readOnly && !isSyncing,
                         onClick = onRemove,
                     )
@@ -69,20 +62,14 @@ internal fun UncertainWriteRecoveryActions(
         }
 
         showRetryAndRemove -> {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            ActionButtonRow {
                 PrimaryButton(
                     stringResource(Res.string.sync_try_again),
                     enabled = !readOnly && !isSyncing,
-                    modifier = Modifier.weight(1f),
                     onClick = onRetry,
                 )
                 SecondaryButton(
                     stringResource(Res.string.sync_remove_edit),
-                    modifier = Modifier.weight(1f),
                     enabled = !readOnly && !isSyncing,
                     onClick = onRemove,
                 )

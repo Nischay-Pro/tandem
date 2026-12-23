@@ -120,6 +120,16 @@ internal data class QueuedBudgetReorder(
     val requiresEncryptionPassword: Boolean = false,
     val payloadJson: String? = null,
     val operationId: String = Uuid.random().toString(),
+    /** When the person made this edit, by this device's clock; null on one saved before Tandem kept it. */
+    val editedAtEpochMs: Long? = null,
+    /** The edit this one takes back, when it's an undo. */
+    val undoes: String? = null,
+)
+
+/** Which edit a new one is: its own [operationId], and the edit it [undoes], if any. */
+internal data class EditIdentity(
+    val operationId: String = Uuid.random().toString(),
+    val undoes: String? = null,
 )
 
 internal data class BudgetReorderStatus(

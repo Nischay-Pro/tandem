@@ -4,6 +4,7 @@ import app.tandemforactual.ui.core.CATEGORIES_FIELD
 import app.tandemforactual.ui.core.NOTES_FIELD
 import app.tandemforactual.ui.core.NOTE_FIELD
 import app.tandemforactual.ui.core.session.BudgetReorderKind
+import app.tandemforactual.ui.core.session.EditIdentity
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -13,7 +14,9 @@ internal suspend fun BudgetEdits.setBudgetCategoryNote(
     categoryId: String,
     note: String,
     encryptionPassword: String?,
-): Boolean = queueNote(budgetId, BudgetReorderKind.SET_CATEGORY_NOTE, categoryId, CATEGORIES_FIELD, note, encryptionPassword)
+    identity: EditIdentity = EditIdentity(),
+): Boolean =
+    queueNote(budgetId, BudgetReorderKind.SET_CATEGORY_NOTE, categoryId, CATEGORIES_FIELD, note, encryptionPassword, identity = identity)
 
 internal suspend fun BudgetEdits.setBudgetCategoryGroupNote(
     budgetId: String,
@@ -46,6 +49,7 @@ private suspend fun BudgetEdits.queueNote(
     note: String,
     encryptionPassword: String?,
     name: String? = null,
+    identity: EditIdentity = EditIdentity(),
 ): Boolean =
     queue.enqueueOfflineBudgetMutation(
         budgetId,
@@ -55,4 +59,5 @@ private suspend fun BudgetEdits.queueNote(
         buildJsonObject { put(NOTE_FIELD, note.trim()) },
         encryptionPassword,
         name,
+        identity,
     )

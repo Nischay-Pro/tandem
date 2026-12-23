@@ -7,6 +7,7 @@ import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.LocalRecordProjection
 import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.data.store.LocalWriteRequest
+import app.tandemforactual.data.store.beginBudgetMutation
 import app.tandemforactual.data.store.discardWrite
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.readBudgetMutationQueue
@@ -16,6 +17,7 @@ import app.tandemforactual.ui.core.TO_BUDGET_ID
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.EditIdentity
 import app.tandemforactual.ui.core.session.budget.accountRecordsWithQueuedEdits
 import app.tandemforactual.ui.core.session.budget.applyBudgetTemplate
 import app.tandemforactual.ui.core.session.budget.closeBudgetAccount
@@ -32,6 +34,7 @@ import app.tandemforactual.ui.core.session.budget.pendingCategoryBudgetOverrides
 import app.tandemforactual.ui.core.session.budget.renameBudgetAccount
 import app.tandemforactual.ui.core.session.budget.reopenBudgetAccount
 import app.tandemforactual.ui.core.session.budget.resetBudgetHold
+import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
 import app.tandemforactual.ui.core.session.budget.setBudgetAccountNote
 import app.tandemforactual.ui.core.session.budget.setBudgetCategoryAmount
 import app.tandemforactual.ui.core.session.budget.setBudgetCategoryCarryover
@@ -50,6 +53,7 @@ import app.tandemforactual.ui.feature.budget.components.BudgetMonthTarget
 import app.tandemforactual.ui.feature.budget.components.MoneyMove
 import app.tandemforactual.ui.feature.budget.components.applyMoneyMove
 import app.tandemforactual.ui.feature.budget.components.restoreHeldAmount
+import app.tandemforactual.ui.feature.budget.components.undoMoneyMove
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.route_change_history
 import app.tandemforactual.ui.generated.resources.session_api_address_unreachable
@@ -234,6 +238,79 @@ class SessionBudgetWritesTest {
                         BudgetReorderKind.HOLD_BUDGET_NEXT_MONTH,
                     ),
                     kinds,
+                )
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun undoingAnEditThatNeverLeftTheDeviceSendsNothing() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 1_000L }
+                seedCachedBudget(repository, AppPreferencesStore(database), withPendingWrite = false)
+                val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
+                val target = BudgetMonthTarget("budget-1", "2026-11", null)
+                val move = MoneyMove.Between("category-1", "category-2", 250, 250, -8_600, "$2.50")
+                val assign = MoneyMove.SetAssigned("category-1", 12_500, 10_000)
+
+                suspend fun queued(edit: MoneyMove) =
+                    EditIdentity().also { assertTrue(session.applyMoneyMove(target, edit, it)) }.operationId
+
+                suspend fun waiting() = repository.readBudgetMutationQueue().items.size
+                listOf(move, assign).forEach { edit ->
+                    assertTrue(session.undoMoneyMove(target, edit, queued(edit)))
+                    assertEquals(0, waiting())
+                    assertEquals(emptyMap(), session.budgetQueue.pendingCategoryBudgetOverrides("budget-1", "2026-11"))
+                }
+
+                val first = queued(move)
+                queued(assign)
+                assertTrue(session.undoMoneyMove(target, move, first))
+                assertEquals(3, waiting(), "the later amount builds on the move, so its undo follows them")
+                assertEquals(
+                    first,
+                    session.budgetQueue.budgetReorderQueue.moves
+                        .last()
+                        .undoes,
+                )
+
+                val sending = queued(assign.copy(categoryId = "category-9"))
+                assertTrue(repository.beginBudgetMutation(sending))
+                assertTrue(session.undoMoneyMove(target, assign.copy(categoryId = "category-9"), sending))
+                assertEquals(
+                    sending,
+                    session.budgetQueue.budgetReorderQueue.moves
+                        .last()
+                        .undoes,
+                )
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun aQueuedEditKeepsTheTimeItWasMadeThroughLaterSavesAndARestart() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 1_000L }
+                seedCachedBudget(repository, AppPreferencesStore(database), withPendingWrite = false)
+                var time = 1_000L
+                val session = TandemMobileSession(TandemApiClient(), database, { time })
+                assertTrue(session.budgetEdits.setBudgetCategoryAmount("budget-1", "category-1", "2026-11", 5, null))
+                time = 9_000L
+                assertTrue(session.budgetEdits.setBudgetCategoryAmount("budget-1", "category-2", "2026-11", 6, null))
+
+                val restarted = TandemMobileSession(TandemApiClient(), database, { 20_000L })
+                assertTrue(restarted.budgetQueue.restoreBudgetReorderQueue())
+                assertTrue(restarted.budgetEdits.setBudgetCategoryAmount("budget-1", "category-3", "2026-11", 7, null))
+                assertEquals(
+                    listOf<Long?>(1_000L, 9_000L, 20_000L),
+                    restarted.budgetQueue.budgetReorderQueue.moves
+                        .map { it.editedAtEpochMs },
                 )
             } finally {
                 database.close()

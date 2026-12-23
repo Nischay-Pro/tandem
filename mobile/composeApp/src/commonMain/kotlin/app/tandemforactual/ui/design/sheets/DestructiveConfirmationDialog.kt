@@ -2,16 +2,14 @@
 
 package app.tandemforactual.ui.design.sheets
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -50,21 +48,16 @@ internal fun DestructiveConfirmationDialog(
                 )
             },
             actions = {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                ActionButtonRow {
                     TandemActionButton(
                         dismissLabel,
                         if (preferDismiss) TandemActionButtonTone.PRIMARY else TandemActionButtonTone.NEUTRAL,
-                        Modifier.weight(1f),
                         enabled = dismissEnabled,
                         onClick = dismiss,
                     )
                     TandemActionButton(
                         confirmLabel,
                         TandemActionButtonTone.DESTRUCTIVE,
-                        Modifier.weight(1f),
                         enabled = enabled,
                         onClick = onConfirm,
                     )

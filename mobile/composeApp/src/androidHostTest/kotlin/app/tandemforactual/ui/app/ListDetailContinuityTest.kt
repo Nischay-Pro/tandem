@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.app
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
@@ -88,6 +89,17 @@ class ListDetailContinuityTest {
     }
 
     @Test
+    fun theListKeepsItsStateWhenThePanesComeAndGo() {
+        selected = null
+        composeTestRule.setContent { Harness() }
+        composeTestRule.onNodeWithText("first opened beside").assertExists()
+
+        widthDp = 411f
+        composeTestRule.onNodeWithText("list alone").assertExists()
+        composeTestRule.onNodeWithText("first opened beside").assertExists()
+    }
+
+    @Test
     fun aListWithNothingOpenStaysTheList() {
         selected = null
         composeTestRule.setContent { Harness() }
@@ -153,7 +165,13 @@ class ListDetailContinuityTest {
                                 selected,
                                 "Choose an account",
                                 "Its balance and activity appear here.",
-                                list = { inPane -> Text(if (inPane) "list beside detail" else "list alone") },
+                                list = { inPane ->
+                                    val opening = remember { "first opened ${if (inPane) "beside" else "alone"}" }
+                                    Column {
+                                        Text(if (inPane) "list beside detail" else "list alone")
+                                        Text(opening)
+                                    }
+                                },
                                 detail = { Box(Modifier.fillMaxSize()) { Text("detail $selected") } },
                             )
                         }

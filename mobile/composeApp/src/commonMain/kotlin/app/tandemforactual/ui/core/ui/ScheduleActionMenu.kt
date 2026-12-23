@@ -16,16 +16,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import app.tandemforactual.data.actual.SCHEDULE_POST_DATE_FIELD
 import app.tandemforactual.data.actual.SCHEDULE_POST_TRANSACTION_ID_FIELD
+import app.tandemforactual.ui.core.COMPLETE_ACTION
 import app.tandemforactual.ui.core.DELETE_ACTION
 import app.tandemforactual.ui.core.POST_ACTION
+import app.tandemforactual.ui.core.RESTART_ACTION
 import app.tandemforactual.ui.core.SKIP_ACTION
+import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.schedules.isApplying
 import app.tandemforactual.ui.core.session.schedules.manageBudgetSchedule
+import app.tandemforactual.ui.core.session.schedules.undoScheduleCompletion
 import app.tandemforactual.ui.core.session.schedules.undoScheduleDelete
 import app.tandemforactual.ui.core.session.schedules.undoSchedulePost
 import app.tandemforactual.ui.core.session.schedules.undoScheduleSkip
@@ -34,6 +39,7 @@ import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.isPaidBy
 import app.tandemforactual.ui.core.state.linkedScheduleDates
+import app.tandemforactual.ui.core.state.paymentsIn
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
@@ -46,17 +52,25 @@ import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.common_close
+import app.tandemforactual.ui.generated.resources.schedule_completed_notice
 import app.tandemforactual.ui.generated.resources.schedule_delete
 import app.tandemforactual.ui.generated.resources.schedule_delete_hint
 import app.tandemforactual.ui.generated.resources.schedule_deleted_notice
+import app.tandemforactual.ui.generated.resources.schedule_menu_complete
 import app.tandemforactual.ui.generated.resources.schedule_menu_edit
 import app.tandemforactual.ui.generated.resources.schedule_menu_post_now
+import app.tandemforactual.ui.generated.resources.schedule_menu_post_today
+import app.tandemforactual.ui.generated.resources.schedule_menu_restart
 import app.tandemforactual.ui.generated.resources.schedule_menu_skip_next
 import app.tandemforactual.ui.generated.resources.schedule_posted_notice
+import app.tandemforactual.ui.generated.resources.schedule_restarted_notice
 import app.tandemforactual.ui.generated.resources.schedule_skipped_notice
+import com.composables.icons.lucide.CalendarCheck
 import com.composables.icons.lucide.CalendarDays
+import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
+import com.composables.icons.lucide.RotateCcw
 import com.composables.icons.lucide.SkipForward
 import com.composables.icons.lucide.Trash2
 import com.composables.icons.lucide.X
@@ -112,14 +126,22 @@ internal fun ScheduleDeleteHint() {
     )
 }
 
-/** Queues [schedule]'s post, [alreadyPosted] being how many transactions its date already has, and offers Undo. */
+/**
+ * Queues [schedule]'s post on [postDate], [alreadyPosted] being how many transactions already pay its next date, and offers
+ * Undo.
+ */
 internal suspend fun TandemMobileSession.postScheduleWithUndo(
     budgetId: String,
     schedule: LiveScheduleSummary,
     alreadyPosted: Int,
     encryptionPassword: String?,
+    postDate: String = schedule.nextDate,
 ): Boolean {
-    val transaction = buildJsonObject { put(SCHEDULE_POST_TRANSACTION_ID_FIELD, Uuid.random().toString()) }
+    val transaction =
+        buildJsonObject {
+            put(SCHEDULE_POST_TRANSACTION_ID_FIELD, Uuid.random().toString())
+            if (postDate != schedule.nextDate) put(SCHEDULE_POST_DATE_FIELD, postDate)
+        }
     val posted =
         schedules.manageBudgetSchedule(
             budgetId,
@@ -139,9 +161,9 @@ internal suspend fun TandemMobileSession.postScheduleWithUndo(
     return true
 }
 
-/** Post now, asking first when the schedule's date already has a transaction linked to it. */
+/** Post now, and post with today's date, asking first when the schedule's date already has a transaction linked to it. */
 @Composable
-private fun SchedulePostButton(
+private fun SchedulePostButtons(
     state: AppState,
     mobileSession: TandemMobileSession,
     schedule: LiveScheduleSummary,
@@ -151,15 +173,17 @@ private fun SchedulePostButton(
 ) {
     val records = mobileSession.transactionRecords
     val linked = remember(records, schedule.id) { linkedScheduleDates(records, schedule.id) }
-    var confirming by remember(schedule.id) { mutableStateOf(false) }
-    val post: () -> Unit = {
-        confirming = false
-        val alreadyPosted = linked.count { it == schedule.nextDate }
+    val today = rememberTodayIsoDate()
+    var confirming by remember(schedule.id) { mutableStateOf<String?>(null) }
+    val post: (String) -> Unit = { date ->
+        confirming = null
+        val alreadyPosted = schedule.paymentsIn(linked)
         scope.launch {
             val password = state.encryptedPassword.takeIf { it.isNotBlank() }
-            if (mobileSession.postScheduleWithUndo(state.selectedBudgetId, schedule, alreadyPosted, password)) onPosted()
+            if (mobileSession.postScheduleWithUndo(state.selectedBudgetId, schedule, alreadyPosted, password, date)) onPosted()
         }
     }
+    val ask: (String) -> Unit = { date -> if (schedule.isPaidBy(linked)) confirming = date else post(date) }
     TandemActionButton(
         stringResource(Res.string.schedule_menu_post_now),
         TandemActionButtonTone.PRIMARY,
@@ -167,14 +191,18 @@ private fun SchedulePostButton(
         icon = Lucide.CalendarDays,
         enabled = enabled,
         loading = mobileSession.isPerformingBudgetAction,
-    ) {
-        if (schedule.isPaidBy(linked)) {
-            confirming = true
-        } else {
-            post()
-        }
+    ) { ask(schedule.nextDate) }
+    if (schedule.nextDate != today) {
+        TandemActionButton(
+            stringResource(Res.string.schedule_menu_post_today),
+            TandemActionButtonTone.NEUTRAL,
+            modifier = Modifier.fillMaxWidth(),
+            icon = Lucide.CalendarCheck,
+            enabled = enabled,
+            loading = mobileSession.isPerformingBudgetAction,
+        ) { ask(today) }
     }
-    SchedulePostAgainDialog(confirming, schedule, onDismissRequest = { confirming = false }, onConfirm = post)
+    SchedulePostAgainDialog(confirming != null, schedule, { confirming = null }) { confirming?.let(post) }
 }
 
 /** Queues [schedule]'s delete and offers Undo, which brings the schedule back exactly as it was. */
@@ -216,6 +244,22 @@ internal suspend fun TandemMobileSession.skipScheduleWithUndo(
     return true
 }
 
+/** Queues completing [schedule], or restarting a completed one, and offers Undo, which reverses it. */
+internal suspend fun TandemMobileSession.toggleScheduleCompletedWithUndo(
+    budgetId: String,
+    schedule: LiveScheduleSummary,
+    encryptionPassword: String?,
+): Boolean {
+    val restarted = schedule.completed
+    val action = if (restarted) RESTART_ACTION else COMPLETE_ACTION
+    if (!schedules.manageBudgetSchedule(budgetId, schedule.id, action, null, encryptionPassword)) return false
+    val notice = if (restarted) Res.string.schedule_restarted_notice else Res.string.schedule_completed_notice
+    transactions.showApplyingUndoNotice(uiText(notice, schedule.name), budgetId, applying(budgetId, schedule.id)) {
+        schedules.undoScheduleCompletion(budgetId, schedule.id, restarted, encryptionPassword)
+    }
+    return true
+}
+
 /** Holds a schedule notice's countdown until the action shows in the list. */
 private fun TandemMobileSession.applying(
     budgetId: String,
@@ -247,17 +291,43 @@ private fun ScheduleSkipButton(
     }
 }
 
-/** A schedule's waiting changes and its post, skip, edit and delete buttons; [onPosted] runs once a post or skip is queued. */
+/** Complete, or Restart for a completed schedule. */
+@Composable
+private fun ScheduleCompletionButton(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    schedule: LiveScheduleSummary,
+    scope: CoroutineScope,
+    enabled: Boolean,
+    onDone: () -> Unit,
+) {
+    TandemActionButton(
+        stringResource(if (schedule.completed) Res.string.schedule_menu_restart else Res.string.schedule_menu_complete),
+        if (schedule.completed) TandemActionButtonTone.PRIMARY else TandemActionButtonTone.NEUTRAL,
+        modifier = Modifier.fillMaxWidth(),
+        icon = if (schedule.completed) Lucide.RotateCcw else Lucide.CircleCheck,
+        enabled = enabled,
+        loading = mobileSession.isPerformingBudgetAction,
+    ) {
+        scope.launch {
+            val password = state.encryptedPassword.takeIf { it.isNotBlank() }
+            if (mobileSession.toggleScheduleCompletedWithUndo(state.selectedBudgetId, schedule, password)) onDone()
+        }
+    }
+}
+
+/** A schedule's waiting changes and its post, skip, complete, edit and delete buttons; [onPosted] runs once a post or skip is queued. */
 @Composable
 internal fun ScheduleActionMenu(
     state: AppState,
     mobileSession: TandemMobileSession,
-    schedule: LiveScheduleSummary,
+    shown: LiveScheduleSummary,
     scope: CoroutineScope,
     onPosted: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
+    val schedule = shown.onDateInActual
     val schedules = mobileSession.schedules
     val pending = schedules.pendingScheduleActionsFor(state.selectedBudgetId, schedule.id)
     val blocked = pending.size > 1 || pending.any { !schedules.scheduleActionCanBeReplaced(it, schedule.nextDate) }
@@ -273,17 +343,23 @@ internal fun ScheduleActionMenu(
             onAction = if (actionLabel != null) ({ schedules.performScheduleActionStatusAction(operation) }) else null,
         )
     }
-    SchedulePostButton(state, mobileSession, schedule, scope, enabled = !busy && !blocked, onPosted = onPosted)
-    if (schedule.canSkip) ScheduleSkipButton(state, mobileSession, schedule, scope, enabled = !busy && !blocked, onSkipped = onPosted)
-    TandemActionButton(
-        stringResource(Res.string.schedule_menu_edit),
-        TandemActionButtonTone.NEUTRAL,
-        Modifier.fillMaxWidth(),
-        icon = Lucide.Pencil,
-        enabled = !busy,
-    ) {
-        mobileSession.feedback.clearBudgetActionMessage()
-        onEdit()
+    val enabled = !busy && !blocked
+    if (!schedule.completed) {
+        SchedulePostButtons(state, mobileSession, schedule, scope, enabled, onPosted = onPosted)
+        if (schedule.canSkip) ScheduleSkipButton(state, mobileSession, schedule, scope, enabled, onSkipped = onPosted)
+    }
+    ScheduleCompletionButton(state, mobileSession, schedule, scope, enabled, onDone = onPosted)
+    if (!schedule.completed) {
+        TandemActionButton(
+            stringResource(Res.string.schedule_menu_edit),
+            TandemActionButtonTone.NEUTRAL,
+            Modifier.fillMaxWidth(),
+            icon = Lucide.Pencil,
+            enabled = !busy,
+        ) {
+            mobileSession.feedback.clearBudgetActionMessage()
+            onEdit()
+        }
     }
     TandemActionButton(
         stringResource(Res.string.schedule_delete),

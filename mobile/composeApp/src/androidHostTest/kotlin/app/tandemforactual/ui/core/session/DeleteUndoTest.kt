@@ -14,10 +14,12 @@ import app.tandemforactual.data.store.beginScheduleAction
 import app.tandemforactual.data.store.completeBudgetMutation
 import app.tandemforactual.data.store.readScheduleActionQueue
 import app.tandemforactual.ui.core.CATEGORY_RESTORE_UNAVAILABLE_ERROR_CODE
+import app.tandemforactual.ui.core.COMPLETE_ACTION
 import app.tandemforactual.ui.core.DELETE_ACTION
 import app.tandemforactual.ui.core.INVALID_REQUEST_ERROR_CODE
 import app.tandemforactual.ui.core.POST_ACTION
 import app.tandemforactual.ui.core.QUEUED_STATUS
+import app.tandemforactual.ui.core.RESTART_ACTION
 import app.tandemforactual.ui.core.RESTORE_ACTION
 import app.tandemforactual.ui.core.SKIP_ACTION
 import app.tandemforactual.ui.core.UNPOST_ACTION
@@ -29,6 +31,7 @@ import app.tandemforactual.ui.core.session.budget.updateBudgetReorderQueue
 import app.tandemforactual.ui.core.session.feedback.deferringRefreshWhen
 import app.tandemforactual.ui.core.session.feedback.recordBudgetActionOutcome
 import app.tandemforactual.ui.core.session.schedules.scheduleRestoreRefusal
+import app.tandemforactual.ui.core.session.schedules.undoScheduleCompletion
 import app.tandemforactual.ui.core.session.schedules.undoScheduleDelete
 import app.tandemforactual.ui.core.session.schedules.undoSchedulePost
 import app.tandemforactual.ui.core.session.schedules.undoScheduleSkip
@@ -44,12 +47,15 @@ import app.tandemforactual.ui.core.state.setCategoryIconChoice
 import app.tandemforactual.ui.core.ui.deleteScheduleWithUndo
 import app.tandemforactual.ui.core.ui.postScheduleWithUndo
 import app.tandemforactual.ui.core.ui.skipScheduleWithUndo
+import app.tandemforactual.ui.core.ui.toggleScheduleCompletedWithUndo
 import app.tandemforactual.ui.feature.budget.components.deleteCategoryWithUndo
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_category_deleted_notice
 import app.tandemforactual.ui.generated.resources.read_only_change_not_saved
+import app.tandemforactual.ui.generated.resources.schedule_completed_notice
 import app.tandemforactual.ui.generated.resources.schedule_deleted_notice
 import app.tandemforactual.ui.generated.resources.schedule_posted_notice
+import app.tandemforactual.ui.generated.resources.schedule_restarted_notice
 import app.tandemforactual.ui.generated.resources.schedule_skipped_notice
 import app.tandemforactual.ui.generated.resources.session_category_delete_failed
 import app.tandemforactual.ui.generated.resources.session_category_restore_changed
@@ -96,6 +102,57 @@ class DeleteUndoTest {
 
                 assertTrue(session.schedules.undoScheduleDelete("budget-1", "rent", null))
                 assertEquals(listOf(RESTORE_ACTION to QUEUED_STATUS), repository.readScheduleActionQueue().map { it.action to it.status })
+                session.stopWork()
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun undoingACompleteOrARestartReversesIt(): Unit =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 1_000L }
+                seedCachedBudget(repository, AppPreferencesStore(database), withPendingWrite = false)
+                val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
+
+                assertTrue(session.toggleScheduleCompletedWithUndo("budget-1", rent, null))
+                assertEquals(COMPLETE_ACTION, repository.readScheduleActionQueue().single().action)
+                val notice = checkNotNull(session.transactions.undoNotice)
+                assertEquals(uiText(Res.string.schedule_completed_notice, "Rent"), notice.message)
+                session.transactions.runUndo(notice)
+                assertEquals(emptyList(), repository.readScheduleActionQueue())
+
+                assertTrue(session.toggleScheduleCompletedWithUndo("budget-1", rent.copy(completed = true), null))
+                val restarted = checkNotNull(session.transactions.undoNotice)
+                assertEquals(uiText(Res.string.schedule_restarted_notice, "Rent"), restarted.message)
+                session.transactions.runUndo(restarted)
+                assertEquals(emptyList(), repository.readScheduleActionQueue())
+
+                assertTrue(session.schedules.undoScheduleCompletion("budget-1", "rent", restarted = false, null))
+                assertEquals(RESTART_ACTION, repository.readScheduleActionQueue().single().action)
+                assertTrue(session.schedules.undoScheduleCompletion("budget-1", "gym", restarted = true, null))
+                assertEquals(COMPLETE_ACTION, repository.readScheduleActionQueue().single { it.recordId == "gym" }.action)
+                session.stopWork()
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun postingWithTodaysDateSendsTheDateWithTheTransaction(): Unit =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 1_000L }
+                seedCachedBudget(repository, AppPreferencesStore(database), withPendingWrite = false)
+                val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
+
+                assertTrue(session.postScheduleWithUndo("budget-1", rent, 0, null, postDate = "2026-11-20"))
+                val post = repository.readScheduleActionQueue().single()
+                assertTrue(post.patchJson.contains("2026-11-20"))
+                assertTrue(post.patchJson.contains(""""expectedNextDate":"2026-12-01""""))
                 session.stopWork()
             } finally {
                 database.close()

@@ -13,6 +13,7 @@ import app.tandemforactual.ui.core.session.syncComplete
 import app.tandemforactual.ui.core.session.unbindEncryptedBudgetDatabase
 import app.tandemforactual.ui.core.session.unlockSecret
 import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.core.state.chooseBiometrics
 import app.tandemforactual.ui.core.state.forgetChangedBackgroundPassword
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.auth_prompt_use_biometrics_for
@@ -85,7 +86,8 @@ private fun FirstSyncEffect(ctx: ShellContext) {
             )
             val unlockedPassword = state.encryptedPassword
             if (mobileSession.syncComplete(state.selectedBudgetId) && state.selectedBudgetEncrypted && unlockedPassword.isNotBlank()) {
-                val secretId = budgetPasswordSecretId(state.selectedBudgetId)
+                val budgetId = state.selectedBudgetId
+                val secretId = budgetPasswordSecretId(budgetId)
                 withContext(Dispatchers.Default) { deviceAuthenticator?.rememberPasswordCheck(secretId, unlockedPassword) }
                 state.forgetChangedBackgroundPassword(ctx.env.backgroundBudgetKeyStore, state.selectedBudgetId, unlockedPassword)
                 if (state.rememberBudgetPasswordWithBiometrics && deviceAuthenticator?.canStoreSecrets() == true) {
@@ -93,9 +95,10 @@ private fun FirstSyncEffect(ctx: ShellContext) {
                         secretId,
                         unlockSecret(ctx.env.encryptedBudgetVault, state.selectedBudgetId, unlockedPassword),
                         getString(Res.string.auth_prompt_use_biometrics_for, state.selectedBudget),
-                    ) {}
+                    ) { stored -> if (stored) state.chooseBiometrics(budgetId, on = true) }
                 } else {
                     deviceAuthenticator?.deleteSecret(secretId)
+                    if (deviceAuthenticator?.canStoreSecrets() == true) state.chooseBiometrics(budgetId, on = false)
                 }
             }
         }

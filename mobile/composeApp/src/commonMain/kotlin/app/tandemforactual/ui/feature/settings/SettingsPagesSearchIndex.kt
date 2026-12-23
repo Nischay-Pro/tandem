@@ -24,6 +24,7 @@ import app.tandemforactual.ui.generated.resources.backup_encryption_section
 import app.tandemforactual.ui.generated.resources.backup_now
 import app.tandemforactual.ui.generated.resources.backup_restore_from_file
 import app.tandemforactual.ui.generated.resources.backup_restore_section
+import app.tandemforactual.ui.generated.resources.biometric_unlock_budget
 import app.tandemforactual.ui.generated.resources.budget_pref_number_format
 import app.tandemforactual.ui.generated.resources.budget_pref_planning
 import app.tandemforactual.ui.generated.resources.budget_pref_sync_on_open
@@ -139,7 +140,10 @@ private fun encryptionEntries(scope: SettingsSearchScope): List<SettingsEntry> {
     return page(AppRoute.SYNC_PREFERENCES, Res.string.settings_sync_preferences, Lucide.CloudSync, *syncRows)
         .takeIf { scope.budget }
         .orEmpty() +
-        page(AppRoute.NOTIFICATIONS, Res.string.settings_notifications, Lucide.Bell, alerts).takeIf { scope.encrypted }.orEmpty()
+        listOf(
+            page(AppRoute.NOTIFICATIONS, Res.string.settings_notifications, Lucide.Bell, alerts),
+            page(AppRoute.SECURITY_PRIVACY, Res.string.settings_security, Lucide.ShieldCheck, Res.string.biometric_unlock_budget),
+        ).flatten().takeIf { scope.encrypted }.orEmpty()
 }
 
 private fun generalPages(): List<SettingsEntry> =

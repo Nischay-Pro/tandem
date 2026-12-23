@@ -13,6 +13,7 @@ import app.tandemforactual.ui.core.FORCE_FIELD
 import app.tandemforactual.ui.core.MONTH_FIELD
 import app.tandemforactual.ui.core.SKIPPED_CATEGORY_IDS_FIELD
 import app.tandemforactual.ui.core.session.BudgetReorderKind
+import app.tandemforactual.ui.core.session.EditIdentity
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
@@ -32,6 +33,7 @@ internal suspend fun BudgetEdits.applyGoalTemplates(
     skipped: Set<String>,
     preview: GoalTemplateOutcome,
     encryptionPassword: String?,
+    identity: EditIdentity = EditIdentity(),
 ): Boolean =
     queue.enqueueOfflineBudgetMutation(
         budgetId,
@@ -56,6 +58,7 @@ internal suspend fun BudgetEdits.applyGoalTemplates(
             )
         },
         encryptionPassword,
+        identity = identity,
     )
 
 /**

@@ -96,6 +96,26 @@ completed. Reconnect and try again. If the status is unknown, check the edit
 status before trying again or removing the edit. See
 [Sync status](sync-status.md).
 
+## When another device changed the same thing
+
+A budget or schedule change can wait on this device for days. If another device changes the same thing in the meantime, such as the same category's amount or the same note, Tandem doesn't replace that newer change when it sends yours. Your change moves to **Needs review**, the budget shows Actual's newer value, and your other changes keep syncing. Deleting a category, schedule, payee or account works the same way when another device changed it since.
+
+Open it from [Sync Center](sync-center.md#fix-sync-problems). For an amount, a note, a name or a schedule edit, the screen shows both versions. Then choose:
+
+- **Use my change**: puts your change back in line, to replace the newer one. It works offline too. If something else changes before it's sent, Tandem asks again.
+- **Keep Actual's version**: discards your change, after you confirm.
+
+Tandem doesn't ask when both changes set the same value, when you had already seen the other change, or when you've since changed the same thing again yourself. Then only your last change counts. **Undo** also answers it: your change is dropped, and nothing is sent.
+
+Some changes write several of a month's amounts: **Copy last month**, templates, moving money and holding money. While one of them needs review, your later changes to that month's amounts wait behind it, so they end up in the order you made them. Deleting a category or group into another category adds its amounts there in every month, and changing the budget type affects them all, so then your later amounts for any month wait. **Apply templates** and changes to category notes wait for each other too, since templates are read from the notes. The waiting changes are sent once you choose.
+
+Tandem compares when each change was made, so set the date and time automatically on your devices. It can't always tell:
+
+- If the other device was offline too and syncs after this one, your change was already sent and stays.
+- After **Download again**, or when the budget was reset, there may be no history to compare with. A waiting change is then sent without asking.
+- The order of categories, groups and accounts isn't checked. The last order sent stays.
+- Statement imports are matched with what Actual has when they're sent, so they aren't checked either.
+
 ## Changes Tandem couldn't confirm
 
 A transaction edit marked **Status unknown** was sent, but Tandem didn't get a final answer. Actual may already have it, so don't simply send it again.
@@ -135,6 +155,7 @@ Tandem checks each budget change on this device before it reaches Actual. When o
 
 The buttons depend on what happened:
 
+- **Use my change** and **Keep Actual's version**: another device changed the same thing later. See [When another device changed the same thing](#when-another-device-changed-the-same-thing).
 - **Try again**: safe to send again, for example after an interrupted send.
 - **Refresh budget**: Tandem needs the latest budget from Actual before it can tell what happened.
 - **Check Actual**: Actual may already have the change. Tandem checks before doing anything, and finishes the change if this device already applied it. While the status is unknown, the screen names the change without before and after amounts, since the amounts may already include it.

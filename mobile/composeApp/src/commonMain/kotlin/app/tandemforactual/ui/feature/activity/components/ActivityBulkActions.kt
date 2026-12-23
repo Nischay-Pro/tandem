@@ -2,14 +2,10 @@
 
 package app.tandemforactual.ui.feature.activity.components
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import app.tandemforactual.data.actual.extractTagsFromText
 import app.tandemforactual.data.store.BulkTransactionEdit
 import app.tandemforactual.ui.core.format.formatAmount
@@ -23,6 +19,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.liveScheduleSummaries
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -188,9 +185,9 @@ private fun ActivityBulkReconciledDialog(
                 )
             },
             actions = {
-                Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small), verticalAlignment = Alignment.CenterVertically) {
-                    SecondaryButton(stringResource(Res.string.activity_save_search_cancel), Modifier.weight(1f), onClick = dismiss)
-                    PrimaryButton(stringResource(Res.string.setup_continue), modifier = Modifier.weight(1f)) {
+                ActionButtonRow {
+                    SecondaryButton(stringResource(Res.string.activity_save_search_cancel), onClick = dismiss)
+                    PrimaryButton(stringResource(Res.string.setup_continue)) {
                         selection.runningBulkAction = selection.confirmingBulkAction
                         selection.confirmingBulkAction = null
                     }

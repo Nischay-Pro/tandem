@@ -2,14 +2,11 @@
 
 package app.tandemforactual.ui.feature.sharedbills
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.planning.PaymentSuggestion
 import app.tandemforactual.data.planning.SharedBill
@@ -20,6 +17,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -94,22 +92,16 @@ private fun SuggestionRow(
         leading = RowLeading.None,
         options = ListRowOptions(showChevron = false),
     )
-    Row(
-        Modifier.padding(start = TandemSpacing.large, end = TandemSpacing.large, bottom = TandemSpacing.medium),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-    ) {
+    ActionButtonRow(Modifier.padding(start = TandemSpacing.large, end = TandemSpacing.large, bottom = TandemSpacing.medium)) {
         suggestion.members.take(2).forEach { member ->
             TandemActionButton(
                 stringResource(Res.string.shared_bills_member_owns, member.name),
                 TandemActionButtonTone.PRIMARY,
-                Modifier.weight(1f),
             ) { onTag(member) }
         }
         TandemActionButton(
             stringResource(Res.string.shared_bills_not_a_share),
             TandemActionButtonTone.NEUTRAL,
-            Modifier.weight(1f),
             onClick = onDismiss,
         )
     }

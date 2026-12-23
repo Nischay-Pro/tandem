@@ -38,14 +38,14 @@ class AmountKeypadSelectionTest {
     }
 
     @Test
-    fun deletingASelectedAmountClearsIt() {
+    fun deletingInASelectedAmountTakesOneDigitOff() {
         val state = editing(4_000)
         val entry = TransactionAmountEntryState(keypadVisible = false)
         entry.showKeypad(4_000)
 
         entry.keypadActions(state, editing = true) {}.onDelete()
 
-        assertEquals("0.00", state.transactionAmount)
+        assertEquals("4.00", state.transactionAmount)
         assertFalse(entry.amountSelected)
     }
 

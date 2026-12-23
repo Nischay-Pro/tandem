@@ -88,6 +88,7 @@ internal data class ListRowOptions(
     val leadingRing: RowLeadingRing? = null,
     /** The title has amounts within its words, whose cents are drawn small like every other amount. */
     val titleHasAmounts: Boolean = false,
+    val problem: RowProblem? = null,
 )
 
 /** A progress ring around the row's icon, which turns round to sit inside it. */

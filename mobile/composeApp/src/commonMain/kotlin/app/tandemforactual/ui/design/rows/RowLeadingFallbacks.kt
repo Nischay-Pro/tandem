@@ -61,6 +61,10 @@ internal fun boxCheckboxState(shown: RowLeading): Boolean? {
     }
 }
 
+/** The soft fill of an icon tile whose icon has a colour of its own. */
+@Composable
+internal fun tintWash(tint: Color): Color = tint.copy(alpha = TINT_WASH).compositeOver(tandemPalette.raised)
+
 /** Border and background styling for a row's leading tile, using a checkbox treatment when [checkbox] is non-null. */
 @Composable
 internal fun Modifier.leadingTileSurface(
@@ -77,6 +81,6 @@ internal fun Modifier.leadingTileSurface(
         return border(1.dp, borderColor, shape).background(fillColor)
     }
     val baseFill = if (muted) palette.surface else palette.raised
-    val backgroundColor = tint?.copy(alpha = TINT_WASH)?.compositeOver(palette.raised) ?: logoTileColor(resolvedPainter, baseFill, muted)
+    val backgroundColor = tint?.let { tintWash(it) } ?: logoTileColor(resolvedPainter, baseFill, muted)
     return tileOutline(shape).background(backgroundColor)
 }

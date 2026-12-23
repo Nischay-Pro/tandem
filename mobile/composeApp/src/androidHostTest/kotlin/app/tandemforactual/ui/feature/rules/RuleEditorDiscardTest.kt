@@ -1,6 +1,9 @@
 package app.tandemforactual.ui.feature.rules
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -63,6 +66,24 @@ class RuleEditorDiscardTest {
     @Test
     fun closingAnUntouchedNewRuleDoesNotAsk() {
         show { RuleEditorSheet(state, session) {} }
+        composeTestRule.onNodeWithContentDescription("Close").performClick()
+        assertNull(state.ruleEditorRuleId)
+    }
+
+    @Test
+    fun aRuleBeingEditedMovesFromTheSheetToThePaneButADiscardedOneIsGone() {
+        var beside by mutableStateOf(false)
+        show { if (beside) RuleEditorPane(state, session) {} else RuleEditorSheet(state, session) {} }
+        composeTestRule.onNodeWithText("Last").performClick()
+
+        beside = true
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithContentDescription("Close").performClick()
+        composeTestRule.onNodeWithText("Discard changes?").assertExists()
+        composeTestRule.onNodeWithText("Discard").performClick()
+        composeTestRule.waitForIdle()
+
+        composeTestRule.runOnIdle { state.ruleEditorRuleId = "" }
         composeTestRule.onNodeWithContentDescription("Close").performClick()
         assertNull(state.ruleEditorRuleId)
     }

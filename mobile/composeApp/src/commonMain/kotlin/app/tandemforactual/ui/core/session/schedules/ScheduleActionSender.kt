@@ -6,7 +6,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import app.tandemforactual.api.client.READ_ONLY_ERROR
 import app.tandemforactual.api.client.TandemApiException
+import app.tandemforactual.api.client.madeAt
 import app.tandemforactual.api.client.manageBudgetSchedule
+import app.tandemforactual.data.actual.CHANGED_ON_ANOTHER_DEVICE
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.json.intOrNull
 import app.tandemforactual.data.store.LocalBudgetRepository
@@ -18,7 +20,9 @@ import app.tandemforactual.data.store.markScheduleActionUncertain
 import app.tandemforactual.data.store.reasonFor
 import app.tandemforactual.data.store.returnScheduleActionToQueue
 import app.tandemforactual.data.store.sameActualServer
+import app.tandemforactual.data.store.scheduleActionMadeAt
 import app.tandemforactual.data.store.serverReasonFor
+import app.tandemforactual.data.store.stopScheduleActionForNewerChange
 import app.tandemforactual.ui.core.CACHE_OWNER_FIELD
 import app.tandemforactual.ui.core.CREATE_ACTION
 import app.tandemforactual.ui.core.DATED_SCHEDULE_ACTIONS
@@ -45,7 +49,6 @@ import app.tandemforactual.ui.core.SIGN_IN_REQUIRED_ERROR_CODE
 import app.tandemforactual.ui.core.session.expectedResult
 import app.tandemforactual.ui.core.session.indicatesTandemReachable
 import app.tandemforactual.ui.core.session.recordWhileSending
-import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.core.session.shouldKeepBudgetMutationQueued
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -167,7 +170,7 @@ internal class ScheduleActionSender(
             when (request.action) {
                 in DATED_SCHEDULE_ACTIONS -> !expectedNextDate.isNullOrBlank()
                 EDIT_ACTION, CREATE_ACTION -> fields != null
-                DELETE_ACTION, RESTORE_ACTION -> true
+                in WHOLE_SCHEDULE_ACTIONS -> true
                 else -> false
             }
         if (!validAction) {
@@ -214,17 +217,19 @@ internal class ScheduleActionSender(
         ready: Prepared.Ready,
     ) {
         host.sendForBudget(request.budgetId) {
-            host.apiClient.manageBudgetSchedule(
-                budgetId = request.budgetId,
-                scheduleId = request.recordId,
-                action = request.action,
-                name = ready.name,
-                encryptionPassword = ready.encryptionPassword,
-                fields = ready.fields,
-                expectedNextDate = ready.expectedNextDate,
-                idempotencyKeyOverride = request.operationId,
-                expectedPosted = ready.expectedPosted,
-            )
+            madeAt(request.scheduleActionMadeAt) {
+                host.apiClient.manageBudgetSchedule(
+                    budgetId = request.budgetId,
+                    scheduleId = request.recordId,
+                    action = request.action,
+                    name = ready.name,
+                    encryptionPassword = ready.encryptionPassword,
+                    fields = ready.fields,
+                    expectedNextDate = ready.expectedNextDate,
+                    idempotencyKeyOverride = request.operationId,
+                    expectedPosted = ready.expectedPosted,
+                )
+            }
         }
         // Once the server/direct budget commit succeeded, never let post-commit bookkeeping re-queue a committed action.
         expectedResult { ready.repository.completeScheduleAction(request.operationId) }
@@ -275,6 +280,12 @@ internal class ScheduleActionSender(
                     recordWhileSending { localRepository.returnScheduleActionToQueue(request.operationId, error.errorCode) }
                     host.markServerReachable(error.indicatesTandemReachable())
                     true
+                }
+
+                error.errorCode == CHANGED_ON_ANOTHER_DEVICE -> {
+                    recordWhileSending { localRepository.stopScheduleActionForNewerChange(request.operationId) }
+                    refresh(request, host.scheduleActionEncryptionPasswords[request.budgetId])
+                    false
                 }
 
                 else -> {

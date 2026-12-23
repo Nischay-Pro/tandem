@@ -5,6 +5,7 @@ import app.tandemforactual.ui.core.security.DeviceAuthResult
 import app.tandemforactual.ui.core.security.DeviceAuthenticator
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.UnlockWait
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.CoroutineScope
@@ -35,18 +36,22 @@ class BiometricUnlockWaitTest {
                 }
             }
 
-        unlocker(authenticator, retryAtMillis = 31_000L).unlockWithBiometrics()
+        unlocker(authenticator, elapsedMillis = 30_999L).unlockWithBiometrics()
         assertEquals(emptyList<String>(), prompts)
 
-        unlocker(authenticator, retryAtMillis = 1_000L).unlockWithBiometrics()
+        unlocker(authenticator, elapsedMillis = 31_000L).unlockWithBiometrics()
         assertEquals(1, prompts.size)
     }
 
     private fun unlocker(
         authenticator: DeviceAuthenticator,
-        retryAtMillis: Long,
+        elapsedMillis: Long,
     ): EncryptedBudgetUnlocker {
-        val state = AppState().apply { selectedBudgetId = "budget-1" }
+        val state =
+            AppState().apply {
+                selectedBudgetId = "budget-1"
+                unlockWait = UnlockWait(millis = 30_000L, startedAt = 1_000L)
+            }
         return EncryptedBudgetUnlocker(
             state = state,
             mobileSession = TandemMobileSession(TandemApiClient(), null, { 1_000L }),
@@ -58,8 +63,8 @@ class BiometricUnlockWaitTest {
             progress = EncryptedBudgetUnlockProgress(),
             scope = CoroutineScope(Dispatchers.Unconfined),
             canUseBiometrics = true,
-            retryAtMillis = retryAtMillis,
             prompts = UnlockPromptTitles("Unlock", "Speed up", "Remember"),
+            elapsedMillis = { elapsedMillis },
         )
     }
 }

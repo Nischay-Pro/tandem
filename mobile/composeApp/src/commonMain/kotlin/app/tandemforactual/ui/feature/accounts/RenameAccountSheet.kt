@@ -1,18 +1,14 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.accounts
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.renameBudgetAccount
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
+import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -20,7 +16,6 @@ import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
-import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_cancel
 import app.tandemforactual.ui.generated.resources.accounts_name
@@ -60,15 +55,10 @@ internal fun RenameAccountSheet(
                     )
                 },
                 actions = {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
+                    ActionButtonRow {
                         TandemActionButton(
                             stringResource(Res.string.accounts_cancel),
                             TandemActionButtonTone.NEUTRAL,
-                            Modifier.weight(1f),
                             enabled = !mobileSession.isPerformingBudgetAction,
                             onClick = onClose,
                         )
@@ -77,7 +67,6 @@ internal fun RenameAccountSheet(
                                 if (mobileSession.isPerformingBudgetAction) Res.string.accounts_saving else Res.string.accounts_rename_save,
                             ),
                             TandemActionButtonTone.PRIMARY,
-                            Modifier.weight(1f),
                             icon = Lucide.Check,
                             enabled = value.isNotBlank() && !mobileSession.isPerformingBudgetAction,
                             loading = mobileSession.isPerformingBudgetAction,

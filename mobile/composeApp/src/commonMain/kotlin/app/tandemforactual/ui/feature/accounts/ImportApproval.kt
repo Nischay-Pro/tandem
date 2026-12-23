@@ -2,8 +2,6 @@
 
 package app.tandemforactual.ui.feature.accounts
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -16,6 +14,7 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.ui.TransactionRow
+import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -67,14 +66,10 @@ internal fun ImportApprovalCard(
             val id = item.recordId ?: return@forEach
             DividerLine()
             TransactionRow(item, state.privacyModeEnabled) { openTransaction(state, navigation, item, isLive = true) }
-            Row(
-                Modifier.padding(start = TandemSpacing.large, end = TandemSpacing.large, bottom = TandemSpacing.medium),
-                horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-            ) {
+            ActionButtonRow(Modifier.padding(start = TandemSpacing.large, end = TandemSpacing.large, bottom = TandemSpacing.medium)) {
                 TandemActionButton(
                     stringResource(Res.string.accounts_import_approve),
                     TandemActionButtonTone.NEUTRAL,
-                    Modifier.weight(1f),
                     icon = Lucide.Check,
                     enabled = enabled,
                 ) {
@@ -83,7 +78,6 @@ internal fun ImportApprovalCard(
                 TandemActionButton(
                     stringResource(Res.string.accounts_import_reject),
                     TandemActionButtonTone.DESTRUCTIVE,
-                    Modifier.weight(1f),
                     icon = Lucide.Trash2,
                     enabled = enabled,
                 ) {

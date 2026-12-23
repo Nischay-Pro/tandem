@@ -38,6 +38,7 @@ import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.maskedSignedCurrency
 import app.tandemforactual.ui.core.state.uncategorized
+import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -218,13 +219,9 @@ private fun ReviewButtons(
         Modifier.fillMaxWidth().reservesNoticeSpace(),
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.large),
     ) {
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-        ) {
-            SecondaryButton(stringResource(Res.string.review_skip_for_now), Modifier.weight(1f), onClick = onSkip)
-            PrimaryButton(accept, enabled = acceptEnabled, modifier = Modifier.weight(1f), onClick = onAccept)
+        ActionButtonRow {
+            SecondaryButton(stringResource(Res.string.review_skip_for_now), onClick = onSkip)
+            PrimaryButton(accept, enabled = acceptEnabled, onClick = onAccept)
         }
         SecondaryButton(stringResource(Res.string.review_open_transaction), Modifier.fillMaxWidth(), onClick = onOpen)
     }

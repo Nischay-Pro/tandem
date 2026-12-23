@@ -52,9 +52,18 @@ internal data class LiveScheduleSummary(
     val customUpcomingLength: String? = null,
     /** Tandem can't read the schedule's rule, so it never adds the schedule automatically. */
     val ruleUnreadable: Boolean = false,
+    val completed: Boolean = false,
+    /** The next date Actual still holds when a linked transaction already paid it, while [nextDate] is the one owed next. */
+    val paidNextDate: String? = null,
 ) {
     /** Set to be added automatically, but only Actual will do it. */
     val leftToActual get() = postsTransaction && ruleUnreadable
+
+    /** This schedule on the next date Actual holds, which posting and skipping act on. */
+    val onDateInActual: LiveScheduleSummary get() = copy(nextDate = paidNextDate ?: nextDate)
+
+    /** The date to show as paid, as Actual does until that date has passed. */
+    fun paidOn(today: String): String? = paidNextDate?.takeIf { it >= today }
 }
 
 /** Whether the schedule brings money in once its amount is multiplied by [sign]: a range only when both ends do. */

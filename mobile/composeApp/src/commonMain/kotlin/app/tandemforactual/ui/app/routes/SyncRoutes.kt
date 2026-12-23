@@ -11,13 +11,16 @@ import app.tandemforactual.ui.app.MenuEntry
 import app.tandemforactual.ui.app.ScreenContext
 import app.tandemforactual.ui.core.BUDGET_MUTATION_RECORD
 import app.tandemforactual.ui.core.REJECTED_STATUS
+import app.tandemforactual.ui.core.SCHEDULE_ACTION_RECORD
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.waitsForNewerChoice
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.feature.sync.BudgetMutationReviewScreen
 import app.tandemforactual.ui.feature.sync.ChangeHistoryScreen
 import app.tandemforactual.ui.feature.sync.ConflictInboxScreen
 import app.tandemforactual.ui.feature.sync.ConflictReviewScreen
+import app.tandemforactual.ui.feature.sync.NewerScheduleChangeScreen
 import app.tandemforactual.ui.feature.sync.PendingChangesScreen
 import app.tandemforactual.ui.feature.sync.RejectedWriteScreen
 import app.tandemforactual.ui.feature.sync.ReplacedBudgetWriteScreen
@@ -96,6 +99,8 @@ internal val syncScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit> =
                         ReplacedBudgetWrite(stranded)
                     } else if (selectedWrite?.recordType == BUDGET_MUTATION_RECORD) {
                         BudgetMutationReviewScreen(state, mobileSession, navigation, onDiscardWrite)
+                    } else if (selectedWrite?.recordType == SCHEDULE_ACTION_RECORD && selectedWrite.waitsForNewerChoice()) {
+                        NewerScheduleChangeScreen(selectedWrite, state, mobileSession, navigation, liveSchedules, onDiscardWrite)
                     } else if (selectedWrite?.status == REJECTED_STATUS) {
                         RejectedWriteScreen(state, mobileSession, navigation, onRetryUncertainWrite, onDiscardWrite, liveTransactions)
                     } else {

@@ -1,6 +1,8 @@
 package app.tandemforactual.ui
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -8,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import app.tandemforactual.ui.app.AppHeader
 import app.tandemforactual.ui.app.SideNavigationRail
+import app.tandemforactual.ui.app.shell.offersQuickAdd
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.InterfaceMode
@@ -17,6 +20,8 @@ import app.tandemforactual.ui.design.buttons.PeriodStepper
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -90,12 +95,13 @@ class LandscapeChromeTest {
     }
 
     @Test
-    fun budgetHeaderAddActionInvokesTransactionCreation() {
-        var addRequested = false
+    fun shortWindowHeadersAddTransactionsOnEveryMainPage() {
+        var added = 0
+        var route by androidx.compose.runtime.mutableStateOf(AppRoute.BUDGET)
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
                 AppHeader(
-                    route = AppRoute.BUDGET,
+                    route = route,
                     state = AppState(),
                     showBack = false,
                     onBack = {},
@@ -110,13 +116,28 @@ class LandscapeChromeTest {
                     activitySelectionTotalMinor = null,
                     conflictTitle = null,
                     compactHeight = true,
-                    onAddTransaction = { addRequested = true },
+                    onAddTransaction = { added++ },
                 )
             }
         }
 
-        composeTestRule.onNodeWithContentDescription("Add transaction").performClick()
+        val pages = listOf(AppRoute.BUDGET, AppRoute.HOME, AppRoute.ACTIVITY, AppRoute.ACCOUNTS)
+        pages.forEach { page ->
+            route = page
+            composeTestRule.onNodeWithContentDescription("Add transaction").performClick()
+        }
+        assertEquals(pages.size, added)
+    }
 
-        assertTrue(addRequested)
+    @Test
+    fun onlyTheMainPagesOfAnOpenBudgetOfferToAdd() {
+        val state = AppState()
+        assertFalse(offersQuickAdd(state, AppRoute.HOME))
+        state.selectedBudgetId = "budget"
+        assertTrue(offersQuickAdd(state, AppRoute.HOME))
+        assertTrue(offersQuickAdd(state, AppRoute.ACCOUNTS))
+        assertFalse(offersQuickAdd(state, AppRoute.SETTINGS))
+        state.selectedBudgetEncrypted = true
+        assertFalse(offersQuickAdd(state, AppRoute.HOME))
     }
 }

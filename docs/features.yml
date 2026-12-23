@@ -399,6 +399,8 @@ surfaces:
     docs: using/automations/index.md#add-transactions
   setting:backup_encrypt:
     docs: using/bank-sync/backups.md#backup-encryption
+  setting:biometric_unlock_budget:
+    docs: using/security/app-lock.md#open-an-encrypted-budget-with-biometrics
   setting:budget_pref_sync_on_open:
     docs: using/bank-sync/bank-connections.md#configurable-sync-intervals
   setting:budget_sync_locked_title:

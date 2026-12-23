@@ -18,8 +18,9 @@ internal class CategoryLayout(
 )
 
 /**
- * Lists the categories that fit beside the add button. The button gives way when only that leaves room for two, and a
- * narrow widget without one lists no more than a wider one would, so widening a widget never hides a category.
+ * Lists the categories that fit beside the add button. The button gives way when only that leaves room for two. A widget
+ * too small for the button lists no more than it could beside one, so growing past that size doesn't drop a category. A
+ * long name can still wrap more once its amount fits beside it, and leave room for one fewer.
  */
 internal fun categoryLayout(
     measure: WidgetTextMeasure,

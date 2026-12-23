@@ -64,10 +64,13 @@ private fun occurrenceStatus(
 }
 
 /** Whether a linked transaction already pays the schedule's next date, with Actual's window for early payments. */
-internal fun LiveScheduleSummary.isPaidBy(linkedDates: List<String>): Boolean {
-    if (parseIsoDate(nextDate) == null) return false
+internal fun LiveScheduleSummary.isPaidBy(linkedDates: List<String>): Boolean = paymentsIn(linkedDates) > 0
+
+/** How many of the linked transactions pay the schedule's next date, whatever day in that window they were made. */
+internal fun LiveScheduleSummary.paymentsIn(linkedDates: List<String>): Int {
+    if (parseIsoDate(nextDate) == null) return 0
     val from = scheduleMatchStartDate(nextDate, dateValueJson, dateOp, postsTransaction)
-    return linkedDates.any { it >= from }
+    return linkedDates.count { it >= from }
 }
 
 /** The dates of the transactions linked to [scheduleId]. */

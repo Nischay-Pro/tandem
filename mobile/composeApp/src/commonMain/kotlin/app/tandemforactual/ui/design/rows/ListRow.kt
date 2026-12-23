@@ -85,7 +85,7 @@ internal fun ListRow(
     trailingContent: (@Composable () -> Unit)? = null,
 ) {
     val palette = tandemPalette
-    val titleColor = if (options.muted) palette.muted else options.titleColor ?: palette.text
+    val titleColor = options.shownTitleColor(palette)
     val rowMinHeight = if (options.dense) TandemLayout.compactListRowMinHeight else TandemLayout.listRowMinHeight
     val fontScale = LocalDensity.current.fontScale
     val stackTrailing = fontScale >= 1.5f
@@ -109,7 +109,8 @@ internal fun ListRow(
                         onClick,
                         onLongClick,
                     ),
-                ).padding(
+                ).announcing(options.problem)
+                .padding(
                     horizontal = TandemLayout.listRowHorizontalInset,
                     vertical =
                         if (options.dense) {
@@ -122,12 +123,15 @@ internal fun ListRow(
         horizontalArrangement = Arrangement.spacedBy(TandemLayout.listRowGap),
     ) {
         if (showLeading) {
-            ListRowLeadingTile(title, leading, options, titleColor)
+            ListRowLeadingTile(title, leading.marking(options.problem, palette), options, titleColor)
         }
         val trailingText: (@Composable () -> Unit)? =
             trailing?.takeIf { trailingContent == null }?.let { { ListRowTrailingText(it, options) } }
         ListRowBody(trailingContent.takeUnless { stackTrailing } ?: trailingText) {
-            ListRowText(title, subtitle, options, titleColor, subtitleContent, trailingContent.takeIf { stackTrailing })
+            Column {
+                ListRowText(title, subtitle, options, titleColor, subtitleContent, trailingContent.takeIf { stackTrailing })
+                options.problem?.let { RowProblemText(it) }
+            }
         }
         ListRowTrailing(options, showChevron = onClick != null && options.showChevron && trailing == null, trailingContent)
     }

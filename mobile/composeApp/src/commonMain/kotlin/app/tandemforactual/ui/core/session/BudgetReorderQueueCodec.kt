@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.data.json.longOrNull
 import app.tandemforactual.data.queued.budgetMutationOperationOrder
 import app.tandemforactual.data.queued.orderBudgetMutations
 import app.tandemforactual.ui.core.BASE_ORDER_FIELD
@@ -43,6 +44,8 @@ internal fun encodeBudgetReorderQueue(state: BudgetReorderQueueState): String =
                             put("refreshBeforeSend", move.refreshBeforeSend)
                             put("requiresEncryptionPassword", move.requiresEncryptionPassword || move.encryptionPassword != null)
                             put("payloadJson", move.payloadJson?.let(::JsonPrimitive) ?: JsonNull)
+                            put(EDITED_AT_FIELD, move.editedAtEpochMs?.let(::JsonPrimitive) ?: JsonNull)
+                            put(UNDOES_FIELD, move.undoes?.let(::JsonPrimitive) ?: JsonNull)
                         },
                     )
                 }
@@ -110,8 +113,14 @@ private fun decodeQueuedMove(move: JsonObject): QueuedBudgetReorder? {
         requiresEncryptionPassword = move.queueFlag("requiresEncryptionPassword"),
         payloadJson = move.queueString("payloadJson"),
         operationId = move.queueString("operationId") ?: Uuid.random().toString(),
+        editedAtEpochMs = (move[EDITED_AT_FIELD] as? JsonPrimitive)?.longOrNull,
+        undoes = move.queueString(UNDOES_FIELD),
     )
 }
+
+private const val EDITED_AT_FIELD = "editedAtEpochMs"
+
+private const val UNDOES_FIELD = "undoes"
 
 private fun encodeAliases(aliases: Map<String, String>): JsonArray =
     buildJsonArray {

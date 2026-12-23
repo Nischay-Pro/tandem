@@ -27,6 +27,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
+import app.tandemforactual.ui.core.state.rememberAcrossPanes
 import app.tandemforactual.ui.core.ui.CardReadinessRow
 import app.tandemforactual.ui.core.ui.DatePickerDialog
 import app.tandemforactual.ui.core.ui.maskedName
@@ -78,6 +79,7 @@ private class CardPaymentDraft {
     var date by mutableStateOf("")
     var matches by mutableStateOf<CardPaymentMatches?>(null)
     var useMatches by mutableStateOf(true)
+    var started = false
 
     fun start(
         cardId: String,
@@ -106,13 +108,14 @@ internal fun CardPaymentSheet(
     mobileSession: TandemMobileSession,
     onDismiss: () -> Unit,
 ) {
-    val draft = remember { CardPaymentDraft() }
+    val draft = state.paneMemory.rememberAcrossPanes("card-payment", initialCardId) { CardPaymentDraft() }
     val today = platformTodayIsoDate()
     LaunchedEffect(visible, initialCardId) {
-        if (visible) {
+        if (visible && !draft.started) {
             mobileSession.feedback.clearBudgetActionMessage()
             draft.start(initialCardId, paymentSources(mobileSession.accountRecords, initialCardId), today)
         }
+        draft.started = visible
     }
     val card = cards.firstOrNull { it.account.id == draft.cardId } ?: return
     val sources = remember(mobileSession.accountRecords, draft.cardId) { paymentSources(mobileSession.accountRecords, draft.cardId) }

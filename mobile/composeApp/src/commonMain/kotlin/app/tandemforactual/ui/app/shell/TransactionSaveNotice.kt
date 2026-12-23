@@ -41,7 +41,7 @@ internal fun AppState.formTakesCategory(mobileSession: TandemMobileSession): Boo
 
 /** Whether the transaction being edited is a transfer that brought money into its account. */
 internal fun AppState.selectedIsIncomingTransfer(mobileSession: TandemMobileSession): Boolean =
-    selectedWasTransfer(mobileSession) && (selectedTransactionAmountMinor ?: 0L) >= 0
+    selectedWasTransfer(mobileSession) && (selectedTransactionAmountMinor ?: 0L) > 0
 
 /** Whether the transaction being edited is a transfer already. An unsent one has no other side yet, so its payee tells. */
 internal fun AppState.selectedWasTransfer(mobileSession: TandemMobileSession): Boolean =

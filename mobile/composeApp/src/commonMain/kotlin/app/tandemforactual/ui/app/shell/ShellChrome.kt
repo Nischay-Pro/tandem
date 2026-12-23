@@ -36,6 +36,7 @@ import app.tandemforactual.ui.core.security.hidesContentInAppSwitcher
 import app.tandemforactual.ui.core.session.budget.budgetMutationsWaitingForConnection
 import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationCount
 import app.tandemforactual.ui.core.session.shouldShowBudgetCreateAction
+import app.tandemforactual.ui.core.session.shownStatus
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.InterfaceMode
 import app.tandemforactual.ui.core.state.MainCloudStatus
@@ -93,7 +94,7 @@ internal class ShellChromeState(
             else -> {
                 headerSyncCaption(
                     mainCloudStatus,
-                    ctx.mobileSession.pendingWrites.map { it.status },
+                    ctx.mobileSession.pendingWrites.map { it.shownStatus },
                     ctx.mobileSession.localSyncState?.lastSyncedAtEpochMs,
                     headerClockMs.value,
                     formatMoment = { moment, now -> formatMomentAtEpochMilliseconds(moment, now, templates) },
@@ -197,7 +198,7 @@ internal fun mainCloudStatus(
         isSyncing = mobileSession.isSyncing,
         hasSyncError = mobileSession.syncError != null,
         persistedSyncStatus = mobileSession.localSyncState?.status,
-        pendingWriteStatuses = mobileSession.pendingWrites.map { it.status },
+        pendingWriteStatuses = mobileSession.pendingWrites.map { it.shownStatus },
         hasSuccessfulSync = mobileSession.localSyncState?.lastSyncedAtEpochMs != null,
         hasPendingBudgetChanges = mobileSession.budgetQueue.pendingBudgetMutationCount(state.selectedBudgetId) > 0,
         budgetChangesWaitingForConnection = mobileSession.budgetQueue.budgetMutationsWaitingForConnection(state.selectedBudgetId),
@@ -210,6 +211,14 @@ internal fun headerShowsBack(
     pages: Int,
     mode: InterfaceMode,
 ): Boolean = !route.isTab(mode) && (pages > 1 || route != AppRoute.SWITCH_BUDGET)
+
+/** Whether a short window's header adds transactions from [route], in place of the button that floats over it in taller ones. */
+private fun ShellContext.headerOffersAdd(route: AppRoute): Boolean =
+    when {
+        transactionSheetActive -> false
+        route == AppRoute.BUDGET -> shouldShowBudgetCreateAction(state.selectedBudgetId.isNotBlank(), budgetScoped.budgetGroupReorderActive)
+        else -> offersQuickAdd(state, route) && !state.activitySelecting && budgetScoped.activitySelectionTotalMinor == null
+    }
 
 /** The app header for [headerRoute], with the sync status, budget switcher and short-window add action. */
 @Composable
@@ -231,7 +240,6 @@ internal fun ShellHeader(
             null
         }
     val conflictTitle = conflictPayeeTitle(conflictOperation, ctx.shell.liveTransactions, mobileSession)
-    val compactBudgetHeader = chrome.window.compactHeight && !ctx.transactionSheetActive && headerRoute == AppRoute.BUDGET
     Box(Modifier.scrolledHeaderSurface(scrolled, hairline = true).windowControlsPadding().reservesNoticeSpace(NoticeEdge.TOP)) {
         AppHeader(
             route = headerRoute,
@@ -240,7 +248,7 @@ internal fun ShellHeader(
             onBack = ctx.navigator::handleCurrentRouteBack,
             onSync = { navigation.open(AppRoute.SYNC_CENTER) },
             syncStatus = chrome.mainCloudStatus,
-            pendingWriteStatuses = mobileSession.pendingWrites.map { it.status },
+            pendingWriteStatuses = mobileSession.pendingWrites.map { it.shownStatus },
             onBudget = { navigation.open(AppRoute.SWITCH_BUDGET) },
             onOpenRoute = navigation.open,
             actualConnected = mobileSession.isServerReachable,
@@ -250,13 +258,7 @@ internal fun ShellHeader(
             conflictTitle = conflictTitle,
             compactHeight = chrome.window.compactHeight,
             onAddTransaction =
-                if (compactBudgetHeader &&
-                    shouldShowBudgetCreateAction(state.selectedBudgetId.isNotBlank(), ctx.budgetScoped.budgetGroupReorderActive)
-                ) {
-                    { navigation.newTransaction(null) }
-                } else {
-                    null
-                },
+                if (chrome.window.compactHeight && ctx.headerOffersAdd(headerRoute)) ({ navigation.newTransaction(null) }) else null,
             addTransactionEnabled = !state.readOnlyMode,
             syncCaption = chrome.syncCaption(stringResource(Res.string.shell_sample_caption), syncMomentFormatTemplates())?.resolve(),
             onRefreshBudgets =

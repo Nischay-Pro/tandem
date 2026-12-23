@@ -61,7 +61,7 @@ Changes that need a decision are listed under **Needs review**, each with what c
 
 - A transaction marked **Needs review** opens the conflict review. See [Review a conflict](offline-sync-and-conflicts.md#review-a-conflict).
 - A transaction marked **Status unknown** or **Rejected** opens its details. See [Changes Tandem couldn't confirm](offline-sync-and-conflicts.md#changes-tandem-couldnt-confirm) and [Rejected changes](offline-sync-and-conflicts.md#rejected-changes).
-- A schedule action, such as **Skip** or **Post** a scheduled transaction, opens Schedules.
+- A schedule action, such as **Skip** or **Post** a scheduled transaction, opens Schedules, unless [another device changed the same schedule later](offline-sync-and-conflicts.md#when-another-device-changed-the-same-thing). Then it opens a choice between the two.
 - A budget change, such as an assigned amount or a category rename, opens its review. See [Budget changes](offline-sync-and-conflicts.md#budget-changes).
 
 When something failed or needs a decision, **Fix sync problems** appears with a count on each row:

@@ -2,16 +2,12 @@
 
 package app.tandemforactual.ui.feature.rules
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import app.tandemforactual.data.actual.RULE_PREVIEW_WINDOW
 import app.tandemforactual.data.actual.RuleWire
 import app.tandemforactual.data.store.BulkTransactionEdit
@@ -33,6 +29,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.transactions.applyBulkEdits
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.stringValue
+import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -165,12 +162,11 @@ private fun ApplyRuleDialog(
                 )
             },
             actions = {
-                Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small), verticalAlignment = Alignment.CenterVertically) {
-                    SecondaryButton(stringResource(Res.string.rules_apply_not_now), Modifier.weight(1f), onClick = onDismiss)
+                ActionButtonRow {
+                    SecondaryButton(stringResource(Res.string.rules_apply_not_now), onClick = onDismiss)
                     TandemActionButton(
                         pluralStringResource(Res.plurals.rules_apply_matches, count, formatInteger(count)),
                         TandemActionButtonTone.PRIMARY,
-                        Modifier.weight(1f),
                         onClick = onApply,
                     )
                 }

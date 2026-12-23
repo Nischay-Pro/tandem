@@ -47,6 +47,7 @@ import app.tandemforactual.ui.core.state.categoryIconChoice
 import app.tandemforactual.ui.core.state.categoryIconFor
 import app.tandemforactual.ui.core.state.findSplit
 import app.tandemforactual.ui.core.state.loadSplitForEdit
+import app.tandemforactual.ui.core.state.loadsAsSpending
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.recordBody
@@ -440,7 +441,7 @@ private fun TransactionSplitParts(
     state: AppState,
     split: LoadedSplit,
 ) {
-    val spending = (split.parent.amountMinor ?: 0L) < 0
+    val spending = split.parent.loadsAsSpending
 
     fun signed(minor: Long) = if (spending) -minor else minor
     SectionCard(

@@ -2,8 +2,6 @@
 
 package app.tandemforactual.ui.core.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Text
@@ -14,7 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.autoSaver
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -23,9 +21,12 @@ import app.tandemforactual.ui.core.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.NOTE_FIELD
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
+import app.tandemforactual.ui.core.state.PaneMemory
 import app.tandemforactual.ui.core.state.recordBody
+import app.tandemforactual.ui.core.state.rememberAcrossPanes
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.core.tags.rememberNoteTagLooks
+import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -130,10 +131,13 @@ private class NoteDraft(
 }
 
 @Composable
-private fun rememberNoteDraft(stateKey: String): NoteDraft {
-    val editing = rememberSaveable(stateKey) { mutableStateOf(false) }
-    val text = rememberSaveable(stateKey) { mutableStateOf("") }
-    val started = rememberSaveable(stateKey) { mutableStateOf("") }
+private fun rememberNoteDraft(
+    panes: PaneMemory,
+    stateKey: String,
+): NoteDraft {
+    val editing = panes.rememberAcrossPanes("note-open", stateKey, saver = autoSaver<MutableState<Boolean>>()) { mutableStateOf(false) }
+    val text = panes.rememberAcrossPanes("note-text", stateKey, saver = autoSaver<MutableState<String>>()) { mutableStateOf("") }
+    val started = panes.rememberAcrossPanes("note-started", stateKey, saver = autoSaver<MutableState<String>>()) { mutableStateOf("") }
     return remember(editing, text, started) { NoteDraft(editing, text, started) }
 }
 
@@ -146,8 +150,9 @@ internal fun NoteSection(
     mobileSession: TandemMobileSession,
     budgetId: String,
     stateKey: String,
+    panes: PaneMemory = remember { PaneMemory() },
 ) {
-    val draft = rememberNoteDraft(stateKey)
+    val draft = rememberNoteDraft(panes, stateKey)
     LaunchedEffect(draft, note) { draft.follow(note) }
     val open = {
         mobileSession.feedback.clearBudgetActionMessage()
@@ -237,18 +242,16 @@ private fun NoteEditActions(
     onCancel: () -> Unit,
     onSave: () -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+    ActionButtonRow {
         TandemActionButton(
             stringResource(Res.string.setup_cancel),
             TandemActionButtonTone.NEUTRAL,
-            Modifier.weight(1f),
             enabled = !busy,
             onClick = onCancel,
         )
         TandemActionButton(
             stringResource(Res.string.debt_terms_save),
             TandemActionButtonTone.PRIMARY,
-            Modifier.weight(1f),
             icon = Lucide.Check,
             enabled = canSave,
             onClick = onSave,

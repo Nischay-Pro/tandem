@@ -11,6 +11,7 @@ import app.tandemforactual.ui.core.DISCARDED_STATUS
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.REJECTED_STATUS
 import app.tandemforactual.ui.core.SENDING_STATUS
+import app.tandemforactual.ui.core.SUPERSEDED_STATUS
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.UiText
@@ -185,7 +186,7 @@ internal fun deviceWriteStatusLabel(
             )
         }
 
-        "superseded" -> {
+        SUPERSEDED_STATUS -> {
             uiText(Res.string.sync_write_superseded)
         }
 
