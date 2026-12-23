@@ -119,7 +119,7 @@ internal fun ShellFrame(
     }
     TandemSystemBars(isDark)
     TandemBackHandler(
-        enabled = ctx.backStack.size > 1 && !ctx.transactionSheetActive,
+        enabled = backStaysInApp(ctx.backStack, ctx.transactionSheetActive),
         onBack = ctx.navigator::handleCurrentRouteBack,
         onBackProgress = ctx.navigator::updateBackGesture,
     )

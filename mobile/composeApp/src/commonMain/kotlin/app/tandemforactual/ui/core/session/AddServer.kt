@@ -88,10 +88,10 @@ private suspend fun TandemMobileSession.addServer(
     attempt: suspend TandemApiClient.() -> AuthenticatedDevice,
 ): Boolean {
     signInError = null
-    isSigningIn = true
-    rereadSavedServersIfNeeded()
     val host = serverAddressHost(serverUrl)
     return try {
+        isSigningIn = true
+        rereadSavedServersIfNeeded()
         val server =
             newServerClient().also { it.customHeaders = headers }.use { client ->
                 val device = client.attempt()

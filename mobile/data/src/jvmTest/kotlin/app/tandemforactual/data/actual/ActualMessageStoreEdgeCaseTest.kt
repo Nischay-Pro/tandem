@@ -55,6 +55,29 @@ class ActualMessageStoreEdgeCaseTest {
     }
 
     @Test
+    fun countsTheMessagesOfOneEditOnce() {
+        val store = crdtDb()
+        try {
+            val clock = store.loadClock()
+            val own = "00000000000000aa"
+            val cells =
+                (0 until 4).map { index ->
+                    CrdtMessage(ActualTimestamp(5_000, index, own), "payees", "p$index", "name", CrdtValue.Text("x"))
+                }
+            store.apply(cells, clock, deferUnknownSchema = true)
+            store.apply(
+                listOf(CrdtMessage(ActualTimestamp(6_000, 0, own), "payees", "p9", "name", CrdtValue.Text("y"))),
+                clock,
+                deferUnknownSchema = true,
+            )
+
+            assertEquals(2, store.db.loggedAfter(0, own))
+        } finally {
+            store.db.close()
+        }
+    }
+
+    @Test
     fun aClockCatchesUpWithAnotherConnection() {
         val file =
             kotlin.io.path

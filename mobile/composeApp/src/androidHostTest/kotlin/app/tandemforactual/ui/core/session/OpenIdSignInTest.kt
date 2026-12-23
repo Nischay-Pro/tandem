@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.ui.core.OPEN_ID_PROOF_TTL_MILLIS
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.platform.listeningSockets
@@ -142,6 +143,25 @@ class OpenIdSignInTest {
             assertFalse(OpenIdReturns.knows(state))
             assertEquals(OpenIdReturn.FAILED, session.completeOpenIdReturn(SECOND_SERVER, TOKEN, state))
             assertEquals(uiText(Res.string.session_sign_in_expired), session.signInError)
+        }
+
+    @Test
+    fun aPageLeftWithoutAnAnswerEndsLikeAClosedOneAndOnlyALateAnswerIsExpired() =
+        runBlocking {
+            var now = 1_000L
+            val rig = SavedServerRig(proof = OpenIdLoginProofState { now })
+            assertNotNull(rig.session.startActualOpenIdSignIn(FIRST_SERVER, "Phone"))
+            val state = assertNotNull(rig.session.openIdLoginProofState.waitingState)
+
+            rig.session.endUnansweredOpenIdSignIn()
+            assertNull(rig.session.signInError)
+
+            now += OPEN_ID_PROOF_TTL_MILLIS
+            rig.session.endUnansweredOpenIdSignIn()
+            assertEquals(uiText(Res.string.session_sign_in_not_finished), rig.session.signInError)
+
+            assertEquals(OpenIdReturn.FAILED, rig.session.completeOpenIdReturn(FIRST_SERVER, TOKEN, state))
+            assertEquals(uiText(Res.string.session_sign_in_expired), rig.session.signInError)
         }
 
     @Test
