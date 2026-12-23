@@ -34,6 +34,7 @@ import app.tandemforactual.ui.core.state.maskAmount
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.monthBefore
 import app.tandemforactual.ui.core.state.planAutoAssign
+import app.tandemforactual.ui.core.state.waitingActivityFor
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -163,10 +164,11 @@ private suspend fun loadHistory(
     val budgetId = state.selectedBudgetId
     val queue = mobileSession.budgetQueue
     val monthIds = generateSequence(monthBefore(selected), ::monthBefore).take(ASSIGN_HISTORY_MONTHS).toList()
-    val history = queue.queuedMonthHistory(repository, budgetId, monthIds)
+    val activity = mobileSession.waitingActivityFor(budgetId)
+    val history = queue.queuedMonthHistory(repository, budgetId, monthIds, activity)
     return monthIds.mapNotNull { monthId ->
         val record = history.firstOrNull { it.recordId == monthId } ?: repository.findRecord(budgetId, BUDGET_MONTH_RECORD, monthId)
-        queue.queuedMonthSummary(budgetId, record, mobileSession.categoryRecords, mobileSession.categoryGroupRecords, history)
+        queue.queuedMonthSummary(budgetId, record, mobileSession.categoryRecords, mobileSession.categoryGroupRecords, history, activity)
     }
 }
 

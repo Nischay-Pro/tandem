@@ -169,4 +169,5 @@ data class OutboxOperationEntity(
     val lastErrorCode: String?,
     val createdAtEpochMs: Long,
     val updatedAtEpochMs: Long,
+    val appliedAtEpochMs: Long? = null,
 )

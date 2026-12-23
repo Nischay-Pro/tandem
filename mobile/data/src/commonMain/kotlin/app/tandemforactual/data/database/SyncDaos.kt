@@ -10,7 +10,8 @@ interface OutboxDao :
     OutboxQueries,
     OutboxWrites,
     OutboxRecovery,
-    OutboxTransactionRenames
+    OutboxTransactionRenames,
+    OutboxCounting
 
 @Dao
 interface BudgetSyncStateDao {

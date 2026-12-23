@@ -118,6 +118,10 @@ suspend fun LocalBudgetRepository.markWriteCommitted(
                 serverOperationId = operation.serverOperationId ?: operation.operationId,
                 lastErrorCode = null,
                 updatedAtEpochMs = now(),
+                appliedAtEpochMs =
+                    operation.appliedAtEpochMs ?: now().takeIf {
+                        operation.status == LocalWriteStatus.SENDING.name.lowercase() && operation.serverOperationId == null
+                    },
             )
         outbox.put(updated)
         reapplyNewestUnresolvedWrite(operation)

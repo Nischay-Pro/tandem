@@ -45,14 +45,15 @@ internal fun storedRecord(
     )
 }
 
-/** Runs [block] against an in-memory budget "budget" holding [records]. */
+/** Runs [block] against an in-memory budget "budget" holding [records], its clock [now]. */
 internal fun withStoredBudget(
     records: List<RemoteBudgetRecord>,
+    now: () -> Long = { 1L },
     block: suspend (LocalBudgetRepository) -> Unit,
 ) = runBlocking {
     val database = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
     try {
-        val repository = LocalBudgetRepository(database) { 1L }
+        val repository = LocalBudgetRepository(database, now = now)
         repository.applyFullSnapshot(budgetId = "budget", generation = "g", cursor = "1", expectedCheckpoint = null, records = records)
         block(repository)
     } finally {

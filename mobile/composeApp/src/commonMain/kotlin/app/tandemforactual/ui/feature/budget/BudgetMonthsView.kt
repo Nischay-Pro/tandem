@@ -28,6 +28,7 @@ import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.liveBudgetMonthSummary
+import app.tandemforactual.ui.core.state.waitingActivityFor
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.currentWindowSizeInfo
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
@@ -110,7 +111,7 @@ internal fun rememberBudgetMonthsView(
     }
 }
 
-/** Each shown month's summary with edits still waiting on this device; the selected month reuses the screen's own. */
+/** Each shown month's summary with edits and transactions still waiting on this device; the selected month reuses the screen's own. */
 @Composable
 private fun rememberBudgetMonthSummaries(
     state: AppState,
@@ -134,8 +135,9 @@ private fun rememberBudgetMonthSummaries(
     val carryoverOverrides = monthIds.associateWith { queue.pendingCategoryCarryoverOverrides(budgetId, it) }
     val categories = mobileSession.categoryRecords
     val groups = mobileSession.categoryGroupRecords
+    val activity = mobileSession.waitingActivityFor(budgetId)
     val overrides = listOf(visibility, groupVisibility, groupIds)
-    val inputs = listOf(records, monthIds, categories, groups, pending, deleted, overrides, budgetOverrides, carryoverOverrides)
+    val inputs = listOf(records, monthIds, categories, groups, pending, deleted, overrides, budgetOverrides, carryoverOverrides, activity)
     val built by produceState<Map<String, LiveBudgetMonthSummary>>(emptyMap(), inputs) {
         value =
             withContext(Dispatchers.Default) {
@@ -154,6 +156,7 @@ private fun rememberBudgetMonthSummaries(
                             categoryCarryoverOverrides = carryoverOverrides[monthId].orEmpty(),
                             pendingBudgetMutations = pending,
                             monthHistory = records,
+                            activity = activity,
                         )?.let { monthId to it }
                     }.toMap()
             }

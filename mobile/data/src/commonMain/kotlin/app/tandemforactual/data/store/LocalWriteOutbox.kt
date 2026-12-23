@@ -44,6 +44,7 @@ suspend fun LocalBudgetRepository.returnWriteToQueue(
                 serverOperationId = operation.serverOperationId ?: operation.operationId.takeIf { appliedLocally },
                 lastErrorCode = errorCode,
                 updatedAtEpochMs = now(),
+                appliedAtEpochMs = operation.appliedAtEpochMs ?: now().takeIf { appliedLocally },
             )
         outbox.put(queued)
         queued

@@ -7,6 +7,7 @@ import app.tandemforactual.data.store.hasCachedSnapshot
 import app.tandemforactual.data.store.readBudgetMutationQueue
 import app.tandemforactual.data.store.replaceBudgetMutationQueue
 import app.tandemforactual.ui.core.BUDGET_MUTATION_RECORD
+import app.tandemforactual.ui.core.REJECTED_STATUS
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationsFor
 import app.tandemforactual.ui.core.session.budget.pendingCategoryBudgetOverrides
@@ -69,6 +70,20 @@ class UnknownStatusFiguresTest {
         assertEquals(listOf("delete"), counted.edits.map { it.operationId })
         val work = syncCenterWork(state, session)
         assertEquals(0 to 2, work.waitingCount to work.attentionCount)
+    }
+
+    @Test
+    fun aRejectedChangeIsLeftOutOfFiguresAsSavedDataLeavesItOut() {
+        val session = TandemMobileSession(TandemApiClient(), null, { 0L })
+        session.budgetQueue.budgetReorderQueueState = BudgetReorderQueueState().enqueue(assign).enqueue(delete)
+        session.pendingWrites =
+            listOf(assign, delete).map { move ->
+                pendingTransactionWrite(action = move.kind.name, status = REJECTED_STATUS)
+                    .copy(operationId = move.operationId, recordType = BUDGET_MUTATION_RECORD)
+            }
+
+        assertEquals(emptyMap(), session.budgetQueue.pendingCategoryBudgetOverrides("budget-1", "2026-12"))
+        assertEquals(emptyList(), session.budgetQueue.waitingEditsFor("budget-1", emptyList()).edits)
     }
 
     @Test

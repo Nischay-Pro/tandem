@@ -72,6 +72,18 @@ class WaitingEditsAgreeTest {
         }
 
     @Test
+    fun aRejectedChangeIsLeftOutEverywhereWhateverItChanges() =
+        withStoredBudget(records) { repository ->
+            val synced = repository.queuedBudgetMonth(BUDGET, "2026-12")
+            repository.queue(*waiting)
+            val outbox = repository.database.outboxDao()
+            repository.readPendingWrites(BUDGET).forEach { outbox.put(it.copy(status = "rejected")) }
+
+            assertEquals(emptyList(), repository.queuedBudgetEdits(BUDGET))
+            assertEquals(synced, repository.queuedBudgetMonth(BUDGET, "2026-12"))
+        }
+
+    @Test
     fun aMoveQueuedBehindAnUnknownAmountCountsFromTheSyncedAmounts() =
         withStoredBudget(records) { repository ->
             val (set, move) = waiting

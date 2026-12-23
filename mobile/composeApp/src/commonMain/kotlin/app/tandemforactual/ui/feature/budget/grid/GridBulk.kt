@@ -28,10 +28,20 @@ internal enum class BulkFill(
     AVERAGE_12(Res.string.budget_bulk_average_12, MONTHS_PER_YEAR),
 }
 
-/** What a category budgeted and spent in one month, spent as a positive number. */
+/** What a category budgeted in one month and its activity there, spending below zero. */
 internal data class MonthFigures(
     val budgeted: Long,
-    val spent: Long,
+    val activity: Long,
+)
+
+/**
+ * What a fill reads besides the cells: each category's [figures] by month, the [firstActivity] month of each category,
+ * the earliest it was budgeted or had activity, and the [currentMonth].
+ */
+internal class BulkHistory(
+    val figures: Map<GridKey, MonthFigures> = emptyMap(),
+    val firstActivity: Map<String, String> = emptyMap(),
+    val currentMonth: String = "",
 )
 
 internal fun monthsBefore(
@@ -40,9 +50,26 @@ internal fun monthsBefore(
 ): String? = (1..count).fold<Int, String?>(monthId) { month, _ -> month?.let(::previousMonthId) }
 
 /**
+ * The months an average over [count] months for [monthId] reads, newest first, as Actual picks them: from the month
+ * before, or last month when that is this month or later, back to the category's first activity at the latest.
+ */
+internal fun averageMonths(
+    monthId: String,
+    count: Int,
+    currentMonth: String,
+    firstActivity: String?,
+): List<String> {
+    val before = previousMonthId(monthId)
+    val start = if (before != null && before >= currentMonth) previousMonthId(currentMonth) else before
+    val cutoff = firstActivity?.takeIf { start != null && it <= start }
+    return generateSequence(start, ::previousMonthId).take(count).takeWhile { cutoff == null || it >= cutoff }.toList()
+}
+
+/**
  * A cell's amount after [fill], moved by [percent]: a set amount is used as typed, a change starts from what's budgeted,
- * last year from the same month a year back, and an average from what was spent in the months before. Null when there's
- * nothing to base it on.
+ * last year from the same month a year back, and an average from the category's activity in [averageMonths], a month
+ * without figures counting as nothing, rounded half up as Actual rounds it. Only an average can go below zero, as Actual
+ * budgets a category whose refunds outweigh its spending below zero. Null when there's nothing to base it on.
  */
 internal fun bulkAmount(
     fill: BulkFill,
@@ -50,18 +77,28 @@ internal fun bulkAmount(
     current: Long,
     amount: Long?,
     percent: Long,
-    history: (GridKey) -> MonthFigures?,
+    history: BulkHistory,
 ): Long? {
     if (fill == BulkFill.SET) return amount?.coerceAtLeast(0)
-
-    fun figures(back: Int) = monthsBefore(key.monthId, back)?.let { history(GridKey(key.categoryId, it)) }
     val base =
         when (fill) {
             BulkFill.PERCENT -> current
-            BulkFill.LAST_YEAR -> figures(MONTHS_PER_YEAR)?.budgeted
-            else -> (1..fill.months).mapNotNull { figures(it)?.spent }.takeIf { it.isNotEmpty() }?.let { it.sum() / it.size }
+            BulkFill.LAST_YEAR -> monthsBefore(key.monthId, MONTHS_PER_YEAR)?.let { history.figures[GridKey(key.categoryId, it)] }?.budgeted
+            else -> average(key, fill.months, history)
         } ?: return null
-    return (base * (PERCENT + percent) / PERCENT.toDouble()).roundToLong().coerceAtLeast(0)
+    val moved = (base * (PERCENT + percent) / PERCENT.toDouble()).roundToLong()
+    return if (fill.months > 0) moved else moved.coerceAtLeast(0)
+}
+
+private fun average(
+    key: GridKey,
+    count: Int,
+    history: BulkHistory,
+): Long {
+    val months = averageMonths(key.monthId, count, history.currentMonth, history.firstActivity[key.categoryId])
+    if (months.isEmpty()) return 0L
+    val sum = months.sumOf { history.figures[GridKey(key.categoryId, it)]?.activity ?: 0L }
+    return -(2 * sum + months.size).floorDiv(2L * months.size)
 }
 
 /** What a cell is filled with: the proposed amount until its field is touched, then what was typed; blank means unchanged. */
@@ -75,6 +112,13 @@ internal fun bulkTarget(
         else -> edited.takeIf { it.isNotBlank() }?.let(parse)
     }
 
-/** Every month a fill over [targets] may look back to. */
-internal fun bulkHistoryMonths(targets: Collection<String>): Set<String> =
-    targets.flatMap { target -> (1..MONTHS_PER_YEAR).mapNotNull { monthsBefore(target, it) } }.toSet()
+/** Every month a fill over [targets] may look back to in [currentMonth]. */
+internal fun bulkHistoryMonths(
+    targets: Collection<String>,
+    currentMonth: String,
+): Set<String> =
+    targets
+        .flatMap { target ->
+            averageMonths(target, MONTHS_PER_YEAR, currentMonth, null) +
+                listOfNotNull(monthsBefore(target, MONTHS_PER_YEAR))
+        }.toSet()

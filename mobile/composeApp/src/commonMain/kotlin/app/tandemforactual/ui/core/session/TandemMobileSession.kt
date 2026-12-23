@@ -16,6 +16,7 @@ import app.tandemforactual.data.database.BudgetSyncStateEntity
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.database.SearchableBudgetTransaction
 import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.queued.WaitingActivity
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.BudgetSyncCoordinator
@@ -369,6 +370,13 @@ internal class TandemMobileSession(
     override var pendingWrites by mutableStateOf<List<OutboxOperationEntity>>(emptyList())
 
     var conflictRecordsByRecordId by mutableStateOf<Map<String, BudgetRecordEntity>>(emptyMap())
+        internal set
+
+    /** What transaction changes waiting to sync add to [waitingActivityBudgetId]'s months, until the synced months have them. */
+    var waitingActivity by mutableStateOf(WaitingActivity())
+        internal set
+
+    var waitingActivityBudgetId by mutableStateOf("")
         internal set
 
     override var isSavingTransaction by mutableStateOf(false)

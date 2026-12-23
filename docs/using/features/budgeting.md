@@ -35,6 +35,8 @@ Use **Add group** at the bottom to create a category group, and **Add transactio
 
 A small sync icon next to an amount means the change is saved on this device and **Waiting to sync**. When you change an amount, move money or hold money, Tandem shows a notice with a button to undo it. Undoing a change that hasn't synced yet takes it back without sending anything.
 
+A transaction waiting to sync already counts, as Actual will count it once it syncs: in its category's spending and balance, the month's totals, and later months' rollover, overspending and To Budget. Edits to its amount, date, category or account, deletes, splits and transfers count the same way, and a transaction in an off-budget account doesn't count. A change with an unknown status, or one that needs review, isn't counted until it's resolved, as Actual may already have it.
+
 In [read-only mode](../security/app-lock.md#lock-editing-read-only-mode), you can look at everything but can't change amounts.
 
 ## Envelope budgeting
@@ -231,11 +233,11 @@ With a keyboard you can also:
 - **Amount**: the amount you type. Negative amounts become zero.
 - **Change by %**: the current budgeted amount, changed by **Adjust by %**.
 - **Last year**: what the category budgeted in the same month a year earlier.
-- **3-month avg**, **6-month avg** or **12-month avg**: the category's average spending over the months before each cell's month. Months this device doesn't have are left out of the average.
+- **3-month avg**, **6-month avg** or **12-month avg**: the category's average spending over the months before each cell's month, worked out as Actual does. For this month or a later one, the average covers the months before this month. A month without spending counts as nothing, months before the category was first budgeted or spent in are left out, refunds count against spending, and the result is rounded to the nearest cent. When refunds outweigh spending, the average is below zero, as in Actual. Changes still waiting to sync count. One difference: Actual also starts from a month where the category's budget was set to zero, which Tandem can't see, so Tandem may average fewer months.
 
-Every fill except **Amount** can be moved up or down with **Adjust by %**, such as `10` or `-5`. Results below zero become zero.
+Every fill except **Amount** can be moved up or down with **Adjust by %**, such as `10` or `-5`. Results below zero become zero, except averages.
 
-The sheet lists every cell as category, month and its current amount, with the new amount filled in. Change any of them by hand. Leave one blank to keep it **Unchanged**. A cell with nothing to base the fill on stays unchanged too. Tap **Fill** to save. One **Undo** reverses the whole fill.
+The sheet lists every cell as category, month and its current amount, with the new amount filled in. Change any of them by hand. Leave one blank to keep it **Unchanged**. A **Last year** cell with nothing a year earlier stays unchanged too. Tap **Fill** to save. One **Undo** reverses the whole fill.
 
 ## Category insights, groups, and Goal Templates
 

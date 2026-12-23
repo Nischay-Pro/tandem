@@ -12,6 +12,7 @@ fun openTandemDatabase(
 ): TandemDatabase =
     builder
         .setDriver(OverwritingDriver(driver))
+        .addMigrations(KEEP_OUTBOX_14_TO_15)
         .fallbackToDestructiveMigration(dropAllTables = true)
         .build()
 

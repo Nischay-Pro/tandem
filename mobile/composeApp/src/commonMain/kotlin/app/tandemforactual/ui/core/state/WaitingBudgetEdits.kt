@@ -33,7 +33,8 @@ internal fun WaitingEdits.recordMonths(
     records: List<BudgetRecordEntity>,
     wanted: (String) -> Boolean = { true },
 ): List<Pair<String, JsonObject>> {
-    val kept = records.filter { !it.localDeleted && !it.remoteDeleted && (edits.isNotEmpty() || wanted(it.recordId)) }
+    val walked = edits.isNotEmpty() || !activity.isEmpty()
+    val kept = records.filter { !it.localDeleted && !it.remoteDeleted && (walked || wanted(it.recordId)) }
     return months(kept.mapNotNull { record -> record.recordBody()?.let { record.recordId to it } }).filter { wanted(it.first) }
 }
 

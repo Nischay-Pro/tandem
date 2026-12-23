@@ -54,7 +54,7 @@ fun budgetMonthCategories(month: JsonObject): List<WidgetCategory> {
 }
 
 /**
- * The chosen categories, in the order chosen, for the month of [todayIso] with budget edits still waiting to sync; ones
+ * The chosen categories, in the order chosen, for the month of [todayIso] with changes still waiting to sync; ones
  * no longer in the budget are left out.
  */
 suspend fun categoryWidgetSummary(

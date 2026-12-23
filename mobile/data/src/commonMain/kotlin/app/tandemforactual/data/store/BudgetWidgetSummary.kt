@@ -59,7 +59,7 @@ private fun budgetMonth(json: String): JsonObject? = runCatching { Json.parseToJ
 private fun JsonObject.long(name: String): Long? = (this[name] as? JsonPrimitive)?.longOrNull
 
 /**
- * Null when no budget is open. Amounts are for the month of [todayIso], with budget edits still waiting to sync, and stay
+ * Null when no budget is open. Amounts are for the month of [todayIso], with changes still waiting to sync, and stay
  * hidden while app lock, privacy mode or encryption protects the budget.
  */
 suspend fun budgetWidgetSummary(
