@@ -45,7 +45,9 @@ differs from Actual, the case lists the cell under `differs` with both values.
 The run fails on a difference that isn't listed, and on a listed one that is
 gone. When Tandem starts to agree with Actual, delete the line.
 
-Tandem's side sends each edit through the API client. It doesn't cover the app's
+Tandem's side sends each edit through the API client, with the time it was made.
+When another device changed the same thing since, Tandem asks instead of sending,
+and the test checks that it does. Nobody answers here, so Actual's version stays. It doesn't cover the app's
 own queue of waiting edits: its order, its merging or how it shows them.
 
 To add a case, add it there and make the same edit in

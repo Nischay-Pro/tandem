@@ -57,7 +57,7 @@ class TextFieldCardSubmitTest {
             }
         }
 
-        composeTestRule.onNodeWithContentDescription("Show Backup passphrase").performClick()
-        composeTestRule.onNodeWithContentDescription("Hide Backup passphrase").assertExists()
+        composeTestRule.onNodeWithContentDescription("Show backup passphrase").performClick()
+        composeTestRule.onNodeWithContentDescription("Hide backup passphrase").assertExists()
     }
 }

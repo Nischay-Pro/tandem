@@ -4708,15 +4708,16 @@
     <string name="section_expand">Expand %1$s</string>
     <string name="section_see_all">See all</string>
     <string name="security_app_access">App access</string>
-    <string name="security_biometric_encrypted_detail">Unlock your encrypted budget with biometrics</string>
+    <string name="security_biometric_app_detail">Asks for your fingerprint, face or screen lock when you open Tandem</string>
+    <string name="security_biometric_app_detail_encrypted">Asks for your fingerprint, face or screen lock when you open Tandem. Unlocking an encrypted budget counts too.</string>
     <string name="security_biometric_needs_screen_lock">Set up a screen lock on this device first</string>
     <string name="security_biometric_needs_strong">Set up fingerprint or secure face unlock on this device first</string>
     <string name="security_biometric_turn_off">Turn off biometric unlock</string>
-    <string name="security_biometric_turn_off_detail">Turning this off removes all saved budget encryption passwords on this device</string>
     <string name="security_biometric_turn_on">Turn on biometric unlock</string>
     <string name="security_biometric_unavailable">Not available on this device</string>
     <string name="security_biometric_unlock">Biometric unlock</string>
     <string name="security_biometric_unlock_budget_first">Unlock this budget before setting up biometric unlock</string>
+    <string name="security_budget_biometrics_saved">Its password is saved on this device, behind your fingerprint or face. Turning this off removes it.</string>
     <string name="security_cancel">Cancel</string>
     <string name="security_encrypted_budget">Encrypted budget</string>
     <string name="security_encrypted_budget_locked">Locked</string>
@@ -5123,6 +5124,7 @@
     <string name="session_move_type_mismatch">Money can only move between two income categories or two expense categories, so Tandem didn’t move it.</string>
     <string name="session_move_under_limit">The category the money was moving from would go below the lowest amount Actual can assign, so Tandem didn’t move it.</string>
     <string name="session_mutation_budget_replaced">This budget was reset or replaced on the server, or you can’t open it there, so this change couldn’t be sent. If you still need it, enter it again in the new budget.</string>
+    <string name="session_mutation_changed_elsewhere">Another device changed the same thing after you made this change, so Tandem didn’t replace it. Choose which one to keep.</string>
     <string name="session_mutation_failed_apply_budget_template">Couldn’t apply this template.</string>
     <string name="session_mutation_failed_apply_goal_templates">Couldn’t apply the budget’s templates.</string>
     <string name="session_mutation_failed_category_group_visibility">Couldn’t update this category group’s visibility.</string>
@@ -5253,6 +5255,7 @@
     <string name="session_schedule_action_save_failed">Couldn’t save this action on this device. Try again.</string>
     <string name="session_schedule_action_unsupported">This schedule action isn’t supported.</string>
     <string name="session_schedule_action_waiting">This schedule already has an action waiting to sync or review.</string>
+    <string name="session_schedule_changed_elsewhere">Another device changed this schedule after you did, so Tandem didn’t send your change. Open Sync Center to choose which one to keep.</string>
     <string name="session_schedule_name_required">Enter a schedule name.</string>
     <string name="session_schedule_name_too_long">Schedule names can be up to 100 characters.</string>
     <string name="session_schedule_queue_load_failed">Couldn’t load saved schedule actions. Try again.</string>
@@ -6408,6 +6411,7 @@
     <string name="sync_mutation_encrypted">ENCRYPTED BUDGET</string>
     <string name="sync_mutation_from_category">From category</string>
     <string name="sync_mutation_group_fallback">group</string>
+    <string name="sync_mutation_held">This change waits until you choose a version of an earlier one, in Needs review in Sync Center.</string>
     <plurals name="sync_mutation_import_transaction_count">
         <item quantity="one">%1$s transaction</item>
         <item quantity="other">%1$s transactions</item>
@@ -6510,6 +6514,7 @@
     <string name="sync_mutation_what_next">WHAT TO DO NEXT</string>
     <string name="sync_needs_attention">Needs attention</string>
     <string name="sync_needs_review">Needs review</string>
+    <string name="sync_newer_use_mine">Use my change</string>
     <string name="sync_now">Sync now</string>
     <string name="sync_open_item">Open %1$s</string>
     <string name="sync_open_label">Open</string>
@@ -6581,6 +6586,7 @@
     <string name="sync_schedule_action_skip">Skip</string>
     <string name="sync_schedule_action_unpost">Undo post</string>
     <string name="sync_schedule_action_unskip">Undo skip</string>
+    <string name="sync_schedule_discard_message">Remove your change to this schedule from this device? Actual keeps the newer version.</string>
     <string name="sync_schedule_fallback_name">scheduled transaction</string>
     <string name="sync_schedule_fallback_title">Scheduled transaction</string>
     <string name="sync_schedule_summary_create">Add a new scheduled item</string>

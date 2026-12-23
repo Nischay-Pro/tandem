@@ -5,6 +5,7 @@ import androidx.compose.runtime.snapshotFlow
 import app.tandemforactual.ui.core.BUDGET_ORDER_FLUSH_INTERVAL_MS
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BudgetReorderKind
+import app.tandemforactual.ui.core.session.EditIdentity
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
 import app.tandemforactual.ui.core.session.budget.BudgetEdits
@@ -81,6 +82,7 @@ internal suspend fun BudgetEditQueue.enqueueOfflineBudgetMutation(
     payload: JsonObject,
     encryptionPassword: String?,
     name: String? = null,
+    identity: EditIdentity = EditIdentity(),
 ): Boolean {
     if (budgetId.isBlank() || itemId.isBlank()) {
         host.feedback.budgetActionMessage = uiText(Res.string.session_open_budget_before_change)
@@ -107,6 +109,8 @@ internal suspend fun BudgetEditQueue.enqueueOfflineBudgetMutation(
                     encryptionPassword = encryptionPassword,
                     name = name,
                     payloadJson = payload.toString(),
+                    operationId = identity.operationId,
+                    undoes = identity.undoes,
                 ),
             )
         }

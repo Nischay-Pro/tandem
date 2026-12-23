@@ -5,6 +5,9 @@
 // ConvergenceWithActualTest.kt under the same name. `third` is a device that also edits on Tuesday without a
 // connection, but reconnects after the phone. `longAgo` edits are 45 days old instead of two.
 //
+// Tandem asks before an edit replaces a newer change from another device. Nobody answers here, so its budget keeps Actual's
+// version, and an edit it asks about counts as not made.
+//
 // `differs` lists each cell that ends up different today, as [Actual's value, Tandem's value]. A twin run fails on any
 // other difference, and on a listed one that is gone, so take a cell out once Tandem agrees with Actual.
 
@@ -84,46 +87,17 @@ const amountCondition = (amount) => ({ amount, amountOp: "is" });
 const MOVED_LINE =
   /^- Reassigned 5\.00 from Move from → Move to on [A-Z][a-z]+ \d{1,2}$/;
 
-/** The edited schedule's conditions. Tandem also stores each field's type, which Actual ignores. */
-const conditions = (amount, withTypes) => {
-  const date = {
-    endMode: "never",
-    frequency: "monthly",
-    interval: 1,
-    patterns: [],
-    skipWeekend: false,
-    start: "month 2, day 10",
-    weekendSolveMode: "after",
-  };
-  return JSON.stringify(
-    [
-      ["description", "is", "id", "Landlord"],
-      ["acct", "is", "id", "Checking"],
-      ["date", "isapprox", "date", date],
-      ["amount", "is", "number", amount],
-    ].map(([field, op, type, value]) =>
-      withTypes ? { field, op, type, value } : { field, op, value },
-    ),
-  );
-};
-
 export const CASES = [
   {
     name: "a budget amount",
     phone: setAmount(0, "Amount", 20_000),
     laptop: setAmount(0, "Amount", 30_000),
-    differs: {
-      "zero_budgets.amount [Amount, month 0]": [30_000, 20_000],
-    },
   },
   {
     name: "a budget amount changed 45 days ago",
     longAgo: true,
     phone: setAmount(0, "Old amount", 20_000),
     laptop: setAmount(0, "Old amount", 30_000),
-    differs: {
-      "zero_budgets.amount [Old amount, month 0]": [30_000, 20_000],
-    },
   },
   {
     name: "a budget amount only the phone changed",
@@ -141,9 +115,6 @@ export const CASES = [
     name: "a note",
     phone: ({ api, id }) => api.updateNote(id("Note"), "Phone"),
     laptop: ({ api, id }) => api.updateNote(id("Note"), "Laptop"),
-    differs: {
-      "notes.note [Note]": ["Laptop", "Phone"],
-    },
   },
   {
     name: "a category name",
@@ -151,9 +122,6 @@ export const CASES = [
       api.updateCategory(id("Renamed"), { name: "Renamed by phone" }),
     laptop: ({ api, id }) =>
       api.updateCategory(id("Renamed"), { name: "Renamed by laptop" }),
-    differs: {
-      "categories.name [Renamed]": ["Renamed by laptop", "Renamed by phone"],
-    },
   },
   {
     name: "a money move",
@@ -167,9 +135,9 @@ export const CASES = [
       }),
     laptop: setAmount(0, "Move from", 7_000),
     differs: {
-      "zero_budgets.amount [Move from, month 0]": [7_000, 6_500],
-      // The line ends with the day the move was applied.
-      "notes.note [month 0]": [MOVED_LINE, MOVED_LINE],
+      // Tandem asks instead of moving, since the other device changed one of the two amounts.
+      "zero_budgets.amount [Move to, month 0]": [1_500, 1_000],
+      "notes.note [month 0]": [MOVED_LINE, null],
     },
   },
   {
@@ -185,9 +153,6 @@ export const CASES = [
       await send("undo");
     },
     laptop: setAmount(4, "Undo from", 7_000),
-    differs: {
-      "zero_budgets.amount [Undo from, month 4]": [7_000, 5_000],
-    },
   },
   {
     name: "a copied month",
@@ -198,8 +163,8 @@ export const CASES = [
       await setAmount(2, "Copied target", 9_000)(device);
     },
     differs: {
-      "zero_budgets.amount [Copied source, month 2]": [3_000, 4_000],
-      "zero_budgets.amount [Copied target, month 2]": [9_000, 2_000],
+      // Tandem asks instead of copying, since the other device changed one of the amounts.
+      "zero_budgets.amount [Copied source, month 2]": [3_000, null],
     },
   },
   {
@@ -221,9 +186,6 @@ export const CASES = [
     name: "money held for next month",
     phone: ({ api, month }) => api.holdBudgetForNextMonth(month(0), 1_000),
     laptop: ({ api, month }) => api.holdBudgetForNextMonth(month(0), 500),
-    differs: {
-      "zero_budget_months.buffered [month 0]": [500, 1_500],
-    },
   },
   {
     name: "a category deleted into another, re-budgeted since",
@@ -240,7 +202,12 @@ export const CASES = [
       api.deleteCategory(id("Deleted target"), id("Deleted target into")),
     laptop: setAmount(0, "Deleted target into", 2_000),
     differs: {
-      "zero_budgets.amount [Deleted target into, month 0]": [2_000, 7_000],
+      // Tandem asks before deleting what the other device changed.
+      "categories.tombstone [Deleted target]": [1, 0],
+      "category_mapping.transferId [Deleted target]": [
+        "Deleted target into",
+        "Deleted target",
+      ],
     },
   },
   {
@@ -248,6 +215,10 @@ export const CASES = [
     phone: ({ api, id }) => api.deleteCategory(id("Deleted and renamed")),
     laptop: ({ api, id }) =>
       api.updateCategory(id("Deleted and renamed"), { name: "Renamed since" }),
+    differs: {
+      // Tandem asks before deleting what the other device changed.
+      "categories.tombstone [Deleted and renamed]": [1, 0],
+    },
   },
   {
     name: "a category moved to another group",
@@ -263,9 +234,6 @@ export const CASES = [
         groupId: id("Twin group B"),
         targetId: null,
       }),
-    differs: {
-      "categories.cat_group [Regrouped]": ["Twin group B", "Twin group A"],
-    },
   },
   {
     name: "categories in a different order",
@@ -324,23 +292,17 @@ export const CASES = [
       api.updateSchedule(id("Edited schedule"), amountCondition(-2_000)),
     laptop: ({ api, id }) =>
       api.updateSchedule(id("Edited schedule"), amountCondition(-3_000)),
-    differs: {
-      "rules.conditions [Edited schedule]": [
-        conditions(-3_000, false),
-        conditions(-2_000, true),
-      ],
-      // Tandem writes the actions on every edit, with two keys Actual ignores, even when they didn't change.
-      "rules.actions [Edited schedule]": [
-        '[{"op":"link-schedule","value":"Edited schedule"}]',
-        '[{"field":null,"op":"link-schedule","type":"id","value":"Edited schedule"}]',
-      ],
-    },
   },
   {
     name: "a schedule deleted here and renamed there",
     phone: ({ api, id }) => api.deleteSchedule(id("Deleted schedule")),
     laptop: ({ api, id }) =>
       api.updateSchedule(id("Deleted schedule"), { name: "Renamed since" }),
+    differs: {
+      // Tandem asks before deleting what the other device changed.
+      "schedules.tombstone [Deleted schedule]": [1, 0],
+      "rules.tombstone [Deleted schedule]": [1, 0],
+    },
   },
   {
     name: "a skipped schedule",

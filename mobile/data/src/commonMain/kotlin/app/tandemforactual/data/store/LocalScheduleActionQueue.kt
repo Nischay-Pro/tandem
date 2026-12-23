@@ -61,11 +61,12 @@ suspend fun LocalBudgetRepository.retryScheduleActionCheck(operationId: String):
     return updateScheduleActionStatus(operationId, setOf("uncertain"), LocalWriteStatus.QUEUED)
 }
 
-private suspend fun LocalBudgetRepository.updateScheduleActionStatus(
+internal suspend fun LocalBudgetRepository.updateScheduleActionStatus(
     operationId: String,
     fromStatuses: Set<String>,
     status: LocalWriteStatus,
     errorCode: String? = null,
+    patchJson: String? = null,
 ): OutboxOperationEntity =
     database.withWriteTransaction {
         val outbox = database.outboxDao()
@@ -78,6 +79,7 @@ private suspend fun LocalBudgetRepository.updateScheduleActionStatus(
                 status = status.name.lowercase(),
                 serverOperationId = if (status == LocalWriteStatus.COMMITTED) operation.operationId else operation.serverOperationId,
                 lastErrorCode = errorCode,
+                patchJson = patchJson ?: operation.patchJson,
                 updatedAtEpochMs = now(),
             )
         outbox.put(updated)

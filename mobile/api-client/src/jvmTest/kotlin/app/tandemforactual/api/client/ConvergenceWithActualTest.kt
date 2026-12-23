@@ -1,7 +1,6 @@
 package app.tandemforactual.api.client
 
 import app.tandemforactual.data.actual.ActualRecord
-import app.tandemforactual.data.actual.MovedMoney
 import app.tandemforactual.data.actual.OperationStatus
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.java.Java
@@ -73,38 +72,55 @@ private class OfflinePhone(
         client.budget(budgetId, password).sync()
     }
 
+    /** Sends an edit made on Monday, or [daysAgo], as the app's queue does. */
+    private suspend fun sent(
+        daysAgo: Int = 2,
+        edit: suspend () -> Unit,
+    ) = madeAt(System.currentTimeMillis() - daysAgo * DAY_MILLIS, edit)
+
+    /** An edit Tandem asks about instead of sending it, since another device changed the same thing later. Nobody answers. */
+    private suspend fun asks(
+        daysAgo: Int = 2,
+        edit: suspend () -> Unit,
+    ) = assertEquals("changed_on_another_device", assertFailsWith<TandemApiException> { sent(daysAgo, edit) }.errorCode)
+
+    private suspend fun assign(name: String) =
+        client.setBudgetCategoryAmount(budgetId, category(name), month(0), 20_000, password, "amount $name")
+
     private suspend fun assignMoney() {
-        listOf("Amount", "Old amount", "Only the phone", "Third amount").forEach {
-            client.setBudgetCategoryAmount(budgetId, category(it), month(0), 20_000, password, "amount $it")
-        }
+        asks { assign("Amount") }
+        asks(daysAgo = 45) { assign("Old amount") }
+        listOf("Only the phone", "Third amount").forEach { sent { assign(it) } }
     }
 
-    private suspend fun moveMoney() {
-        client.moveMoneyBetweenCategories(budgetId, month(0), category("Move from"), category("Move to"), 500, password, "move")
-        val undone = MovedMoney(category("Undo from"), category("Undo to"), amount = 500, fromAssigned = 5_000, toAssigned = 1_000)
-        client.moveMoneyBetweenCategories(budgetId, month(4), undone.fromCategoryId, undone.toCategoryId, undone.amount, password, "moved")
-        client.undoMoneyMove(budgetId, month(4), undone, password, "undone")
-    }
+    /** The move that was undone before it was sent never leaves the app's queue, so there's nothing to play. */
+    private suspend fun moveMoney() =
+        asks {
+            client.moveMoneyBetweenCategories(budgetId, month(0), category("Move from"), category("Move to"), 500, password, "move")
+        }
 
     private suspend fun fillMonths() {
-        client.copyBudgetMonth(budgetId, month(2), password, "copy")
-        client.applyBudgetGoalTemplates(budgetId, month(3), false, null, emptySet(), password, "templates")
-        client.holdBudgetForNextMonth(budgetId, month(0), 1_000, password, "hold")
+        asks { client.copyBudgetMonth(budgetId, month(2), password, "copy") }
+        sent { client.applyBudgetGoalTemplates(budgetId, month(3), false, null, emptySet(), password, "templates") }
+        asks { client.holdBudgetForNextMonth(budgetId, month(0), 1_000, password, "hold") }
     }
 
     private suspend fun changeCategories() {
-        client.setBudgetCategoryNote(budgetId, category("Note"), "Phone", password, "note")
-        client.renameBudgetCategory(budgetId, category("Renamed"), "Renamed by phone", password, "rename")
-        mapOf(
-            "Deleted source" to "Deleted source into",
-            "Deleted target" to "Deleted target into",
-            "Deleted and renamed" to null,
-        ).forEach { (name, into) ->
-            client.deleteBudgetCategory(budgetId, category(name), into?.let(::category), password, "delete $name")
-        }
+        asks { client.setBudgetCategoryNote(budgetId, category("Note"), "Phone", password, "note") }
+        asks { client.renameBudgetCategory(budgetId, category("Renamed"), "Renamed by phone", password, "rename") }
+        sent { deleteCategory("Deleted source", into = "Deleted source into") }
+        asks { deleteCategory("Deleted target", into = "Deleted target into") }
+        asks { deleteCategory("Deleted and renamed", into = null) }
         val group = record("category-group", "Twin group A").id
-        client.manageBudgetCategory(budgetId, category("Regrouped"), "move", null, password, group, "regroup")
-        client.manageBudgetCategory(budgetId, category("Third"), "move", category("First"), password, null, "reorder")
+        asks { client.manageBudgetCategory(budgetId, category("Regrouped"), "move", null, password, group, "regroup") }
+        sent { client.manageBudgetCategory(budgetId, category("Third"), "move", category("First"), password, null, "reorder") }
+    }
+
+    private suspend fun deleteCategory(
+        name: String,
+        into: String?,
+    ) {
+        client.deleteBudgetCategory(budgetId, category(name), into?.let(::category), password, "delete $name")
     }
 
     private suspend fun changeTransactions() {
@@ -132,10 +148,10 @@ private class OfflinePhone(
                 put("amountMinor", -2_000)
                 put("amountOp", "is")
             }
-        schedule("Edited schedule", "edit", amount)
-        schedule("Deleted schedule", "delete")
+        asks { schedule("Edited schedule", "edit", amount) }
+        asks { schedule("Deleted schedule", "delete") }
         listOf("Skipped schedule" to "skip", "Posted schedule" to "post").forEach { (name, action) ->
-            assertEquals("schedule_changed", assertFailsWith<TandemApiException> { schedule(name, action) }.errorCode)
+            assertEquals("schedule_changed", assertFailsWith<TandemApiException> { sent { schedule(name, action) } }.errorCode)
         }
     }
 
@@ -150,6 +166,8 @@ private class OfflinePhone(
     }
 
     companion object {
+        private const val DAY_MILLIS = 86_400_000L
+
         suspend fun open(
             client: TandemApiClient,
             budget: BudgetCatalogItem,

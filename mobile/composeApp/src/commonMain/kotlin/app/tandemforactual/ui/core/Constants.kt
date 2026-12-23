@@ -251,6 +251,7 @@ internal const val TRANSACTION_RECORD = "transaction"
 
 internal const val COMMITTED_STATUS = "committed"
 internal const val CONFLICT_STATUS = "conflict"
+internal const val SUPERSEDED_STATUS = "superseded"
 internal const val DISCARDED_STATUS = "discarded"
 internal const val QUEUED_STATUS = "queued"
 internal const val REJECTED_STATUS = "rejected"
@@ -308,6 +309,7 @@ internal const val SPLIT_TRANSFER_UNSUPPORTED_ERROR_CODE = "split-transfer-unsup
 
 internal const val ACTUAL_UNSUPPORTED_KEY = "actualUnsupported"
 internal const val BACKGROUND_SYNC_ENABLED_KEY = "backgroundSyncEnabled"
+internal const val BIOMETRIC_BUDGETS_KEY = "biometricBudgetIds"
 internal const val BIOMETRIC_LOCK_ENABLED_KEY = "biometricLockEnabled"
 internal const val BUDGET_CATEGORY_STYLE_KEY = "budgetCategoryStyle"
 internal const val CONFLICT_REVIEW_ALERTS_KEY = "conflictReviewAlerts"

@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.platform.elapsedMillisSinceBoot
 import app.tandemforactual.ui.core.security.DeviceAuthenticator
 import app.tandemforactual.ui.core.security.budgetPasswordSecretId
 import app.tandemforactual.ui.core.session.EncryptedBudgetUnlockResult
@@ -52,6 +53,7 @@ internal class ReplacedVaultUnlocker(
     private val progress: EncryptedBudgetUnlockProgress,
     private val scope: CoroutineScope,
     private val promptTitle: String,
+    private val elapsedMillis: () -> Long = ::elapsedMillisSinceBoot,
     private val onUnlocked: (password: String) -> Unit,
 ) {
     private val budgetId = state.selectedBudgetId
@@ -61,7 +63,7 @@ internal class ReplacedVaultUnlocker(
         attempt { proven ->
             session.reopenReplacedVault(vault, budgetId, proven, UnlockSecret(typed)).also {
                 if (it == EncryptedBudgetUnlockResult.VAULT_PASSWORD_WRONG) {
-                    state.countUnlockFailure(session.nowEpochMillis())
+                    state.countUnlockFailure(elapsedMillis())
                     form.rejections++
                 }
             }
@@ -95,7 +97,7 @@ internal class ReplacedVaultUnlocker(
 
     private fun attempt(check: suspend (proven: String) -> EncryptedBudgetUnlockResult?) {
         val proven = form.provenPassword
-        if (proven == null || progress.checking || session.nowEpochMillis() < state.unlockRetryAtEpochMillis) return
+        if (proven == null || progress.checking || state.unlockWait.left(elapsedMillis()) > 0L) return
         progress.checking = true
         val lock = lockState.timeoutLocks
         form.error = null

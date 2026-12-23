@@ -272,7 +272,6 @@ class EncryptedBudgetUnlockerTest {
         progress = progress,
         scope = CoroutineScope(Dispatchers.Unconfined + CoroutineExceptionHandler { _, _ -> }),
         canUseBiometrics = authenticator?.canStoreSecrets() == true,
-        retryAtMillis = 0L,
         prompts = UnlockPromptTitles("Unlock", "Speed up", "Remember"),
     )
 

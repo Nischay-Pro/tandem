@@ -13,4 +13,6 @@ internal data class BudgetReorderQueueState(
     val categoryGroupVisibilityOverrides: Map<String, Boolean> = emptyMap(),
     val deletedCategoryIds: Set<String> = emptySet(),
     val waitingForConnection: Boolean = false,
+    /** Edits out of the queue because another device changed the same thing later, until the person chooses. */
+    val awaitingChoice: List<QueuedBudgetReorder> = emptyList(),
 )

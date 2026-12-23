@@ -13,14 +13,23 @@ import app.tandemforactual.ui.core.platform.elapsedMillisSinceBoot
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 
-internal const val UNLOCK_ATTEMPTS_BEFORE_WAIT = 5
-
-private val UNLOCK_WAIT_STEPS_MILLIS = listOf(30_000L, 120_000L, 600_000L, 1_800_000L)
-
-internal fun unlockWaitMillis(failures: Int): Long {
-    if (failures <= 0 || failures % UNLOCK_ATTEMPTS_BEFORE_WAIT != 0) return 0L
-    val step = failures / UNLOCK_ATTEMPTS_BEFORE_WAIT - 1
-    return UNLOCK_WAIT_STEPS_MILLIS[step.coerceAtMost(UNLOCK_WAIT_STEPS_MILLIS.lastIndex)]
+/** Locks as the app returns after longer than the chosen delay, before a frame can show what was open. */
+@Composable
+internal fun LockOnReturn(
+    presence: AppPresence,
+    state: AppState,
+    lockState: AppLockState,
+) {
+    DisposableEffect(presence, state, lockState) {
+        val follow: (Boolean) -> Unit = { onScreen ->
+            val locks = lockState.timeoutLocks
+            lockState.onForegroundChanged(onScreen, state.appLockDelay.millis)
+            if (lockState.timeoutLocks != locks && state.selectedBudgetEncrypted) state.encryptedPassword = ""
+        }
+        follow(presence.onScreen)
+        val stop = presence.listen(follow)
+        onDispose { stop() }
+    }
 }
 
 internal class AppLockState(
@@ -67,37 +76,21 @@ internal class AppLockState(
     }
 }
 
-/** Locks as the app returns after longer than the chosen delay, before a frame can show what was open. */
-@Composable
-internal fun LockOnReturn(
-    presence: AppPresence,
-    state: AppState,
-    lockState: AppLockState,
-) {
-    DisposableEffect(presence, state, lockState) {
-        val follow: (Boolean) -> Unit = { onScreen ->
-            val locks = lockState.timeoutLocks
-            lockState.onForegroundChanged(onScreen, state.appLockDelay.millis)
-            if (lockState.timeoutLocks != locks && state.selectedBudgetEncrypted) state.encryptedPassword = ""
-        }
-        follow(presence.onScreen)
-        val stop = presence.listen(follow)
-        onDispose { stop() }
-    }
-}
-
 internal fun encryptedBudgetUnlockAccepted(
     syncSucceeded: Boolean,
     serverReachable: Boolean,
     offlineCheck: Boolean?,
 ): Boolean = syncSucceeded || (!serverReachable && offlineCheck == true)
 
-/** Whether the device lock covers the app: on, available and not yet passed. An encrypted budget asks for its password instead. */
+/**
+ * Whether the app lock isn't passed yet: on, and the device can check it. Where an encrypted budget asks for its own password,
+ * that shows instead, and passing it counts for both.
+ */
 internal fun deviceLockShown(
     state: AppState,
     canAuthenticate: Boolean,
     unlocked: Boolean,
-): Boolean = !state.selectedBudgetEncrypted && state.biometricLockEnabled && canAuthenticate && !unlocked
+): Boolean = state.biometricLockEnabled && canAuthenticate && !unlocked
 
 /** Whether a lock screen covers [route], so nothing behind it may be drawn, read aloud, focused or opened. */
 internal fun appContentLocked(
