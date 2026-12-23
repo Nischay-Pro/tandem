@@ -1,5 +1,6 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.actual.Day
 import app.tandemforactual.data.queued.WaitingActivity
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -99,18 +100,7 @@ class WaitingPostedBillsTest {
 
     @Test
     fun aRuleThatSplitsTheBillCountsEachLineInItsCategory() =
-        posting(
-            storedRecord(
-                "rule",
-                "split",
-                """{"id":"split","stage":null,"conditionsOp":"and",""" +
-                    """"conditions":[{"op":"is","field":"payee","value":"gym","type":"id"}],""" +
-                    """"actions":[{"op":"set","field":"category","value":"rent","options":{"splitIndex":1}},""" +
-                    """{"op":"set","field":"category","value":"food","options":{"splitIndex":2}},""" +
-                    """{"op":"set-split-amount","value":-30000,"options":{"splitIndex":1,"method":"fixed-amount"}},""" +
-                    """{"op":"set-split-amount","options":{"splitIndex":2,"method":"remainder"}}]}""",
-            ),
-        ) { repository ->
+        posting(splitRule()) { repository ->
             repository.post("op-1", "bill-1", "s2")
 
             assertEquals(
@@ -135,6 +125,124 @@ class WaitingPostedBillsTest {
         assertEquals(JsonArray(emptyList()), bill["subtransactions"])
         assertTrue(bills.transaction("none", "bill-2", "2026-11-25") == null)
     }
+
+    @Test
+    fun aQueuedPostShowsItsTransactionAndTheMovedScheduleUntilItStops() =
+        posting { repository ->
+            repository.post("op-1", "bill-1", "s1")
+            assertEquals(setOf("bill-1"), repository.overlays("transaction"))
+            assertEquals(setOf("s1"), repository.overlays("schedule"))
+
+            repository.beginScheduleAction("op-1")
+            repository.markScheduleActionRejected("op-1", "invalid")
+            assertEquals(emptySet(), repository.overlays("transaction"))
+            assertEquals(emptySet(), repository.overlays("schedule"))
+        }
+
+    @Test
+    fun aCancelledPostLeavesNothingShown() =
+        posting { repository ->
+            repository.post("op-1", "bill-1", "s1")
+            repository.cancelQueuedScheduleAction("op-1")
+            repository.post("op-2", "bill-2", "s3")
+            repository.discardWrite("op-2")
+
+            assertEquals(emptySet(), repository.overlays("transaction"))
+        }
+
+    @Test
+    fun aPostActualHasMadeIsReplacedByTheSyncedTransaction() =
+        posting { repository ->
+            repository.post("op-1", "bill-1", "s1")
+            repository.beginScheduleAction("op-1")
+            repository.completeScheduleAction("op-1")
+            assertEquals(setOf("bill-1"), repository.overlays("transaction"))
+
+            clock = 9L
+            val remote =
+                storedRecord("transaction", "bill-1", """{"id":"bill-1","date":"2026-11-25","account":"checking","amount":-90000}""")
+            repository.applyFullSnapshot(BUDGET, "g", "2", BudgetSyncCheckpoint("g", "1"), RECORDS + remote)
+
+            assertEquals(emptySet(), repository.overlays("transaction"))
+            assertEquals(1, repository.findRecords(BUDGET, "transaction").size)
+        }
+
+    @Test
+    fun aPostAnotherDeviceAlreadyMadeLeavesNoDuplicateAfterTheSync() =
+        posting { repository ->
+            repository.post("op-1", "bill-1", "s1")
+            repository.beginScheduleAction("op-1")
+            repository.completeScheduleAction("op-1")
+
+            clock = 9L
+            repository.applyFullSnapshot(BUDGET, "g", "2", BudgetSyncCheckpoint("g", "1"), RECORDS)
+
+            assertEquals(emptyList(), repository.findRecords(BUDGET, "transaction"))
+            assertEquals(emptySet(), repository.overlays("schedule"))
+        }
+
+    @Test
+    fun anUndoWaitingBehindAPostTakesTheTransactionBack() =
+        posting { repository ->
+            repository.post("op-1", "bill-1", "s1")
+            repository.beginScheduleAction("op-1")
+            repository.completeScheduleAction("op-1")
+            repository.post("op-2", "bill-1", "s1", action = "unpost")
+
+            assertEquals(emptySet(), repository.overlays("transaction"))
+            assertEquals(NOTHING, repository.waitingActivityTotal(BUDGET))
+        }
+
+    @Test
+    fun aBillToATransferPayeeShowsBothSidesWithoutACategory() =
+        posting { repository ->
+            repository.post("op-1", "bill-1", "s5")
+
+            assertEquals(setOf("bill-1", "bill-1-transfer"), repository.overlays("transaction"))
+            val rows = repository.findRecords(BUDGET, "transaction").associateBy { it.recordId }
+            assertEquals("savings", rows.getValue("bill-1-transfer").accountId)
+            assertEquals(90_000L, rows.getValue("bill-1-transfer").amountMinor)
+            assertNull(rows.getValue("bill-1").categoryId)
+        }
+
+    @Test
+    fun aSplitBillShowsItsLines() =
+        posting(splitRule()) { repository ->
+            repository.post("op-1", "bill-1", "s2")
+
+            assertEquals(3, repository.findRecords(BUDGET, "transaction").size)
+        }
+
+    @Test
+    fun aBillPostedBeforeItsDateMovesTheScheduleOnAndOneNotEarlyDoesNot() {
+        val monthly =
+            """{"start":"2026-11-25","frequency":"monthly","patterns":[],"skipWeekend":false,"weekendSolveMode":"after",""" +
+                """"endMode":"never","endOccurrences":1,"endDate":"2026-11-25","interval":1}"""
+        val schedule = Json.parseToJsonElement(SCHEDULE.replace(""""date":"2026-11-25"""", """"date":$monthly""")).jsonObject
+        val bills = PostedBills(listOf(schedule), emptyList(), emptyList(), emptyList(), emptyList())
+        val before = Day.parse("2026-11-20")
+
+        assertEquals(
+            JsonPrimitive("2026-12-25"),
+            bills.plan("s1", "bill-1", "2026-11-25", "2026-11-25", before)?.schedule?.get("next_date"),
+        )
+        assertNull(bills.plan("s1", "bill-1", "2026-11-25", "2026-11-25", Day.parse("2026-11-25"))?.schedule)
+    }
+
+    private suspend fun LocalBudgetRepository.overlays(type: String): Set<String> =
+        findRecords(BUDGET, type).filter { it.localJson != null }.mapTo(HashSet()) { it.recordId }
+
+    private fun splitRule() =
+        storedRecord(
+            "rule",
+            "split",
+            """{"id":"split","stage":null,"conditionsOp":"and",""" +
+                """"conditions":[{"op":"is","field":"payee","value":"gym","type":"id"}],""" +
+                """"actions":[{"op":"set","field":"category","value":"rent","options":{"splitIndex":1}},""" +
+                """{"op":"set","field":"category","value":"food","options":{"splitIndex":2}},""" +
+                """{"op":"set-split-amount","value":-30000,"options":{"splitIndex":1,"method":"fixed-amount"}},""" +
+                """{"op":"set-split-amount","options":{"splitIndex":2,"method":"remainder"}}]}""",
+        )
 
     private var clock = 1L
 
@@ -189,6 +297,9 @@ class WaitingPostedBillsTest {
                 storedRecord("schedule", "s1", SCHEDULE),
                 storedRecord("schedule", "s2", SCHEDULE.replace(""""id":"s1"""", """"id":"s2"""").replace("landlord", "gym")),
                 storedRecord("schedule", "s3", SCHEDULE.replace(""""id":"s1"""", """"id":"s3"""")),
+                storedRecord("account", "savings", """{"id":"savings","name":"Savings"}"""),
+                storedRecord("payee", "xfer", """{"id":"xfer","name":"Transfer","transfer_acct":"savings"}"""),
+                storedRecord("schedule", "s5", SCHEDULE.replace(""""id":"s1"""", """"id":"s5"""").replace("landlord", "xfer")),
                 storedRecord("schedule", "s4", SCHEDULE.replace(""""id":"s1"""", """"id":"s4"""")),
                 storedRecord(
                     "schedule",

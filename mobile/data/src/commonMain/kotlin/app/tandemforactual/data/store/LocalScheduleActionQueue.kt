@@ -17,7 +17,7 @@ suspend fun LocalBudgetRepository.cancelQueuedScheduleAction(operationId: String
         val outbox = database.outboxDao()
         val operation = outbox.find(operationId) ?: return@withWriteTransaction false
         if (operation.recordType != SCHEDULE_ACTION_RECORD_TYPE) return@withWriteTransaction false
-        outbox.deleteQueuedOperation(operationId) == 1
+        (outbox.deleteQueuedOperation(operationId) == 1).also { reconcilePostedBills(operation.budgetId) }
     }
 
 /** False while the budget is read-only, so the action waits on this device until it's unlocked. */
@@ -83,5 +83,6 @@ internal suspend fun LocalBudgetRepository.updateScheduleActionStatus(
                 updatedAtEpochMs = now(),
             )
         outbox.put(updated)
+        reconcilePostedBills(updated.budgetId)
         updated
     }
