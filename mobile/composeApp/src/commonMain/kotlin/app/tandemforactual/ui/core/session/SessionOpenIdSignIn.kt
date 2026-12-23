@@ -13,7 +13,6 @@ import app.tandemforactual.ui.generated.resources.session_openid_no_owner
 import app.tandemforactual.ui.generated.resources.session_openid_not_ready
 import app.tandemforactual.ui.generated.resources.session_openid_provider_failed
 import app.tandemforactual.ui.generated.resources.session_openid_return_refused
-import app.tandemforactual.ui.generated.resources.session_sign_in_expired
 import app.tandemforactual.ui.generated.resources.session_sign_in_not_finished
 import app.tandemforactual.ui.generated.resources.session_sign_in_start_failed
 import kotlinx.coroutines.CancellationException
@@ -112,12 +111,20 @@ internal fun TandemMobileSession.openIdPageClosed() {
 /** Whether a browser sign-in was waiting when the system closed the app, so that nothing listens for its answer anymore. */
 internal fun TandemMobileSession.lostOpenIdSignIn(): Boolean = openIdLoginProofState.waitingState?.let { !OpenIdReturns.knows(it) } ?: false
 
+/**
+ * Says the sign-in didn't finish once nobody answered in time, as when the page is closed. A page left with Back tells
+ * Tandem nothing, so this is how that ends. Only an answer that comes too late says the sign-in is no longer active.
+ */
 internal fun TandemMobileSession.scheduleOpenIdProofExpiry() {
     val remainingTtlMillis = openIdLoginProofState.remainingTtlMillis()
     if (remainingTtlMillis > 0) {
         sessionScope.launch {
             delay(remainingTtlMillis)
-            if (openIdLoginProofState.expireIfNeeded()) reportSignInError(uiText(Res.string.session_sign_in_expired))
+            endUnansweredOpenIdSignIn()
         }
     }
+}
+
+internal fun TandemMobileSession.endUnansweredOpenIdSignIn() {
+    if (openIdLoginProofState.expireIfNeeded()) reportSignInError(uiText(Res.string.session_sign_in_not_finished))
 }
