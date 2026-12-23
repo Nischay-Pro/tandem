@@ -191,11 +191,13 @@ class NewerChangeFlowTest {
             val first = assign(food, 120)
             time = maxOf(time, start + 4 * HOUR)
             runBlocking {
-                val sender = launch(Dispatchers.Default) { session.budgetQueue.processQueuedBudgetReorders() }
+                val sender =
+                    launch(Dispatchers.Default, CoroutineStart.LAZY) { session.budgetQueue.processQueuedBudgetReorders() }
                 server.whenApplied = {
                     server.whenApplied = null
                     sender.cancel()
                 }
+                sender.start()
                 withTimeout(WAIT_MILLIS) {
                     while (sender.isActive) {
                         Snapshot.sendApplyNotifications()
@@ -223,7 +225,10 @@ class NewerChangeFlowTest {
             queue.isCorrectingBudgetMutation = true
             runBlocking {
                 val loop = launch(Dispatchers.Default) { queue.processQueuedBudgetReorders() }
-                val other = launch(Dispatchers.Default) { session.withNothingSending { queue.sendHeadIfStillFirst(request) } }
+                val other =
+                    launch(Dispatchers.Default, CoroutineStart.LAZY) {
+                        session.withNothingSending { queue.sendHeadIfStillFirst(request) }
+                    }
                 server.whenApplied = {
                     server.whenApplied = null
                     other.cancel()
