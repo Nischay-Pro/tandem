@@ -67,13 +67,11 @@
     <string name="card_network_none">Inget</string>
     <string name="connections_all_services">Alla tjänster som Tandem kontaktar</string>
     <string name="connections_bank_logos">Visa banklogotyper</string>
-    <string name="connections_bank_logos_detail">Tandem hämtar logotypen direkt från respektive banks webbplats. Banken kan se att din enhet hämtade bilden, men får aldrig veta något om din budget.</string>
     <string name="connections_bank_logos_shared_limit">Banken ser att din enhet hämtade bilden, inget om din budget</string>
     <string name="connections_bank_logos_shared_source">Logotyper hämtas från respektive kopplad banks webbplats</string>
     <string name="connections_bank_logos_short">Banklogotyper</string>
     <string name="connections_bank_logos_subtitle">Från varje banks egen webbplats</string>
     <string name="connections_exchange_rates">Hämta växelkurser</string>
-    <string name="connections_exchange_rates_detail">Tandem hämtar dagliga referenskurser för budgetens valutor från Frankfurter, en kostnadsfri tjänst med öppen källkod. Bara valutakoder och datum skickas.</string>
     <string name="connections_exchange_rates_shared_limit">Bara valutakoder och datum skickas</string>
     <string name="connections_exchange_rates_shared_source">Dagliga referenskurser från Frankfurter, en kostnadsfri tjänst med öppen källkod</string>
     <string name="connections_exchange_rates_short">Växelkurser</string>

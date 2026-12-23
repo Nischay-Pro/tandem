@@ -70,7 +70,7 @@ class NotificationsBackgroundSyncTest {
         state.backgroundSyncEnabled = true
         show(supported = false)
 
-        composeTestRule.onNodeWithText("Background sync isn’t available on this device", substring = true).assertExists()
+        composeTestRule.onNodeWithText("Background sync isn’t available here", substring = true).assertExists()
         composeTestRule.onNodeWithText("Schedule background sync").assertDoesNotExist()
         row("Overspending alerts").assertIsNotEnabled()
         row("Upcoming schedules").assertIsEnabled()

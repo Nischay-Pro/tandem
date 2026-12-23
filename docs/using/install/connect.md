@@ -65,11 +65,11 @@ What you see next depends on your server:
 Other messages you might see:
 
 - **This Actual server has no Actual password yet.** Open the server in a browser, set a password there, then come back.
-- **Nobody has signed in to this server with OpenID yet.** Actual asks the first person for the server password too, which only its web page can do. Sign in there once, then try again in Tandem.
-- **Your Actual server couldn’t connect to its OpenID provider.** Try again in a moment, or ask whoever runs the server.
+- **No one has signed in to this server with OpenID yet.** Actual asks the first person for the server password too, which only its web page can do. Sign in there once, then try again in Tandem.
+- **Your server couldn’t reach its OpenID provider.** Try again in a moment, or ask whoever runs the server.
 - **Sign-in didn’t finish.** The browser was closed or left with Back before you were signed in, nobody answered in time, or your device closed Tandem meanwhile. Tap **Continue with OpenID** again.
 - **This sign-in is no longer active.** You finished signing in in the browser, but too late. Start sign-in again.
-- **This Actual server doesn’t let Tandem finish an OpenID sign-in.** A newer Actual may have changed its rules. Update Tandem, or sign in with an API key.
+- **This server doesn’t allow OpenID sign-in from Tandem.** A newer Actual may have changed its rules. Update Tandem, or sign in with an API key.
 - **Tandem can't use this sign-in method.** The server uses a method other than password or OpenID. Change it in Actual.
 - A login page stopped Tandem, or Tandem reached a page that isn't Actual. Tap **Edit address**, add the headers under [Custom headers](#custom-headers), then **Try again**.
 - If the server didn't answer, tap **Edit address** to fix the address or **Try again** to ask it again.

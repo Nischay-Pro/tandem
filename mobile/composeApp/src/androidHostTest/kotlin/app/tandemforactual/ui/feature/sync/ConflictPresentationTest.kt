@@ -229,8 +229,7 @@ class ConflictPresentationTest {
                 "This category is hidden in Actual. Choose another category and try again.",
                 "This payee no longer exists in Actual. Choose another payee and try again.",
                 "This account is closed in Actual. Choose another account and try again.",
-                "A part of this split pays another account. Tandem can’t add a transfer inside a split, so choose another payee " +
-                    "for that part, or add it in Actual.",
+                "Tandem can’t add a transfer inside a split. Choose another payee for that part, or add it in Actual.",
             ),
             messages,
         )

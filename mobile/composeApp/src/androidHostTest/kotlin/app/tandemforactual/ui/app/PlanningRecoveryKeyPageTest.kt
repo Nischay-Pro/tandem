@@ -114,8 +114,7 @@ class PlanningRecoveryKeyPageTest {
         composeTestRule.onNodeWithText("Your recovery key").assertExists()
         composeTestRule
             .onNodeWithText(
-                "Planning details like savings goals are encrypted before they sync. To add a device, enter this key there. " +
-                    "Keep it somewhere safe.",
+                "Planning details like goals are encrypted. Enter this key on a new device to add it. Keep it safe.",
             ).assertExists()
         keyRow().assertExists()
         composeTestRule.onNodeWithText("Save your recovery key").assertExists()
@@ -130,7 +129,7 @@ class PlanningRecoveryKeyPageTest {
         show(AppRoute.PLANNING_RECOVERY_KEY, PlanningSyncStatus.OFF)
 
         composeTestRule.onNodeWithText("Your recovery key").assertExists()
-        composeTestRule.onNodeWithText("This budget doesn’t use a planning recovery key.", substring = true).assertExists()
+        composeTestRule.onNodeWithText("This budget needs no planning recovery key.", substring = true).assertExists()
         composeTestRule.onAllNodesWithText("Save your recovery key").assertCountEquals(0)
     }
 

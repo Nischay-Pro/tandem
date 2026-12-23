@@ -36,7 +36,7 @@ It's off until you turn it on:
 3. Android opens its notification access screen. Allow access for Tandem, then come back.
 4. Under **Apps to read**, turn on each app whose payment notifications Tandem should read. Notifications from every other app are ignored.
 
-If notification access is off while the switch is on, the section says **Notification access is off, so Tandem can't read payment notifications.** Tap **Allow access** to open Android's settings again. If Android says the setting is restricted, open Tandem's App info, tap the menu, choose **Allow restricted settings**, and try again.
+If notification access is off while the switch is on, the section says **Notification access is off.** Tap **Allow access** to open Android's settings again. If Android says the setting is restricted, open Tandem's App info, tap the menu, choose **Allow restricted settings**, and try again.
 
 How it works:
 

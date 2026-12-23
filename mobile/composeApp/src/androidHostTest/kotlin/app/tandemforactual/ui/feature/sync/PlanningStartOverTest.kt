@@ -155,7 +155,7 @@ internal class PlanningStartOverTest : PlanningStartOverFixture() {
 
         waitForText("Save your recovery key")
         composeTestRule.onNodeWithText("Show recovery key").performScrollTo().performClick()
-        composeTestRule.onNodeWithText("Biometric unlock isn’t available right now", substring = true).assertExists()
+        composeTestRule.onNodeWithText("Biometric unlock isn’t available", substring = true).assertExists()
         composeTestRule.onNodeWithText(formatRecoveryKey(phone.planning.keyring.recoveryKey(BUDGET))).assertDoesNotExist()
         composeTestRule.onNodeWithText("Copy key").assertDoesNotExist()
     }

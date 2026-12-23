@@ -88,7 +88,7 @@ class BudgetMutationRejectionWordingTest {
     fun aMoveStoppedOnThisDeviceNamesTheRuleItFailedAndNotActual() {
         assertEquals(
             "Tandem stopped this change on this device before it reached Actual. Your budget is unchanged." to
-                "The category the money was moving from didn’t have that much available, so Tandem didn’t move it.",
+                "The source category didn’t have that much available, so nothing moved.",
             wording(MOVE_SOURCE_SHORT),
         )
     }
@@ -104,7 +104,7 @@ class BudgetMutationRejectionWordingTest {
                 }
             }
         }
-        composeTestRule.onNodeWithText("Another device changed the same thing", substring = true).assertExists()
+        composeTestRule.onNodeWithText("Another device changed this after you", substring = true).assertExists()
         composeTestRule.onNodeWithText("Use my change").performSemanticsAction(SemanticsActions.OnClick)
         composeTestRule.onNodeWithText("Keep Actual’s version").performSemanticsAction(SemanticsActions.OnClick)
         composeTestRule.waitForIdle()
@@ -115,8 +115,7 @@ class BudgetMutationRejectionWordingTest {
     fun anUnnamedLocalCheckSaysItNeverReachedActual() {
         assertEquals(
             "Tandem stopped this change on this device before it reached Actual. Your budget is unchanged." to
-                "A detail of this change didn’t pass Tandem’s checks on this device, so it was never sent to Actual. " +
-                "Refresh the budget and try again.",
+                "This change failed Tandem’s checks and wasn’t sent. Refresh the budget and try again.",
             wording(INVALID_REQUEST_ERROR_CODE),
         )
     }
@@ -157,7 +156,7 @@ class BudgetMutationRejectionWordingTest {
             kept,
         )
         assertEquals("Saved on this device", stranded.first)
-        assertTrue(stranded.second.startsWith("This server no longer has this change’s budget"), stranded.second)
+        assertTrue(stranded.second.startsWith("This change’s budget is gone from this server"), stranded.second)
     }
 
     @Test

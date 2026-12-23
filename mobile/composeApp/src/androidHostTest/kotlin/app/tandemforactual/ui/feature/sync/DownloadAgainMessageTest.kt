@@ -55,13 +55,13 @@ class DownloadAgainMessageTest {
         }
         composeTestRule.waitForIdle()
 
-        val fate = "Tandem tries to send them to Actual first. If it can’t, "
+        val fate = "Tandem tries to send them first, otherwise "
         assertEquals(
             listOf(
                 null,
-                "2 changes are saved only on this device. ${fate}the changes stay in the copy it sets aside.",
-                "Some changes may be saved only on this device. ${fate}they stay in the copy it sets aside.",
-                "Some changes may be saved only on this device. ${fate}they stay in the copy it sets aside.",
+                "2 changes exist only on this device. ${fate}they stay in the set-aside copy.",
+                "Some changes may exist only on this device. ${fate}they stay in the set-aside copy.",
+                "Some changes may exist only on this device. ${fate}they stay in the set-aside copy.",
             ),
             warnings,
         )

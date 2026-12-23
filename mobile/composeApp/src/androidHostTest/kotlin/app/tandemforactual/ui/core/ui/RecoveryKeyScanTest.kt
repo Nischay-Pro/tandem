@@ -55,7 +55,7 @@ class RecoveryKeyScanTest {
         val change = show(CameraAccessStatus.ASK)
         composeTestRule.runOnIdle { change(CameraAccessStatus.DENIED) }
 
-        composeTestRule.onNodeWithText("Camera access is off for Tandem", substring = true).assertExists()
+        composeTestRule.onNodeWithText("Camera access is off", substring = true).assertExists()
         composeTestRule.onNodeWithText("Allow camera").assertDoesNotExist()
         composeTestRule.onNodeWithText("Open settings").performClick()
         assertEquals(1, requests)
