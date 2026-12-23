@@ -94,7 +94,7 @@ See [Server connections](../security/server-connections.md#self-signed-certifica
 
 If Tandem can't reach the server but has saved copies, the screen becomes **Choose a saved budget.** and lists only those.
 
-Pick a budget and tap **Continue**.
+Pick a budget and tap **Continue**. The arrow at the top, and your device's Back, return to sign-in. You stay signed in, and nothing is signed out or erased.
 
 If the list is empty:
 
