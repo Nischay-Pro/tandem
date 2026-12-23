@@ -294,7 +294,7 @@ class BulkTransactionEditsTest {
                     ),
                     session.transactions.undoNotice?.message,
                 )
-                undo()
+                session.transactions.undoTransactionDeletes(assertNotNull(session.transactions.undoNotice))
                 assertEquals(emptyList(), queued())
             }
         }
