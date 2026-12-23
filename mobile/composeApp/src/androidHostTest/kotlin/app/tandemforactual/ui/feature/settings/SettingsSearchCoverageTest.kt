@@ -122,6 +122,7 @@ class SettingsSearchCoverageTest {
             setOf(
                 "budget_read_locked_title",
                 "server_sign_out_and_erase",
+                "server_sign_out_locally",
                 "automation_setup_shortcuts_title",
                 "automation_setup_tasker_title",
             )

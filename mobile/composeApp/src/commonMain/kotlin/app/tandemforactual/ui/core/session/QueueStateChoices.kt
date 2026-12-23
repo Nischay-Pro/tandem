@@ -22,14 +22,17 @@ internal fun BudgetReorderQueueState.withUnheldFirst(canSend: (QueuedBudgetReord
 
 /**
  * Takes [move] from the head of the queue after another device's newer change stopped it. It waits for a choice with
- * [message], unless a later edit already takes it back or sets the same thing; then nobody needs to be asked.
+ * [message], unless a later edit already takes it back or sets the same thing with no edit in between working from it;
+ * then nobody needs to be asked.
  */
 internal fun BudgetReorderQueueState.stopForNewerChange(
     move: QueuedBudgetReorder,
     message: UiText,
 ): BudgetReorderQueueState {
     val undone = moves.filter { it != move && it.takesBack(move) }
-    val settled = undone.isNotEmpty() || moves.any { it != move && it.replaces(move) }
+    val later = moves.drop(moves.indexOf(move) + 1)
+    val replacedAt = later.indexOfFirst { it.replaces(move) }
+    val settled = undone.isNotEmpty() || (replacedAt >= 0 && later.take(replacedAt).none { it.buildsOn(move) })
     val stopped = failHead(move, message.takeUnless { settled })
     val without = undone.fold(stopped) { queue, undo -> queue.withdraw(undo) }
     return if (settled) without else without.copy(awaitingChoice = awaitingChoice + move)

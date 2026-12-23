@@ -43,7 +43,6 @@ import app.tandemforactual.ui.generated.resources.session_delete_review_first
 import app.tandemforactual.ui.generated.resources.session_delete_stale
 import app.tandemforactual.ui.generated.resources.session_delete_transaction_wrong_account
 import app.tandemforactual.ui.generated.resources.session_transactions_deleted
-import app.tandemforactual.ui.generated.resources.session_undo_already_synced
 import kotlin.uuid.Uuid
 
 /** Deletes right away and offers an undo while the deletions are still waiting to sync. */
@@ -64,7 +63,6 @@ internal suspend fun TransactionController.deleteTransactionsWithUndo(
     val group = Uuid.random().toString().takeIf { deletes.size > 1 }
     val deleted = deletes.keys.takeWhile { deleteTransaction(budgetId, it, group) }.toSet()
     if (deleted.isNotEmpty()) {
-        val repository = host.repository
         val count = deleted.sumOf(deletes::getValue)
         val deletedMessage = pluralUiText(Res.plurals.session_transactions_deleted, count, formatInteger(count))
         val message =
@@ -74,13 +72,13 @@ internal suspend fun TransactionController.deleteTransactionsWithUndo(
                 val left = pluralUiText(Res.plurals.session_bulk_transaction_count, waitingBills.size, formatInteger(waitingBills.size))
                 uiText(Res.string.session_bulk_message_left_out, deletedMessage, left)
             }
-        val undoable = deleted.filterTo(mutableSetOf()) { repository != null && restorableDelete(repository, budgetId, it) != null }
         pushUndoNotice { id ->
             UndoNotice(
                 id = id,
                 message = message,
                 budgetId = budgetId,
-                transactionIds = undoable,
+                transactionIds = deleted,
+                applying = { id in undoing },
             )
         }
     }
@@ -89,16 +87,15 @@ internal suspend fun TransactionController.deleteTransactionsWithUndo(
 
 internal suspend fun TransactionController.undoTransactionDeletes(notice: UndoNotice) {
     val localRepository = host.repository ?: return
-    var restoredAll = true
-    for (transactionId in notice.transactionIds) {
-        if (!restoreDeletedTransaction(localRepository, notice.budgetId, transactionId)) restoredAll = false
-    }
-    host.loadLocalRecords(notice.budgetId)
-    dismissUndoNotice(notice.id)
-    if (!restoredAll) {
-        pushUndoNotice { id ->
-            UndoNotice(id, uiText(Res.string.session_undo_already_synced), notice.budgetId, emptySet(), openRoute = AppRoute.CHANGE_HISTORY)
-        }
+    if (undoNotices.none { it.id == notice.id } || !undoing.begin(notice.id)) return
+    try {
+        val restored = notice.transactionIds.filterTo(mutableSetOf()) { restoreDeletedTransaction(localRepository, notice.budgetId, it) }
+        host.loadLocalRecords(notice.budgetId)
+        val sent = notice.transactionIds - restored
+        val left = if (sent.isEmpty()) emptySet() else undoSentDeletes(localRepository, notice.budgetId, sent)
+        if (left.isEmpty()) dismissUndoNotice(notice.id) else keepUndoNotice(notice.id, left)
+    } finally {
+        undoing.end(notice.id)
     }
 }
 
