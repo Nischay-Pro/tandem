@@ -56,13 +56,14 @@ internal fun TandemMobileSession.observeBudgetCopies(
             }
         }
     return flow {
-        var onlyInCopies = emptyMap<String, Int>()
+        var onlyInCopies: Map<String, Int>? = null
         changes.merge().onStart { emit(Unit) }.conflate().collect {
             val unlocked = vaultsWithUnsentEdits()
             val states = budgets.associate { it.budgetId to copyState(it, repositories, vault, unlocked) }
-            emit(states.countingCopies(onlyInCopies))
-            onlyInCopies = states.filterValues { it.downloaded && !it.hasUnsent }.mapValues { (id) -> savedOnlyInCopy(id) }
-            emit(states.countingCopies(onlyInCopies))
+            onlyInCopies?.let { emit(states.countingCopies(it)) }
+            val counted = states.filterValues { it.downloaded && !it.hasUnsent }.mapValues { (id) -> savedOnlyInCopy(id) }
+            onlyInCopies = counted
+            emit(states.countingCopies(counted))
         }
     }.distinctUntilChanged()
 }
@@ -94,9 +95,10 @@ private suspend fun TandemMobileSession.copyState(
     val waiting = (queued + budgetQueue.pendingBudgetMutationsFor(id).map { it.operationId }).distinct().size
     val undecided = writes.any { it.status == UNCERTAIN_STATUS || it.status == CONFLICT_STATUS || it.status == REJECTED_STATUS }
     val lockedUnsent = locked && id in vaultsWithUnsent
+    val stored = budget.isEncrypted && vault.holdsCopyOf(id)
     return BudgetCopyState(
-        downloaded = complete != null || (budget.isEncrypted && vault?.hasStore(id) == true),
-        locked = locked && complete == null && vault?.hasStore(id) == true,
+        downloaded = complete != null || stored,
+        locked = locked && complete == null && stored,
         lastSyncedAtEpochMs = complete?.readSyncState(id)?.lastSyncedAtEpochMs,
         waiting = waiting,
         needsReview = undecided || (id in replacedBudgets && (waiting > 0 || lockedUnsent)),

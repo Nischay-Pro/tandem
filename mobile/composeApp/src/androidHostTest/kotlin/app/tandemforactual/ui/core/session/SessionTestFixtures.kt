@@ -93,32 +93,35 @@ internal suspend fun seedCachedBudget(
     if (saveOwner) {
         preferences.putValue("internal:budget-cache-owner-v1", cacheOwner("https://old.example.test", "principal-old"))
     }
-    if (withPendingWrite) {
-        repository.enqueueWrite(
-            LocalWriteRequest(
-                operationId = "edit-1",
-                idempotencyKey = "edit-key-1",
-                budgetId = "budget-1",
-                recordType = "transaction",
-                recordId = "txn-1",
-                action = LocalWriteAction.UPDATE,
-                baseRevision = "revision-1",
-                baseSnapshotJson = """{"id":"txn-1","amount":1000,"account":"checking"}""",
-                patchJson = """{"amount":1100}""",
-                optimisticJson = """{"id":"txn-1","amount":1100,"account":"checking"}""",
-                createdAtEpochMs = 1_000L,
-                optimisticProjection =
-                    LocalRecordProjection(
-                        recordDate = "2026-11-01",
-                        accountId = "checking",
-                        categoryId = null,
-                        payeeId = null,
-                        amountMinor = 1100L,
-                        budgetMonth = null,
-                    ),
-            ),
-        )
-    }
+    if (withPendingWrite) repository.enqueueSeedWrite()
+}
+
+/** An edit of the seeded budget's transaction that waits to be sent. */
+internal suspend fun LocalBudgetRepository.enqueueSeedWrite() {
+    enqueueWrite(
+        LocalWriteRequest(
+            operationId = "edit-1",
+            idempotencyKey = "edit-key-1",
+            budgetId = "budget-1",
+            recordType = "transaction",
+            recordId = "txn-1",
+            action = LocalWriteAction.UPDATE,
+            baseRevision = "revision-1",
+            baseSnapshotJson = """{"id":"txn-1","amount":1000,"account":"checking"}""",
+            patchJson = """{"amount":1100}""",
+            optimisticJson = """{"id":"txn-1","amount":1100,"account":"checking"}""",
+            createdAtEpochMs = 1_000L,
+            optimisticProjection =
+                LocalRecordProjection(
+                    recordDate = "2026-11-01",
+                    accountId = "checking",
+                    categoryId = null,
+                    payeeId = null,
+                    amountMinor = 1100L,
+                    budgetMonth = null,
+                ),
+        ),
+    )
 }
 
 internal fun memoryCredentialStore(initial: String? = null) =
