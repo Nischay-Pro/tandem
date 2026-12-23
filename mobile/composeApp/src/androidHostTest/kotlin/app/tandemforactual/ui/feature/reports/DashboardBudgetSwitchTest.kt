@@ -43,7 +43,8 @@ class DashboardBudgetSwitchTest {
             val seen = mutableListOf<Pair<String, FormulaBudget?>>()
             compose.setContent {
                 val budget by rememberDashboardBudget(budgetId, session, PAGES)
-                SideEffect { seen += budgetId to budget }
+                val shown = budgetId to budget
+                SideEffect { seen += shown }
             }
             compose.waitUntil(TIMEOUT_MS) { seen.lastOrNull()?.second != null }
             val first = checkNotNull(seen.last().second)
