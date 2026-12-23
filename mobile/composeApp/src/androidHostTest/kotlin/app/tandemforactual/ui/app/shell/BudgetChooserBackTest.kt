@@ -70,4 +70,14 @@ class BudgetChooserBackTest {
 
         assertEquals(listOf(AppRoute.SIGN_IN), shell.backStack.map { it.route })
     }
+
+    @Test
+    fun openingAnAddressOrSignInStepAlreadyBelowGoesBackToItInsteadOfStackingAnother() {
+        val stack = entries(AppRoute.SERVER_ADDRESS, AppRoute.SIGN_IN)
+
+        assertTrue(setupPageBelow(stack, AppRoute.SERVER_ADDRESS))
+        assertFalse(setupPageBelow(stack, AppRoute.SIGN_IN))
+        assertFalse(setupPageBelow(entries(AppRoute.SIGN_IN), AppRoute.SERVER_ADDRESS))
+        assertFalse(setupPageBelow(entries(AppRoute.HOME, AppRoute.ACTIVITY, AppRoute.HOME), AppRoute.HOME))
+    }
 }

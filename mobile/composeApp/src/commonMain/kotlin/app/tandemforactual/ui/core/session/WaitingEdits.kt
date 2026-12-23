@@ -14,23 +14,19 @@ import app.tandemforactual.ui.core.state.PlanningSyncStatus
 
 /**
  * The edits of [budgetId] waiting to be sent, as a person counts them: one per edit made, never one per message Actual
- * stores for it. [writes] are the budget's saved edits; [withExtension] adds the open budget's Tandem extension records.
+ * stores for it. [writes] are the budget's saved edits; [extensionRecords] is how many Tandem extension records wait,
+ * which only the open budget has.
  */
 internal fun TandemMobileSession.waitingEditCount(
     budgetId: String,
     writes: List<OutboxOperationEntity> = pendingWrites,
-    withExtension: Boolean = true,
+    extensionRecords: Int = openExtensionRecords(),
 ): Int {
     val sendable = setOf(QUEUED_STATUS, SENDING_STATUS)
     val saved = writes.count { it.budgetId == budgetId && it.recordType in SENT_RECORDS && it.status in sendable }
     val underReview = budgetQueue.budgetMutationReviewsFor(budgetId).mapTo(mutableSetOf()) { it.operationId }
     val moves = budgetQueue.pendingBudgetMutationsFor(budgetId).count { it.operationId !in underReview }
-    val extension =
-        planning.pendingChanges
-            .takeIf { withExtension && planning.syncStatus != PlanningSyncStatus.OFF }
-            .orEmpty()
-            .size
-    return saved + moves + extension
+    return saved + moves + extensionRecords
 }
 
 /** The edits of [budgetId] that Actual hasn't taken: those waiting to send plus those that need a decision. */
@@ -41,3 +37,10 @@ internal fun TandemMobileSession.pendingEditCount(budgetId: String): Int {
 }
 
 private val SENT_RECORDS = setOf(TRANSACTION_RECORD, SCHEDULE_ACTION_RECORD)
+
+/** The open budget's extension records waiting for extension sync, none while it is off. */
+internal fun TandemMobileSession.openExtensionRecords(): Int =
+    planning.pendingChanges
+        .takeIf { planning.syncStatus != PlanningSyncStatus.OFF }
+        .orEmpty()
+        .size

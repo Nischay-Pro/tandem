@@ -2,7 +2,6 @@ package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.database.OutboxOperationEntity
-import app.tandemforactual.data.planning.PendingPlanningChange
 import app.tandemforactual.ui.core.ACCOUNT_RECORD
 import app.tandemforactual.ui.core.BUDGET_MUTATION_RECORD
 import app.tandemforactual.ui.core.CONFLICT_STATUS
@@ -12,7 +11,6 @@ import app.tandemforactual.ui.core.SCHEDULE_ACTION_RECORD
 import app.tandemforactual.ui.core.SENDING_STATUS
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.PlanningSyncStatus
 import app.tandemforactual.ui.feature.sync.syncCenterWork
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -81,23 +79,18 @@ class WaitingEditsTest {
         assertEquals(3, work.waitingCount)
         assertEquals(work.waitingCount, session.waitingEditCount("budget-1"))
         assertEquals(work.waitingCount + work.attentionCount, session.pendingEditCount("budget-1"))
-        assertEquals(1, session.waitingEditCount("budget-2", withExtension = false))
+        assertEquals(1, session.waitingEditCount("budget-2"))
     }
 
     @Test
-    fun extensionRecordsCountOnlyWhileExtensionSyncIsOnAndAskedFor() {
+    fun extensionRecordsAreAddedWhenGivenAndNoneCountWhileExtensionSyncIsOff() {
         val session = TandemMobileSession(TandemApiClient(), null, { 0L })
         val state = AppState().apply { selectedBudgetId = "budget-1" }
-        session.planning.pendingChanges = listOf(PendingPlanningChange("goal", "g1", listOf("name"), null))
 
-        session.planning.syncStatus = PlanningSyncStatus.WAITING
-        assertEquals(1, syncCenterWork(state, session).waitingCount)
-        assertEquals(1, session.waitingEditCount("budget-1"))
-        assertEquals(0, session.waitingEditCount("budget-1", withExtension = false))
-
-        session.planning.syncStatus = PlanningSyncStatus.OFF
+        assertEquals(0, session.openExtensionRecords())
         assertEquals(0, syncCenterWork(state, session).waitingCount)
         assertEquals(0, session.waitingEditCount("budget-1"))
+        assertEquals(2, session.waitingEditCount("budget-1", extensionRecords = 2))
     }
 
     @Test

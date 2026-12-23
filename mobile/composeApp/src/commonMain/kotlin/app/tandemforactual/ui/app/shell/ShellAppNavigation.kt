@@ -5,6 +5,7 @@ import app.tandemforactual.ui.app.isReportDetail
 import app.tandemforactual.ui.app.isTransactionForm
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.core.state.AppRouteEntry
 import app.tandemforactual.ui.core.state.isSetupRoute
 import kotlinx.coroutines.launch
 
@@ -96,6 +97,9 @@ private fun ShellNavigator.openRoute(next: AppRoute) {
             withFrameNanos { }
             if (next == AppRoute.NEW_TRANSACTION) {
                 newTransaction(null)
+            } else if (setupPageBelow(backStack, next)) {
+                shell.routeTransitionDirection = -1f
+                while (backStack.last().route != next) backStack.removeAt(backStack.lastIndex)
             } else if (backStack.lastOrNull()?.route != next) {
                 if (next.isTransactionForm()) {
                     shell.transactionSheetClosing = false
@@ -110,3 +114,9 @@ private fun ShellNavigator.openRoute(next: AppRoute) {
         }
     }
 }
+
+/** Whether [next] is a sign-in step already open below the top, so opening it again goes back to it and the arrow leads out. */
+internal fun setupPageBelow(
+    backStack: List<AppRouteEntry>,
+    next: AppRoute,
+): Boolean = next in setOf(AppRoute.SERVER_ADDRESS, AppRoute.SIGN_IN) && backStack.dropLast(1).any { it.route == next }
