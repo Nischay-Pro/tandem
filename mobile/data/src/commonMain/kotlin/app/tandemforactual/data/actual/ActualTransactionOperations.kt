@@ -73,10 +73,11 @@ class ActualTransactionOperations(
         operationId: String,
         transactionId: String,
         action: String,
-        patch: JsonObject,
+        sent: JsonObject,
         baseSnapshot: JsonObject?,
     ): OperationOutcome =
         writer.batch {
+            val patch = MovedCategories(db).resolve(sent)
             val result = OperationResult(operationId, transactionId)
             val outcome =
                 when (action) {
