@@ -29,6 +29,7 @@ import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.DebtTermsSheet
 import app.tandemforactual.ui.core.ui.debtTermsSummary
 import app.tandemforactual.ui.core.ui.saveDebtTermsWithUndo
+import app.tandemforactual.ui.design.buttons.HeaderEditButton
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
@@ -80,8 +81,7 @@ internal fun AccountOptionsHeader(
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) { Heading(accountName) }
         if (liveAccount != null) {
-            TandemIconButton(
-                Lucide.Pencil,
+            HeaderEditButton(
                 stringResource(Res.string.accounts_rename),
                 enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction,
                 onClick = onRename,

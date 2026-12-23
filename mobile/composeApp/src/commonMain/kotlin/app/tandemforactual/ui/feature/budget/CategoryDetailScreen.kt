@@ -39,6 +39,7 @@ import app.tandemforactual.ui.core.usage.UsageSubject
 import app.tandemforactual.ui.core.usage.UsageTarget
 import app.tandemforactual.ui.core.usage.WhereUsedRow
 import app.tandemforactual.ui.core.usage.WhereUsedSheet
+import app.tandemforactual.ui.design.buttons.HeaderEditButton
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
@@ -251,8 +252,7 @@ private fun CategoryDetailContent(
         CategoryIconTile(state, category, editable = isLiveBudget && !state.readOnlyMode)
         Box(Modifier.weight(1f)) { Badge(state.selectedMonth, tandemPalette.muted) }
         if (isLiveBudget) {
-            TandemIconButton(
-                Lucide.Pencil,
+            HeaderEditButton(
                 stringResource(Res.string.budget_edit_category),
                 enabled = !state.readOnlyMode,
             ) { onEdit() }
