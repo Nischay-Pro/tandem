@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.EditIdentity
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.budgetMonthBody
@@ -176,12 +177,15 @@ private fun saveAssignedAmount(
         } else {
             uiText(Res.string.budget_undo_set, category.name, state.formatCurrency(amountMinor))
         }
+    val edit = EditIdentity()
     scope.launch {
-        val saved = mobileSession.applyMoneyMove(target, move)
+        val saved = mobileSession.applyMoneyMove(target, move, edit)
         haptics.performResult(saved)
         if (saved) {
             sheets.showAssignedAmountDialog = false
-            mobileSession.transactions.showUndoNotice(message, target.budgetId) { mobileSession.applyMoneyMove(target, move.undo()) }
+            mobileSession.transactions.showUndoNotice(message, target.budgetId) {
+                mobileSession.undoMoneyMove(target, move, edit.operationId)
+            }
         }
     }
 }

@@ -24,6 +24,14 @@ suspend fun LocalBudgetRepository.readBudgetMutationQueue(): LocalBudgetMutation
     )
 }
 
+/** The budget edits refused with [errorCode], oldest first. */
+suspend fun LocalBudgetRepository.budgetMutationsRejectedWith(errorCode: String): List<OutboxOperationEntity> =
+    database
+        .outboxDao()
+        .findByRecordType(BUDGET_MUTATION_RECORD_TYPE)
+        .filter { it.status == LocalWriteStatus.REJECTED.name.lowercase() && it.lastErrorCode == errorCode }
+        .sortedBy { it.updatedAtEpochMs }
+
 /**
  * [budgetId]'s budget edits still waiting to sync, in the order Actual will apply them, without those [leftOutWhileHeld].
  * Reads only the queue, never changing it.

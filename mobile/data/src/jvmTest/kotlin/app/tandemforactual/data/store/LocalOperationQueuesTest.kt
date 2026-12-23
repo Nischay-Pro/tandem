@@ -250,6 +250,8 @@ class LocalOperationQueuesTest : LocalBudgetRepositoryFixtures() {
                 repository.markBudgetMutationRejected(retryLater.operationId, "http-400")
                 assertFailsWith<InvalidLocalWriteException> { repository.completeBudgetMutation(retryLater.operationId) }
                 assertEquals("rejected", repository.readPendingWrites(BUDGET).single().status)
+                assertEquals(listOf(retryLater.operationId), repository.budgetMutationsRejectedWith("http-400").map { it.operationId })
+                assertTrue(repository.budgetMutationsRejectedWith("http-409").isEmpty())
             } finally {
                 database.close()
             }

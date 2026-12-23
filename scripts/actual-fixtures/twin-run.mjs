@@ -251,6 +251,11 @@ async function before(server, state) {
 
 const IGNORED_TABLES = /^(sqlite_|messages_|kvcache|__|schedules_json_paths)/;
 const IGNORED_COLUMNS = new Set([
+  // Already in the label.
+  "notes.id",
+  "zero_budgets.id",
+  "zero_budgets.month",
+  "zero_budgets.category",
   "schedules_next_date.local_next_date_ts",
   "schedules_next_date.base_next_date_ts",
 ]);
@@ -320,7 +325,9 @@ const newTransaction = (row) =>
   JSON.stringify(sorted({ ...row, id: null, sort_order: null }));
 
 const comparable = (field, value, text) => {
-  if (value == null) return null;
+  if (value == null || (value === 0 && field.startsWith("zero_budgets."))) {
+    return null;
+  }
   if (JSON_COLUMNS.has(field)) {
     const named = (_, part) => (typeof part === "string" ? text(part) : part);
     return JSON.stringify(sorted(JSON.parse(value, named)));

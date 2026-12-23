@@ -5,12 +5,14 @@ import app.tandemforactual.data.queued.toBudgetCap
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.TO_BUDGET_ID
 import app.tandemforactual.ui.core.format.formatCurrency
+import app.tandemforactual.ui.core.session.EditIdentity
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.holdBudgetForNextMonth
 import app.tandemforactual.ui.core.session.budget.moveBudgetMoney
 import app.tandemforactual.ui.core.session.budget.resetBudgetHold
 import app.tandemforactual.ui.core.session.budget.setBudgetCategoryAmount
 import app.tandemforactual.ui.core.session.budget.undoBudgetMoneyMove
+import app.tandemforactual.ui.core.session.budget.undoEdit
 import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.SelectorGroup
 import app.tandemforactual.ui.core.state.SelectorItem
@@ -91,6 +93,7 @@ internal fun noteAmountFormat(settings: BudgetDisplaySettings?): (Long) -> Strin
 internal suspend fun TandemMobileSession.applyMoneyMove(
     target: BudgetMonthTarget,
     move: MoneyMove,
+    identity: EditIdentity = EditIdentity(),
 ): Boolean =
     when (move) {
         is MoneyMove.Between -> {
@@ -102,11 +105,19 @@ internal suspend fun TandemMobileSession.applyMoneyMove(
                 move.amountMinor,
                 target.encryptionPassword,
                 move.noteAmount,
+                identity,
             )
         }
 
         is MoneyMove.SetAssigned -> {
-            budgetEdits.setBudgetCategoryAmount(target.budgetId, move.categoryId, target.month, move.amountMinor, target.encryptionPassword)
+            budgetEdits.setBudgetCategoryAmount(
+                target.budgetId,
+                move.categoryId,
+                target.month,
+                move.amountMinor,
+                target.encryptionPassword,
+                identity,
+            )
         }
 
         is MoneyMove.Undo -> {
@@ -116,17 +127,28 @@ internal suspend fun TandemMobileSession.applyMoneyMove(
                 target.month,
                 MovedMoney(moved.fromId, moved.toId, moved.amountMinor, moved.fromAssignedMinor, moved.toAssignedMinor, moved.noteAmount),
                 target.encryptionPassword,
+                identity,
             )
         }
     }
+
+/** Undoes [move], queued as [operationId]; nothing is sent when Actual never got it. */
+internal suspend fun TandemMobileSession.undoMoneyMove(
+    target: BudgetMonthTarget,
+    move: MoneyMove,
+    operationId: String,
+): Boolean = budgetQueue.undoEdit(target.budgetId, operationId) { applyMoneyMove(target, move.undo(), it) }
 
 /** Puts the amount held for next month back to [heldMinor], releasing it all first so the hold isn't limited by the change. */
 internal suspend fun TandemMobileSession.restoreHeldAmount(
     target: BudgetMonthTarget,
     heldMinor: Long,
+    undoes: String? = null,
 ): Boolean {
-    if (!budgetEdits.resetBudgetHold(target.budgetId, target.month, target.encryptionPassword)) return false
-    return heldMinor <= 0L || budgetEdits.holdBudgetForNextMonth(target.budgetId, target.month, heldMinor, target.encryptionPassword)
+    val password = target.encryptionPassword
+    if (!budgetEdits.resetBudgetHold(target.budgetId, target.month, password, EditIdentity(undoes = undoes))) return false
+    return heldMinor <= 0L ||
+        budgetEdits.holdBudgetForNextMonth(target.budgetId, target.month, heldMinor, password, EditIdentity(undoes = undoes))
 }
 
 /** Either side of Move money: To budget first, then each category under its group, with what each has available. */
