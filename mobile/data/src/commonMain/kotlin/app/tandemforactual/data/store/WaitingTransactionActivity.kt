@@ -38,18 +38,21 @@ internal fun OutboxOperationEntity.isUncertain(): Boolean = status == LocalWrite
 
 /**
  * What [budgetId]'s waiting transaction changes that [countsInFigures] add to category activity, per transaction, a
- * split with its parts, keyed by its first change's operation id. Each counts once from the transaction as the months
+ * split with its parts, keyed by its first change's operation id, and each bill waiting to be posted, keyed by the
+ * operation that posts it (see [postedBillTransactions]). Each counts once from the transaction as the months
  * last read it to how its changes leave it. Only the records the changes name are read, so this stays cheap.
  */
 suspend fun LocalBudgetRepository.waitingTransactionActivity(budgetId: String): Map<String, WaitingActivity> {
     val syncedAt = database.budgetSyncStateDao().find(budgetId)?.lastSyncedAtEpochMs
     val writes = database.outboxDao().findCountableForBudget(budgetId, TRANSACTION_RECORD_TYPE)
     val counted = writes.filter { countsInFigures(it, syncedAt) }
-    if (counted.isEmpty()) return emptyMap()
+    val posted = postedBillTransactions(budgetId, syncedAt)
+    if (counted.isEmpty() && posted.isEmpty()) return emptyMap()
     val sides = transactionSides(budgetId, writes, counted)
-    val lookups =
-        transactionLookups(budgetId, sides.values.flatMap { listOfNotNull(it.first, it.second) }, counted.mapTo(HashSet()) { it.recordId })
-    return sides.mapValues { (_, change) -> transactionActivity(change.first, change.second, lookups) }.filterValues { !it.isEmpty() }
+    val transactions = sides.values.flatMap { listOfNotNull(it.first, it.second) } + posted.values
+    val lookups = transactionLookups(budgetId, transactions, counted.mapTo(HashSet()) { it.recordId })
+    val changes = sides.mapValues { (_, change) -> transactionActivity(change.first, change.second, lookups) }
+    return (changes + posted.mapValues { (_, bill) -> transactionActivity(null, bill, lookups) }).filterValues { !it.isEmpty() }
 }
 
 /** Everything [waitingTransactionActivity] would add up, in one. */
