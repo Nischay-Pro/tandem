@@ -54,6 +54,26 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
+private suspend fun loadGoalTemplatesPreview(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    skipped: Set<String>,
+    password: String?,
+    waitingNotes: Map<String, String>,
+): GoalTemplatesPreview? {
+    val edits = mobileSession.budgetEdits
+    val previewing: suspend (Boolean) -> GoalTemplateOutcome? = { force ->
+        edits.previewGoalTemplates(state.selectedBudgetId, state.selectedMonthId, force, null, skipped, password, waitingNotes)
+    }
+    val fill = previewing(false)
+    val overwrite = previewing(true)
+    return if (fill != null && overwrite != null) {
+        GoalTemplatesPreview(fill, overwrite, edits.checkGoalTemplates(state.selectedBudgetId, password, waitingNotes))
+    } else {
+        null
+    }
+}
+
 @Composable
 internal fun GoalTemplatesSection(
     state: AppState,
@@ -68,15 +88,7 @@ internal fun GoalTemplatesSection(
     val skipped = mobileSession.planning.snoozedTargets(state.selectedMonthId)
     val waitingNotes = mobileSession.budgetQueue.noteOverridesFor(state.selectedBudgetId, BudgetReorderKind.SET_CATEGORY_NOTE)
     LaunchedEffect(state.selectedBudgetId, state.selectedMonthId, skipped, waitingNotes) {
-        val edits = mobileSession.budgetEdits
-        val previewing: suspend (Boolean) -> GoalTemplateOutcome? = { force ->
-            edits.previewGoalTemplates(state.selectedBudgetId, state.selectedMonthId, force, null, skipped, password, waitingNotes)
-        }
-        val fill = previewing(false)
-        val overwrite = previewing(true)
-        if (fill != null && overwrite != null) {
-            preview = GoalTemplatesPreview(fill, overwrite, edits.checkGoalTemplates(state.selectedBudgetId, password, waitingNotes))
-        }
+        loadGoalTemplatesPreview(state, mobileSession, skipped, password, waitingNotes)?.let { preview = it }
     }
     val apply: (Boolean) -> Unit = { force ->
         val outcome = preview?.let { if (force) it.overwrite else it.fill }
