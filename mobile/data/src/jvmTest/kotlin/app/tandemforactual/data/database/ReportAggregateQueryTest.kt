@@ -143,6 +143,7 @@ class ReportAggregateQueryTest {
         budgetMonth = date.take(7),
         transfer = transfer,
         isParent = isParent,
+        parentId = Regex(""""parent(?:_i|I)d":"([^"]+)"""").find(json)?.groupValues?.get(1),
     )
 
     private companion object {
