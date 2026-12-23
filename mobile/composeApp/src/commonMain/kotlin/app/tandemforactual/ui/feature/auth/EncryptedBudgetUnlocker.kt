@@ -9,6 +9,7 @@ import app.tandemforactual.ui.core.BUDGET_PASSWORD_INCORRECT_ERROR_CODE
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.platform.elapsedMillisSinceBoot
+import app.tandemforactual.ui.core.security.DeviceAuthResult
 import app.tandemforactual.ui.core.security.DeviceAuthenticator
 import app.tandemforactual.ui.core.security.budgetPasswordSecretId
 import app.tandemforactual.ui.core.session.DeviceCredentialStore
@@ -268,7 +269,8 @@ internal class EncryptedBudgetUnlocker(
                     secretId,
                     unlockSecret(vault, budgetId, candidate),
                     prompts.remember,
-                ) { stored ->
+                ) { result ->
+                    val stored = result == DeviceAuthResult.SUCCESS
                     if (!stored && form.savedWasRefused) authenticator.deleteSecret(secretId)
                     if (stored) state.chooseBiometrics(budgetId, on = true)
                     unlockWith(candidate, lock)

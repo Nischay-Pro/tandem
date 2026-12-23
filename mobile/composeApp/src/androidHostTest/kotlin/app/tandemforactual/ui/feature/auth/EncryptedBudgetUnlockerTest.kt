@@ -211,7 +211,7 @@ class EncryptedBudgetUnlockerTest {
             withTimeout(5_000) { authenticator.saving.await() }
 
             leaveFor(DELAY)
-            authenticator.store(true)
+            authenticator.store(DeviceAuthResult.SUCCESS)
 
             assertFalse(lock.unlocked)
             assertEquals("", state.encryptedPassword)
@@ -232,7 +232,7 @@ class EncryptedBudgetUnlockerTest {
     /** Answers its prompts only when the test does. */
     private class SlowAnswers : DeviceAuthenticator {
         lateinit var read: (String?) -> Unit
-        lateinit var store: (Boolean) -> Unit
+        lateinit var store: (DeviceAuthResult) -> Unit
         val saving = CompletableDeferred<Unit>()
 
         override fun isAvailable() = true
@@ -256,7 +256,7 @@ class EncryptedBudgetUnlockerTest {
             id: String,
             secret: String,
             title: String,
-            onResult: (Boolean) -> Unit,
+            onResult: (DeviceAuthResult) -> Unit,
         ) {
             store = onResult
             saving.complete(Unit)
