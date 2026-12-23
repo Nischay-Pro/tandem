@@ -5006,7 +5006,6 @@
     <string name="session_category_restore_name_taken">Another category in its group now has this name, so Tandem couldn’t bring it back. Rename that category, then add this one again.</string>
     <string name="session_category_restore_unavailable">Tandem can’t undo this delete after a restart. Add the category again instead.</string>
     <string name="session_category_update_failed">Couldn’t update this category. Try again.</string>
-    <string name="session_change_no_longer_pending">This change is no longer pending.</string>
     <string name="session_change_save_failed">Couldn’t save this change on this device.</string>
     <string name="session_change_storage_unavailable">Tandem can’t save this change on this device. Restart the app and try again.</string>
     <string name="session_check_change_failed">Tandem couldn’t check this change. Try again.</string>
