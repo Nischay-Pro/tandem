@@ -6795,6 +6795,7 @@
     <string name="templates_finish_amount">Done entering amount</string>
     <string name="templates_next_field">Next field</string>
     <string name="templates_number_too_large">That number is too large.</string>
+    <string name="templates_open_number_keypad">Open number keypad</string>
     <string name="templates_paste_refused">That isn’t a number in this budget’s number format.</string>
     <string name="templates_picker_description">%1$s: %2$s</string>
     <string name="templates_pull_to_refresh">Pull to refresh</string>

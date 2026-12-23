@@ -24,16 +24,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error as semanticsError
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.ui.core.format.DecimalSeparators
 import app.tandemforactual.ui.core.format.formatPlainNumber
+import app.tandemforactual.ui.core.format.plainNumberToRoundedUnits
 import app.tandemforactual.ui.core.format.plainNumberToUnits
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.unitsToPlainNumber
@@ -45,6 +46,7 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.shortcuts_grid_copy
 import app.tandemforactual.ui.generated.resources.shortcuts_grid_paste
+import app.tandemforactual.ui.generated.resources.templates_open_number_keypad
 import app.tandemforactual.ui.generated.resources.templates_picker_description
 import org.jetbrains.compose.resources.stringResource
 
@@ -55,7 +57,6 @@ import org.jetbrains.compose.resources.stringResource
  * field with a [prominentTone] (a transaction type, which sets the colour) is drawn as Add transaction's large amount.
  */
 @OptIn(ExperimentalFoundationApi::class)
-@Suppress("DEPRECATION")
 @Composable
 internal fun NumberField(
     keypad: NumberKeypadState,
@@ -72,15 +73,14 @@ internal fun NumberField(
     prominentTone: String? = null,
 ) {
     var top by remember { mutableFloatStateOf(0f) }
-    val shown = value?.formatPlainNumber(separators, spec.grouped)
-    val client = NumberClient(spec, value, separators, onValueChange) { top }
+    var left by remember { mutableFloatStateOf(0f) }
+    val shown = keypad.shown(id, value)?.let { numberDisplay(it, spec, separators) }
+    val client = NumberClient(spec, value, separators, onValueChange, { left }) { top }
     SideEffect { keypad.register(id, client) }
     DisposableEffect(id) { onDispose { keypad.unregister(id) } }
     val active = keypad.activeId == id
     val bringIntoView = remember { BringIntoViewRequester() }
     LaunchedEffect(active) { if (active) bringIntoView.bringIntoView() }
-    var menu by remember { mutableStateOf(false) }
-    val clipboard = LocalClipboardManager.current
     val unit = spec.unit?.let { " $it" }.orEmpty()
     val fieldError = error ?: keypad.message.takeIf { active }?.resolve()
     val spoken = stringResource(Res.string.templates_picker_description, label, (shown ?: placeholder) + unit)
@@ -102,31 +102,52 @@ internal fun NumberField(
         modifier
             .fillMaxWidth()
             .bringIntoViewRequester(bringIntoView)
-            .onGloballyPositioned { top = it.positionInRoot().y },
+            .onGloballyPositioned {
+                top = it.positionInRoot().y
+                left = it.positionInRoot().x
+            },
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {
-        FieldFrame(
-            label,
-            modifier =
-                Modifier
-                    .combinedClickable(onLongClick = { menu = true }, onClick = { keypad.open(id) })
-                    .clearAndSetSemantics {
-                        contentDescription = spoken
-                        role = Role.Button
-                        fieldError?.let { semanticsError(it) }
-                    },
-            focused = active,
-        ) {
-            NumberText(shown?.plus(unit), placeholder)
-            PasteCopyMenu(
-                menu,
-                { menu = false },
-                { clipboard.getText()?.text?.let { keypad.paste(id, it) } },
-                value,
-            ) { clipboard.setText(it) }
-        }
+        NumberFieldFrame(keypad, id, label, shown?.plus(unit), placeholder, spoken, fieldError, value)
         FieldErrorMessage(fieldError, owner = FeedbackMessageOwner.Field(id))
         help?.takeIf { fieldError == null }?.let { Text(it, color = tandemPalette.muted, fontSize = TandemTypography.caption) }
+    }
+}
+
+@Composable
+private fun NumberFieldFrame(
+    keypad: NumberKeypadState,
+    id: String,
+    label: String,
+    shown: String?,
+    placeholder: String,
+    spoken: String,
+    error: String?,
+    value: String?,
+) {
+    var menu by remember { mutableStateOf(false) }
+    val clipboard = rememberTextClipboard()
+    val openLabel = stringResource(Res.string.templates_open_number_keypad)
+    val active = keypad.activeId == id
+    FieldFrame(
+        label,
+        modifier =
+            Modifier
+                .combinedClickable(onLongClick = { menu = true }, onClickLabel = openLabel, onClick = { keypad.open(id) })
+                .clearAndSetSemantics {
+                    contentDescription = spoken
+                    role = Role.Button
+                    selected = active
+                    onClick(openLabel) {
+                        keypad.open(id)
+                        true
+                    }
+                    error?.let { semanticsError(it) }
+                },
+        focused = active,
+    ) {
+        NumberText(shown, placeholder)
+        PasteCopyMenu(menu, { menu = false }, { clipboard.read()?.let { keypad.paste(id, it) } }, value, clipboard.write)
     }
 }
 
@@ -149,7 +170,7 @@ private fun PasteCopyMenu(
     onDismiss: () -> Unit,
     onPaste: () -> Unit,
     value: String?,
-    onCopy: (AnnotatedString) -> Unit,
+    onCopy: (String) -> Unit,
 ) {
     DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
         DropdownMenuItem(onClick = {
@@ -158,7 +179,7 @@ private fun PasteCopyMenu(
         }) { Text(stringResource(Res.string.shortcuts_grid_paste)) }
         DropdownMenuItem(onClick = {
             onDismiss()
-            value?.let { onCopy(AnnotatedString(it)) }
+            value?.let(onCopy)
         }) { Text(stringResource(Res.string.shortcuts_grid_copy)) }
     }
 }
@@ -177,12 +198,13 @@ private fun ProminentMoney(
 ) {
     val digits = spec.fractionDigits
     val format = { units: Long -> moneyDisplay(units, digits, separators, spec.grouped) }
-    val units = value?.plainNumberToUnits(digits) ?: 0L
+    val exact = value?.plainNumberToUnits(digits)
+    val units = exact ?: value?.plainNumberToRoundedUnits(digits) ?: 0L
     val active = keypad.activeId == id
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         FieldLabel(label)
         TransactionAmountField(
-            amount = format(units),
+            amount = if (value != null && exact == null) value.formatPlainNumber(separators, spec.grouped) else format(units),
             amountMinorUnits = units,
             transactionType = tone,
             showCursor = active,
@@ -211,4 +233,20 @@ internal fun moneyDisplay(
 private fun String.padFraction(digits: Int): String {
     val fraction = if ('.' in this) substringAfter('.') else ""
     return if ('.' in this) "$this${"0".repeat(digits - fraction.length)}" else "$this.${"0".repeat(digits)}"
+}
+
+/** A value as a field shows it: money padded to the currency's decimals, anything else as typed, in the budget's format. */
+internal fun numberDisplay(
+    text: String,
+    spec: NumberFieldSpec,
+    separators: DecimalSeparators,
+): String {
+    val units = text.takeIf { spec.kind == NumberKind.MONEY }?.plainNumberToUnits(spec.fractionDigits)
+    return if (units !=
+        null
+    ) {
+        moneyDisplay(units, spec.fractionDigits, separators, spec.grouped)
+    } else {
+        text.formatPlainNumber(separators, spec.grouped)
+    }
 }

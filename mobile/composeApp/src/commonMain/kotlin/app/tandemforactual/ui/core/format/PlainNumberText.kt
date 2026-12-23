@@ -4,8 +4,6 @@ internal const val WIDE_INTEGER_DIGITS = 15
 internal const val WIDE_FRACTION_DIGITS = 18
 private const val POINT = '.'
 private const val MINUS = '-'
-private val SIGN_CHARACTERS = setOf('-', '+', '\u2212')
-private val SPACE_CHARACTERS = setOf(' ', '\u00A0', '\u202F')
 
 /** How many digits a typed number may have before and after the point, and whether it may be negative. */
 internal class NumberLimits(
@@ -59,75 +57,9 @@ internal fun String.canonicalNumber(): String? {
     return when {
         body.isEmpty() -> null
         body.all { it == '0' || it == POINT } -> "0"
-        else -> (if (startsWith(MINUS)) "$MINUS" else "") + body
+        else -> (if (startsWith(MINUS)) "$MINUS" else "") + (if (body.startsWith(POINT)) "0$body" else body)
     }
 }
-
-/** What pasting text read by a budget's number format gives. */
-internal sealed interface PastedNumber {
-    data class Value(
-        val text: String,
-    ) : PastedNumber
-
-    data object Refused : PastedNumber
-}
-
-private class PastedParts(
-    val negative: Boolean,
-    val digits: String,
-    val fraction: String,
-)
-
-/** The sign, whole digits and fraction digits of [pasted] when it is written in [separators]' format, else null. */
-private fun splitPasted(
-    pasted: String,
-    separators: DecimalSeparators,
-): PastedParts? {
-    val input = pasted.trim { it in SPACE_CHARACTERS || it.isWhitespace() }
-    val unsigned = if (input.firstOrNull() in SIGN_CHARACTERS) input.drop(1) else input
-    val normalized =
-        if (separators.grouping in SPACE_CHARACTERS) {
-            unsigned.map { if (it in SPACE_CHARACTERS) separators.grouping else it }.joinToString("")
-        } else {
-            unsigned
-        }
-    val parts = normalized.split(separators.decimal)
-    val fraction = parts.getOrNull(1).orEmpty()
-    val groups = parts.first().split(separators.grouping)
-    val digits = groups.joinToString("")
-    val wellFormed =
-        parts.size <= 2 &&
-            digits.all(Char::isDigit) &&
-            fraction.all(Char::isDigit) &&
-            (groups.size == 1 || groups.hasValidGroupSizes(separators)) &&
-            (digits.isNotEmpty() || fraction.isNotEmpty())
-    return PastedParts(input.firstOrNull() in setOf(MINUS, '\u2212'), digits, fraction).takeIf { wellFormed }
-}
-
-/**
- * Reads pasted text by the budget's own marks: "1,234.56" in a comma-dot budget is 1234.56, and "1.234,56" there is
- * refused, never read as 1.234. Text past the limits is refused too.
- */
-internal fun parsePastedNumber(
-    pasted: String,
-    separators: DecimalSeparators,
-    limits: NumberLimits,
-): PastedNumber {
-    val parts = splitPasted(pasted, separators) ?: return PastedNumber.Refused
-    val fits =
-        (!parts.negative || limits.negative) &&
-            parts.digits.trimStart('0').length <= limits.integerDigits &&
-            parts.fraction.length <= limits.fractionDigits
-    if (!fits) return PastedNumber.Refused
-    val sign = if (parts.negative) "$MINUS" else ""
-    val fraction = if (parts.fraction.isEmpty()) "" else "$POINT${parts.fraction}"
-    return PastedNumber.Value("$sign${parts.digits.ifEmpty { "0" }}$fraction".canonicalNumber() ?: "0")
-}
-
-private fun List<String>.hasValidGroupSizes(separators: DecimalSeparators): Boolean =
-    last().length == separators.primaryGroupingSize &&
-        drop(1).dropLast(1).all { it.length == separators.secondaryGroupingSize } &&
-        first().length in 1..maxOf(separators.primaryGroupingSize, separators.secondaryGroupingSize)
 
 /** [this] as the budget shows it: its decimal mark, and its whole part grouped when [grouped]; a typed trailing point stays. */
 internal fun String.formatPlainNumber(
@@ -163,4 +95,14 @@ internal fun unitsToPlainNumber(
     val fraction = digits.takeLast(fractionDigits).trimEnd('0')
     val number = if (fraction.isEmpty() || fractionDigits == 0) whole else "$whole$POINT$fraction"
     return if (units < 0) "$MINUS$number" else number
+}
+
+/** [this] in whole units of 10^-[fractionDigits], rounding half away from zero when it has more places than that. */
+internal fun String.plainNumberToRoundedUnits(fractionDigits: Int): Long? {
+    val number = canonicalNumber()
+    val body = number?.removePrefix("$MINUS").orEmpty()
+    val fraction = body.substringAfter(POINT, "")
+    val kept = "${body.substringBefore(POINT)}$POINT${fraction.take(fractionDigits)}".plainNumberToUnits(fractionDigits)
+    val up = if ((fraction.getOrNull(fractionDigits) ?: '0') >= '5') 1L else 0L
+    return kept?.let { if (number?.startsWith(MINUS) == true) -(it + up) else it + up }
 }

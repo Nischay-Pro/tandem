@@ -114,4 +114,57 @@ class PlainNumberTextTest {
         assertEquals("7", unitsToPlainNumber(7, 0))
         assertEquals("0.001", unitsToPlainNumber(1, 3))
     }
+
+    @Test
+    fun pastedDigitsOfAnyScriptAreStoredAsAsciiDigits() {
+        assertEquals("73452154", pasted("٧٣,٤٥٢,١٥٤"))
+        assertEquals("1234.5", pasted("१,२३४.५"))
+    }
+
+    @Test
+    fun bothApostrophesAreTheSameGroupingMark() {
+        val apostropheDot = DecimalSeparators(decimal = '.', grouping = '\u2019')
+        assertEquals("1234.56", pasted("1\u2019234.56", apostropheDot))
+        assertEquals("1234.56", pasted("1'234.56", apostropheDot))
+    }
+
+    @Test
+    fun aKindWithoutBareGroupingRefusesTextThatMainReadsAsADecimal() {
+        val rules = PasteRules(bareGrouping = false)
+
+        fun read(
+            text: String,
+            separators: DecimalSeparators,
+        ) = (parsePastedNumber(text, separators, wide, rules) as? PastedNumber.Value)?.text
+        assertNull(read("1.234", dotComma))
+        assertNull(read("1,234", commaDot))
+        assertEquals("1234.5", read("1,234.5", commaDot))
+        assertEquals("1234", read("1234", commaDot))
+        assertEquals("1.08", read("1,08", dotComma))
+    }
+
+    @Test
+    fun aTrailingPercentSignIsDroppedOnlyWhenTheKindTakesIt() {
+        val percent = PasteRules(trailingPercent = true)
+        assertEquals("5", (parsePastedNumber("5%", commaDot, wide, percent) as? PastedNumber.Value)?.text)
+        assertEquals("5", (parsePastedNumber("5 %", commaDot, wide, percent) as? PastedNumber.Value)?.text)
+        assertNull((parsePastedNumber("5%%", commaDot, wide, percent) as? PastedNumber.Value)?.text)
+    }
+
+    @Test
+    fun unitsCanBeRoundedHalfAwayFromZero() {
+        assertEquals(123L, "1.234".plainNumberToRoundedUnits(2))
+        assertEquals(124L, "1.235".plainNumberToRoundedUnits(2))
+        assertEquals(-124L, "-1.235".plainNumberToRoundedUnits(2))
+        assertEquals(525L, "5.25".plainNumberToRoundedUnits(2))
+        assertEquals(6L, "5.5".plainNumberToRoundedUnits(0))
+        assertNull("".plainNumberToRoundedUnits(2))
+    }
+
+    @Test
+    fun noShapeOfTypingEverReachesAFieldUncanonical() {
+        listOf("5." to "5", "-" to null, "-0" to "0", "0.00" to "0", ".5" to "0.5", "-5." to "-5", "" to null).forEach { (typed, stored) ->
+            assertEquals(stored, typed.canonicalNumber(), "'$typed'")
+        }
+    }
 }
