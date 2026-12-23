@@ -35,6 +35,7 @@ class OutboxMigrationTest {
                     assertNull(outbox.find("op-queued")?.appliedAtEpochMs)
                     assertEquals(7L, outbox.find("op-uploading")?.appliedAtEpochMs)
                     assertNull(outbox.find("op-retried")?.appliedAtEpochMs)
+                    assertEquals(listOf("part"), database.budgetRecordDao().findSplitChildren("budget", "split").map { it.recordId })
                 } finally {
                     database.close()
                 }
@@ -50,10 +51,14 @@ class OutboxMigrationTest {
         val connection = BundledSQLiteDriver().open(file.path)
         try {
             listOf(
+                DROP_PARENT_INDEX,
+                "ALTER TABLE budget_records DROP COLUMN parentId",
                 "ALTER TABLE sync_outbox DROP COLUMN appliedAtEpochMs",
                 row("op-queued", serverOperationId = "NULL", error = "NULL", updated = 5),
                 row("op-uploading", serverOperationId = "'op-uploading'", error = "'network-error'", updated = 7),
                 row("op-retried", serverOperationId = "'op-retried'", error = "NULL", updated = 9),
+                "INSERT INTO budget_records (budgetId, recordType, recordId, remoteJson, localDeleted, remoteDeleted, syncGeneration) " +
+                    """VALUES ('budget', 'transaction', 'part', '{"parent_id":"split"}', 0, 0, 'g')""",
                 "UPDATE room_master_table SET identity_hash = '$VERSION_14_IDENTITY'",
                 "PRAGMA user_version = 14",
             ).forEach(connection::execSQL)
@@ -73,5 +78,6 @@ class OutboxMigrationTest {
 
     private companion object {
         const val VERSION_14_IDENTITY = "9e898d4ac01527df6e72b8a7cfdd1613"
+        const val DROP_PARENT_INDEX = "DROP INDEX index_budget_records_budgetId_recordType_parentId"
     }
 }
