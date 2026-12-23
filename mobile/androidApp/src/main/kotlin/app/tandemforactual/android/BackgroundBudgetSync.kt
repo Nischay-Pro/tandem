@@ -246,7 +246,7 @@ class BackgroundBudgetSyncWorker(
         progress.show(R.string.progress_syncing_budget)
         if (password != null) applyBackgroundSealedInbox(applicationContext, database, budgetDatabase, budgetId, password)
         val repository = LocalBudgetRepository(budgetDatabase, writeLock = open.writeLock) { System.currentTimeMillis() }
-        val coordinator = BudgetSyncCoordinator(repository, DirectBudgetSyncRemote(sessionClient))
+        val coordinator = BudgetSyncCoordinator(repository, DirectBudgetSyncRemote(sessionClient), sessionClient.signedInErasures)
         // A sync holds a lock every budget shares, so the wait for a slow key comes first.
         if (password != null) sessionClient.openAheadOfSync(budgetId, password, repository)
         var summary = sessionClient.withExclusiveSession { coordinator.synchronize(budgetId, password) }

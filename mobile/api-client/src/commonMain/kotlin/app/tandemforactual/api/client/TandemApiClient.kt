@@ -3,6 +3,7 @@ package app.tandemforactual.api.client
 import app.tandemforactual.data.database.ActualBudgetFiles
 import app.tandemforactual.data.store.UnlockedWriteLock
 import app.tandemforactual.data.store.WriteLock
+import app.tandemforactual.data.store.budgetErasures
 import io.ktor.client.HttpClient
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
@@ -47,6 +48,10 @@ class TandemApiClient(
     internal val plainHttp: HttpClient get() = http
     internal val budgetMutex = processBudgetMutex
     internal var server: ActualServerClient? = null
+
+    /** The [budgetErasures] this client signed in after; once it changes, that sign-in opens no budget any more. */
+    var signedInErasures = budgetErasures.value
+        internal set
     internal var serverUrl: String? = null
     internal var localServerUrl: String? = null
     internal var signedOutServerUrl: String? = null

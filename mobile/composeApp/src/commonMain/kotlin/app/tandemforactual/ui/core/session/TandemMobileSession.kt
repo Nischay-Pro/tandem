@@ -68,6 +68,7 @@ internal class TandemMobileSession(
     internal val newServerClient: () -> TandemApiClient = { TandemApiClient(writeLock = ReadingOnly) },
     internal val budgetVault: EncryptedBudgetVault? = null,
     internal val serverSwitchWaitMillis: Long = SERVER_SWITCH_WAIT_MILLIS,
+    internal val erasure: DeviceErasure? = null,
 ) : SessionHost {
     /** Bank providers, links and bank sync. */
     val banking =
