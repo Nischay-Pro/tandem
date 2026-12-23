@@ -117,7 +117,7 @@ class PlanningFolderSyncTest {
         assertEquals(PlanningSyncBackend.GATEWAY, state.planningSyncBackend)
 
         composeTestRule
-            .onNodeWithText("Uses the same WebDAV folder and password as Automatic backups. Everything Tandem keeps there is encrypted.")
+            .onNodeWithText("Uses the same WebDAV folder and password as Automatic backups. Everything kept there is encrypted.")
             .performScrollTo()
             .performClick()
         composeTestRule.waitUntil(5_000) { state.planningSyncBackend == PlanningSyncBackend.WEBDAV }

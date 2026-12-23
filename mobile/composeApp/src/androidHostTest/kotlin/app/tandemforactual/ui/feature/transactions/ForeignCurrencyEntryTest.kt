@@ -142,7 +142,7 @@ class ForeignCurrencyEntryTest {
         composeTestRule.onNodeWithText("Saved rate · ", substring = true).assertExists()
         composeTestRule.onNodeWithContentDescription("About this rate").performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText("the rate you saved in Tandem", substring = true).assertExists()
+        composeTestRule.onNodeWithText("The rate you saved in Tandem", substring = true).assertExists()
 
         composeTestRule.runOnIdle { entry.typeRate("1.3", state, account) }
         composeTestRule.onNodeWithText("Your rate").assertExists()
@@ -240,7 +240,7 @@ class ForeignCurrencyEntryTest {
         chooseCurrency("USD", "EUR")
 
         composeTestRule.onNodeWithText("What rate did your bank use?").assertExists()
-        composeTestRule.onAllNodesWithText("Fetching exchange rates is off", substring = true).onFirst().assertExists()
+        composeTestRule.onAllNodesWithText("Exchange rates are off", substring = true).onFirst().assertExists()
         composeTestRule.waitUntil(5_000) { composeTestRule.onAllNodes(focusedRate).fetchSemanticsNodes().isNotEmpty() }
         composeTestRule.onNodeWithText("Use this rate").assertIsNotEnabled()
         assertEquals("0.00", state.transactionAmount)

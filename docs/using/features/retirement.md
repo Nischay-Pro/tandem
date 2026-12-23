@@ -160,7 +160,7 @@ For FY 2025–26 the thresholds are $1.76 million, $1.88 million and $2 million,
 
 With a balance of $500,000 or more, the concessional card says **No unused cap carried forward** and uses the yearly cap, even if you entered an amount under [Unused super cap](#unused-super-cap).
 
-If an account's balance on that day can't be found, the cards say **No balance found for your linked super accounts on 30 June 2026** and link to [Plan limits](#total-super-balance-in-plan-limits). Tandem never takes a missing balance as $0. While your transactions load, the super cards leave out the room, the deduction and the balance notes rather than guess. If they can't load, the cards say **Couldn't load the transactions in your super accounts** instead. Until you enter one, the non-concessional card shows the yearly cap without bring-forward, and an unused cap you entered still counts.
+If an account's balance on that day can't be found, the cards say **No super balance found for 30 June 2026** and link to [Plan limits](#total-super-balance-in-plan-limits). Tandem never takes a missing balance as $0. While your transactions load, the super cards leave out the room, the deduction and the balance notes rather than guess. If they can't load, the cards say **Couldn't load the transactions in your super accounts** instead. Until you enter one, the non-concessional card shows the yearly cap without bring-forward, and an unused cap you entered still counts.
 
 ### Germany
 

@@ -70,7 +70,7 @@ These rows show only for your own budgets, not the sample.
 - **Roll overspending into next month** (envelope) or **Roll the balance into next month** (tracking): set **Per category**. Turn it on for a category from its page in Budget.
 - **What counts in totals**: a heading above the **Net worth** and **Spending** cards, shown while a budget is open. See [What counts in totals](#what-counts-in-totals).
 
-Under Planning, a note explains rollover. For an envelope budget: "Unused money always stays in its category. Overspending rollover only changes where a shortfall comes from." For a tracking budget: "Without rollover, each month starts from its own plan. With it, a category's leftover or overspending carries forward."
+Under Planning, a note explains rollover. For an envelope budget: "Unused money stays in its category. Rollover only changes where overspending comes from." For a tracking budget: "With rollover, a category's leftover or overspending carries forward. Without it, each month starts fresh."
 
 ### What counts in totals
 
