@@ -121,6 +121,10 @@ internal class BuiltCounting(
     /** [accountIds]' balances today, added up in the budget's currency. */
     fun accountsTotal(accountIds: Collection<String>): CountedMoney =
         Counting.accountsTotal(counting.book, todayBalances, accountIds, today, counting.currency)
+
+    /** An account group's total from its rows' [balances], each split by its own total as Actual's group balance counts it. */
+    fun groupTotal(balances: Map<String, Long>): CountedMoney =
+        Counting.accountsTotal(counting.book, todayBalances.copy(byAccount = balances), balances.keys, today, counting.currency)
 }
 
 private fun CountingRecordSet.sameAs(other: CountingRecordSet): Boolean =

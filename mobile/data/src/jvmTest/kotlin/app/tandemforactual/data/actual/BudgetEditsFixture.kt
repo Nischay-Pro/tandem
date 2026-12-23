@@ -15,6 +15,7 @@ internal class BudgetEditsFixture(
     val db: ActualDatabase,
     val edits: ActualBudgetEdits,
     val transactions: ActualTransactionOperations,
+    val writer: ActualWriter,
 ) {
     fun one(
         sql: String,
@@ -75,7 +76,14 @@ internal fun editsFixture(
         }.fullSync(clock, null)
     }
     val writer = ActualWriter(store, clock, System::currentTimeMillis) { UUID.randomUUID().toString() }
-    return BudgetEditsFixture(db, ActualBudgetEdits(writer, { EDITS_TODAY }, release = { release }), ActualTransactionOperations(writer))
+    return BudgetEditsFixture(
+        db,
+        ActualBudgetEdits(writer, {
+            EDITS_TODAY
+        }, release = { release }),
+        ActualTransactionOperations(writer),
+        writer,
+    )
 }
 
 internal fun BudgetEditsFixture.rejects(

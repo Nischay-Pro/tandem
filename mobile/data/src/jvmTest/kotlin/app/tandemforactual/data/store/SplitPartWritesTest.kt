@@ -63,7 +63,7 @@ class SplitPartWritesTest {
             checkNotNull(repository.claimNextWrite(BUDGET_ID))
 
             assertFailsWith<LocalOperationConflictException> { repository.enqueueWrite(delete(SPLIT)) }
-            assertEquals(-400L, repository.readAccountBalance(BUDGET_ID, account))
+            assertEquals(-1_000L, repository.readAccountBalance(BUDGET_ID, account))
         }
 
     @Test
@@ -73,7 +73,7 @@ class SplitPartWritesTest {
 
             assertFailsWith<LocalOperationConflictException> { repository.enqueueWrite(change(SPLIT, CLEARED)) }
 
-            assertEquals(-400L, repository.readAccountBalance(BUDGET_ID, account))
+            assertEquals(-1_000L, repository.readAccountBalance(BUDGET_ID, account))
             val record = checkNotNull(repository.findRecord(BUDGET_ID, "transaction", SPLIT))
             assertTrue(record.hasWaitingPart(setOf(partIds.first())))
             assertFalse(record.hasWaitingPart(setOf(SPLIT)))
