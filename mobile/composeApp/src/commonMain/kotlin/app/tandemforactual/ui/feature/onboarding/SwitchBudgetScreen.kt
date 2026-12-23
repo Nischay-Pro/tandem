@@ -85,6 +85,7 @@ internal fun SwitchBudgetScreen(
         openOrRefuse(budget) { serverBudgets.open(server, budget) }
     }
     val onlyHere = mobileSession.notOnServer(budgets)
+    val switching = ServerSwitching(serverBudgets.opening, mobileSession.isSigningIn || mobileSession.isSwitchingServer)
     LaunchedEffect(Unit) {
         mobileSession.clearServerSwitchError()
         if (mobileSession.isAuthenticated) onRefreshBudgets()
@@ -96,14 +97,15 @@ internal fun SwitchBudgetScreen(
             NoBudgets(mobileSession, navigation, onRefreshBudgets) {
                 NewBudgetOption(state, mobileSession, scope, onOpenSelectedBudget)
             }
-            OnlyHereBudgets(emptyList(), unlisted, state.selectedBudgetId, states, openHere, openOnServer)
+            SignedInServerBudgets(state, mobileSession, navigation, emptyList(), states, openHere)
+            OnlyHereBudgets(emptyList(), unlisted, state.selectedBudgetId, states, switching, openHere, openOnServer)
             SavedServerSections(mobileSession, states, serverBudgets.opening, openOnServer)
             AddServerCard(state, mobileSession, navigation)
             return@PageColumn
         }
         BudgetListError(mobileSession, onRefreshBudgets)
         SignedInServerBudgets(state, mobileSession, navigation, budgets.minus(onlyHere), states, openHere)
-        OnlyHereBudgets(onlyHere, unlisted, state.selectedBudgetId, states, openHere, openOnServer)
+        OnlyHereBudgets(onlyHere, unlisted, state.selectedBudgetId, states, switching, openHere, openOnServer)
         SavedServerSections(mobileSession, states, serverBudgets.opening, openOnServer)
         when {
             !mobileSession.isAuthenticated -> ConnectToActualCard(navigation)

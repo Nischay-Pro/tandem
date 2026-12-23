@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.database.TandemDatabase
@@ -29,6 +30,7 @@ import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -88,6 +90,29 @@ class SwitchBudgetCopiesTest {
 
         awaitRow("Saved budget, Synced just now")
         composeTestRule.onNodeWithText("Only on this device").assertExists()
+    }
+
+    @Test
+    fun aCopyOfAnotherServerCantBeTappedAgainWhileTheSwitchRuns() {
+        val rig = rigWithSecondServer(unlistedCopy = true)
+        show(rig.session)
+        awaitRow("Saved budget, Synced just now")
+        composeTestRule.runOnIdle { rig.session.isSwitchingServer = true }
+        val before = rig.requests.size
+
+        composeTestRule.onNodeWithContentDescription("Saved budget, Synced just now").performClick()
+        composeTestRule.waitForIdle()
+
+        assertEquals(before, rig.requests.size)
+    }
+
+    @Test
+    fun aServerListingNoBudgetsStillHasItsWayOut() {
+        val session = SavedServerRig(database).session
+        session.budgetCatalogLoaded = true
+        show(session)
+
+        composeTestRule.onNodeWithText("Sign out").assertExists()
     }
 
     private fun rigWithSecondServer(unlistedCopy: Boolean = false): SavedServerRig =

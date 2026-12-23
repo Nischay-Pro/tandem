@@ -33,7 +33,7 @@ internal fun SignedInServerBudgets(
     onOpen: (BudgetCatalogItem) -> Unit,
 ) {
     KeptChangesNotice(rememberBudgetsKeepingChanges(mobileSession))
-    if (budgets.isEmpty()) return
+    if (budgets.isEmpty() && !mobileSession.isAuthenticated) return
     SectionCard(
         signedInServerTitle(mobileSession),
         stringResource(Res.string.switch_budget_current_server).takeIf {
@@ -60,17 +60,32 @@ internal fun OnlyHereBudgets(
     others: List<SavedServerCopy>,
     currentId: String,
     states: BudgetRowStates,
+    switching: ServerSwitching,
     onOpen: (BudgetCatalogItem) -> Unit,
     onOpenOther: (SavedServer, BudgetCatalogItem) -> Unit,
 ) {
     if (mine.isEmpty() && others.isEmpty()) return
-    val servers = others.associate { it.budget to it.server }
     SectionCard(stringResource(Res.string.switch_budget_only_here)) {
-        BudgetRows(mine.toList() + servers.keys, currentId, states) { budget ->
-            servers[budget]?.let { onOpenOther(it, budget) } ?: onOpen(budget)
+        BudgetRows(mine.toList(), currentId, states, onOpen)
+        others.distinctBy { it.budget }.forEachIndexed { index, copy ->
+            if (mine.isNotEmpty() || index > 0) DividerLine()
+            val busy = switching.busy
+            BudgetRow(
+                copy.budget,
+                states,
+                current = copy.budget.budgetId == currentId,
+                opening = copy.budget.budgetId == switching.opening,
+                busy = busy,
+            ) { if (!busy) onOpenOther(copy.server, copy.budget) }
         }
     }
 }
+
+/** Which budget is being opened by switching to its server, and whether a switch or sign-in is under way. */
+internal data class ServerSwitching(
+    val opening: String?,
+    val busy: Boolean,
+)
 
 @Composable
 private fun BudgetRows(
