@@ -3,10 +3,10 @@ package app.tandemforactual.ui.feature.transactions
 import androidx.compose.runtime.saveable.SaverScope
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatAmount
-import app.tandemforactual.ui.feature.transactions.components.TransactionAmountEntryState
+import app.tandemforactual.ui.design.templates.AmountEntryState
+import app.tandemforactual.ui.design.templates.pendingExpression
+import app.tandemforactual.ui.design.templates.showKeypad
 import app.tandemforactual.ui.feature.transactions.components.keypadActions
-import app.tandemforactual.ui.feature.transactions.components.pendingExpression
-import app.tandemforactual.ui.feature.transactions.components.showKeypad
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -23,7 +23,7 @@ class AmountKeypadSelectionTest {
     @Test
     fun openingTheKeypadSelectsTheAmountSoTypingReplacesIt() {
         val state = editing(4_000)
-        val entry = TransactionAmountEntryState(keypadVisible = false)
+        val entry = AmountEntryState(keypadVisible = false)
         val actions = entry.keypadActions(state, editing = true) {}
 
         entry.showKeypad(4_000)
@@ -40,7 +40,7 @@ class AmountKeypadSelectionTest {
     @Test
     fun deletingInASelectedAmountTakesOneDigitOff() {
         val state = editing(4_000)
-        val entry = TransactionAmountEntryState(keypadVisible = false)
+        val entry = AmountEntryState(keypadVisible = false)
         entry.showKeypad(4_000)
 
         entry.keypadActions(state, editing = true) {}.onDelete()
@@ -52,7 +52,7 @@ class AmountKeypadSelectionTest {
     @Test
     fun aSumStartsFromTheSelectedAmountAndShowsWhileItWaits() {
         val state = editing(4_000)
-        val entry = TransactionAmountEntryState(keypadVisible = false)
+        val entry = AmountEntryState(keypadVisible = false)
         val actions = entry.keypadActions(state, editing = true) {}
         entry.showKeypad(4_000)
 
@@ -71,7 +71,7 @@ class AmountKeypadSelectionTest {
 
     @Test
     fun anEmptyAmountOrAnOpenKeypadSelectsNothing() {
-        val entry = TransactionAmountEntryState(keypadVisible = false)
+        val entry = AmountEntryState(keypadVisible = false)
         entry.showKeypad(0)
         assertFalse(entry.amountSelected)
 
@@ -81,12 +81,12 @@ class AmountKeypadSelectionTest {
 
     @Test
     fun theSelectionSurvivesRecreation() {
-        val entry = TransactionAmountEntryState(keypadVisible = false)
+        val entry = AmountEntryState(keypadVisible = false)
         entry.showKeypad(4_000)
         val scope = SaverScope { true }
 
-        val saved = with(TransactionAmountEntryState.Saver) { scope.save(entry) }
-        val restored = TransactionAmountEntryState.Saver.restore(checkNotNull(saved))
+        val saved = with(AmountEntryState.Saver) { scope.save(entry) }
+        val restored = AmountEntryState.Saver.restore(checkNotNull(saved))
 
         assertEquals(true, restored?.amountSelected)
     }
@@ -94,7 +94,7 @@ class AmountKeypadSelectionTest {
     @Test
     fun aDecimalPointLaterInTheSumMakesEveryNumberADecimal() {
         val state = AppState().apply { transactionAmount = formatAmount(0) }
-        val entry = TransactionAmountEntryState(keypadVisible = true)
+        val entry = AmountEntryState(keypadVisible = true)
         val actions = entry.keypadActions(state, editing = false) {}
 
         actions.onDigit(3)
@@ -113,7 +113,7 @@ class AmountKeypadSelectionTest {
     @Test
     fun withoutAPointDigitsStayCentsAcrossTheSum() {
         val state = AppState().apply { transactionAmount = formatAmount(0) }
-        val entry = TransactionAmountEntryState(keypadVisible = true)
+        val entry = AmountEntryState(keypadVisible = true)
         var done = false
         val actions = entry.keypadActions(state, editing = false) { done = true }
 
@@ -132,7 +132,7 @@ class AmountKeypadSelectionTest {
     @Test
     fun deleteAfterAnOperatorTakesTheOperatorBack() {
         val state = AppState().apply { transactionAmount = formatAmount(0) }
-        val entry = TransactionAmountEntryState(keypadVisible = true)
+        val entry = AmountEntryState(keypadVisible = true)
         val actions = entry.keypadActions(state, editing = false) {}
 
         listOf(1, 2).forEach(actions.onDigit)
@@ -151,7 +151,7 @@ class AmountKeypadSelectionTest {
     @Test
     fun doneWaitsWhileTheSumCantBeWorkedOut() {
         val state = AppState().apply { transactionAmount = formatAmount(0) }
-        val entry = TransactionAmountEntryState(keypadVisible = true)
+        val entry = AmountEntryState(keypadVisible = true)
         var done = false
         val actions = entry.keypadActions(state, editing = false) { done = true }
 
@@ -166,7 +166,7 @@ class AmountKeypadSelectionTest {
 
     @Test
     fun aWaitingSumSurvivesRecreation() {
-        val entry = TransactionAmountEntryState(keypadVisible = true)
+        val entry = AmountEntryState(keypadVisible = true)
         val state = AppState().apply { transactionAmount = formatAmount(0) }
         val actions = entry.keypadActions(state, editing = false) {}
         actions.onDigit(3)
@@ -174,8 +174,8 @@ class AmountKeypadSelectionTest {
         actions.onDecimal?.invoke()
         val scope = SaverScope { true }
 
-        val saved = with(TransactionAmountEntryState.Saver) { scope.save(entry) }
-        val restored = checkNotNull(TransactionAmountEntryState.Saver.restore(checkNotNull(saved)))
+        val saved = with(AmountEntryState.Saver) { scope.save(entry) }
+        val restored = checkNotNull(AmountEntryState.Saver.restore(checkNotNull(saved)))
 
         assertEquals(entry.expression, restored.expression)
         assertEquals("3.00 +", restored.pendingExpression(2) { state.formatAmount(it) })
@@ -184,7 +184,7 @@ class AmountKeypadSelectionTest {
     @Test
     fun reopeningTheKeypadCarriesOnAWaitingSum() {
         val state = AppState().apply { transactionAmount = formatAmount(0) }
-        val entry = TransactionAmountEntryState(keypadVisible = true)
+        val entry = AmountEntryState(keypadVisible = true)
         val actions = entry.keypadActions(state, editing = false) {}
         actions.onDigit(3)
         actions.onOperator("+")
