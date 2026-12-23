@@ -27,6 +27,7 @@ import app.tandemforactual.ui.app.openingInPane
 import app.tandemforactual.ui.app.paneStackTransform
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.templates.appBackgroundBrush
 import app.tandemforactual.ui.design.theme.TandemBackHandler
 import app.tandemforactual.ui.design.theme.ThemeMode
@@ -47,7 +48,6 @@ import app.tandemforactual.ui.generated.resources.panes_account_details
 import app.tandemforactual.ui.generated.resources.panes_choose_account
 import com.composables.icons.lucide.FileUp
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.WalletCards
 import org.jetbrains.compose.resources.stringResource
 
 /** Screens for the accounts routes. */
@@ -102,7 +102,7 @@ internal val accountsMenu: List<MenuEntry> =
             50,
         ) { ctx ->
             with(ctx) {
-                if (!advanced) AppMenuItem(Lucide.WalletCards, uiText(Res.string.menu_accounts)) { open(AppRoute.ACCOUNTS) } else null
+                if (!advanced) AppMenuItem(ConceptIcons.account, uiText(Res.string.menu_accounts)) { open(AppRoute.ACCOUNTS) } else null
             }
         },
         MenuEntry(
@@ -123,7 +123,7 @@ internal val accountsMenu: List<MenuEntry> =
         },
         MenuEntry(270) { ctx ->
             with(ctx) {
-                AppMenuItem(Lucide.WalletCards, uiText(Res.string.menu_closed_accounts)) { open(AppRoute.CLOSED_ACCOUNTS) }
+                AppMenuItem(ConceptIcons.account, uiText(Res.string.menu_closed_accounts)) { open(AppRoute.CLOSED_ACCOUNTS) }
             }
         },
     )

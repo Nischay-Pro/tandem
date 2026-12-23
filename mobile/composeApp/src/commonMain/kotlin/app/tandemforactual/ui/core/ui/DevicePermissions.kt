@@ -30,12 +30,14 @@ import app.tandemforactual.ui.core.platform.backgroundAccessReason
 import app.tandemforactual.ui.core.platform.onHomeNetwork
 import app.tandemforactual.ui.core.platform.rememberDeviceAccess
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.design.buttons.ActionButtonRow
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.Badge
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRowBody
 import app.tandemforactual.ui.design.rows.SectionCard
-import app.tandemforactual.ui.design.templates.CompactActionButton
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -164,27 +166,27 @@ private fun DevicePermissionRow(
         }
     }
     AnimatedReveal(askNow) {
-        Row(
+        ActionButtonRow(
             Modifier
-                .fillMaxWidth()
                 .padding(
                     start = TandemLayout.listRowHorizontalInset,
                     end = TandemLayout.listRowHorizontalInset,
                     bottom = TandemSpacing.medium,
                 ),
-            horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
         ) {
             if (onNotNow != null) {
-                CompactActionButton(
+                TandemActionButton(
                     stringResource(Res.string.permissions_not_now),
-                    Modifier.weight(1f).semantics { contentDescription = notNowLabel },
-                    onNotNow,
+                    TandemActionButtonTone.NEUTRAL,
+                    Modifier.semantics { contentDescription = notNowLabel },
+                    onClick = onNotNow,
                 )
             }
-            CompactActionButton(
+            TandemActionButton(
                 stringResource(Res.string.permissions_allow),
-                Modifier.weight(1f).semantics { contentDescription = allowLabel },
-                permission.allow,
+                TandemActionButtonTone.NEUTRAL,
+                Modifier.semantics { contentDescription = allowLabel },
+                onClick = permission.allow,
             )
         }
     }

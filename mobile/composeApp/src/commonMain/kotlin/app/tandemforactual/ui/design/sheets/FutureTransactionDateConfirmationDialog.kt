@@ -9,7 +9,6 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.theme.TandemSpacing
-import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.future_date_change
 import app.tandemforactual.ui.generated.resources.future_date_message
@@ -30,7 +29,6 @@ internal fun FutureTransactionDateConfirmationDialog(
             header = {
                 TandemModalHeader(
                     title = stringResource(Res.string.future_date_title),
-                    titleSize = TandemTypography.cardTitle,
                     onClose = onDismissRequest,
                 )
             },

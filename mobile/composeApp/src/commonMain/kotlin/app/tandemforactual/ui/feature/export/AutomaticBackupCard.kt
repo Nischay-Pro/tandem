@@ -154,7 +154,7 @@ private fun ScheduleChoice(
     onDismiss: () -> Unit,
     onChoose: (Int?) -> Unit,
 ) {
-    ChoiceSheet(visible, stringResource(Res.string.backup_schedule_title), onDismiss) {
+    BackupChoiceDialog(visible, stringResource(Res.string.backup_schedule_title), onDismiss) {
         InlineMessage(stringResource(Res.string.backup_schedule_where), InlineMessageKind.INFO)
         ChoiceRow(stringResource(Res.string.session_backup_summary_off), selected = !settings.enabled) { onChoose(null) }
         BACKUP_INTERVALS.forEach { (hours, label) ->
@@ -170,7 +170,7 @@ private fun NetworkChoice(
     onDismiss: () -> Unit,
     onChoose: (SyncNetwork) -> Unit,
 ) {
-    ChoiceSheet(visible, stringResource(Res.string.backup_network_title), onDismiss) {
+    BackupChoiceDialog(visible, stringResource(Res.string.backup_network_title), onDismiss) {
         ChoiceRow(
             stringResource(backupNetworkLabel(SyncNetwork.WIFI)),
             stringResource(Res.string.backup_network_metered_note),
@@ -181,7 +181,7 @@ private fun NetworkChoice(
 }
 
 @Composable
-private fun ChoiceSheet(
+private fun BackupChoiceDialog(
     visible: Boolean,
     title: String,
     onDismiss: () -> Unit,

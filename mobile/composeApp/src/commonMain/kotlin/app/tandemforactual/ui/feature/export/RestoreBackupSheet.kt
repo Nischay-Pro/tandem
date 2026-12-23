@@ -16,12 +16,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.planning.OpenedBackup
-import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.fileSize
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.platformFormatDateAtEpochMilliseconds
 import app.tandemforactual.ui.core.format.resolve
-import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -54,8 +52,6 @@ import app.tandemforactual.ui.generated.resources.backup_restore_title
 import app.tandemforactual.ui.generated.resources.nav_budget
 import app.tandemforactual.ui.generated.resources.setup_budget_encryption_password
 import app.tandemforactual.ui.generated.resources.setup_encrypted
-import com.composables.icons.lucide.ArchiveRestore
-import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.stringResource
 
 /** Shows what an opened backup holds and where it can go, and restores it only when its button is pressed. */
@@ -78,7 +74,6 @@ internal fun RestoreBackupSheet(
                     stringResource(Res.string.backup_restore_title),
                     onClose = flow::cancelRestore,
                     enabled = !flow.uploading,
-                    leadingIcon = Lucide.ArchiveRestore,
                 )
             },
             actions = {

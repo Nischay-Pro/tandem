@@ -11,7 +11,6 @@
     <string name="home_customize">Personalise Home</string>
     <string name="home_layout_advanced_only">Shown in Advanced</string>
     <string name="mode_advanced_detail">Denser screens with accounts, reports and more tools one tap away.</string>
-    <string name="mode_minimal_detail">A focused home, a few main actions and plain-language guidance. Every budgeting action is still here.</string>
     <string name="module_savings_goals_detail">Progress towards what you’re saving for</string>
     <string name="settings_about">About, help and licences</string>
     <string name="settings_about_detail">Version and open-source licences</string>

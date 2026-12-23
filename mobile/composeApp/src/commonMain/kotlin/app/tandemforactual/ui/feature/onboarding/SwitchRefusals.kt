@@ -14,13 +14,12 @@ import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.clearServerSwitchError
-import app.tandemforactual.ui.design.buttons.PrimaryButton
-import app.tandemforactual.ui.design.buttons.SecondaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
-import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.common_close
 import app.tandemforactual.ui.generated.resources.switch_budget_not_downloaded_message
@@ -76,13 +75,18 @@ private fun RefusalDialog(
 ) {
     TandemChoiceDialog(visible = true, onDismissRequest = onDismiss) {
         SheetCard(
-            header = { TandemModalHeader(title = title, titleSize = TandemTypography.cardTitle, onClose = onDismiss) },
+            header = { TandemModalHeader(title = title, onClose = onDismiss) },
             actions = {
                 Column(Modifier.fillMaxWidth()) {
                     if (openLabel == null) {
-                        SecondaryButton(stringResource(Res.string.common_close), onClick = onDismiss)
+                        TandemActionButton(
+                            stringResource(Res.string.common_close),
+                            TandemActionButtonTone.NEUTRAL,
+                            Modifier.fillMaxWidth(),
+                            onClick = onDismiss,
+                        )
                     } else {
-                        PrimaryButton(openLabel, onClick = onOpen)
+                        TandemActionButton(openLabel, TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth(), onClick = onOpen)
                     }
                 }
             },

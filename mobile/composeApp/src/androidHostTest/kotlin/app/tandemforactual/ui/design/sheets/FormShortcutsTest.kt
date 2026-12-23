@@ -1,7 +1,9 @@
 package app.tandemforactual.ui.design.sheets
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -9,7 +11,6 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.withKeyDown
-import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.theme.AccentChoice
@@ -66,7 +67,7 @@ class FormShortcutsTest {
             Column {
                 TandemActionButton("Save", TandemActionButtonTone.PRIMARY) { saves++ }
                 TandemActionButton("Save and add another", TandemActionButtonTone.PRIMARY) { saves++ }
-                SecondaryButton("Cancel") {}
+                TandemActionButton("Cancel", TandemActionButtonTone.NEUTRAL, Modifier.fillMaxWidth()) {}
             }
         }
 
@@ -78,7 +79,7 @@ class FormShortcutsTest {
     @Test
     fun escapeClosesTheSheet() {
         var closed = 0
-        setSheet(onEscape = { closed++ }) { SecondaryButton("Cancel") {} }
+        setSheet(onEscape = { closed++ }) { TandemActionButton("Cancel", TandemActionButtonTone.NEUTRAL, Modifier.fillMaxWidth()) {} }
 
         composeTestRule.onRoot().performKeyInput { pressKey(Key.Escape) }
 

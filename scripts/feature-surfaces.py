@@ -35,7 +35,7 @@ SETTINGS_SOURCES = (
     f"{UI}/feature/budget/BudgetPreferenceScreen.kt",
     f"{UI}/feature/budget/WhatCountsSections.kt",
 )
-SETTING_CONTROLS = ("ToggleRow", "CheckBoxRow", "ChoiceRow")
+SETTING_CONTROLS = ("ToggleRow", "CheckBoxRow", "ChoiceRow", "ChoiceSettingRow")
 MENU_CONTROLS = ("HeaderMenuAction", "HeaderMenuChoice")
 
 # kind, file, enum, where its label comes from: "args" (a Res.string argument) or "mapping" (Enum.X -> Res.string.y)

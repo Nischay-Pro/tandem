@@ -26,9 +26,6 @@ import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.rememberAcrossPanes
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.core.tags.rememberNoteTagLooks
-import app.tandemforactual.ui.design.buttons.ActionButtonRow
-import app.tandemforactual.ui.design.buttons.TandemActionButton
-import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.rows.ListRow
@@ -36,7 +33,9 @@ import app.tandemforactual.ui.design.rows.NoteText
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
+import app.tandemforactual.ui.design.sheets.SheetSecondary
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.sheets.rememberDiscardChangesGuard
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -207,7 +206,7 @@ private fun NoteEditSheet(
     TandemTaskSheet(visible = draft.editing, onDismissRequest = { if (!busy) close() }, onDismissed = {}) {
         SheetCard(
             maxWidth = 520.dp,
-            header = { TandemModalHeader(editor.title, close, enabled = !busy, leadingIcon = Lucide.NotebookPen) },
+            header = { TandemModalHeader(editor.title, close, enabled = !busy) },
             actions = {
                 NoteEditActions(busy, canSave = !editor.readOnly && !busy && !draft.matches(note), onCancel = close) {
                     if (replacesNewer) confirming = true else save()
@@ -242,21 +241,13 @@ private fun NoteEditActions(
     onCancel: () -> Unit,
     onSave: () -> Unit,
 ) {
-    ActionButtonRow {
-        TandemActionButton(
-            stringResource(Res.string.setup_cancel),
-            TandemActionButtonTone.NEUTRAL,
-            enabled = !busy,
-            onClick = onCancel,
-        )
-        TandemActionButton(
-            stringResource(Res.string.debt_terms_save),
-            TandemActionButtonTone.PRIMARY,
-            icon = Lucide.Check,
-            enabled = canSave,
-            onClick = onSave,
-        )
-    }
+    SheetActions(
+        label = stringResource(Res.string.debt_terms_save),
+        onClick = onSave,
+        enabled = canSave,
+        icon = Lucide.Check,
+        secondary = SheetSecondary(stringResource(Res.string.setup_cancel), onCancel, !busy),
+    )
 }
 
 /** Shows the note that changed while it was edited here, and asks before the draft replaces it. */

@@ -73,7 +73,6 @@
     <string name="connections_bank_logos_short">Logos de bancos</string>
     <string name="connections_bank_logos_subtitle">Direto do site de cada banco</string>
     <string name="connections_exchange_rates">Buscar cotações de câmbio</string>
-    <string name="connections_exchange_rates_detail">O Tandem baixa cotações diárias de referência para as moedas do seu orçamento no Frankfurter, um serviço gratuito e de código aberto. Só os códigos das moedas e as datas são enviados.</string>
     <string name="connections_exchange_rates_shared_limit">Só os códigos das moedas e as datas são enviados</string>
     <string name="connections_exchange_rates_shared_source">Cotações diárias de referência do Frankfurter, serviço gratuito e de código aberto</string>
     <string name="connections_exchange_rates_short">Cotações de câmbio</string>
@@ -135,14 +134,12 @@
     <string name="icon_picker_title">Ícone de %1$s</string>
     <string name="icon_picker_try_another">Tente outra palavra.</string>
     <string name="language_change">Alterar idioma</string>
-    <string name="language_close">Fechar</string>
     <string name="language_device_detail">Segue o idioma configurado neste aparelho</string>
     <string name="mode_advanced">Avançado</string>
     <string name="mode_advanced_detail">Telas mais completas, com contas, relatórios e mais ferramentas a um toque.</string>
     <string name="mode_advanced_short">Compacto e detalhado</string>
     <string name="mode_detail">Os dois modos usam o mesmo orçamento e os mesmos dados. Você pode trocar quando quiser em Configurações.</string>
     <string name="mode_minimal">Minimalista</string>
-    <string name="mode_minimal_detail">Um Início direto ao ponto, com poucas ações principais e explicações simples. Todos os recursos do orçamento continuam aqui.</string>
     <string name="mode_minimal_short">Limpo e direto</string>
     <string name="mode_title">Qual nível de detalhe você prefere?</string>
     <string name="module_accounts">Contas</string>
@@ -280,7 +277,6 @@
     <string name="setup_opening_your_budget">Abrindo seu orçamento</string>
     <string name="setup_optional">OPCIONAL</string>
     <string name="setup_password">Senha</string>
-    <string name="setup_password_saved_with_biometrics">Esta não é a senha de login do Actual. O Tandem salva essa senha neste aparelho, protegida pela sua biometria.</string>
     <string name="setup_preparing_your_offline_copy">Preparando sua cópia offline.</string>
     <string name="setup_progress_step">Progresso da configuração. Etapa %1$d de 4: %2$s.</string>
     <string name="setup_secure_connection">Conexão segura</string>
@@ -338,7 +334,6 @@
     <string name="watch_bill_on_glance">Próxima conta no resumo</string>
     <string name="watch_bill_on_glance_detail">Mostra a próxima conta abaixo do disponível para gastar, além da tela de contas.</string>
     <string name="watch_categories_on_glance">Categorias no resumo</string>
-    <string name="watch_detail">O relógio mostra quanto há disponível para gastar e suas próximas contas, além de registrar transações pelo Tandem neste aparelho. Ele não faz login nem guarda uma cópia do seu orçamento.</string>
     <string name="watch_per_day_first">Destacar o valor por dia</string>
     <string name="watch_pinned">Categorias fixadas</string>
     <string name="watch_pinned_empty">Abra o orçamento uma vez para escolher as categorias.</string>

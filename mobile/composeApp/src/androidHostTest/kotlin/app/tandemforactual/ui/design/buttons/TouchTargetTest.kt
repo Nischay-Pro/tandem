@@ -16,7 +16,6 @@ import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.inputs.PillGrid
 import app.tandemforactual.ui.design.rows.CollapsibleSectionCard
-import app.tandemforactual.ui.design.templates.CompactActionButton
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
@@ -45,7 +44,7 @@ class TouchTargetTest {
                     ) { picked = "quick-filter" }
                     PillGrid(listOf("week" to "Week", "month" to "Month"), selected = "week", onSelect = { picked = it }, columns = 2)
                     SegmentedSelector(listOf("Spent" to true, "Left" to false), onSelect = {})
-                    CompactActionButton("Edit", onClick = {})
+                    TandemActionButton("Edit", TandemActionButtonTone.NEUTRAL, onClick = {})
                     ReorderDragHandle(
                         itemName = "Rent",
                         enabled = true,

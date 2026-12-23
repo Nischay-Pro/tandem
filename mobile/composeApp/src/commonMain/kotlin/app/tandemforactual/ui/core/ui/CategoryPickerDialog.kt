@@ -21,7 +21,6 @@ import app.tandemforactual.ui.design.feedback.EmptyState
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.theme.TandemSpacing
-import app.tandemforactual.ui.design.theme.TandemTypography
 
 /** The transaction category picker's grouped, searchable list with each category's balance, as a dialog. */
 @Composable
@@ -46,7 +45,7 @@ internal fun CategoryPickerDialog(
             scrollBody = false,
             modifier = Modifier.heightIn(max = PICKER_DIALOG_MAX_HEIGHT),
             spacing = TandemSpacing.small,
-            header = { TandemModalHeader(title = content.title, titleSize = TandemTypography.cardTitle, onClose = onDismiss) },
+            header = { TandemModalHeader(title = content.title, onClose = onDismiss) },
         ) {
             if (content.values.size > PICKER_SEARCH_THRESHOLD) {
                 SelectorSearchField(content.searchLabel, content.searchPlaceholder, query, { query = it }) {

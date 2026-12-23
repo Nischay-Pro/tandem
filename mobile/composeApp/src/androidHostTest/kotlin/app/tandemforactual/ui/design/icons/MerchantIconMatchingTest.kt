@@ -9,6 +9,7 @@ import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.liveAccountSummaries
 import app.tandemforactual.ui.core.ui.accountKindIcon
 import app.tandemforactual.ui.core.ui.accountTypeIcon
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.templates.financeIcon
 import app.tandemforactual.ui.feature.accounts.accountBalanceAccessibilityDescription
 import app.tandemforactual.ui.feature.accounts.accountGroupOrder
@@ -54,7 +55,7 @@ class MerchantIconMatchingTest {
         assertNull(financeIcon("Carpet cleaning"))
         assertNull(financeIcon("Competition fees"))
         assertNull(financeIcon("Current account"))
-        assertEquals(Lucide.WalletCards, financeIcon("Accounts"))
+        assertEquals(ConceptIcons.account, financeIcon("Accounts"))
         assertNull(financeIcon("Parent loan"))
         assertNull(financeIcon("Different bank"))
         assertNull(financeIcon("Marketing"))

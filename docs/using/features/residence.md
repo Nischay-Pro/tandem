@@ -38,7 +38,7 @@ To delete a period, open it and tap **Delete**, then **Delete period**. Residenc
 Tandem flags two periods of the same kind in different countries that share a month:
 
 - **Lived in Canada and United States in the same months. Check the dates.**
-- **Tax resident of Canada and United States in the same months. Cross-border tax is worth checking with a professional.**
+- **Tax resident of Canada and United States in the same months. Worth checking with a professional.**
 - **Worked in Canada and United States in the same months.** This one is only a note, since working in two countries at once is common.
 
 The flags are only warnings. Tandem doesn't change either period.
@@ -67,7 +67,7 @@ Tandem confirms with **Move saved. Canada is now where you live.**
 
 The checklist says **Nothing here closes or changes an account**. It lists:
 
-- **Plans run through your employer** that you hold in another country, such as a 401(k), Group RRSP or EPF: "Run through your employer. Contributions usually stop when that job ends. You keep the balance and its history." The **European Union** occupational pension is listed on a move to any other country. The exception is a move to the European Union, Czechia, Denmark, Hungary, Poland, Romania or Sweden, whose plans it belongs to: there it's listed only when you move from another EU country (including Germany and the Netherlands), not from outside the EU or when Tandem doesn't know where you're moving from.
+- **Plans run through your employer** that you hold in another country, such as a 401(k), Group RRSP or EPF: "Run through your employer. Contributions usually stop when the job ends. You keep the balance." The **European Union** occupational pension is listed on a move to any other country. The exception is a move to the European Union, Czechia, Denmark, Hungary, Poland, Romania or Sweden, whose plans it belongs to: there it's listed only when you move from another EU country (including Germany and the Netherlands), not from outside the EU or when Tandem doesn't know where you're moving from.
 - **Other plans you hold** in another country, such as an IRA, RRSP or PPF: "Still yours. Check whether you can keep paying in while you live in Canada."
 - **Plans offered in the new country** that you haven't set up: "Offered in Canada. Add it if you're eligible." Tap one to open [Retirement accounts](retirement.md#set-up-your-accounts).
 - **The tax year you move**: it usually counts in both countries, whose tax years may start on different dates. Shown when Tandem knows where you're moving from.

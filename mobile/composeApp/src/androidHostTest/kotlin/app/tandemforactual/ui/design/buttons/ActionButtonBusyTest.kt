@@ -1,5 +1,7 @@
 package app.tandemforactual.ui.design.buttons
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -15,7 +17,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
-class PrimaryButtonTest {
+class ActionButtonBusyTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
@@ -24,7 +26,7 @@ class PrimaryButtonTest {
         var clicks = 0
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                PrimaryButton("Saving", loading = true) { clicks += 1 }
+                TandemActionButton("Saving", TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth(), loading = true) { clicks += 1 }
             }
         }
 
@@ -38,7 +40,7 @@ class PrimaryButtonTest {
         var clicks = 0
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                PrimaryButton("Save") { clicks += 1 }
+                TandemActionButton("Save", TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth()) { clicks += 1 }
             }
         }
 

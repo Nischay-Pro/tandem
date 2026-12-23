@@ -2,15 +2,10 @@
 
 package app.tandemforactual.ui.feature.activity
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material.DropdownMenu
 import androidx.compose.material.DropdownMenuItem
-import androidx.compose.material.Icon
 import androidx.compose.material.Text
-import androidx.compose.material.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -18,14 +13,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import app.tandemforactual.ui.core.search.ActivitySortOrder
 import app.tandemforactual.ui.core.state.TransactionItem
-import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
-import app.tandemforactual.ui.design.theme.TandemIconSize
-import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.design.buttons.HeaderTextButton
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
@@ -52,19 +43,10 @@ internal fun ActivitySortControl(
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        TextButton(onClick = { expanded = true }, modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET)) {
-            Text(
-                stringResource(Res.string.activity_sort_label, stringResource(selected.label)),
-                color = tandemPalette.text,
-                fontSize = TandemTypography.caption,
-            )
-            Icon(
-                Lucide.ChevronDown,
-                contentDescription = null,
-                modifier = Modifier.padding(start = TandemSpacing.xxSmall).size(TandemIconSize.small),
-                tint = tandemPalette.muted,
-            )
-        }
+        HeaderTextButton(
+            stringResource(Res.string.activity_sort_label, stringResource(selected.label)),
+            trailingIcon = Lucide.ChevronDown,
+        ) { expanded = true }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             ActivitySortOrder.entries.forEach { option ->
                 DropdownMenuItem(

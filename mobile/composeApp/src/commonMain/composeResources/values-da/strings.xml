@@ -72,7 +72,6 @@
     <string name="connections_bank_logos_short">Banklogoer</string>
     <string name="connections_bank_logos_subtitle">Fra hver banks egen hjemmeside</string>
     <string name="connections_exchange_rates">Hent valutakurser</string>
-    <string name="connections_exchange_rates_detail">Tandem henter daglige referencekurser for valutaerne i dit budget fra Frankfurter, en gratis open source-tjeneste. Kun valutakoder og datoer sendes.</string>
     <string name="connections_exchange_rates_shared_limit">Kun valutakoder og datoer sendes</string>
     <string name="connections_exchange_rates_shared_source">Daglige referencekurser fra Frankfurter, en gratis open source-tjeneste</string>
     <string name="connections_exchange_rates_short">Valutakurser</string>
@@ -134,14 +133,12 @@
     <string name="icon_picker_title">Ikon for %1$s</string>
     <string name="icon_picker_try_another">Prøv et andet søgeord.</string>
     <string name="language_change">Skift sprog</string>
-    <string name="language_close">Luk</string>
     <string name="language_device_detail">Følger sproget på denne enhed</string>
     <string name="mode_advanced">Avanceret</string>
     <string name="mode_advanced_detail">Flere detaljer på skærmen med konti, rapporter og ekstra værktøjer ét tryk væk.</string>
     <string name="mode_advanced_short">Kompakt og detaljeret</string>
     <string name="mode_detail">Begge bruger det samme budget og de samme data. Du kan skifte når som helst i Indstillinger.</string>
     <string name="mode_minimal">Enkel</string>
-    <string name="mode_minimal_detail">En rolig Hjem-skærm med få hovedhandlinger og enkel vejledning. Alle budgetfunktioner er her stadig.</string>
     <string name="mode_minimal_short">Fokuseret og rolig</string>
     <string name="mode_title">Hvor mange detaljer vil du have?</string>
     <string name="module_accounts">Konti</string>
@@ -270,7 +267,6 @@
     <string name="setup_opening_your_budget">Åbner dit budget</string>
     <string name="setup_optional">VALGFRIT</string>
     <string name="setup_password">Adgangskode</string>
-    <string name="setup_password_saved_with_biometrics">Det er ikke din login-adgangskode til Actual. Tandem gemmer den på denne enhed, beskyttet med biometri.</string>
     <string name="setup_preparing_your_offline_copy">Klargør din offlinekopi.</string>
     <string name="setup_progress_step">Opsætning. Trin %1$d af 4: %2$s.</string>
     <string name="setup_secure_connection">Sikker forbindelse</string>
@@ -325,7 +321,6 @@
     <string name="watch_bill_on_glance">Næste regning på oversigten</string>
     <string name="watch_bill_on_glance_detail">Viser næste regning under tilbage at bruge – og på regningssiden.</string>
     <string name="watch_categories_on_glance">Kategorier på oversigten</string>
-    <string name="watch_detail">Uret viser, hvad du har tilbage at bruge, og dine næste regninger, og kan tilføje transaktioner via Tandem på denne enhed. Uret logger aldrig ind og gemmer ingen kopi af dit budget.</string>
     <string name="watch_per_day_first">Vis beløb pr. dag øverst</string>
     <string name="watch_pinned">Fastgjorte kategorier</string>
     <string name="watch_pinned_empty">Åbn budgettet én gang for at vælge kategorier.</string>

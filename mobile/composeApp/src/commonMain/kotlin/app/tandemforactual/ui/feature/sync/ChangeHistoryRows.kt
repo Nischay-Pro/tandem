@@ -41,6 +41,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.TandemLoadingIndicator
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
@@ -63,11 +64,7 @@ import com.composables.icons.lucide.LayoutDashboard
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.PiggyBank
 import com.composables.icons.lucide.Puzzle
-import com.composables.icons.lucide.Receipt
-import com.composables.icons.lucide.Store
-import com.composables.icons.lucide.Tags
 import com.composables.icons.lucide.Undo2
-import com.composables.icons.lucide.WalletCards
 import com.composables.icons.lucide.Wand
 import org.jetbrains.compose.resources.stringResource
 
@@ -254,10 +251,10 @@ private const val DETAIL_VALUE_WEIGHT = 0.6f
 
 private fun datasetIcon(dataset: String): ImageVector =
     when (dataset) {
-        TRANSACTIONS_FIELD -> Lucide.Receipt
-        "payees", "payee_mapping" -> Lucide.Store
-        CATEGORIES_FIELD, "category_groups", "category_mapping" -> Lucide.Tags
-        ACCOUNTS_SCOPE -> Lucide.WalletCards
+        TRANSACTIONS_FIELD -> ConceptIcons.transaction
+        "payees", "payee_mapping" -> ConceptIcons.payee
+        CATEGORIES_FIELD, "category_groups", "category_mapping" -> ConceptIcons.category
+        ACCOUNTS_SCOPE -> ConceptIcons.account
         "rules" -> Lucide.Wand
         "schedules", SCHEDULES_NEXT_DATE_TABLE -> Lucide.CalendarClock
         "dashboard" -> Lucide.LayoutDashboard

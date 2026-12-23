@@ -4,19 +4,15 @@ package app.tandemforactual.ui.feature.banking
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import app.tandemforactual.api.client.BankCredentialSource
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.resolve
-import app.tandemforactual.ui.design.buttons.TandemActionButton
-import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -24,6 +20,7 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.sheets.rememberDiscardChangesGuard
@@ -52,7 +49,6 @@ import app.tandemforactual.ui.generated.resources.bank_simplefin_scope_budget_de
 import app.tandemforactual.ui.generated.resources.bank_simplefin_scope_server
 import app.tandemforactual.ui.generated.resources.bank_simplefin_scope_server_detail
 import app.tandemforactual.ui.generated.resources.bank_simplefin_title
-import com.composables.icons.lucide.KeyRound
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2
 import org.jetbrains.compose.resources.stringResource
@@ -84,17 +80,15 @@ internal fun SimpleFinSetupSheet(
                 TandemModalHeader(
                     stringResource(Res.string.bank_simplefin_title),
                     onClose = guardedDismiss,
-                    leadingIcon = Lucide.KeyRound,
                 )
             },
             actions = {
-                TandemActionButton(
-                    stringResource(Res.string.bank_simplefin_save),
-                    TandemActionButtonTone.PRIMARY,
-                    Modifier.fillMaxWidth(),
+                SheetActions(
+                    label = stringResource(Res.string.bank_simplefin_save),
+                    onClick = { onSave(token, target) },
                     enabled = token.isNotBlank() && !saving && setup?.checkingServerAccess != true,
                     loading = saving,
-                ) { onSave(token, target) }
+                )
             },
         ) {
             Text(

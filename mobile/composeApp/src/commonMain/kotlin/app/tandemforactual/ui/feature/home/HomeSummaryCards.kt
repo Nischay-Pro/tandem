@@ -21,7 +21,8 @@ import app.tandemforactual.ui.core.ui.PlanningEditors
 import app.tandemforactual.ui.core.ui.TransactionAmount
 import app.tandemforactual.ui.core.ui.activityTransactionLeading
 import app.tandemforactual.ui.core.ui.transactionRowSubtitle
-import app.tandemforactual.ui.design.buttons.SecondaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -75,7 +76,7 @@ internal fun HomeSetupCard(
 ) {
     SectionCard(stringResource(module.title()), stringResource(module.detail())) {
         SectionCardBody {
-            SecondaryButton(stringResource(Res.string.home_set_up), Modifier.fillMaxWidth()) {
+            TandemActionButton(stringResource(Res.string.home_set_up), TandemActionButtonTone.NEUTRAL, Modifier.fillMaxWidth()) {
                 if (module == HomeModule.SAVINGS_GOALS) editors.editGoal(null) else navigation.selectTab(module.setupRoute())
             }
         }

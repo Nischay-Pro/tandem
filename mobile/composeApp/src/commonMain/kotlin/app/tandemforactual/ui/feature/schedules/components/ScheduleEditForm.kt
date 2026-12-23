@@ -13,16 +13,15 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatAmount
-import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.SegmentedSelector
-import app.tandemforactual.ui.design.buttons.TandemActionButton
-import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.FeedbackMessageOwner
 import app.tandemforactual.ui.design.feedback.FieldErrorMessage
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.RowProblem
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.sheets.SheetActions
+import app.tandemforactual.ui.design.sheets.SheetSecondary
 import app.tandemforactual.ui.design.templates.MoneyAmountInput
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
@@ -101,22 +100,14 @@ private fun ScheduleEditActions(
     onSave: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    ActionButtonRow {
-        TandemActionButton(
-            stringResource(Res.string.accounts_cancel),
-            TandemActionButtonTone.NEUTRAL,
-            enabled = !saving,
-            onClick = onCancel,
-        )
-        TandemActionButton(
-            if (saving) stringResource(Res.string.schedules_saving) else saveLabel,
-            TandemActionButtonTone.PRIMARY,
-            icon = Lucide.Check,
-            enabled = !saving,
-            loading = saving,
-            onClick = onSave,
-        )
-    }
+    SheetActions(
+        label = if (saving) stringResource(Res.string.schedules_saving) else saveLabel,
+        onClick = onSave,
+        enabled = !saving,
+        loading = saving,
+        icon = Lucide.Check,
+        secondary = SheetSecondary(stringResource(Res.string.accounts_cancel), onCancel, !saving),
+    )
 }
 
 /** The problem saving found in a picker row's [field]. */

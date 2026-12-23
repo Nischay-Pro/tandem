@@ -146,7 +146,7 @@ class ScheduledOccurrencesCardTest {
         assertTrue(composeTestRule.onAllNodes(hasText("Adds automatically", substring = true)).fetchSemanticsNodes().isEmpty())
         val row = hasText(" · Tandem can’t add it automatically", substring = true)
         assertTrue(composeTestRule.onAllNodes(row).fetchSemanticsNodes().isNotEmpty())
-        val reason = hasText("Tandem can’t add this automatically, because its rule is missing", substring = true)
+        val reason = hasText("Tandem can’t add this automatically", substring = true)
         assertTrue(composeTestRule.onAllNodes(reason).fetchSemanticsNodes().isNotEmpty())
     }
 

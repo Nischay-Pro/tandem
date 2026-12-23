@@ -1,6 +1,7 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.sync
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,7 +22,8 @@ import app.tandemforactual.ui.core.format.syncMomentFormatTemplates
 import app.tandemforactual.ui.core.session.SyncRecovery
 import app.tandemforactual.ui.core.session.syncRecovery
 import app.tandemforactual.ui.core.ui.SyncStatusRing
-import app.tandemforactual.ui.design.buttons.PrimaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.theme.TandemIconSize
@@ -45,7 +47,6 @@ import app.tandemforactual.ui.generated.resources.sync_status_offline_title
 import app.tandemforactual.ui.generated.resources.sync_status_offline_waiting
 import app.tandemforactual.ui.generated.resources.sync_status_ready_title
 import app.tandemforactual.ui.generated.resources.sync_status_review_detail
-import app.tandemforactual.ui.generated.resources.sync_status_sample_detail
 import app.tandemforactual.ui.generated.resources.sync_status_saved_detail
 import app.tandemforactual.ui.generated.resources.sync_status_syncing_detail
 import app.tandemforactual.ui.generated.resources.sync_status_syncing_title
@@ -127,8 +128,10 @@ internal fun SyncOverviewCard(
         if (sample) return@Column
         val cannotSync = syncError != null || (connection.budgetReplaced && connection.serverReachable)
         val recovers = cannotSync && !isSyncing && syncRecovery != SyncRecovery.RETRY
-        PrimaryButton(
+        TandemActionButton(
             syncButtonLabel(isSyncing, recovers, syncRecovery, connection, syncError != null, waitingCount),
+            TandemActionButtonTone.PRIMARY,
+            Modifier.fillMaxWidth(),
             enabled = recovers || onSyncNow != null,
             loading = isSyncing,
             onClick = { if (recovers) onRecover() else onSyncNow?.invoke() },
@@ -175,7 +178,7 @@ private fun unreachableTitle(connection: SyncConnection): String =
 private fun sampleStatusPresentation() =
     SyncStatusPresentation(
         title = stringResource(Res.string.sync_saved_on_this_device),
-        detail = stringResource(Res.string.sync_status_sample_detail),
+        detail = null,
         icon = Lucide.Smartphone,
         color = tandemPalette.accent,
     )
@@ -423,7 +426,7 @@ private fun SyncSummaryRow(
 
 private data class SyncStatusPresentation(
     val title: String,
-    val detail: String,
+    val detail: String?,
     val icon: androidx.compose.ui.graphics.vector.ImageVector,
     val color: androidx.compose.ui.graphics.Color,
 )

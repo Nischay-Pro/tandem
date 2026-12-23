@@ -73,7 +73,6 @@
     <string name="connections_bank_logos_short">Logos de bancos</string>
     <string name="connections_bank_logos_subtitle">Desde la web de cada banco</string>
     <string name="connections_exchange_rates">Obtener tipos de cambio</string>
-    <string name="connections_exchange_rates_detail">Tandem descarga los tipos de referencia diarios de las divisas de tu presupuesto desde Frankfurter, un servicio gratuito y de código abierto. Solo se envían códigos de divisa y fechas.</string>
     <string name="connections_exchange_rates_shared_limit">Solo se envían códigos de divisa y fechas</string>
     <string name="connections_exchange_rates_shared_source">Tipos de referencia diarios de Frankfurter, un servicio gratuito y de código abierto</string>
     <string name="connections_exchange_rates_short">Tipos de cambio</string>
@@ -135,14 +134,12 @@
     <string name="icon_picker_title">Icono de %1$s</string>
     <string name="icon_picker_try_another">Prueba con otra palabra.</string>
     <string name="language_change">Cambiar idioma</string>
-    <string name="language_close">Cerrar</string>
     <string name="language_device_detail">Usa el idioma configurado en este dispositivo</string>
     <string name="mode_advanced">Avanzado</string>
     <string name="mode_advanced_detail">Pantallas más completas con cuentas, informes y más herramientas a un toque.</string>
     <string name="mode_advanced_short">Compacto y detallado</string>
     <string name="mode_detail">Ambos usan el mismo presupuesto y los mismos datos. Puedes cambiarlo cuando quieras en Ajustes.</string>
     <string name="mode_minimal">Minimalista</string>
-    <string name="mode_minimal_detail">Un Inicio despejado, con las acciones clave y explicaciones claras. Todas las funciones del presupuesto siguen aquí.</string>
     <string name="mode_minimal_short">Sencillo y sin ruido</string>
     <string name="mode_title">¿Cuánto detalle quieres ver?</string>
     <string name="module_accounts">Cuentas</string>
@@ -275,7 +272,6 @@
     <string name="setup_opening_your_budget">Abriendo tu presupuesto</string>
     <string name="setup_optional">OPCIONAL</string>
     <string name="setup_password">Contraseña</string>
-    <string name="setup_password_saved_with_biometrics">No es tu contraseña de inicio de sesión de Actual. Tandem la guarda en este dispositivo protegida por biometría.</string>
     <string name="setup_preparing_your_offline_copy">Preparando tu copia sin conexión.</string>
     <string name="setup_progress_step">Progreso de configuración. Paso %1$d de 4: %2$s.</string>
     <string name="setup_secure_connection">Conexión segura</string>
@@ -333,7 +329,6 @@
     <string name="watch_bill_on_glance">Próximo pago en el resumen</string>
     <string name="watch_bill_on_glance_detail">Muestra el próximo pago debajo de lo disponible para gastar, además de en la pantalla de pagos.</string>
     <string name="watch_categories_on_glance">Categorías en el resumen</string>
-    <string name="watch_detail">El reloj muestra lo que queda disponible para gastar y los próximos pagos, y permite añadir movimientos a través de Tandem en este dispositivo. El reloj nunca inicia sesión ni guarda copias de tu presupuesto.</string>
     <string name="watch_per_day_first">Priorizar el importe diario</string>
     <string name="watch_pinned">Categorías fijadas</string>
     <string name="watch_pinned_empty">Abre el presupuesto una vez para elegir sus categorías.</string>

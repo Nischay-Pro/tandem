@@ -33,7 +33,7 @@ import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.categoryLeading
 import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.core.usage.WhereUsedRow
-import app.tandemforactual.ui.design.buttons.TandemIconButton
+import app.tandemforactual.ui.design.buttons.HeaderEditButton
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.Badge
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
@@ -61,8 +61,6 @@ import app.tandemforactual.ui.generated.resources.budget_hero_received_this_mont
 import app.tandemforactual.ui.generated.resources.budget_row_received
 import app.tandemforactual.ui.generated.resources.budget_row_received_of_expected
 import app.tandemforactual.ui.generated.resources.budget_try_again
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Pencil
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -85,8 +83,7 @@ internal fun LazyListScope.categoryGroupHeaderItems(
                 Badge(state.selectedMonth, tandemPalette.muted)
             }
             if (context.isLiveBudget) {
-                TandemIconButton(
-                    Lucide.Pencil,
+                HeaderEditButton(
                     stringResource(Res.string.budget_edit_category_group),
                     enabled = !state.readOnlyMode,
                 ) {

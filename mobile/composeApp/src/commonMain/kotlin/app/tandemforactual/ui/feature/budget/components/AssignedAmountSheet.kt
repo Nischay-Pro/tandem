@@ -9,7 +9,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.formatAmount
@@ -25,15 +24,14 @@ import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
-import app.tandemforactual.ui.design.buttons.ActionButtonRow
-import app.tandemforactual.ui.design.buttons.TandemActionButton
-import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.TandemHaptics
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.inputs.PillGrid
 import app.tandemforactual.ui.design.money.tabularTextStyle
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
+import app.tandemforactual.ui.design.sheets.SheetSecondary
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.MoneyAmountInput
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -57,7 +55,6 @@ import app.tandemforactual.ui.generated.resources.budget_undo_set_hidden
 import app.tandemforactual.ui.generated.resources.budget_word_assigned
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.WalletCards
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -97,7 +94,6 @@ internal fun AssignedAmountSheet(
                 maxWidth = 460.dp,
                 header = {
                     BudgetSheetTitle(
-                        Lucide.WalletCards,
                         stringResource(Res.string.budget_title_amount, title),
                         mobileSession,
                     ) { sheets.showAssignedAmountDialog = false }
@@ -131,21 +127,19 @@ private fun AssignedAmountActions(
     canSave: Boolean,
     onSave: () -> Unit,
 ) {
-    ActionButtonRow {
-        TandemActionButton(
-            stringResource(Res.string.budget_cancel),
-            TandemActionButtonTone.NEUTRAL,
-            enabled = !mobileSession.isPerformingBudgetAction,
-        ) { sheets.showAssignedAmountDialog = false }
-        TandemActionButton(
-            stringResource(if (mobileSession.isPerformingBudgetAction) Res.string.budget_saving else Res.string.budget_save),
-            TandemActionButtonTone.PRIMARY,
-            icon = Lucide.Check,
-            enabled = canSave,
-            loading = mobileSession.isPerformingBudgetAction,
-            onClick = onSave,
-        )
-    }
+    SheetActions(
+        label = stringResource(if (mobileSession.isPerformingBudgetAction) Res.string.budget_saving else Res.string.budget_save),
+        onClick = onSave,
+        enabled = canSave,
+        loading = mobileSession.isPerformingBudgetAction,
+        icon = Lucide.Check,
+        secondary =
+            SheetSecondary(
+                stringResource(Res.string.budget_cancel),
+                { sheets.showAssignedAmountDialog = false },
+                !mobileSession.isPerformingBudgetAction,
+            ),
+    )
 }
 
 /** Saves the amount, then offers to put back what was there before through the same queue. */
@@ -236,7 +230,6 @@ private fun ToBudgetLeft(
 /** Icon, title and close button shared by the category detail money sheets. */
 @Composable
 internal fun BudgetSheetTitle(
-    icon: ImageVector,
     title: String,
     mobileSession: TandemMobileSession,
     onClose: () -> Unit,
@@ -245,6 +238,5 @@ internal fun BudgetSheetTitle(
         title = title,
         onClose = onClose,
         enabled = !mobileSession.isPerformingBudgetAction,
-        leadingIcon = icon,
     )
 }

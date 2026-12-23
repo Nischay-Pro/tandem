@@ -31,7 +31,7 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.ui.AccountIconTile
-import app.tandemforactual.ui.design.buttons.TandemIconButton
+import app.tandemforactual.ui.design.buttons.HeaderEditButton
 import app.tandemforactual.ui.design.feedback.Badge
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.templates.AmountHero
@@ -62,7 +62,6 @@ import app.tandemforactual.ui.generated.resources.sync_schedule_title_edit
 import app.tandemforactual.ui.generated.resources.tools_add_short
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Receipt
 import com.composables.icons.lucide.Scale
@@ -103,8 +102,7 @@ internal fun AccountDetailHeader(
             if (description.isNotBlank()) Badge(description, tandemPalette.muted)
         }
         if (account != null) {
-            TandemIconButton(
-                Lucide.Pencil,
+            HeaderEditButton(
                 stringResource(Res.string.sync_schedule_title_edit, accountName),
                 enabled = editEnabled,
                 onClick = onEdit,

@@ -39,8 +39,8 @@ import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.maskedSignedCurrency
 import app.tandemforactual.ui.core.state.uncategorized
 import app.tandemforactual.ui.design.buttons.ActionButtonRow
-import app.tandemforactual.ui.design.buttons.PrimaryButton
-import app.tandemforactual.ui.design.buttons.SecondaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.reservesNoticeSpace
 import app.tandemforactual.ui.design.templates.pageContentPadding
@@ -220,10 +220,26 @@ private fun ReviewButtons(
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.large),
     ) {
         ActionButtonRow {
-            SecondaryButton(stringResource(Res.string.review_skip_for_now), onClick = onSkip)
-            PrimaryButton(accept, enabled = acceptEnabled, onClick = onAccept)
+            TandemActionButton(
+                stringResource(Res.string.review_skip_for_now),
+                TandemActionButtonTone.NEUTRAL,
+                Modifier.fillMaxWidth(),
+                onClick = onSkip,
+            )
+            TandemActionButton(
+                accept,
+                TandemActionButtonTone.PRIMARY,
+                Modifier.fillMaxWidth(),
+                enabled = acceptEnabled,
+                onClick = onAccept,
+            )
         }
-        SecondaryButton(stringResource(Res.string.review_open_transaction), Modifier.fillMaxWidth(), onClick = onOpen)
+        TandemActionButton(
+            stringResource(Res.string.review_open_transaction),
+            TandemActionButtonTone.NEUTRAL,
+            Modifier.fillMaxWidth(),
+            onClick = onOpen,
+        )
     }
 }
 
@@ -297,13 +313,19 @@ private fun AllCaughtUp(
         Spacer(Modifier.size(48.dp))
         Column(Modifier.widthIn(max = 480.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
             if (skipped > 0) {
-                SecondaryButton(
+                TandemActionButton(
                     pluralStringResource(Res.plurals.review_revisit_skipped, skipped, skipped),
+                    TandemActionButtonTone.NEUTRAL,
                     Modifier.fillMaxWidth(),
                     onClick = onRevisit,
                 )
             }
-            PrimaryButton(stringResource(Res.string.menu_done), modifier = Modifier.fillMaxWidth(), onClick = onDone)
+            TandemActionButton(
+                stringResource(Res.string.menu_done),
+                TandemActionButtonTone.PRIMARY,
+                Modifier.fillMaxWidth(),
+                onClick = onDone,
+            )
         }
     }
 }

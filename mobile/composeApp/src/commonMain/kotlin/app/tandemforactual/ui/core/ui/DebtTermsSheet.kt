@@ -2,7 +2,6 @@
 
 package app.tandemforactual.ui.core.ui
 
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -10,7 +9,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.DebtKind
@@ -22,14 +20,13 @@ import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveCategorySummary
-import app.tandemforactual.ui.design.buttons.TandemActionButton
-import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.sheets.rememberFormDiscardGuard
@@ -67,6 +64,28 @@ import kotlin.uuid.Uuid
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
+@Composable
+private fun DebtTermsIntro() {
+    Text(
+        stringResource(Res.string.debt_terms_intro),
+        color = tandemPalette.muted,
+        fontSize = TandemTypography.compactBody,
+    )
+}
+
+private fun submitDebtTerms(
+    form: DebtTermsForm,
+    id: String,
+    accountId: String,
+    settings: BudgetDisplaySettings?,
+    onProblem: (StringResource?) -> Unit,
+    onSave: (DebtTerms) -> Unit,
+) {
+    val result = form.toTerms(id, accountId, settings)
+    onProblem((result.exceptionOrNull() as? DebtTermsProblem)?.text)
+    result.getOrNull()?.let(onSave)
+}
+
 @OptIn(ExperimentalUuidApi::class)
 @Composable
 internal fun DebtTermsSheet(
@@ -94,20 +113,18 @@ internal fun DebtTermsSheet(
         SheetCard(
             header = { TandemModalHeader(account?.name.orEmpty(), onClose = close) },
             actions = {
-                TandemActionButton(stringResource(Res.string.debt_terms_save), TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth()) {
-                    if (account == null) return@TandemActionButton
-                    val form = DebtTermsForm(apr, minimum, dueDay, closeDay, limit, kind, paysInFull, keepPrivate, debtCategoryId)
-                    val result = form.toTerms(terms?.id ?: Uuid.random().toString(), account.id, settings)
-                    error = (result.exceptionOrNull() as? DebtTermsProblem)?.text
-                    result.getOrNull()?.let(onSave)
-                }
+                SheetActions(
+                    label = stringResource(Res.string.debt_terms_save),
+                    onClick = {
+                        if (account != null) {
+                            val form = DebtTermsForm(apr, minimum, dueDay, closeDay, limit, kind, paysInFull, keepPrivate, debtCategoryId)
+                            submitDebtTerms(form, terms?.id ?: Uuid.random().toString(), account.id, settings, { error = it }, onSave)
+                        }
+                    },
+                )
             },
         ) {
-            Text(
-                stringResource(Res.string.debt_terms_intro),
-                color = tandemPalette.muted,
-                fontSize = TandemTypography.compactBody,
-            )
+            DebtTermsIntro()
             DebtKindPills(kind, paysInFull, { kind = it }, { paysInFull = it })
             PaymentTermsFields(
                 PaymentTermsValues(apr, minimum, dueDay),
