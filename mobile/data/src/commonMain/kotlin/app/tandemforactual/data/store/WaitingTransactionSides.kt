@@ -26,7 +26,7 @@ internal suspend fun LocalBudgetRepository.transactionSides(
             .chunked(QUERY_ID_CHUNK)
             .flatMap { database.budgetRecordDao().findByIds(budgetId, TRANSACTION_RECORD_TYPE, it) }
             .associateBy { it.recordId }
-    val groups = counted.groupBy { write -> history.splitOf(write)?.takeIf { it in synced || history.changes(it) } ?: write.recordId }
+    val groups = counted.groupBy { write -> history.splitOf(write)?.takeIf { it in synced } ?: write.recordId }
     return groups.entries.associate { (id, changes) -> changes.first().operationId to history.applied(id, changes, synced[id]) }
 }
 
@@ -35,9 +35,6 @@ private class WriteHistory(
 ) {
     private val byRecord = writes.groupBy { it.recordId }
     private val positions = writes.withIndex().associate { (index, write) -> write.operationId to index }
-
-    /** Whether any write changes [recordId] itself. */
-    fun changes(recordId: String): Boolean = recordId in byRecord
 
     fun splitOf(write: OutboxOperationEntity): String? = own(write).let { (before, after) -> (after ?: before)?.splitId() }
 

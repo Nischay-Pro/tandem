@@ -62,7 +62,7 @@ fun walkMonths(
     monthId: String,
     month: JsonObject,
     edits: List<QueuedBudgetEdit>,
-    activity: WaitingActivity = WaitingActivity(),
+    activity: WaitingActivity,
 ): List<Pair<String, JsonObject>> {
     val start = monthWalkStart(edits, monthId, activity) ?: return listOf(monthId to month)
     return history
@@ -104,7 +104,7 @@ fun eachMonthChanges(
     pendingCategories: Map<String, String>,
     groupIds: Map<String, String>,
     envelope: Boolean,
-    activity: WaitingActivity = WaitingActivity(),
+    activity: WaitingActivity,
 ): List<MonthChanges> {
     val queued = edits.withoutUndoneDeletes()
     val reached = ReachedAmounts()
@@ -215,7 +215,7 @@ private class MonthWalk(
     val gone = deleted - transfers.keys
     val parts = transfers.entries.groupBy({ it.value }, { it.key }).mapValues { (target, sources) -> sources.toSet() + target }
     val pendingRows = pendingCategories.keys - deleted
-    val pendingIncome =
+    private val pendingIncome =
         (queued.filter { it.kind in groupCreateKinds && it.income }.map { it.itemId } + homes.incomeGroupIds).toSet().let { groups ->
             pendingRows.filterTo(HashSet()) { homes.groupOf[it] in groups }
         }

@@ -41,7 +41,7 @@ internal fun walkMonths(
     monthId: String,
     month: JsonObject,
     mutations: List<QueuedBudgetReorder>,
-): List<Pair<String, JsonObject>> = queuedWalkMonths(history, monthId, month, mutations.queuedEdits())
+): List<Pair<String, JsonObject>> = queuedWalkMonths(history, monthId, month, mutations.queuedEdits(), WaitingActivity())
 
 /** Where each category's transactions go once the queued deletes sync; [groupOf] is each category's group. */
 internal fun pendingCategoryTransfers(

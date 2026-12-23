@@ -106,7 +106,7 @@ internal fun monthEdits(
     homes: CategoryHomes,
     carried: Long,
     reached: ReachedAmounts,
-    waiting: Map<String, Long> = emptyMap(),
+    waiting: Map<String, Long>,
 ): MonthEdits {
     val replay = MonthReplay(month, homes, carried, reached, waiting)
     edits.forEach { replay.apply(it, monthId) }
