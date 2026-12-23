@@ -26,6 +26,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -185,7 +186,7 @@ private fun ReceiptItemRow(
         leading =
             when {
                 choice.leftOut -> RowLeading.Icon(Lucide.EyeOff)
-                choice.categoryId.isBlank() -> RowLeading.Icon(Lucide.Tags)
+                choice.categoryId.isBlank() -> RowLeading.Icon(ConceptIcons.category)
                 else -> state.categoryLeading(choice.categoryId, choice.categoryName)
             },
         options = ListRowOptions(dense = true, muted = choice.leftOut, showChevron = false),

@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.theme.tandemPalette
 import com.composables.icons.lucide.ChartPie
 import com.composables.icons.lucide.Landmark
@@ -93,7 +94,7 @@ internal fun NavigationGlyph(
 /** Tabs drawn with the app's own icon set: a bank for Accounts and a pie chart for Reports. */
 internal fun lucideGlyph(route: AppRoute): ImageVector? =
     when (route) {
-        AppRoute.ACCOUNTS -> Lucide.Landmark
+        AppRoute.ACCOUNTS -> ConceptIcons.account
         AppRoute.REPORTS -> Lucide.ChartPie
         else -> null
     }

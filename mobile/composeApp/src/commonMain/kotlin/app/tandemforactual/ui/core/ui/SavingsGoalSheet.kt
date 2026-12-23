@@ -30,6 +30,7 @@ import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
@@ -128,7 +129,7 @@ internal fun SavingsGoalSheet(
                 stringResource(Res.string.savings_goal_track_category),
                 categories.firstOrNull { it.id == categoryId }?.name ?: stringResource(Res.string.sync_value_none),
                 onClick = { choosingCategory = true },
-                leading = RowLeading.Icon(Lucide.Tags),
+                leading = RowLeading.Icon(ConceptIcons.category),
             )
             ToggleRow(
                 stringResource(Res.string.planning_keep_private),

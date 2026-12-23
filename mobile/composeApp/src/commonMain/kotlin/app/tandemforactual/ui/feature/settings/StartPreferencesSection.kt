@@ -22,6 +22,7 @@ import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.startPageChoices
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -79,7 +80,7 @@ internal fun StartPreferencesSection(
         DividerLine()
         ChoiceRow(
             stringResource(Res.string.settings_new_transactions_go_to),
-            Lucide.WalletCards,
+            ConceptIcons.account,
             listOf("" to stringResource(Res.string.settings_last_account_used)) + accounts,
             state.defaultTransactionAccountId.takeIf { id -> accounts.any { it.first == id } }.orEmpty(),
         ) { state.defaultTransactionAccountId = it }

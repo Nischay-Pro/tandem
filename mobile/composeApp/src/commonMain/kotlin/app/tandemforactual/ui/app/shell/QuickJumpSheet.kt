@@ -68,6 +68,7 @@ import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.cards.SurfaceCard
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.theme.TandemIconSize
@@ -373,6 +374,6 @@ private val QuickJumpKind.icon: ImageVector
         when (this) {
             QuickJumpKind.COMMAND -> Lucide.Command
             QuickJumpKind.SCREEN -> Lucide.Compass
-            QuickJumpKind.ACCOUNT -> Lucide.Wallet
-            QuickJumpKind.CATEGORY -> Lucide.Tag
+            QuickJumpKind.ACCOUNT -> ConceptIcons.account
+            QuickJumpKind.CATEGORY -> ConceptIcons.category
         }

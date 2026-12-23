@@ -20,6 +20,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
@@ -169,7 +170,7 @@ private fun CardLinkSheet(
             },
         ) {
             TextFieldCard(stringResource(Res.string.tap_to_pay_card_name), card, { card = it })
-            ChoiceRow(stringResource(Res.string.tap_to_pay_account), Lucide.Landmark, accounts, accountId) { accountId = it }
+            ChoiceRow(stringResource(Res.string.tap_to_pay_account), ConceptIcons.account, accounts, accountId) { accountId = it }
         }
     }
 }

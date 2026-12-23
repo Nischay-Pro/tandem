@@ -44,6 +44,7 @@ import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.EmptyState
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
@@ -193,10 +194,10 @@ private fun ManagePayeeSheetHeader(
             when (mode) {
                 RENAME_ACTION -> Lucide.Pencil
                 "usage" -> Lucide.Link
-                DEFAULT_CATEGORY_ACTION -> Lucide.Folder
+                DEFAULT_CATEGORY_ACTION -> ConceptIcons.category
                 MERGE_ACTION, "confirm-merge" -> Lucide.Merge
                 DELETE_ACTION -> Lucide.Trash2
-                else -> Lucide.Store
+                else -> ConceptIcons.payee
             },
     )
 }
@@ -304,7 +305,7 @@ private fun MergePayeeSection(
         SurfaceCard {
             ListRow(
                 target.second,
-                leading = RowLeading.Icon(Lucide.Store),
+                leading = RowLeading.Icon(ConceptIcons.payee),
                 onClick = {
                     payee.mergeTargetId = target.first
                     payee.mergeReturnMode = MERGE_ACTION
@@ -339,7 +340,7 @@ private fun ManagePayeeMenu(
         ListRow(
             stringResource(Res.string.rules_default_category),
             selectedDefaultCategoryLabel,
-            leading = RowLeading.Icon(Lucide.Folder),
+            leading = RowLeading.Icon(ConceptIcons.category),
             onClick = {
                 payee.defaultCategoryDraft = selectedDefaultCategoryId.orEmpty()
                 mobileSession.feedback.clearBudgetActionMessage()

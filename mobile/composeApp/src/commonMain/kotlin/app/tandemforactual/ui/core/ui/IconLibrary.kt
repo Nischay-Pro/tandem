@@ -21,6 +21,7 @@ import app.tandemforactual.ui.core.state.categoryIconChoices
 import app.tandemforactual.ui.core.state.categoryIconFor
 import app.tandemforactual.ui.core.state.categoryIconVector
 import app.tandemforactual.ui.core.state.setCategoryIconChoice
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.icons.logoTileColor
 import app.tandemforactual.ui.design.icons.rememberMerchantArtwork
 import app.tandemforactual.ui.design.rows.RowLeading
@@ -114,8 +115,8 @@ internal fun AppState.groupIconFor(
     groupName: String,
 ): ImageVector =
     categoryIconChoice(groupIconKey(groupId))?.let(::categoryIconVector)
-        ?: financeIcon(groupName)?.takeUnless { it == Lucide.Tags }
-        ?: Lucide.Folder
+        ?: financeIcon(groupName)?.takeUnless { it == ConceptIcons.category }
+        ?: ConceptIcons.categoryGroup
 
 internal fun AppState.groupIconChoice(groupId: String): String? = categoryIconChoice(groupIconKey(groupId))
 

@@ -2,6 +2,7 @@ package app.tandemforactual.ui.feature.checkup
 
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.tandemforactual.data.actual.HealthIssueKind
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.checkup_issue_duplicates
 import app.tandemforactual.ui.generated.resources.checkup_issue_duplicates_detail
@@ -30,13 +31,13 @@ import org.jetbrains.compose.resources.StringResource
 
 internal fun HealthIssueKind.icon(): ImageVector =
     when (this) {
-        HealthIssueKind.UNCATEGORIZED -> Lucide.Tags
+        HealthIssueKind.UNCATEGORIZED -> ConceptIcons.category
         HealthIssueKind.POSSIBLE_DUPLICATES -> Lucide.Copy
         HealthIssueKind.FUTURE_DATED -> Lucide.CalendarClock
         HealthIssueKind.OLD_UNCLEARED -> Lucide.CircleDashed
         HealthIssueKind.NOT_RECONCILED -> Lucide.Scale
         HealthIssueKind.MISSING_PAYEE -> Lucide.UserX
-        HealthIssueKind.UNUSED_PAYEES -> Lucide.Store
+        HealthIssueKind.UNUSED_PAYEES -> ConceptIcons.payee
     }
 
 internal fun HealthIssueKind.title(): PluralStringResource =

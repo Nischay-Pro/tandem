@@ -48,6 +48,7 @@ import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind.ERROR
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.rowsAmongFields
@@ -180,7 +181,7 @@ private fun CategoryGroupPicker(
         ListRow(
             stringResource(Res.string.budget_category_group),
             destinationGroups.firstOrNull { it.id == sheets.editCategoryGroupId }?.name,
-            leading = RowLeading.Icon(Lucide.Folder),
+            leading = RowLeading.Icon(ConceptIcons.categoryGroup),
             onClick = { categoryGroupMenuExpanded = true },
         )
     }

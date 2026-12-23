@@ -41,6 +41,7 @@ import app.tandemforactual.ui.core.INCOME
 import app.tandemforactual.ui.core.NARROW_NO_BREAK_SPACE
 import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.money.amountAnnotatedString
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemPalette
@@ -152,7 +153,7 @@ internal fun transactionTypeIcon(type: String): ImageVector =
     when (type) {
         INCOME -> Lucide.HandCoins
         TRANSFER -> Lucide.ArrowLeftRight
-        else -> Lucide.Receipt
+        else -> ConceptIcons.transaction
     }
 
 @Composable

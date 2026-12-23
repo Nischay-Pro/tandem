@@ -37,6 +37,7 @@ import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
@@ -343,7 +344,7 @@ private fun AccountPicker(
         ListRow(
             title,
             trailing = name ?: stringResource(Res.string.card_pay_choose_account),
-            leading = RowLeading.Icon(Lucide.Wallet),
+            leading = RowLeading.Icon(ConceptIcons.account),
             onClick = { expanded = true },
         )
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {

@@ -47,6 +47,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.EmptyState
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -350,7 +351,7 @@ internal val selectorScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                                                         val selectedGroup = categoryGroups.firstOrNull { it.id == createGroupId }
                                                         ListRow(
                                                             stringResource(Res.string.header_category_group),
-                                                            leading = RowLeading.Icon(Lucide.Tags),
+                                                            leading = RowLeading.Icon(ConceptIcons.category),
                                                             trailing = selectedGroup?.label ?: chooseGroup,
                                                             onClick = { createGroupMenuExpanded = true },
                                                         )

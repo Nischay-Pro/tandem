@@ -45,6 +45,7 @@ import app.tandemforactual.ui.core.state.unsentWrites
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -191,12 +192,12 @@ private fun LocalStorageSection(onRemove: () -> Unit) {
 private fun LocalRecordRows(mobileSession: TandemMobileSession) {
     val rows =
         listOf(
-            Triple(Res.string.sync_history_filter_transactions, Lucide.Receipt, mobileSession.cachedTransactionCount),
-            Triple(Res.string.nav_accounts, Lucide.WalletCards, mobileSession.accountRecords.size),
-            Triple(Res.string.menu_payees, Lucide.Store, mobileSession.payeeRecords.size),
+            Triple(Res.string.sync_history_filter_transactions, ConceptIcons.transaction, mobileSession.cachedTransactionCount),
+            Triple(Res.string.nav_accounts, ConceptIcons.account, mobileSession.accountRecords.size),
+            Triple(Res.string.menu_payees, ConceptIcons.payee, mobileSession.payeeRecords.size),
             Triple(
                 Res.string.local_data_categories_and_groups,
-                Lucide.Tags,
+                ConceptIcons.category,
                 mobileSession.categoryRecords.size + mobileSession.categoryGroupRecords.size,
             ),
             Triple(Res.string.local_data_budget_months, Lucide.CalendarDays, mobileSession.budgetMonthIds.size),

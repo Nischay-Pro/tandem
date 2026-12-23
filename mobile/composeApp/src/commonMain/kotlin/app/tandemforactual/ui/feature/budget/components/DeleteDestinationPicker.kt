@@ -15,6 +15,7 @@ import app.tandemforactual.ui.core.state.SelectorItem
 import app.tandemforactual.ui.core.ui.CategoryPickerContent
 import app.tandemforactual.ui.core.ui.CategoryPickerDialog
 import app.tandemforactual.ui.core.ui.categoryLeading
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
@@ -53,7 +54,7 @@ internal fun DeleteDestinationPicker(
         ListRow(
             stringResource(Res.string.budget_move_transactions_to),
             destination?.name ?: stringResource(Res.string.route_choose_category),
-            leading = destination?.let { state.categoryLeading(it.id, it.name) } ?: RowLeading.Icon(Lucide.Tags),
+            leading = destination?.let { state.categoryLeading(it.id, it.name) } ?: RowLeading.Icon(ConceptIcons.category),
             options = ListRowOptions(problem = RowProblem(missing)),
             onClick = { picking = true },
         )

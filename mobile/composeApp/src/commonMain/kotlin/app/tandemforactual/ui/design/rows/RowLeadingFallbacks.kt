@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.flagEmoji
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.icons.LogoPainter
 import app.tandemforactual.ui.design.icons.logoTileColor
 import app.tandemforactual.ui.design.templates.financeIcon
@@ -39,13 +40,14 @@ internal fun leadingVector(
         RowLeading.None, is RowLeading.Letter -> null
         is RowLeading.Flag -> leading.fallback.takeIf { flagEmoji(leading.code.orEmpty()).isEmpty() }
         is RowLeading.Icon -> leading.imageVector ?: Lucide.Receipt
-        is RowLeading.Merchant -> leading.fallback ?: Lucide.Store
+        is RowLeading.Merchant -> leading.fallback ?: ConceptIcons.payee
         is RowLeading.Payee -> payeeVector(leading)
-        is RowLeading.Account -> chosen ?: leading.fallback ?: Lucide.WalletCards
-        is RowLeading.Category -> financeIcon(leading.name) ?: Lucide.Receipt
+        is RowLeading.Account -> chosen ?: leading.fallback ?: ConceptIcons.account
+        is RowLeading.Category -> financeIcon(leading.name) ?: ConceptIcons.category
     }
 
-private fun payeeVector(leading: RowLeading.Payee): ImageVector = leading.fallback ?: financeIcon(leading.name.orEmpty()) ?: Lucide.Store
+private fun payeeVector(leading: RowLeading.Payee): ImageVector =
+    leading.fallback ?: financeIcon(leading.name.orEmpty()) ?: ConceptIcons.payee
 
 /** Whether the row's icon carries meaning, so it stays even at the font sizes that hide decorative icons. */
 internal fun ListRowOptions.keepsLeading(leading: RowLeading): Boolean =

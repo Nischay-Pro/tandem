@@ -12,6 +12,7 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.transactionTakesCategory
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.RowProblem
 import app.tandemforactual.ui.design.templates.TransactionPickerRow
@@ -60,7 +61,7 @@ internal fun TransactionCategoryRow(
         TransactionPickerRow(
             state.transactionCategory,
             stringResource(Res.string.route_choose_category),
-            Lucide.Tags,
+            ConceptIcons.category,
             problem = RowProblem(stringResource(Res.string.transaction_category_required).takeIf { category?.missing == true }),
         ) {
             onDismissKeypad()

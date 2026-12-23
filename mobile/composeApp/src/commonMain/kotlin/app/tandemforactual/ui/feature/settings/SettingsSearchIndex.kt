@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.feature.settings
 
 import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.automation_title
 import app.tandemforactual.ui.generated.resources.home_customize
@@ -168,7 +169,7 @@ private fun startEntries(): List<SettingsEntry> {
         SettingsEntry(
             Res.string.settings_new_transactions_go_to,
             start,
-            Lucide.WalletCards,
+            ConceptIcons.account,
             null,
             Res.string.settings_search_keywords_start,
         ),
@@ -198,7 +199,7 @@ private fun budgetEntries(): List<SettingsEntry> {
         SettingsEntry(
             Res.string.settings_manage_payees,
             budget,
-            Lucide.Store,
+            ConceptIcons.payee,
             AppRoute.MANAGE_PAYEES,
             Res.string.settings_manage_payees_detail,
         ),

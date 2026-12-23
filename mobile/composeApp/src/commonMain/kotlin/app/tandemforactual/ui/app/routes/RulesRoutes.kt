@@ -16,6 +16,7 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.feature.activity.ActivitySearchScreen
 import app.tandemforactual.ui.feature.rules.BudgetRulesScreen
 import app.tandemforactual.ui.feature.rules.ManagePayeesScreen
@@ -128,7 +129,7 @@ internal val rulesMenu: List<MenuEntry> =
         MenuEntry(100) { ctx ->
             with(ctx) {
                 AppMenuItem(
-                    Lucide.Store,
+                    ConceptIcons.payee,
                     uiText(Res.string.menu_payees),
                     payeeCount.takeIf { it > 0 }?.let { pluralUiText(Res.plurals.menu_payees_hint, it, formatInteger(it)) },
                 ) { open(AppRoute.MANAGE_PAYEES) }

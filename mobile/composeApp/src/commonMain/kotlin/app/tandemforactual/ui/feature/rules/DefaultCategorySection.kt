@@ -18,6 +18,7 @@ import app.tandemforactual.ui.core.ui.CategoryPickerDialog
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.generated.resources.Res
@@ -54,7 +55,7 @@ internal fun DefaultCategorySection(
         ListRow(
             stringResource(Res.string.header_category),
             categoryOptions.firstOrNull { it.first == payee.defaultCategoryDraft }?.second ?: stringResource(Res.string.rules_no_default),
-            leading = RowLeading.Icon(Lucide.Folder),
+            leading = RowLeading.Icon(ConceptIcons.category),
             onClick = { picking = true },
         )
     }

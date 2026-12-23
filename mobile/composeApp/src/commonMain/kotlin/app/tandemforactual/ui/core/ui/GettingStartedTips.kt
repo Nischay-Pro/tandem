@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.theme.TandemIconSize
@@ -47,7 +48,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun GettingStartedTips() {
     GettingStartedTip(
-        Lucide.Tags,
+        ConceptIcons.category,
         stringResource(Res.string.getting_started_tap_category),
         stringResource(Res.string.getting_started_tap_category_detail),
     )

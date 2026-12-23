@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.tandemforactual.ui.core.state.FinancialGoal
 import app.tandemforactual.ui.core.state.HomeModule
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.goal_analysis
 import app.tandemforactual.ui.generated.resources.goal_analysis_detail
@@ -130,7 +131,7 @@ internal fun HomeModule.icon(): ImageVector =
         HomeModule.CARD_READINESS -> Lucide.WalletCards
         HomeModule.SAVINGS_GOALS -> Lucide.PiggyBank
         HomeModule.MONTH_SUMMARY -> Lucide.ChartColumnIncreasing
-        HomeModule.ACCOUNTS -> Lucide.Landmark
+        HomeModule.ACCOUNTS -> ConceptIcons.account
         HomeModule.BUDGET_SUMMARY -> Lucide.LayoutDashboard
         HomeModule.RECENT_ACTIVITY -> Lucide.ListChecks
         HomeModule.NET_WORTH -> Lucide.TrendingUp

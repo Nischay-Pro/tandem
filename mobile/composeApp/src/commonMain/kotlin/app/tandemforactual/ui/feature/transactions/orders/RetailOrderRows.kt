@@ -24,6 +24,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -245,7 +246,7 @@ private fun OrderItemRows(
             item.name,
             subtitle = name ?: stringResource(Res.string.retail_orders_keep_category),
             trailing = state.maskedCurrency(shares[index] * sign),
-            leading = categoryId?.let { state.categoryLeading(it, name.orEmpty()) } ?: RowLeading.Icon(Lucide.Tags),
+            leading = categoryId?.let { state.categoryLeading(it, name.orEmpty()) } ?: RowLeading.Icon(ConceptIcons.category),
             options = ListRowOptions(dense = true, showChevron = false),
             onClick = { onPick(index) },
         )

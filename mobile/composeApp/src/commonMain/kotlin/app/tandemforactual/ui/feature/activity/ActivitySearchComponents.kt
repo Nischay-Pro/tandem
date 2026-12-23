@@ -32,6 +32,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.cards.SurfaceCard
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -123,7 +124,7 @@ internal fun ActivitySearchSuggestion(
                     ActivitySearchField.DATE_MONTH_DAY,
                     -> Lucide.CalendarDays
 
-                    ActivitySearchField.ACCOUNT, ActivitySearchField.ACCOUNT_IN, ActivitySearchField.ACCOUNT_NOT_IN -> Lucide.WalletCards
+                    ActivitySearchField.ACCOUNT, ActivitySearchField.ACCOUNT_IN, ActivitySearchField.ACCOUNT_NOT_IN -> ConceptIcons.account
 
                     ActivitySearchField.CATEGORY,
                     ActivitySearchField.CATEGORY_GROUP,

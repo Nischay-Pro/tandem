@@ -45,6 +45,7 @@ import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
@@ -242,7 +243,7 @@ internal fun LoanPaymentSheet(
                 PaymentRow(
                     stringResource(Res.string.accounts_loan_paid_from),
                     sources.firstOrNull { it.first == started.sourceId }?.second.orEmpty(),
-                    Lucide.Wallet,
+                    ConceptIcons.account,
                 )
             }
             PaymentRow(stringResource(Res.string.accounts_loan_principal), state.maskedCurrency(payment.principalMinor), Lucide.Landmark)
@@ -391,7 +392,7 @@ private fun SourcePicker(
         ListRow(
             stringResource(Res.string.accounts_loan_paid_from),
             trailing = name,
-            leading = RowLeading.Icon(Lucide.Wallet),
+            leading = RowLeading.Icon(ConceptIcons.account),
             onClick = { expanded = true },
         )
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {

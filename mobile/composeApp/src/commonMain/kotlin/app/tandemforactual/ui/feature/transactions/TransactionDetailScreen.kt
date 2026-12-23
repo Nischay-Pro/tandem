@@ -67,6 +67,7 @@ import app.tandemforactual.ui.core.ui.transactionSyncOperations
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
@@ -330,7 +331,7 @@ private fun TransactionDetailFields(
         DividerLine()
         ListRow(
             stringResource(Res.string.sync_field_category),
-            leading = RowLeading.Icon(Lucide.Tags),
+            leading = RowLeading.Icon(ConceptIcons.category),
             trailing =
                 if (isSplitParent) {
                     stringResource(Res.string.transactions_split)

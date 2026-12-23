@@ -40,6 +40,7 @@ import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -236,9 +237,9 @@ private fun ActivityBulkPicker.title() =
 
 private fun ActivityBulkPicker.icon() =
     when (this) {
-        ActivityBulkPicker.CATEGORY -> Lucide.Tags
-        ActivityBulkPicker.PAYEE -> Lucide.Store
-        ActivityBulkPicker.ACCOUNT -> Lucide.Landmark
+        ActivityBulkPicker.CATEGORY -> ConceptIcons.category
+        ActivityBulkPicker.PAYEE -> ConceptIcons.payee
+        ActivityBulkPicker.ACCOUNT -> ConceptIcons.account
         ActivityBulkPicker.SCHEDULE -> Lucide.CalendarClock
         ActivityBulkPicker.ADD_TAG -> Lucide.Hash
         ActivityBulkPicker.REMOVE_TAG -> Lucide.Eraser

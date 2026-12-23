@@ -44,6 +44,7 @@ import app.tandemforactual.ui.core.ui.DatePickerDialog
 import app.tandemforactual.ui.core.ui.DayStepButtons
 import app.tandemforactual.ui.core.ui.TagNotesField
 import app.tandemforactual.ui.design.feedback.reservesNoticeSpace
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.PageColumn
@@ -138,13 +139,13 @@ internal fun TransactionFormDetailsCard(
             )
             if (showCategory) TransactionCategoryRow(state, navigation, category, onDismissKeypad)
         } else {
-            TransactionPickerRow(state.transactionPayee, stringResource(Res.string.route_choose_payee), Lucide.Store) {
+            TransactionPickerRow(state.transactionPayee, stringResource(Res.string.route_choose_payee), ConceptIcons.payee) {
                 onDismissKeypad()
                 navigation.open(AppRoute.CHOOSE_PAYEE)
             }
             if (showCategory) TransactionCategoryRow(state, navigation, category, onDismissKeypad)
             DividerLine()
-            TransactionPickerRow(state.transactionAccount, stringResource(Res.string.transactions_choose_account), Lucide.WalletCards) {
+            TransactionPickerRow(state.transactionAccount, stringResource(Res.string.transactions_choose_account), ConceptIcons.account) {
                 onDismissKeypad()
                 pickers.showAccountPicker = true
             }

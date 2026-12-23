@@ -69,6 +69,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.PageLazyColumn
@@ -241,7 +242,7 @@ private fun LazyListScope.pendingTransactionItems(
                     PendingChangeRow(
                         title = transaction?.payee ?: stringResource(Res.string.sync_transaction_fallback),
                         summary = pendingTransactionSummary(operation, transaction, state, mobileSession),
-                        icon = Lucide.Receipt,
+                        icon = ConceptIcons.transaction,
                         showDivider = index > 0,
                         onClick = {
                             mobileSession.clearTransactionWriteMessage()

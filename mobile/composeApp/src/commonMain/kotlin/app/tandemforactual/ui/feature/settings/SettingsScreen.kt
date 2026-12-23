@@ -32,6 +32,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -264,7 +265,7 @@ private fun BudgetSyncSection(
         SettingsPageRow(
             stringResource(Res.string.settings_manage_payees),
             stringResource(Res.string.settings_manage_payees_detail),
-            Lucide.Store,
+            ConceptIcons.payee,
             AppRoute.MANAGE_PAYEES,
             navigation,
         )

@@ -27,6 +27,7 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LocalRouteLazyListState
 import app.tandemforactual.ui.core.state.LocalRouteScrollState
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.currentWindowSizeInfo
 import app.tandemforactual.ui.design.theme.tandemFloatingEnter
@@ -73,7 +74,7 @@ internal fun BudgetActionDock(
                     enabled = !readOnlyMode,
                     label = stringResource(Res.string.budget_add_group),
                     contentDescription = stringResource(Res.string.budget_add_category_group),
-                    icon = Lucide.Folder,
+                    icon = ConceptIcons.categoryGroup,
                     outlined = true,
                     onClick = onAddGroup,
                 )
