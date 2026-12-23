@@ -90,6 +90,17 @@ class NetWorthCountingTest {
     }
 
     @Test
+    fun aGroupTotalAddsItsRowsWhateverTheirSplitsPartsAddUpTo() {
+        val rates = listOf(ExchangeRate("EUR", "USD", "2", "2026-01-01"))
+        val built = CountingInputs("home", rows, records, mapOf("euro" to "EUR"), "USD", rates, calendar, "2026-12-03").build()
+        val rows = built.todayBalances.byAccount.filterKeys { it in listOf("bank", "card", "euro") }
+        assertEquals(built.accountsTotal(rows.keys).totalMinor, built.groupTotal(rows).totalMinor)
+        val whole = rows + ("bank" to rows.getValue("bank") - 300)
+        assertEquals(built.accountsTotal(rows.keys).totalMinor - 300, built.groupTotal(whole).totalMinor)
+        assertEquals(0, built.groupTotal(emptyMap()).totalMinor)
+    }
+
+    @Test
     fun aBuildThatFinishesAfterANewerOneLandedIsDropped() {
         val holder = AppCountingHolder(CoroutineScope(StandardTestDispatcher(TestCoroutineScheduler())))
 

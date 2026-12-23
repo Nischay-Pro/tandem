@@ -3,6 +3,11 @@ package app.tandemforactual.data.database
 import androidx.room3.Query
 import kotlinx.coroutines.flow.Flow
 
+internal const val SPLIT_CHILDREN_SQL = """
+    SELECT * FROM budget_records
+    WHERE budgetId = :budgetId AND recordType = 'transaction' AND parentId = :parentId
+    """
+
 interface BudgetRecordLookups {
     @Query("SELECT recordType, recordId FROM budget_records WHERE budgetId = :budgetId AND remoteJson IS NOT NULL")
     suspend fun findRemoteRecordKeys(budgetId: String): List<RemoteBudgetRecordKey>
@@ -127,18 +132,7 @@ interface BudgetRecordLookups {
         recordId: String,
     ): Flow<BudgetRecordEntity?>
 
-    @Query(
-        """
-    SELECT * FROM budget_records
-    WHERE budgetId = :budgetId AND recordType = 'transaction'
-      AND (
-        (localJson IS NOT NULL AND json_valid(localJson) = 1
-          AND COALESCE(json_extract(localJson, '$.parentId'), json_extract(localJson, '$.parent_id')) = :parentId)
-        OR (remoteJson IS NOT NULL AND json_valid(remoteJson) = 1
-          AND COALESCE(json_extract(remoteJson, '$.parentId'), json_extract(remoteJson, '$.parent_id')) = :parentId)
-      )
-    """,
-    )
+    @Query(SPLIT_CHILDREN_SQL)
     suspend fun findSplitChildren(
         budgetId: String,
         parentId: String,

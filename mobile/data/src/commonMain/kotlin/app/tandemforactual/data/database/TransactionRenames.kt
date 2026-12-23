@@ -33,7 +33,7 @@ interface RecordTransactionRenames {
 
     /** Moves a split's local parts to its new id; a part that hasn't synced is named after its split. */
     @Query(
-        "UPDATE OR REPLACE budget_records SET recordId = replace(recordId, :tandemId, :actualId), localJson = json_set(localJson, '$.id', replace(recordId, :tandemId, :actualId), '$.parentId', :actualId) WHERE budgetId = :budgetId AND recordType = 'transaction' AND json_extract(CASE WHEN json_valid(localJson) THEN localJson END, '$.parentId') = :tandemId",
+        "UPDATE OR REPLACE budget_records SET recordId = replace(recordId, :tandemId, :actualId), parentId = :actualId, localJson = json_set(localJson, '$.id', replace(recordId, :tandemId, :actualId), '$.parentId', :actualId) WHERE budgetId = :budgetId AND recordType = 'transaction' AND json_extract(CASE WHEN json_valid(localJson) THEN localJson END, '$.parentId') = :tandemId",
     )
     suspend fun renameSplitParent(
         budgetId: String,

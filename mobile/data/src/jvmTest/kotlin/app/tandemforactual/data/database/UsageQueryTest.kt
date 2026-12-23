@@ -183,8 +183,8 @@ class UsageQueryTest {
                 listOf(
                     transaction("paid", accountId = "card", amountMinor = -2_000, date = "2026-03-01"),
                     transaction("split", accountId = "card", amountMinor = -1_000, date = "2026-03-02", isParent = true),
-                    transaction("split-a", accountId = "card", amountMinor = -600, date = "2026-03-02"),
-                    transaction("split-b", accountId = "card", amountMinor = -400, date = "2026-03-02"),
+                    transaction("split-a", accountId = "card", amountMinor = -600, date = "2026-03-02", parentId = "split"),
+                    transaction("split-b", accountId = "card", amountMinor = -400, date = "2026-03-02", parentId = "split"),
                     transaction("future", accountId = "card", amountMinor = -5_000, date = "2026-04-01"),
                     transaction("removed", accountId = "card", amountMinor = -9_000, date = "2026-03-03", remoteDeleted = true),
                     rule("by-account", condition("account", "is", "\"card\"")),
@@ -296,6 +296,7 @@ class UsageQueryTest {
         remoteDeleted: Boolean = false,
         local: String? = null,
         budgetId: String = BUDGET,
+        parentId: String? = null,
     ) = BudgetRecordEntity(
         budgetId = budgetId,
         recordType = "transaction",
@@ -313,6 +314,7 @@ class UsageQueryTest {
         amountMinor = amountMinor,
         budgetMonth = null,
         isParent = isParent,
+        parentId = parentId,
     )
 
     private companion object {
