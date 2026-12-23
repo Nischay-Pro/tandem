@@ -79,8 +79,8 @@ class UnsentChangesTest {
             server.loseUploadReplies = true
             phone.addPayee("Reply lost")
             val arrived = server.messages.size - before
-            assertTrue(arrived > 0)
-            assertEquals(arrived, phone.unsent())
+            assertTrue(arrived > 1)
+            assertEquals(1, phone.unsent())
 
             server.loseUploadReplies = false
             assertEquals(0, phone.unsentBudgetChanges("group", null, sendFirst = true))
