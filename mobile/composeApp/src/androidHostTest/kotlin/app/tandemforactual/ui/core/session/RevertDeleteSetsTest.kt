@@ -11,6 +11,8 @@ import app.tandemforactual.ui.core.session.transactions.revertDeleteSets
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_undo_change_failed
+import app.tandemforactual.ui.generated.resources.session_undo_open_history
+import app.tandemforactual.ui.generated.resources.session_undo_partial
 import app.tandemforactual.ui.generated.resources.sync_history_undo_done
 import app.tandemforactual.ui.generated.resources.sync_history_undo_nothing
 import kotlin.test.Test
@@ -27,62 +29,97 @@ class RevertDeleteSetsTest {
         vararg rows: RowChange,
     ) = ChangeSet(id, 1L, "node", rows.toList())
 
-    @Test
-    fun aSentDeleteIsUndoneBySettingsThatDeletedIt() =
-        runBlocking {
-            val history = BudgetChangeHistory("node", listOf(set("a", delete("t1")), set("b", edit("t1")), set("c", delete("t2"))))
-            val undone = mutableListOf<String>()
-            val outcome =
-                revertDeleteSets(history, setOf("t1")) {
-                    undone += it
-                    UndoResult(1, 0)
-                }
-            assertEquals(listOf("a"), undone)
-            assertEquals(uiText(Res.string.sync_history_undo_done) to InlineMessageKind.SUCCESS, outcome)
-        }
+    private fun outcome(
+        history: BudgetChangeHistory?,
+        vararg ids: String,
+        undo: suspend (String) -> UndoResult?,
+    ) = runBlocking { revertDeleteSets(history, ids.toSet(), undo) }
+
+    private val failed = uiText(Res.string.session_undo_change_failed) to InlineMessageKind.ERROR
 
     @Test
-    fun anUndoThatChangesNothingIsSaidSo() =
-        runBlocking {
-            val history = BudgetChangeHistory("node", listOf(set("a", delete("t1"))))
-            assertEquals(
-                uiText(Res.string.sync_history_undo_nothing) to InlineMessageKind.WARNING,
-                revertDeleteSets(history, setOf("t1")) { UndoResult(0, 1) },
-            )
-        }
-
-    @Test
-    fun anUnreadableHistoryNoDeleteOrAFailedUndoIsAFailure() =
-        runBlocking {
-            val failed = uiText(Res.string.session_undo_change_failed) to InlineMessageKind.ERROR
-            assertEquals(failed, revertDeleteSets(null, setOf("t1")) { UndoResult(1, 0) })
-            assertEquals(
-                failed,
-                revertDeleteSets(BudgetChangeHistory("node", listOf(set("a", edit("t1")))), setOf("t1")) { UndoResult(1, 0) },
-            )
-            assertEquals(failed, revertDeleteSets(BudgetChangeHistory("node", listOf(set("a", delete("t1")))), setOf("t1")) { null })
-        }
-
-    @Test
-    fun aSetThatAlsoChangedSomethingElseStaysAsItWasAndTheOtherSideOfATransferComesBack() =
-        runBlocking {
-            val undone = mutableListOf<String>()
-            val record: suspend (String) -> UndoResult? = {
+    fun aSentDeleteIsUndoneBySettingsThatDeletedIt() {
+        val history = BudgetChangeHistory("node", listOf(set("a", delete("t1")), set("b", edit("t1")), set("c", delete("t2"))))
+        val undone = mutableListOf<String>()
+        val result =
+            outcome(history, "t1") {
                 undone += it
                 UndoResult(1, 0)
             }
-            val mixed = BudgetChangeHistory("node", listOf(set("mixed", delete("t1"), edit("t9"))))
-            val failed = uiText(Res.string.session_undo_change_failed) to InlineMessageKind.ERROR
-            assertEquals(failed, revertDeleteSets(mixed, setOf("t1"), record))
-            val withOtherRow = BudgetChangeHistory("node", listOf(set("other", delete("t1"), RowChange("payees", "p", emptyList()))))
-            assertEquals(failed, revertDeleteSets(withOtherRow, setOf("t1"), record))
-            assertEquals(emptyList(), undone)
+        assertEquals(listOf("a"), undone)
+        assertEquals(uiText(Res.string.sync_history_undo_done) to InlineMessageKind.SUCCESS, result.message)
+        assertEquals(emptySet(), result.unresolved)
+    }
 
-            val transfer = BudgetChangeHistory("node", listOf(set("pair", delete("t1"), delete("t1-other"))))
-            assertEquals(
-                uiText(Res.string.sync_history_undo_done) to InlineMessageKind.SUCCESS,
-                revertDeleteSets(transfer, setOf("t1"), record),
-            )
-            assertEquals(listOf("pair"), undone)
+    @Test
+    fun anUndoThatChangesNothingIsSaidSo() {
+        val history = BudgetChangeHistory("node", listOf(set("a", delete("t1"))))
+        assertEquals(
+            uiText(Res.string.sync_history_undo_nothing) to InlineMessageKind.WARNING,
+            outcome(history, "t1") { UndoResult(0, 1) }.message,
+        )
+    }
+
+    @Test
+    fun anUnreadableHistoryOrNoDeleteIsAFailureThatCanBeTriedAgain() {
+        listOf(null, BudgetChangeHistory("node", listOf(set("a", edit("t1"))))).forEach { history ->
+            val result = outcome(history, "t1") { UndoResult(1, 0) }
+            assertEquals(failed, result.message)
+            assertEquals(setOf("t1"), result.unresolved)
         }
+    }
+
+    @Test
+    fun aFailedUndoAddsNoSecondNoticeAndKeepsItsIds() {
+        val result = outcome(BudgetChangeHistory("node", listOf(set("a", delete("t1")))), "t1") { null }
+        assertEquals(null, result.message)
+        assertEquals(setOf("t1"), result.unresolved)
+    }
+
+    @Test
+    fun aPartialUndoKeepsOnlyTheIdsThatFailed() {
+        val history = BudgetChangeHistory("node", listOf(set("a", delete("t1")), set("b", delete("t2")), set("c", delete("t3"))))
+        val result = outcome(history, "t1", "t2", "t3") { if (it == "b") null else UndoResult(1, 0) }
+        assertEquals(uiText(Res.string.session_undo_partial, 2, 3) to InlineMessageKind.WARNING, result.message)
+        assertEquals(setOf("t2"), result.unresolved)
+    }
+
+    @Test
+    fun deletingOneSplitPartAlsoUpdatingItsParentIsUndone() {
+        val parent =
+            RowChange(
+                "transactions",
+                "parent",
+                listOf(FieldChange("error", null, CrdtValue.Text("e"), "t"), FieldChange("isParent", null, CrdtValue.Number(0.0), "t")),
+            )
+        val undone = mutableListOf<String>()
+        val result =
+            outcome(BudgetChangeHistory("node", listOf(set("part", delete("t1"), parent))), "t1") {
+                undone += it
+                UndoResult(2, 0)
+            }
+        assertEquals(listOf("part"), undone)
+        assertEquals(uiText(Res.string.sync_history_undo_done) to InlineMessageKind.SUCCESS, result.message)
+    }
+
+    @Test
+    fun aSetThatAlsoChangedSomethingElseStaysAsItWasAndPointsToChangeHistory() {
+        val undone = mutableListOf<String>()
+        val record: suspend (String) -> UndoResult? = {
+            undone += it
+            UndoResult(1, 0)
+        }
+        val open = uiText(Res.string.session_undo_open_history) to InlineMessageKind.WARNING
+        val mixed = BudgetChangeHistory("node", listOf(set("mixed", delete("t1"), edit("t9"))))
+        assertEquals(open, outcome(mixed, "t1", undo = record).message)
+        val withOtherRow = BudgetChangeHistory("node", listOf(set("other", delete("t1"), RowChange("payees", "p", emptyList()))))
+        val result = outcome(withOtherRow, "t1", undo = record)
+        assertEquals(open, result.message)
+        assertEquals(emptySet(), result.unresolved)
+        assertEquals(emptyList(), undone)
+
+        val transfer = BudgetChangeHistory("node", listOf(set("pair", delete("t1"), delete("t1-other"))))
+        assertEquals(uiText(Res.string.sync_history_undo_done) to InlineMessageKind.SUCCESS, outcome(transfer, "t1", undo = record).message)
+        assertEquals(listOf("pair"), undone)
+    }
 }

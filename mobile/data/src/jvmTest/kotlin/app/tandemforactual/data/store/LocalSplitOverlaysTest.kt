@@ -230,7 +230,7 @@ class LocalSplitOverlaysTest : LocalBudgetRepositoryFixtures() {
         }
 
     @Test
-    fun editingASplitKeepsTheTransferPartsPayeeSoItStaysATransfer() =
+    fun editingASplitKeepsAPartsOwnPayeeWhateverItsTransferFlagSays() =
         runBlocking {
             val database = newDatabase()
             try {
@@ -261,7 +261,7 @@ class LocalSplitOverlaysTest : LocalBudgetRepositoryFixtures() {
                         part("child-1", """{"id":"child-1","parentId":"parent-1","account":"checking","amount":-5000}""", null),
                         part(
                             "child-2",
-                            """{"id":"child-2","parentId":"parent-1","account":"checking","payee":"to-savings","transferId":"other","amount":-5000}""",
+                            """{"id":"child-2","parentId":"parent-1","account":"checking","payee":"to-savings","amount":-5000}""",
                             "to-savings",
                         ),
                     ),
@@ -274,7 +274,6 @@ class LocalSplitOverlaysTest : LocalBudgetRepositoryFixtures() {
 
                 val part = database.budgetRecordDao().find(BUDGET, "transaction", "child-2")
                 assertEquals("to-savings", part?.payeeId)
-                assertEquals(true, part?.transfer)
             } finally {
                 database.close()
             }

@@ -140,7 +140,7 @@ private fun buildOptimisticChild(
 ): BudgetRecordEntity {
     val accountId = line.stringField("account", "accountId") ?: parent.accountId
     val categoryId = line.stringField("category", "categoryId")
-    val payeeId = line.stringField("payee", "payeeId") ?: existing?.takeIf { it.transfer == true }?.payeeId ?: parent.payeeId
+    val payeeId = line.stringField("payee", "payeeId") ?: existing?.payeeId ?: parent.payeeId
     val amountMinor = line.longField("amount", "amountMinor")
     val notes = line.stringField("notes")
     val childJson =

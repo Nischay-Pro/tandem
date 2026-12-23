@@ -64,11 +64,8 @@ internal suspend fun TransactionController.undoTransactionDeletes(notice: UndoNo
         val restored = notice.transactionIds.filterTo(mutableSetOf()) { restoreDeletedTransaction(localRepository, notice.budgetId, it) }
         host.loadLocalRecords(notice.budgetId)
         val sent = notice.transactionIds - restored
-        if (sent.isEmpty() || undoSentDeletes(localRepository, notice.budgetId, sent)) {
-            dismissUndoNotice(notice.id)
-        } else {
-            keepUndoNotice(notice.id, sent)
-        }
+        val left = if (sent.isEmpty()) emptySet() else undoSentDeletes(localRepository, notice.budgetId, sent)
+        if (left.isEmpty()) dismissUndoNotice(notice.id) else keepUndoNotice(notice.id, left)
     } finally {
         undoing.end(notice.id)
     }

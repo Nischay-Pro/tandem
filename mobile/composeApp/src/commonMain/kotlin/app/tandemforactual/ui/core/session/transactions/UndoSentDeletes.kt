@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.session.transactions
 
 import app.tandemforactual.api.client.BudgetChangeHistory
+import app.tandemforactual.data.actual.ChangeSet
 import app.tandemforactual.data.actual.RowChange
 import app.tandemforactual.data.actual.UndoResult
 import app.tandemforactual.data.store.LocalBudgetRepository
@@ -17,6 +18,8 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_undo_change_failed
+import app.tandemforactual.ui.generated.resources.session_undo_open_history
+import app.tandemforactual.ui.generated.resources.session_undo_partial
 import app.tandemforactual.ui.generated.resources.session_undo_still_sending
 import app.tandemforactual.ui.generated.resources.sync_history_undo_done
 import app.tandemforactual.ui.generated.resources.sync_history_undo_nothing
@@ -24,23 +27,29 @@ import kotlinx.coroutines.delay
 
 /**
  * Undoes deletes that already reached Actual by reverting the change sets that deleted them, as Change history does,
- * after the ones still being sent have landed. False when it didn't work, with the reason shown, so Undo can be tried again.
+ * after the ones still being sent have landed. Returns the ids still to undo, which a retry can try again.
  */
 internal suspend fun TransactionController.undoSentDeletes(
     repository: LocalBudgetRepository,
     budgetId: String,
     transactionIds: Set<String>,
-): Boolean {
+): Set<String> {
     if (!deletesSettled(repository, budgetId, transactionIds)) {
         showNotice(uiText(Res.string.session_undo_still_sending), budgetId, InlineMessageKind.WARNING)
-        return false
+        return transactionIds
     }
     val password = host.scheduleActionEncryptionPasswords[budgetId]
     val history = host.insights.loadChangeHistory(budgetId, password)
-    val (message, kind) = revertDeleteSets(history, transactionIds) { host.insights.undoChange(budgetId, it, password) }
-    showNotice(message, budgetId, kind)
-    return kind != InlineMessageKind.ERROR
+    val outcome = revertDeleteSets(history, transactionIds) { host.insights.undoChange(budgetId, it, password) }
+    outcome.message?.let { (message, kind) -> showNotice(message, budgetId, kind) }
+    return outcome.unresolved
 }
+
+/** How reverting the change sets of some deletes went: what to tell the person, if anything, and what is left to undo. */
+internal class DeleteUndoOutcome(
+    val message: Pair<UiText, InlineMessageKind>?,
+    val unresolved: Set<String>,
+)
 
 /** Waits up to [timeoutMillis] for the deletes of [transactionIds] that are being sent; false when one still is. */
 internal suspend fun deletesSettled(
@@ -66,27 +75,56 @@ internal suspend fun deletesSettled(
 }
 
 /**
- * Reverts each change set in [history] that deleted one of [transactionIds] through [undo], and says how it went. A set
- * that also changed something else is left alone, since undoing it would revert that too.
+ * Reverts each change set in [history] that deleted one of [transactionIds] through [undo]. A set may also update the
+ * parent of a split part it deletes. A set that changed anything else is left alone, since undoing it would revert
+ * that too, and the person is pointed to Change history. A failed [undo] has already told the person why.
  */
 internal suspend fun revertDeleteSets(
     history: BudgetChangeHistory?,
     transactionIds: Set<String>,
     undo: suspend (changeId: String) -> UndoResult?,
-): Pair<UiText, InlineMessageKind> {
-    val sets =
-        history
-            ?.changes
-            .orEmpty()
-            .filter { set -> set.rows.any { it.row in transactionIds && it.isDelete() } && set.rows.all { it.isDelete() } }
-    val results = sets.mapNotNull { undo(it.id) }
+): DeleteUndoOutcome {
+    val found = history?.changes.orEmpty().filter { set -> set.rows.any { it.row in transactionIds && it.isDelete() } }
+    val (sets, shared) = found.partition { set -> set.rows.all { it.isDelete() || it.isSplitParentUpdate() } }
+    val results = sets.map { it to undo(it.id) }
+    val failed = results.filter { it.second == null }.flatMapTo(mutableSetOf()) { (set, _) -> set.deletedAmong(transactionIds) }
+    val reverted = results.mapNotNull { it.second }
     return when {
-        sets.isEmpty() || results.size < sets.size -> uiText(Res.string.session_undo_change_failed) to InlineMessageKind.ERROR
-        results.sumOf { it.reverted } == 0 -> uiText(Res.string.sync_history_undo_nothing) to InlineMessageKind.WARNING
-        else -> uiText(Res.string.sync_history_undo_done) to InlineMessageKind.SUCCESS
+        found.isEmpty() -> {
+            DeleteUndoOutcome(uiText(Res.string.session_undo_change_failed) to InlineMessageKind.ERROR, transactionIds)
+        }
+
+        sets.isEmpty() -> {
+            DeleteUndoOutcome(uiText(Res.string.session_undo_open_history) to InlineMessageKind.WARNING, emptySet())
+        }
+
+        reverted.isEmpty() -> {
+            DeleteUndoOutcome(null, failed)
+        }
+
+        failed.isNotEmpty() -> {
+            DeleteUndoOutcome(
+                uiText(Res.string.session_undo_partial, reverted.size, sets.size) to InlineMessageKind.WARNING,
+                failed,
+            )
+        }
+
+        reverted.sumOf { it.reverted } == 0 -> {
+            DeleteUndoOutcome(uiText(Res.string.sync_history_undo_nothing) to InlineMessageKind.WARNING, emptySet())
+        }
+
+        else -> {
+            DeleteUndoOutcome(uiText(Res.string.sync_history_undo_done) to InlineMessageKind.SUCCESS, emptySet())
+        }
     }
 }
 
+private fun ChangeSet.deletedAmong(ids: Set<String>) = rows.filter { it.isDelete() && it.row in ids }.map { it.row }
+
 private fun RowChange.isDelete() = dataset == TRANSACTIONS_FIELD && deleted
+
+private fun RowChange.isSplitParentUpdate() = dataset == TRANSACTIONS_FIELD && fields.all { it.column in SPLIT_PARENT_COLUMNS }
+
+private val SPLIT_PARENT_COLUMNS = setOf("error", "isParent", "is_parent")
 
 private val IN_FLIGHT_STATUSES = setOf(SENDING_STATUS, UNCERTAIN_STATUS)

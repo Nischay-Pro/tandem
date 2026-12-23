@@ -8,6 +8,9 @@ internal class ActualTransactionRecords(
     private val db: ActualDatabase,
 ) {
     private val ids = TandemTransactionIds(db)
+    private val transferPayees by lazy {
+        db.query("SELECT id FROM payees WHERE transfer_acct IS NOT NULL AND tombstone = 0").mapTo(mutableSetOf()) { it["id"] as String }
+    }
     private val newestSortOrderFirst =
         compareByDescending<Row> {
             (it["sort_order"] as Number?)?.toDouble() ?: 0.0
@@ -43,6 +46,20 @@ internal class ActualTransactionRecords(
     private fun body(
         row: Row,
         subtransactions: List<JsonObject> = emptyList(),
+    ): JsonObject {
+        val fields = fields(row, subtransactions)
+        return if (row["transfer_id"] == null &&
+            row["payee"] in transferPayees
+        ) {
+            JsonObject(fields + ("isTransfer" to JsonPrimitive(true)))
+        } else {
+            fields
+        }
+    }
+
+    private fun fields(
+        row: Row,
+        subtransactions: List<JsonObject>,
     ): JsonObject =
         jsonObjectOf(
             "id" to JsonPrimitive(row["id"] as String),
