@@ -73,7 +73,7 @@ When [Months side by side](#months-side-by-side) is on, Tandem writes this sum o
 ### Assign money
 
 1. Tap a category, then tap **Assigned** under **This month**.
-2. Type the amount, or tap a quick amount:
+2. Type the amount on the keypad (the decimal key makes the digits whole units), or tap a quick amount:
    - **Same as last month**: what the category had assigned last month.
    - **Last month's spending**: what it spent last month.
    - **Cover overspending**: enough to bring a negative balance back to zero.
