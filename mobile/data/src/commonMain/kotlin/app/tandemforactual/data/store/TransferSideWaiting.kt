@@ -19,7 +19,7 @@ private suspend fun LocalBudgetRepository.waitingTransferOwnerId(record: BudgetR
     val dao = database.budgetRecordDao()
     if (record.isTransferSide()) {
         val ownerId = record.recordId.removeSuffix(SIDE_SUFFIX)
-        return ownerId.takeIf { dao.find(record.budgetId, TRANSACTION_RECORD_TYPE, ownerId)?.localJson != null }
+        return ownerId.takeIf { dao.find(record.budgetId, TRANSACTION_RECORD_TYPE, ownerId) != null }
     }
     val ownerId = record.remoteJson?.let(::transferIdOf)?.takeIf { record.localJson != null && !hasOwnChange(record) } ?: return null
     return ownerId.takeIf { database.outboxDao().findNewestUnresolvedForRecord(record.budgetId, TRANSACTION_RECORD_TYPE, it) != null }

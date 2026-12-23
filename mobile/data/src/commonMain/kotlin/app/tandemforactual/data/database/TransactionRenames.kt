@@ -41,26 +41,33 @@ interface RecordTransactionRenames {
         actualId: String,
     ): Int
 
-    /** Drops the other sides shown for waiting transfers once Actual's own has arrived or their transaction has no waiting change left. */
+    /** Drops the other sides shown for waiting transfers once Actual's own has arrived, or their transaction is gone or no longer a transfer. */
     @Query(
         """
     DELETE FROM budget_records
     WHERE budgetId = :budgetId AND recordType = 'transaction' AND remoteJson IS NULL AND localJson IS NOT NULL
       AND recordId LIKE '%-transfer'
-      AND (
-        NOT EXISTS (
-          SELECT 1 FROM budget_records AS own
-          WHERE own.budgetId = budget_records.budgetId AND own.recordType = 'transaction'
-            AND own.recordId = substr(budget_records.recordId, 1, length(budget_records.recordId) - 9)
-            AND own.localJson IS NOT NULL AND own.localDeleted = 0
-        )
-        OR EXISTS (
-          SELECT 1 FROM budget_records AS own
-          WHERE own.budgetId = budget_records.budgetId AND own.recordType = 'transaction'
-            AND own.recordId = substr(budget_records.recordId, 1, length(budget_records.recordId) - 9)
-            AND own.remoteJson IS NOT NULL AND own.remoteDeleted = 0
-            AND COALESCE(json_extract(own.remoteJson, '$.transferId'), json_extract(own.remoteJson, '$.transfer_id')) IS NOT NULL
-        )
+      AND NOT EXISTS (
+        SELECT 1 FROM budget_records AS own
+        WHERE own.budgetId = budget_records.budgetId AND own.recordType = 'transaction'
+          AND own.recordId = substr(budget_records.recordId, 1, length(budget_records.recordId) - 9)
+          AND own.localDeleted = 0
+          AND own.remoteDeleted = 0
+          AND (
+            (
+              COALESCE(json_extract(own.remoteJson, '$.transferId'), json_extract(own.remoteJson, '$.transfer_id')) IS NOT NULL
+              AND NOT EXISTS (
+                SELECT 1 FROM budget_records AS real
+                WHERE real.budgetId = own.budgetId AND real.recordType = 'transaction'
+                  AND real.remoteJson IS NOT NULL AND real.remoteDeleted = 0
+                  AND real.recordId = COALESCE(json_extract(own.remoteJson, '$.transferId'), json_extract(own.remoteJson, '$.transfer_id'))
+              )
+            )
+            OR (
+              own.localJson IS NOT NULL
+              AND COALESCE(json_extract(own.remoteJson, '$.transferId'), json_extract(own.remoteJson, '$.transfer_id')) IS NULL
+            )
+          )
       )
     """,
     )
