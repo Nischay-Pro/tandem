@@ -3,8 +3,15 @@ import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.LocalOperationConflictException
+import app.tandemforactual.data.store.LocalRecordProjection
+import app.tandemforactual.data.store.LocalWriteAction
+import app.tandemforactual.data.store.LocalWriteRequest
+import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.WaitingPostedBillException
+import app.tandemforactual.data.store.WaitingTransferSideException
+import app.tandemforactual.data.store.applyFullSnapshot
 import app.tandemforactual.data.store.discardWrite
+import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.data.store.readPendingWrites
@@ -36,6 +43,8 @@ import app.tandemforactual.ui.generated.resources.session_sync_open_budget_first
 import app.tandemforactual.ui.generated.resources.session_transaction_posted_bill_waiting
 import app.tandemforactual.ui.generated.resources.session_transaction_status_unknown
 import app.tandemforactual.ui.generated.resources.session_transaction_syncing
+import app.tandemforactual.ui.generated.resources.session_transaction_transfer_side_waiting
+import app.tandemforactual.ui.generated.resources.session_transaction_transfer_side_waiting_unnamed
 import app.tandemforactual.ui.generated.resources.session_transaction_waiting_to_sync
 import app.tandemforactual.ui.generated.resources.transactions_date_before_minimum
 import app.tandemforactual.ui.generated.resources.transactions_date_confirm_future
@@ -85,6 +94,71 @@ class TransactionWriteRulesTest {
             bulkMessage(uiText(Res.string.session_bulk_marked_cleared), 2, 0, 1),
         )
     }
+
+    @Test
+    fun theOtherSideOfAWaitingTransferNamesTheTransferThatCanBeChanged() {
+        assertEquals(
+            uiText(Res.string.session_transaction_transfer_side_waiting, "Joint checking"),
+            conflictMessage(WaitingTransferSideException("t1", "Joint checking")),
+        )
+        assertEquals(
+            uiText(Res.string.session_transaction_transfer_side_waiting_unnamed),
+            conflictMessage(WaitingTransferSideException("t1", null)),
+        )
+        assertEquals(transferSideWaitingMessage(null), conflictMessage(WaitingTransferSideException("t1", null)))
+    }
+
+    @Test
+    fun aSelectionLeavesOutBillsAndOtherSidesButKeepsASideWhoseTransferIsSelectedToo() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 1_000L }
+
+                fun record(
+                    type: String,
+                    id: String,
+                    body: String,
+                ) = RemoteBudgetRecord("budget-1", type, id, "revision-1", body, "generation-1")
+                repository.applyFullSnapshot(
+                    "budget-1",
+                    "generation-1",
+                    "cursor-1",
+                    null,
+                    listOf(
+                        record("account", "checking", """{"id":"checking"}"""),
+                        record("payee", "to-savings", """{"id":"to-savings","transfer_acct":"savings"}"""),
+                    ),
+                )
+                val body = """{"id":"t1","account":"checking","amount":-100,"date":"2026-10-01","payee":"to-savings"}"""
+                repository.enqueueWrite(
+                    LocalWriteRequest(
+                        operationId = "op-t1",
+                        idempotencyKey = "key-t1",
+                        budgetId = "budget-1",
+                        recordType = "transaction",
+                        recordId = "t1",
+                        action = LocalWriteAction.CREATE,
+                        baseRevision = null,
+                        baseSnapshotJson = null,
+                        patchJson = body,
+                        optimisticJson = body,
+                        createdAtEpochMs = 1L,
+                        optimisticProjection = LocalRecordProjection("2026-10-01", "checking", null, "to-savings", -100L, null),
+                    ),
+                )
+
+                val alone = repository.waitingSelection("budget-1", listOf("t1-transfer", "other"))
+                assertEquals(setOf("t1-transfer"), alone.leftOut)
+                assertEquals(setOf("t1-transfer"), alone.sides)
+                assertEquals(emptySet(), alone.bills)
+                val together = repository.waitingSelection("budget-1", listOf("t1", "t1-transfer"))
+                assertEquals(emptySet(), together.leftOut)
+                assertEquals(setOf("t1-transfer"), together.together)
+            } finally {
+                database.close()
+            }
+        }
 
     @Test
     fun savingAnEditCannotReplaceAConflictedTransactionWrite() =

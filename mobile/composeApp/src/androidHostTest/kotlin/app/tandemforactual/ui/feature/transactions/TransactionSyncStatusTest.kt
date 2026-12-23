@@ -16,8 +16,10 @@ import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.ui.SyncNoticeCard
 import app.tandemforactual.ui.core.ui.TransactionRow
 import app.tandemforactual.ui.core.ui.transactionSyncNeedsReview
+import app.tandemforactual.ui.core.ui.transactionSyncOperation
 import app.tandemforactual.ui.core.ui.transactionSyncOperations
 import app.tandemforactual.ui.core.ui.transactionSyncShortLabel
+import app.tandemforactual.ui.core.ui.transactionToOpen
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTheme
@@ -30,6 +32,7 @@ import com.composables.icons.lucide.Lucide
 import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -107,6 +110,38 @@ class TransactionSyncStatusTest {
                 .asAndroidBitmap()
                 .compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
         }
+    }
+
+    @Test
+    fun theOtherSideOfAWaitingTransferShowsTheSameLabelAndOpensTheTransferThatWaits() {
+        val operations = transactionSyncOperations(listOf(operation("a", "t1", "queued")))
+        val owner = TransactionItem("Savings", "", "Nov 19", -20_000L, "S", recordId = "t1")
+        val side = TransactionItem("Checking", "", "Nov 19", 20_000L, "C", recordId = "t1-transfer", transferOwnerId = "t1")
+        val own = side.copy(recordId = "t9", transferOwnerId = "t8")
+        val unrelated = side.copy(recordId = "t3", transferOwnerId = "t2")
+
+        assertEquals("queued", transactionSyncOperation(operations, side)?.status)
+        assertEquals("queued", transactionSyncOperation(operations, owner)?.status)
+        assertNull(transactionSyncOperation(operations, own))
+        assertNull(transactionSyncOperation(operations, unrelated))
+        assertNull(transactionSyncOperation(operations, side.copy(recordId = null)))
+        assertEquals(owner, transactionToOpen(operations, listOf(side, owner), side))
+        assertEquals(side, transactionToOpen(operations, listOf(side), side))
+        assertEquals(own, transactionToOpen(operations, listOf(own, owner), own))
+        assertEquals(owner, transactionToOpen(operations, listOf(owner), owner))
+        assertEquals(setOf("t1"), operations.keys)
+
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                TransactionRow(
+                    side,
+                    privacyModeEnabled = false,
+                    activityStyle = true,
+                    syncStatus = transactionSyncOperation(operations, side)?.status,
+                ) {}
+            }
+        }
+        composeTestRule.onNodeWithText("Waiting", useUnmergedTree = true).assertExists()
     }
 
     private fun operation(

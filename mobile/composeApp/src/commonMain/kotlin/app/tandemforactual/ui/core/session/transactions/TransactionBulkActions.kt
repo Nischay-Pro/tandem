@@ -24,6 +24,7 @@ import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.postedBillWaitingMessage
+import app.tandemforactual.ui.core.session.transferSideWaitingMessage
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_bulk_approved
 import app.tandemforactual.ui.generated.resources.session_bulk_category_cleared
@@ -76,12 +77,21 @@ internal suspend fun TransactionController.applyBulkEdits(
     val now = host.nowEpochMillis()
     val writes = plan.changes.mapNotNull { (target, fields) -> selection.updateWrite(budgetId, target.id, fields, now) }
     val unchanged = plan.skipped + plan.changes.size - writes.size
-    if (writes.isEmpty() && selection.postedBills.isNotEmpty()) return refuseWaitingBills()
+    if (writes.isEmpty() && selection.postedBills.isNotEmpty()) return refuseWaiting(selection)
     return enqueueBulk(budgetId, writes, bulkMessage(verb, writes.size, unchanged, selection.postedBills.size))
 }
 
-private fun TransactionController.refuseWaitingBills(): Boolean {
-    host.reportTransactionWriteMessage(postedBillWaitingMessage())
+private fun TransactionController.refuseWaiting(selection: BulkSelection): Boolean {
+    host.reportTransactionWriteMessage(
+        if (selection.postedBills.all {
+                it in selection.transferSides
+            }
+        ) {
+            transferSideWaitingMessage(null)
+        } else {
+            postedBillWaitingMessage()
+        },
+    )
     return false
 }
 
@@ -100,7 +110,7 @@ internal suspend fun TransactionController.duplicateTransactions(
             val patch = bulkDuplicatePatch(source.body)
             BulkWrite(selection.bulkRequest(budgetId, id, LocalWriteAction.CREATE, null, null, patch, duplicateOptimistic(id, patch), now))
         }
-    if (writes.isEmpty() && selection.postedBills.isNotEmpty()) return refuseWaitingBills()
+    if (writes.isEmpty() && selection.postedBills.isNotEmpty()) return refuseWaiting(selection)
     return enqueueBulk(
         budgetId,
         writes,
@@ -136,7 +146,7 @@ internal suspend fun TransactionController.mergeTransactions(
 ): Boolean {
     if (!canWriteBulk()) return false
     val selection = readBulkSelection(budgetId, ids) ?: return false
-    if (selection.postedBills.isNotEmpty()) return refuseWaitingBills()
+    if (selection.postedBills.isNotEmpty()) return refuseWaiting(selection)
     val planned = planBulkMerge(selection.targets)
     val plan = planned.first
     if (plan == null) {
