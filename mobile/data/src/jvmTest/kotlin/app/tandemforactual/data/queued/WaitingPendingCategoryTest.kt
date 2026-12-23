@@ -59,6 +59,55 @@ class WaitingPendingCategoryTest {
         assertEquals(listOf(1_000L), november.second.numbers("totalIncome"))
     }
 
+    @Test
+    fun spendingInANewCategoryDeletedWhileWaitingCountsInItsTransferCategory() {
+        val deleted = edits.take(1) + QueuedBudgetEdit(QueuedEditKind.DELETE_CATEGORY, "pets", "food", null, "delete-pets")
+        val (november, _) =
+            queuedMonths(
+                listOf("2026-11" to month("2026-11", true), "2026-12" to month("2026-12", true)),
+                deleted,
+                WaitingActivity(mapOf("2026-11" to mapOf("pets" to -500L, "food" to -100L))),
+            )
+
+        assertEquals(-600L, november.second.category("food").long("spent"))
+        assertEquals(-600L, november.second.category("food").long("balance"))
+        assertEquals(-600L, november.second.long("totalSpent"))
+    }
+
+    @Test
+    fun aChainOfDeletesOfNewCategoriesEndsInTheLastTransferCategory() {
+        val chain =
+            edits.take(1) +
+                QueuedBudgetEdit(QueuedEditKind.CREATE_CATEGORY, "toys", null, null, "new-toys", groupId = "everyday", name = "Toys") +
+                QueuedBudgetEdit(QueuedEditKind.DELETE_CATEGORY, "pets", "toys", null, "delete-pets") +
+                QueuedBudgetEdit(QueuedEditKind.DELETE_CATEGORY, "toys", "food", null, "delete-toys")
+        val (november, _) =
+            queuedMonths(
+                listOf("2026-11" to month("2026-11", true), "2026-12" to month("2026-12", true)),
+                chain,
+                WaitingActivity(mapOf("2026-11" to mapOf("pets" to -500L, "toys" to -50L))),
+            )
+
+        assertEquals(-550L, november.second.category("food").long("spent"))
+    }
+
+    @Test
+    fun spendingInANewCategoryDeletedWithoutATransferCategoryCountsNowhere() {
+        val deleted = edits.take(1) + QueuedBudgetEdit(QueuedEditKind.DELETE_CATEGORY, "pets", null, null, "delete-pets")
+        val (november, _) =
+            queuedMonths(
+                listOf("2026-11" to month("2026-11", true), "2026-12" to month("2026-12", true)),
+                deleted,
+                WaitingActivity(mapOf("2026-11" to mapOf("pets" to -500L))),
+            )
+
+        assertEquals(0L, november.second.category("food").long("spent"))
+        assertEquals(0L, november.second.long("totalSpent"))
+    }
+
+    private fun JsonObject.category(id: String) =
+        objects("categoryGroups").flatMap { it.objects("categories") }.first { it.text("id") == id }
+
     private fun JsonObject.numbers(vararg keys: String): List<Long?> = keys.map { long(it) }
 
     private fun month(

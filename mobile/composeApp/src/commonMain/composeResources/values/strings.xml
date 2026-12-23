@@ -1273,13 +1273,10 @@
     <string name="budget_hold_amount">Hold amount</string>
     <string name="budget_hold_automatic_detail">Income categories set to hold their money are holding it for next month, so you can’t hold more by hand.</string>
     <string name="budget_hold_capped">To budget has only %1$s, so that’s what will be held.</string>
-    <string name="budget_hold_divide_by_zero">Can’t divide by zero.</string>
-    <string name="budget_hold_largest_amount">Largest amount is %1$s.</string>
     <string name="budget_hold_next_month">Hold for next month</string>
     <string name="budget_hold_overbudgeted">This month is overbudgeted. Move money back before holding it for next month.</string>
     <string name="budget_hold_overbudgeted_release">This month is overbudgeted by %1$s. Release the hold to cover it.</string>
     <string name="budget_hold_release_all">Release all</string>
-    <string name="budget_hold_too_large">Amount is too large.</string>
     <string name="budget_holding">Holding…</string>
     <string name="budget_icon">Icon</string>
     <string name="budget_icon_automatic">Automatic</string>
@@ -4965,6 +4962,7 @@
     <string name="session_bulk_merge_split">Split transactions can’t be merged.</string>
     <string name="session_bulk_merge_sync_first">Sync these transactions before merging them.</string>
     <string name="session_bulk_merged">Merged 2 transactions</string>
+    <string name="session_bulk_message_left_out">%1$s · %2$s left out because they wait to sync with another change</string>
     <string name="session_bulk_message_unchanged">%1$s · %2$s, %3$s unchanged</string>
     <string name="session_bulk_moved">Moved</string>
     <string name="session_bulk_nothing_to_change">Nothing to change. These transactions already match, or are waiting to sync.</string>
@@ -5368,6 +5366,7 @@
     <string name="session_transaction_needs_review">Review this transaction in Pending Changes before editing it.</string>
     <string name="session_transaction_no_changes">There are no transaction changes to save.</string>
     <string name="session_transaction_open_failed">Tandem couldn’t open this transaction. Sync the budget before editing.</string>
+    <string name="session_transaction_posted_bill_waiting">This transaction comes from a bill you posted and is waiting to sync. You can change it once it has synced. To take the post back, use Undo in Pending changes before it’s sent.</string>
     <string name="session_transaction_save_unconfirmed">Tandem couldn’t confirm the save. Check Activity before adding it again.</string>
     <string name="session_transaction_saved_waiting">Saved on this device and waiting to sync.</string>
     <string name="session_transaction_saved_waiting_long">The transaction is saved on this device and is waiting to sync.</string>
@@ -5375,6 +5374,8 @@
     <string name="session_transaction_started_syncing">This transaction started syncing. Check Pending Changes before changing it.</string>
     <string name="session_transaction_status_unknown">This transaction’s status is unknown. Check Pending Changes before editing it again.</string>
     <string name="session_transaction_syncing">This transaction is syncing. Wait for it to finish before editing.</string>
+    <string name="session_transaction_transfer_side_waiting">This is the other side of a transfer that is still waiting to sync. Change or delete the transfer in %1$s instead, and this side follows.</string>
+    <string name="session_transaction_transfer_side_waiting_unnamed">This is the other side of a transfer that is still waiting to sync. Change or delete the transfer from its other side instead, and this side follows.</string>
     <string name="session_transaction_waiting_to_sync">This transaction is waiting to sync. Try again after it syncs.</string>
     <plurals name="session_transactions_deleted">
         <item quantity="one">Transaction deleted</item>
@@ -6788,6 +6789,7 @@
     <string name="tap_to_pay_unlink_title">Unlink this card?</string>
     <string name="templates_amount_description">Amount, %1$s</string>
     <string name="templates_calculate">Calculate</string>
+    <string name="templates_change_sign">Change sign</string>
     <string name="templates_choose_type">Choose transaction type</string>
     <string name="templates_clear_amount">Clear amount</string>
     <string name="templates_decimal_separator">Decimal separator</string>
@@ -6795,6 +6797,10 @@
     <string name="templates_delete_transaction">Delete transaction</string>
     <string name="templates_enter_amount">Enter amount</string>
     <string name="templates_finish_amount">Done entering amount</string>
+    <string name="templates_next_field">Next field</string>
+    <string name="templates_number_too_large">That number is too large.</string>
+    <string name="templates_open_number_keypad">Open number keypad</string>
+    <string name="templates_paste_refused">That isn’t a number in this budget’s number format.</string>
     <string name="templates_picker_description">%1$s: %2$s</string>
     <string name="templates_pull_to_refresh">Pull to refresh</string>
     <string name="templates_refreshing">Refreshing</string>

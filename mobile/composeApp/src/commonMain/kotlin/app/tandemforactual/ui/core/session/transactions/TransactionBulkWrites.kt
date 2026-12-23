@@ -14,6 +14,7 @@ import app.tandemforactual.data.store.findRecords
 import app.tandemforactual.data.store.findRecordsByIds
 import app.tandemforactual.data.store.hasWaitingPart
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.data.store.waitingPostedBillIds
 import app.tandemforactual.ui.core.ACCOUNT_FIELD
 import app.tandemforactual.ui.core.AMOUNT_FIELD
 import app.tandemforactual.ui.core.CATEGORY_FIELD
@@ -37,6 +38,7 @@ import app.tandemforactual.ui.core.session.editedCreatePatch
 import app.tandemforactual.ui.core.session.queuedTransactionCreateToEdit
 import app.tandemforactual.ui.core.session.stringValue
 import app.tandemforactual.ui.core.session.toProjection
+import app.tandemforactual.ui.core.session.waitingSelection
 import app.tandemforactual.ui.core.state.UNSYNCED_TRANSACTION_WRITE_STATUSES
 import app.tandemforactual.ui.core.state.isOffBudgetAccount
 import app.tandemforactual.ui.core.state.recordBody
@@ -56,6 +58,9 @@ internal class BulkSelection(
     val records: Map<String, BudgetRecordEntity>,
     val pending: Map<String, List<OutboxOperationEntity>>,
     val group: String = Uuid.random().toString(),
+    /** What the selection leaves out because it waits to sync with another change: posted bills and other sides of transfers. */
+    val postedBills: Set<String> = emptySet(),
+    val transferSides: Set<String> = emptySet(),
 ) {
     private val waitingIds by lazy { pending.values.flatten().waitingTransactionIds() }
     private val waitingDeletes by lazy { pending.values.flatten().waitingDeleteIds() }
@@ -109,7 +114,15 @@ internal suspend fun TransactionController.readBulkSelection(
             .readPendingWrites(budgetId)
             .filter { it.recordType == TRANSACTION_RECORD && it.status in UNSYNCED_TRANSACTION_WRITE_STATUSES }
             .groupBy { it.recordId }
-    return BulkSelection(targets, records, pending)
+    val waiting = repository.waitingSelection(budgetId, records.keys)
+    val skipped = waiting.leftOut + waiting.together
+    return BulkSelection(
+        targets.filterNot { it.id in skipped },
+        records,
+        pending,
+        postedBills = waiting.leftOut,
+        transferSides = waiting.sides,
+    )
 }
 
 /** The split a line belongs to. A split Tandem added keeps Tandem's id while its lines name Actual's, so it is found by its lines. */

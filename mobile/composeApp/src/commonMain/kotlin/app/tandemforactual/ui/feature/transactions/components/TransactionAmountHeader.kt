@@ -28,7 +28,10 @@ import app.tandemforactual.ui.design.feedback.FeedbackMessageOwner
 import app.tandemforactual.ui.design.feedback.FieldErrorMessage
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.templates.AmountEntryState
 import app.tandemforactual.ui.design.templates.TransactionAmountField
+import app.tandemforactual.ui.design.templates.pendingExpression
+import app.tandemforactual.ui.design.templates.showKeypad
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.feature.transactions.TransactionTypePicker
 import app.tandemforactual.ui.feature.transactions.selectTransactionType
@@ -58,7 +61,7 @@ internal fun transactionBudgetAmountPreview(
 internal fun TransactionAmountHeader(
     state: AppState,
     mobileSession: TandemMobileSession,
-    amountEntry: TransactionAmountEntryState,
+    amountEntry: AmountEntryState,
     foreign: ForeignAmountForm,
     amountMinorUnits: Long,
     parsedAmount: Long?,

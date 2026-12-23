@@ -111,7 +111,7 @@ internal val appStateSaver: Saver<AppState, Any> =
             AppState().apply {
                 restoreAppearanceSettings(saved.mapValues { (_, v) -> v as? String ?: "" })
                 selectedBudget = saved[SELECTED_BUDGET_KEY] as? String ?: selectedBudget
-                selectedBudgetId = saved[SELECTED_BUDGET_ID_KEY] as? String ?: selectedBudgetId
+                budgetIdState = saved[SELECTED_BUDGET_ID_KEY] as? String ?: selectedBudgetId
                 selectedBudgetEncrypted = saved[SELECTED_BUDGET_ENCRYPTED_KEY] as? Boolean ?: selectedBudgetEncrypted
                 cachedBudgetCatalogJson = saved[CACHED_BUDGET_CATALOG_KEY] as? String ?: cachedBudgetCatalogJson
                 selectedMonth = saved["selectedMonth"] as? String ?: selectedMonth
@@ -180,7 +180,7 @@ internal val appStateSaver: Saver<AppState, Any> =
                 actualUnsupported = saved[ACTUAL_UNSUPPORTED_KEY] as? Boolean ?: actualUnsupported
                 hasDismissedBudgetHint = saved["hasDismissedBudgetHint"] as? Boolean ?: hasDismissedBudgetHint
                 biometricLockEnabled = saved[BIOMETRIC_LOCK_ENABLED_KEY] as? Boolean ?: biometricLockEnabled
-                selectedBudgetId = saved[SELECTED_BUDGET_ID_KEY] as? String ?: selectedBudgetId
+                budgetIdState = saved[SELECTED_BUDGET_ID_KEY] as? String ?: selectedBudgetId
                 reduceMotionOverride = saved[REDUCE_MOTION_OVERRIDE_KEY] as? Boolean
                 syncOnOpen = saved[SYNC_ON_OPEN_KEY] as? Boolean ?: syncOnOpen
                 appLanguage = saved["appLanguage"] as? String ?: appLanguage

@@ -42,17 +42,23 @@ private suspend fun LocalBudgetRepository.deletedPartnerWithoutWrites(operation:
     return partner.takeIf { ownWrite == null }
 }
 
-private suspend fun LocalBudgetRepository.transferPartner(
+internal suspend fun LocalBudgetRepository.transferPartner(
     budgetId: String,
     deletedJson: String?,
-): BudgetRecordEntity? {
+): BudgetRecordEntity? = syncedTransferPartner(budgetId, deletedJson)?.first
+
+/** The other side of a transfer as Actual has it, with its body. */
+internal suspend fun LocalBudgetRepository.syncedTransferPartner(
+    budgetId: String,
+    deletedJson: String?,
+): Pair<BudgetRecordEntity, JsonObject>? {
     val partnerId = deletedJson?.let(::transferIdOf) ?: return null
     val partner = database.budgetRecordDao().find(budgetId, TRANSACTION_RECORD_TYPE, partnerId) ?: return null
     val body = partner.remoteJson?.let(::jsonObjectOrNull) ?: return null
-    return partner.takeUnless { partner.remoteDeleted || (body[IS_CHILD_FIELD] as? JsonPrimitive)?.booleanOrNull == true }
+    return (partner to body).takeUnless { partner.remoteDeleted || (body[IS_CHILD_FIELD] as? JsonPrimitive)?.booleanOrNull == true }
 }
 
-private fun transferIdOf(json: String): String? =
+internal fun transferIdOf(json: String): String? =
     (jsonObjectOrNull(json)?.get(TRANSFER_ID_FIELD) as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
 
 private fun jsonObjectOrNull(json: String): JsonObject? = Json.parseToJsonElement(json) as? JsonObject

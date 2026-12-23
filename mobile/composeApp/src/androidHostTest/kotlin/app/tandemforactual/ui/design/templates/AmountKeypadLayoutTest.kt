@@ -49,4 +49,22 @@ class AmountKeypadLayoutTest {
             assertEquals(listOf(KeypadCell("0", 2)), widened)
         }
     }
+
+    @Test
+    fun aNumberPadHasNoSumKeysAtAnyWidth() {
+        listOf(120.dp, 220.dp, 304.dp).forEach { width ->
+            val keys = keysOf(keypadLayoutFor(width, calculator = false))
+            assertEquals(listOf("7", "8", "9", "4", "5", "6", "1", "2", "3", ".", "0", "⌫", "done"), keys)
+        }
+        val noDecimal = keypadLayoutFor(304.dp, hasDecimal = false, calculator = false)
+        assertEquals(KeypadCell("0", 2), noDecimal[3].first())
+        assertEquals(listOf(KeypadCell("done", 3)), noDecimal.last())
+    }
+
+    @Test
+    fun aSignKeyIsOnlyOnThePadOfAFieldThatTakesNegatives() {
+        assertEquals(false, "±" in keysOf(keypadLayoutFor(304.dp, calculator = false)))
+        val signed = keypadLayoutFor(304.dp, calculator = false, signed = true)
+        assertEquals(listOf(KeypadCell("±", 1), KeypadCell("done", 2)), signed.last())
+    }
 }

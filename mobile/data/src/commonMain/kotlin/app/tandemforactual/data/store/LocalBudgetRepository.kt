@@ -148,10 +148,19 @@ class LocalIdempotencyConflictException :
         "An idempotency key was reused with a different local write",
     )
 
-class LocalOperationConflictException :
+open class LocalOperationConflictException :
     IllegalStateException(
         "A write for this record is already in flight or needs resolution",
     )
+
+/** The record is a transaction a bill's post will create, which can only be changed once Actual has it. */
+class WaitingPostedBillException : LocalOperationConflictException()
+
+/** The record is the other side of a transfer waiting to sync, changed by changing [ownerId], the transaction in [accountName]. */
+class WaitingTransferSideException(
+    val ownerId: String,
+    val accountName: String?,
+) : LocalOperationConflictException()
 
 class InvalidLocalWriteException(
     message: String,
@@ -162,5 +171,6 @@ class InvalidLocalWriteException(
 class LocalBudgetRepository(
     internal val database: TandemDatabase,
     internal val writeLock: WriteLock = PreferenceWriteLock(database),
+    internal val today: () -> String = ::deviceTodayIsoDate,
     internal val now: () -> Long,
 )

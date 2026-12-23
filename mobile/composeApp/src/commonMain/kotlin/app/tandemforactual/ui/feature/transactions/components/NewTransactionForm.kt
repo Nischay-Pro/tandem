@@ -32,7 +32,10 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.inputs.isValidTransferDestination
 import app.tandemforactual.ui.design.inputs.transactionAmountInputMagnitude
+import app.tandemforactual.ui.design.templates.AmountEntryState
 import app.tandemforactual.ui.design.templates.FloatingTransactionSave
+import app.tandemforactual.ui.design.templates.dismissKeypadAction
+import app.tandemforactual.ui.design.templates.rememberAmountEntryState
 import app.tandemforactual.ui.feature.transactions.TransactionAccountPickerDialog
 import app.tandemforactual.ui.feature.transactions.receipt.ReceiptItemsSplit
 import app.tandemforactual.ui.feature.transactions.receipt.ReceiptScanOverlay
@@ -80,7 +83,7 @@ private fun NewTransactionFormContent(
     onCreateTransaction: (String?, Boolean) -> Unit,
     isForeground: Boolean,
 ) {
-    val amountEntry = rememberTransactionAmountEntryState(keypadVisible = !layout.keypadStartsClosed)
+    val amountEntry = rememberAmountEntryState(keypadVisible = !layout.keypadStartsClosed)
     val offBudget = liveAccounts.isOffBudget(state.newTransactionAccountId)
     val takesCategory = rememberFormTakesCategory(state, mobileSession, offBudget)
     val foreign = rememberForeignAmountForm(state, mobileSession, amountEntry, state.transactionsAddedInARow, splitsFee = !offBudget)
@@ -262,7 +265,7 @@ private fun newTransactionTargetIsValid(
 private fun NewTransactionKeypadEffects(
     state: AppState,
     layout: TransactionFormLayout,
-    amountEntry: TransactionAmountEntryState,
+    amountEntry: AmountEntryState,
 ) {
     CollapseKeypadWhenShort(layout, amountEntry)
     ReturnToAmountAfterAddAnother(state, amountEntry)
