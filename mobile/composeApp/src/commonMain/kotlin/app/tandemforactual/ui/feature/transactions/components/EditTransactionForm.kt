@@ -22,6 +22,8 @@ import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.inputs.transactionAmountInputMagnitude
 import app.tandemforactual.ui.design.templates.FloatingTransactionSave
+import app.tandemforactual.ui.design.templates.dismissKeypadAction
+import app.tandemforactual.ui.design.templates.rememberAmountEntryState
 import app.tandemforactual.ui.feature.transactions.TransactionAccountPickerDialog
 import app.tandemforactual.ui.feature.transactions.TransactionDeleteDialog
 import app.tandemforactual.ui.generated.resources.Res
@@ -138,7 +140,7 @@ private fun EditTransactionFormContent(
 ) {
     val baseline = remember(state.selectedTransactionRecordId) { EditTransactionBaseline(state) }
     val confirmations = rememberTransactionSaveConfirmationState(state.selectedTransactionRecordId)
-    val amountEntry = rememberTransactionAmountEntryState(state.selectedTransactionRecordId, keypadVisible = false)
+    val amountEntry = rememberAmountEntryState(state.selectedTransactionRecordId, keypadVisible = false)
     val foreign = rememberForeignAmountForm(state, mobileSession, amountEntry, state.selectedTransactionRecordId)
     CollapseKeypadWhenShort(layout, amountEntry)
     var notesFocused by remember { mutableStateOf(false) }

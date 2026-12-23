@@ -61,6 +61,38 @@ class LocalReferenceRemapsTest : LocalBudgetRepositoryFixtures() {
         }
 
     @Test
+    fun remapPendingCategoryReferencesRewritesSplitPartsAndLeavesTheSplitUncategorized() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 200L }
+                repository.applySnapshot(BUDGET, GENERATION, "c1", listOf(transaction(recordId = "txn-split", categoryId = null)))
+                val lines = """[{"category":"food","amount":4000},{"category":"temporary-category","amount":6000},"odd"]"""
+                repository.enqueueWrite(
+                    updateRequest(
+                        operationId = "op-split",
+                        idempotencyKey = "key-split",
+                        recordId = "txn-split",
+                        patch = """{"subtransactions":$lines}""",
+                        optimistic = """{"id":"txn-split","amount":10000,"subtransactions":$lines}""",
+                        projection = PROJECTION.copy(categoryId = null),
+                    ),
+                )
+
+                assertEquals(1, repository.remapPendingCategoryReferences(BUDGET, "temporary-category", "food"))
+
+                val remapped = assertNotNull(repository.findWrite("op-split"))
+                val expected = """[{"category":"food","amount":4000},{"category":"food","amount":6000},"odd"]"""
+                assertEquals("""{"subtransactions":$expected}""", remapped.patchJson)
+                assertEquals("""{"id":"txn-split","amount":10000,"subtransactions":$expected}""", remapped.optimisticJson)
+                assertEquals(null, repository.findRecord(BUDGET, "transaction", "txn-split")?.categoryId)
+                assertEquals(0, repository.remapPendingCategoryReferences(BUDGET, "temporary-category", "food"))
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
     fun remapPendingPayeeReferencesRewritesQueuedTransactionsAfterOfflinePayeeCreate() =
         runBlocking {
             val database = newDatabase()

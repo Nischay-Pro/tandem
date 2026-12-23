@@ -65,7 +65,6 @@ import app.tandemforactual.ui.core.ui.transactionCategoryLabel
 import app.tandemforactual.ui.core.ui.transactionSyncOperations
 import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.buttons.SecondaryButton
-import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
@@ -87,7 +86,6 @@ import app.tandemforactual.ui.generated.resources.sync_field_notes
 import app.tandemforactual.ui.generated.resources.sync_value_no_notes
 import app.tandemforactual.ui.generated.resources.sync_value_uncategorized
 import app.tandemforactual.ui.generated.resources.transactions_add_again
-import app.tandemforactual.ui.generated.resources.transactions_choose_budget
 import app.tandemforactual.ui.generated.resources.transactions_edit_split
 import app.tandemforactual.ui.generated.resources.transactions_make_schedule
 import app.tandemforactual.ui.generated.resources.transactions_not_synced_to_actual
@@ -96,8 +94,6 @@ import app.tandemforactual.ui.generated.resources.transactions_split_categories
 import app.tandemforactual.ui.generated.resources.transactions_split_left_to_split
 import app.tandemforactual.ui.generated.resources.transactions_synced_to_actual
 import app.tandemforactual.ui.generated.resources.transactions_type_transfer
-import app.tandemforactual.ui.generated.resources.transactions_unavailable
-import app.tandemforactual.ui.generated.resources.transactions_unavailable_detail
 import com.composables.icons.lucide.ArrowLeftRight
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.CloudCheck
@@ -125,10 +121,7 @@ internal fun TransactionDetailScreen(
         TransactionUnavailable(navigation)
         return
     }
-    if (rememberDeletedInActual(state, mobileSession)) {
-        TransactionDeletedInActual()
-        return
-    }
+    if (TransactionGone(state, mobileSession, navigation)) return
     val merchantIcon = remember(merchantIconMatcher, state.transactionPayee) { merchantIconMatcher?.iconFor(state.transactionPayee) }
     val categoryIcon =
         remember(state.categoryIconOverrides, state.transactionCategory, state.newTransactionCategoryId) {
@@ -176,18 +169,6 @@ internal fun TransactionDetailScreen(
         DeleteTransactionButton(state, mobileSession, wholeTransactionId, transactionIsReconciled(records, wholeTransactionId)) {
             navigation.back()
         }
-    }
-}
-
-@Composable
-private fun TransactionUnavailable(navigation: AppNavigation) {
-    PageColumn {
-        EmptyStateCard(
-            stringResource(Res.string.transactions_unavailable),
-            stringResource(Res.string.transactions_unavailable_detail),
-            actionLabel = stringResource(Res.string.transactions_choose_budget),
-            onAction = { navigation.open(AppRoute.BUDGET_CHOOSER) },
-        )
     }
 }
 

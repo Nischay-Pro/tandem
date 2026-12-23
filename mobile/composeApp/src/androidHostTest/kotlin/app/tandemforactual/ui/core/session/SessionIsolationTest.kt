@@ -66,7 +66,8 @@ class SessionIsolationTest {
 
                 observing.cancelAndJoin()
                 assertEquals("", session.observedBudgetId)
-                assertTrue(session.isObservedBudget("budget-2"))
+                assertTrue(session.isObservedBudget("budget-1"))
+                assertFalse(session.isObservedBudget("budget-2"))
             } finally {
                 database.close()
             }
