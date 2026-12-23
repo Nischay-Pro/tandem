@@ -177,10 +177,12 @@ internal class ActivityController(
 
     /** Forgets the loaded activity pages, for sign-out or switching budgets. */
     fun reset() {
+        val heldSomething =
+            activityTransactionPageBudgetId.isNotEmpty() || activityTransactionRecords.isNotEmpty() || isLoadingActivityTransactions
         activityTransactionRecords.clear()
         activityTransactionRecordsVersion += 1
         activityTransactionPageBudgetId = ""
-        activityTransactionPageGeneration += 1
+        if (heldSomething) activityTransactionPageGeneration += 1
         activityTransactionPageError = null
         hasMoreActivityTransactions = false
         accountActivitySnapshots.clear()

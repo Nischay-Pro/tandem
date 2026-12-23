@@ -114,6 +114,43 @@ class BudgetSwitchTest {
         }
 
     @Test
+    fun resettingAnEmptyListRaisesNothingSoAFailedLoadCannotLoopHome() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
+                val generation = session.activity.activityTransactionPageGeneration
+                repeat(3) { session.clearBudgetRecordLists() }
+
+                assertEquals(generation, session.activity.activityTransactionPageGeneration)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun aResetWhileTheFirstPageIsHeldRaisesTheGenerationAndThePageLoadsAgain() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                seed(database, "private")
+                val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
+                val generation = session.activity.activityTransactionPageGeneration
+                val held = launch(start = CoroutineStart.UNDISPATCHED) { session.activity.loadMoreActivityTransactions("private") }
+                assertEquals("private", session.activity.activityTransactionPageBudgetId)
+                session.clearBudgetRecordLists()
+                held.join()
+
+                assertTrue(session.activity.activityTransactionPageGeneration > generation)
+                assertEquals("", session.activity.activityTransactionPageBudgetId)
+                session.activity.ensureActivityTransactionsLoaded("private")
+                assertEquals(listOf("private-txn"), session.activity.activityTransactionRecords.map { it.recordId })
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
     fun aSlowLoadOfThePreviousBudgetsActivityIsDropped() =
         runBlocking {
             val database = newDatabase()
