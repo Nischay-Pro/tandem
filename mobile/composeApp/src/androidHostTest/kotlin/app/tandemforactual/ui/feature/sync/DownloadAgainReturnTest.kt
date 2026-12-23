@@ -7,6 +7,7 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.database.TandemDatabase
@@ -62,7 +63,7 @@ class DownloadAgainReturnTest {
             }
         }
 
-        composeTestRule.onNode(hasText("Download again") and hasClickAction()).performClick()
+        composeTestRule.onNode(hasText("Download again") and hasClickAction()).performScrollTo().performClick()
         val confirm = hasText("Download again") and hasClickAction() and hasAnyAncestor(isDialog()) and isEnabled()
         composeTestRule.waitUntil(5_000) { composeTestRule.onAllNodes(confirm).fetchSemanticsNodes().isNotEmpty() }
         composeTestRule.onNode(confirm).performClick()
