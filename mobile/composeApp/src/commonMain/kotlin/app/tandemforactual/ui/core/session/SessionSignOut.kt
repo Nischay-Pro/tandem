@@ -42,6 +42,7 @@ internal suspend fun TandemMobileSession.signOutAndClearLocalData(): Boolean {
     signOutNotice = null
     val progress = SignOutProgress()
     return try {
+        stopOpening()
         val blocker = signOutBlocker()
         if (blocker != null) signOutError = blocker
         blocker == null && forgetOtherServers() && signOutAndPurge(progress)

@@ -343,7 +343,7 @@ internal class TandemMobileSession(
     /** Budgets whose last sync failed while another one was open, so Sync Center can say so. */
     internal var hiddenSyncFailures by mutableStateOf<Set<String>>(emptySet())
 
-    /** Counts each time an encrypted budget's storage is opened or closed. */
+    /** Counts each time an encrypted budget's storage is opened or closed, or [stopOpening] ends the wait for one. */
     internal val storageChanges = MutableStateFlow(0)
 
     override val isSyncing: Boolean get() = syncPresentation.isSyncing

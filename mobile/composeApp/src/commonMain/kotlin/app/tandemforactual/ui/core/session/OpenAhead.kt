@@ -7,6 +7,7 @@ import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.data.store.markSyncFailed
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
@@ -17,11 +18,12 @@ internal suspend fun TandemMobileSession.openAhead(
     budgetId: String,
     password: String?,
 ): Exception? {
+    val start = storageChanges.value
     if (password.isNullOrBlank() || !canOpenAhead(budgetId)) return null
     return recoverExpected<Exception?>({
         confirmPerson()
         if (budgetId !in budgetsFromOtherServers() && isCurrentIdentityCacheOwner()) {
-            untilStorageChanges { apiClient.openAhead(budgetId, password) }
+            untilStorageChanges(start) { apiClient.openAhead(budgetId, password) }
         }
         null
     }) { it }
@@ -102,8 +104,13 @@ internal fun TandemMobileSession.failSync(
     return null
 }
 
-private suspend fun TandemMobileSession.untilStorageChanges(work: suspend () -> Unit) {
-    val start = storageChanges.value
+/** Ends the wait for a budget that is still opening, its first download included, as that holds the budget lock. */
+internal fun TandemMobileSession.stopOpening() = storageChanges.update { it + 1 }
+
+private suspend fun TandemMobileSession.untilStorageChanges(
+    start: Int,
+    work: suspend () -> Unit,
+) {
     coroutineScope {
         val working = launch { work() }
         val watching =

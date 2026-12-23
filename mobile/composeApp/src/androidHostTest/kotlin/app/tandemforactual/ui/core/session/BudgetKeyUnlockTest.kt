@@ -8,6 +8,7 @@ import app.tandemforactual.data.database.ActualBudgetFiles
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.readSyncState
+import app.tandemforactual.data.store.serverIdentity
 import app.tandemforactual.ui.core.BUDGET_PASSWORD_INCORRECT_ERROR_CODE
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
@@ -26,6 +27,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -142,6 +144,42 @@ class BudgetKeyUnlockTest {
         }
 
     @Test
+    fun aFirstDownloadNeverHoldsUpSigningOutOrSwitchingServer() {
+        val leaving =
+            listOf<suspend TandemMobileSession.() -> Unit>(
+                { assertTrue(signOutAndClearLocalData(), signOutError.toString()) },
+                { forgetDevice() },
+                { forgetDeviceLocally() },
+                {
+                    val owner = serverIdentity(SECOND_SERVER, FIRST_PRINCIPAL)
+                    saveSavedServers(listOf(SavedServer(SECOND_SERVER, storedSession(SECOND_SERVER, FIRST_PRINCIPAL), owner, emptyList())))
+                    assertTrue(switchToSavedServer(savedServers.single()), serverSwitchError.toString())
+                },
+            )
+        for (leave in leaving) {
+            val downloading = CompletableDeferred<Unit>()
+            val stuck: suspend () -> Unit = {
+                downloading.complete(Unit)
+                awaitCancellation()
+            }
+            unlocking(iterations = 220_000, download = stuck) { session, vault ->
+                coroutineScope {
+                    session.bindEncryptedBudgetDatabase("budget-1", vault.create("budget-1", "budget-secret").database)
+                    val syncing = async(Dispatchers.Default) { session.synchronize("budget-1", "budget-secret") }
+                    withTimeout(WAIT_MILLIS) { downloading.await() }
+
+                    withTimeout(WAIT_MILLIS) { session.leave() }
+
+                    assertNull(withTimeout(WAIT_MILLIS) { syncing.await() })
+                    assertFalse(session.isSyncing)
+                    assertNull(session.syncError)
+                    assertTrue(session.apiClient.currentServerUrl != FIRST_SERVER)
+                }
+            }
+        }
+    }
+
+    @Test
     fun aSyncThatCantOpenItsBudgetIsRecordedWithTheBudget() =
         unlocking(iterations = 220_000) { session, vault ->
             session.bindEncryptedBudgetDatabase("budget-1", vault.create("budget-1", "wrong").database)
@@ -175,6 +213,7 @@ class BudgetKeyUnlockTest {
     private fun unlocking(
         iterations: Int,
         keyWork: BudgetKeyWork = BudgetKeyWork(),
+        download: suspend () -> Unit = {},
         check: suspend (TandemMobileSession, DiscardingVault) -> Unit,
     ) = runBlocking {
         val main = newDatabase()
@@ -183,10 +222,11 @@ class BudgetKeyUnlockTest {
             AppPreferencesStore(main).putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, firstOwner)
             val session =
                 TandemMobileSession(
-                    TandemApiClient(http = encryptedServer(iterations), budgetFiles = NothingDownloaded, keyWork = keyWork),
+                    TandemApiClient(http = encryptedServer(iterations, download), budgetFiles = NothingDownloaded, keyWork = keyWork),
                     main,
                     { 1_000L },
                     memoryCredentialStore(storedSession(FIRST_SERVER, FIRST_PRINCIPAL)),
+                    savedServerStore = memoryCredentialStore(),
                 )
             session.restoreStoredSession()
             check(session, DiscardingVault(fresh))
@@ -198,36 +238,39 @@ class BudgetKeyUnlockTest {
     }
 
     /** Lists one encrypted budget whose key was made with Node's crypto from the password "budget-secret". */
-    private fun encryptedServer(iterations: Int) =
-        HttpClient(
-            MockEngine { request ->
-                val path = request.url.encodedPath
-                val data =
-                    when {
-                        path.endsWith("/account/validate") -> {
-                            """{"validated":true}"""
-                        }
-
-                        path.endsWith("/sync/list-user-files") -> {
-                            """[{"fileId":"file-1","groupId":"budget-1","name":"Home","encryptKeyId":"key-1"}]"""
-                        }
-
-                        path.endsWith("/sync/get-user-file-info") -> {
-                            """{"fileId":"file-1","groupId":"budget-1","name":"Home","encryptMeta":{"keyId":"key-1"}}"""
-                        }
-
-                        path.endsWith("/sync/user-get-key") -> {
-                            key(iterations)
-                        }
-
-                        else -> {
-                            "{}"
-                        }
+    private fun encryptedServer(
+        iterations: Int,
+        download: suspend () -> Unit,
+    ) = HttpClient(
+        MockEngine { request ->
+            val path = request.url.encodedPath
+            if (path.endsWith("/sync/download-user-file")) download()
+            val data =
+                when {
+                    path.endsWith("/account/validate") -> {
+                        """{"validated":true}"""
                     }
-                val body = """{"status":"ok","methods":[{"method":"password"}],"data":$data}"""
-                respond(body, HttpStatusCode.OK, headersOf("Content-Type", "application/json"))
-            },
-        )
+
+                    path.endsWith("/sync/list-user-files") -> {
+                        """[{"fileId":"file-1","groupId":"budget-1","name":"Home","encryptKeyId":"key-1"}]"""
+                    }
+
+                    path.endsWith("/sync/get-user-file-info") -> {
+                        """{"fileId":"file-1","groupId":"budget-1","name":"Home","encryptMeta":{"keyId":"key-1"}}"""
+                    }
+
+                    path.endsWith("/sync/user-get-key") -> {
+                        key(iterations)
+                    }
+
+                    else -> {
+                        "{}"
+                    }
+                }
+            val body = """{"status":"ok","methods":[{"method":"password"}],"data":$data}"""
+            respond(body, HttpStatusCode.OK, headersOf("Content-Type", "application/json"))
+        },
+    )
 
     private fun key(iterations: Int): String {
         val test =

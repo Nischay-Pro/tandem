@@ -72,6 +72,7 @@ private suspend fun TandemMobileSession.switchWhenIdle(
     return try {
         val idle = withTimeoutOrNull(serverSwitchWaitMillis) { while (isBusyForSignOut) delay(SERVER_SWITCH_RECHECK_MILLIS) } != null
         if (!idle) serverSwitchError = uiText(Res.string.session_server_switch_blocked_busy)
+        if (idle) stopOpening()
         idle && withContext(NonCancellable) { withSynchronizationLock { swapServers(target, approved) } }
     } finally {
         isSwitchingServer = false
