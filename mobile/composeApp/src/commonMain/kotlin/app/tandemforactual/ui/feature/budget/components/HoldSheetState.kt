@@ -18,7 +18,6 @@ import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.design.inputs.transactionAmountInputMagnitude
 import app.tandemforactual.ui.design.templates.AmountEntryState
 import app.tandemforactual.ui.design.templates.AmountTarget
-import app.tandemforactual.ui.design.templates.NumberKind
 import app.tandemforactual.ui.design.templates.rememberAmountEntryState
 import app.tandemforactual.ui.design.templates.resetCalculator
 import app.tandemforactual.ui.feature.budget.suggestedHoldAmount
@@ -49,7 +48,6 @@ internal class HoldSheetState(
     fun target(state: AppState): AmountTarget {
         val digits = state.amountFractionDigits
         return AmountTarget(
-            NumberKind.MONEY,
             digits,
             read = { typedUnits(amountMinor, digits) },
             write = { amountMinor = transactionAmountInputMagnitude(storedHundredths(it, digits)) },

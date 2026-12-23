@@ -25,7 +25,6 @@ import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.design.inputs.transactionAmountInputMagnitude
 import app.tandemforactual.ui.design.templates.AmountTarget
-import app.tandemforactual.ui.design.templates.NumberKind
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.transactions_largest_amount
 
@@ -218,7 +217,6 @@ internal fun ForeignAmountEntry.amountTarget(
     account: TransactionCurrency,
 ): AmountTarget =
     AmountTarget(
-        NumberKind.MONEY,
         digits,
         read = { amountMinor },
         write = {

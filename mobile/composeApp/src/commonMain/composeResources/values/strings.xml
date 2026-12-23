@@ -6785,6 +6785,7 @@
     <string name="tap_to_pay_unlink_title">Unlink this card?</string>
     <string name="templates_amount_description">Amount, %1$s</string>
     <string name="templates_calculate">Calculate</string>
+    <string name="templates_change_sign">Change sign</string>
     <string name="templates_choose_type">Choose transaction type</string>
     <string name="templates_clear_amount">Clear amount</string>
     <string name="templates_decimal_separator">Decimal separator</string>
@@ -6792,6 +6793,9 @@
     <string name="templates_delete_transaction">Delete transaction</string>
     <string name="templates_enter_amount">Enter amount</string>
     <string name="templates_finish_amount">Done entering amount</string>
+    <string name="templates_next_field">Next field</string>
+    <string name="templates_number_too_large">That number is too large.</string>
+    <string name="templates_paste_refused">That isn’t a number in this budget’s number format.</string>
     <string name="templates_picker_description">%1$s: %2$s</string>
     <string name="templates_pull_to_refresh">Pull to refresh</string>
     <string name="templates_refreshing">Refreshing</string>

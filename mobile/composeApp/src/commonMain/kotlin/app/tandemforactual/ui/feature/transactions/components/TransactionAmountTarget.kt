@@ -12,14 +12,12 @@ import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.design.inputs.transactionAmountInputMagnitude
 import app.tandemforactual.ui.design.templates.AmountTarget
-import app.tandemforactual.ui.design.templates.NumberKind
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.transactions_largest_amount
 
 internal fun AppState.amountTarget(editing: Boolean): AmountTarget {
     val digits = amountFractionDigits
     return AmountTarget(
-        NumberKind.MONEY,
         digits,
         read = { typedUnits(currentAmountMagnitude(editing), digits) },
         write = { transactionAmount = formatAmount(transactionAmountInputMagnitude(storedHundredths(it, digits))) },
