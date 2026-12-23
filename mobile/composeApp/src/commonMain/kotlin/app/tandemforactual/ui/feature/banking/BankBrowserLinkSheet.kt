@@ -35,8 +35,6 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.bank_link_with
-import com.composables.icons.lucide.Landmark
-import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -61,7 +59,6 @@ internal fun BankBrowserLinkSheet(
                 stringResource(Res.string.bank_link_with, active.displayName),
                 onClose = onDismiss,
                 modifier = Modifier.padding(horizontal = TandemSpacing.screen, vertical = TandemSpacing.medium),
-                leadingIcon = Lucide.Landmark,
             )
             error?.let { LinkErrorMessage(it) { error = null } }
             val reduceMotion = tandemReduceMotion

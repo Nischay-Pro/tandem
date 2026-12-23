@@ -10,6 +10,10 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.amountFractionDigits
 import app.tandemforactual.ui.design.feedback.HapticEvent
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
+import app.tandemforactual.ui.design.templates.AmountEntryState
+import app.tandemforactual.ui.design.templates.AmountTarget
+import app.tandemforactual.ui.design.templates.finishAmountSum
+import app.tandemforactual.ui.design.templates.keypadActions
 import kotlinx.coroutines.launch
 
 /**
@@ -19,7 +23,7 @@ import kotlinx.coroutines.launch
 internal class ForeignAmountForm(
     val entry: ForeignAmountEntry,
     val account: TransactionCurrency,
-    val amountEntry: TransactionAmountEntryState,
+    val amountEntry: AmountEntryState,
     val recentCurrencies: List<String> = emptyList(),
     val onCurrencyUsed: (String) -> Unit = {},
     val splitsFee: Boolean = false,
@@ -94,7 +98,7 @@ internal class ForeignAmountForm(
 internal fun rememberForeignAmountForm(
     state: AppState,
     mobileSession: TandemMobileSession,
-    amountEntry: TransactionAmountEntryState,
+    amountEntry: AmountEntryState,
     key: Any?,
     splitsFee: Boolean = false,
 ): ForeignAmountForm {

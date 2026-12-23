@@ -156,6 +156,12 @@ open class LocalOperationConflictException :
 /** The record is a transaction a bill's post will create, which can only be changed once Actual has it. */
 class WaitingPostedBillException : LocalOperationConflictException()
 
+/** The record is the other side of a transfer waiting to sync, changed by changing [ownerId], the transaction in [accountName]. */
+class WaitingTransferSideException(
+    val ownerId: String,
+    val accountName: String?,
+) : LocalOperationConflictException()
+
 class InvalidLocalWriteException(
     message: String,
     cause: Throwable? = null,

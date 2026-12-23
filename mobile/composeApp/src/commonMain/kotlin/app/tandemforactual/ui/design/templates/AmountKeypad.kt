@@ -39,20 +39,25 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.templates_calculate
+import app.tandemforactual.ui.generated.resources.templates_change_sign
 import app.tandemforactual.ui.generated.resources.templates_clear_amount
 import app.tandemforactual.ui.generated.resources.templates_decimal_separator
 import app.tandemforactual.ui.generated.resources.templates_delete_digit
 import app.tandemforactual.ui.generated.resources.templates_finish_amount
+import app.tandemforactual.ui.generated.resources.templates_next_field
+import com.composables.icons.lucide.ArrowRight
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun TransactionAmountKeypad(
+internal fun AmountKeypad(
     actions: AmountKeypadActions,
     modifier: Modifier = Modifier,
     height: Dp = AMOUNT_KEYPAD_HEIGHT,
     decimalSeparator: Char = '.',
+    onPaste: (() -> Unit)? = null,
+    onCopy: (() -> Unit)? = null,
 ) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(focus) { runCatching { focus.requestFocus() } }
@@ -63,14 +68,20 @@ internal fun TransactionAmountKeypad(
                 .height(height)
                 .testTag(AMOUNT_KEYPAD_TAG)
                 .focusRequester(focus)
-                .onKeyEvent { handleAmountKeypadKey(it, actions) }
+                .onKeyEvent { handleClipboardKey(it, onPaste, onCopy) || handleAmountKeypadKey(it, actions) }
                 .focusable(),
         color = tandemPalette.surface,
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val sidePadding =
                 ((maxWidth - KEYPAD_NARROW_WIDTH) / 4 + TandemSpacing.small).coerceIn(TandemSpacing.small, TandemSpacing.large)
-            val rows = keypadLayoutFor(maxWidth - sidePadding * 2, hasDecimal = actions.onDecimal != null)
+            val rows =
+                keypadLayoutFor(
+                    maxWidth - sidePadding * 2,
+                    hasDecimal = actions.onDecimal != null,
+                    calculator = actions.calculates,
+                    signed = actions.onSign != null,
+                )
             val endPadding = ((maxHeight - MIN_TOUCH_TARGET * rows.size) / 2).coerceIn(TandemSpacing.xxSmall, TandemSpacing.medium)
             val rowHeight = maxOf(MIN_TOUCH_TARGET, (maxHeight - endPadding * 2) / rows.size)
             Column(
@@ -93,6 +104,7 @@ private val KEYPAD_NARROW_WIDTH = 280.dp
 private const val DELETE_KEY = "⌫"
 private const val DECIMAL_KEY = "."
 private const val DONE_KEY = "done"
+private const val SIGN_KEY = "±"
 private val keypadOperators = listOf("÷", "×", "−", "+")
 
 /**
@@ -121,6 +133,18 @@ private val keypadLayouts =
         ),
     )
 
+/** The plain number pad, with no sum keys: three columns at every width. */
+private val plainKeypadLayout =
+    listOf(
+        listOf("7", "8", "9"),
+        listOf("4", "5", "6"),
+        listOf("1", "2", "3"),
+        listOf(DECIMAL_KEY, "0", DELETE_KEY),
+        listOf(DONE_KEY, DONE_KEY, DONE_KEY),
+    )
+
+private val signedKeypadLayout = plainKeypadLayout.dropLast(1) + listOf(listOf(SIGN_KEY, DONE_KEY, DONE_KEY))
+
 /** One key on the grid and how many cells it spans. */
 internal data class KeypadCell(
     val key: String,
@@ -134,8 +158,15 @@ internal data class KeypadCell(
 internal fun keypadLayoutFor(
     width: Dp,
     hasDecimal: Boolean = true,
+    calculator: Boolean = true,
+    signed: Boolean = false,
 ): List<List<KeypadCell>> {
-    val layout = keypadLayouts.firstOrNull { width / it.first().size >= MIN_TOUCH_TARGET } ?: keypadLayouts.last()
+    val layout =
+        when {
+            calculator -> keypadLayouts.firstOrNull { width / it.first().size >= MIN_TOUCH_TARGET } ?: keypadLayouts.last()
+            signed -> signedKeypadLayout
+            else -> plainKeypadLayout
+        }
     return layout.map { row ->
         val keys = if (hasDecimal) row else row.withoutDecimalKey()
         keys.fold(emptyList<KeypadCell>()) { cells, key ->
@@ -172,6 +203,16 @@ private fun RowScope.AmountKeypadCell(
 
         key == DONE_KEY -> {
             DoneKey(actions, modifier)
+        }
+
+        key == SIGN_KEY -> {
+            AmountPadKey(
+                key,
+                modifier,
+                accessibilityLabel = stringResource(Res.string.templates_change_sign),
+                onClick =
+                    actions.onSign ?: {},
+            )
         }
 
         key == DECIMAL_KEY -> {
@@ -212,8 +253,15 @@ private fun DoneKey(
     actions: AmountKeypadActions,
     modifier: Modifier,
 ) {
-    val label = stringResource(Res.string.templates_finish_amount)
-    AmountPadKey(label, modifier, AmountPadKeyStyle.DONE, label, icon = Lucide.Check, onClick = actions.onDone)
+    val label = stringResource(if (actions.hasNext) Res.string.templates_next_field else Res.string.templates_finish_amount)
+    AmountPadKey(
+        label,
+        modifier,
+        AmountPadKeyStyle.DONE,
+        label,
+        icon = if (actions.hasNext) Lucide.ArrowRight else Lucide.Check,
+        onClick = actions.onDone,
+    )
 }
 
 /** Routes a hardware key to the keypad: digits, either decimal mark, + − × ÷ and =, Backspace, and Enter to finish. */
@@ -237,6 +285,25 @@ internal fun handleAmountKeypadKey(
         }
     }
     return true
+}
+
+/** Ctrl or Cmd with V pastes into the active field and with C copies it. */
+private fun handleClipboardKey(
+    event: KeyEvent,
+    onPaste: (() -> Unit)?,
+    onCopy: (() -> Unit)?,
+): Boolean {
+    if (event.type != KeyEventType.KeyDown || !(event.isCtrlPressed || event.isMetaPressed)) return false
+    val action =
+        if (event.key == Key.V) {
+            onPaste
+        } else if (event.key == Key.C) {
+            onCopy
+        } else {
+            null
+        }
+    action?.invoke()
+    return action != null
 }
 
 private fun KeyEvent.hasShortcutModifier(): Boolean = isCtrlPressed || isMetaPressed || isAltPressed
@@ -274,10 +341,12 @@ private val amountKeypadKeyCharacters: Map<Key, Char> =
             Key.NumPadEquals to '=',
         )
 
-private fun handleAmountKeypadCharacter(
+internal fun handleAmountKeypadCharacter(
     character: Char,
     actions: AmountKeypadActions,
 ): Boolean {
+    if (!actions.calculates && character in "-−") return actions.onSign?.invoke() != null
+    if (!actions.calculates && character in "+*×/÷=") return false
     when (character) {
         in '0'..'9' -> actions.onDigit(character - '0')
         '.', ',' -> actions.onDecimal?.invoke() ?: return false

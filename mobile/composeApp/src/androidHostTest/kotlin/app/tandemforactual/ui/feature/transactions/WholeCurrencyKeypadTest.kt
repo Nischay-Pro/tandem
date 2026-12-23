@@ -5,9 +5,9 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
-import app.tandemforactual.ui.feature.transactions.components.TransactionAmountEntryState
+import app.tandemforactual.ui.design.templates.AmountEntryState
+import app.tandemforactual.ui.design.templates.showKeypad
 import app.tandemforactual.ui.feature.transactions.components.keypadActions
-import app.tandemforactual.ui.feature.transactions.components.showKeypad
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.transactions_largest_amount
 import kotlin.test.Test
@@ -26,7 +26,7 @@ class WholeCurrencyKeypadTest {
     @Test
     fun typedDigitsAreWholeYen() {
         val state = yen()
-        val keypad = TransactionAmountEntryState(keypadVisible = true).keypadActions(state, editing = false) {}
+        val keypad = AmountEntryState(keypadVisible = true).keypadActions(state, editing = false) {}
 
         listOf(1, 5, 0, 0).forEach(keypad.onDigit)
         keypad.onDecimal?.invoke()
@@ -51,7 +51,7 @@ class WholeCurrencyKeypadTest {
     @Test
     fun openingAndClosingTheKeypadKeepsAStoredFraction() {
         val state = yen(150_050)
-        val entry = TransactionAmountEntryState(keypadVisible = false)
+        val entry = AmountEntryState(keypadVisible = false)
 
         entry.showKeypad(150_050)
         entry.keypadActions(state, editing = true) {}.onDone()
@@ -63,7 +63,7 @@ class WholeCurrencyKeypadTest {
     @Test
     fun amountsPastTheLargestAreRefusedWithTheReason() {
         val state = yen()
-        val entry = TransactionAmountEntryState(keypadVisible = true)
+        val entry = AmountEntryState(keypadVisible = true)
         val keypad = entry.keypadActions(state, editing = false) {}
         val message = uiText(Res.string.transactions_largest_amount, "¥10,000,000")
 

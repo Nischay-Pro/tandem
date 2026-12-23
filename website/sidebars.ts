@@ -409,6 +409,7 @@ const sidebars: SidebarsConfig = {
           id: "develop/actual-compatibility-tests",
           label: "Compatibility tests",
         },
+        { type: "doc", id: "develop/ui-components", label: "UI parts" },
         {
           type: "doc",
           id: "develop/ui-writing",

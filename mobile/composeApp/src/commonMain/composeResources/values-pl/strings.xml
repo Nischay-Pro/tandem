@@ -137,7 +137,6 @@
     <string name="icon_picker_title">Ikona dla „%1$s”</string>
     <string name="icon_picker_try_another">Spróbuj innego hasła.</string>
     <string name="language_change">Zmień język</string>
-    <string name="language_close">Zamknij</string>
     <string name="language_device_detail">Dopasowuje się do języka ustawionego na tym urządzeniu</string>
     <string name="mode_advanced">Zaawansowany</string>
     <string name="mode_advanced_detail">Więcej informacji na ekranie — konta, raporty i dodatkowe narzędzia masz na wyciągnięcie ręki.</string>

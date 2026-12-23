@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.design.templates
 
 import androidx.compose.ui.graphics.vector.ImageVector
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.icons.LabelMemo
 import app.tandemforactual.ui.design.icons.labelWords
 import com.composables.icons.lucide.Bell
@@ -25,13 +26,11 @@ import com.composables.icons.lucide.NotepadText
 import com.composables.icons.lucide.Palette
 import com.composables.icons.lucide.PawPrint
 import com.composables.icons.lucide.Plane
-import com.composables.icons.lucide.Receipt
 import com.composables.icons.lucide.Server
 import com.composables.icons.lucide.ShieldCheck
 import com.composables.icons.lucide.Shirt
 import com.composables.icons.lucide.ShoppingCart
 import com.composables.icons.lucide.Smartphone
-import com.composables.icons.lucide.Tags
 import com.composables.icons.lucide.Utensils
 import com.composables.icons.lucide.WalletCards
 import com.composables.icons.lucide.Zap
@@ -54,7 +53,8 @@ private val financeIconRules by lazy {
         rule(Lucide.KeyRound, "credential", "security key"),
         rule(Lucide.CircleAlert, "conflict", "attention needed", "needs attention", "review", "reason", "rejected"),
         rule(Lucide.CloudSync, "queued", "pending", "outbox", "changes", "local edits"),
-        rule(Lucide.Receipt, "transaction", "transactions", "purchase", "receipt", "payee", "merchant"),
+        rule(ConceptIcons.payee, "payee", "payees", "merchant"),
+        rule(ConceptIcons.transaction, "transaction", "transactions", "purchase", "receipt"),
         rule(Lucide.Database, "local data", "storage", "cached", "records", "snapshot"),
         rule(Lucide.House, "essentials"),
         rule(Lucide.CalendarDays, "upcoming", "due"),
@@ -101,10 +101,10 @@ private val financeIconRules by lazy {
         rule(Lucide.LayoutDashboard, "layout", "home screen"),
         rule(Lucide.Database, "storage", "database", "local data", "cache"),
         rule(Lucide.Bell, "notification", "reminder", "alert"),
-        rule(Lucide.Tags, "category", "categories", "group", "budget"),
+        rule(ConceptIcons.category, "category", "categories", "group", "budget"),
         rule(Lucide.Info, "about", "help", "information", "project", "library", "license"),
         rule(Lucide.NotepadText, "notes", "memo"),
-        rule(Lucide.Receipt, "payee", "merchant", "transaction", "purchase", "activity", "history"),
+        rule(ConceptIcons.transaction, "activity", "history"),
     )
 }
 
@@ -114,7 +114,7 @@ internal fun financeIcon(label: String): ImageVector? = financeIcons.getOrPut(la
 
 private fun matchFinanceIcon(label: String): ImageVector? {
     val words = labelWords(label)
-    if (words.size == 1 && (words[0] == "account" || words[0] == "accounts")) return Lucide.WalletCards
+    if (words.size == 1 && (words[0] == "account" || words[0] == "accounts")) return ConceptIcons.account
     return financeIconRules.firstOrNull { rule -> rule.phrases.any { containsPhrase(words, it) } }?.icon
 }
 

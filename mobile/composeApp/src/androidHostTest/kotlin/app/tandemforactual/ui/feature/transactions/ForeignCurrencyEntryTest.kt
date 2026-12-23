@@ -41,6 +41,8 @@ import app.tandemforactual.ui.core.session.planning.useRecentCurrency
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatAmount
+import app.tandemforactual.ui.design.templates.AmountEntryState
+import app.tandemforactual.ui.design.templates.keypadActions
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
@@ -53,13 +55,11 @@ import app.tandemforactual.ui.feature.transactions.components.NewTransactionForm
 import app.tandemforactual.ui.feature.transactions.components.RateLookup
 import app.tandemforactual.ui.feature.transactions.components.RateLookupContext
 import app.tandemforactual.ui.feature.transactions.components.RateOrigin
-import app.tandemforactual.ui.feature.transactions.components.TransactionAmountEntryState
 import app.tandemforactual.ui.feature.transactions.components.TransactionCurrency
 import app.tandemforactual.ui.feature.transactions.components.TransactionFormPickerState
 import app.tandemforactual.ui.feature.transactions.components.amountTarget
 import app.tandemforactual.ui.feature.transactions.components.choose
 import app.tandemforactual.ui.feature.transactions.components.findRate
-import app.tandemforactual.ui.feature.transactions.components.keypadActions
 import app.tandemforactual.ui.feature.transactions.components.transactionCurrency
 import app.tandemforactual.ui.feature.transactions.components.typeRate
 import app.tandemforactual.ui.feature.transactions.components.useRate
@@ -136,7 +136,7 @@ class ForeignCurrencyEntryTest {
         val account = TransactionCurrency("USD", 2)
         val entry = ForeignAmountEntry(currency = "EUR", amountMinor = 1_000L)
         entry.useRate("1.25", RateOrigin.SAVED, "EUR>USD@2026-11-02", "2026-10-31")
-        val form = ForeignAmountForm(entry, account, TransactionAmountEntryState(keypadVisible = false))
+        val form = ForeignAmountForm(entry, account, AmountEntryState(keypadVisible = false))
         composeTestRule.setContent { Themed(RecordingSource()) { ForeignRateSource(state, form) } }
 
         composeTestRule.onNodeWithText("Saved rate · ", substring = true).assertExists()
@@ -165,7 +165,7 @@ class ForeignCurrencyEntryTest {
         assertTrue(session.transactionCurrency(AppState()).named)
         val entry = ForeignAmountEntry()
         val account = TransactionCurrency("USD", 2, named = false)
-        val form = ForeignAmountForm(entry, account, TransactionAmountEntryState(keypadVisible = false))
+        val form = ForeignAmountForm(entry, account, AmountEntryState(keypadVisible = false))
         composeTestRule.setContent { Themed(RecordingSource()) { AmountCurrencyChip(form) {} } }
 
         composeTestRule.onNodeWithText("Currency").assertExists()
@@ -337,7 +337,7 @@ class ForeignCurrencyEntryTest {
         val entry = ForeignAmountEntry()
         entry.choose("JPY", state, account)
         entry.typeRate("0.0067", state, account)
-        val keypad = TransactionAmountEntryState(keypadVisible = true).keypadActions(entry.amountTarget(state, account)) {}
+        val keypad = AmountEntryState(keypadVisible = true).keypadActions(entry.amountTarget(state, account)) {}
 
         keypad.onDecimal?.invoke()
         "1234".forEach { keypad.onDigit(it.digitToInt()) }

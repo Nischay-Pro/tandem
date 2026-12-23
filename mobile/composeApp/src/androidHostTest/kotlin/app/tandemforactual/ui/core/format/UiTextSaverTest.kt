@@ -1,7 +1,7 @@
 package app.tandemforactual.ui.core.format
 
 import androidx.compose.runtime.saveable.SaverScope
-import app.tandemforactual.ui.feature.transactions.components.TransactionAmountEntryState
+import app.tandemforactual.ui.design.templates.AmountEntryState
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.activity_saved_search_filters
 import app.tandemforactual.ui.generated.resources.transactions_amount_use_comma
@@ -41,9 +41,9 @@ class UiTextSaverTest {
 
     @Test
     fun keypadMessageSurvivesRecreation() {
-        val state = TransactionAmountEntryState(keypadVisible = true, amountEntryMessage = uiText(Res.string.transactions_divide_by_zero))
-        val saved = with(TransactionAmountEntryState.Saver) { scope.save(state) }
-        val restored = TransactionAmountEntryState.Saver.restore(checkNotNull(saved))
+        val state = AmountEntryState(keypadVisible = true, amountEntryMessage = uiText(Res.string.transactions_divide_by_zero))
+        val saved = with(AmountEntryState.Saver) { scope.save(state) }
+        val restored = AmountEntryState.Saver.restore(checkNotNull(saved))
 
         assertEquals(uiText(Res.string.transactions_divide_by_zero), restored?.amountEntryMessage)
         assertEquals(true, restored?.keypadVisible)

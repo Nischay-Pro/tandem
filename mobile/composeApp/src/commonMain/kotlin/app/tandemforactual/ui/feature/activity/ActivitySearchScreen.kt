@@ -54,6 +54,7 @@ import app.tandemforactual.ui.core.ui.ScheduledOccurrencesCard
 import app.tandemforactual.ui.core.ui.TransactionRow
 import app.tandemforactual.ui.core.ui.TransactionSelectionFloatingBar
 import app.tandemforactual.ui.core.ui.rememberRegisterOccurrences
+import app.tandemforactual.ui.core.ui.transactionSyncOperation
 import app.tandemforactual.ui.core.ui.transactionSyncOperations
 import app.tandemforactual.ui.design.feedback.EmptyState
 import app.tandemforactual.ui.design.feedback.InlineMessage
@@ -375,7 +376,7 @@ private fun ActivitySearchResultRow(
         showDateInRow = !state.activitySortOrder.groupsByDate,
         showAccount = true,
         showDivider = true,
-        syncStatus = transactionId?.let { syncOperations[it]?.status },
+        syncStatus = transactionSyncOperation(syncOperations, transaction)?.status,
         onLongClick = transactionId?.takeIf { canEdit }?.let { { selection.startSelecting(it) } },
         selectionMenuActions = activitySelectionMenuActions(selection),
         runningBalance = runningBalance?.let { state.formatCurrency(it) },

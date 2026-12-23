@@ -20,6 +20,7 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.BudgetSelectionSnapshot
+import app.tandemforactual.ui.core.state.askToDiscardDraft
 import app.tandemforactual.ui.core.state.isTab
 import app.tandemforactual.ui.feature.onboarding.nextSetupRoute
 import app.tandemforactual.ui.generated.resources.Res
@@ -103,11 +104,24 @@ internal class SignInActions(
         }
     }
 
-    fun openSelectedBudget(selected: BudgetCatalogItem) {
+    /** Goes on with a switch the person confirmed dropping their unsaved transaction for. */
+    fun continueSwitch(chosen: BudgetCatalogItem) {
+        if (chosen.isEncrypted && env.encryptedBudgetVault != null) {
+            prepareBudgetUnlock(chosen, discardConfirmed = true)
+        } else {
+            openSelectedBudget(chosen, discardConfirmed = true)
+        }
+    }
+
+    fun openSelectedBudget(
+        selected: BudgetCatalogItem,
+        discardConfirmed: Boolean = false,
+    ) {
         if (selected.budgetId.isBlank()) {
             navigation.reset(AppRoute.BUDGET_CHOOSER)
             return
         }
+        if (!discardConfirmed && state.askToDiscardDraft(selected, shell.backStack.map { it.route })) return
         val previousSelection =
             state.pendingBudgetSelectionOrigin ?: BudgetSelectionSnapshot(
                 budgetId = state.selectedBudgetId,
@@ -172,7 +186,11 @@ internal class SignInActions(
         }
     }
 
-    fun prepareBudgetUnlock(selected: BudgetCatalogItem) {
+    fun prepareBudgetUnlock(
+        selected: BudgetCatalogItem,
+        discardConfirmed: Boolean = false,
+    ) {
+        if (!discardConfirmed && state.askToDiscardDraft(selected, shell.backStack.map { it.route })) return
         state.pendingBudgetSelectionOrigin =
             BudgetSelectionSnapshot(
                 budgetId = state.selectedBudgetId,

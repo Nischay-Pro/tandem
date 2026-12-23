@@ -42,10 +42,10 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
-import app.tandemforactual.ui.design.templates.AmountKeypadActions
+import app.tandemforactual.ui.design.templates.AmountKeypad
 import app.tandemforactual.ui.design.templates.InfoBubble
 import app.tandemforactual.ui.design.templates.TransactionAmountField
-import app.tandemforactual.ui.design.templates.TransactionAmountKeypad
+import app.tandemforactual.ui.design.templates.keypadActions
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -86,14 +86,14 @@ internal fun HoldForNextMonthSheet(
     scope: CoroutineScope,
 ) {
     val softwareKeyboard = LocalSoftwareKeyboardController.current
-    LaunchedEffect(hold.keypadVisible) {
-        if (hold.keypadVisible) {
+    LaunchedEffect(hold.entry.keypadVisible) {
+        if (hold.entry.keypadVisible) {
             softwareKeyboard?.hide()
         }
     }
 
     fun closeHoldDialog() {
-        hold.keypadVisible = false
+        hold.entry.keypadVisible = false
         softwareKeyboard?.hide()
         hold.showDialog = false
     }
@@ -108,7 +108,6 @@ internal fun HoldForNextMonthSheet(
                     title = stringResource(holdTitle(figures)),
                     onClose = ::closeHoldDialog,
                     enabled = !mobileSession.isPerformingBudgetAction,
-                    leadingIcon = Lucide.CalendarDays,
                 )
             },
             actions = {
@@ -118,7 +117,7 @@ internal fun HoldForNextMonthSheet(
             HoldSheetSummary(state, figures)
             if (figures.canHold) {
                 HoldAmountEntry(hold, state, figures, onHideKeypad = {
-                    hold.keypadVisible = false
+                    hold.entry.keypadVisible = false
                     softwareKeyboard?.hide()
                 })
             } else {
@@ -187,27 +186,24 @@ private fun HoldAmountEntry(
         amount = state.formatAmount(hold.amountMinor),
         amountMinorUnits = hold.amountMinor,
         transactionType = "Neutral",
-        showCursor = hold.keypadVisible,
-        onShowKeypad = { hold.keypadVisible = true },
+        showCursor = hold.entry.keypadVisible,
+        onShowKeypad = { hold.entry.keypadVisible = true },
         amountColorOverride = tandemPalette.accent,
     )
-    AnimatedReveal(visible = hold.message != null) {
-        InlineMessage(hold.message?.resolve().orEmpty(), InlineMessageKind.ERROR)
+    val message = hold.entry.amountEntryMessage
+    AnimatedReveal(visible = message != null) {
+        InlineMessage(message?.resolve().orEmpty(), InlineMessageKind.ERROR)
     }
     val holdable = holdableAmount(hold.amountMinor, figures.readyToAssignMinor)
     AnimatedReveal(visible = holdable in 1L..<hold.amountMinor) {
         InlineMessage(stringResource(Res.string.budget_hold_capped, state.maskedCurrency(holdable)), InlineMessageKind.INFO)
     }
-    if (hold.keypadVisible) {
-        TransactionAmountKeypad(
-            AmountKeypadActions(
-                onDigit = { hold.enterDigit(state, it) },
-                onDelete = { hold.deleteDigit(state) },
-                onOperator = { hold.chooseOperator(state, it) },
-                onEquals = { hold.calculate(state) },
-                onDone = onHideKeypad,
-                onClear = { hold.clear() },
-            ),
+    if (hold.entry.keypadVisible) {
+        val target = hold.target(state)
+        val actions = hold.entry.keypadActions(target, onHideKeypad)
+        AmountKeypad(
+            actions = if (target.fractionDigits > 0) actions else actions.withoutDecimal(),
+            decimalSeparator = state.formatAmount(1).firstOrNull { !it.isDigit() } ?: '.',
         )
     }
 }

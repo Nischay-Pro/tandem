@@ -1,6 +1,7 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.transactions
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -63,9 +64,9 @@ import app.tandemforactual.ui.core.ui.TransactionSyncNotice
 import app.tandemforactual.ui.core.ui.categoryLeading
 import app.tandemforactual.ui.core.ui.transactionCategoryLabel
 import app.tandemforactual.ui.core.ui.transactionSyncOperations
-import app.tandemforactual.ui.design.buttons.PrimaryButton
-import app.tandemforactual.ui.design.buttons.SecondaryButton
-import app.tandemforactual.ui.design.feedback.EmptyStateCard
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
@@ -87,7 +88,6 @@ import app.tandemforactual.ui.generated.resources.sync_field_notes
 import app.tandemforactual.ui.generated.resources.sync_value_no_notes
 import app.tandemforactual.ui.generated.resources.sync_value_uncategorized
 import app.tandemforactual.ui.generated.resources.transactions_add_again
-import app.tandemforactual.ui.generated.resources.transactions_choose_budget
 import app.tandemforactual.ui.generated.resources.transactions_edit_split
 import app.tandemforactual.ui.generated.resources.transactions_make_schedule
 import app.tandemforactual.ui.generated.resources.transactions_not_synced_to_actual
@@ -96,8 +96,6 @@ import app.tandemforactual.ui.generated.resources.transactions_split_categories
 import app.tandemforactual.ui.generated.resources.transactions_split_left_to_split
 import app.tandemforactual.ui.generated.resources.transactions_synced_to_actual
 import app.tandemforactual.ui.generated.resources.transactions_type_transfer
-import app.tandemforactual.ui.generated.resources.transactions_unavailable
-import app.tandemforactual.ui.generated.resources.transactions_unavailable_detail
 import com.composables.icons.lucide.ArrowLeftRight
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.CloudCheck
@@ -105,7 +103,6 @@ import com.composables.icons.lucide.CloudOff
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.NotepadText
 import com.composables.icons.lucide.Scale
-import com.composables.icons.lucide.Tags
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -125,10 +122,7 @@ internal fun TransactionDetailScreen(
         TransactionUnavailable(navigation)
         return
     }
-    if (rememberDeletedInActual(state, mobileSession)) {
-        TransactionDeletedInActual()
-        return
-    }
+    if (TransactionGone(state, mobileSession, navigation)) return
     val merchantIcon = remember(merchantIconMatcher, state.transactionPayee) { merchantIconMatcher?.iconFor(state.transactionPayee) }
     val categoryIcon =
         remember(state.categoryIconOverrides, state.transactionCategory, state.newTransactionCategoryId) {
@@ -180,18 +174,6 @@ internal fun TransactionDetailScreen(
 }
 
 @Composable
-private fun TransactionUnavailable(navigation: AppNavigation) {
-    PageColumn {
-        EmptyStateCard(
-            stringResource(Res.string.transactions_unavailable),
-            stringResource(Res.string.transactions_unavailable_detail),
-            actionLabel = stringResource(Res.string.transactions_choose_budget),
-            onAction = { navigation.open(AppRoute.BUDGET_CHOOSER) },
-        )
-    }
-}
-
-@Composable
 private fun TransactionFollowUpActions(
     state: AppState,
     mobileSession: TandemMobileSession,
@@ -201,13 +183,23 @@ private fun TransactionFollowUpActions(
     val payee = { id: String -> mobileSession.payeeRecords.firstOrNull { it.recordId == id } }
     val transferPayee = { id: String -> !payee(id)?.recordBody()?.stringValue(TRANSFER_ACCT_COLUMN).isNullOrBlank() }
     state.addAgainDraft(split, { payee(it)?.recordName() }, transferPayee)?.let { draft ->
-        SecondaryButton(stringResource(Res.string.transactions_add_again), enabled = !state.readOnlyMode) {
+        TandemActionButton(
+            stringResource(Res.string.transactions_add_again),
+            TandemActionButtonTone.NEUTRAL,
+            Modifier.fillMaxWidth(),
+            enabled = !state.readOnlyMode,
+        ) {
             navigation.newTransaction(draft.accountId)
             state.applyAddAgain(draft)
         }
     }
     state.selectedTransactionScheduleSeed(isSplit = split != null)?.let { seed ->
-        SecondaryButton(stringResource(Res.string.transactions_make_schedule), enabled = !state.readOnlyMode) {
+        TandemActionButton(
+            stringResource(Res.string.transactions_make_schedule),
+            TandemActionButtonTone.NEUTRAL,
+            Modifier.fillMaxWidth(),
+            enabled = !state.readOnlyMode,
+        ) {
             state.pendingScheduleSeed = seed
             navigation.open(AppRoute.SCHEDULES)
         }
@@ -319,7 +311,7 @@ private fun TransactionDetailFields(
         DividerLine()
         ListRow(
             stringResource(Res.string.sync_field_category),
-            leading = RowLeading.Icon(Lucide.Tags),
+            leading = RowLeading.Icon(ConceptIcons.category),
             trailing =
                 if (isSplitParent) {
                     stringResource(Res.string.transactions_split)
@@ -385,8 +377,10 @@ private fun EditTransactionButton(
         }
         navigation.open(AppRoute.EDIT_TRANSACTION)
     }
-    PrimaryButton(
+    TandemActionButton(
         stringResource(if (split != null) Res.string.transactions_edit_split else Res.string.route_edit_transaction),
+        TandemActionButtonTone.PRIMARY,
+        Modifier.fillMaxWidth(),
         enabled = loaded && !state.readOnlyMode,
     ) {
         if (reconciled) confirming = true else edit()

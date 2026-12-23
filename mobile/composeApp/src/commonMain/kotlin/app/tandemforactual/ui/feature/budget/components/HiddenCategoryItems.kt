@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.feature.budget.components
 
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -15,7 +16,8 @@ import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryGroupVisi
 import app.tandemforactual.ui.core.session.dragReorderItemModifier
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.recordName
-import app.tandemforactual.ui.design.buttons.SecondaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -47,7 +49,7 @@ internal fun LazyListScope.hiddenCategoryItems(
     if (context.isLiveBudget && (hidden.hiddenCategoryRecords.isNotEmpty() || hidden.hiddenGroupRecords.isNotEmpty())) {
         item(key = "category-group-hidden-toggle:${group.id}") {
             val toggleLabel = if (screen.showHidden) Res.string.budget_hide_hidden_items else Res.string.budget_show_hidden_items
-            SecondaryButton(stringResource(toggleLabel)) {
+            TandemActionButton(stringResource(toggleLabel), TandemActionButtonTone.NEUTRAL, Modifier.fillMaxWidth()) {
                 screen.showHidden = !screen.showHidden
             }
         }

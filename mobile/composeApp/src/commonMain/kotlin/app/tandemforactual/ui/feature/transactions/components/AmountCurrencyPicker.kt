@@ -35,9 +35,9 @@ import app.tandemforactual.ui.design.rows.ListSectionHeader
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
+import app.tandemforactual.ui.design.templates.resetCalculator
 import app.tandemforactual.ui.design.templates.tandemListItemModifier
 import app.tandemforactual.ui.design.theme.TandemSpacing
-import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.transactions_fx_account_currency
@@ -102,8 +102,6 @@ internal fun AmountCurrencyPicker(
                 TandemModalHeader(
                     stringResource(Res.string.transactions_fx_choose_currency),
                     onClose = dismiss,
-                    titleSize = TandemTypography.cardTitle,
-                    leadingIcon = Lucide.Coins,
                 )
             },
         ) {

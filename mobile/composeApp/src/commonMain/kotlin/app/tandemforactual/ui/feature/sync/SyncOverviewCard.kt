@@ -1,6 +1,7 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.sync
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,7 +22,8 @@ import app.tandemforactual.ui.core.format.syncMomentFormatTemplates
 import app.tandemforactual.ui.core.session.SyncRecovery
 import app.tandemforactual.ui.core.session.syncRecovery
 import app.tandemforactual.ui.core.ui.SyncStatusRing
-import app.tandemforactual.ui.design.buttons.PrimaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.theme.TandemIconSize
@@ -126,8 +128,10 @@ internal fun SyncOverviewCard(
         if (sample) return@Column
         val cannotSync = syncError != null || (connection.budgetReplaced && connection.serverReachable)
         val recovers = cannotSync && !isSyncing && syncRecovery != SyncRecovery.RETRY
-        PrimaryButton(
+        TandemActionButton(
             syncButtonLabel(isSyncing, recovers, syncRecovery, connection, syncError != null, waitingCount),
+            TandemActionButtonTone.PRIMARY,
+            Modifier.fillMaxWidth(),
             enabled = recovers || onSyncNow != null,
             loading = isSyncing,
             onClick = { if (recovers) onRecover() else onSyncNow?.invoke() },

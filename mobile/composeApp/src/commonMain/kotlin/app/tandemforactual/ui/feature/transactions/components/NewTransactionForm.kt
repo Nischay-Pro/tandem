@@ -5,6 +5,7 @@ package app.tandemforactual.ui.feature.transactions.components
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
@@ -26,11 +27,15 @@ import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.stringValue
-import app.tandemforactual.ui.design.buttons.SecondaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.inputs.isValidTransferDestination
 import app.tandemforactual.ui.design.inputs.transactionAmountInputMagnitude
+import app.tandemforactual.ui.design.templates.AmountEntryState
 import app.tandemforactual.ui.design.templates.FloatingTransactionSave
+import app.tandemforactual.ui.design.templates.dismissKeypadAction
+import app.tandemforactual.ui.design.templates.rememberAmountEntryState
 import app.tandemforactual.ui.feature.transactions.TransactionAccountPickerDialog
 import app.tandemforactual.ui.feature.transactions.receipt.ReceiptItemsSplit
 import app.tandemforactual.ui.feature.transactions.receipt.ReceiptScanOverlay
@@ -78,7 +83,7 @@ private fun NewTransactionFormContent(
     onCreateTransaction: (String?, Boolean) -> Unit,
     isForeground: Boolean,
 ) {
-    val amountEntry = rememberTransactionAmountEntryState(keypadVisible = !layout.keypadStartsClosed)
+    val amountEntry = rememberAmountEntryState(keypadVisible = !layout.keypadStartsClosed)
     val offBudget = liveAccounts.isOffBudget(state.newTransactionAccountId)
     val takesCategory = rememberFormTakesCategory(state, mobileSession, offBudget)
     val foreign = rememberForeignAmountForm(state, mobileSession, amountEntry, state.transactionsAddedInARow, splitsFee = !offBudget)
@@ -96,6 +101,9 @@ private fun NewTransactionFormContent(
     val save = rememberNewTransactionSave(state, takesCategory, budgetAmountPreview, dismissKeypad, onCreateTransaction)
     val canSave = { foreign.needsRate || newTransactionCanSave(state, offBudget, takesCategory, transferDestination) }
     val saveEnabled = !mobileSession.isSavingTransaction && (amountEntry.sumWaiting || canSave())
+    val saveWith = { more: Boolean ->
+        foreign.saveAfterSum(state, editing = false, {}, canSave) { feeSave.beforeSave { save.request(more) } }
+    }
     TransactionFormScaffold(
         layout,
         amountEntry.keypadVisible,
@@ -115,11 +123,7 @@ private fun NewTransactionFormContent(
                 notesFocused = focused
                 if (focused) amountEntry.keypadVisible = false
             }
-            SecondaryButton(
-                stringResource(Res.string.transaction_save_add_another),
-                Modifier.fillMaxWidth(),
-                enabled = saveEnabled,
-            ) { foreign.saveAfterSum(state, editing = false, {}, canSave) { feeSave.beforeSave { save.request(addAnother = true) } } }
+            SaveAndAddAnotherButton(saveEnabled) { saveWith(true) }
         }
         NewTransactionActionBar(
             amountEntry.keypadVisible && !layout.keypadBeside,
@@ -128,9 +132,7 @@ private fun NewTransactionFormContent(
                 dismissKeypad()
                 navigation.back()
             },
-            onSave = { addAnother ->
-                foreign.saveAfterSum(state, editing = false, {}, canSave) { feeSave.beforeSave { save.request(addAnother) } }
-            },
+            onSave = saveWith,
         )
     }
     ReceiptScanOverlay(receiptScan.scanningReceipt, receiptScan.receiptPreview, receiptScan::cancel)
@@ -172,9 +174,14 @@ internal fun NewTransactionTools(
 /** The form's Cancel, the same width whether adding or editing. */
 @Composable
 internal fun TransactionFormCancelButton(onCancel: () -> Unit) {
-    SecondaryButton(
+    TandemActionButton(
         stringResource(Res.string.setup_cancel),
-        Modifier.widthIn(min = 112.dp).width(IntrinsicSize.Max),
+        TandemActionButtonTone.NEUTRAL,
+        Modifier
+            .widthIn(min = 112.dp)
+            .heightIn(min = 56.dp)
+            .width(IntrinsicSize.Max)
+            .fillMaxWidth(),
         onClick = onCancel,
     )
 }
@@ -258,7 +265,7 @@ private fun newTransactionTargetIsValid(
 private fun NewTransactionKeypadEffects(
     state: AppState,
     layout: TransactionFormLayout,
-    amountEntry: TransactionAmountEntryState,
+    amountEntry: AmountEntryState,
 ) {
     CollapseKeypadWhenShort(layout, amountEntry)
     ReturnToAmountAfterAddAnother(state, amountEntry)

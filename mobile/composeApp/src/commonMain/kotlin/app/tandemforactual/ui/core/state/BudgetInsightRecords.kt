@@ -93,14 +93,14 @@ internal fun transactionListItems(
     records
         .mapNotNull { record ->
             val amount = record.amountMinor ?: return@mapNotNull null
-            val payee = record.payeeId?.let(names.payees::get) ?: record.payeeId ?: names.fallbacks.noPayee
+            val payee = record.payeeId?.let { names.payees[it] ?: names.fallbacks.deletedPayee } ?: names.fallbacks.noPayee
             TransactionItem(
                 payee = payee,
                 category = names.category(record.categoryId),
                 dateLabel = formatTransactionListDate(record.recordDate, todayIso, dateLabels),
                 amountMinorUnits = amount,
                 icon = payee.take(1).uppercase(),
-                account = record.accountId?.let(names.accounts::get) ?: record.accountId ?: names.fallbacks.noAccount,
+                account = record.accountId?.let { names.accounts[it] ?: names.fallbacks.deletedAccount } ?: names.fallbacks.noAccount,
                 accountId = record.accountId,
                 recordId = record.recordId,
                 dateIso = record.recordDate.orEmpty(),

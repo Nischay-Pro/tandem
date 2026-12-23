@@ -289,7 +289,7 @@ internal fun RuleFindingDialog(
         SheetCard(
             maxWidth = 520.dp,
             spacing = TandemSpacing.small,
-            header = { TandemModalHeader(shown.title().resolve(), onClose = onDismiss, leadingIcon = shown.severity.icon()) },
+            header = { TandemModalHeader(shown.title().resolve(), onClose = onDismiss) },
         ) {
             SeverityLabel(shown.severity)
             Text(shown.explanation().resolve(), color = tandemPalette.text, fontSize = TandemTypography.compactBody)

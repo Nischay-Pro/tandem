@@ -30,6 +30,7 @@ import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.TandemLoadingIndicator
 import app.tandemforactual.ui.design.feedback.crossfadeTransitions
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -51,9 +52,7 @@ import app.tandemforactual.ui.generated.resources.sync_value_none
 import app.tandemforactual.ui.generated.resources.usage_current_balance
 import app.tandemforactual.ui.generated.resources.usage_unavailable
 import com.composables.icons.lucide.CalendarClock
-import com.composables.icons.lucide.FolderOpen
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Receipt
 import com.composables.icons.lucide.WalletCards
 import com.composables.icons.lucide.Wand
 import org.jetbrains.compose.resources.StringResource
@@ -62,9 +61,9 @@ import org.jetbrains.compose.resources.stringResource
 internal enum class UsageLineKind(
     val icon: ImageVector,
 ) {
-    TRANSACTIONS(Lucide.Receipt),
+    TRANSACTIONS(ConceptIcons.transaction),
     RULES(Lucide.Wand),
-    CATEGORIES(Lucide.FolderOpen),
+    CATEGORIES(ConceptIcons.category),
     SCHEDULES(Lucide.CalendarClock),
     BALANCE(Lucide.WalletCards),
 }

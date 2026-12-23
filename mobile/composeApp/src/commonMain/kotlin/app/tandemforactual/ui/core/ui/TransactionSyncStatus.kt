@@ -32,8 +32,9 @@ import app.tandemforactual.ui.core.navigation.openNeedsReview
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.UNSYNCED_TRANSACTION_WRITE_STATUSES
-import app.tandemforactual.ui.design.feedback.badgeSurface
+import app.tandemforactual.ui.design.rows.RowStatusTag
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -76,6 +77,22 @@ internal fun transactionSyncOperations(pendingWrites: List<OutboxOperationEntity
         .groupBy { it.recordId }
         .mapValues { (_, operations) -> operations.maxBy { transactionSyncRank(it.status) } }
 
+/** The change a row waits on: its own, else for the other side of a waiting transfer the change of the transfer it follows. */
+internal fun transactionSyncOperation(
+    syncOperations: Map<String, OutboxOperationEntity>,
+    item: TransactionItem,
+): OutboxOperationEntity? = item.recordId?.let { syncOperations[it] ?: item.transferOwnerId?.let(syncOperations::get) }
+
+/** What tapping [item] opens: the transfer a waiting other side follows, since only that one can be changed. */
+internal fun transactionToOpen(
+    syncOperations: Map<String, OutboxOperationEntity>,
+    items: List<TransactionItem>,
+    item: TransactionItem,
+): TransactionItem {
+    val ownerId = item.transferOwnerId?.takeIf { item.recordId !in syncOperations && it in syncOperations }
+    return ownerId?.let { id -> items.firstOrNull { it.recordId == id } } ?: item
+}
+
 internal fun transactionSyncNeedsReview(status: String): Boolean = transactionSyncRank(status) >= UNCERTAIN_RANK
 
 internal fun transactionSyncShortLabel(status: String): StringResource =
@@ -95,18 +112,10 @@ internal fun transactionSyncColor(status: String): Color =
         else -> tandemPalette.accent
     }
 
+/** The tag a row shows for a change that has not finished syncing: Waiting, or what needs attention. */
 @Composable
 internal fun TransactionSyncChip(status: String) {
-    val color = transactionSyncColor(status)
-    Text(
-        stringResource(transactionSyncShortLabel(status)),
-        Modifier
-            .badgeSurface(color, RoundedCornerShape(TandemShapes.capsule))
-            .padding(horizontal = TandemSpacing.small, vertical = TandemSpacing.xxSmall),
-        color = color,
-        fontSize = TandemTypography.micro,
-        fontWeight = FontWeight.SemiBold,
-    )
+    RowStatusTag(stringResource(transactionSyncShortLabel(status)), transactionSyncColor(status))
 }
 
 @Composable

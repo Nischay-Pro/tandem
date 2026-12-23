@@ -11,11 +11,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.MAX_SAVED_SEARCH_NAME_LENGTH
-import app.tandemforactual.ui.design.buttons.ActionButtonRow
-import app.tandemforactual.ui.design.buttons.TandemActionButton
-import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
+import app.tandemforactual.ui.design.sheets.SheetSecondary
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
@@ -68,22 +67,19 @@ internal fun SaveActivitySearchSheet(
                 )
             },
             actions = {
-                ActionButtonRow {
-                    TandemActionButton(
-                        stringResource(Res.string.activity_save_search_cancel),
-                        TandemActionButtonTone.NEUTRAL,
-                        onClick = { saveState.showSaveSearchDialog = false },
-                    )
-                    TandemActionButton(
-                        stringResource(Res.string.activity_save_search_save),
-                        TandemActionButtonTone.PRIMARY,
-                        enabled = saveState.savedSearchNameDraft.isNotBlank(),
-                        onClick = {
-                            onSave(saveState.savedSearchNameDraft.trim())
-                            saveState.showSaveSearchDialog = false
-                        },
-                    )
-                }
+                SheetActions(
+                    label = stringResource(Res.string.activity_save_search_save),
+                    onClick = {
+                        onSave(saveState.savedSearchNameDraft.trim())
+                        saveState.showSaveSearchDialog = false
+                    },
+                    enabled = saveState.savedSearchNameDraft.isNotBlank(),
+                    secondary =
+                        SheetSecondary(
+                            stringResource(Res.string.activity_save_search_cancel),
+                            { saveState.showSaveSearchDialog = false },
+                        ),
+                )
             },
         ) {
             TextFieldCard(

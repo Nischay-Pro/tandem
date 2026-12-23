@@ -3,7 +3,6 @@
 package app.tandemforactual.ui.core.ui
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -35,8 +34,6 @@ import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.monthBefore
 import app.tandemforactual.ui.core.state.planAutoAssign
 import app.tandemforactual.ui.core.state.waitingActivityFor
-import app.tandemforactual.ui.design.buttons.TandemActionButton
-import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.inputs.WrappingFilterPills
@@ -45,6 +42,7 @@ import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -57,7 +55,6 @@ import app.tandemforactual.ui.generated.resources.auto_assign_nothing_to_assign
 import app.tandemforactual.ui.generated.resources.auto_assign_title
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Sparkles
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -88,33 +85,33 @@ internal fun AutoAssignSheet(
         SheetCard(
             maxWidth = 460.dp,
             header = {
-                TandemModalHeader(stringResource(Res.string.auto_assign_title), onClose = onDismiss, leadingIcon = Lucide.Sparkles)
+                TandemModalHeader(stringResource(Res.string.auto_assign_title), onClose = onDismiss)
             },
             actions = {
-                TandemActionButton(
-                    if (changes.isEmpty()) {
-                        stringResource(Res.string.auto_assign_nothing_to_assign)
-                    } else {
-                        stringResource(Res.string.auto_assign_amount, state.maskedCurrency(changes.sumOf { it.addedMinor }))
+                SheetActions(
+                    label =
+                        if (changes.isEmpty()) {
+                            stringResource(Res.string.auto_assign_nothing_to_assign)
+                        } else {
+                            stringResource(Res.string.auto_assign_amount, state.maskedCurrency(changes.sumOf { it.addedMinor }))
+                        },
+                    onClick = {
+                        scope.launch {
+                            val applied =
+                                mobileSession.budgetEdits.applyBudgetTemplate(
+                                    state.selectedBudgetId,
+                                    state.selectedMonthId,
+                                    changes.map { it.categoryId to it.toMinor },
+                                    state.encryptedPassword.takeIf { it.isNotBlank() },
+                                )
+                            haptics.performResult(applied)
+                            if (applied) onDismiss()
+                        }
                     },
-                    TandemActionButtonTone.PRIMARY,
-                    Modifier.fillMaxWidth(),
-                    icon = Lucide.Check,
                     enabled = changes.isNotEmpty() && !state.readOnlyMode && !mobileSession.isPerformingBudgetAction,
                     loading = mobileSession.isPerformingBudgetAction,
-                ) {
-                    scope.launch {
-                        val applied =
-                            mobileSession.budgetEdits.applyBudgetTemplate(
-                                state.selectedBudgetId,
-                                state.selectedMonthId,
-                                changes.map { it.categoryId to it.toMinor },
-                                state.encryptedPassword.takeIf { it.isNotBlank() },
-                            )
-                        haptics.performResult(applied)
-                        if (applied) onDismiss()
-                    }
-                }
+                    icon = Lucide.Check,
+                )
             },
         ) {
             Text(

@@ -203,6 +203,8 @@ private suspend fun LocalBudgetRepository.finishSnapshot(
 ) {
     displaySettings?.let { storeBudgetDisplaySettings(budgetId, generation, it) }
     markEditsForDeletedRecords(budgetId)
+    database.budgetRecordDao().deleteSupersededTransferSides(budgetId)
+    showWaitingTransferSides(budgetId)
     database.budgetSyncStateDao().put(
         BudgetSyncStateEntity(
             budgetId = budgetId,

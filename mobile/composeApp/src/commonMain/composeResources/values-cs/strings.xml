@@ -137,7 +137,6 @@
     <string name="icon_picker_title">Ikona pro %1$s</string>
     <string name="icon_picker_try_another">Zkuste jiné slovo.</string>
     <string name="language_change">Změnit jazyk</string>
-    <string name="language_close">Zavřít</string>
     <string name="language_device_detail">Řídí se jazykem nastaveným v zařízení</string>
     <string name="mode_advanced">Pokročilý</string>
     <string name="mode_advanced_detail">Podrobnější obrazovky s účty, přehledy a dalšími nástroji na jedno klepnutí.</string>

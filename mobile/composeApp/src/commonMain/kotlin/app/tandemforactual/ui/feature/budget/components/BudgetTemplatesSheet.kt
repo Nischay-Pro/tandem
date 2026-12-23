@@ -171,7 +171,6 @@ private fun BudgetTemplatesSheetCard(
                 title = stringResource(Res.string.budget_plan_templates),
                 onClose = onDismiss,
                 enabled = !mobileSession.isPerformingBudgetAction,
-                leadingIcon = Lucide.NotepadText,
             )
         },
     ) {

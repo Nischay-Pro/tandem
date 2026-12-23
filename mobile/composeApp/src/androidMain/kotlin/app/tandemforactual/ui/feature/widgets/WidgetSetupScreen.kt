@@ -25,7 +25,8 @@ import app.tandemforactual.ui.core.HIGH_CONTRAST_KEY
 import app.tandemforactual.ui.core.REDUCE_MOTION_MODE_KEY
 import app.tandemforactual.ui.core.REDUCE_MOTION_ON
 import app.tandemforactual.ui.core.THEME_KEY
-import app.tandemforactual.ui.design.buttons.PrimaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -125,7 +126,12 @@ private fun WidgetSetupPage(
             }
         }
         if (!options.isNullOrEmpty()) {
-            PrimaryButton(content.confirmLabel, enabled = chosen.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
+            TandemActionButton(
+                content.confirmLabel,
+                TandemActionButtonTone.PRIMARY,
+                Modifier.fillMaxWidth(),
+                enabled = chosen.isNotEmpty(),
+            ) {
                 onConfirm(options.map { it.id }.filter { it in chosen })
             }
         }

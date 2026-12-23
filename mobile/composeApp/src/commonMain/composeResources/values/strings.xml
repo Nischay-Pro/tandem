@@ -414,10 +414,11 @@
     <string name="accounts_quick_import">Import</string>
     <string name="accounts_reconcile">Reconcile</string>
     <string name="accounts_reconcile_account">Reconcile account</string>
-    <string name="accounts_reconcile_adjustment_confirm">Create and reconcile</string>
-    <string name="accounts_reconcile_adjustment_message">Your cleared balance %1$s needs %2$s to match your statement balance of %3$s. Tandem adds one cleared transaction of %2$s dated today with the note “%4$s”, then marks it and the ticked transactions reconciled.</string>
+    <string name="accounts_reconcile_adjustment_confirm">Add and reconcile</string>
+    <string name="accounts_reconcile_adjustment_label">Adjustment</string>
+    <string name="accounts_reconcile_adjustment_message">Added today as a cleared transaction.</string>
     <string name="accounts_reconcile_adjustment_note">Reconciliation balance adjustment</string>
-    <string name="accounts_reconcile_adjustment_title">Create reconciliation transaction?</string>
+    <string name="accounts_reconcile_adjustment_title">Add an adjustment?</string>
     <string name="accounts_reconcile_cleared_balance">Cleared balance</string>
     <string name="accounts_reconcile_difference">Difference</string>
     <string name="accounts_reconcile_enter_balance">Enter your statement balance</string>
@@ -1271,13 +1272,10 @@
     <string name="budget_hold_amount">Hold amount</string>
     <string name="budget_hold_automatic_detail">Income already holds money for next month, so you can’t hold more.</string>
     <string name="budget_hold_capped">To budget has only %1$s, so that’s what will be held.</string>
-    <string name="budget_hold_divide_by_zero">Can’t divide by zero.</string>
-    <string name="budget_hold_largest_amount">Largest amount is %1$s.</string>
     <string name="budget_hold_next_month">Hold for next month</string>
     <string name="budget_hold_overbudgeted">This month is overbudgeted. Move money back before holding it for next month.</string>
     <string name="budget_hold_overbudgeted_release">This month is overbudgeted by %1$s. Release the hold to cover it.</string>
     <string name="budget_hold_release_all">Release all</string>
-    <string name="budget_hold_too_large">Amount is too large.</string>
     <string name="budget_holding">Holding…</string>
     <string name="budget_icon">Icon</string>
     <string name="budget_icon_automatic">Automatic</string>
@@ -2468,7 +2466,6 @@
     <string name="insights_where_it_went">Where it went</string>
     <string name="insights_where_it_went_detail">Spending by category against what you budgeted</string>
     <string name="language_change">Change language</string>
-    <string name="language_close">Close</string>
     <string name="language_device_detail">Follows the language set on this device</string>
     <string name="language_name_cs">Czech</string>
     <string name="language_name_da">Danish</string>
@@ -5374,6 +5371,8 @@
     <string name="session_transaction_started_syncing">It started syncing. Check Pending Changes first.</string>
     <string name="session_transaction_status_unknown">Status unknown. Check Pending Changes before editing.</string>
     <string name="session_transaction_syncing">Syncing. Wait before editing.</string>
+    <string name="session_transaction_transfer_side_waiting">Other side of a transfer waiting to sync. Change or delete the transfer in %1$s instead.</string>
+    <string name="session_transaction_transfer_side_waiting_unnamed">Other side of a transfer waiting to sync. Change or delete the transfer from its other side instead.</string>
     <string name="session_transaction_waiting_to_sync">Waiting to sync. Try again after.</string>
     <plurals name="session_transactions_deleted">
         <item quantity="one">Transaction deleted</item>
@@ -6786,6 +6785,7 @@
     <string name="tap_to_pay_unlink_title">Unlink this card?</string>
     <string name="templates_amount_description">Amount, %1$s</string>
     <string name="templates_calculate">Calculate</string>
+    <string name="templates_change_sign">Change sign</string>
     <string name="templates_choose_type">Choose transaction type</string>
     <string name="templates_clear_amount">Clear amount</string>
     <string name="templates_decimal_separator">Decimal separator</string>
@@ -6793,6 +6793,10 @@
     <string name="templates_delete_transaction">Delete transaction</string>
     <string name="templates_enter_amount">Enter amount</string>
     <string name="templates_finish_amount">Done entering amount</string>
+    <string name="templates_next_field">Next field</string>
+    <string name="templates_number_too_large">That number is too large.</string>
+    <string name="templates_open_number_keypad">Open number keypad</string>
+    <string name="templates_paste_refused">That isn’t a number in this budget’s number format.</string>
     <string name="templates_picker_description">%1$s: %2$s</string>
     <string name="templates_pull_to_refresh">Pull to refresh</string>
     <string name="templates_refreshing">Refreshing</string>

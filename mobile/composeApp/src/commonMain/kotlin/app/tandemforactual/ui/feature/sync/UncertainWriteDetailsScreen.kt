@@ -1,6 +1,7 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.sync
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,7 +29,8 @@ import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.maskedSignedCurrency
-import app.tandemforactual.ui.design.buttons.PrimaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
@@ -248,6 +250,43 @@ private fun UncertainWriteAmountCard(
     }
 }
 
+@Composable
+private fun UncertainWriteFollowUp(
+    status: String,
+    onReviewConflict: () -> Unit,
+    onReviewRejected: () -> Unit,
+    onDone: () -> Unit,
+) {
+    when {
+        status == CONFLICT_STATUS -> {
+            TandemActionButton(
+                stringResource(Res.string.sync_review),
+                TandemActionButtonTone.PRIMARY,
+                Modifier.fillMaxWidth(),
+                onClick = onReviewConflict,
+            )
+        }
+
+        status == REJECTED_STATUS -> {
+            TandemActionButton(
+                stringResource(Res.string.sync_review_change),
+                TandemActionButtonTone.PRIMARY,
+                Modifier.fillMaxWidth(),
+                onClick = onReviewRejected,
+            )
+        }
+
+        else -> {
+            TandemActionButton(
+                stringResource(Res.string.sync_done),
+                TandemActionButtonTone.PRIMARY,
+                Modifier.fillMaxWidth(),
+                onClick = onDone,
+            )
+        }
+    }
+}
+
 /** The recovery or follow-up buttons that fit the edit's current status. */
 @Composable
 private fun UncertainWriteActions(
@@ -266,9 +305,9 @@ private fun UncertainWriteActions(
     onDone: () -> Unit,
 ) {
     when {
-        hasCheckError -> {
+        hasCheckError || canRetryOrRemove -> {
             UncertainWriteRecoveryActions(
-                showCheckAgain = true,
+                showCheckAgain = hasCheckError || isNotFound,
                 showRetryAndRemove = canRetryOrRemove,
                 isSyncing = isSyncing,
                 readOnly = state.readOnlyMode,
@@ -278,21 +317,11 @@ private fun UncertainWriteActions(
             )
         }
 
-        canRetryOrRemove -> {
-            UncertainWriteRecoveryActions(
-                showCheckAgain = isNotFound,
-                showRetryAndRemove = true,
-                isSyncing = isSyncing,
-                readOnly = state.readOnlyMode,
-                onCheckAgain = onCheckStatus,
-                onRetry = onRetry,
-                onRemove = onRemove,
-            )
-        }
-
         status == UNCERTAIN_STATUS -> {
-            PrimaryButton(
+            TandemActionButton(
                 stringResource(if (isChecked) Res.string.sync_check_again else Res.string.sync_check_status),
+                TandemActionButtonTone.PRIMARY,
+                Modifier.fillMaxWidth(),
                 enabled = !isSyncing,
                 loading = isSyncing,
             ) { onCheckStatus() }
@@ -303,8 +332,10 @@ private fun UncertainWriteActions(
         }
 
         status == SENDING_STATUS -> {
-            PrimaryButton(
+            TandemActionButton(
                 stringResource(if (isSyncing) Res.string.sync_uncertain_heading_sending else Res.string.sync_check_status),
+                TandemActionButtonTone.PRIMARY,
+                Modifier.fillMaxWidth(),
                 enabled = !isSyncing,
                 loading = isSyncing,
             ) {
@@ -312,16 +343,8 @@ private fun UncertainWriteActions(
             }
         }
 
-        status == CONFLICT_STATUS -> {
-            PrimaryButton(stringResource(Res.string.sync_review), onClick = onReviewConflict)
-        }
-
-        status == REJECTED_STATUS -> {
-            PrimaryButton(stringResource(Res.string.sync_review_change), onClick = onReviewRejected)
-        }
-
         else -> {
-            PrimaryButton(stringResource(Res.string.sync_done), onClick = onDone)
+            UncertainWriteFollowUp(status, onReviewConflict, onReviewRejected, onDone)
         }
     }
 }

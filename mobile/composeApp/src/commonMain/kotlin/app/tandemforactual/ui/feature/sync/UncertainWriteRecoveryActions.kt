@@ -1,6 +1,7 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.sync
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,8 +10,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.design.buttons.ActionButtonRow
-import app.tandemforactual.ui.design.buttons.PrimaryButton
-import app.tandemforactual.ui.design.buttons.SecondaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.sync_check_again
@@ -31,20 +32,25 @@ internal fun UncertainWriteRecoveryActions(
     when {
         showCheckAgain && showRetryAndRemove -> {
             Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
-                SecondaryButton(
+                TandemActionButton(
                     stringResource(Res.string.sync_check_again),
+                    TandemActionButtonTone.NEUTRAL,
+                    Modifier.fillMaxWidth(),
                     enabled = !isSyncing,
-                    modifier = Modifier.fillMaxWidth(),
                     onClick = onCheckAgain,
                 )
                 ActionButtonRow {
-                    PrimaryButton(
+                    TandemActionButton(
                         stringResource(Res.string.sync_try_again),
+                        TandemActionButtonTone.PRIMARY,
+                        Modifier.fillMaxWidth(),
                         enabled = !readOnly && !isSyncing,
                         onClick = onRetry,
                     )
-                    SecondaryButton(
+                    TandemActionButton(
                         stringResource(Res.string.sync_remove_edit),
+                        TandemActionButtonTone.NEUTRAL,
+                        Modifier.fillMaxWidth(),
                         enabled = !readOnly && !isSyncing,
                         onClick = onRemove,
                     )
@@ -53,8 +59,10 @@ internal fun UncertainWriteRecoveryActions(
         }
 
         showCheckAgain -> {
-            PrimaryButton(
+            TandemActionButton(
                 stringResource(Res.string.sync_check_again),
+                TandemActionButtonTone.PRIMARY,
+                Modifier.fillMaxWidth(),
                 enabled = !isSyncing,
                 loading = isSyncing,
                 onClick = onCheckAgain,
@@ -63,13 +71,17 @@ internal fun UncertainWriteRecoveryActions(
 
         showRetryAndRemove -> {
             ActionButtonRow {
-                PrimaryButton(
+                TandemActionButton(
                     stringResource(Res.string.sync_try_again),
+                    TandemActionButtonTone.PRIMARY,
+                    Modifier.fillMaxWidth(),
                     enabled = !readOnly && !isSyncing,
                     onClick = onRetry,
                 )
-                SecondaryButton(
+                TandemActionButton(
                     stringResource(Res.string.sync_remove_edit),
+                    TandemActionButtonTone.NEUTRAL,
+                    Modifier.fillMaxWidth(),
                     enabled = !readOnly && !isSyncing,
                     onClick = onRemove,
                 )

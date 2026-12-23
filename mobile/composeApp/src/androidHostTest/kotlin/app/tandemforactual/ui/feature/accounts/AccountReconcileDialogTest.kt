@@ -93,17 +93,15 @@ class AccountReconcileDialogTest {
         showDialog()
 
         composeTestRule.onNodeWithText("Mark reconciled").performClick()
-        composeTestRule.onNodeWithText("Create reconciliation transaction?").assertExists()
-        composeTestRule
-            .onNodeWithText(
-                "Your cleared balance -$62.50 needs -$2.50 to match your statement balance of -$65.00.",
-                substring = true,
-            ).assertExists()
-        composeTestRule.onNode(hasText("Cancel") and hasAnyAncestor(hasAnyDescendant(hasText("Create and reconcile")))).performClick()
+        composeTestRule.onNodeWithText("Add an adjustment?").assertExists()
+        composeTestRule.onNode(hasText("Cleared balance") and hasText("-$62.50")).assertExists()
+        composeTestRule.onNode(hasText("Statement balance") and hasText("-$65.00")).assertExists()
+        composeTestRule.onNode(hasText("Adjustment") and hasText("-$2.50")).assertExists()
+        composeTestRule.onNode(hasText("Cancel") and hasAnyAncestor(hasAnyDescendant(hasText("Add and reconcile")))).performClick()
         composeTestRule.runOnIdle { assertEquals(emptyList(), confirmed) }
 
         composeTestRule.onNodeWithText("Mark reconciled").performClick()
-        composeTestRule.onNodeWithText("Create and reconcile").performClick()
+        composeTestRule.onNodeWithText("Add and reconcile").performClick()
         composeTestRule.runOnIdle { assertEquals(listOf(-250L), confirmed) }
     }
 
@@ -114,7 +112,7 @@ class AccountReconcileDialogTest {
 
         composeTestRule.onNodeWithText("Transactions").assertDoesNotExist()
         composeTestRule.onNodeWithText("Mark reconciled").performClick()
-        composeTestRule.onNodeWithText("needs +$12.34 to match", substring = true).assertExists()
+        composeTestRule.onNode(hasText("Adjustment") and hasText("+$12.34")).assertExists()
     }
 
     @Test
@@ -123,7 +121,7 @@ class AccountReconcileDialogTest {
         showDialog(transactions = emptyList(), reduceMotion = false)
 
         composeTestRule.onNodeWithText("Mark reconciled").performClick()
-        composeTestRule.onNodeWithText("Create and reconcile").performTouchInput { doubleClick() }
+        composeTestRule.onNodeWithText("Add and reconcile").performTouchInput { doubleClick() }
 
         composeTestRule.runOnIdle { assertEquals(listOf(1_234L), confirmed) }
     }
@@ -134,9 +132,9 @@ class AccountReconcileDialogTest {
         showDialog(transactions = emptyList(), settings = US_DOLLARS.copy(hideFraction = true))
 
         composeTestRule.onNodeWithText("Mark reconciled").performClick()
-        composeTestRule
-            .onNodeWithText("Your cleared balance $0.00 needs +$0.40 to match your statement balance of $0.40.", substring = true)
-            .assertExists()
+        composeTestRule.onNode(hasText("Cleared balance") and hasText("$0.00")).assertExists()
+        composeTestRule.onNode(hasText("Statement balance") and hasText("$0.40")).assertExists()
+        composeTestRule.onNode(hasText("Adjustment") and hasText("+$0.40")).assertExists()
     }
 
     @Test
@@ -146,9 +144,9 @@ class AccountReconcileDialogTest {
         showDialog(transactions = emptyList(), settings = yen, clearedBalanceMinor = 9_950)
 
         composeTestRule.onNodeWithText("Mark reconciled").performClick()
-        composeTestRule
-            .onNodeWithText("Your cleared balance ¥99.50 needs +¥0.50 to match your statement balance of ¥100.", substring = true)
-            .assertExists()
+        composeTestRule.onNode(hasText("Cleared balance") and hasText("¥99.50")).assertExists()
+        composeTestRule.onNode(hasText("Statement balance") and hasText("¥100")).assertExists()
+        composeTestRule.onNode(hasText("Adjustment") and hasText("+¥0.50")).assertExists()
     }
 
     @Test
@@ -162,7 +160,7 @@ class AccountReconcileDialogTest {
         statement = "5"
         composeTestRule.waitForIdle()
 
-        composeTestRule.onNodeWithText("Create reconciliation transaction?").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Add an adjustment?").assertDoesNotExist()
         composeTestRule.runOnIdle { assertEquals(emptyList(), confirmed) }
     }
 
@@ -174,7 +172,7 @@ class AccountReconcileDialogTest {
 
         composeTestRule.onNodeWithText("Mark reconciled").performClick()
 
-        composeTestRule.onNodeWithText("Create reconciliation transaction?").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Add an adjustment?").assertDoesNotExist()
         composeTestRule.runOnIdle { assertEquals(listOf(0L), confirmed) }
     }
 

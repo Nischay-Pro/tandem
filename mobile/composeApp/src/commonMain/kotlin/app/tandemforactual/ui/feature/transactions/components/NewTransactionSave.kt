@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.feature.transactions.components
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
@@ -19,13 +20,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LocalRouteScrollState
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.HapticEvent
 import app.tandemforactual.ui.design.feedback.TandemHaptics
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
+import app.tandemforactual.ui.design.templates.AmountEntryState
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.transaction_save_add_another
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** Whether saving has to wait for a category: the transaction [takesCategory] and isn't split. */
 internal fun needsCategoryBeforeSave(
@@ -102,7 +109,7 @@ internal fun rememberNewTransactionSave(
 @Composable
 internal fun ReturnToAmountAfterAddAnother(
     state: AppState,
-    amountEntry: TransactionAmountEntryState,
+    amountEntry: AmountEntryState,
 ) {
     val scroll = LocalRouteScrollState.current
     val focusManager = LocalFocusManager.current
@@ -120,4 +127,18 @@ internal fun ReturnToAmountAfterAddAnother(
                 }
             }
     }
+}
+
+@Composable
+internal fun SaveAndAddAnotherButton(
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    TandemActionButton(
+        stringResource(Res.string.transaction_save_add_another),
+        TandemActionButtonTone.NEUTRAL,
+        Modifier.fillMaxWidth(),
+        enabled = enabled,
+        onClick = onClick,
+    )
 }
