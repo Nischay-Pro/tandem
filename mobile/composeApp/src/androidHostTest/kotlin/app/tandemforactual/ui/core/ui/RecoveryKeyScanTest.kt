@@ -45,6 +45,7 @@ class RecoveryKeyScanTest {
         show(CameraAccessStatus.ASK)
 
         composeTestRule.onNodeWithText("Tandem uses the camera only to read the QR code", substring = true).assertExists()
+        composeTestRule.onNodeWithText("Nothing is recorded or kept.", substring = true).assertExists()
         assertEquals(0, requests)
         composeTestRule.onNodeWithText("Allow camera").performClick()
         assertEquals(1, requests)

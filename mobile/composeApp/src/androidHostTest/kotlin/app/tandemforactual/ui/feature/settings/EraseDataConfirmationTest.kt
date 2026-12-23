@@ -220,7 +220,7 @@ class EraseDataConfirmationTest {
 
     private companion object {
         const val BLOCKED =
-            "Unsynced changes: Saved budget. Sync or resolve them first."
+            "Can’t continue yet: Saved budget has changes not sent to Actual. Sync or resolve them first."
         const val MAYBE_UNSENT = "Some changes may be saved only on this device and would be deleted for good."
     }
 }
