@@ -219,7 +219,6 @@
     <string name="setup_add_your_actual_budget_server">Ange adressen till din Actual Budget-server för att fortsätta.</string>
     <string name="setup_ask_the_budget_owner_to">Be budgetägaren om åtkomst.</string>
     <string name="setup_available_budgets">TILLGÄNGLIGA BUDGETAR</string>
-    <string name="setup_available_on_this_server">Tillgängliga på den här servern</string>
     <string name="setup_back">Tillbaka</string>
     <string name="setup_back_to_previous_setup_step">Tillbaka till föregående steg</string>
     <string name="setup_budget_encryption_password">Krypteringslösenord för budget</string>
@@ -247,9 +246,6 @@
     <string name="setup_done">Klar</string>
     <string name="setup_downloading_a_local_copy_so">Hämtar en lokal kopia så att din budget fungerar även offline.</string>
     <string name="setup_encrypted">Krypterad</string>
-    <string name="setup_encrypted_actual_budget">Krypterad Actual-budget</string>
-    <string name="setup_encrypted_budget_saved_on_this">Krypterad budget · sparad på den här enheten</string>
-    <string name="setup_encrypted_saved_on_this_device">Krypterad · sparad på den här enheten</string>
     <string name="setup_enter_the_address_you_use">Ange adressen du använder för att nå din Actual Budget-server.</string>
     <string name="setup_first_sync">Första synkning</string>
     <string name="setup_first_sync_complete">Första synkning klar</string>
@@ -268,7 +264,6 @@
     <string name="setup_no_budgets_available">Inga tillgängliga budgetar</string>
     <string name="setup_not_secure">Inte säker</string>
     <string name="setup_not_set">Inte angiven</string>
-    <string name="setup_on_this_server">På den här servern</string>
     <string name="setup_open">Öppna</string>
     <string name="setup_open_budget">Öppna budget</string>
     <string name="setup_open_saved_copy">Öppna sparad kopia</string>
@@ -279,7 +274,6 @@
     <string name="setup_password_saved_with_biometrics">Det här är inte ditt inloggningslösenord till Actual. Tandem sparar det på den här enheten, skyddat med biometri.</string>
     <string name="setup_preparing_your_offline_copy">Förbereder din offlinekopia.</string>
     <string name="setup_progress_step">Konfiguration. Steg %1$d av 4: %2$s.</string>
-    <string name="setup_saved_on_this_device">Sparad på den här enheten</string>
     <string name="setup_secure_connection">Säker anslutning</string>
     <string name="setup_see_how_tandem_works">Se hur Tandem fungerar</string>
     <string name="setup_select_the_actual_budget_to">Välj vilken Actual-budget du vill använda på den här enheten.</string>

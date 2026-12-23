@@ -9,7 +9,6 @@ import app.tandemforactual.api.client.refreshLocalServer
 import app.tandemforactual.api.client.setLocalServerUrl
 import app.tandemforactual.data.store.findCachedBudgetIds
 import app.tandemforactual.data.store.hasCachedSnapshot
-import app.tandemforactual.data.store.readBudgetDisplaySettings
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.readSyncState
 import app.tandemforactual.data.store.retryUncertainWrite
@@ -29,9 +28,6 @@ import app.tandemforactual.ui.generated.resources.session_budgets_load_failed
 import app.tandemforactual.ui.generated.resources.session_budgets_load_failed_address
 import app.tandemforactual.ui.generated.resources.session_credential_expired
 import app.tandemforactual.ui.generated.resources.session_local_server_invalid
-import app.tandemforactual.ui.generated.resources.session_saved_budget
-import app.tandemforactual.ui.generated.resources.session_saved_budget_currency
-import org.jetbrains.compose.resources.getString
 
 /** Each budget's sync state on this device; an encrypted budget that isn't open keeps its state locked. */
 internal suspend fun TandemMobileSession.budgetSyncOverview(openBudgetId: String): List<BudgetSyncOverview> {
@@ -127,15 +123,7 @@ internal suspend fun TandemMobileSession.loadCachedBudgets(): List<BudgetCatalog
     val saved = storages.flatMap { storage -> storage.repository.findCachedBudgetIds().map { it to storage.repository } }.toMap()
     val cached =
         (saved.keys + vaults).filterNot { it in otherServers }.map { budgetId ->
-            val currencyCode = saved[budgetId]?.readBudgetDisplaySettings(budgetId)?.currencyCode?.ifEmpty { null }
-            BudgetCatalogItem(
-                budgetId = budgetId,
-                name =
-                    sampleBudgetName(budgetId)?.let { getString(it) }
-                        ?: currencyCode?.let { getString(Res.string.session_saved_budget_currency, it) }
-                        ?: getString(Res.string.session_saved_budget),
-                isEncrypted = budgetId in vaults || budgetId == boundEncryptedBudgetId,
-            )
+            unnamedCopy(budgetId, saved[budgetId], isEncrypted = budgetId in vaults || budgetId == boundEncryptedBudgetId)
         }
     cachedBudgets = cached
     return cached

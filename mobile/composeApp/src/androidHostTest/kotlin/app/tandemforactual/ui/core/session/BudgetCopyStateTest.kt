@@ -1,0 +1,143 @@
+package app.tandemforactual.ui.core.session
+
+import app.tandemforactual.api.client.BudgetCatalogItem
+import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.data.database.ActualBudgetFiles
+import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.ui.core.FILE_HAS_RESET_ERROR_CODE
+import app.tandemforactual.ui.core.VAULTS_WITH_UNSENT_EDITS_KEY
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class BudgetCopyStateTest {
+    private val database: TandemDatabase = newDatabase()
+    private val shown = listOf(BudgetCatalogItem("budget-1", "Household", false), BudgetCatalogItem("budget-2", "Travel", false))
+
+    @Test
+    fun aSyncedCopyIsDownloadedAndAnotherBudgetIsnt() =
+        runBlocking {
+            val states = states(session(withPendingWrite = false)) { it["budget-1"]?.downloaded == true }
+
+            assertEquals(BudgetCopyState(downloaded = true, lastSyncedAtEpochMs = 1_000L), states["budget-1"])
+            assertEquals(BudgetCopyState(downloaded = false), states["budget-2"])
+        }
+
+    @Test
+    fun anUnsentEditCountsAsWaiting() =
+        runBlocking {
+            val states = states(session(withPendingWrite = true)) { it["budget-1"]?.hasUnsent == true }
+
+            assertEquals(1, states["budget-1"]?.waiting)
+            assertEquals(false, states["budget-1"]?.needsReview)
+        }
+
+    @Test
+    fun unsentEditsOfABudgetTheServerReplacedNeedReview() =
+        runBlocking {
+            val session = session(withPendingWrite = true)
+            session.replacedBudgets.report("budget-1", FILE_HAS_RESET_ERROR_CODE)
+
+            assertEquals(true, states(session) { true }["budget-1"]?.needsReview)
+        }
+
+    @Test
+    fun aLockedCopySaysSoUnlessItsVaultIsKnownToHoldChanges() =
+        runBlocking {
+            val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
+            val savings = listOf(BudgetCatalogItem("savings", "Savings", true))
+
+            val quiet = session.observeBudgetCopies(savings, LockedVault).first()["savings"]
+            assertEquals(BudgetCopyState(downloaded = true, locked = true), quiet)
+
+            AppPreferencesStore(database).putValue(VAULTS_WITH_UNSENT_EDITS_KEY, "savings")
+            val waiting = session.observeBudgetCopies(savings, LockedVault).first()["savings"]
+            assertEquals(BudgetCopyState(downloaded = true, locked = true, waitingUncounted = true), waiting)
+        }
+
+    @Test
+    fun aCopyWithChangesOnlyInItHasNoLineYetAndNeverSaysItsSynced() =
+        runBlocking {
+            val session = session(withPendingWrite = false, files = ChangedCopy())
+            val repository = LocalBudgetRepository(database) { 1_000L }
+            var first = true
+
+            val seen =
+                withTimeout(5_000) {
+                    session
+                        .observeBudgetCopies(shown, vault = null)
+                        .onEach {
+                            if (first) repository.enqueueSeedWrite()
+                            first = false
+                        }.take(3)
+                        .toList()
+                }
+
+            assertEquals(listOf(false, true, true), seen.map { "budget-1" in it })
+            assertEquals(BudgetCopyState(downloaded = false), seen.first()["budget-2"])
+            assertEquals(listOf(true, true), seen.drop(1).map { (it["budget-1"]?.waiting ?: 0) > 0 })
+        }
+
+    @Test
+    fun aLockedCopyIsReadFromTheVaultOnce() =
+        runBlocking {
+            val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
+            val vault = CountingVault()
+
+            session.observeBudgetCopies(listOf(BudgetCatalogItem("savings", "Savings", true)), vault).first()
+
+            assertEquals(1, vault.reads)
+        }
+
+    private class CountingVault : EncryptedBudgetVault by LockedVault {
+        var reads = 0
+
+        override fun hasStore(budgetId: String): Boolean {
+            reads++
+            return true
+        }
+    }
+
+    /** Holds a copy of every budget and opens none. */
+    private object LockedVault : EncryptedBudgetVault {
+        override fun hasStore(budgetId: String) = true
+
+        override suspend fun open(
+            budgetId: String,
+            password: String,
+        ): TandemDatabase? = null
+
+        override suspend fun create(
+            budgetId: String,
+            password: String,
+        ): PendingEncryptedBudget = error("not used")
+
+        override fun delete(budgetId: String) = Unit
+
+        override fun deleteAll() = Unit
+    }
+
+    private suspend fun states(
+        session: TandemMobileSession,
+        until: (Map<String, BudgetCopyState>) -> Boolean,
+    ) = withTimeout(5_000) { session.observeBudgetCopies(shown, vault = null).first(until) }
+
+    private suspend fun session(
+        withPendingWrite: Boolean,
+        files: ActualBudgetFiles? = null,
+    ): TandemMobileSession {
+        val repository = LocalBudgetRepository(database) { 1_000L }
+        seedCachedBudget(repository, AppPreferencesStore(database), withPendingWrite, saveOwner = false)
+        return TandemMobileSession(TandemApiClient(budgetFiles = files), database, { 1_000L })
+    }
+}

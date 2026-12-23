@@ -25,7 +25,6 @@ import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import kotlinx.coroutines.runBlocking
-import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,16 +40,14 @@ class KeptChangesNoticeTest {
     private val navigation =
         AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {})
 
-    @After
-    fun closeDatabase() = database.close()
-
     @Test
     fun choosingABudgetAfterAResetSaysWhereTheUnsentChangesAre() {
         val session = signedInSession(serverBudgetId = "budget-2")
         show { BudgetChooserScreen(AppState(), session, navigation, {}, {}, {}) }
 
         awaitNotice()
-        composeTestRule.onNodeWithText(ROW_DETAIL, substring = true).assertExists()
+        awaitText(ROW_DETAIL)
+        composeTestRule.onNodeWithText("Not downloaded").assertExists()
     }
 
     @Test
@@ -59,12 +56,13 @@ class KeptChangesNoticeTest {
         show { SwitchBudgetScreen(AppState(), session, navigation, {}, {}, {}) }
 
         awaitNotice()
-        composeTestRule.onNodeWithText(ROW_DETAIL, substring = true).assertExists()
+        awaitText(ROW_DETAIL)
+        composeTestRule.onNodeWithText("Not downloaded").assertExists()
     }
 
     @Test
     fun choosingABudgetSaysWhenASavedCopyLastSynced() {
-        val session = signedInSession(serverBudgetId = "budget-2")
+        val session = signedInSession(serverBudgetId = "budget-2", withPendingWrite = false)
         show { BudgetChooserScreen(AppState(), session, navigation, {}, {}, {}) }
 
         awaitText(LAST_SYNCED)
@@ -73,7 +71,7 @@ class KeptChangesNoticeTest {
 
     @Test
     fun switchingBudgetSaysWhenASavedCopyLastSynced() {
-        val session = signedInSession(serverBudgetId = "budget-2")
+        val session = signedInSession(serverBudgetId = "budget-2", withPendingWrite = false)
         show { SwitchBudgetScreen(AppState(), session, navigation, {}, {}, {}) }
 
         awaitText(LAST_SYNCED)
@@ -101,10 +99,13 @@ class KeptChangesNoticeTest {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) { content() }
         }
 
-    private fun signedInSession(serverBudgetId: String): TandemMobileSession =
+    private fun signedInSession(
+        serverBudgetId: String,
+        withPendingWrite: Boolean = true,
+    ): TandemMobileSession =
         runBlocking {
             val preferences = AppPreferencesStore(database)
-            seedCachedBudget(LocalBudgetRepository(database) { 1_000L }, preferences, withPendingWrite = true, saveOwner = false)
+            seedCachedBudget(LocalBudgetRepository(database) { 1_000L }, preferences, withPendingWrite, saveOwner = false)
             preferences.putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, firstOwner)
             val credentials = memoryCredentialStore(storedSession(FIRST_SERVER, FIRST_PRINCIPAL))
             TandemMobileSession(TandemApiClient(), database, { 1_000L }, credentials).also { session ->
@@ -116,7 +117,7 @@ class KeptChangesNoticeTest {
 
     private companion object {
         const val NOTICE = "Some of your changes didn’t finish syncing."
-        const val ROW_DETAIL = "Saved on this device · has changes that didn’t sync"
-        const val LAST_SYNCED = " · Last synced "
+        const val ROW_DETAIL = "Needs review"
+        const val LAST_SYNCED = "Synced just now"
     }
 }
