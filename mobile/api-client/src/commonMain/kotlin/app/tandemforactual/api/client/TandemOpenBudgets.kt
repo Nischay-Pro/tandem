@@ -3,6 +3,7 @@ package app.tandemforactual.api.client
 import app.tandemforactual.data.actual.ActualBudgetKey
 import app.tandemforactual.data.actual.ActualDatabase
 import app.tandemforactual.data.database.ActualBudgetFiles
+import app.tandemforactual.data.store.budgetErasures
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
@@ -25,6 +26,7 @@ private suspend fun TandemApiClient.openBudget(
             return@withBudgetKey open
         }
         val client = requireServer()
+        if (signedInErasures != budgetErasures.value) throw TandemApiException("sign_in_required")
         val files = budgetFiles ?: throw TandemApiException("not_supported")
         val budget =
             reopenStored(client, files, budgetId, unlock) ?: run {

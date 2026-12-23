@@ -16,6 +16,7 @@ internal class ChangedCopy(
     private val setAside: Boolean = false,
 ) : ActualBudgetFiles {
     val removed = mutableListOf<String>()
+    val retired = mutableListOf<String>()
 
     override fun open(budgetId: String): ActualDatabase? {
         check(readable) { "The copy can't be read" }
@@ -67,7 +68,9 @@ internal class ChangedCopy(
     override fun retire(
         budgetId: String,
         label: String,
-    ) = Unit
+    ) {
+        retired += budgetId
+    }
 
     private companion object {
         const val SET_ASIDE_CHANGES = 1

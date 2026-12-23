@@ -231,6 +231,9 @@ internal const val SERVER_SWITCH_WAIT_MILLIS = 30_000L
 /** How long a sign-in elsewhere waits for the old server to answer before its unsent changes count as lost. */
 internal const val OLD_SERVER_CHECK_MILLIS = 10_000L
 
+/** How long an erase waits for a planning sync to stop before leaving the rest to the next start. */
+internal const val PLANNING_STOP_MILLIS = 30_000L
+
 internal const val DELETED_RECORD_REVISION = "deleted"
 
 internal const val IMAGE_TYPE = "public.image"

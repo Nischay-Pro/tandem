@@ -157,11 +157,7 @@ private struct ComposeRootView: UIViewControllerRepresentable {
                 IosBudgetNotifications.shared.openSettings()
             },
             onBudgetOwnerChanged: {
-                DispatchQueue.main.async {
-                    IosBudgetNotifications.shared.clearDelivered()
-                    TandemAppShortcuts.updateAppShortcutParameters()
-                    WidgetRefresh.refresh()
-                }
+                DispatchQueue.main.async { WidgetRefresh.clearShownBudget() }
             },
             windowControlsInset: { view in
                 KotlinDouble(value: Self.windowControlsInset(in: view))
@@ -203,11 +199,15 @@ private final class TandemAppDelegate: NSObject, UIApplicationDelegate {
         if #available(iOS 26.0, *) {
             PostQuantumInbox.shared.install(kem: CryptoKitMlKem())
         }
+        let finishedErase = IosDeviceErasureKt.finishInterruptedIosErase()
         IosBackgroundSyncScheduler.shared.register()
         TandemAutomationNotifications.shared.install()
         OnDeviceText.shared.reader = OnDevicePaymentReader()
         TandemAppShortcuts.updateAppShortcutParameters()
         PhoneWatchSession.shared.activate()
+        if finishedErase {
+            WidgetRefresh.clearShownBudget()
+        }
         return true
     }
 
@@ -255,6 +255,15 @@ private final class TandemSceneDelegate: NSObject, UIWindowSceneDelegate {
 
 /// Saves the widgets' summary to the App Group and asks WidgetKit to redraw them, and sends the paired watch its own.
 enum WidgetRefresh {
+    /// Takes a budget that is no longer open here out of notifications, Shortcuts, Spotlight, the watch and
+    /// the widgets,
+    /// which redraw even when there is no summary to save.
+    static func clearShownBudget() {
+        IosBudgetNotifications.shared.clearDelivered()
+        TandemAppShortcuts.updateAppShortcutParameters()
+        refresh { WidgetCenter.shared.reloadAllTimelines() }
+    }
+
     static func refresh(then done: @escaping () -> Void = {}) {
         PhoneWatchSession.shared.refreshSummary()
         SpotlightEntities.refresh()

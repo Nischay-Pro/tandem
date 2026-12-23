@@ -26,6 +26,8 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import org.junit.Rule
+import org.junit.rules.Timeout
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
@@ -34,6 +36,10 @@ private const val OTHER_ADDRESS = "https://new.example.test"
 /** Deleting a copy whose changes were applied here but never reached Actual, with nothing left waiting in the outbox. */
 @RunWith(RobolectricTestRunner::class)
 class UnsentCopiesTest {
+    /** A test that hangs fails here, with where it's stuck, instead of holding up the whole run. */
+    @get:Rule
+    val limit: Timeout = Timeout.seconds(60)
+
     private suspend fun anasRig(
         copy: ActualBudgetFiles,
         vault: EncryptedBudgetVault? = null,
@@ -113,6 +119,7 @@ class UnsentCopiesTest {
             copy.changes = 0
             assertFalse(rig.session.planLossForAll("budget-1").changes)
             assertTrue(rig.session.signOutAndClearLocalData())
+            assertEquals(listOf("budget-1"), copy.removed)
         }
 
     @Test

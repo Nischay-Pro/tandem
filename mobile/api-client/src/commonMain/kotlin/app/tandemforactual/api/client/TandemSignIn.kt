@@ -1,5 +1,6 @@
 package app.tandemforactual.api.client
 
+import app.tandemforactual.data.store.budgetErasures
 import app.tandemforactual.data.store.sharedPrincipal
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.sync.withLock
@@ -85,6 +86,7 @@ internal suspend fun TandemApiClient.connect(serverUrl: String): ActualServerCli
         if (url != signedOutServerUrl) localServerUrl = null
     }
     signedOutServerUrl = null
+    signedInErasures = budgetErasures.value
     return ActualServerClient(serverHttp, url).also {
         server = it
         this.serverUrl = url

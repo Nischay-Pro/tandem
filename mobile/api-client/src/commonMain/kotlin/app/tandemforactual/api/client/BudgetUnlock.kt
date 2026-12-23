@@ -132,16 +132,21 @@ suspend fun TandemApiClient.openAhead(
     budget(budgetId, password)
 }
 
-/** Opens a budget ahead of a background sync. A failure is recorded in [repository], as the sync that can't start would. */
+/**
+ * Opens a budget's device copy ahead of a background sync. A first download is left to the sync, which no erase overlaps.
+ * A failure is recorded in [repository], as the sync that can't start would.
+ */
 suspend fun TandemApiClient.openAheadOfSync(
     budgetId: String,
     password: String,
     repository: LocalBudgetRepository,
 ) {
+    val began = signedInErasures
     try {
-        openAhead(budgetId, password)
+        budget(budgetId, password, download = false)
     } catch (error: TandemApiException) {
-        repository.markSyncFailed(budgetId, error.errorCode)
+        if (error.errorCode == NO_DEVICE_COPY) return
+        repository.markSyncFailed(budgetId, error.errorCode, began)
         throw error
     }
 }

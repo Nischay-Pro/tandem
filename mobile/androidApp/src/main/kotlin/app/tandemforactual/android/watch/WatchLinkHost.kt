@@ -256,7 +256,7 @@ internal object WatchLinkHost {
 }
 
 private fun newParts(context: Context) =
-    WatchLinkParts(context, AndroidDeviceCredentialStore(context, STORE_NAME), Dispatchers.IO) { number ->
+    WatchLinkParts(context, AndroidDeviceCredentialStore(context, WATCH_LINK_STORE), Dispatchers.IO) { number ->
         context.getString(R.string.watch_link_numbered_name, number)
     }
 
@@ -300,6 +300,6 @@ private suspend fun readCounts(context: Context): LinkCounts? =
         null
     }
 
-private const val STORE_NAME = "watch_links"
+internal const val WATCH_LINK_STORE = "watch_links"
 internal const val LISTEN_RETRY_MS = 30_000L
 private const val UNLINK_GRACE_MS = 2_000L

@@ -10,6 +10,7 @@ import app.tandemforactual.ui.core.security.DeviceAuthenticator
 import app.tandemforactual.ui.core.session.AutomaticBackupSettings
 import app.tandemforactual.ui.core.session.CrashReports
 import app.tandemforactual.ui.core.session.DeviceCredentialStore
+import app.tandemforactual.ui.core.session.DeviceErasure
 import app.tandemforactual.ui.core.session.EncryptedBudgetVault
 import app.tandemforactual.ui.core.session.NetworkKind
 import app.tandemforactual.ui.core.session.SyncNetwork
@@ -55,4 +56,5 @@ internal class ShellEnvironment(
     val savedServerStore: DeviceCredentialStore? = null,
     /** Clears notifications, widgets, the watch and search once the open budget's owner is no longer signed in. */
     val onBudgetOwnerChanged: (() -> Unit)? = null,
+    val deviceErasure: DeviceErasure? = null,
 )

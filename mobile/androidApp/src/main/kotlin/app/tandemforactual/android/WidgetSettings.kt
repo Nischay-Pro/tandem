@@ -6,7 +6,7 @@ import androidx.core.content.edit
 
 /** What each placed widget was set to show, kept on this device only and forgotten when the widget is removed. */
 internal object WidgetSettings {
-    private const val FILE = "widget_settings"
+    const val FILE = "widget_settings"
 
     fun categories(
         context: Context,

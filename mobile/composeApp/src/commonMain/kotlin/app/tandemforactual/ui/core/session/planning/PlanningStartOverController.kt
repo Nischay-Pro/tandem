@@ -7,6 +7,7 @@ import app.tandemforactual.api.client.ServerBudgetEncryption
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.api.client.serverEncryption
 import app.tandemforactual.data.planning.PlanningResetUnsupportedException
+import app.tandemforactual.data.store.budgetErasures
 import app.tandemforactual.ui.core.session.expectedResult
 import app.tandemforactual.ui.core.session.recoverExpected
 import kotlinx.coroutines.CoroutineScope
@@ -50,9 +51,13 @@ internal class PlanningStartOverState(
         running = true
         result = null
         scope.launch {
-            val outcome = controller.start(budgetId)
+            val outcome =
+                try {
+                    controller.start(budgetId)
+                } finally {
+                    running = false
+                }
             result = outcome
-            running = false
             if (outcome == PlanningStartOver.DONE && controller.asksToSaveKey(budgetId)) showingNewKey = true
         }
     }
@@ -97,6 +102,7 @@ internal class PlanningStartOverController(
         locksLock.withLock { locks.getOrPut(budgetId) { Mutex() } }.withLock { startAlone(budgetId) }
 
     private suspend fun startAlone(budgetId: String): PlanningStartOver {
+        val began = budgetErasures.value
         val stuckOn = planning.keyStatus.stuckOn(budgetId)
         if (stuckOn == null || !canStart(budgetId) || !planning.hasDatabase) return PlanningStartOver.FAILED
         if (planning.writableStore(budgetId) == null) return PlanningStartOver.FAILED
@@ -104,11 +110,13 @@ internal class PlanningStartOverController(
         startOverRefusal(encryption, planning.keyFollowsActual(budgetId))?.let { return it }
         val outcome =
             withContext(NonCancellable) {
-                planningExchangeLock
-                    .withLock { replaceKeys(budgetId, stuckOn) }
-                    .also { if (it == PlanningStartOver.DONE) planning.keyring.takeRecoveryKeyPrompt(budgetId) }
+                exchangingAlone(began) {
+                    val replaced = replaceKeys(budgetId, stuckOn)
+                    if (replaced == PlanningStartOver.DONE) planning.keyring.takeRecoveryKeyPrompt(budgetId)
+                    replaced
+                }
             }
-        if (outcome != PlanningStartOver.UPDATE_SERVER) planning.sync(budgetId)
+        if (outcome != PlanningStartOver.UPDATE_SERVER) planning.sync(budgetId, began)
         return outcome
     }
 

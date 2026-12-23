@@ -7,7 +7,9 @@ import app.tandemforactual.data.database.closeDatabase
 import app.tandemforactual.data.database.openTandemDatabase
 import app.tandemforactual.data.planning.BackupArchive
 import app.tandemforactual.data.planning.OpenedBackup
+import app.tandemforactual.data.store.BudgetsErasedException
 import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.noteBudgetErasure
 import app.tandemforactual.data.store.readSyncState
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicInteger
@@ -226,6 +228,7 @@ class BudgetKeyWaitTest {
             release.countDown()
             val cache = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
             val repository = LocalBudgetRepository(cache) { 1_795_255_200_000L }
+            signedIn().budget("locked", "secret")
             val client = signedIn(keyWork = slow)
 
             val wrong = assertFailsWith<TandemApiException> { client.openAheadOfSync("locked", "nope", repository) }
@@ -235,6 +238,38 @@ class BudgetKeyWaitTest {
             assertEquals(1, derivations.get())
             client.openAheadOfSync("locked", "secret", repository)
             assertNotNull(client.budgetSecret("locked"))
+            cache.closeDatabase()
+        }
+
+    @Test
+    fun aBackgroundSyncLeavesABudgetsFirstDownloadToTheSync(): Unit =
+        runBlocking {
+            release.countDown()
+            val cache = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
+            val repository = LocalBudgetRepository(cache) { 1_795_255_200_000L }
+            val client = signedIn(keyWork = slow)
+
+            client.openAheadOfSync("locked", "secret", repository)
+
+            assertEquals(0, server.downloads.get())
+            assertNull(repository.readSyncState("locked"))
+            assertNotNull(client.budget("locked", "secret"))
+            assertEquals(1, server.downloads.get())
+            cache.closeDatabase()
+        }
+
+    @Test
+    fun aBackgroundSyncOpeningAfterAnEraseRecordsNothing(): Unit =
+        runBlocking {
+            release.countDown()
+            val cache = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
+            val repository = LocalBudgetRepository(cache) { 1_795_255_200_000L }
+            val client = signedIn(keyWork = slow)
+            noteBudgetErasure()
+
+            assertFailsWith<BudgetsErasedException> { client.openAheadOfSync("locked", "secret", repository) }
+
+            assertNull(repository.readSyncState("locked"))
             cache.closeDatabase()
         }
 

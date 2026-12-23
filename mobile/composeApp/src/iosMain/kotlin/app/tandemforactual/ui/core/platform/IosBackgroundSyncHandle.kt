@@ -105,6 +105,7 @@ fun startIosBackgroundBudgetSync(
             }
             scope.cancel()
         }
+    IosRunningSyncs.add(job)
     return IosBackgroundSyncHandle(job)
 }
 
@@ -262,7 +263,7 @@ private suspend fun syncWithBanks(
     budgetId: String,
     password: String?,
 ): BudgetSyncSummary {
-    val coordinator = BudgetSyncCoordinator(repository, DirectBudgetSyncRemote(client))
+    val coordinator = BudgetSyncCoordinator(repository, DirectBudgetSyncRemote(client), client.signedInErasures)
     if (password != null) client.openAheadOfSync(budgetId, password, repository)
     val summary = client.withExclusiveSession { coordinator.synchronize(budgetId, password) }
     if (!client.claimDueBankSync(budgetId, password, AppPreferencesStore(database), Clock.System.now().toEpochMilliseconds())) {
