@@ -3,6 +3,8 @@ package app.tandemforactual.data.store
 import androidx.room3.withWriteTransaction
 import app.tandemforactual.data.database.BudgetRecordEntity
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -163,7 +165,8 @@ suspend fun LocalBudgetRepository.remapPendingCategoryReferences(
                 )
                 val localRecord = records.find(budgetId, "transaction", operation.recordId)
                 if (localRecord?.localJson != null && optimistic != null) {
-                    records.put(localRecord.copy(localJson = optimistic, categoryId = actualCategoryId))
+                    val categoryId = if (localRecord.categoryId == temporaryCategoryId) actualCategoryId else localRecord.categoryId
+                    records.put(localRecord.copy(localJson = optimistic, categoryId = categoryId))
                 }
                 updatedCount += 1
             }
@@ -178,11 +181,21 @@ private fun LocalBudgetRepository.rewriteCategoryReference(
 ): String? =
     runCatching {
         val body = Json.parseToJsonElement(bodyJson).jsonObject
-        if (body["category"]?.let { (it as? JsonPrimitive)?.contentOrNull } != temporaryCategoryId) {
-            return@runCatching null
-        }
-        JsonObject(body + ("category" to JsonPrimitive(actualCategoryId))).toString()
+        val own = body["category"]?.let { (it as? JsonPrimitive)?.contentOrNull } == temporaryCategoryId
+        val lines = body["subtransactions"] as? JsonArray
+        val moved = lines?.map { it.withCategory(temporaryCategoryId, actualCategoryId) }
+        if (!own && moved == lines) return@runCatching null
+        val rewritten = if (own) body + ("category" to JsonPrimitive(actualCategoryId)) else body
+        JsonObject(if (moved == null) rewritten else rewritten + ("subtransactions" to JsonArray(moved))).toString()
     }.getOrNull()
+
+private fun JsonElement.withCategory(
+    from: String,
+    to: String,
+): JsonElement {
+    val line = this as? JsonObject ?: return this
+    return if ((line["category"] as? JsonPrimitive)?.contentOrNull == from) JsonObject(line + ("category" to JsonPrimitive(to))) else this
+}
 
 private fun LocalBudgetRepository.rewritePayeeReference(
     bodyJson: String,

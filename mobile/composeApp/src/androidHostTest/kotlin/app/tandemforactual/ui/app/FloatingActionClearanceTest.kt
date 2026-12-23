@@ -1,11 +1,14 @@
 package app.tandemforactual.ui.app
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -19,6 +22,9 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.LIST_TAG
+import app.tandemforactual.ui.app.shell.hidesAddOverPageFoot
+import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.core.state.LocalRouteLazyListState
 import app.tandemforactual.ui.design.templates.LocalFloatingActionClearance
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.PageLazyColumn
@@ -26,6 +32,7 @@ import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -108,6 +115,31 @@ class FloatingActionClearanceTest {
         scrollToEnd()
         composeTestRule.waitForIdle()
         assertTrue(lastRowClearsTheButton())
+    }
+
+    @Test
+    fun theAddButtonStaysOverAShortPageThatScrollsOnlyByItsClearance() {
+        lateinit var state: LazyListState
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    val listState = rememberLazyListState().also { state = it }
+                    CompositionLocalProvider(
+                        LocalFloatingActionClearance provides FloatingActionClearance,
+                        LocalRouteLazyListState provides listState,
+                    ) {
+                        PageLazyColumn { item { Box(Modifier.fillMaxWidth().height(maxHeight - 100.dp)) } }
+                    }
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        assertTrue(state.footUnderFloatingAction())
+        assertFalse(hidesAddOverPageFoot(AppRoute.ACTIVITY, state.footUnderFloatingAction()))
+        assertFalse(hidesAddOverPageFoot(AppRoute.HOME, true))
+        assertTrue(hidesAddOverPageFoot(AppRoute.ACCOUNTS, true))
+        assertFalse(hidesAddOverPageFoot(AppRoute.ACCOUNTS, false))
     }
 
     private companion object {
