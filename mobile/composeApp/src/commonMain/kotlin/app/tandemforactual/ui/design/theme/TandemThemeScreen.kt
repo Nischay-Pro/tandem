@@ -140,6 +140,7 @@ internal fun TandemPalette.lerpTo(
         positive = mix(positive, target.positive),
         syncing = mix(syncing, target.syncing),
         warning = mix(warning, target.warning),
+        attention = mix(attention, target.attention),
         negative = mix(negative, target.negative),
         negativeContent = mix(negativeContent, target.negativeContent),
         approve = mix(approve, target.approve),

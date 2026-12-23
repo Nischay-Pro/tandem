@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.vector.ImageVector
 import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.ui.core.format.serverAddressHost
 import app.tandemforactual.ui.core.security.LocalEncryptedBudgetVault
@@ -40,8 +41,8 @@ import app.tandemforactual.ui.generated.resources.switch_budget_remove_server_di
 import app.tandemforactual.ui.generated.resources.switch_budget_remove_server_message
 import app.tandemforactual.ui.generated.resources.switch_budget_remove_server_plans
 import app.tandemforactual.ui.generated.resources.switch_budget_remove_server_title
-import com.composables.icons.lucide.LogOut
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Trash2
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -64,7 +65,7 @@ internal fun SavedServerSections(
                 BudgetRow(budget, states, opening = budget.budgetId == opening, busy = busy) { if (!busy) onOpen(server, budget) }
                 DividerLine()
             }
-            LeaveServerRow(stringResource(Res.string.switch_budget_remove_server), busy) { removing = server }
+            LeaveServerRow(stringResource(Res.string.switch_budget_remove_server), Lucide.Trash2, busy) { removing = server }
         }
     }
     removing?.let { server -> RemoveServerDialog(mobileSession, server) { removing = null } }
@@ -74,13 +75,14 @@ internal fun SavedServerSections(
 @Composable
 internal fun LeaveServerRow(
     label: String,
+    icon: ImageVector,
     busy: Boolean,
     onClick: () -> Unit,
 ) {
     val palette = tandemPalette
     ListRow(
         label,
-        leading = RowLeading.Icon(Lucide.LogOut, tint = palette.negative),
+        leading = RowLeading.Icon(icon, tint = palette.negative),
         options = ListRowOptions(muted = busy, titleColor = palette.negative, showChevron = false),
         onClick = { if (!busy) onClick() },
     )

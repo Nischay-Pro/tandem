@@ -18,6 +18,8 @@ import app.tandemforactual.ui.generated.resources.server_sign_out
 import app.tandemforactual.ui.generated.resources.setup_budgets
 import app.tandemforactual.ui.generated.resources.switch_budget_current_server
 import app.tandemforactual.ui.generated.resources.switch_budget_only_here
+import com.composables.icons.lucide.LogOut
+import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.stringResource
 
 /** The signed-in server's budgets, with its way out at the end. */
@@ -42,7 +44,11 @@ internal fun SignedInServerBudgets(
         BudgetRows(budgets, state.selectedBudgetId, states, onOpen)
         if (mobileSession.isAuthenticated) {
             DividerLine()
-            LeaveServerRow(stringResource(Res.string.server_sign_out), busy = false) { navigation.open(AppRoute.SERVER_DEVICE) }
+            LeaveServerRow(
+                stringResource(Res.string.server_sign_out),
+                Lucide.LogOut,
+                busy = false,
+            ) { navigation.open(AppRoute.SERVER_DEVICE) }
         }
     }
 }

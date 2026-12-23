@@ -187,6 +187,8 @@ internal data class TandemPalette(
     val positive: Color,
     val syncing: Color,
     val warning: Color,
+    /** A dot for something waiting. Not for text: it only has to stand out against what's behind it. */
+    val attention: Color,
     val negative: Color,
     val negativeContent: Color,
     /** Accepting a choice, such as swiping a transaction in review to categorize it. */
@@ -208,16 +210,21 @@ private data class TandemStatusColors(
     val positive: Color,
     val syncing: Color,
     val warning: Color,
+    val attention: Color,
     val negative: Color,
     val approve: Color,
     val decline: Color,
 )
+
+private val attentionDark = Color(0xFFFF9F43)
+private val attentionLight = Color(0xFFCC5500)
 
 private val darkStatusColors =
     TandemStatusColors(
         positive = Color(0xFF4FD1C5),
         syncing = Color(0xFF8AB4F8),
         warning = Color(0xFFF5CE6E),
+        attention = attentionDark,
         negative = Color(0xFFFF8A65),
         approve = Color(0xFF3FB950),
         decline = Color(0xFFFF7B72),
@@ -228,6 +235,7 @@ private val lightStatusColors =
         positive = Color(0xFF00696E),
         syncing = Color(0xFF2F57C4),
         warning = Color(0xFF704800),
+        attention = attentionLight,
         negative = Color(0xFFC42B1C),
         approve = Color(0xFF1A7F37),
         decline = Color(0xFFCF222E),
@@ -238,6 +246,7 @@ private val redGreenDarkStatusColors =
         positive = Color(0xFF56B4E9),
         syncing = Color(0xFFCC99FF),
         warning = Color(0xFFF0E442),
+        attention = attentionDark,
         negative = Color(0xFFFF8C42),
         approve = Color(0xFF4DBEEE),
         decline = Color(0xFFFF8038),
@@ -248,6 +257,7 @@ private val redGreenLightStatusColors =
         positive = Color(0xFF00669E),
         syncing = Color(0xFF6E44B8),
         warning = Color(0xFF7A5800),
+        attention = attentionLight,
         negative = Color(0xFFB33A00),
         approve = Color(0xFF005F9E),
         decline = Color(0xFFB83200),
@@ -258,6 +268,7 @@ private val blueYellowDarkStatusColors =
         positive = Color(0xFF3ED5C4),
         syncing = Color(0xFFB4A0FF),
         warning = Color(0xFFFFD0A0),
+        attention = attentionDark,
         negative = Color(0xFFFF6B7A),
         approve = Color(0xFF33C9B8),
         decline = Color(0xFFFF7A88),
@@ -268,6 +279,7 @@ private val blueYellowLightStatusColors =
         positive = Color(0xFF006F6F),
         syncing = Color(0xFF4F4A6A),
         warning = Color(0xFF8A4B38),
+        attention = attentionLight,
         negative = Color(0xFFC41E3A),
         approve = Color(0xFF006666),
         decline = Color(0xFFB81D38),
@@ -278,6 +290,7 @@ private val completeDarkStatusColors =
         positive = Color(0xFFEBEEF2),
         syncing = Color(0xFFB8C0CC),
         warning = Color(0xFFFFFFFF),
+        attention = Color(0xFFFFFFFF),
         negative = Color(0xFF9FA7B3),
         approve = Color(0xFFF1F5F9),
         decline = Color(0xFFA2ACB9),
@@ -288,6 +301,7 @@ private val completeLightStatusColors =
         positive = Color(0xFF0F172A),
         syncing = Color(0xFF3E4856),
         warning = Color(0xFF262F3D),
+        attention = Color(0xFF262F3D),
         negative = Color(0xFF59606C),
         approve = Color(0xFF0F172A),
         decline = Color(0xFF556275),
@@ -462,6 +476,7 @@ internal fun tandemPaletteFor(
         positive = status.positive,
         syncing = status.syncing,
         warning = status.warning,
+        attention = status.attention,
         negative = status.negative,
         negativeContent = readableContentOn(status.negative),
         approve = status.approve,

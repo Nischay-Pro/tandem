@@ -52,7 +52,7 @@ internal fun BudgetRow(
             ListRowOptions(
                 trailingColor = palette.accent,
                 muted = busy || states.cannotOpen(budget),
-                badge = detail?.takeIf { copy?.hasUnsent == true }?.let { RowBadge(null, palette.warning, it, dot = true) },
+                badge = detail?.takeIf { copy?.hasUnsent == true }?.let { RowBadge(null, palette.attention, it, dot = true) },
                 openIcon = Lucide.Download.takeIf { copy?.downloaded == false },
                 opening = opening,
                 choice = chosen,
