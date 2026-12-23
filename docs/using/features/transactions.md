@@ -96,7 +96,7 @@ As in Actual, whether a transfer has a category depends on its accounts:
 - **Between two budget accounts**, there is no category. If you change a transfer that has one so that both accounts are in the budget, saving clears it.
 - **From an off-budget account**, there is no category on that side. If the money goes to a budget account, open the transaction in that account and edit it to set one.
 
-Saved offline, a transfer shows both sides at once: the other account gains or loses the amount in its balance, lists, totals and reports, and the two sides count as one waiting change. When Actual has the transfer, its own other side replaces the waiting one. Editing the amount, accounts or notes, changing the transfer to a purchase, deleting it or undoing it moves or removes the other side with it.
+Saved offline, a transfer shows both sides at once: the other account gains or loses the amount in its balance, lists, totals and reports, and the two sides count as one waiting change. When Actual has the transfer, its own other side replaces the waiting one. Editing the amount, accounts or notes, changing the transfer to a purchase, deleting it or undoing it moves or removes the other side with it. The other side shows the same **Waiting** label, and tapping it opens the transfer it follows. Change or delete a waiting transfer from that transaction: from the other side Tandem says which account to use. A bulk action leaves such a side out, or counts it with its transfer when both are selected.
 
 Switching to **Transfer** clears the payee and any split, and keeps the category for a transfer that has one. Switching back clears the destination.
 

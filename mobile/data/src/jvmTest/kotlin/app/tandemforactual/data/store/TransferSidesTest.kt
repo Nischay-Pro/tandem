@@ -5,6 +5,7 @@ import app.tandemforactual.data.database.TandemDatabase
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -36,7 +37,15 @@ class TransferSidesTest : LocalBudgetRepositoryFixtures() {
 
     private val base =
         listOf(
-            listRecord("account", "checking", """{"id":"checking","offbudget":false}"""),
+            RemoteBudgetRecord(
+                BUDGET,
+                "account",
+                "checking",
+                "revision-checking",
+                """{"id":"checking","offbudget":false}""",
+                GENERATION,
+                displayMetadata = BudgetRecordDisplayMetadata("Joint checking", null),
+            ),
             listRecord("account", "savings", """{"id":"savings","offbudget":false}"""),
             listRecord("account", "brokerage", """{"id":"brokerage","offbudget":true}"""),
             listRecord("account", "joint", """{"id":"joint","offbudget":false}"""),
@@ -385,13 +394,19 @@ class TransferSidesTest : LocalBudgetRepositoryFixtures() {
                 ),
             )
 
-            repository.enqueueWrite(
-                write("op-out", "out", LocalWriteAction.UPDATE, json("out", "to-savings", -22000L, notes = null, transferId = "in"), own),
-            )
+            assertFailsWith<WaitingTransferSideException> {
+                repository.enqueueWrite(
+                    write(
+                        "op-out",
+                        "out",
+                        LocalWriteAction.UPDATE,
+                        json("out", "to-savings", -22000L, notes = null, transferId = "in"),
+                        own,
+                    ),
+                )
+            }
             assertEquals(21000L, assertNotNull(database.row("in")).amountMinor)
-
-            repository.discardWrite("op-out")
-            assertEquals(21000L, assertNotNull(database.row("in")).amountMinor)
+            assertEquals(-21000L, assertNotNull(database.row("out")).amountMinor)
         }
 
     @Test
@@ -573,5 +588,81 @@ class TransferSidesTest : LocalBudgetRepositoryFixtures() {
 
             assertEquals(0L, flows.spendingMinor)
             assertTrue(repository.waitingActivityTotal(BUDGET).isEmpty())
+        }
+
+    @Test
+    fun changingOrDeletingAWaitingOtherSideIsRefusedNamingTheTransactionThatWaits() =
+        withBudget { repository, database ->
+            repository.create()
+            val side = checkNotNull(database.row("t1-transfer")?.localJson)
+
+            for (action in listOf(LocalWriteAction.UPDATE, LocalWriteAction.DELETE)) {
+                val refused =
+                    assertFailsWith<WaitingTransferSideException> {
+                        val request = write("op-side-$action", "t1-transfer", action, side, side)
+                        repository.enqueueWrite(
+                            if (action ==
+                                LocalWriteAction.DELETE
+                            ) {
+                                request.copy(optimisticJson = null, optimisticProjection = null)
+                            } else {
+                                request
+                            },
+                        )
+                    }
+                assertEquals("t1", refused.ownerId)
+                assertEquals("Joint checking", refused.accountName)
+            }
+            assertEquals(mapOf("t1-transfer" to "t1"), repository.waitingTransferSideIds(BUDGET, listOf("t1", "t1-transfer", "opening")))
+
+            database.budgetRecordDao().clearLocalOverlay(BUDGET, "transaction", "t1")
+            assertFailsWith<WaitingPostedBillException> {
+                repository.enqueueWrite(write("op-stale", "t1-transfer", LocalWriteAction.UPDATE, side, side))
+            }
+            assertEquals(emptyMap(), repository.waitingTransferSideIds(BUDGET, listOf("t1-transfer")))
+        }
+
+    @Test
+    fun aSyncedOtherSideShowingAWaitingEditIsRefusedUntilTheEditIsGone() =
+        withBudget { repository, database ->
+            val own = json("out", "to-savings", transferId = "in", notes = null)
+            val partner = json("in", "to-checking", amount = 20000L, account = "savings", transferId = "out", notes = null)
+            repository.applySnapshot(
+                BUDGET,
+                GENERATION,
+                "c2",
+                base + txn("out", own, "checking", -20000L, "to-savings") + txn("in", partner, "savings", 20000L, "to-checking"),
+            )
+            repository.enqueueWrite(
+                write("op-out", "out", LocalWriteAction.UPDATE, json("out", "to-savings", -22000L, notes = null, transferId = "in"), own),
+            )
+
+            val refused =
+                assertFailsWith<WaitingTransferSideException> {
+                    repository.enqueueWrite(write("op-in", "in", LocalWriteAction.UPDATE, partner, partner))
+                }
+            assertEquals("out", refused.ownerId)
+            assertEquals(mapOf("in" to "out"), repository.waitingTransferSideIds(BUDGET, listOf("out", "in")))
+
+            repository.discardWrite("op-out")
+            repository.enqueueWrite(
+                write(
+                    "op-in",
+                    "in",
+                    LocalWriteAction.UPDATE,
+                    json("in", "to-checking", 21000L, "savings", notes = null, transferId = "out"),
+                    partner,
+                ),
+            )
+            assertEquals(mapOf("out" to "in"), repository.waitingTransferSideIds(BUDGET, listOf("out", "in")))
+        }
+
+    @Test
+    fun aWaitingPostedBillKeepsTheOtherSideItsPostGives() =
+        withBudget { repository, database ->
+            val marked = json("bill", "to-savings").dropLast(1) + ""","postedBillOperation":"post-1"}"""
+            repository.enqueueWrite(write("op-bill", "bill", LocalWriteAction.CREATE, marked))
+
+            assertNull(database.row("bill-transfer"))
         }
 }

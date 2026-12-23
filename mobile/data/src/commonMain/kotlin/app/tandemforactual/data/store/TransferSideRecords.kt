@@ -5,11 +5,13 @@ import app.tandemforactual.data.database.BudgetRecordDao
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.queued.isOffBudget
 import app.tandemforactual.data.queued.parseObject
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 
 private const val ACCOUNT_RECORD_TYPE = "account"
@@ -17,10 +19,10 @@ private const val ACCOUNT_RECORD_TYPE = "account"
 internal suspend fun overlayRealSide(
     dao: BudgetRecordDao,
     own: BudgetRecordEntity,
-    partner: BudgetRecordEntity,
+    found: Pair<BudgetRecordEntity, JsonObject>,
     target: String,
 ) {
-    val synced = parseObject(partner.remoteJson) ?: return
+    val (partner, synced) = found
     val sameSide = isOffBudget(dao, own.budgetId, own.accountId) == isOffBudget(dao, own.budgetId, target)
     val changes =
         mutableMapOf<String, JsonElement>(
@@ -91,7 +93,7 @@ private fun emptyOverlay(
     )
 
 private fun BudgetRecordEntity.showing(json: String): BudgetRecordEntity {
-    val projection = checkNotNull(parseObject(json)).toProjection()
+    val projection = Json.parseToJsonElement(json).jsonObject.toProjection()
     val metadata = parseDisplayMetadata(json)
     val search = parseTransactionSearchMetadata(json)
     return copy(

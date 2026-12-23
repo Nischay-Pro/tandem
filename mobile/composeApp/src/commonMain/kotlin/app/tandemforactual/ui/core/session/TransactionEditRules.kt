@@ -6,7 +6,12 @@ import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.data.store.WaitingPostedBillException
+import app.tandemforactual.data.store.WaitingTransferSideException
+import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.isWaitingPostedBill
+import app.tandemforactual.data.store.waitingPostedBillIds
+import app.tandemforactual.data.store.waitingTransferSideIds
+import app.tandemforactual.data.store.waitingTransferSideOf
 import app.tandemforactual.ui.core.ACCOUNT_FIELD
 import app.tandemforactual.ui.core.AMOUNT_FIELD
 import app.tandemforactual.ui.core.CATEGORY_FIELD
@@ -17,6 +22,7 @@ import app.tandemforactual.ui.core.PAYEE_FIELD
 import app.tandemforactual.ui.core.PAYEE_NAME_COLUMN
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.SUBTRANSACTIONS_FIELD
+import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.TRANSFER_ID_FIELD
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.UiText
@@ -30,6 +36,8 @@ import app.tandemforactual.ui.generated.resources.session_transaction_needs_revi
 import app.tandemforactual.ui.generated.resources.session_transaction_posted_bill_waiting
 import app.tandemforactual.ui.generated.resources.session_transaction_status_unknown
 import app.tandemforactual.ui.generated.resources.session_transaction_syncing
+import app.tandemforactual.ui.generated.resources.session_transaction_transfer_side_waiting
+import app.tandemforactual.ui.generated.resources.session_transaction_transfer_side_waiting_unnamed
 import app.tandemforactual.ui.generated.resources.session_transaction_waiting_to_sync
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -46,14 +54,32 @@ internal fun postedBillWaitingMessage(): UiText = uiText(Res.string.session_tran
 
 /** What a refused write says: a bill's waiting transaction has its own reason, other waiting changes the general one. */
 internal fun conflictMessage(error: Throwable): UiText =
-    if (error is WaitingPostedBillException) postedBillWaitingMessage() else pendingTransactionEditMessage()
+    when (error) {
+        is WaitingPostedBillException -> postedBillWaitingMessage()
+        is WaitingTransferSideException -> transferSideWaitingMessage(error.accountName)
+        else -> pendingTransactionEditMessage()
+    }
 
 /** [stale] unless [id] is a transaction a waiting bill's post will create, which is what makes it look out of date. */
 internal suspend fun LocalBudgetRepository.staleOrPostedBillMessage(
     budgetId: String,
     id: String,
     stale: UiText,
-): UiText = if (isWaitingPostedBill(budgetId, id)) postedBillWaitingMessage() else stale
+): UiText =
+    when {
+        isWaitingPostedBill(budgetId, id) -> {
+            postedBillWaitingMessage()
+        }
+
+        else -> {
+            findRecord(
+                budgetId,
+                TRANSACTION_RECORD,
+                id,
+            )?.let { waitingTransferSideOf(it) }?.let { transferSideWaitingMessage(it.accountName) }
+                ?: stale
+        }
+    }
 
 internal fun blockedTransactionEditMessage(status: String): UiText =
     when (status) {

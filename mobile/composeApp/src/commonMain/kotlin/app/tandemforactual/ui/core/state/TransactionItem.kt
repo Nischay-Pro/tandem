@@ -30,6 +30,8 @@ internal data class TransactionItem(
     val isPendingSplit: Boolean = false,
     /** Whether Actual gives it a category; a transfer to an off-budget account has one. */
     val takesCategory: Boolean = !isTransfer,
+    /** The transaction a change of this one was shown with, which the other side of a waiting transfer follows. */
+    val transferOwnerId: String? = null,
 )
 
 /**
