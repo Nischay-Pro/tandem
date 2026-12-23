@@ -3,13 +3,12 @@ package app.tandemforactual.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.test.performTextReplacement
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.planning.MaritalStatusRecord
 import app.tandemforactual.data.planning.RetirementProfile
@@ -48,6 +47,7 @@ import app.tandemforactual.ui.generated.resources.retirement_status_single
 import app.tandemforactual.ui.generated.resources.sync_history_field_family_share
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_marital_status
 import app.tandemforactual.ui.generated.resources.sync_history_value_married_separately
+import app.tandemforactual.ui.pressNumber
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -106,7 +106,9 @@ class RetirementMaritalStatusTest {
         composeTestRule.onNodeWithText("Continue").performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("Continue").performClick()
-        composeTestRule.waitUntil(5_000) { composeTestRule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+        composeTestRule.waitUntil(5_000) {
+            composeTestRule.onAllNodes(hasContentDescription("Year you were born:", substring = true)).fetchSemanticsNodes().isNotEmpty()
+        }
         composeTestRule.onNodeWithText("Tax filing status").performScrollTo().assertExists()
         composeTestRule.onNodeWithText("Single or head of household").performScrollTo().assertExists()
         composeTestRule
@@ -114,8 +116,7 @@ class RetirementMaritalStatusTest {
             .performScrollTo()
             .performSemanticsAction(SemanticsActions.OnClick)
         composeTestRule.onNodeWithText("Married filing jointly").assertIsSelected()
-        composeTestRule.waitUntil(5_000) { composeTestRule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size == 2 }
-        composeTestRule.onAllNodes(hasSetTextAction())[1].performScrollTo().performTextReplacement("60")
+        composeTestRule.pressNumber("Your share of the family HSA limit, in percent", "60")
         composeTestRule.onNodeWithText("Finish").performClick()
 
         composeTestRule.waitUntil(5_000) { backs == 1 }
@@ -135,7 +136,9 @@ class RetirementMaritalStatusTest {
         composeTestRule.onNodeWithText("Continue").performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("Continue").performClick()
-        composeTestRule.waitUntil(5_000) { composeTestRule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+        composeTestRule.waitUntil(5_000) {
+            composeTestRule.onAllNodes(hasContentDescription("Year you were born:", substring = true)).fetchSemanticsNodes().isNotEmpty()
+        }
         composeTestRule.onNodeWithText("Marital status").performScrollTo().assertExists()
         composeTestRule.onNodeWithText("Married or in a civil partnership").performScrollTo().assertIsSelected()
         composeTestRule

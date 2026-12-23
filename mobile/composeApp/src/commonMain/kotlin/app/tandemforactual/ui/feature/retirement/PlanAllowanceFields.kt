@@ -2,7 +2,6 @@
 
 package app.tandemforactual.ui.feature.retirement
 
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -10,7 +9,6 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.planning.RoomStart
 import app.tandemforactual.data.planning.SuperBalance
@@ -19,15 +17,15 @@ import app.tandemforactual.data.planning.UkAllowanceInputs
 import app.tandemforactual.data.regions.au.retirement.superannuation.AuSuper
 import app.tandemforactual.data.regions.uk.retirement.pension.UkPension
 import app.tandemforactual.data.regions.uk.retirement.sipp.Sipp
-import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
-import app.tandemforactual.ui.core.MAX_WHOLE_AMOUNT_DIGITS
+import app.tandemforactual.ui.core.format.hundredthsText
 import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.format.toHundredths
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.money.tabularTextStyle
-import app.tandemforactual.ui.design.templates.TextFieldCard
-import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.design.templates.FormNumberField
+import app.tandemforactual.ui.design.templates.planMoneySpec
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
@@ -50,11 +48,7 @@ import app.tandemforactual.ui.generated.resources.retirement_limits_uk_threshold
 import app.tandemforactual.ui.generated.resources.retirement_optional
 import org.jetbrains.compose.resources.stringResource
 
-private const val MAX_BALANCE_DIGITS = 10
-
-private fun Long?.wholeUnits(): String = this?.let { (it / HUNDREDTHS_PER_UNIT).toString() }.orEmpty()
-
-private fun String.minorUnits(): Long? = toLongOrNull()?.times(HUNDREDTHS_PER_UNIT)
+private const val MAX_BALANCE_WHOLE_UNITS = 9_999_999_999L
 
 /**
  * What's typed for a UK annual allowance, and an Australian carried-forward concessional cap, total super balance and
@@ -72,8 +66,8 @@ internal class AllowanceDrafts(
     private val ukSaved = uk?.ukAllowance
     private val ukThisYear = ukSaved?.takeIf { it.year == ukYear }
 
-    var threshold by mutableStateOf(ukThisYear?.thresholdIncomeMinor.wholeUnits())
-    var adjusted by mutableStateOf(ukThisYear?.adjustedIncomeMinor.wholeUnits())
+    var threshold by mutableStateOf(ukThisYear?.thresholdIncomeMinor?.hundredthsText())
+    var adjusted by mutableStateOf(ukThisYear?.adjustedIncomeMinor?.hundredthsText())
     var mpaa by mutableStateOf(ukSaved?.mpaaFrom != null)
     var reliefAtSource by mutableStateOf(ukSaved?.reliefAtSource == true)
     var carried by mutableStateOf(
@@ -81,27 +75,35 @@ internal class AllowanceDrafts(
             ?.roomStart
             ?.takeIf { it.year == superYear }
             ?.amountMinor
-            .wholeUnits(),
+            ?.hundredthsText(),
     )
     var balance by mutableStateOf(
         profiles
             .filter { SuperBalance.isSuper(it.planId) }
             .firstNotNullOfOrNull { profile -> profile.superBalance?.takeIf { it.year == superYear } }
             ?.amountMinor
-            .wholeUnits(),
+            ?.hundredthsText(),
     )
 
     /** The financial years a deduction claim can be entered for: last year, whose notices are usually lodged now, and this one. */
     val claimYears = listOf(superYear - 1, superYear)
 
     /** The deduction claim typed for each of [claimYears], in whole dollars. */
-    val deductions = mutableStateMapOf<Int, String>().apply { claimYears.forEach { put(it, SuperYear.claim(it, profiles).wholeUnits()) } }
+    val deductions =
+        mutableStateMapOf<Int, String?>().apply {
+            claimYears.forEach {
+                put(
+                    it,
+                    SuperYear.claim(it, profiles)?.hundredthsText(),
+                )
+            }
+        }
 
     fun ukInputs(): UkAllowanceInputs =
         UkAllowanceInputs(
             ukYear,
-            threshold.minorUnits(),
-            adjusted.minorUnits(),
+            threshold.toHundredths(),
+            adjusted.toHundredths(),
             if (mpaa) ukSaved?.mpaaFrom ?: ukYear else null,
             reliefAtSource,
         )
@@ -112,9 +114,15 @@ internal class AllowanceDrafts(
     /** A super [profile] with the balance and deduction claims typed here, keeping ones entered for other years. */
     private fun withBalance(profile: RetirementProfile): RetirementProfile {
         if (!SuperBalance.isSuper(profile.planId)) return profile
-        val typed = claimYears.mapNotNull { year -> deductions[year]?.minorUnits()?.let { year to it } }
+        val typed = claimYears.mapNotNull { year -> deductions[year].toHundredths()?.let { year to it } }
         return profile.copy(
-            superBalance = balance.minorUnits()?.let { RoomStart(superYear, it) } ?: profile.superBalance?.takeIf { it.year != superYear },
+            superBalance =
+                balance.toHundredths()?.let {
+                    RoomStart(
+                        superYear,
+                        it,
+                    )
+                } ?: profile.superBalance?.takeIf { it.year != superYear },
             deductionClaims = profile.deductionClaims - claimYears.toSet() + typed,
         )
     }
@@ -126,7 +134,7 @@ internal class AllowanceDrafts(
             }
 
             superProfile?.planId -> {
-                val start = carried.minorUnits()?.let { RoomStart(superYear, it) }
+                val start = carried.toHundredths()?.let { RoomStart(superYear, it) }
                 profile.copy(roomStart = start ?: profile.roomStart?.takeIf { it.year != superYear })
             }
 
@@ -136,24 +144,26 @@ internal class AllowanceDrafts(
         }
 }
 
-private val pounds = TextFieldOptions(placeholder = "0", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-
 /** Threshold and adjusted income for the taper, whether the MPAA applies, and how the workplace pension gives relief. */
 @Composable
 internal fun UkAllowanceFields(drafts: AllowanceDrafts) {
     val palette = tandemPalette
     val label = planYearLabel(UkPension, drafts.ukYear).resolve()
-    TextFieldCard(
+    FormNumberField(
+        "allowance.threshold",
         stringResource(Res.string.retirement_limits_uk_threshold, label),
+        planMoneySpec(),
         drafts.threshold,
-        { drafts.threshold = it.filter(Char::isDigit).take(MAX_WHOLE_AMOUNT_DIGITS) },
-        pounds.copy(placeholder = stringResource(Res.string.retirement_optional)),
+        { drafts.threshold = it },
+        placeholder = stringResource(Res.string.retirement_optional),
     )
-    TextFieldCard(
+    FormNumberField(
+        "allowance.adjusted",
         stringResource(Res.string.retirement_limits_uk_adjusted, label),
+        planMoneySpec(),
         drafts.adjusted,
-        { drafts.adjusted = it.filter(Char::isDigit).take(MAX_WHOLE_AMOUNT_DIGITS) },
-        pounds.copy(placeholder = stringResource(Res.string.retirement_optional)),
+        { drafts.adjusted = it },
+        placeholder = stringResource(Res.string.retirement_optional),
     )
     Text(stringResource(Res.string.retirement_limits_uk_mpaa), color = palette.muted, fontSize = TandemTypography.label)
     WrappingFilterPills(
@@ -196,11 +206,12 @@ internal fun UkAllowanceFields(drafts: AllowanceDrafts) {
 /** Unused concessional cap carried forward into this financial year, as myGov shows it. */
 @Composable
 internal fun SuperCarryForwardField(drafts: AllowanceDrafts) {
-    TextFieldCard(
+    FormNumberField(
+        "allowance.carried",
         stringResource(Res.string.retirement_limits_au_carried, planYearLabel(AuSuper, drafts.superYear).resolve()),
+        planMoneySpec(),
         drafts.carried,
-        { drafts.carried = it.filter(Char::isDigit).take(MAX_WHOLE_AMOUNT_DIGITS) },
-        pounds,
+        { drafts.carried = it },
     )
     InlineMessage(stringResource(Res.string.retirement_limits_au_note), InlineMessageKind.INFO)
 }
@@ -209,11 +220,13 @@ internal fun SuperCarryForwardField(drafts: AllowanceDrafts) {
 @Composable
 internal fun SuperDeductionFields(drafts: AllowanceDrafts) {
     drafts.claimYears.forEach { year ->
-        TextFieldCard(
+        FormNumberField(
+            "allowance.deduction.$year",
             stringResource(Res.string.retirement_limits_au_deduction, planYearLabel(AuSuper, year).resolve()),
-            drafts.deductions[year].orEmpty(),
-            { drafts.deductions[year] = it.filter(Char::isDigit).take(MAX_WHOLE_AMOUNT_DIGITS) },
-            pounds.copy(placeholder = stringResource(Res.string.retirement_optional)),
+            planMoneySpec(),
+            drafts.deductions[year],
+            { drafts.deductions[year] = it },
+            placeholder = stringResource(Res.string.retirement_optional),
         )
     }
     InlineMessage(stringResource(Res.string.retirement_limits_au_deduction_note), InlineMessageKind.INFO)
@@ -222,11 +235,13 @@ internal fun SuperDeductionFields(drafts: AllowanceDrafts) {
 /** The total super balance on the 30 June before this financial year, used over the linked accounts' balance. */
 @Composable
 internal fun SuperBalanceField(drafts: AllowanceDrafts) {
-    TextFieldCard(
+    FormNumberField(
+        "allowance.balance",
         stringResource(Res.string.retirement_limits_au_balance, drafts.superYear),
+        planMoneySpec(MAX_BALANCE_WHOLE_UNITS),
         drafts.balance,
-        { drafts.balance = it.filter(Char::isDigit).take(MAX_BALANCE_DIGITS) },
-        pounds.copy(placeholder = stringResource(Res.string.retirement_optional)),
+        { drafts.balance = it },
+        placeholder = stringResource(Res.string.retirement_optional),
     )
     InlineMessage(stringResource(Res.string.retirement_limits_au_balance_note), InlineMessageKind.INFO)
 }

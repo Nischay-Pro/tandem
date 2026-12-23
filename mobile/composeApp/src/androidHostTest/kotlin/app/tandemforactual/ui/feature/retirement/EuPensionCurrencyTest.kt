@@ -3,10 +3,8 @@ package app.tandemforactual.ui.feature.retirement
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performTextReplacement
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.planning.PensionEstimate
 import app.tandemforactual.data.planning.PlanningSettings
@@ -22,6 +20,7 @@ import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.newPlanningTestDatabase
+import app.tandemforactual.ui.pressNumber
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlinx.coroutines.CoroutineScope
@@ -90,11 +89,10 @@ class EuPensionCurrencyTest {
         session.planning.settings = PlanningSettings(listOf("EU"))
         show { PublicPensionsScreen(state, navigation, session) }
 
-        val fields = composeTestRule.onAllNodes(hasSetTextAction())
-        fields[1].performTextReplacement("3000")
+        composeTestRule.pressNumber("Monthly estimate:", "300000")
         composeTestRule.onNodeWithText("Enter the age it starts at to save this estimate.").assertExists()
         composeTestRule.onNodeWithText("Save estimates").assertIsNotEnabled()
-        fields[0].performTextReplacement("65")
+        composeTestRule.pressNumber("Starts at age", "65")
         composeTestRule.onNodeWithText("Enter the age it starts at to save this estimate.").assertDoesNotExist()
         composeTestRule.onNodeWithText("Save estimates").assertIsEnabled()
     }

@@ -2,29 +2,30 @@
 
 package app.tandemforactual.ui.feature.retirement
 
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.planning.RetirementOutlook
 import app.tandemforactual.data.store.BudgetDisplaySettings
-import app.tandemforactual.ui.core.format.formatAmount
-import app.tandemforactual.ui.core.format.parseAmountMinorUnits
-import app.tandemforactual.ui.core.ui.amountOptions
-import app.tandemforactual.ui.core.ui.formatRateBasisPoints
-import app.tandemforactual.ui.core.ui.parseRateBasisPoints
+import app.tandemforactual.ui.core.format.hundredthsText
+import app.tandemforactual.ui.core.format.numberSeparators
+import app.tandemforactual.ui.core.format.toHundredths
+import app.tandemforactual.ui.core.ui.toRateBasisPoints
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
-import app.tandemforactual.ui.design.templates.TextFieldCard
-import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.design.templates.FormNumberField
+import app.tandemforactual.ui.design.templates.NumberKeypadSlot
+import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
+import app.tandemforactual.ui.design.templates.budgetMoneySpec
+import app.tandemforactual.ui.design.templates.percentSpec
+import app.tandemforactual.ui.design.templates.wholeSpec
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
@@ -54,23 +55,16 @@ private const val AGE_DIGITS = 3
 internal class OutlookFields(
     outlook: RetirementOutlook?,
     val currentAge: Int,
-    settings: BudgetDisplaySettings?,
 ) {
-    var retirementAge by mutableStateOf(
+    var retirementAge by mutableStateOf<String?>(
         (outlook?.retirementAge ?: RetirementOutlook.DEFAULT_RETIREMENT_AGE).coerceAtLeast(currentAge).toString(),
     )
-    var targetAge by mutableStateOf((outlook?.targetAge ?: RetirementOutlook.DEFAULT_TARGET_AGE).toString())
-    var spending by mutableStateOf(outlook?.yearlySpendingMinor?.let { formatAmount(it, settings) }.orEmpty())
-    var contribution by mutableStateOf(
-        outlook
-            ?.yearlyContributionMinor
-            ?.takeIf { it > 0 }
-            ?.let { formatAmount(it, settings) }
-            .orEmpty(),
-    )
-    var returnRate by mutableStateOf(rateText(outlook?.returnBasisPoints ?: RetirementOutlook.DEFAULT_RETURN_BASIS_POINTS))
-    var volatility by mutableStateOf(rateText(outlook?.volatilityBasisPoints ?: RetirementOutlook.DEFAULT_VOLATILITY_BASIS_POINTS))
-    var inflation by mutableStateOf(rateText(outlook?.inflationBasisPoints ?: RetirementOutlook.DEFAULT_INFLATION_BASIS_POINTS))
+    var targetAge by mutableStateOf<String?>((outlook?.targetAge ?: RetirementOutlook.DEFAULT_TARGET_AGE).toString())
+    var spending by mutableStateOf(outlook?.yearlySpendingMinor?.hundredthsText())
+    var contribution by mutableStateOf(outlook?.yearlyContributionMinor?.takeIf { it > 0 }?.hundredthsText())
+    var returnRate by mutableStateOf<String?>(rateText(outlook?.returnBasisPoints ?: RetirementOutlook.DEFAULT_RETURN_BASIS_POINTS))
+    var volatility by mutableStateOf<String?>(rateText(outlook?.volatilityBasisPoints ?: RetirementOutlook.DEFAULT_VOLATILITY_BASIS_POINTS))
+    var inflation by mutableStateOf<String?>(rateText(outlook?.inflationBasisPoints ?: RetirementOutlook.DEFAULT_INFLATION_BASIS_POINTS))
 }
 
 /** Whether the sheet's save can run now, and whether one is running. */
@@ -79,7 +73,7 @@ internal class SaveState(
     val running: Boolean,
 )
 
-private fun rateText(basisPoints: Int) = formatRateBasisPoints(basisPoints).removeSuffix("%")
+private fun rateText(basisPoints: Int): String = basisPoints.toLong().hundredthsText()
 
 private fun agesProblem(
     retirementAge: Int?,
@@ -94,15 +88,12 @@ private fun agesProblem(
     }
 
 /** The assumptions [fields] describe, or the first thing to fix. */
-internal fun outlookOrProblem(
-    fields: OutlookFields,
-    settings: BudgetDisplaySettings?,
-): Pair<RetirementOutlook?, StringResource?> {
-    val retirementAge = fields.retirementAge.trim().toIntOrNull()
-    val targetAge = fields.targetAge.trim().toIntOrNull()
-    val spending = fields.spending.takeIf(String::isNotBlank)?.let { parseAmountMinorUnits(it, settings) }
-    val contribution = fields.contribution.takeIf(String::isNotBlank)?.let { parseAmountMinorUnits(it, settings) ?: -1 } ?: 0
-    val rates = listOf(fields.returnRate, fields.volatility, fields.inflation).map(::parseRateBasisPoints)
+internal fun outlookOrProblem(fields: OutlookFields): Pair<RetirementOutlook?, StringResource?> {
+    val retirementAge = fields.retirementAge?.toIntOrNull()
+    val targetAge = fields.targetAge?.toIntOrNull()
+    val spending = fields.spending.toHundredths()
+    val contribution = if (fields.contribution == null) 0 else fields.contribution.toHundredths() ?: -1
+    val rates = listOf(fields.returnRate, fields.volatility, fields.inflation).map { it.toRateBasisPoints() }
     val ages = agesProblem(retirementAge, targetAge, fields.currentAge)
     return when {
         retirementAge == null || targetAge == null || ages != null -> {
@@ -134,60 +125,92 @@ internal fun RetirementOutlookSheet(
     onDismiss: () -> Unit,
     onSave: (RetirementOutlook) -> Unit,
 ) {
-    val fields = remember(visible) { OutlookFields(outlook, currentAge, settings) }
+    val fields = remember(visible) { OutlookFields(outlook, currentAge) }
     var error by remember(visible) { mutableStateOf<StringResource?>(null) }
-    val number = TextFieldOptions(keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-    val decimal = TextFieldOptions(keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-    TandemTaskSheet(visible = visible, onDismissRequest = onDismiss, onDismissed = {}) {
-        SheetCard(
-            header = { TandemModalHeader(stringResource(Res.string.retirement_outlook_sheet_title), onClose = onDismiss) },
-            actions = {
-                SheetActions(
-                    label = stringResource(Res.string.retirement_outlook_save),
-                    onClick = {
-                        val (saved, problem) = outlookOrProblem(fields, settings)
-                        error = problem
-                        saved?.let(onSave)
-                    },
-                    enabled = saving.enabled,
-                    loading = saving.running,
-                )
-            },
-        ) {
-            TextFieldCard(
-                stringResource(Res.string.retirement_outlook_retire_at),
-                fields.retirementAge,
-                { fields.retirementAge = it.take(AGE_DIGITS) },
-                number,
-            )
-            TextFieldCard(
-                stringResource(Res.string.retirement_outlook_plan_to),
-                fields.targetAge,
-                { fields.targetAge = it.take(AGE_DIGITS) },
-                number,
-            )
-            TextFieldCard(
-                stringResource(Res.string.retirement_outlook_spending),
-                fields.spending,
-                { fields.spending = it },
-                settings.amountOptions(),
-            )
-            Text(
-                stringResource(Res.string.retirement_outlook_spending_hint),
-                color = tandemPalette.muted,
-                fontSize = TandemTypography.label,
-            )
-            TextFieldCard(
-                stringResource(Res.string.retirement_outlook_contribution),
-                fields.contribution,
-                { fields.contribution = it },
-                settings.amountOptions(),
-            )
-            TextFieldCard(stringResource(Res.string.retirement_outlook_return), fields.returnRate, { fields.returnRate = it }, decimal)
-            TextFieldCard(stringResource(Res.string.retirement_outlook_volatility), fields.volatility, { fields.volatility = it }, decimal)
-            TextFieldCard(stringResource(Res.string.retirement_outlook_inflation), fields.inflation, { fields.inflation = it }, decimal)
-            error?.let { InlineMessage(stringResource(it), InlineMessageKind.ERROR) }
-            Text(stringResource(Res.string.retirement_outlook_private), color = tandemPalette.muted, fontSize = TandemTypography.label)
+    ProvideNumberKeypad(settings.numberSeparators()) { keypad ->
+        TandemTaskSheet(visible = visible, onDismissRequest = onDismiss, onDismissed = {}) {
+            SheetCard(
+                header = { TandemModalHeader(stringResource(Res.string.retirement_outlook_sheet_title), onClose = onDismiss) },
+                actions = {
+                    NumberKeypadSlot()
+                    SheetActions(
+                        label = stringResource(Res.string.retirement_outlook_save),
+                        onClick = {
+                            if (!keypad.commit()) return@SheetActions
+                            val (saved, problem) = outlookOrProblem(fields)
+                            error = problem
+                            saved?.let(onSave)
+                        },
+                        enabled = saving.enabled,
+                        loading = saving.running,
+                    )
+                },
+            ) {
+                OutlookFieldRows(fields, settings)
+                error?.let { InlineMessage(stringResource(it), InlineMessageKind.ERROR) }
+                Text(stringResource(Res.string.retirement_outlook_private), color = tandemPalette.muted, fontSize = TandemTypography.label)
+            }
         }
     }
+}
+
+@Composable
+private fun OutlookFieldRows(
+    fields: OutlookFields,
+    settings: BudgetDisplaySettings?,
+) {
+    FormNumberField(
+        "outlook.retireAt",
+        stringResource(Res.string.retirement_outlook_retire_at),
+        wholeSpec(AGE_DIGITS),
+        fields.retirementAge,
+        { fields.retirementAge = it },
+    )
+    FormNumberField(
+        "outlook.planTo",
+        stringResource(Res.string.retirement_outlook_plan_to),
+        wholeSpec(AGE_DIGITS),
+        fields.targetAge,
+        { fields.targetAge = it },
+    )
+    FormNumberField(
+        "outlook.spending",
+        stringResource(Res.string.retirement_outlook_spending),
+        budgetMoneySpec(settings),
+        fields.spending,
+        { fields.spending = it },
+    )
+    Text(
+        stringResource(Res.string.retirement_outlook_spending_hint),
+        color = tandemPalette.muted,
+        fontSize = TandemTypography.label,
+    )
+    FormNumberField(
+        "outlook.contribution",
+        stringResource(Res.string.retirement_outlook_contribution),
+        budgetMoneySpec(settings),
+        fields.contribution,
+        { fields.contribution = it },
+    )
+    FormNumberField(
+        "outlook.return",
+        stringResource(Res.string.retirement_outlook_return),
+        percentSpec(),
+        fields.returnRate,
+        { fields.returnRate = it },
+    )
+    FormNumberField(
+        "outlook.volatility",
+        stringResource(Res.string.retirement_outlook_volatility),
+        percentSpec(),
+        fields.volatility,
+        { fields.volatility = it },
+    )
+    FormNumberField(
+        "outlook.inflation",
+        stringResource(Res.string.retirement_outlook_inflation),
+        percentSpec(),
+        fields.inflation,
+        { fields.inflation = it },
+    )
 }

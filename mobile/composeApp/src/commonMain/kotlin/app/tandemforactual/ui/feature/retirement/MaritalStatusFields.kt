@@ -2,10 +2,8 @@
 
 package app.tandemforactual.ui.feature.retirement
 
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.regions.au.retirement.nonconcessional.AuSuperNonConcessional
 import app.tandemforactual.data.regions.ca.retirement.rrsp.Rrsp
 import app.tandemforactual.data.regions.de.retirement.riester.Riester
@@ -14,13 +12,12 @@ import app.tandemforactual.data.regions.global.retirement.LimitReason
 import app.tandemforactual.data.regions.global.retirement.MaritalStatus
 import app.tandemforactual.data.regions.global.retirement.RetirementPlan
 import app.tandemforactual.data.regions.us.retirement.ira.Ira
-import app.tandemforactual.ui.core.MAX_PERCENT_DIGITS
 import app.tandemforactual.ui.core.PERCENT
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.inputs.PillGrid
-import app.tandemforactual.ui.design.templates.TextFieldCard
-import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.design.templates.FormNumberField
+import app.tandemforactual.ui.design.templates.wholePercentSpec
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
@@ -56,8 +53,8 @@ internal fun MaritalStatusFields(
     onStatusChange: (MaritalStatus?) -> Unit,
     filingStatus: Boolean,
     showHsaShare: Boolean,
-    hsaShare: String,
-    onHsaShareChange: (String) -> Unit,
+    hsaShare: String?,
+    onHsaShareChange: (String?) -> Unit,
 ) {
     val palette = tandemPalette
     Text(
@@ -73,11 +70,12 @@ internal fun MaritalStatusFields(
     )
     InlineMessage(stringResource(Res.string.retirement_setup_marital_detail), InlineMessageKind.INFO)
     if (!showHsaShare) return
-    TextFieldCard(
+    FormNumberField(
+        "setup.hsaShare",
         stringResource(Res.string.retirement_setup_hsa_share),
+        wholePercentSpec(),
         hsaShare,
-        { onHsaShareChange(it.filter(Char::isDigit).take(MAX_PERCENT_DIGITS)) },
-        TextFieldOptions(keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)),
+        onHsaShareChange,
     )
     Text(stringResource(Res.string.retirement_setup_hsa_share_detail), color = palette.muted, fontSize = TandemTypography.caption)
 }
@@ -99,7 +97,7 @@ internal fun maritalOptions(filingStatus: Boolean): List<Pair<MaritalStatus, Str
     }
 
 /** A typed share of the family limit, in percent and at most all of it, or null when blank. */
-internal fun parsedShare(text: String): Int? = text.toIntOrNull()?.coerceAtMost(PERCENT)
+internal fun parsedShare(text: String?): Int? = text?.toIntOrNull()?.coerceAtMost(PERCENT)
 
 /** Why the limit shown differs from one person's published limit, such as "Halved: married filing separately". */
 @Composable
