@@ -24,6 +24,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -67,6 +68,21 @@ class BudgetKeyWaitTest {
 
             release.countDown()
             assertSame(waiting.await(), client.budget("locked"))
+        }
+
+    @Test
+    fun countingTheChangesOfAClosedCopyLetsOtherBudgetsOpen(): Unit =
+        runBlocking(Dispatchers.Default) {
+            signedIn().budget("locked", "secret").closeNow()
+            val client = signedIn(keyWork = slow)
+            val counting = async { client.deviceCopyChanges("locked", "secret") }
+            started.await()
+
+            withTimeout(WAIT_MILLIS) { client.budget("group") }
+
+            release.countDown()
+            assertEquals(0, counting.await().count)
+            assertEquals(1, derivations.get())
         }
 
     @Test
@@ -133,6 +149,22 @@ class BudgetKeyWaitTest {
             release.countDown()
 
             assertEquals(listOf("sign_in_required", "no_device_copy"), waiting.awaitAll())
+        }
+
+    @Test
+    fun aBudgetOpenedWhileTheServerChangesNeverUsesTheOldSignIn(): Unit =
+        runBlocking {
+            val client = signedIn()
+            client.budget("locked", "secret")
+            val opening =
+                async(Dispatchers.Unconfined) {
+                    client.budgetsOpenWithKey.first { it.isEmpty() }
+                    assertFailsWith<TandemApiException> { client.withBudgetKey("group", null) { client.requireServer() } }.errorCode
+                }
+
+            client.connect("https://other.example")
+
+            assertEquals("sign_in_required", withTimeout(WAIT_MILLIS) { opening.await() })
         }
 
     @Test
