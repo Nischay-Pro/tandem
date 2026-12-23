@@ -14,6 +14,7 @@ import app.tandemforactual.data.store.findRecords
 import app.tandemforactual.data.store.findRecordsByIds
 import app.tandemforactual.data.store.hasWaitingPart
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.data.store.waitingPostedBillIds
 import app.tandemforactual.ui.core.ACCOUNT_FIELD
 import app.tandemforactual.ui.core.AMOUNT_FIELD
 import app.tandemforactual.ui.core.CATEGORY_FIELD
@@ -56,6 +57,7 @@ internal class BulkSelection(
     val records: Map<String, BudgetRecordEntity>,
     val pending: Map<String, List<OutboxOperationEntity>>,
     val group: String = Uuid.random().toString(),
+    val postedBills: Set<String> = emptySet(),
 ) {
     private val waitingIds by lazy { pending.values.flatten().waitingTransactionIds() }
     private val waitingDeletes by lazy { pending.values.flatten().waitingDeleteIds() }
@@ -109,7 +111,8 @@ internal suspend fun TransactionController.readBulkSelection(
             .readPendingWrites(budgetId)
             .filter { it.recordType == TRANSACTION_RECORD && it.status in UNSYNCED_TRANSACTION_WRITE_STATUSES }
             .groupBy { it.recordId }
-    return BulkSelection(targets, records, pending)
+    val postedBills = repository.waitingPostedBillIds(budgetId, records.keys)
+    return BulkSelection(targets.filterNot { it.id in postedBills }, records, pending, postedBills = postedBills)
 }
 
 /** The split a line belongs to. A split Tandem added keeps Tandem's id while its lines name Actual's, so it is found by its lines. */
