@@ -42,7 +42,7 @@ private suspend fun LocalBudgetRepository.deletedPartnerWithoutWrites(operation:
     return partner.takeIf { ownWrite == null }
 }
 
-private suspend fun LocalBudgetRepository.transferPartner(
+internal suspend fun LocalBudgetRepository.transferPartner(
     budgetId: String,
     deletedJson: String?,
 ): BudgetRecordEntity? {

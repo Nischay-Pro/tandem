@@ -143,4 +143,18 @@ interface BudgetRecordLookups {
         budgetId: String,
         parentId: String,
     ): List<BudgetRecordEntity>
+
+    @Query(
+        """
+    SELECT recordId FROM budget_records
+    WHERE budgetId = :budgetId AND recordType = 'payee' AND localDeleted = 0 AND remoteDeleted = 0
+      AND COALESCE(json_extract(localJson, '$.transfer_acct'), json_extract(remoteJson, '$.transfer_acct')) = :accountId
+    ORDER BY recordId
+    LIMIT 1
+    """,
+    )
+    suspend fun findTransferPayeeId(
+        budgetId: String,
+        accountId: String,
+    ): String?
 }

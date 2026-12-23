@@ -101,6 +101,7 @@ class BudgetSyncCoordinator(
     ): BudgetSyncSummary {
         repository.recoverInterruptedSyncWrites()
         repository.pruneTerminalWrites()
+        repository.showWaitingTransferSides(budgetId)
         if (reconcileUncertainOperationId == null) repository.markSyncStarted(budgetId)
         val transactionIds: suspend (Set<String>) -> Map<String, String> = { remote.transactionIds(budgetId, it, encryptionPassword) }
         repository.adoptTransactionIds(budgetId, transactionIds)
