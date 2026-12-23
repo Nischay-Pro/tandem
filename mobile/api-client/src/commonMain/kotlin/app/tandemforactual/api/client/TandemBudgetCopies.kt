@@ -25,6 +25,7 @@ suspend fun TandemApiClient.storedCopyEncrypted(budgetId: String): Boolean? =
 /** Closes and deletes the device's copy of a budget. */
 suspend fun TandemApiClient.removeBudget(budgetId: String) {
     budgetMutex.withLock {
+        copyRemoved(budgetId)
         openBudgets.remove(budgetId).also { openBudgetsChanged() }?.close()
         budgetUnlocks.remove(budgetId)
         budgetFiles?.remove(budgetId)
@@ -48,6 +49,7 @@ suspend fun TandemApiClient.serverEncryption(budgetId: String): ServerBudgetEncr
 /** Sets the device's copy aside as a dated backup, for when Actual reset the budget's sync history. */
 suspend fun TandemApiClient.retireBudget(budgetId: String) {
     budgetMutex.withLock {
+        copyRemoved(budgetId)
         openBudgets.remove(budgetId).also { openBudgetsChanged() }?.close()
         budgetUnlocks.remove(budgetId)
         budgetFiles?.retire(budgetId, "reset-${now()}")
@@ -78,15 +80,3 @@ suspend fun TandemApiClient.budgetEditApplied(
     operationId: String,
     password: String?,
 ): Boolean = call { budget(budgetId, password, download = false).editApplied(operationId) }
-
-internal suspend fun TandemApiClient.closeBudgets() =
-    budgetMutex.withLock {
-        openBudgets.values.forEach { runCatching { it.close() } }
-        openBudgets.clear()
-        budgetUnlocks.clear()
-        openBudgetsChanged()
-    }
-
-internal fun TandemApiClient.openBudgetsChanged() {
-    keyedBudgets.value = openBudgets.filterValues { it.keySecret != null }.keys.toSet()
-}

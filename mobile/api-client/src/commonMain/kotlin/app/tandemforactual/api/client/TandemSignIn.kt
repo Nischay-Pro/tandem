@@ -78,6 +78,7 @@ internal fun TandemApiClient.parse(serverUrl: String) = parseServerUrl(serverUrl
 internal suspend fun TandemApiClient.connect(serverUrl: String): ActualServerClient {
     val url = parse(serverUrl).toString().trimEnd('/')
     if (url != this.serverUrl) {
+        server = null
         closeBudgets()
         forgetExtension()
         savedServerAnswers = null

@@ -35,6 +35,7 @@ internal suspend fun TandemMobileSession.forgetDevice() {
 
 /** Unlinks this device from the server; false, with the reason shown, when it couldn't. */
 private suspend fun TandemMobileSession.revokeDevice(): Boolean {
+    stopOpening(mayBeRefused = false)
     val revoked =
         try {
             apiClient.revokeCurrentDevice()
@@ -72,6 +73,7 @@ internal fun TandemApiException.deviceAlreadyForgotten(): Boolean =
 
 private suspend fun TandemMobileSession.clearDeviceSession(hidden: Boolean) {
     cancelActualOpenIdSignIn()
+    stopOpening(mayBeRefused = false)
     apiClient.forgetSession()
     authenticatedDevice = null
     budgets = emptyList()

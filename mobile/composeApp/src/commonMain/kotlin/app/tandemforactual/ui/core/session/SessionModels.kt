@@ -16,10 +16,12 @@ internal data class SyncPresentationState(
     val savingTransactions: Int? = null,
     /** The budget this sync is of. */
     val budgetId: String? = null,
+    /** While the budget is still being opened, before anything is read or sent. */
+    val opening: Boolean = false,
 ) {
     /** An earlier error of the same budget stays shown while its sync tries again. */
     fun begin(syncedBudgetId: String): SyncPresentationState =
-        shownFor(syncedBudgetId).copy(isSyncing = true, savingTransactions = null, budgetId = syncedBudgetId)
+        shownFor(syncedBudgetId).copy(isSyncing = true, savingTransactions = null, budgetId = syncedBudgetId, opening = false)
 
     /** This state on the screens of [shownBudgetId], without the error of any other budget. */
     fun shownFor(shownBudgetId: String): SyncPresentationState =
@@ -41,6 +43,12 @@ internal data class SyncPresentationState(
 
     fun stopped(): SyncPresentationState = copy(isSyncing = false, savingTransactions = null)
 }
+
+/** Counts each time an encrypted budget's [storage] is opened or closed, or its server left, and each try at [leaving] it. */
+internal data class StorageChanges(
+    val storage: Int = 0,
+    val leaving: Int = 0,
+)
 
 internal data class TransactionEditDetails(
     val accountId: String,

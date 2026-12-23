@@ -41,6 +41,8 @@
   <string name="notification_sync_failed">Tandem couldn’t refresh your budget. Open Tandem and try again.</string>
   <string name="notification_sync_failed_title">Budget sync needs attention</string>
   <string name="notification_undo">Undo</string>
+  <string name="notification_update_required">Tandem can’t read this budget’s encryption key. Update Tandem to sync it again.</string>
+  <string name="notification_update_required_title">Update Tandem</string>
   <string name="notification_watch_link">Ready for your watch</string>
   <string name="notification_watch_unlinking">Waiting to tell your watch it was unlinked</string>
   <string name="progress_backing_up">Backing up your budget</string>
