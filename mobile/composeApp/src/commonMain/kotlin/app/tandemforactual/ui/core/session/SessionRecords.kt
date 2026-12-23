@@ -40,7 +40,6 @@ internal suspend fun TandemMobileSession.loadCachedBudgetRecords(budgetId: Strin
         clearCachedBudgetPresentation()
         return
     }
-    recordsBudgetId = budgetId
     cachedSnapshotBudgetId = budgetId
     hasCachedSnapshot = localRepository.hasCachedSnapshot(budgetId)
     budgetDisplaySettingsBudgetId = budgetId

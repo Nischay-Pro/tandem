@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.structuralEqualityPolicy
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.store.observeAccountBalances
@@ -227,8 +228,11 @@ internal fun LiveActivityTransactionsEffect(
     val dateLabels = transactionDateLabels()
     val missing = missingNames()
     val pageBudgetId = mobileSession.activity.activityTransactionPageBudgetId
-    LaunchedEffect(budgetId, pageBudgetId) {
-        if (budgetId.isNotBlank()) mobileSession.activity.ensureActivityTransactionsLoaded(budgetId)
+    LaunchedEffect(budgetId) {
+        if (budgetId.isBlank()) return@LaunchedEffect
+        snapshotFlow { mobileSession.activity.activityTransactionPageBudgetId != budgetId }.collect { other ->
+            if (other) mobileSession.activity.ensureActivityTransactionsLoaded(budgetId)
+        }
     }
     val activityTransactionRecords = mobileSession.activity.activityTransactionRecords
     val activityTransactionRecordsVersion = mobileSession.activity.activityTransactionRecordsVersion

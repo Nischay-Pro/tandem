@@ -55,7 +55,7 @@ class HomeBudgetSwitchTest {
             }
         }
 
-        for ((from, to) in listOf("household" to "private", "private" to "household")) {
+        for ((from, to) in listOf("household" to "private", "private" to "household", "household" to "private", "private" to "household")) {
             awaitText(name(from))
             composeTestRule.runOnIdle { state.selectedBudgetId = to }
             awaitText(name(to))
