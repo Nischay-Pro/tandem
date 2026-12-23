@@ -1,6 +1,8 @@
 package app.tandemforactual.ui.design.buttons
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -29,9 +31,9 @@ class ButtonSemanticsTest {
             TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
                 Column {
                     TandemModalHeader("Edit rule", onClose = {})
-                    PrimaryButton("Save rule", loading = true) {}
+                    TandemActionButton("Save rule", TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth(), loading = true) {}
                     TandemActionButton("Delete", TandemActionButtonTone.DESTRUCTIVE, loading = true) {}
-                    SecondaryButton("Cancel") {}
+                    TandemActionButton("Cancel", TandemActionButtonTone.NEUTRAL, Modifier.fillMaxWidth()) {}
                     ProgressBar(0.25f, Color.Red)
                 }
             }

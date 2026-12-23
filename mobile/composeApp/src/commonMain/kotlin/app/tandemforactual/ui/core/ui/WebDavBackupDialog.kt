@@ -56,8 +56,6 @@ import app.tandemforactual.ui.generated.resources.backup_webdav_upload
 import app.tandemforactual.ui.generated.resources.backup_webdav_upload_failed
 import app.tandemforactual.ui.generated.resources.backup_webdav_username
 import app.tandemforactual.ui.generated.resources.setup_password
-import com.composables.icons.lucide.Cloud
-import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -158,7 +156,7 @@ internal fun WebDavBackupDialog(
     TandemChoiceDialog(visible = visible, onDismissRequest = onDismiss) {
         SheetCard(
             header = {
-                TandemModalHeader(stringResource(Res.string.backup_webdav_upload), onClose = onDismiss, leadingIcon = Lucide.Cloud)
+                TandemModalHeader(stringResource(Res.string.backup_webdav_upload), onClose = onDismiss)
             },
             actions = {
                 TandemActionButton(

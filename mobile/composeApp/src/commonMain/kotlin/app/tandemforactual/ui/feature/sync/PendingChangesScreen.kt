@@ -1,6 +1,7 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.sync
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -63,10 +64,12 @@ import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.maskedSignedCurrency
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
-import app.tandemforactual.ui.design.buttons.PrimaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.PageLazyColumn
@@ -117,7 +120,6 @@ import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Receipt
 import com.composables.icons.lucide.WalletCards
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -171,7 +173,11 @@ internal fun PendingChangesScreen(
                     SyncCountChip(stringResource(Res.string.sync_pending_waiting_count, pendingCount), tandemPalette.syncing)
                 }
                 if (pendingCount == 0 && reviewCount > 0) {
-                    PrimaryButton(stringResource(Res.string.sync_pending_review_in_center)) { navigation.open(AppRoute.SYNC_CENTER) }
+                    TandemActionButton(
+                        stringResource(Res.string.sync_pending_review_in_center),
+                        TandemActionButtonTone.PRIMARY,
+                        Modifier.fillMaxWidth(),
+                    ) { navigation.open(AppRoute.SYNC_CENTER) }
                 }
             }
         }
@@ -235,7 +241,7 @@ private fun LazyListScope.pendingTransactionItems(
                     PendingChangeRow(
                         title = transaction?.payee ?: stringResource(Res.string.sync_transaction_fallback),
                         summary = pendingTransactionSummary(operation, transaction, state, mobileSession),
-                        icon = Lucide.Receipt,
+                        icon = ConceptIcons.transaction,
                         showDivider = index > 0,
                         onClick = {
                             mobileSession.clearTransactionWriteMessage()
@@ -322,12 +328,14 @@ private fun PendingChangesFooter(
         }
         if (onSyncNow != null) {
             mobileSession.syncError?.takeUnless { isSyncing }?.let { InlineMessage(it.resolve(), InlineMessageKind.ERROR) }
-            PrimaryButton(
+            TandemActionButton(
                 when {
                     isSyncing -> stringResource(Res.string.sync_syncing)
                     offline -> stringResource(Res.string.sync_try_connecting_again)
                     else -> pluralStringResource(Res.plurals.sync_sync_changes, pendingCount, pendingCount)
                 },
+                TandemActionButtonTone.PRIMARY,
+                Modifier.fillMaxWidth(),
                 enabled = !isSyncing,
                 loading = isSyncing,
                 onClick = onSyncNow,

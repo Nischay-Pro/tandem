@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.feature.budget
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -17,16 +18,15 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.setBudgetType
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.ActionButtonRow
-import app.tandemforactual.ui.design.buttons.PrimaryButton
-import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.buttons.SegmentedSelector
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.theme.TandemSpacing
-import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_type
 import app.tandemforactual.ui.generated.resources.budget_type_envelope
@@ -74,17 +74,20 @@ internal fun BudgetTypeSection(
                         stringResource(
                             if (tracking) Res.string.budget_type_switch_to_envelope else Res.string.budget_type_switch_to_tracking,
                         ),
-                    titleSize = TandemTypography.cardTitle,
                     onClose = { confirming = false },
                 )
             },
             actions = {
                 ActionButtonRow {
-                    SecondaryButton(
+                    TandemActionButton(
                         stringResource(if (tracking) Res.string.budget_type_keep_tracking else Res.string.budget_type_keep_envelope),
+                        TandemActionButtonTone.NEUTRAL,
+                        Modifier.fillMaxWidth(),
                     ) { confirming = false }
-                    PrimaryButton(
+                    TandemActionButton(
                         stringResource(Res.string.budget_type_switch),
+                        TandemActionButtonTone.PRIMARY,
+                        Modifier.fillMaxWidth(),
                         enabled = !mobileSession.isPerformingBudgetAction,
                         loading = mobileSession.isPerformingBudgetAction,
                     ) {

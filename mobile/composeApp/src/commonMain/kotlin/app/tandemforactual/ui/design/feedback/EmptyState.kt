@@ -23,7 +23,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import app.tandemforactual.ui.design.buttons.SecondaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.money.amountAnnotatedString
 import app.tandemforactual.ui.design.theme.TandemIconSize
@@ -55,7 +56,7 @@ internal fun EmptyState(
 ) {
     val button: (@Composable () -> Unit)? =
         if (action == null && actionLabel != null && onAction != null) {
-            { SecondaryButton(actionLabel, onClick = onAction) }
+            { TandemActionButton(actionLabel, TandemActionButtonTone.NEUTRAL, Modifier.fillMaxWidth(), onClick = onAction) }
         } else {
             action
         }
@@ -93,7 +94,7 @@ internal fun ErrorState(
     val retryLabel = stringResource(Res.string.error_state_retry)
     val retry: (@Composable () -> Unit)? =
         if (onRetry != null) {
-            { SecondaryButton(retryLabel, onClick = onRetry) }
+            { TandemActionButton(retryLabel, TandemActionButtonTone.NEUTRAL, Modifier.fillMaxWidth(), onClick = onRetry) }
         } else {
             null
         }

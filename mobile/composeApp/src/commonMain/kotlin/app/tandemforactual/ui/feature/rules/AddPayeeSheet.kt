@@ -11,13 +11,12 @@ import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.NamedItem
 import app.tandemforactual.ui.core.state.nameClash
-import app.tandemforactual.ui.design.buttons.ActionButtonRow
-import app.tandemforactual.ui.design.buttons.TandemActionButton
-import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
+import app.tandemforactual.ui.design.sheets.SheetSecondary
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.sheets.rememberDiscardChangesGuard
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -102,20 +101,12 @@ private fun AddPayeeActions(
     onCancel: () -> Unit,
     onAdd: () -> Unit,
 ) {
-    ActionButtonRow {
-        TandemActionButton(
-            stringResource(Res.string.accounts_cancel),
-            TandemActionButtonTone.NEUTRAL,
-            enabled = !busy,
-            onClick = onCancel,
-        )
-        TandemActionButton(
-            stringResource(if (busy) Res.string.rules_adding else Res.string.tools_add_short),
-            TandemActionButtonTone.PRIMARY,
-            icon = Lucide.Plus,
-            enabled = canAdd,
-            loading = busy,
-            onClick = onAdd,
-        )
-    }
+    SheetActions(
+        label = stringResource(if (busy) Res.string.rules_adding else Res.string.tools_add_short),
+        onClick = onAdd,
+        enabled = canAdd,
+        loading = busy,
+        icon = Lucide.Plus,
+        secondary = SheetSecondary(stringResource(Res.string.accounts_cancel), onCancel, !busy),
+    )
 }

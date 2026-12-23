@@ -21,8 +21,8 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.ui.DatePickerDialog
-import app.tandemforactual.ui.design.buttons.PrimaryButton
-import app.tandemforactual.ui.design.buttons.SecondaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.sheets.AmountConfirmationDialog
 import app.tandemforactual.ui.design.sheets.ChoiceSheet
@@ -152,8 +152,8 @@ private fun TaskSheet(inWindow: Boolean = false) {
             header = { TandemModalHeader("Move money between the household categories", onClose = {}) },
             actions = {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-                    SecondaryButton("Cancel", Modifier.weight(1f), onClick = {})
-                    PrimaryButton("Move money", modifier = Modifier.weight(1f), onClick = {})
+                    TandemActionButton("Cancel", TandemActionButtonTone.NEUTRAL, Modifier.weight(1f).fillMaxWidth(), onClick = {})
+                    TandemActionButton("Move money", TandemActionButtonTone.PRIMARY, Modifier.weight(1f).fillMaxWidth(), onClick = {})
                 }
             },
         ) {

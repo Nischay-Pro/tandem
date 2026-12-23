@@ -22,7 +22,8 @@ import app.tandemforactual.ui.core.ACCENT_KEY
 import app.tandemforactual.ui.core.HIGH_CONTRAST_KEY
 import app.tandemforactual.ui.core.REDUCE_MOTION_OVERRIDE_KEY
 import app.tandemforactual.ui.core.THEME_KEY
-import app.tandemforactual.ui.design.buttons.PrimaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -123,7 +124,7 @@ private fun AutomationSetupPage(
                 }
             }
         }
-        PrimaryButton("Save", modifier = Modifier.fillMaxWidth()) {
+        TandemActionButton("Save", TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth()) {
             onSave(content.fields.associate { it.key to values[it.key].orEmpty().trim() })
         }
     }

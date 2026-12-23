@@ -37,6 +37,9 @@ follows the selected light, dark, or system mode alongside the Compose screens.
 
 ## Wording
 
+Which shared part to use for each element, and the words for buttons, are in
+[UI parts](ui-components.md).
+
 The first-run welcome screen gives three short benefits and shows four setup
 steps: Server, Sign in, Budget, and First sync. After a successful first sync,
 Tandem may offer the optional “Stay in the loop” screen. The notification

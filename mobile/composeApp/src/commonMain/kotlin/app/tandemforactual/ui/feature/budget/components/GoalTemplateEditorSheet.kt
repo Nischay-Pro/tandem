@@ -37,11 +37,10 @@ import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.ui.DateField
 import app.tandemforactual.ui.core.ui.amountOptions
-import app.tandemforactual.ui.design.buttons.ActionButtonRow
-import app.tandemforactual.ui.design.buttons.TandemActionButton
-import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.inputs.PillGrid
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
+import app.tandemforactual.ui.design.sheets.SheetSecondary
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.sheets.rememberDiscardChangesGuard
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -87,7 +86,6 @@ import app.tandemforactual.ui.generated.resources.budget_template_weeks_start
 import app.tandemforactual.ui.generated.resources.budget_template_weight
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Wand
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
@@ -114,21 +112,12 @@ internal fun GoalTemplateEditorSheet(
         SheetCard(
             modifier = Modifier.heightIn(max = 720.dp),
             maxWidth = 560.dp,
-            header = { BudgetSheetTitle(Lucide.Wand, stringResource(Res.string.budget_add_template), mobileSession, close) },
+            header = { BudgetSheetTitle(stringResource(Res.string.budget_add_template), mobileSession, close) },
             actions = {
-                ActionButtonRow {
-                    TandemActionButton(
-                        stringResource(Res.string.budget_cancel),
-                        TandemActionButtonTone.NEUTRAL,
-                        enabled = !busy,
-                    ) { close() }
-                    TandemActionButton(
-                        stringResource(Res.string.budget_add),
-                        TandemActionButtonTone.PRIMARY,
-                        icon = Lucide.Check,
-                        enabled = line != null && !state.readOnlyMode && !busy,
-                    ) {
-                        val added = line ?: return@TandemActionButton
+                SheetActions(
+                    label = stringResource(Res.string.budget_add),
+                    onClick = {
+                        val added = line ?: return@SheetActions
                         scope.launch {
                             val saved =
                                 mobileSession.budgetEdits.setBudgetCategoryNote(
@@ -139,8 +128,11 @@ internal fun GoalTemplateEditorSheet(
                                 )
                             if (saved) onClose()
                         }
-                    }
-                }
+                    },
+                    enabled = line != null && !state.readOnlyMode && !busy,
+                    icon = Lucide.Check,
+                    secondary = SheetSecondary(stringResource(Res.string.budget_cancel), { close() }, !busy),
+                )
             },
         ) {
             Text(category.name, color = tandemPalette.muted, fontSize = TandemTypography.caption)

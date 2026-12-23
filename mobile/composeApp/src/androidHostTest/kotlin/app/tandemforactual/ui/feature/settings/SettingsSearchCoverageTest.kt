@@ -103,11 +103,11 @@ class SettingsSearchCoverageTest {
         const val STRING = """stringResource\(\s*Res\.string\.(\w+)\s*\)"""
         val SETTINGS_PAGE_ROW =
             Regex(
-                """\b(?:SectionCard|SettingsPageRow|ListRow|ToggleRow|ChoiceRow)\(\s*(?:title\s*=\s*)?$STRING(?:,\s*(?:subtitle\s*=\s*)?$STRING)?""",
+                """\b(?:SectionCard|SettingsPageRow|ListRow|ToggleRow|Choice(?:Setting)?Row)\(\s*(?:title\s*=\s*)?$STRING(?:,\s*(?:subtitle\s*=\s*)?$STRING)?""",
             )
         val SUB_PAGE_ROW =
             Regex(
-                """\b(?:SectionCard|ToggleRow|CheckBoxRow|ListRow)\(\s*(?:title\s*=\s*)?$STRING|\bChoiceRow\(\s*$STRING(?![^{]*\bselected\s*=)""",
+                """\b(?:SectionCard|ToggleRow|CheckBoxRow|ListRow)\(\s*(?:title\s*=\s*)?$STRING|\bChoice(?:Setting)?Row\(\s*$STRING(?![^{]*\bselected\s*=)""",
             )
         val SETTINGS_PAGE_FILES =
             listOf("SettingsScreen.kt", "GeneralSettingsRows.kt", "StartPreferencesSection.kt").map { "/ui/feature/settings/$it" }
@@ -116,7 +116,7 @@ class SettingsSearchCoverageTest {
         val MAIN_SOURCES = PLATFORM_SOURCES + "/src/commonMain/"
         val JUMP_TARGET =
             Regex(
-                """\b(?:SectionCard|ToggleRow|CheckBoxRow|ListRow|ChoiceRow|SettingsPageRow)\(\s*(?:title\s*=\s*)?$STRING|\browJumpTarget\(\s*$STRING""",
+                """\b(?:SectionCard|ToggleRow|CheckBoxRow|ListRow|Choice(?:Setting)?Row|SettingsPageRow)\(\s*(?:title\s*=\s*)?$STRING|\browJumpTarget\(\s*$STRING""",
             )
         val INDIRECT_TITLES =
             setOf(

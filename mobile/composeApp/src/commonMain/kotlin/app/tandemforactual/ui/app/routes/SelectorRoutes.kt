@@ -47,6 +47,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.EmptyState
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -80,7 +81,6 @@ import app.tandemforactual.ui.generated.resources.sync_schedule_title_create
 import app.tandemforactual.ui.generated.resources.transactions_find_account
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
-import com.composables.icons.lucide.Tags
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -350,7 +350,7 @@ internal val selectorScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                                                         val selectedGroup = categoryGroups.firstOrNull { it.id == createGroupId }
                                                         ListRow(
                                                             stringResource(Res.string.header_category_group),
-                                                            leading = RowLeading.Icon(Lucide.Tags),
+                                                            leading = RowLeading.Icon(ConceptIcons.categoryGroup),
                                                             trailing = selectedGroup?.label ?: chooseGroup,
                                                             onClick = { createGroupMenuExpanded = true },
                                                         )

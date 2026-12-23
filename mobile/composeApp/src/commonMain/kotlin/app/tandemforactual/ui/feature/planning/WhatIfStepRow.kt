@@ -4,14 +4,12 @@ package app.tandemforactual.ui.feature.planning
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
@@ -19,10 +17,9 @@ import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.ui.amountOptions
-import app.tandemforactual.ui.design.buttons.TandemActionButton
-import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.inputs.WrappingFilterPills
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -37,8 +34,6 @@ import app.tandemforactual.ui.generated.resources.planning_what_if_custom_increa
 import app.tandemforactual.ui.generated.resources.planning_what_if_custom_less
 import app.tandemforactual.ui.generated.resources.planning_what_if_custom_more
 import app.tandemforactual.ui.generated.resources.planning_what_if_no_change
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.SlidersHorizontal
 import org.jetbrains.compose.resources.stringResource
 
 /** One row of change amounts, with a custom decrease at the start and a custom increase at the end. */
@@ -120,18 +115,16 @@ internal fun WhatIfAmountDialog(
                         if (increase == true) Res.string.planning_what_if_custom_increase else Res.string.planning_what_if_custom_decrease,
                     ),
                     onClose = onDismiss,
-                    leadingIcon = Lucide.SlidersHorizontal,
                 )
             },
             actions = {
-                TandemActionButton(
-                    stringResource(Res.string.planning_what_if_apply),
-                    TandemActionButtonTone.PRIMARY,
-                    Modifier.fillMaxWidth(),
+                SheetActions(
+                    label = stringResource(Res.string.planning_what_if_apply),
+                    onClick = {
+                        amount?.let { onConfirm(if (increase == true) it else -it) }
+                    },
                     enabled = amount != null,
-                ) {
-                    amount?.let { onConfirm(if (increase == true) it else -it) }
-                }
+                )
             },
         ) {
             TextFieldCard(

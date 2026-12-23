@@ -1,6 +1,7 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.sync
+
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
@@ -38,8 +39,8 @@ import app.tandemforactual.ui.core.state.maskedSignedCurrency
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.ui.SyncStatusRing
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
-import app.tandemforactual.ui.design.buttons.PrimaryButton
-import app.tandemforactual.ui.design.buttons.SecondaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.BodyText
@@ -125,9 +126,17 @@ internal fun ConflictChoiceSaved(
                     nextConflict.operationId
             })
         }
-        PrimaryButton(stringResource(Res.string.sync_conflict_review_next)) { state.selectedConflictOperationId = nextConflict.operationId }
+        TandemActionButton(
+            stringResource(Res.string.sync_conflict_review_next),
+            TandemActionButtonTone.PRIMARY,
+            Modifier.fillMaxWidth(),
+        ) { state.selectedConflictOperationId = nextConflict.operationId }
     } else {
-        PrimaryButton(stringResource(Res.string.sync_back_to_sync_center)) { navigation.open(AppRoute.SYNC_CENTER) }
+        TandemActionButton(
+            stringResource(Res.string.sync_back_to_sync_center),
+            TandemActionButtonTone.PRIMARY,
+            Modifier.fillMaxWidth(),
+        ) { navigation.open(AppRoute.SYNC_CENTER) }
     }
 }
 
@@ -233,8 +242,10 @@ internal fun ConflictReviewStatus(
 
         else -> {
             InlineMessage(stringResource(Res.string.sync_conflict_no_actual_version), InlineMessageKind.INFO)
-            SecondaryButton(
+            TandemActionButton(
                 stringResource(Res.string.sync_check_again),
+                TandemActionButtonTone.NEUTRAL,
+                Modifier.fillMaxWidth(),
                 enabled = !mobileSession.isSavingTransaction,
                 onClick = onCheckAgain,
             )
@@ -247,7 +258,12 @@ internal fun ConflictReviewStatus(
             detail = stringResource(Res.string.sync_conflict_review_latest_detail),
         )
         if (reviewRevisionChanged) {
-            SecondaryButton(stringResource(Res.string.sync_conflict_review_latest), enabled = !latestRevision.isNullOrBlank()) {
+            TandemActionButton(
+                stringResource(Res.string.sync_conflict_review_latest),
+                TandemActionButtonTone.NEUTRAL,
+                Modifier.fillMaxWidth(),
+                enabled = !latestRevision.isNullOrBlank(),
+            ) {
                 mobileSession.conflicts.clearConflictResolutionFeedback()
                 onReviewLatest()
             }

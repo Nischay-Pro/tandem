@@ -135,7 +135,6 @@
     <string name="icon_picker_title">Icono de %1$s</string>
     <string name="icon_picker_try_another">Prueba con otra palabra.</string>
     <string name="language_change">Cambiar idioma</string>
-    <string name="language_close">Cerrar</string>
     <string name="language_device_detail">Usa el idioma configurado en este dispositivo</string>
     <string name="mode_advanced">Avanzado</string>
     <string name="mode_advanced_detail">Pantallas más completas con cuentas, informes y más herramientas a un toque.</string>

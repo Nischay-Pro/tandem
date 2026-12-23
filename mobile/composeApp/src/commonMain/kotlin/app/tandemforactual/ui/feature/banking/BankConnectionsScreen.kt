@@ -77,7 +77,6 @@ import app.tandemforactual.ui.generated.resources.bank_unlink
 import app.tandemforactual.ui.generated.resources.bank_unlink_detail
 import app.tandemforactual.ui.generated.resources.bank_unlink_message
 import app.tandemforactual.ui.generated.resources.bank_unlink_title
-import com.composables.icons.lucide.Landmark
 import com.composables.icons.lucide.Link
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.RefreshCw
@@ -341,7 +340,7 @@ private fun ManageBankLinkDialog(
             maxWidth = 480.dp,
             spacing = TandemSpacing.small,
             header = {
-                TandemModalHeader(managed?.name.orEmpty(), onClose = onDismiss, leadingIcon = Lucide.Landmark)
+                TandemModalHeader(managed?.name.orEmpty(), onClose = onDismiss)
             },
         ) {
             managed?.failure?.let {

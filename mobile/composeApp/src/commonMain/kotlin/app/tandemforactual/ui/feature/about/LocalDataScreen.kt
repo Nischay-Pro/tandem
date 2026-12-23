@@ -45,6 +45,7 @@ import app.tandemforactual.ui.core.state.unsentWrites
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -94,11 +95,7 @@ import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.CloudAlert
 import com.composables.icons.lucide.CloudSync
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Receipt
-import com.composables.icons.lucide.Store
-import com.composables.icons.lucide.Tags
 import com.composables.icons.lucide.Trash2
-import com.composables.icons.lucide.WalletCards
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
@@ -191,12 +188,12 @@ private fun LocalStorageSection(onRemove: () -> Unit) {
 private fun LocalRecordRows(mobileSession: TandemMobileSession) {
     val rows =
         listOf(
-            Triple(Res.string.sync_history_filter_transactions, Lucide.Receipt, mobileSession.cachedTransactionCount),
-            Triple(Res.string.nav_accounts, Lucide.WalletCards, mobileSession.accountRecords.size),
-            Triple(Res.string.menu_payees, Lucide.Store, mobileSession.payeeRecords.size),
+            Triple(Res.string.sync_history_filter_transactions, ConceptIcons.transaction, mobileSession.cachedTransactionCount),
+            Triple(Res.string.nav_accounts, ConceptIcons.account, mobileSession.accountRecords.size),
+            Triple(Res.string.menu_payees, ConceptIcons.payee, mobileSession.payeeRecords.size),
             Triple(
                 Res.string.local_data_categories_and_groups,
-                Lucide.Tags,
+                ConceptIcons.category,
                 mobileSession.categoryRecords.size + mobileSession.categoryGroupRecords.size,
             ),
             Triple(Res.string.local_data_budget_months, Lucide.CalendarDays, mobileSession.budgetMonthIds.size),

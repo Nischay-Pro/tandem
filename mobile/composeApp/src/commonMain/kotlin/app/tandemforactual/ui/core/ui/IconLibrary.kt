@@ -21,6 +21,7 @@ import app.tandemforactual.ui.core.state.categoryIconChoices
 import app.tandemforactual.ui.core.state.categoryIconFor
 import app.tandemforactual.ui.core.state.categoryIconVector
 import app.tandemforactual.ui.core.state.setCategoryIconChoice
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.icons.logoTileColor
 import app.tandemforactual.ui.design.icons.rememberMerchantArtwork
 import app.tandemforactual.ui.design.rows.RowLeading
@@ -30,9 +31,6 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.allDrawableResources
-import com.composables.icons.lucide.Folder
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Tags
 import org.jetbrains.compose.resources.DrawableResource
 
 /** Every symbol a category or category group can show, by the name it's saved under. */
@@ -114,8 +112,8 @@ internal fun AppState.groupIconFor(
     groupName: String,
 ): ImageVector =
     categoryIconChoice(groupIconKey(groupId))?.let(::categoryIconVector)
-        ?: financeIcon(groupName)?.takeUnless { it == Lucide.Tags }
-        ?: Lucide.Folder
+        ?: financeIcon(groupName)?.takeUnless { it == ConceptIcons.category }
+        ?: ConceptIcons.categoryGroup
 
 internal fun AppState.groupIconChoice(groupId: String): String? = categoryIconChoice(groupIconKey(groupId))
 

@@ -26,6 +26,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -53,9 +54,7 @@ import app.tandemforactual.ui.generated.resources.transactions_receipt_items_sub
 import app.tandemforactual.ui.generated.resources.transactions_receipt_items_total
 import com.composables.icons.lucide.EyeOff
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.ReceiptText
 import com.composables.icons.lucide.Split
-import com.composables.icons.lucide.Tags
 import com.composables.icons.lucide.Undo2
 import com.composables.icons.lucide.X
 import kotlin.math.abs
@@ -117,7 +116,6 @@ internal fun ReceiptItemsSheet(
                 TandemModalHeader(
                     stringResource(Res.string.transactions_receipt_items_split),
                     onClose = onDismiss,
-                    leadingIcon = Lucide.ReceiptText,
                 )
             },
             actions = {
@@ -185,7 +183,7 @@ private fun ReceiptItemRow(
         leading =
             when {
                 choice.leftOut -> RowLeading.Icon(Lucide.EyeOff)
-                choice.categoryId.isBlank() -> RowLeading.Icon(Lucide.Tags)
+                choice.categoryId.isBlank() -> RowLeading.Icon(ConceptIcons.category)
                 else -> state.categoryLeading(choice.categoryId, choice.categoryName)
             },
         options = ListRowOptions(dense = true, muted = choice.leftOut, showChevron = false),

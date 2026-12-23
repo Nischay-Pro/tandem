@@ -33,8 +33,9 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.ui.rememberSubmitOnce
-import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.buttons.SetupPrimaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.templates.Heading
@@ -183,7 +184,13 @@ private fun RetirementSetupActions(
         }
         onFinish()
     }
-    if (showBack) SecondaryButton(stringResource(Res.string.common_back), Modifier.fillMaxWidth()) { onBack() }
+    if (showBack) {
+        TandemActionButton(
+            stringResource(Res.string.common_back),
+            TandemActionButtonTone.NEUTRAL,
+            Modifier.fillMaxWidth(),
+        ) { onBack() }
+    }
 }
 
 private fun savedRegions(codes: List<String>): List<Region> = codes.mapNotNull { code -> Region.entries.firstOrNull { it.name == code } }

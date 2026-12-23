@@ -25,7 +25,6 @@ import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
-import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.bank_no_accounts_found
 import app.tandemforactual.ui.generated.resources.transactions_choose_account
@@ -56,7 +55,6 @@ internal fun AccountPickerDialog(
             header = {
                 TandemModalHeader(
                     title = stringResource(Res.string.transactions_choose_account),
-                    titleSize = TandemTypography.cardTitle,
                     onClose = dismiss,
                 )
             },

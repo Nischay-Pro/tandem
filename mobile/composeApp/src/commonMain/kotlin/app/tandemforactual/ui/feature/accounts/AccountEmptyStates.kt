@@ -10,8 +10,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import app.tandemforactual.ui.design.buttons.PrimaryButton
-import app.tandemforactual.ui.design.buttons.SecondaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.EmptyState
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -92,9 +92,10 @@ private fun emptyStateActions(
             horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small, Alignment.CenterHorizontally),
             verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
         ) {
-            primaryClick?.let { PrimaryButton(primary.label, onClick = it) }
+            primaryClick?.let { TandemActionButton(primary.label, TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth(), onClick = it) }
             secondaryClick?.let {
-                if (primaryClick == null) PrimaryButton(secondary.label, onClick = it) else SecondaryButton(secondary.label, onClick = it)
+                val tone = if (primaryClick == null) TandemActionButtonTone.PRIMARY else TandemActionButtonTone.NEUTRAL
+                TandemActionButton(secondary.label, tone, Modifier.fillMaxWidth(), onClick = it)
             }
         }
     }

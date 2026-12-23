@@ -233,7 +233,7 @@ private fun QualityAndColourChoices(
     onChange: (ReceiptPhotoSettings) -> Unit,
 ) {
     DividerLine()
-    ChoiceRow(
+    ChoiceSettingRow(
         stringResource(Res.string.settings_receipts_quality),
         Lucide.HardDrive,
         listOf(
@@ -245,7 +245,7 @@ private fun QualityAndColourChoices(
         enabled = editable,
     ) { name -> onChange(settings.copy(quality = ReceiptPhotoQuality.valueOf(name))) }
     DividerLine()
-    ChoiceRow(
+    ChoiceSettingRow(
         stringResource(Res.string.settings_receipts_colour),
         Lucide.Palette,
         listOf(
@@ -267,7 +267,7 @@ private fun ReceiptPhotoChoices(
     val editable = !state.readOnlyMode
     QualityAndColourChoices(settings, editable, onChange)
     DividerLine()
-    ChoiceRow(
+    ChoiceSettingRow(
         stringResource(Res.string.settings_receipts_age),
         Lucide.CalendarClock,
         RECEIPT_PHOTO_KEEP_MONTHS.map { months ->
@@ -282,7 +282,7 @@ private fun ReceiptPhotoChoices(
         enabled = editable,
     ) { onChange(settings.copy(keepMonths = it.toInt())) }
     DividerLine()
-    ChoiceRow(
+    ChoiceSettingRow(
         stringResource(Res.string.settings_receipts_limit),
         Lucide.Archive,
         RECEIPT_PHOTO_LIMITS_MB.map { megabytes -> megabytes.toString() to receiptPhotoLimitLabel(megabytes) },

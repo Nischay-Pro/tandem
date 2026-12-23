@@ -27,12 +27,13 @@ import app.tandemforactual.ui.core.platform.timeSensitiveAlertsSupported
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.ui.BackgroundAlertsNotice
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.SectionCard
-import app.tandemforactual.ui.design.templates.CompactActionButton
 import app.tandemforactual.ui.design.templates.InfoBubble
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.ToggleRow
@@ -226,13 +227,18 @@ private fun NotificationPermissionCard(
                     fontWeight = FontWeight.Medium,
                 )
                 if (onRequestNotificationPermission != null && onOpenNotificationSettings == null) {
-                    CompactActionButton(
+                    TandemActionButton(
                         stringResource(Res.string.notifications_turn_on),
+                        TandemActionButtonTone.NEUTRAL,
                         onClick = onRequestNotificationPermission,
                     )
                 }
                 if (onOpenNotificationSettings != null) {
-                    CompactActionButton(stringResource(Res.string.nav_settings), onClick = onOpenNotificationSettings)
+                    TandemActionButton(
+                        stringResource(Res.string.nav_settings),
+                        TandemActionButtonTone.NEUTRAL,
+                        onClick = onOpenNotificationSettings,
+                    )
                 }
             }
         }

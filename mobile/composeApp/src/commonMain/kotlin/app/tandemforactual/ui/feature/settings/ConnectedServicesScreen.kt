@@ -25,7 +25,6 @@ import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.TandemSpacing
-import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.about_services
 import app.tandemforactual.ui.generated.resources.about_services_detail
@@ -84,7 +83,6 @@ private fun ConnectedServicesSheet(
                 TandemModalHeader(
                     stringResource(Res.string.about_services),
                     onClose = onDismiss,
-                    titleSize = TandemTypography.cardTitle,
                 )
             },
         ) {

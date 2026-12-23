@@ -36,7 +36,6 @@ import app.tandemforactual.ui.core.usage.UsageSubject
 import app.tandemforactual.ui.core.usage.WhereUsedBody
 import app.tandemforactual.ui.core.usage.WhereUsedRow
 import app.tandemforactual.ui.core.usage.rememberRecordUsage
-import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -44,9 +43,12 @@ import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.EmptyState
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
+import app.tandemforactual.ui.design.sheets.SheetSecondary
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -74,12 +76,9 @@ import app.tandemforactual.ui.generated.resources.rules_saving
 import app.tandemforactual.ui.generated.resources.sync_mutation_summary_merge_payee
 import app.tandemforactual.ui.generated.resources.usage_where_used
 import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.Folder
-import com.composables.icons.lucide.Link
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Merge
 import com.composables.icons.lucide.Pencil
-import com.composables.icons.lucide.Store
 import com.composables.icons.lucide.Trash2
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
@@ -189,15 +188,6 @@ private fun ManagePayeeSheetHeader(
             },
         onClose = onClose,
         enabled = enabled,
-        leadingIcon =
-            when (mode) {
-                RENAME_ACTION -> Lucide.Pencil
-                "usage" -> Lucide.Link
-                DEFAULT_CATEGORY_ACTION -> Lucide.Folder
-                MERGE_ACTION, "confirm-merge" -> Lucide.Merge
-                DELETE_ACTION -> Lucide.Trash2
-                else -> Lucide.Store
-            },
     )
 }
 
@@ -265,22 +255,14 @@ internal fun PayeeSheetActions(
     onCancel: () -> Unit,
     onSave: () -> Unit,
 ) {
-    ActionButtonRow {
-        TandemActionButton(
-            stringResource(Res.string.accounts_cancel),
-            TandemActionButtonTone.NEUTRAL,
-            enabled = !busy,
-            onClick = onCancel,
-        )
-        TandemActionButton(
-            saveLabel,
-            TandemActionButtonTone.PRIMARY,
-            icon = Lucide.Check,
-            enabled = saveEnabled,
-            loading = busy,
-            onClick = onSave,
-        )
-    }
+    SheetActions(
+        label = saveLabel,
+        onClick = onSave,
+        enabled = saveEnabled,
+        loading = busy,
+        icon = Lucide.Check,
+        secondary = SheetSecondary(stringResource(Res.string.accounts_cancel), onCancel, !busy),
+    )
 }
 
 /** List of other payees to merge the selected payee into. */
@@ -304,7 +286,7 @@ private fun MergePayeeSection(
         SurfaceCard {
             ListRow(
                 target.second,
-                leading = RowLeading.Icon(Lucide.Store),
+                leading = RowLeading.Icon(ConceptIcons.payee),
                 onClick = {
                     payee.mergeTargetId = target.first
                     payee.mergeReturnMode = MERGE_ACTION
@@ -339,7 +321,7 @@ private fun ManagePayeeMenu(
         ListRow(
             stringResource(Res.string.rules_default_category),
             selectedDefaultCategoryLabel,
-            leading = RowLeading.Icon(Lucide.Folder),
+            leading = RowLeading.Icon(ConceptIcons.category),
             onClick = {
                 payee.defaultCategoryDraft = selectedDefaultCategoryId.orEmpty()
                 mobileSession.feedback.clearBudgetActionMessage()
