@@ -30,6 +30,7 @@ class FigureConfirmationDialogTest {
         composeTestRule.setContent {
             TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
                 FigureConfirmationDialog(
+                    visible = true,
                     title = "Add an adjustment?",
                     figures = listOf(ConfirmationFigure("Statement balance", "$110.00"), ConfirmationFigure("Cleared balance", "$100.00")),
                     result = result,

@@ -30,6 +30,7 @@ import app.tandemforactual.ui.core.platform.backgroundAccessReason
 import app.tandemforactual.ui.core.platform.onHomeNetwork
 import app.tandemforactual.ui.core.platform.rememberDeviceAccess
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
@@ -165,28 +166,26 @@ private fun DevicePermissionRow(
         }
     }
     AnimatedReveal(askNow) {
-        Row(
+        ActionButtonRow(
             Modifier
-                .fillMaxWidth()
                 .padding(
                     start = TandemLayout.listRowHorizontalInset,
                     end = TandemLayout.listRowHorizontalInset,
                     bottom = TandemSpacing.medium,
                 ),
-            horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
         ) {
             if (onNotNow != null) {
                 TandemActionButton(
                     stringResource(Res.string.permissions_not_now),
                     TandemActionButtonTone.NEUTRAL,
-                    Modifier.weight(1f).semantics { contentDescription = notNowLabel },
+                    Modifier.semantics { contentDescription = notNowLabel },
                     onClick = onNotNow,
                 )
             }
             TandemActionButton(
                 stringResource(Res.string.permissions_allow),
                 TandemActionButtonTone.NEUTRAL,
-                Modifier.weight(1f).semantics { contentDescription = allowLabel },
+                Modifier.semantics { contentDescription = allowLabel },
                 onClick = permission.allow,
             )
         }

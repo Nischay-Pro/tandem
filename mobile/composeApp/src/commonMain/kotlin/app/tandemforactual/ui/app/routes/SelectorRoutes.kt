@@ -350,7 +350,7 @@ internal val selectorScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                                                         val selectedGroup = categoryGroups.firstOrNull { it.id == createGroupId }
                                                         ListRow(
                                                             stringResource(Res.string.header_category_group),
-                                                            leading = RowLeading.Icon(ConceptIcons.category),
+                                                            leading = RowLeading.Icon(ConceptIcons.categoryGroup),
                                                             trailing = selectedGroup?.label ?: chooseGroup,
                                                             onClick = { createGroupMenuExpanded = true },
                                                         )

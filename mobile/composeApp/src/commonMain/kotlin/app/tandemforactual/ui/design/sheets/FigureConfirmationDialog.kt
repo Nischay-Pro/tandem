@@ -26,6 +26,7 @@ import app.tandemforactual.ui.design.theme.tandemPalette
  */
 @Composable
 internal fun FigureConfirmationDialog(
+    visible: Boolean,
     title: String,
     figures: List<ConfirmationFigure>,
     result: ConfirmationFigure?,
@@ -36,7 +37,7 @@ internal fun FigureConfirmationDialog(
     onDismissRequest: () -> Unit,
     onConfirm: () -> Unit,
 ) {
-    TandemChoiceDialog(visible = true, onDismissRequest = onDismissRequest) {
+    TandemChoiceDialog(visible = visible, onDismissRequest = onDismissRequest) {
         SheetCard(
             spacing = TandemSpacing.small,
             header = { TandemModalHeader(title = title, onClose = onDismissRequest) },

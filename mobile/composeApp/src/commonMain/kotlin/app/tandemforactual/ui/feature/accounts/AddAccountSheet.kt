@@ -47,10 +47,10 @@ import app.tandemforactual.ui.generated.resources.accounts_name_placeholder
 import app.tandemforactual.ui.generated.resources.accounts_no_group
 import app.tandemforactual.ui.generated.resources.accounts_off_budget_detail
 import app.tandemforactual.ui.generated.resources.bank_off_budget
+import com.composables.icons.lucide.EyeOff
 import com.composables.icons.lucide.FolderKey
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
-import com.composables.icons.lucide.Tags
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -96,7 +96,7 @@ internal fun AddAccountSheet(
                 stringResource(Res.string.accounts_off_budget_detail),
                 checked = sheet.offBudget,
                 enabled = !mobileSession.isPerformingBudgetAction,
-                leadingIcon = Lucide.Tags,
+                leadingIcon = Lucide.EyeOff,
                 onChange = { sheet.offBudget = it },
             )
             budgetActionFeedbackMessage(mobileSession)

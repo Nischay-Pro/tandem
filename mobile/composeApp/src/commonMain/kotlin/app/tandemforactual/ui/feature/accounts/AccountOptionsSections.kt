@@ -58,9 +58,9 @@ import app.tandemforactual.ui.generated.resources.bank_on_budget
 import app.tandemforactual.ui.generated.resources.header_account
 import app.tandemforactual.ui.generated.resources.sync_mutation_summary_reopen_account
 import com.composables.icons.lucide.Coins
+import com.composables.icons.lucide.EyeOff
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Percent
-import com.composables.icons.lucide.Tags
 import com.composables.icons.lucide.WalletCards
 import com.composables.icons.lucide.X
 import kotlinx.coroutines.CoroutineScope
@@ -118,7 +118,7 @@ internal fun AccountOptionsDetails(
             stringResource(Res.string.accounts_budget_status),
             stringResource(if (account.offBudget) Res.string.accounts_off_budget_detail else Res.string.accounts_on_budget_detail),
             stringResource(if (account.offBudget) Res.string.bank_off_budget else Res.string.bank_on_budget),
-            leading = RowLeading.Icon(Lucide.Tags),
+            leading = RowLeading.Icon(Lucide.EyeOff),
         )
         DividerLine()
         ListRow(

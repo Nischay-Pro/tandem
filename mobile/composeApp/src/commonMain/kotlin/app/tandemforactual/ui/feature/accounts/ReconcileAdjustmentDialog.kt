@@ -73,8 +73,8 @@ private fun ReconcileAdjustmentDialog(
     onDismissRequest: () -> Unit,
     onConfirm: () -> Unit,
 ) {
-    if (!visible) return
     FigureConfirmationDialog(
+        visible = visible,
         title = stringResource(Res.string.accounts_reconcile_adjustment_title),
         figures = figures.first,
         result = figures.second,
