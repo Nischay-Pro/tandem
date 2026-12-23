@@ -472,7 +472,46 @@ class NumberKeypadStateTest {
         assertEquals("0.05", hidden.value)
         val pastedYen = field(NumberFieldSpec(NumberKind.MONEY, 0))
         pastedYen.keys()
-        pastedYen.keypad.paste("f", "56,825,453.68")
-        assertEquals("56825453.68", pastedYen.value)
+        pastedYen.keypad.paste("f", "5,825,453.68")
+        assertEquals("5825453.68", pastedYen.value)
+    }
+
+    @Test
+    fun aPasteOverTheLimitIsRefusedAndLeavesTheField() {
+        val yen = field(NumberFieldSpec(NumberKind.MONEY, 0))
+        yen.keys()
+        yen.keypad.paste("f", "56,825,453.68")
+        assertNull(yen.value)
+        assertNotNull(yen.keypad.message)
+    }
+
+    @Test
+    fun aWholeCurrencyKeepsCentsUntilTheyAreChanged() {
+        val pasted = field(NumberFieldSpec(NumberKind.MONEY, 0))
+        pasted.keys()
+        pasted.keypad.paste("f", "12.34")
+        assertEquals("12.34", pasted.value)
+        pasted.keypad.close()
+        assertEquals("12.34", pasted.value)
+
+        val stored = field(NumberFieldSpec(NumberKind.MONEY, 0), "12.34")
+        stored.keys()
+        stored.keypad.close()
+        assertEquals("12.34", stored.value)
+
+        listOf(pasted, stored).forEach { field ->
+            val keys = field.keys()
+            keys.type('5')
+            assertEquals("125", field.value)
+        }
+        val deleted = field(NumberFieldSpec(NumberKind.MONEY, 0), "12.34")
+        deleted.keys().onDelete()
+        assertEquals("1", deleted.value)
+        val summed = field(NumberFieldSpec(NumberKind.MONEY, 0), "12.34")
+        val sumKeys = summed.keys()
+        sumKeys.onOperator("+")
+        sumKeys.onDigit(1)
+        sumKeys.onEquals()
+        assertEquals("13", summed.value)
     }
 }

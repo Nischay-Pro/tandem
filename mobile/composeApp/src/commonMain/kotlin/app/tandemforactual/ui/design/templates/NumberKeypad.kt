@@ -210,9 +210,9 @@ internal class NumberKeypadState(
         val client = clients[id] ?: return
         when (val read = parsePastedNumber(pasted, client.separators, client.spec.pasteLimits, client.spec.pasteRules)) {
             is PastedNumber.Value -> {
-                val money = client.spec.kind == NumberKind.MONEY
+                val isMoney = client.spec.kind == NumberKind.MONEY
                 val tooLarge =
-                    if (money) {
+                    if (isMoney) {
                         client.spec.exceedsStored(read.text.plainNumberToUnits(STORED_AMOUNT_DIGITS))
                     } else {
                         client.spec.exceeds(read.text.plainNumberToUnits(client.spec.fractionDigits))
@@ -225,7 +225,9 @@ internal class NumberKeypadState(
                     draft = null
                     money.resetCalculator()
                     moneyNegative = read.text.startsWith("-")
-                    if (client.spec.kind == NumberKind.MONEY) money.expression = pastedExpression(read.text, client.spec.fractionDigits)
+                    if (isMoney && read.text.substringAfter('.', "").length <= client.spec.fractionDigits) {
+                        money.expression = pastedExpression(read.text, client.spec.fractionDigits)
+                    }
                     client.write(read.text)
                 }
             }
