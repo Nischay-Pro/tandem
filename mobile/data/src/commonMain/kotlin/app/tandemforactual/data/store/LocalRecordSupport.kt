@@ -58,6 +58,7 @@ internal data class TransactionSearchMetadata(
     val transfer: Boolean?,
     val isParent: Boolean,
     val sortOrder: Double?,
+    val parentId: String?,
 )
 
 internal fun parseTransactionSearchMetadata(bodyJson: String?): TransactionSearchMetadata? =
@@ -76,6 +77,7 @@ internal fun parseTransactionSearchMetadata(bodyJson: String?): TransactionSearc
                         body.displayBooleanOrNull("isTransfer") == true,
                 isParent = body.displayBooleanOrNull("is_parent") ?: body.displayBooleanOrNull("isParent") ?: false,
                 sortOrder = (body[TRANSACTION_SORT_ORDER_FIELD] as? JsonPrimitive)?.doubleOrNull,
+                parentId = (body.displayString("parentId") ?: body.displayString("parent_id"))?.takeIf { it.isNotBlank() },
             )
         }.getOrNull()
     }

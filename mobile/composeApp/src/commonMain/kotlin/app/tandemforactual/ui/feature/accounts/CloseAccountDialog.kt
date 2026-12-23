@@ -7,7 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import app.tandemforactual.data.store.readAccountBalance
+import app.tandemforactual.data.store.readAccountClosingBalance
 import app.tandemforactual.ui.core.HIDDEN_FIELD
 import app.tandemforactual.ui.core.format.maskedAccountMoney
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
@@ -157,8 +157,8 @@ private fun rememberClosingBalances(
     val balances by produceState<Pair<Long, Long>?>(null, budgetId, accountId) {
         value =
             mobileSession.repository?.let { repository ->
-                repository.readAccountBalance(budgetId, accountId, platformTodayIsoDate()) to
-                    repository.readAccountBalance(budgetId, accountId)
+                repository.readAccountClosingBalance(budgetId, accountId, platformTodayIsoDate()) to
+                    repository.readAccountClosingBalance(budgetId, accountId)
             }
     }
     return balances

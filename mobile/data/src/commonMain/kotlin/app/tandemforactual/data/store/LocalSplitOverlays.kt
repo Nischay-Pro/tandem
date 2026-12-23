@@ -16,8 +16,8 @@ import kotlinx.serialization.json.put
 internal const val TRANSACTION_RECORD_TYPE = "transaction"
 
 /**
- * Keeps split child overlays in `budget_records` consistent with optimistic parent writes so
- * `WHERE isParent = 0` balance queries stay accurate before sync. The cleared balance counts the split itself instead.
+ * Keeps split child overlays in `budget_records` consistent with optimistic parent writes so reads that count a split by its
+ * parts stay accurate before sync. Account balances count the split itself instead.
  */
 internal suspend fun applySplitChildOverlays(
     dao: BudgetRecordDao,
@@ -184,6 +184,7 @@ private fun buildOptimisticChild(
         cleared = parent.cleared,
         reconciled = parent.reconciled,
         isParent = false,
+        parentId = parent.recordId,
     )
 }
 
@@ -214,6 +215,7 @@ internal fun BudgetRecordEntity.restoredFromRemote(): BudgetRecordEntity {
         transfer = searchMetadata?.transfer,
         isParent = searchMetadata?.isParent ?: false,
         sortOrder = searchMetadata?.sortOrder ?: 0.0,
+        parentId = searchMetadata?.parentId,
     )
 }
 

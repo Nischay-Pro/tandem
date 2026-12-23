@@ -41,6 +41,19 @@ class BudgetRecordQueryPlanTest {
         }
 
     @Test
+    fun theLinesOfASplitAreFoundThroughTheirOwnIndex() =
+        withDatabase { database, connection ->
+            database.budgetRecordDao().putAll(
+                (0 until 300).map { transaction("t$it", "2026-01-01", null, -1L) } +
+                    (0 until 3).map { transaction("part$it", "2026-01-01", null, -1L).copy(parentId = "t7") },
+            )
+            val lookup =
+                plan(connection, "SELECT * FROM budget_records WHERE budgetId = 'b' AND recordType = 'transaction' AND parentId = 't7'")
+            assertTrue(lookup.any { "index_budget_records_budgetId_recordType_parentId" in it }, lookup.toString())
+            assertEquals(3, database.budgetRecordDao().findSplitChildren("b", "t7").size)
+        }
+
+    @Test
     fun findRecordsMatchesEveryFilterShape() =
         withDatabase { database, connection ->
             database.budgetRecordDao().putAll(

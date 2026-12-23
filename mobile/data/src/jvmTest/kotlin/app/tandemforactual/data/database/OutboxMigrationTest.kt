@@ -50,6 +50,8 @@ class OutboxMigrationTest {
         val connection = BundledSQLiteDriver().open(file.path)
         try {
             listOf(
+                DROP_PARENT_INDEX,
+                "ALTER TABLE budget_records DROP COLUMN parentId",
                 "ALTER TABLE sync_outbox DROP COLUMN appliedAtEpochMs",
                 row("op-queued", serverOperationId = "NULL", error = "NULL", updated = 5),
                 row("op-uploading", serverOperationId = "'op-uploading'", error = "'network-error'", updated = 7),
@@ -73,5 +75,6 @@ class OutboxMigrationTest {
 
     private companion object {
         const val VERSION_14_IDENTITY = "9e898d4ac01527df6e72b8a7cfdd1613"
+        const val DROP_PARENT_INDEX = "DROP INDEX index_budget_records_budgetId_recordType_parentId"
     }
 }

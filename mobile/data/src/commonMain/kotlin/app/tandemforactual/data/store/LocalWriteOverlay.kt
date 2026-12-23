@@ -89,6 +89,7 @@ private fun BudgetRecordEntity.withOptimisticDetails(request: LocalWriteRequest)
         transfer = searchMetadata?.transfer,
         isParent = searchMetadata?.isParent ?: false,
         sortOrder = searchMetadata?.sortOrder ?: newSortOrder(request),
+        parentId = searchMetadata?.parentId,
     )
 }
 

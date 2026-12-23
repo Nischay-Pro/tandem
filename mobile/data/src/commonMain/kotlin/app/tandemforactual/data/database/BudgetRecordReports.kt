@@ -3,11 +3,7 @@ package app.tandemforactual.data.database
 import androidx.room3.Query
 import kotlinx.coroutines.flow.Flow
 
-private const val BODY = "COALESCE(localJson, remoteJson)"
-
-private const val NOT_A_SPLIT_PART =
-    "(CASE WHEN json_valid($BODY) = 1 THEN COALESCE(json_extract($BODY, '$.parentId'), json_extract($BODY, '$.parent_id')) END) IS NULL"
-
+/** Each split counts by its own total, as Actual's account balances do, not by its parts; its parts leave out. */
 interface BudgetRecordReports {
     @Query(
         """
@@ -18,7 +14,7 @@ interface BudgetRecordReports {
       AND amountMinor IS NOT NULL
       AND localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
-      AND isParent = 0
+      AND parentId IS NULL
       AND recordDate <= :throughDate
     GROUP BY accountId, recordDate
     ORDER BY recordDate DESC, accountId ASC
@@ -38,7 +34,7 @@ interface BudgetRecordReports {
       AND amountMinor IS NOT NULL
       AND localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
-      AND isParent = 0
+      AND parentId IS NULL
       AND recordDate <= :throughDate
     GROUP BY accountId
     """,
@@ -57,7 +53,7 @@ interface BudgetRecordReports {
       AND amountMinor IS NOT NULL
       AND localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
-      AND isParent = 0
+      AND parentId IS NULL
       AND recordDate <= :throughDate
       AND accountId = :accountId
     """,
@@ -74,7 +70,7 @@ interface BudgetRecordReports {
     SELECT COALESCE(SUM(amountMinor), 0)
     FROM budget_records
     WHERE budgetId = :budgetId AND recordType = 'transaction' AND accountId = :accountId
-      AND amountMinor IS NOT NULL AND cleared = 1 AND $NOT_A_SPLIT_PART
+      AND amountMinor IS NOT NULL AND cleared = 1 AND parentId IS NULL
       AND localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
     """,
@@ -83,4 +79,24 @@ interface BudgetRecordReports {
         budgetId: String,
         accountId: String,
     ): Flow<Long>
+
+    /** The account's balance as Actual's close-account check reads it: a split by its parts, not by its own total. */
+    @Query(
+        """
+    SELECT COALESCE(SUM(amountMinor), 0)
+    FROM budget_records
+    WHERE budgetId = :budgetId AND recordType = 'transaction'
+      AND accountId = :accountId AND recordDate IS NOT NULL AND length(recordDate) >= 10
+      AND amountMinor IS NOT NULL
+      AND localDeleted = 0
+      AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
+      AND isParent = 0
+      AND recordDate <= :throughDate
+    """,
+    )
+    suspend fun findAccountPartsBalanceThrough(
+        budgetId: String,
+        accountId: String,
+        throughDate: String,
+    ): Long
 }
