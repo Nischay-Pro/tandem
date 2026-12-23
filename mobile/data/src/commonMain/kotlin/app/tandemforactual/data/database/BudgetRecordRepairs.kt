@@ -24,7 +24,7 @@ interface BudgetRecordRepairs {
           AND c.remoteJson IS NULL AND c.recordId LIKE '%:split:%'
           AND EXISTS (
             SELECT 1 FROM budget_records p
-            WHERE p.budgetId = c.budgetId AND p.recordType = 'transaction' AND p.recordId = c.parentId AND p.remoteJson IS NOT NULL
+            WHERE p.budgetId = c.budgetId AND p.recordType = 'transaction' AND p.recordId = c.parentId AND (p.remoteJson IS NOT NULL OR p.remoteDeleted = 1)
           )
           AND NOT EXISTS (
             SELECT 1 FROM sync_outbox o

@@ -5384,7 +5384,7 @@
     </plurals>
     <string name="session_undo">Undo</string>
     <string name="session_undo_change_failed">Couldn’t undo this change. Try again.</string>
-    <string name="session_undo_open_history">This delete shares a change with other edits. Open Change history to undo it.</string>
+    <string name="session_undo_open_history">Shared with other edits. Undo it in Change history.</string>
     <string name="session_undo_partial">Undid %1$d of %2$d changes. Try Undo again for the rest.</string>
     <string name="session_undo_partial_history">Undid %1$d of %2$d changes. Change history has the rest.</string>
     <string name="session_undo_still_sending">Still sending the delete. Try Undo again in a moment.</string>
