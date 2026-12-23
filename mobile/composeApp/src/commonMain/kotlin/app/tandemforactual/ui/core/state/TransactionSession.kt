@@ -82,10 +82,11 @@ internal data class BudgetViews(
 /** The one place the open budget changes: forgets the previous budget's views, drafts and loaded lists at the same moment. */
 internal fun AppState.switchBudgetId(value: String) {
     val previous = budgetIdState
-    if (previous.isNotBlank()) leftBudgetViews = BudgetViews(previous, activitySearchQuery, activitySearchFilters)
+    val returning = pendingBudgetSelectionOrigin?.budgetId == value
+    if (previous.isNotBlank() && !returning) leftBudgetViews = BudgetViews(previous, activitySearchQuery, activitySearchFilters)
     budgetIdState = value
     forgetBudgetViews()
-    leftBudgetViews?.takeIf { it.budgetId == value && pendingBudgetSelectionOrigin?.budgetId == value }?.let {
+    leftBudgetViews?.takeIf { it.budgetId == value && returning }?.let {
         activitySearchQuery = it.searchQuery
         activitySearchFilters = it.searchFilters
     }
