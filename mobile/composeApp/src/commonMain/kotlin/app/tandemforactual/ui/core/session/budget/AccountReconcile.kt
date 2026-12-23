@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.session.budget
 
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.LocalOperationConflictException
 import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.data.store.LocalWriteRequest
 import app.tandemforactual.data.store.enqueueWrites
@@ -13,6 +14,7 @@ import app.tandemforactual.ui.core.CLEARED_FIELD
 import app.tandemforactual.ui.core.RECONCILED_FIELD
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.conflictMessage
 import app.tandemforactual.ui.core.session.localStorageFailureMessage
 import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.core.session.toProjection
@@ -55,7 +57,11 @@ internal suspend fun BudgetEdits.markTransactionsReconciled(
     host.markSavingTransaction(true)
     return try {
         recoverExpected({ saveReconcile(localRepository, budgetId, accountId, ids, clearedChoices, adjustment) }) { error ->
-            host.reportTransactionWriteMessage(localStorageFailureMessage(error, uiText(Res.string.session_reconcile_queue_failed)))
+            if (error is LocalOperationConflictException) {
+                host.reportTransactionWriteMessage(conflictMessage(error))
+            } else {
+                host.reportTransactionWriteMessage(localStorageFailureMessage(error, uiText(Res.string.session_reconcile_queue_failed)))
+            }
             false
         }
     } finally {

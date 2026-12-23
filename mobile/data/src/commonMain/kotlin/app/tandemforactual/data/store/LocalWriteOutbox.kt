@@ -92,6 +92,7 @@ suspend fun LocalBudgetRepository.discardWrite(
             )
         outbox.put(discarded)
         discardUndoBehind(operation)
+        if (operation.recordType == SCHEDULE_ACTION_RECORD_TYPE) reconcilePostedBills(operation.budgetId)
         restoreRemoteOverlay(operation)
         reapplyNewestUnresolvedWrite(operation)
         discarded
