@@ -79,8 +79,8 @@ internal fun AccountBalanceDialog(
                     SheetActions(
                         label = stringResource(Res.string.accounts_balance_save),
                         onClick = {
-                            val committed = draft.toHundredths()?.let { balanceAdjustmentMinor(current, it) }
-                            if (keypad.commit()) committed?.let(onSave)
+                            if (!keypad.commit()) return@SheetActions
+                            draft.toHundredths()?.let { balanceAdjustmentMinor(current, it) }?.let(onSave)
                         },
                         enabled = adjustment != null,
                         loading = saving,
@@ -106,7 +106,15 @@ internal fun BalanceDraftField(
     settings: BudgetDisplaySettings?,
     onDraftChange: (String) -> Unit,
 ) {
-    FormNumberField(id, label, budgetMoneySpec(settings, negative = true), draft.ifEmpty { null }, { onDraftChange(it.orEmpty()) })
+    FormNumberField(
+        id,
+        label,
+        budgetMoneySpec(settings, negative = true, withSymbol = true),
+        draft.ifEmpty {
+            null
+        },
+        { onDraftChange(it.orEmpty()) },
+    )
 }
 
 @Composable

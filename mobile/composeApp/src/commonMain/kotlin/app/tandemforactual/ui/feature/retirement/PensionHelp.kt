@@ -14,7 +14,7 @@ import app.tandemforactual.data.regions.global.pension.PublicPension
 import app.tandemforactual.data.regions.uk.pension.UkStatePension
 import app.tandemforactual.data.regions.uk.retirement.pension.UkPension
 import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
-import app.tandemforactual.ui.core.MAX_YEARS_DIGITS
+import app.tandemforactual.ui.core.MAX_SHORT_NUMBER_DIGITS
 import app.tandemforactual.ui.core.format.hundredthsText
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -82,7 +82,7 @@ private fun UkStatePensionHelp(
     FormNumberField(
         "pension.uk.years",
         stringResource(Res.string.retirement_pensions_uk_years),
-        wholeSpec(MAX_YEARS_DIGITS),
+        wholeSpec(MAX_SHORT_NUMBER_DIGITS),
         years,
         { typed ->
             years = typed

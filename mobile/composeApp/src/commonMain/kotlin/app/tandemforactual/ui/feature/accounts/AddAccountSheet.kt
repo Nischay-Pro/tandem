@@ -132,8 +132,8 @@ private fun AddAccountSheetActions(
                 if (mobileSession.isPerformingBudgetAction) Res.string.accounts_adding else Res.string.accounts_add_account,
             ),
         onClick = {
-            val balanceMinor = startingBalanceMinor(sheet.balance)
-            if (!keypad.commit() || balanceMinor == null) return@SheetActions
+            if (!keypad.commit()) return@SheetActions
+            val balanceMinor = startingBalanceMinor(sheet.balance) ?: return@SheetActions
             scope.launch {
                 val created =
                     mobileSession.budgetEdits.createBudgetAccount(

@@ -1,10 +1,12 @@
 package app.tandemforactual.ui.design.templates
 
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.AFTER_AMOUNT_SYMBOL_POSITION
 import app.tandemforactual.ui.core.BASIS_POINTS_PER_PERCENT
 import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
 import app.tandemforactual.ui.core.MAX_PERCENT_DIGITS
 import app.tandemforactual.ui.core.MAX_PLAN_WHOLE_UNITS
+import app.tandemforactual.ui.core.NARROW_NO_BREAK_SPACE
 import app.tandemforactual.ui.core.STORED_AMOUNT_DIGITS
 
 private const val PERCENT_SIGN = "%"
@@ -14,7 +16,17 @@ private const val DECIMAL_INTEGER_DIGITS = 9
 internal fun budgetMoneySpec(
     settings: BudgetDisplaySettings?,
     negative: Boolean = false,
-): NumberFieldSpec = moneySpec(settings?.currencyFractionDigits ?: STORED_AMOUNT_DIGITS, negative)
+    withSymbol: Boolean = false,
+): NumberFieldSpec {
+    val spec = moneySpec(settings?.currencyFractionDigits ?: STORED_AMOUNT_DIGITS, negative)
+    val symbol = settings?.currencySymbol?.takeIf { withSymbol && it.isNotBlank() } ?: return spec
+    val gap = if (settings.currencySpaceBetweenAmountAndSymbol) NARROW_NO_BREAK_SPACE else ""
+    return if (settings.currencySymbolPosition == AFTER_AMOUNT_SYMBOL_POSITION) {
+        moneySpec(spec.fractionDigits, negative, unit = symbol)
+    } else {
+        moneySpec(spec.fractionDigits, negative, prefix = "$symbol$gap")
+    }
+}
 
 /** A plain decimal such as an exchange rate or a quantity, with up to [fractionDigits] decimals and [integerDigits] before them. */
 internal fun decimalSpec(
@@ -27,7 +39,10 @@ private fun moneySpec(
     fractionDigits: Int,
     negative: Boolean = false,
     largestUnits: Long? = null,
-): NumberFieldSpec = NumberFieldSpec(NumberKind.MONEY, fractionDigits, negative = negative, largestUnits = largestUnits)
+    unit: String? = null,
+    prefix: String? = null,
+): NumberFieldSpec =
+    NumberFieldSpec(NumberKind.MONEY, fractionDigits, negative = negative, unit = unit, largestUnits = largestUnits, prefix = prefix)
 
 /** A percentage with up to two decimals, 5 being 5 %, and nothing above [largest]. */
 internal fun percentSpec(largest: Int = 100): NumberFieldSpec =

@@ -68,6 +68,7 @@ internal class NumberFieldSpec(
     val grouped: Boolean = true,
     val unit: String? = null,
     val largestUnits: Long? = null,
+    val prefix: String? = null,
 ) {
     val fractionDigits: Int = if (kind == NumberKind.MONEY) fractionDigits.coerceIn(0, STORED_AMOUNT_DIGITS) else fractionDigits
 

@@ -12,6 +12,7 @@ import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.DebtKind
 import app.tandemforactual.data.planning.DebtTerms
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.MAX_SHORT_NUMBER_DIGITS
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.resolve
@@ -158,7 +159,7 @@ private fun PaymentTermsFields(
     FormNumberField(
         "debt.dueDay",
         stringResource(Res.string.debt_terms_due_day),
-        wholeSpec(DAY_OF_MONTH_DIGITS),
+        wholeSpec(MAX_SHORT_NUMBER_DIGITS),
         form.dueDay,
         { onChange(form.copy(dueDay = it)) },
         placeholder = "",
@@ -176,7 +177,7 @@ private fun CardTermsFields(
     FormNumberField(
         "debt.closeDay",
         stringResource(Res.string.debt_terms_statement_close_day),
-        wholeSpec(DAY_OF_MONTH_DIGITS),
+        wholeSpec(MAX_SHORT_NUMBER_DIGITS),
         form.closeDay,
         { onChange(form.copy(closeDay = it)) },
         placeholder = "",
@@ -256,5 +257,3 @@ private fun DebtKindPills(
         )
     }
 }
-
-private const val DAY_OF_MONTH_DIGITS = 2

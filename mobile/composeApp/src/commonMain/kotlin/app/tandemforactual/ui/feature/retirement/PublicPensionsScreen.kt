@@ -19,7 +19,7 @@ import app.tandemforactual.data.regions.global.pension.PublicPensions
 import app.tandemforactual.data.regions.us.pension.SocialSecurity
 import app.tandemforactual.ui.core.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.MAX_MONTHLY_WHOLE_UNITS
-import app.tandemforactual.ui.core.MAX_YEARS_DIGITS
+import app.tandemforactual.ui.core.MAX_SHORT_NUMBER_DIGITS
 import app.tandemforactual.ui.core.format.hundredthsText
 import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
@@ -205,7 +205,7 @@ private fun PensionCard(
                 FormNumberField(
                     "pension.${pension.id}.age",
                     stringResource(Res.string.retirement_pensions_start_age),
-                    wholeSpec(MAX_YEARS_DIGITS),
+                    wholeSpec(MAX_SHORT_NUMBER_DIGITS),
                     age?.toString(),
                     { onAgeChange(it?.toIntOrNull()) },
                 )

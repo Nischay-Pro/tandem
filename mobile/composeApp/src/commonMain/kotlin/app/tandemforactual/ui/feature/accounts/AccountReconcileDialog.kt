@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import app.tandemforactual.ui.core.format.budgetCurrencyCode
 import app.tandemforactual.ui.core.format.formatAccountMoney
 import app.tandemforactual.ui.core.format.maskedAccountMoney
 import app.tandemforactual.ui.core.format.numberSeparators
@@ -131,6 +132,7 @@ internal fun AccountReconcileDialog(
                         message,
                         busy,
                         canFinishReconciliation(statementMinor, differenceMinor, busy),
+                        keypad.activeId == null,
                         requestDismiss,
                     ) {
                         when {
@@ -208,11 +210,12 @@ private fun ReconcileFooter(
     message: String?,
     busy: Boolean,
     canFinish: Boolean,
+    showBalances: Boolean,
     onCancel: () -> Unit,
     onConfirm: () -> Unit,
 ) {
     DividerLine()
-    ReconcileBalanceSummary(state, accountCurrency, projectedClearedBalance, differenceMinor)
+    if (showBalances) ReconcileBalanceSummary(state, accountCurrency, projectedClearedBalance, differenceMinor)
     message?.let { InlineMessage(it, InlineMessageKind.ERROR, Modifier.padding(horizontal = TandemSpacing.large)) }
     ReconcileActions(busy, canFinish, onCancel, onConfirm)
 }
@@ -278,7 +281,12 @@ private fun StatementBalanceField(
     FormNumberField(
         "reconcile.statement",
         stringResource(Res.string.accounts_reconcile_statement_balance),
-        budgetMoneySpec(state.budgetDisplaySettings, negative = true),
+        budgetMoneySpec(
+            state.budgetDisplaySettings,
+            negative = true,
+            withSymbol =
+                accountCurrency == null || accountCurrency == state.budgetCurrencyCode,
+        ),
         statementBalance.ifEmpty { null },
         { onStatementBalanceChange(it.orEmpty()) },
         placeholder = state.formatAccountMoney(0, accountCurrency),

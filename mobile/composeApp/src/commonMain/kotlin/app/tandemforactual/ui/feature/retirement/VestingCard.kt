@@ -26,7 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.regions.us.retirement.k401.Vesting
 import app.tandemforactual.data.regions.us.retirement.k401.VestingStep
 import app.tandemforactual.ui.core.BASIS_POINTS_PER_PERCENT
-import app.tandemforactual.ui.core.MAX_YEARS_DIGITS
+import app.tandemforactual.ui.core.MAX_SHORT_NUMBER_DIGITS
 import app.tandemforactual.ui.core.MONTHS_PER_YEAR
 import app.tandemforactual.ui.core.PERCENT
 import app.tandemforactual.ui.core.YEAR_LENGTH
@@ -200,7 +200,7 @@ private fun VestingSteps(steps: MutableList<StepDraft>) {
                     FormNumberField(
                         "vesting.step.${step.id}.years",
                         stringResource(Res.string.retirement_vesting_after_years),
-                        wholeSpec(MAX_YEARS_DIGITS),
+                        wholeSpec(MAX_SHORT_NUMBER_DIGITS),
                         step.years,
                         { step.years = it },
                         placeholder = optional,

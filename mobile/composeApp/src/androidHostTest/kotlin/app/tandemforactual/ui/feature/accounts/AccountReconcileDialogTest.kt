@@ -3,11 +3,14 @@ package app.tandemforactual.ui.feature.accounts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -23,6 +26,7 @@ import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
+import app.tandemforactual.ui.numberFieldText
 import app.tandemforactual.ui.pressNumber
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -192,6 +196,27 @@ class AccountReconcileDialogTest {
         composeTestRule.onNodeWithContentDescription("Change sign").performClick()
 
         composeTestRule.runOnIdle { assertEquals("-7155.37", statement) }
+    }
+
+    @Test
+    fun theStatementBalanceShowsTheCurrencySymbol() {
+        showDialog()
+
+        composeTestRule.pressNumber("Statement balance", "7155.37")
+
+        assertEquals("Statement balance: \$7,155.37", composeTestRule.numberFieldText("Statement balance"))
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h470dp")
+    fun theStatementFieldStaysTappableOnTheSmallestWindowWithTheKeypadOpen() {
+        showDialog()
+
+        composeTestRule.pressNumber("Statement balance", "12")
+
+        composeTestRule.onNode(hasContentDescription("Statement balance", substring = true) and hasClickAction()).assertIsDisplayed()
+        composeTestRule.onNodeWithText("Cleared balance").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Mark reconciled").assertIsDisplayed()
     }
 
     @Test
