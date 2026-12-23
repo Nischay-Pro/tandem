@@ -72,7 +72,7 @@ class RecoveryKeyPairingPageTest {
         show(PlanningSyncStatus.SYNCED)
 
         composeTestRule.onNode(hasText("Show as QR") and hasClickAction()).performClick()
-        composeTestRule.onNodeWithText("Anyone who sees this code can open your planning details", substring = true).assertExists()
+        composeTestRule.onNodeWithText("Anyone who sees this code can open your planning details.", substring = true).assertExists()
         qrCode().assertDoesNotExist()
 
         composeTestRule.onNodeWithText("Show QR code").performClick()

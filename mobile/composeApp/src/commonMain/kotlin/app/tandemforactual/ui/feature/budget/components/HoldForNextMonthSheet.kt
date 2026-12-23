@@ -57,7 +57,6 @@ import app.tandemforactual.ui.generated.resources.budget_disable_auto_hold
 import app.tandemforactual.ui.generated.resources.budget_equation_held
 import app.tandemforactual.ui.generated.resources.budget_held_next_month
 import app.tandemforactual.ui.generated.resources.budget_hold_amount
-import app.tandemforactual.ui.generated.resources.budget_hold_automatic_detail
 import app.tandemforactual.ui.generated.resources.budget_hold_capped
 import app.tandemforactual.ui.generated.resources.budget_hold_next_month
 import app.tandemforactual.ui.generated.resources.budget_hold_overbudgeted
@@ -121,8 +120,6 @@ internal fun HoldForNextMonthSheet(
                     hold.keypadVisible = false
                     softwareKeyboard?.hide()
                 })
-            } else {
-                InlineMessage(stringResource(Res.string.budget_hold_automatic_detail), InlineMessageKind.INFO)
             }
             budgetActionFeedbackMessage(mobileSession)
         }

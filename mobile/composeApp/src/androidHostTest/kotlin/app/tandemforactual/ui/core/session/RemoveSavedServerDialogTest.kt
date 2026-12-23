@@ -53,7 +53,7 @@ class RemoveSavedServerDialogTest {
     fun aCopyThatCantTellIsMentionedBeforeRemovingItsServer() {
         askToRemove(withPlans = false, copy = ChangedCopy(exact = false))
 
-        composeTestRule.onNodeWithText("Some changes may exist only on this device", substring = true).assertExists()
+        composeTestRule.onNodeWithText("Some changes may exist only here", substring = true).assertExists()
     }
 
     /**
@@ -93,6 +93,6 @@ class RemoveSavedServerDialogTest {
     }
 
     private companion object {
-        const val PLANS = "Its budgets have goals, debts or other plans saved only on this device"
+        const val PLANS = "Goals, debts and plans saved only here are deleted for good."
     }
 }

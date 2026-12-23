@@ -116,7 +116,7 @@ class KeptChangesNoticeTest {
         }
 
     private companion object {
-        const val NOTICE = "Some changes couldn’t sync because this server no longer has their budget."
+        const val NOTICE = "Some changes couldn’t sync: this server lost their budget. They’re in the saved copy below, under Sync Center."
         const val ROW_DETAIL = "Needs review"
         const val LAST_SYNCED = "Synced just now"
     }

@@ -27,7 +27,7 @@ class DownloadAgainMessageTest {
         }
         composeTestRule.waitForIdle()
 
-        val lead = "Tandem sets this device’s copy aside and downloads a fresh one from Actual."
+        val lead = "Sets this device’s copy aside and downloads a fresh one."
         assertEquals(
             listOf(
                 "$lead Everything here is already in Actual.",
@@ -65,6 +65,6 @@ class DownloadAgainMessageTest {
             ),
             warnings,
         )
-        assertEquals("Tandem sets this device’s copy aside and downloads a fresh one from Actual.", message)
+        assertEquals("Sets this device’s copy aside and downloads a fresh one.", message)
     }
 }

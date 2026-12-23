@@ -118,14 +118,14 @@ class EraseDataConfirmationTest {
     fun erasingSaysALockedEncryptedBudgetCantBeChecked() {
         show(vault = LockedVault)
 
-        awaitText("An encrypted budget is locked, so Tandem can’t tell whether it has plans or unsent changes.")
+        awaitText("A locked encrypted budget may hold plans or unsent changes. Any saved only here are deleted too.")
     }
 
     @Test
     fun erasingSaysAnOldCopyGoesToo() {
         show(vault = SetAsideVault)
 
-        awaitText("An encrypted budget has an old copy on this device that Tandem can’t open.")
+        awaitText("An encrypted budget has an old copy Tandem can’t open. It’s deleted too.")
         composeTestRule.onAllNodesWithText("is locked", substring = true).assertCountEquals(0)
     }
 
@@ -220,7 +220,7 @@ class EraseDataConfirmationTest {
 
     private companion object {
         const val BLOCKED =
-            "Changes haven’t reached Actual yet: Saved budget. Open that budget and sync or resolve them first."
-        const val MAYBE_UNSENT = "Some changes may exist only on this device and would be deleted for good."
+            "Unsynced changes: Saved budget. Sync or resolve them first."
+        const val MAYBE_UNSENT = "Some changes may exist only here and would be deleted for good. If you can, cancel and sync."
     }
 }

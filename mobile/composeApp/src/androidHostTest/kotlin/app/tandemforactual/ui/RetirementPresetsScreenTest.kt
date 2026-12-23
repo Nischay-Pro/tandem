@@ -134,7 +134,7 @@ class RetirementPresetsScreenTest {
         )
         show { PlanLimitsScreen(state, navigation, session) }
 
-        composeTestRule.onNodeWithText("Worked out from your linked super accounts", substring = true).assertExists()
+        composeTestRule.onNodeWithText("Worked out from your super accounts", substring = true).assertExists()
         composeTestRule.onAllNodes(hasSetTextAction())[3].performTextReplacement("1900000")
         composeTestRule.onAllNodes(hasSetTextAction())[4].performTextReplacement("3000")
         composeTestRule.onAllNodes(hasSetTextAction())[5].performTextReplacement("5000")

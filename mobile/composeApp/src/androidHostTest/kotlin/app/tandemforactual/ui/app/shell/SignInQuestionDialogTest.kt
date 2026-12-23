@@ -239,7 +239,7 @@ class SignInQuestionDialogTest {
     fun someoneElseSeesNoBudgetNameOrPlan() {
         askAs(BEN)
 
-        composeTestRule.onNodeWithText("Budgets saved here under another sign-in", substring = true).assertExists()
+        composeTestRule.onNodeWithText("Budgets under another sign-in", substring = true).assertExists()
         composeTestRule.onAllNodesWithText("Home", substring = true).assertCountEquals(0)
         composeTestRule.onAllNodesWithText("1 goal", substring = true).assertCountEquals(0)
         composeTestRule.onNodeWithText("To keep them, cancel", substring = true).assertExists()

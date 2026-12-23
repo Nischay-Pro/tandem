@@ -73,7 +73,7 @@ internal class PlanningStartOverRecoveryTest : PlanningStartOverFixture() {
 
         show { PlanningStartOverAction(rememberPlanningStartOver(tablet, BUDGET)) }
         composeTestRule.onNodeWithText("Start over without the recovery key").performClick()
-        waitForText("Planning details synced so far are deleted")
+        waitForText("Synced planning details are deleted. This device keeps its own. Other devices need the new key.")
         composeTestRule.onNodeWithText("Start over").performClick()
         waitForText("Connect to your server to start over.")
     }

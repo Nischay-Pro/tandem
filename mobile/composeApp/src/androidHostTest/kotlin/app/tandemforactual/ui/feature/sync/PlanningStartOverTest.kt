@@ -65,7 +65,7 @@ internal class PlanningStartOverTest : PlanningStartOverFixture() {
         show { SyncCenterServices(state, tablet, onRecoveryKey = {}, onSyncPreferences = {}, onReceiptPhotos = {}, onBudgetPassword = {}) }
 
         composeTestRule.onNodeWithText("Start over without the recovery key").performClick()
-        waitForText("Planning details synced so far are deleted")
+        waitForText("Synced planning details are deleted. This device keeps its own. Other devices need the new key.")
         composeTestRule.onNodeWithText("Start over").performClick()
         composeTestRule.waitUntil(10_000) { tablet.planning.syncStatus == PlanningSyncStatus.SYNCED }
         waitForText("Save your recovery key")
@@ -155,7 +155,7 @@ internal class PlanningStartOverTest : PlanningStartOverFixture() {
 
         waitForText("Save your recovery key")
         composeTestRule.onNodeWithText("Show recovery key").performScrollTo().performClick()
-        composeTestRule.onNodeWithText("Biometric unlock isn’t available", substring = true).assertExists()
+        composeTestRule.onNodeWithText("Biometric unlock isn’t available. Check your screen lock.", substring = true).assertExists()
         composeTestRule.onNodeWithText(formatRecoveryKey(phone.planning.keyring.recoveryKey(BUDGET))).assertDoesNotExist()
         composeTestRule.onNodeWithText("Copy key").assertDoesNotExist()
     }
@@ -168,7 +168,7 @@ internal class PlanningStartOverTest : PlanningStartOverFixture() {
         show { SyncCenterServices(state, tablet, onRecoveryKey = {}, onSyncPreferences = {}, onReceiptPhotos = {}, onBudgetPassword = {}) }
 
         composeTestRule.onNodeWithText("Start over without the recovery key").performClick()
-        waitForText("Planning details synced so far are deleted")
+        waitForText("Synced planning details are deleted. This device keeps its own. Other devices need the new key.")
         composeTestRule.onNodeWithText("Start over").performClick()
         waitForText("Save your recovery key")
         revealBehindTheAppLock(formatRecoveryKey(tablet.planning.keyring.recoveryKey(BUDGET)))
@@ -233,7 +233,7 @@ internal class PlanningStartOverTest : PlanningStartOverFixture() {
         show { SyncCenterServices(state, laptop, onRecoveryKey = {}, onSyncPreferences = {}, onReceiptPhotos = {}, onBudgetPassword = {}) }
 
         composeTestRule.onNodeWithText("Start over without the recovery key").performClick()
-        waitForText("Planning details synced so far are deleted")
+        waitForText("Synced planning details are deleted. This device keeps its own. Other devices need the new key.")
         composeTestRule.onNodeWithText("Start over").performClick()
         waitForText("Another device already started over. Enter its recovery key.")
         composeTestRule.onNodeWithText("Start over without the recovery key").assertDoesNotExist()
@@ -255,7 +255,7 @@ internal class PlanningStartOverTest : PlanningStartOverFixture() {
         show { SyncCenterServices(state, laptop, onRecoveryKey = {}, onSyncPreferences = {}, onReceiptPhotos = {}, onBudgetPassword = {}) }
 
         composeTestRule.onNodeWithText("Start over without the recovery key").performClick()
-        waitForText("Planning details synced so far are deleted")
+        waitForText("Synced planning details are deleted. This device keeps its own. Other devices need the new key.")
         goAwayAfterNextKeyRead()
         composeTestRule.onNodeWithText("Start over").performClick()
         waitForText("Another device already started over. Enter its recovery key.")
@@ -275,7 +275,7 @@ internal class PlanningStartOverTest : PlanningStartOverFixture() {
         show { Column { PlanningRecoveryKeyRows(state, laptop) } }
 
         composeTestRule.onNodeWithText("Start over without the recovery key").performClick()
-        waitForText("Planning details synced so far are deleted")
+        waitForText("Synced planning details are deleted. This device keeps its own. Other devices need the new key.")
         composeTestRule.onNodeWithText("Start over").performClick()
         waitForText("Another device already started over. Enter its recovery key.")
         composeTestRule.runOnIdle { laptop.planning.keyStatus.synced("other-budget") }
@@ -294,16 +294,16 @@ internal class PlanningStartOverTest : PlanningStartOverFixture() {
         show { SyncCenterServices(state, tablet, onRecoveryKey = {}, onSyncPreferences = {}, onReceiptPhotos = {}, onBudgetPassword = {}) }
 
         composeTestRule.onNodeWithText("Start over without the recovery key").performClick()
-        waitForText("Planning details synced so far are deleted")
+        waitForText("Synced planning details are deleted. This device keeps its own. Other devices need the new key.")
         composeTestRule.onNodeWithText("Start over").performClick()
-        waitForText("This device can open the synced planning details after all, so nothing was deleted.")
+        waitForText("This device can open the planning details, so nothing was deleted.")
         assertEquals(PlanningSyncStatus.SYNCED, tablet.planning.syncStatus)
         assertTrue(folder.files.keys.containsAll(before))
         composeTestRule.onNodeWithContentDescription("Dismiss message").performClick()
         composeTestRule.waitForIdle()
         composeTestRule
             .onNodeWithText(
-                "This device can open the synced planning details after all, so nothing was deleted.",
+                "This device can open the planning details, so nothing was deleted.",
             ).assertDoesNotExist()
     }
 
@@ -399,6 +399,6 @@ internal class PlanningStartOverTest : PlanningStartOverFixture() {
     }
 
     private companion object {
-        const val UNFINISHED = "An earlier start over hasn’t finished. Sync planning details, then try again."
+        const val UNFINISHED = "An earlier start over hasn’t finished. Sync, then try again."
     }
 }
