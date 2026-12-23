@@ -32,7 +32,6 @@ import app.tandemforactual.ui.core.ui.saveDebtTermsWithUndo
 import app.tandemforactual.ui.design.buttons.HeaderEditButton
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
-import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -60,7 +59,6 @@ import app.tandemforactual.ui.generated.resources.header_account
 import app.tandemforactual.ui.generated.resources.sync_mutation_summary_reopen_account
 import com.composables.icons.lucide.Coins
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Percent
 import com.composables.icons.lucide.Tags
 import com.composables.icons.lucide.WalletCards

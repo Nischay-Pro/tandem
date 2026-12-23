@@ -17,7 +17,6 @@ import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.theme.TandemSpacing
-import app.tandemforactual.ui.design.theme.TandemTypography
 
 @Composable
 internal fun DestructiveConfirmationDialog(

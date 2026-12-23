@@ -2,14 +2,12 @@
 
 package app.tandemforactual.ui.feature.transactions.orders
 
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import app.tandemforactual.data.orders.OrderMatch
 import app.tandemforactual.data.orders.OrderMatchKind
 import app.tandemforactual.data.orders.OrderTransaction
@@ -20,8 +18,6 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.categoryLeading
-import app.tandemforactual.ui.design.buttons.TandemActionButton
-import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.icons.ConceptIcons
@@ -51,9 +47,7 @@ import app.tandemforactual.ui.generated.resources.retail_orders_set_aside_one
 import com.composables.icons.lucide.ArchiveRestore
 import com.composables.icons.lucide.EyeOff
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.PackageCheck
 import com.composables.icons.lucide.ShoppingBag
-import com.composables.icons.lucide.Tags
 import kotlin.math.abs
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource

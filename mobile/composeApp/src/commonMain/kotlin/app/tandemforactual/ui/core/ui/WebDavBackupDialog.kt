@@ -56,8 +56,6 @@ import app.tandemforactual.ui.generated.resources.backup_webdav_upload
 import app.tandemforactual.ui.generated.resources.backup_webdav_upload_failed
 import app.tandemforactual.ui.generated.resources.backup_webdav_username
 import app.tandemforactual.ui.generated.resources.setup_password
-import com.composables.icons.lucide.Cloud
-import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource

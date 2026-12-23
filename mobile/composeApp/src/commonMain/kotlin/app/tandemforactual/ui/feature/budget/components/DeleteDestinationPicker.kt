@@ -29,8 +29,6 @@ import app.tandemforactual.ui.generated.resources.budget_move_search_categories
 import app.tandemforactual.ui.generated.resources.budget_move_transactions_to
 import app.tandemforactual.ui.generated.resources.budget_named_hidden
 import app.tandemforactual.ui.generated.resources.route_choose_category
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Tags
 import org.jetbrains.compose.resources.stringResource
 
 /**

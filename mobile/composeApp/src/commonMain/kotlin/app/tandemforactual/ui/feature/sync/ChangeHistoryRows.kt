@@ -64,11 +64,7 @@ import com.composables.icons.lucide.LayoutDashboard
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.PiggyBank
 import com.composables.icons.lucide.Puzzle
-import com.composables.icons.lucide.Receipt
-import com.composables.icons.lucide.Store
-import com.composables.icons.lucide.Tags
 import com.composables.icons.lucide.Undo2
-import com.composables.icons.lucide.WalletCards
 import com.composables.icons.lucide.Wand
 import org.jetbrains.compose.resources.stringResource
 

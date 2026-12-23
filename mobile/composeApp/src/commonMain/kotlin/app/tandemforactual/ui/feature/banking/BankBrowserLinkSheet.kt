@@ -35,8 +35,6 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.bank_link_with
-import com.composables.icons.lucide.Landmark
-import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.stringResource
 
 /**

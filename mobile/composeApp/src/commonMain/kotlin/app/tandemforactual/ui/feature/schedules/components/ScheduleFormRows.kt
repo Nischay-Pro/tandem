@@ -25,6 +25,7 @@ import app.tandemforactual.ui.core.ui.CategoryPickerDialog
 import app.tandemforactual.ui.core.ui.ChoiceSearchDialog
 import app.tandemforactual.ui.core.ui.DAY_STEPPERS_INLINE_WIDTH
 import app.tandemforactual.ui.core.ui.DayStepButtons
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.RowProblem
 import app.tandemforactual.ui.design.rows.SectionCard
@@ -123,7 +124,7 @@ internal fun SchedulePartyFields(
                 ?.second
                 .orEmpty(),
             stringResource(Res.string.route_choose_payee),
-            Lucide.Receipt,
+            ConceptIcons.payee,
             label = stringResource(Res.string.sync_field_payee),
             problem = draft.rowProblem(PAYEE_FIELD),
         ) { picking = PAYEE_FIELD }
@@ -131,7 +132,7 @@ internal fun SchedulePartyFields(
         TransactionPickerRow(
             options.categories.firstOrNull { it.first == draft.categoryIdDraft }?.second ?: noCategory,
             stringResource(Res.string.route_choose_category),
-            Lucide.Tags,
+            ConceptIcons.category,
             label = stringResource(Res.string.header_category),
         ) { picking = CATEGORY_FIELD }
         DividerLine()
@@ -141,7 +142,7 @@ internal fun SchedulePartyFields(
                 ?.second
                 .orEmpty(),
             stringResource(Res.string.accounts_choose_account),
-            Lucide.WalletCards,
+            ConceptIcons.account,
             label = stringResource(Res.string.sync_field_account),
             problem = draft.rowProblem(ACCOUNT_FIELD),
         ) { picking = ACCOUNT_FIELD }

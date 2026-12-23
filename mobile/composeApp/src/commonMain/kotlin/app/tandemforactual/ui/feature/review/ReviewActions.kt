@@ -41,7 +41,6 @@ import app.tandemforactual.ui.generated.resources.review_search
 import app.tandemforactual.ui.generated.resources.review_search_placeholder
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.SearchX
-import com.composables.icons.lucide.Tags
 import kotlin.math.abs
 import org.jetbrains.compose.resources.stringResource
 

@@ -15,7 +15,6 @@ import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.theme.TandemSpacing
-import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.schedule_post_again_cancel
 import app.tandemforactual.ui.generated.resources.schedule_post_again_confirm

@@ -38,9 +38,6 @@ import app.tandemforactual.ui.core.ui.CategoryPickerContent
 import app.tandemforactual.ui.core.ui.CategoryPickerDialog
 import app.tandemforactual.ui.core.ui.SelectorBalances
 import app.tandemforactual.ui.core.ui.categoryBalances
-import app.tandemforactual.ui.design.buttons.ActionButtonRow
-import app.tandemforactual.ui.design.buttons.TandemActionButton
-import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TouchTarget
 import app.tandemforactual.ui.design.buttons.TouchTargetAction
 import app.tandemforactual.ui.design.feedback.InlineMessage
@@ -77,7 +74,6 @@ import app.tandemforactual.ui.generated.resources.budget_moving
 import app.tandemforactual.ui.generated.resources.budget_to_budget
 import app.tandemforactual.ui.generated.resources.budget_undo_moved
 import app.tandemforactual.ui.generated.resources.budget_undo_moved_hidden
-import com.composables.icons.lucide.ArrowLeftRight
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Minus

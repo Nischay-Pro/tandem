@@ -81,7 +81,6 @@ import app.tandemforactual.ui.generated.resources.sync_schedule_title_create
 import app.tandemforactual.ui.generated.resources.transactions_find_account
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
-import com.composables.icons.lucide.Tags
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 

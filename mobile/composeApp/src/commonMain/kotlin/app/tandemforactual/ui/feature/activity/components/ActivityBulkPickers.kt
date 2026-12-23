@@ -40,7 +40,6 @@ import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
-import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -68,14 +67,8 @@ import app.tandemforactual.ui.generated.resources.activity_bulk_type_to_filter
 import app.tandemforactual.ui.generated.resources.bank_off_budget
 import app.tandemforactual.ui.generated.resources.choice_sheet_search
 import app.tandemforactual.ui.generated.resources.selector_more_payees
-import com.composables.icons.lucide.CalendarClock
-import com.composables.icons.lucide.Eraser
-import com.composables.icons.lucide.Hash
-import com.composables.icons.lucide.Landmark
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
-import com.composables.icons.lucide.Store
-import com.composables.icons.lucide.Tags
 import kotlin.math.abs
 import org.jetbrains.compose.resources.stringResource
 

@@ -5,6 +5,7 @@ package app.tandemforactual.ui.feature.transactions.components
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
@@ -173,7 +174,11 @@ internal fun TransactionFormCancelButton(onCancel: () -> Unit) {
     TandemActionButton(
         stringResource(Res.string.setup_cancel),
         TandemActionButtonTone.NEUTRAL,
-        Modifier.widthIn(min = 112.dp).width(IntrinsicSize.Max).fillMaxWidth(),
+        Modifier
+            .widthIn(min = 112.dp)
+            .heightIn(min = 56.dp)
+            .width(IntrinsicSize.Max)
+            .fillMaxWidth(),
         onClick = onCancel,
     )
 }

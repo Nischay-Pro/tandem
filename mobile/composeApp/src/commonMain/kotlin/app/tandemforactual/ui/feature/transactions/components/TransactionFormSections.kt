@@ -66,8 +66,6 @@ import com.composables.icons.lucide.ArrowDownLeft
 import com.composables.icons.lucide.ArrowUpRight
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Store
-import com.composables.icons.lucide.WalletCards
 import org.jetbrains.compose.resources.stringResource
 
 /** Scrolls notes into view while they are focused, and hides the software keyboard while the keypad shows. */

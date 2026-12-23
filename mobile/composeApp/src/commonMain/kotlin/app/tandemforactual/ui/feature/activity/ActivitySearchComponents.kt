@@ -53,7 +53,6 @@ import com.composables.icons.lucide.Receipt
 import com.composables.icons.lucide.ReceiptText
 import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.Tags
-import com.composables.icons.lucide.WalletCards
 import com.composables.icons.lucide.X
 import com.composables.icons.lucide.Zap
 import kotlinx.coroutines.CoroutineScope

@@ -89,7 +89,6 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Scale
 import com.composables.icons.lucide.Split
-import com.composables.icons.lucide.Tags
 import com.composables.icons.lucide.X
 import kotlinx.coroutines.flow.collectLatest
 import org.jetbrains.compose.resources.stringResource

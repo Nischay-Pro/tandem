@@ -54,9 +54,7 @@ import app.tandemforactual.ui.generated.resources.transactions_receipt_items_sub
 import app.tandemforactual.ui.generated.resources.transactions_receipt_items_total
 import com.composables.icons.lucide.EyeOff
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.ReceiptText
 import com.composables.icons.lucide.Split
-import com.composables.icons.lucide.Tags
 import com.composables.icons.lucide.Undo2
 import com.composables.icons.lucide.X
 import kotlin.math.abs

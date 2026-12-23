@@ -44,8 +44,6 @@ import app.tandemforactual.ui.generated.resources.foreign_fee_split_toggle_ask
 import app.tandemforactual.ui.generated.resources.foreign_fee_split_toggle_included
 import app.tandemforactual.ui.generated.resources.foreign_fee_split_toggle_separate
 import app.tandemforactual.ui.generated.resources.foreign_fee_title
-import com.composables.icons.lucide.Coins
-import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.stringResource
 
 /** The fee the card added, its name, and on a new transaction whether it gets its own line; hidden when there's no fee. */

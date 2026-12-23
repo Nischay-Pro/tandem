@@ -33,7 +33,6 @@ import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.ChoiceRow
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.TandemSpacing
-import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.settings_last_account_used
 import app.tandemforactual.ui.generated.resources.settings_month_start_calendar
@@ -53,7 +52,6 @@ import com.composables.icons.lucide.BriefcaseBusiness
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.House
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.WalletCards
 import org.jetbrains.compose.resources.stringResource
 
 /** Open accounts a new transaction can start in, as (id, name). */

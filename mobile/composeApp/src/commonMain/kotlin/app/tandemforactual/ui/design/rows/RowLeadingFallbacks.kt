@@ -19,8 +19,6 @@ import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Receipt
 import com.composables.icons.lucide.Square
-import com.composables.icons.lucide.Store
-import com.composables.icons.lucide.WalletCards
 
 private const val TINT_WASH = 0.16f
 

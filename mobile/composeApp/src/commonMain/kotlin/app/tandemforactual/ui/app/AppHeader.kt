@@ -88,7 +88,6 @@ import com.composables.icons.lucide.Menu
 import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.Settings
-import com.composables.icons.lucide.Store
 import com.composables.icons.lucide.X
 import org.jetbrains.compose.resources.stringResource
 

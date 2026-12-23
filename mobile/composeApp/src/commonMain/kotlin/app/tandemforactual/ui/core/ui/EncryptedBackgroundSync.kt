@@ -43,8 +43,6 @@ import app.tandemforactual.ui.generated.resources.budget_sync_locked_question
 import app.tandemforactual.ui.generated.resources.budget_sync_locked_title
 import app.tandemforactual.ui.generated.resources.budget_widget_amounts_detail
 import app.tandemforactual.ui.generated.resources.budget_widget_amounts_title
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.ShieldAlert
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 

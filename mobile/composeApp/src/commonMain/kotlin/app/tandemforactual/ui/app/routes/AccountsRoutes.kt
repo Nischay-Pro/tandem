@@ -48,7 +48,6 @@ import app.tandemforactual.ui.generated.resources.panes_account_details
 import app.tandemforactual.ui.generated.resources.panes_choose_account
 import com.composables.icons.lucide.FileUp
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.WalletCards
 import org.jetbrains.compose.resources.stringResource
 
 /** Screens for the accounts routes. */

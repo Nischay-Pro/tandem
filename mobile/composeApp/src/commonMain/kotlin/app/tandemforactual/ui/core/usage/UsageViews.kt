@@ -52,9 +52,7 @@ import app.tandemforactual.ui.generated.resources.sync_value_none
 import app.tandemforactual.ui.generated.resources.usage_current_balance
 import app.tandemforactual.ui.generated.resources.usage_unavailable
 import com.composables.icons.lucide.CalendarClock
-import com.composables.icons.lucide.FolderOpen
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Receipt
 import com.composables.icons.lucide.WalletCards
 import com.composables.icons.lucide.Wand
 import org.jetbrains.compose.resources.StringResource

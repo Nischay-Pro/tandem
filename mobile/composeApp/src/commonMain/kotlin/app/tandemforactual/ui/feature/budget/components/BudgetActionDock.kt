@@ -38,8 +38,6 @@ import app.tandemforactual.ui.feature.budget.scrollStep
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_add_category_group
 import app.tandemforactual.ui.generated.resources.budget_add_group
-import com.composables.icons.lucide.Folder
-import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.stringResource
 
 /** Below this width, scaled by the text size, "Add group" shows only its icon so "Add transaction" keeps its label. */

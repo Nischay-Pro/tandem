@@ -26,13 +26,11 @@ import com.composables.icons.lucide.NotepadText
 import com.composables.icons.lucide.Palette
 import com.composables.icons.lucide.PawPrint
 import com.composables.icons.lucide.Plane
-import com.composables.icons.lucide.Receipt
 import com.composables.icons.lucide.Server
 import com.composables.icons.lucide.ShieldCheck
 import com.composables.icons.lucide.Shirt
 import com.composables.icons.lucide.ShoppingCart
 import com.composables.icons.lucide.Smartphone
-import com.composables.icons.lucide.Tags
 import com.composables.icons.lucide.Utensils
 import com.composables.icons.lucide.WalletCards
 import com.composables.icons.lucide.Zap

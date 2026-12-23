@@ -101,7 +101,6 @@ import com.composables.icons.lucide.ShieldCheck
 import com.composables.icons.lucide.SlidersHorizontal
 import com.composables.icons.lucide.Smartphone
 import com.composables.icons.lucide.Sparkles
-import com.composables.icons.lucide.Store
 import com.composables.icons.lucide.WalletCards
 import com.composables.icons.lucide.Watch
 import com.composables.icons.lucide.Zap

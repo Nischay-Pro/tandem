@@ -41,7 +41,6 @@ import app.tandemforactual.ui.core.ui.categoryIconLibrary
 import app.tandemforactual.ui.core.ui.colorFor
 import app.tandemforactual.ui.core.ui.iconChoiceText
 import app.tandemforactual.ui.core.ui.thesvgIconResourceForChoice
-import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -72,9 +71,7 @@ import app.tandemforactual.ui.generated.resources.budget_icon_automatic
 import app.tandemforactual.ui.generated.resources.budget_name
 import app.tandemforactual.ui.generated.resources.budget_save
 import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.Folder
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Trash2
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch

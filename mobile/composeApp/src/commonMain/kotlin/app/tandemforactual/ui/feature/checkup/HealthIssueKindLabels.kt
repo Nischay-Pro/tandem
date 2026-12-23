@@ -23,8 +23,6 @@ import com.composables.icons.lucide.CircleDashed
 import com.composables.icons.lucide.Copy
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Scale
-import com.composables.icons.lucide.Store
-import com.composables.icons.lucide.Tags
 import com.composables.icons.lucide.UserX
 import org.jetbrains.compose.resources.PluralStringResource
 import org.jetbrains.compose.resources.StringResource

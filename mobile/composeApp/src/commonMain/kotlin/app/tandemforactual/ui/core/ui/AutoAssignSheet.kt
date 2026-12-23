@@ -3,7 +3,6 @@
 package app.tandemforactual.ui.core.ui
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -35,8 +34,6 @@ import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.monthBefore
 import app.tandemforactual.ui.core.state.planAutoAssign
 import app.tandemforactual.ui.core.state.waitingActivityFor
-import app.tandemforactual.ui.design.buttons.TandemActionButton
-import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.inputs.WrappingFilterPills
@@ -58,7 +55,6 @@ import app.tandemforactual.ui.generated.resources.auto_assign_nothing_to_assign
 import app.tandemforactual.ui.generated.resources.auto_assign_title
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Sparkles
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 

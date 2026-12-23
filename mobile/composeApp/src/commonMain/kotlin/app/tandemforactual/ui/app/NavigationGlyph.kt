@@ -27,7 +27,6 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.theme.tandemPalette
 import com.composables.icons.lucide.ChartPie
-import com.composables.icons.lucide.Landmark
 import com.composables.icons.lucide.Lucide
 
 private val glyphCardCorner = 3.dp

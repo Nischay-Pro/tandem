@@ -46,12 +46,8 @@ import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.Copy
 import com.composables.icons.lucide.Eraser
 import com.composables.icons.lucide.Hash
-import com.composables.icons.lucide.Landmark
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Merge
-import com.composables.icons.lucide.Pencil
-import com.composables.icons.lucide.Store
-import com.composables.icons.lucide.Tags
 import com.composables.icons.lucide.Trash2
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource

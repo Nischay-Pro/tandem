@@ -44,8 +44,6 @@ import app.tandemforactual.ui.generated.resources.retail_orders_mapping_import
 import app.tandemforactual.ui.generated.resources.retail_orders_mapping_store
 import app.tandemforactual.ui.generated.resources.retail_orders_mapping_store_placeholder
 import app.tandemforactual.ui.generated.resources.retail_orders_mapping_title
-import com.composables.icons.lucide.FileSpreadsheet
-import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource

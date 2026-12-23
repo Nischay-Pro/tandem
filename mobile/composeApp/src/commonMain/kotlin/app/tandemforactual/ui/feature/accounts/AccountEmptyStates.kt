@@ -94,13 +94,8 @@ private fun emptyStateActions(
         ) {
             primaryClick?.let { TandemActionButton(primary.label, TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth(), onClick = it) }
             secondaryClick?.let {
-                if (primaryClick ==
-                    null
-                ) {
-                    TandemActionButton(secondary.label, TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth(), onClick = it)
-                } else {
-                    TandemActionButton(secondary.label, TandemActionButtonTone.NEUTRAL, Modifier.fillMaxWidth(), onClick = it)
-                }
+                val tone = if (primaryClick == null) TandemActionButtonTone.PRIMARY else TandemActionButtonTone.NEUTRAL
+                TandemActionButton(secondary.label, tone, Modifier.fillMaxWidth(), onClick = it)
             }
         }
     }

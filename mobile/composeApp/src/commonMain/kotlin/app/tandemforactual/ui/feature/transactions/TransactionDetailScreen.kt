@@ -107,7 +107,6 @@ import com.composables.icons.lucide.CloudOff
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.NotepadText
 import com.composables.icons.lucide.Scale
-import com.composables.icons.lucide.Tags
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource

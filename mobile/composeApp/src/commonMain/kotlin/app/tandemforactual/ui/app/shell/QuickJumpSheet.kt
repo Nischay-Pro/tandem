@@ -92,8 +92,6 @@ import com.composables.icons.lucide.Command
 import com.composables.icons.lucide.Compass
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Search
-import com.composables.icons.lucide.Tag
-import com.composables.icons.lucide.Wallet
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 

@@ -36,7 +36,6 @@ import app.tandemforactual.ui.core.usage.UsageSubject
 import app.tandemforactual.ui.core.usage.WhereUsedBody
 import app.tandemforactual.ui.core.usage.WhereUsedRow
 import app.tandemforactual.ui.core.usage.rememberRecordUsage
-import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -77,12 +76,9 @@ import app.tandemforactual.ui.generated.resources.rules_saving
 import app.tandemforactual.ui.generated.resources.sync_mutation_summary_merge_payee
 import app.tandemforactual.ui.generated.resources.usage_where_used
 import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.Folder
-import com.composables.icons.lucide.Link
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Merge
 import com.composables.icons.lucide.Pencil
-import com.composables.icons.lucide.Store
 import com.composables.icons.lucide.Trash2
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first

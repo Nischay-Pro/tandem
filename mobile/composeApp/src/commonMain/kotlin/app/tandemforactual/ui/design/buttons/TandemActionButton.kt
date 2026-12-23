@@ -89,7 +89,7 @@ internal fun TandemActionButton(
             label,
             modifier = if (loading || icon != null) Modifier.padding(start = TandemSpacing.extraSmall) else Modifier,
             color = contentColor,
-            fontSize = TandemTypography.label,
+            fontSize = TandemTypography.action,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
         )

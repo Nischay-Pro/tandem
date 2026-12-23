@@ -55,7 +55,6 @@ import app.tandemforactual.ui.generated.resources.tap_to_pay_unlink_title
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.CreditCard
 import com.composables.icons.lucide.Info
-import com.composables.icons.lucide.Landmark
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Trash2

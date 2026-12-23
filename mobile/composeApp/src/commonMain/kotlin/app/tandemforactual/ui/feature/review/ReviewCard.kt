@@ -69,7 +69,6 @@ import app.tandemforactual.ui.generated.resources.review_skip_for_now
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Tags
 import com.composables.icons.lucide.X
 import kotlin.math.abs
 import kotlinx.coroutines.launch

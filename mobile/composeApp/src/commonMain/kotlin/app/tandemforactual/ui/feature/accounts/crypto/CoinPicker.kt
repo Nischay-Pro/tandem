@@ -35,7 +35,6 @@ import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.tandemListItemModifier
 import app.tandemforactual.ui.design.theme.TandemSpacing
-import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.crypto_picker_failed
@@ -48,8 +47,6 @@ import app.tandemforactual.ui.generated.resources.crypto_picker_typed
 import app.tandemforactual.ui.generated.resources.crypto_picker_typed_detail
 import app.tandemforactual.ui.generated.resources.crypto_sheet_account
 import app.tandemforactual.ui.generated.resources.crypto_sheet_no_account
-import com.composables.icons.lucide.Bitcoin
-import com.composables.icons.lucide.Link
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Search

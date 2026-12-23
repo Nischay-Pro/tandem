@@ -32,7 +32,6 @@ import app.tandemforactual.ui.generated.resources.panes_choose_rule
 import app.tandemforactual.ui.generated.resources.panes_payee_details
 import app.tandemforactual.ui.generated.resources.panes_rule_details
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Store
 import com.composables.icons.lucide.Wand
 import org.jetbrains.compose.resources.stringResource
 

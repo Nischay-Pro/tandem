@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.design.rows
 
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import com.composables.icons.lucide.CircleDot
 import com.composables.icons.lucide.Globe
 import com.composables.icons.lucide.Lucide
@@ -31,13 +32,13 @@ class RowLeadingFallbackTest {
     fun fallbacksAreFixedSymbolsNotGuessesFromTheTitle() {
         assertEquals(Lucide.Receipt, leadingVector(RowLeading.Icon(null), null))
         assertEquals(Lucide.Store, leadingVector(RowLeading.Merchant(null), null))
-        assertEquals(Lucide.WalletCards, leadingVector(RowLeading.Account(null), null))
+        assertEquals(ConceptIcons.account, leadingVector(RowLeading.Account(null), null))
         assertNull(leadingVector(RowLeading.None, null))
         assertNull(leadingVector(RowLeading.Letter("A"), null))
     }
 
     @Test
     fun categoryRowsWithoutTheAppsLogosFallBackToAFixedSymbol() {
-        assertEquals(Lucide.Receipt, leadingVector(RowLeading.Category("other", "Zorbing"), null))
+        assertEquals(ConceptIcons.category, leadingVector(RowLeading.Category("other", "Zorbing"), null))
     }
 }

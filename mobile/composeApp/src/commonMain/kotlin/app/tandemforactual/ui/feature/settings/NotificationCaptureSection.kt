@@ -18,9 +18,6 @@ import app.tandemforactual.ui.core.automation.NotificationAccess
 import app.tandemforactual.ui.core.automation.NotificationCapture
 import app.tandemforactual.ui.core.automation.NotificationSourceApp
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.design.buttons.ActionButtonRow
-import app.tandemforactual.ui.design.buttons.TandemActionButton
-import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.InlineMessage
@@ -57,7 +54,6 @@ import app.tandemforactual.ui.generated.resources.notification_capture_not_now
 import app.tandemforactual.ui.generated.resources.notification_capture_switch
 import app.tandemforactual.ui.generated.resources.notification_capture_switch_subtitle
 import app.tandemforactual.ui.generated.resources.notification_capture_title
-import com.composables.icons.lucide.Bell
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Search

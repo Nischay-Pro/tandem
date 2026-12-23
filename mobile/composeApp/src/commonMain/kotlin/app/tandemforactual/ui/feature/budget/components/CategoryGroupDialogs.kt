@@ -20,9 +20,6 @@ import app.tandemforactual.ui.generated.resources.budget_category_name_taken
 import app.tandemforactual.ui.generated.resources.budget_category_placeholder
 import app.tandemforactual.ui.generated.resources.budget_edit_category_group
 import app.tandemforactual.ui.generated.resources.budget_group_name_taken
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Pencil
-import com.composables.icons.lucide.Tag
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource

@@ -69,7 +69,6 @@ import app.tandemforactual.ui.generated.resources.savings_goal_track_category
 import app.tandemforactual.ui.generated.resources.sync_value_none
 import com.composables.icons.lucide.CircleSlash
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Tags
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import org.jetbrains.compose.resources.StringResource

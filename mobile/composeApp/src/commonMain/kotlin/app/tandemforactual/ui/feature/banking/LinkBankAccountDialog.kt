@@ -34,7 +34,6 @@ import app.tandemforactual.ui.generated.resources.bank_new_off_budget_detail
 import app.tandemforactual.ui.generated.resources.bank_new_on_budget
 import app.tandemforactual.ui.generated.resources.bank_off_budget
 import app.tandemforactual.ui.generated.resources.bank_on_budget
-import com.composables.icons.lucide.Landmark
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import org.jetbrains.compose.resources.stringResource

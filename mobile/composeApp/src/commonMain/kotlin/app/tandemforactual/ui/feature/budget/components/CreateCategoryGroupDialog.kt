@@ -23,8 +23,6 @@ import app.tandemforactual.ui.generated.resources.budget_group_name
 import app.tandemforactual.ui.generated.resources.budget_group_name_taken
 import app.tandemforactual.ui.generated.resources.budget_group_placeholder
 import app.tandemforactual.ui.generated.resources.budget_new_category_group
-import com.composables.icons.lucide.FolderPlus
-import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 

@@ -66,8 +66,6 @@ import app.tandemforactual.ui.generated.resources.card_pay_no_sources
 import app.tandemforactual.ui.generated.resources.card_pay_set_aside
 import app.tandemforactual.ui.generated.resources.card_pay_statement
 import app.tandemforactual.ui.generated.resources.card_pay_title
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Wallet
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource

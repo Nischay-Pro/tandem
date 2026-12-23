@@ -19,8 +19,6 @@ import app.tandemforactual.ui.design.templates.TransactionPickerRow
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.route_choose_category
 import app.tandemforactual.ui.generated.resources.transaction_category_required
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Tags
 import org.jetbrains.compose.resources.stringResource
 
 /** Where the category row sits on the page, so Save can scroll to it, and whether Save found it empty. */

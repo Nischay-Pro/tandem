@@ -31,8 +31,6 @@ import app.tandemforactual.ui.generated.resources.rules_default_category_detail
 import app.tandemforactual.ui.generated.resources.rules_no_default
 import app.tandemforactual.ui.generated.resources.rules_save
 import app.tandemforactual.ui.generated.resources.rules_saving
-import com.composables.icons.lucide.Folder
-import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource

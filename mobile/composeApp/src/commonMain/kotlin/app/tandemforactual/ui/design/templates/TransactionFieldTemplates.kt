@@ -57,7 +57,6 @@ import com.composables.icons.lucide.ArrowLeftRight
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.HandCoins
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Receipt
 import com.composables.icons.lucide.Trash2
 import org.jetbrains.compose.resources.stringResource
 

@@ -51,7 +51,6 @@ import com.composables.icons.lucide.ChartPie
 import com.composables.icons.lucide.CreditCard
 import com.composables.icons.lucide.HandCoins
 import com.composables.icons.lucide.Inbox
-import com.composables.icons.lucide.Landmark
 import com.composables.icons.lucide.LayoutDashboard
 import com.composables.icons.lucide.ListChecks
 import com.composables.icons.lucide.Lucide
