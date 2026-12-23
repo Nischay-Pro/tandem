@@ -7,12 +7,14 @@ import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.LocalOperationConflictException
 import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.data.store.LocalWriteRequest
+import app.tandemforactual.data.store.WaitingPostedBillException
 import app.tandemforactual.data.store.bulkIdempotencyKey
 import app.tandemforactual.data.store.discardWrite
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.restoreDiscardedCreate
+import app.tandemforactual.data.store.waitingPostedBillIds
 import app.tandemforactual.ui.core.EMPTY_JSON_OBJECT
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
@@ -22,10 +24,15 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.UndoNotice
 import app.tandemforactual.ui.core.session.localStorageFailureMessage
+import app.tandemforactual.ui.core.session.postedBillWaitingMessage
 import app.tandemforactual.ui.core.session.recoverExpected
+import app.tandemforactual.ui.core.session.staleOrPostedBillMessage
+import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.UNSYNCED_TRANSACTION_WRITE_STATUSES
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_budget_data_unavailable
+import app.tandemforactual.ui.generated.resources.session_bulk_message_left_out
+import app.tandemforactual.ui.generated.resources.session_bulk_transaction_count
 import app.tandemforactual.ui.generated.resources.session_delete_failed
 import app.tandemforactual.ui.generated.resources.session_delete_remove_failed
 import app.tandemforactual.ui.generated.resources.session_delete_review_first
@@ -37,24 +44,38 @@ import kotlin.uuid.Uuid
 /** Deletes right away and offers an undo while the deletions are still waiting to sync. */
 internal suspend fun TransactionController.deleteTransactionsWithUndo(
     budgetId: String,
-    transactionIds: Set<String>,
+    selected: Set<String>,
 ): Boolean {
+    val waitingBills = if (selected.size > 1) host.repository?.waitingPostedBillIds(budgetId, selected).orEmpty() else emptySet()
+    val transactionIds = selected - waitingBills
+    if (transactionIds.isEmpty()) {
+        host.reportTransactionWriteMessage(postedBillWaitingMessage())
+        return false
+    }
     val deletes = deletesFor(budgetId, transactionIds)
     val group = Uuid.random().toString().takeIf { deletes.size > 1 }
     val deleted = deletes.keys.takeWhile { deleteTransaction(budgetId, it, group) }.toSet()
     if (deleted.isNotEmpty()) {
         val count = deleted.sumOf(deletes::getValue)
+        val deletedMessage = pluralUiText(Res.plurals.session_transactions_deleted, count, formatInteger(count))
+        val message =
+            if (waitingBills.isEmpty()) {
+                deletedMessage
+            } else {
+                val left = pluralUiText(Res.plurals.session_bulk_transaction_count, waitingBills.size, formatInteger(waitingBills.size))
+                uiText(Res.string.session_bulk_message_left_out, deletedMessage, left)
+            }
         pushUndoNotice { id ->
             UndoNotice(
                 id = id,
-                message = pluralUiText(Res.plurals.session_transactions_deleted, count, formatInteger(count)),
+                message = message,
                 budgetId = budgetId,
                 transactionIds = deleted,
                 applying = { id in undoing },
             )
         }
     }
-    return deleted.size == deletes.size
+    return deleted.size == deletes.size && waitingBills.isEmpty()
 }
 
 internal suspend fun TransactionController.undoTransactionDeletes(notice: UndoNotice) {
@@ -124,7 +145,9 @@ internal suspend fun TransactionController.deleteTransaction(
     val baseJson = current?.remoteJson
     val revision = current?.remoteRevision?.takeUnless { it.isBlank() }
     if (baseJson == null || revision == null) {
-        host.reportTransactionWriteMessage(uiText(Res.string.session_delete_stale))
+        host.reportTransactionWriteMessage(
+            localRepository.staleOrPostedBillMessage(budgetId, transactionId, uiText(Res.string.session_delete_stale)),
+        )
         return false
     }
     return enqueueTransactionDelete(localRepository, budgetId, transactionId, revision, baseJson, group)
@@ -183,7 +206,9 @@ private suspend fun TransactionController.enqueueTransactionDelete(
         { error ->
             val waiting = error is LocalOperationConflictException
             val refused = if (waiting) Res.string.session_delete_review_first else Res.string.session_delete_failed
-            host.reportTransactionWriteMessage(localStorageFailureMessage(error, uiText(refused)))
+            host.reportTransactionWriteMessage(
+                if (error is WaitingPostedBillException) postedBillWaitingMessage() else localStorageFailureMessage(error, uiText(refused)),
+            )
             host.loadLocalRecords(budgetId)
             false
         },

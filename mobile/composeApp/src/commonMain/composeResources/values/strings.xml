@@ -4965,6 +4965,7 @@
     <string name="session_bulk_merge_split">Split transactions can’t be merged.</string>
     <string name="session_bulk_merge_sync_first">Sync these transactions before merging them.</string>
     <string name="session_bulk_merged">Merged 2 transactions</string>
+    <string name="session_bulk_message_left_out">%1$s · %2$s left out because they come from a bill waiting to sync</string>
     <string name="session_bulk_message_unchanged">%1$s · %2$s, %3$s unchanged</string>
     <string name="session_bulk_moved">Moved</string>
     <string name="session_bulk_nothing_to_change">Nothing to change. These transactions already match, or are waiting to sync.</string>
@@ -5368,6 +5369,7 @@
     <string name="session_transaction_needs_review">Review this transaction in Pending Changes before editing it.</string>
     <string name="session_transaction_no_changes">There are no transaction changes to save.</string>
     <string name="session_transaction_open_failed">Tandem couldn’t open this transaction. Sync the budget before editing.</string>
+    <string name="session_transaction_posted_bill_waiting">This transaction comes from a bill you posted and is waiting to sync. You can change it once it has synced. To take the post back, use Undo in Pending changes before it’s sent.</string>
     <string name="session_transaction_save_unconfirmed">Tandem couldn’t confirm the save. Check Activity before adding it again.</string>
     <string name="session_transaction_saved_waiting">Saved on this device and waiting to sync.</string>
     <string name="session_transaction_saved_waiting_long">The transaction is saved on this device and is waiting to sync.</string>
