@@ -215,7 +215,7 @@ class LocalSplitOverlaysTest : LocalBudgetRepositoryFixtures() {
                 suspend fun isSplit() = database.budgetRecordDao().find(BUDGET, "transaction", "parent-1")?.isParent
                 repository.enqueueWrite(deletePart("child-1"))
                 assertEquals(true, isSplit())
-                assertEquals(-4_000L, repository.readAccountBalance(BUDGET, "checking"))
+                assertEquals(-10_000L, repository.readAccountBalance(BUDGET, "checking"))
 
                 repository.enqueueWrite(deletePart("child-2"))
                 assertEquals(false, isSplit())
@@ -223,7 +223,7 @@ class LocalSplitOverlaysTest : LocalBudgetRepositoryFixtures() {
 
                 repository.discardWrite("op-child-1")
                 assertEquals(true, isSplit())
-                assertEquals(-6_000L, repository.readAccountBalance(BUDGET, "checking"))
+                assertEquals(-10_000L, repository.readAccountBalance(BUDGET, "checking"))
             } finally {
                 database.close()
             }

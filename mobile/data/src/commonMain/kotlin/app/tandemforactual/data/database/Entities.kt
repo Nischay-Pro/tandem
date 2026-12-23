@@ -14,6 +14,7 @@ import androidx.room3.PrimaryKey
             orders = [Index.Order.ASC, Index.Order.ASC, Index.Order.ASC, Index.Order.DESC, Index.Order.DESC, Index.Order.ASC],
         ),
         Index(value = ["budgetId", "recordType", "categoryId", "recordDate"]),
+        Index(value = ["budgetId", "recordType", "parentId"]),
         Index(
             value = ["budgetId", "recordType", "payeeId", "recordDate", "sortOrder", "recordId"],
             orders = [Index.Order.ASC, Index.Order.ASC, Index.Order.ASC, Index.Order.DESC, Index.Order.DESC, Index.Order.ASC],
@@ -51,6 +52,7 @@ data class BudgetRecordEntity(
     val isParent: Boolean = false,
     @ColumnInfo(defaultValue = "0")
     val sortOrder: Double = 0.0,
+    val parentId: String? = null,
 )
 
 @Entity(
