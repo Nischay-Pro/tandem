@@ -27,8 +27,10 @@ class GoalTemplateEngineTest {
         val f = parity.fixture("envelope")
         val plain =
             f.db
-                .query("SELECT id FROM categories WHERE tombstone = 0 AND is_income = 0 AND id NOT IN (SELECT id FROM notes)")
-                .first()["id"] as String
+                .query(
+                    "SELECT id FROM categories WHERE tombstone = 0 AND is_income = 0 " +
+                        "AND id NOT IN (SELECT id FROM notes WHERE lower(note) LIKE '%#template%' OR lower(note) LIKE '%#goal%')",
+                ).first()["id"] as String
         val waiting = f.engine().preview("2026-09", force = false)
         assertEquals(26, waiting.applied)
 

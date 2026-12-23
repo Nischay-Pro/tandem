@@ -59,7 +59,8 @@ class LockOnReturnTest {
         composeTestRule.runOnIdle { assertFalse(locked(lock)) }
     }
 
-    private fun locked(lock: AppLockState) = appContentLocked(state, AppRoute.BUDGET, canAuthenticate = true, lock.unlocked)
+    private fun locked(lock: AppLockState) =
+        appContentLocked(state, AppRoute.BUDGET, canAuthenticate = true, unlocked = lock.unlocked, holdsData = true)
 
     private fun returnAfter(
         millis: Long,
