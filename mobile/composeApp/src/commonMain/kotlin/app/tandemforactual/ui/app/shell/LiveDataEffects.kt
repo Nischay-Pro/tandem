@@ -238,7 +238,9 @@ internal fun LiveActivityTransactionsEffect(
     val ready = pageBudgetId == budgetId && mobileSession.showsBudget(budgetId)
     LaunchedEffect(budgetId) {
         if (budgetId.isBlank()) return@LaunchedEffect
-        snapshotFlow { mobileSession.activity.activityTransactionPageBudgetId != budgetId }.collect { other ->
+        snapshotFlow {
+            (mobileSession.activity.activityTransactionPageBudgetId != budgetId) to mobileSession.activity.activityTransactionPageGeneration
+        }.collect { (other, _) ->
             if (other) mobileSession.activity.ensureActivityTransactionsLoaded(budgetId)
         }
     }

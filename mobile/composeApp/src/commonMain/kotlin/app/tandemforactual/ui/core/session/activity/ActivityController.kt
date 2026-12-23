@@ -180,6 +180,7 @@ internal class ActivityController(
         activityTransactionRecords.clear()
         activityTransactionRecordsVersion += 1
         activityTransactionPageBudgetId = ""
+        activityTransactionPageGeneration += 1
         activityTransactionPageError = null
         hasMoreActivityTransactions = false
         accountActivitySnapshots.clear()

@@ -91,6 +91,29 @@ class BudgetSwitchTest {
         }
 
     @Test
+    fun observingTheBudgetJustChosenKeepsItsFirstPageAndEveryResetIsSeen() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                seed(database, "household")
+                seed(database, "private")
+                val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
+                session.clearBudgetRecordLists()
+                val generation = session.activity.activityTransactionPageGeneration
+                session.activity.loadMoreActivityTransactions("private")
+                val observing = launch(start = CoroutineStart.UNDISPATCHED) { session.observeLocalRecords("private") }
+
+                assertEquals("private", session.activity.activityTransactionPageBudgetId)
+                assertEquals(listOf("private-txn"), session.activity.activityTransactionRecords.map { it.recordId })
+                session.clearBudgetRecordLists()
+                assertTrue(session.activity.activityTransactionPageGeneration > generation + 1)
+                observing.cancelAndJoin()
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
     fun aSlowLoadOfThePreviousBudgetsActivityIsDropped() =
         runBlocking {
             val database = newDatabase()
@@ -99,6 +122,7 @@ class BudgetSwitchTest {
                 seed(database, "private")
                 val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
                 val slow = launch(start = CoroutineStart.UNDISPATCHED) { session.activity.loadMoreActivityTransactions("household") }
+                session.clearBudgetRecordLists()
                 val observing = launch(start = CoroutineStart.UNDISPATCHED) { session.observeLocalRecords("private") }
                 slow.join()
 

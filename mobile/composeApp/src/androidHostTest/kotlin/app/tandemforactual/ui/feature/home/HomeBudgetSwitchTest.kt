@@ -92,11 +92,17 @@ class HomeBudgetSwitchTest {
                 listOf(
                     record(budgetId, "account", "$budgetId-account", """{"id":"$budgetId-account","name":"$budgetId checking"}"""),
                     record(budgetId, "payee", "$budgetId-payee", """{"id":"$budgetId-payee","name":"$payee"}"""),
-                    record(
+                    RemoteBudgetRecord(
                         budgetId,
                         "transaction",
                         "$budgetId-txn",
+                        "revision-1",
                         """{"id":"$budgetId-txn","amount":-777,"account":"$budgetId-account","payee":"$budgetId-payee","date":20261201}""",
+                        "generation-1",
+                        recordDate = "2026-12-01",
+                        accountId = "$budgetId-account",
+                        payeeId = "$budgetId-payee",
+                        amountMinor = -777L,
                     ),
                 ),
         )
