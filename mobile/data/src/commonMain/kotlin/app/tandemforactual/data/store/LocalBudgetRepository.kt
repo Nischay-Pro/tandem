@@ -162,5 +162,6 @@ class InvalidLocalWriteException(
 class LocalBudgetRepository(
     internal val database: TandemDatabase,
     internal val writeLock: WriteLock = PreferenceWriteLock(database),
+    internal val today: () -> String = ::deviceTodayIsoDate,
     internal val now: () -> Long,
 )

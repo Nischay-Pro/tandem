@@ -19,7 +19,6 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 
 /** What a bill waiting to be posted adds: [transactions] it creates, the bill's own first, and the [schedule] as posting leaves it. */
@@ -39,16 +38,30 @@ internal class PostedBillPlan(
 internal suspend fun LocalBudgetRepository.postedBillPlans(
     budgetId: String,
     syncedAtEpochMs: Long?,
+    today: Day,
 ): Map<String, PostedBillPlan> {
     val all = database.outboxDao().findCountableForBudget(budgetId, SCHEDULE_ACTION_RECORD_TYPE)
-    val undone = all.filter { it.action == UNPOST_ACTION && it.status in setOf("queued", "sending") }
+    val undone =
+        all.filter {
+            it.action == UNPOST_ACTION && (
+                it.status in
+                    setOf(
+                        "queued",
+                        "sending",
+                    ) || it.countsAsPosted(syncedAtEpochMs)
+            )
+        }
     val posts =
         all.filter { post ->
             post.action == POST_ACTION && post.countsAsPosted(syncedAtEpochMs) &&
                 undone.none { it.recordId == post.recordId && it.createdAtEpochMs >= post.createdAtEpochMs }
         }
     if (posts.isEmpty()) return emptyMap()
-    val requests = posts.mapNotNull { post -> postRequest(post)?.let { post.operationId to it } }
+    val requests =
+        posts
+            .sortedWith(compareBy({ it.createdAtEpochMs }, { it.operationId }))
+            .mapNotNull { post -> postRequest(post)?.let { post.operationId to it } }
+            .distinctBy { (_, request) -> request.scheduleId to request.dueDate }
     val held = findHeldTransactionIds(budgetId, requests.map { it.second.transactionId })
     val waiting = requests.filter { it.second.transactionId !in held }
     if (waiting.isEmpty()) return emptyMap()
@@ -57,7 +70,6 @@ internal suspend fun LocalBudgetRepository.postedBillPlans(
             findRecords(budgetId, type).mapNotNull { it.syncedBody() }
         }
     val bills = PostedBills(bodies[0], bodies[1], bodies[2], bodies[3], bodies[4])
-    val today = Day(now() / MILLIS_PER_DAY)
     return waiting
         .mapNotNull { (operationId, request) ->
             bills.plan(request.scheduleId, request.transactionId, request.date, request.dueDate, today)?.let { operationId to it }
@@ -68,7 +80,7 @@ internal suspend fun LocalBudgetRepository.postedBillPlans(
 internal suspend fun LocalBudgetRepository.postedBillTransactions(
     budgetId: String,
     syncedAtEpochMs: Long?,
-): Map<String, JsonObject> = postedBillPlans(budgetId, syncedAtEpochMs).mapValues { it.value.transactions.first() }
+): Map<String, JsonObject> = postedBillPlans(budgetId, syncedAtEpochMs, Day.parse(today())).mapValues { it.value.transactions.first() }
 
 /** The transactions posting each open bill among [schedules] creates, with the budget's [rules] run on them. */
 internal class PostedBills(
@@ -82,6 +94,7 @@ internal class PostedBills(
     private val simulated by lazy {
         ForecastRules(rules, schedules, FormulaBudget(emptyList(), categories, emptyList(), payees, accounts, emptyList(), ""))
     }
+    private val scheduleBodies = schedules.associateBy { it.field("id") }
     private val transferAccounts = transferAccountsByPayee(payees)
     private val offBudget = accounts.filter { it.isOffBudget() }.mapNotNullTo(HashSet()) { it.field("id") }
 
@@ -122,7 +135,7 @@ internal class PostedBills(
             }
         val source = ruled.asTransaction()
         val target = transferAccounts[ruled["payee"] as String?]
-        val partner = target?.takeIf { it != schedule.account }?.let { partnerOf(source, it) }
+        val partner = target?.takeIf { it != schedule.account }?.let { partnerOf(source, it, schedule.amount) }
         val sameSide = partner != null && (target in offBudget) == (schedule.account in offBudget)
         val linked = if (partner == null) source else JsonObject(source + ("transferId" to partner.getValue("id")) + clearedIf(sameSide))
         return PostedBillPlan(
@@ -136,9 +149,9 @@ internal class PostedBills(
     private fun partnerOf(
         source: JsonObject,
         target: String,
+        amount: Long,
     ): JsonObject {
         val payee = transferAccounts.entries.firstOrNull { it.value == source.field("account") }?.key
-        val amount = (source["amount"] as? JsonPrimitive)?.longOrNull ?: 0L
         return buildJsonObject {
             put("id", source.field("id") + "-transfer")
             put("account", target)
@@ -161,7 +174,7 @@ internal class PostedBills(
     ): JsonObject? {
         val next = Day.parse(dueDate)
         if (next <= today) return null
-        val body = schedules.firstOrNull { it.field("id") == schedule.id } ?: return null
+        val body = scheduleBodies.getValue(schedule.id)
         val following = ActualRecurrence.nextDateAfter(schedule.date, next)?.takeIf { it > next }
         return JsonObject(
             body +
@@ -242,4 +255,3 @@ private fun Map<*, *>.asLine(): JsonObject {
 
 private const val POST_ACTION = "post"
 private const val UNPOST_ACTION = "unpost"
-private const val MILLIS_PER_DAY = 86_400_000L

@@ -4,6 +4,7 @@ import app.tandemforactual.data.actual.Day
 import app.tandemforactual.data.queued.WaitingActivity
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -21,7 +22,7 @@ class WaitingPostedBillsTest {
     fun aQueuedPostCountsInItsDatesMonthAndCategory() =
         posting { repository ->
             repository.post("op-1", "bill-1", "s1")
-            repository.post("op-2", "bill-2", "s1", postDate = "2026-12-03")
+            repository.post("op-2", "bill-2", "s3", postDate = "2026-12-03")
             val total = repository.waitingActivityTotal(BUDGET)
 
             assertEquals(WaitingActivity(mapOf("2026-11" to mapOf("rent" to -90_000L), "2026-12" to mapOf("rent" to -90_000L))), total)
@@ -229,6 +230,66 @@ class WaitingPostedBillsTest {
         assertNull(bills.plan("s1", "bill-1", "2026-11-25", "2026-11-25", Day.parse("2026-11-25"))?.schedule)
     }
 
+    @Test
+    fun theScheduleMovesOnOnlyWhenTheDeviceDayIsBeforeTheDueDate() =
+        posting { repository ->
+            localToday = "2026-11-25"
+            repository.post("op-1", "bill-1", "s1")
+            assertEquals(emptySet(), repository.overlays("schedule"))
+
+            localToday = "2026-11-24"
+            repository.post("op-2", "bill-2", "s3")
+            assertEquals(setOf("s1", "s3"), repository.overlays("schedule"))
+        }
+
+    @Test
+    fun aCommittedUndoTakesBackAPostBeforeAnySync() =
+        posting { repository ->
+            repository.post("op-1", "bill-1", "s1")
+            repository.beginScheduleAction("op-1")
+            repository.completeScheduleAction("op-1")
+            repository.post("op-2", "bill-1", "s1", action = "unpost")
+            repository.beginScheduleAction("op-2")
+            repository.completeScheduleAction("op-2")
+
+            assertEquals(emptySet(), repository.overlays("transaction"))
+            assertEquals(NOTHING, repository.waitingActivityTotal(BUDGET))
+        }
+
+    @Test
+    fun twoPostsOfTheSameBillAndDateCountOnce() =
+        posting { repository ->
+            repository.post("op-1", "bill-1", "s1")
+            repository.post("op-2", "bill-2", "s1")
+
+            assertEquals(RENT, repository.waitingActivityTotal(BUDGET))
+            assertEquals(setOf("bill-1"), repository.overlays("transaction"))
+        }
+
+    @Test
+    fun aWaitingPostedTransactionCannotBeEditedOrDeleted() =
+        posting { repository ->
+            repository.post("op-1", "bill-1", "s1")
+            val row = repository.findRecords(BUDGET, "transaction").single()
+            val edit =
+                LocalWriteRequest(
+                    "edit-1",
+                    "edit-1",
+                    BUDGET,
+                    "transaction",
+                    "bill-1",
+                    LocalWriteAction.UPDATE,
+                    row.remoteRevision ?: "r",
+                    row.localJson,
+                    """{"amount":-1}""",
+                    row.localJson,
+                    7L,
+                    row.localJson?.let { Json.parseToJsonElement(it).jsonObject.toProjection() },
+                )
+
+            assertFailsWith<LocalOperationConflictException> { repository.enqueueWrite(edit) }
+        }
+
     private suspend fun LocalBudgetRepository.overlays(type: String): Set<String> =
         findRecords(BUDGET, type).filter { it.localJson != null }.mapTo(HashSet()) { it.recordId }
 
@@ -245,13 +306,15 @@ class WaitingPostedBillsTest {
         )
 
     private var clock = 1L
+    private var localToday = "2026-11-20"
 
     private fun posting(
         vararg extra: RemoteBudgetRecord,
         block: suspend (LocalBudgetRepository) -> Unit,
     ) {
         clock = 1L
-        withStoredBudget(RECORDS + extra, { clock }) { repository ->
+        localToday = "2026-11-20"
+        withStoredBudget(RECORDS + extra, { clock }, { localToday }) { repository ->
             clock = 5L
             block(repository)
         }

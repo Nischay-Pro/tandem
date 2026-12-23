@@ -1,5 +1,6 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.actual.Day
 import app.tandemforactual.data.database.BudgetRecordDao
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.formula.field
@@ -20,7 +21,7 @@ internal suspend fun LocalBudgetRepository.reconcilePostedBills(budgetId: String
     val dao = database.budgetRecordDao()
     val marked = dao.findLocalOverlays(budgetId).filter { it.localJson?.contains(POSTED_BILL_FIELD) == true }
     val syncedAt = database.budgetSyncStateDao().find(budgetId)?.lastSyncedAtEpochMs
-    val plans = postedBillPlans(budgetId, syncedAt)
+    val plans = postedBillPlans(budgetId, syncedAt, Day.parse(today()))
     marked.filter { it.postedBy() !in plans }.forEach { dropOverlay(dao, it) }
     val kept = marked.filter { it.postedBy() in plans }.mapTo(HashSet()) { "${it.recordType}/${it.recordId}/${it.postedBy()}" }
     plans.forEach { (operationId, plan) ->
@@ -41,7 +42,7 @@ private suspend fun LocalBudgetRepository.showOverlay(
     type: String,
     body: JsonObject,
 ) {
-    val id = body.field("id") ?: return
+    val id = body.getValue("id").let { (it as JsonPrimitive).content }
     val current = dao.find(budgetId, type, id)
     if (current?.postedBy().let { it != null && it != operationId }) return
     val json = JsonObject(body + (POSTED_BILL_FIELD to JsonPrimitive(operationId))).toString()
