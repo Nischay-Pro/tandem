@@ -117,7 +117,7 @@ class ActivitySplitSearchTest {
                 payees = mapOf("to-savings" to "High-yield savings"),
                 categories = emptyMap(),
                 categoryGroups = emptyMap(),
-                missing = MissingNames("No payee", "No account"),
+                missing = testMissingNames(),
                 counted = SearchCounting(emptySet(), emptyMap()),
                 transferPayees = transferPayees,
             ).single().toTransactionItem(null, null, todayIso = "2026-11-14")
