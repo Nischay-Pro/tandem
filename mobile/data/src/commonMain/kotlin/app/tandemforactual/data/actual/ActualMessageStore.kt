@@ -204,15 +204,21 @@ fun ActualDatabase.savedNode(): String? {
     return saved?.content?.let(ActualTimestamp::parse)?.node
 }
 
-/** How many messages the device [node] saved here after row [logged]. */
+/** How many edits the device [node] saved here after row [logged]; the messages written in one millisecond are one edit. */
 fun ActualDatabase.loggedAfter(
     logged: Long,
     node: String,
 ): Int =
-    query("SELECT count(*) AS n FROM messages_crdt WHERE id > ?1 AND substr(timestamp, -length(?2)) = ?2", logged, node)
-        .single()
+    query(
+        "SELECT count(DISTINCT substr(timestamp, 1, $ISO_LENGTH)) AS n FROM messages_crdt " +
+            "WHERE id > ?1 AND substr(timestamp, -length(?2)) = ?2",
+        logged,
+        node,
+    ).single()
         .getValue("n")
         .let { (it as Long).toInt() }
+
+private const val ISO_LENGTH = 24
 
 class ActualSchemaException(
     message: String,

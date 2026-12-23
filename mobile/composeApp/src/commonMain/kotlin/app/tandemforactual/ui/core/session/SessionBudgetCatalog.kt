@@ -17,9 +17,7 @@ import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.INVALID_DEVICE_CREDENTIAL_ERROR_CODE
 import app.tandemforactual.ui.core.MILLIS_PER_MINUTE
 import app.tandemforactual.ui.core.NETWORK_ERROR_CODE
-import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.REJECTED_STATUS
-import app.tandemforactual.ui.core.SENDING_STATUS
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.uiText
@@ -47,7 +45,7 @@ internal suspend fun TandemMobileSession.budgetSyncOverview(openBudgetId: String
             locked = budget.isEncrypted && !open,
             lastSyncedAtEpochMs = sync?.lastSyncedAtEpochMs,
             failed = sync?.lastErrorCode != null || budget.budgetId in hiddenSyncFailures,
-            waiting = writes.count { it.status == QUEUED_STATUS || it.status == SENDING_STATUS },
+            waiting = waitingEditCount(budget.budgetId, writes, withExtension = open),
             needsReview = writes.count { it.status == UNCERTAIN_STATUS || it.status == CONFLICT_STATUS || it.status == REJECTED_STATUS },
         )
     }

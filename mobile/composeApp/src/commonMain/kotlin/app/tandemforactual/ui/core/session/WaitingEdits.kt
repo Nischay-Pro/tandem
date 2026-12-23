@@ -1,0 +1,43 @@
+package app.tandemforactual.ui.core.session
+
+import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.ui.core.CONFLICT_STATUS
+import app.tandemforactual.ui.core.QUEUED_STATUS
+import app.tandemforactual.ui.core.REJECTED_STATUS
+import app.tandemforactual.ui.core.SCHEDULE_ACTION_RECORD
+import app.tandemforactual.ui.core.SENDING_STATUS
+import app.tandemforactual.ui.core.TRANSACTION_RECORD
+import app.tandemforactual.ui.core.UNCERTAIN_STATUS
+import app.tandemforactual.ui.core.session.budget.budgetMutationReviewsFor
+import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationsFor
+import app.tandemforactual.ui.core.state.PlanningSyncStatus
+
+/**
+ * The edits of [budgetId] waiting to be sent, as a person counts them: one per edit made, never one per message Actual
+ * stores for it. [writes] are the budget's saved edits; [withExtension] adds the open budget's Tandem extension records.
+ */
+internal fun TandemMobileSession.waitingEditCount(
+    budgetId: String,
+    writes: List<OutboxOperationEntity> = pendingWrites,
+    withExtension: Boolean = true,
+): Int {
+    val sendable = setOf(QUEUED_STATUS, SENDING_STATUS)
+    val saved = writes.count { it.budgetId == budgetId && it.recordType in SENT_RECORDS && it.status in sendable }
+    val underReview = budgetQueue.budgetMutationReviewsFor(budgetId).mapTo(mutableSetOf()) { it.operationId }
+    val moves = budgetQueue.pendingBudgetMutationsFor(budgetId).count { it.operationId !in underReview }
+    val extension =
+        planning.pendingChanges
+            .takeIf { withExtension && planning.syncStatus != PlanningSyncStatus.OFF }
+            .orEmpty()
+            .size
+    return saved + moves + extension
+}
+
+/** The edits of [budgetId] that Actual hasn't taken: those waiting to send plus those that need a decision. */
+internal fun TandemMobileSession.pendingEditCount(budgetId: String): Int {
+    val undecided = setOf(UNCERTAIN_STATUS, CONFLICT_STATUS, REJECTED_STATUS)
+    val needingReview = pendingWrites.count { it.budgetId == budgetId && it.recordType in SENT_RECORDS && it.status in undecided }
+    return waitingEditCount(budgetId) + needingReview + budgetQueue.budgetMutationReviewsFor(budgetId).size
+}
+
+private val SENT_RECORDS = setOf(TRANSACTION_RECORD, SCHEDULE_ACTION_RECORD)

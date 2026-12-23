@@ -1,0 +1,136 @@
+package app.tandemforactual.ui.core.session
+
+import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.data.planning.PendingPlanningChange
+import app.tandemforactual.ui.core.ACCOUNT_RECORD
+import app.tandemforactual.ui.core.BUDGET_MUTATION_RECORD
+import app.tandemforactual.ui.core.CONFLICT_STATUS
+import app.tandemforactual.ui.core.PAYEE_RECORD
+import app.tandemforactual.ui.core.QUEUED_STATUS
+import app.tandemforactual.ui.core.SCHEDULE_ACTION_RECORD
+import app.tandemforactual.ui.core.SENDING_STATUS
+import app.tandemforactual.ui.core.UNCERTAIN_STATUS
+import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.PlanningSyncStatus
+import app.tandemforactual.ui.feature.sync.syncCenterWork
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class WaitingEditsTest {
+    private fun move(operationId: String) =
+        QueuedBudgetReorder(
+            budgetId = "budget-1",
+            scopeId = "scope",
+            kind = BudgetReorderKind.DELETE_CATEGORY,
+            itemId = "category-1",
+            targetId = null,
+            desiredOrder = emptyList(),
+            encryptionPassword = null,
+            operationId = operationId,
+        )
+
+    private fun write(
+        status: String,
+        budgetId: String = "budget-1",
+        recordType: String = "transaction",
+    ) = OutboxOperationEntity(
+        operationId = "$status-$budgetId-$recordType",
+        idempotencyKey = status,
+        budgetId = budgetId,
+        recordType = recordType,
+        recordId = "record-$status",
+        action = "UPDATE",
+        baseRevision = null,
+        baseSnapshotJson = null,
+        patchJson = "{}",
+        optimisticJson = null,
+        optimisticRecordDate = null,
+        optimisticAccountId = null,
+        optimisticCategoryId = null,
+        optimisticPayeeId = null,
+        optimisticAmountMinor = null,
+        optimisticBudgetMonth = null,
+        status = status,
+        attemptCount = 0,
+        serverOperationId = null,
+        lastErrorCode = null,
+        createdAtEpochMs = 1L,
+        updatedAtEpochMs = 1L,
+    )
+
+    @Test
+    fun everyScreenCountsTheSameEditsTheSyncCenterDoes() {
+        val session = TandemMobileSession(TandemApiClient(), null, { 0L })
+        val state = AppState().apply { selectedBudgetId = "budget-1" }
+        session.budgetQueue.budgetReorderQueueState = BudgetReorderQueueState().enqueue(move("delete"))
+        session.pendingWrites =
+            listOf(
+                write(QUEUED_STATUS),
+                write(SENDING_STATUS, recordType = SCHEDULE_ACTION_RECORD),
+                write(QUEUED_STATUS, budgetId = "budget-2"),
+                write(UNCERTAIN_STATUS),
+                write(CONFLICT_STATUS, recordType = SCHEDULE_ACTION_RECORD),
+            )
+
+        val work = syncCenterWork(state, session)
+
+        assertEquals(3, work.waitingCount)
+        assertEquals(work.waitingCount, session.waitingEditCount("budget-1"))
+        assertEquals(work.waitingCount + work.attentionCount, session.pendingEditCount("budget-1"))
+        assertEquals(1, session.waitingEditCount("budget-2", withExtension = false))
+    }
+
+    @Test
+    fun extensionRecordsCountOnlyWhileExtensionSyncIsOnAndAskedFor() {
+        val session = TandemMobileSession(TandemApiClient(), null, { 0L })
+        val state = AppState().apply { selectedBudgetId = "budget-1" }
+        session.planning.pendingChanges = listOf(PendingPlanningChange("goal", "g1", listOf("name"), null))
+
+        session.planning.syncStatus = PlanningSyncStatus.WAITING
+        assertEquals(1, syncCenterWork(state, session).waitingCount)
+        assertEquals(1, session.waitingEditCount("budget-1"))
+        assertEquals(0, session.waitingEditCount("budget-1", withExtension = false))
+
+        session.planning.syncStatus = PlanningSyncStatus.OFF
+        assertEquals(0, syncCenterWork(state, session).waitingCount)
+        assertEquals(0, session.waitingEditCount("budget-1"))
+    }
+
+    @Test
+    fun budgetChangesNeedingReviewAreNotWaitingButAreUnsent() {
+        val session = TandemMobileSession(TandemApiClient(), null, { 0L })
+        val state = AppState().apply { selectedBudgetId = "budget-1" }
+        session.budgetQueue.budgetReorderQueueState = BudgetReorderQueueState().enqueue(move("held")).enqueue(move("sending"))
+        session.pendingWrites = listOf(write(UNCERTAIN_STATUS, recordType = BUDGET_MUTATION_RECORD).copy(operationId = "held"))
+
+        val work = syncCenterWork(state, session)
+
+        assertEquals(1, work.waitingCount)
+        assertEquals(1, work.attentionCount)
+        assertEquals(work.waitingCount, session.waitingEditCount("budget-1"))
+        assertEquals(work.waitingCount + work.attentionCount, session.pendingEditCount("budget-1"))
+    }
+
+    @Test
+    fun aWaitingPayeeOrAccountWriteIsNotCountedAsASentRecordType() {
+        val session = TandemMobileSession(TandemApiClient(), null, { 0L })
+        val state = AppState().apply { selectedBudgetId = "budget-1" }
+        session.pendingWrites = listOf(write(QUEUED_STATUS, recordType = PAYEE_RECORD), write(QUEUED_STATUS, recordType = ACCOUNT_RECORD))
+
+        assertEquals(0, syncCenterWork(state, session).waitingCount)
+        assertEquals(0, session.waitingEditCount("budget-1"))
+        assertEquals(0, session.pendingEditCount("budget-1"))
+    }
+
+    @Test
+    fun aBudgetWithNothingWaitingCountsNothing() {
+        val session = TandemMobileSession(TandemApiClient(), null, { 0L })
+
+        assertEquals(0, session.waitingEditCount("budget-1"))
+        assertEquals(0, session.pendingEditCount("budget-1"))
+    }
+}

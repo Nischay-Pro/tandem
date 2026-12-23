@@ -21,7 +21,7 @@ try now. See [Sync status](sync-status.md) for the labels shown in the app.
 
 ## Pending changes
 
-**Pending changes** lists the edits saved on this device that Actual hasn't confirmed yet. Open it from **Pending changes** in [Sync Center](sync-center.md), or from the waiting-changes card in Activity.
+**Pending changes** lists the edits saved on this device that Actual hasn't confirmed yet. Open it from **Pending changes** in [Sync Center](sync-center.md), or from the waiting-changes card in Activity. Every count of waiting changes, in Sync Center, **Local data**, the budget lists and the confirmations before you remove a budget or download it again, counts the edits you made: changing one transaction is one change, however many details it touches.
 
 - Planning changes waiting for [Extension Sync](tandem-extension.md) are listed under **Tandem extension**, each with an **Extension** label. Tap one to open Change history.
 - The heading says **Pending changes.** with how many are waiting, **Nothing waiting to sync.** when only changes needing review are left or the server can't be reached, or **All caught up.** when every change is in Actual.

@@ -13,9 +13,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.core.CONFLICT_STATUS
-import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.REJECTED_STATUS
-import app.tandemforactual.ui.core.SENDING_STATUS
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatInteger
@@ -36,6 +34,7 @@ import app.tandemforactual.ui.core.session.planLossFor
 import app.tandemforactual.ui.core.session.removeBudgetBlocker
 import app.tandemforactual.ui.core.session.removeBudgetFromDevice
 import app.tandemforactual.ui.core.session.unsyncedPlanningRecords
+import app.tandemforactual.ui.core.session.waitingEditCount
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -125,7 +124,7 @@ internal fun LocalDataScreen(
             formatInteger(localRecordCount(mobileSession)),
             if (hasSelectedBudget) stringResource(Res.string.local_data_available_offline) else null,
         )
-        LocalDataDeviceSection(mobileSession, localSyncStatus(mobileSession, hasSelectedBudget))
+        LocalDataDeviceSection(state, mobileSession, localSyncStatus(mobileSession, hasSelectedBudget))
         if (hasSelectedBudget) {
             LocalStorageSection {
                 if (!removing) {
@@ -210,10 +209,11 @@ private fun LocalRecordRows(mobileSession: TandemMobileSession) {
 /** Counts of what this device holds for the open budget. */
 @Composable
 private fun LocalDataDeviceSection(
+    state: AppState,
     mobileSession: TandemMobileSession,
     syncStatus: StringResource,
 ) {
-    val queuedCount = mobileSession.pendingWrites.count { it.status == QUEUED_STATUS || it.status == SENDING_STATUS }
+    val queuedCount = mobileSession.waitingEditCount(state.selectedBudgetId)
     val conflictCount = mobileSession.pendingWrites.count { it.status == CONFLICT_STATUS }
     val attentionCount = mobileSession.pendingWrites.count { it.status == UNCERTAIN_STATUS || it.status == REJECTED_STATUS }
     SectionCard(stringResource(Res.string.local_data_on_device), stringResource(syncStatus), animateDetail = true) {
