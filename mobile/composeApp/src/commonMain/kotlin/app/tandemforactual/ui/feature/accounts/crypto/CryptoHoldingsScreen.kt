@@ -53,7 +53,6 @@ import app.tandemforactual.ui.generated.resources.crypto_price_small
 import app.tandemforactual.ui.generated.resources.crypto_prices_as_of
 import app.tandemforactual.ui.generated.resources.crypto_prices_busy
 import app.tandemforactual.ui.generated.resources.crypto_prices_off
-import app.tandemforactual.ui.generated.resources.crypto_prices_off_detail
 import app.tandemforactual.ui.generated.resources.crypto_prices_unknown
 import app.tandemforactual.ui.generated.resources.crypto_prices_unreachable
 import app.tandemforactual.ui.generated.resources.crypto_prices_unreadable
@@ -141,7 +140,6 @@ private fun CryptoPricesOffCard(navigation: AppNavigation) {
     SurfaceCard {
         ListRow(
             stringResource(Res.string.crypto_prices_off),
-            stringResource(Res.string.crypto_prices_off_detail),
             leading = RowLeading.Icon(Lucide.RefreshCw),
             onClick = { navigation.open(AppRoute.CONNECTED_SERVICES) },
         )

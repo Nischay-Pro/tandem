@@ -62,7 +62,6 @@ import app.tandemforactual.ui.generated.resources.household_step_openid_detail
 import app.tandemforactual.ui.generated.resources.household_step_password
 import app.tandemforactual.ui.generated.resources.household_step_password_detail
 import app.tandemforactual.ui.generated.resources.household_step_planning
-import app.tandemforactual.ui.generated.resources.household_step_planning_detail
 import app.tandemforactual.ui.generated.resources.household_step_sign_in
 import app.tandemforactual.ui.generated.resources.household_step_sign_in_detail
 import app.tandemforactual.ui.generated.resources.household_this_budget
@@ -134,7 +133,7 @@ private fun householdShareSteps(
     state: AppState,
     mobileSession: TandemMobileSession,
     openId: Boolean?,
-): List<Pair<UiText, UiText>> =
+): List<Pair<UiText, UiText?>> =
     buildList {
         if (openId != true) {
             add(uiText(Res.string.household_step_openid) to uiText(Res.string.household_step_openid_detail))
@@ -148,7 +147,7 @@ private fun householdShareSteps(
             add(uiText(Res.string.household_step_password) to uiText(Res.string.household_step_password_detail))
         }
         if (mobileSession.planning.syncStatus != PlanningSyncStatus.OFF) {
-            add(uiText(Res.string.household_step_planning) to uiText(Res.string.household_step_planning_detail))
+            add(uiText(Res.string.household_step_planning) to null)
         }
     }
 
@@ -156,7 +155,7 @@ private fun householdShareSteps(
 @Composable
 private fun ShareBudgetSection(
     state: AppState,
-    steps: List<Pair<UiText, UiText>>,
+    steps: List<Pair<UiText, UiText?>>,
     openId: Boolean?,
     share: ((String) -> Unit)?,
 ) {
@@ -172,7 +171,7 @@ private fun ShareBudgetSection(
             if (index > 0) DividerLine()
             ListRow(
                 title.resolve(),
-                detail.resolve(),
+                detail?.resolve(),
                 leading = RowLeading.Letter("${index + 1}"),
                 options = ListRowOptions(showChevron = false),
             )

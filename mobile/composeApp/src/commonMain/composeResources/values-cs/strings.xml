@@ -75,7 +75,6 @@
     <string name="connections_bank_logos_short">Loga bank</string>
     <string name="connections_bank_logos_subtitle">Přímo z webu každé banky</string>
     <string name="connections_exchange_rates">Stahovat směnné kurzy</string>
-    <string name="connections_exchange_rates_detail">Tandem stahuje denní referenční kurzy pro měny v rozpočtu z bezplatné open-source služby Frankfurter. Odesílají se jen kódy měn a data.</string>
     <string name="connections_exchange_rates_shared_limit">Odesílají se jen kódy měn a data</string>
     <string name="connections_exchange_rates_shared_source">Denní referenční kurzy z bezplatné open-source služby Frankfurter</string>
     <string name="connections_exchange_rates_short">Směnné kurzy</string>
@@ -144,7 +143,6 @@
     <string name="mode_advanced_short">Kompaktní a podrobné</string>
     <string name="mode_detail">Oba režimy používají stejný rozpočet i data. Přepnout můžete kdykoli v Nastavení.</string>
     <string name="mode_minimal">Jednoduchý</string>
-    <string name="mode_minimal_detail">Přehledná obrazovka Domů, pár hlavních akcí a srozumitelné vysvětlivky. Všechny funkce rozpočtu zůstávají k dispozici.</string>
     <string name="mode_minimal_short">Přehledný a bez rušení</string>
     <string name="mode_title">Jak podrobné rozhraní vám vyhovuje?</string>
     <string name="module_accounts">Účty</string>
@@ -278,7 +276,6 @@
     <string name="setup_opening_your_budget">Otevírání rozpočtu</string>
     <string name="setup_optional">VOLITELNÉ</string>
     <string name="setup_password">Heslo</string>
-    <string name="setup_password_saved_with_biometrics">Nejde o přihlašovací heslo do Actual. Tandem ho uloží v tomto zařízení a ochrání biometrií.</string>
     <string name="setup_preparing_your_offline_copy">Příprava offline kopie.</string>
     <string name="setup_progress_step">Postup nastavení. Krok %1$d ze 4: %2$s.</string>
     <string name="setup_secure_connection">Zabezpečené připojení</string>
@@ -336,7 +333,6 @@
     <string name="watch_bill_on_glance">Další platba v přehledu</string>
     <string name="watch_bill_on_glance_detail">Zobrazí nadcházející platbu pod zbývající částkou k utracení i na obrazovce plateb.</string>
     <string name="watch_categories_on_glance">Kategorie v přehledu</string>
-    <string name="watch_detail">Hodinky ukazují, kolik zbývá k utracení a jaké platby vás čekají, a přidávají transakce přes Tandem v tomto zařízení. V hodinkách se nic nepřihlašuje ani se tam neukládá kopie rozpočtu.</string>
     <string name="watch_per_day_first">Nejprve částka na den</string>
     <string name="watch_pinned">Připnuté kategorie</string>
     <string name="watch_pinned_empty">Pro výběr kategorií nejprve jednou otevřete rozpočet.</string>

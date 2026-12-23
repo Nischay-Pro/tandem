@@ -155,7 +155,7 @@ class SecurityScreenLockTest {
 
         storeResult = DeviceAuthResult.LOCKED_OUT
         budgetChoice.performScrollTo().performClick()
-        composeTestRule.onNodeWithText("Too many tries. Unlock your device with its screen lock, then try again.").assertExists()
+        composeTestRule.onNodeWithText("Too many tries. Use your screen lock, then try again.").assertExists()
 
         storeResult = DeviceAuthResult.UNAVAILABLE
         budgetChoice.performScrollTo().performClick()

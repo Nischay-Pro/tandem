@@ -79,7 +79,7 @@ class WatchLinkScreenTest {
         showSteps(LinkFlowState(stage = LinkStage.CHECKING, notice = LinkNotice.WRONG_CODE, slow = true))
 
         composeTestRule.onNodeWithText("Checking with your watch…").assertExists()
-        composeTestRule.onNodeWithText("That didn’t match what your watch shows", substring = true).assertExists()
+        composeTestRule.onNodeWithText("That didn’t match your watch", substring = true).assertExists()
         composeTestRule.onNodeWithText("No watch yet", substring = true).assertExists()
     }
 
