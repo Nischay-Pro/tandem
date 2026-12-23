@@ -92,7 +92,7 @@ How that planning key is shared with your other devices depends on whether your 
     - Took the new one → Tandem keeps it and asks you to save it
     - Holds another key → the old recovery key comes back
     - Holds no key at all → Tandem keeps both, and that same sync shares this device's key under the new recovery key
-  - Entering a recovery key or replacing the key finishes that check first. While it can't, replacing the key shows **An earlier start over hasn’t finished. Sync planning details, then try again.**
+  - Entering a recovery key or replacing the key finishes that check first. While it can't, replacing the key shows **An earlier start over hasn’t finished. Sync, then try again.**
   - Tandem asks your Actual server, right then, how the budget is encrypted, and starts over only when the server says it isn't, or that it's encrypted with the key this device has the budget open with. Without an answer from the server, **Connect to your server to start over.** shows instead, and a budget encrypted with a key this device doesn't have never starts over. If your Tandem server is too old to start over, **Update your Tandem server to start over.** shows in place of the button.
 
   </details>

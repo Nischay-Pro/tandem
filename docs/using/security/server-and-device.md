@@ -45,7 +45,7 @@ If a sign-out can't reach the server, a **Couldn't sign out** banner explains wh
 
 Tandem checks what erasing would lose before **Erase** is enabled:
 
-- **Wait for the current sync or change to finish before signing out.**
+- **Wait for the current sync before signing out.**
 - **Some changes haven't reached Actual yet**, with the budget they're in. Open it, then sync or resolve its changes before signing out. This counts edits waiting to be sent and changes already saved in a budget's copy that couldn't be uploaded. The second kind isn't listed under **Pending changes**, and a sync sends it once [read-only](app-lock.md#lock-editing-read-only-mode) is off.
 - **A locked budget has unsynced changes. Unlock it and sync before signing out.**
 - **Budgets under another sign-in have unsynced changes. Their owner must sync or remove them.**

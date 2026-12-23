@@ -38,7 +38,7 @@ To delete a period, open it and tap **Delete**, then **Delete period**. Residenc
 Tandem flags two periods of the same kind in different countries that share a month:
 
 - **Lived in Canada and United States in the same months. Check the dates.**
-- **Tax resident of Canada and United States in the same months. Cross-border tax is worth checking with a professional.**
+- **Tax resident of Canada and United States in the same months. Worth checking with a professional.**
 - **Worked in Canada and United States in the same months.** This one is only a note, since working in two countries at once is common.
 
 The flags are only warnings. Tandem doesn't change either period.

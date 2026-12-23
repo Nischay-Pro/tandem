@@ -55,7 +55,7 @@
     <string name="about_service_actual_detail">Your signed-in server. Budget and bank syncing go through it.</string>
     <string name="about_service_always">Always</string>
     <string name="about_service_banks">Bank websites</string>
-    <string name="about_service_banks_detail">Bank logos, only with Show bank logos. The bank sees only that your device asked.</string>
+    <string name="about_service_banks_detail">Bank logos, only if you turn on Show bank logos. Each linked bank can see that your device asked, but nothing about your budget.</string>
     <string name="about_service_browser">Pages in your browser</string>
     <string name="about_service_browser_detail">Sign-in, bank linking and links open in your browser. Tandem sends nothing itself.</string>
     <string name="about_service_coinlore">CoinLore</string>
@@ -1755,7 +1755,7 @@
     <string name="checkup_rule_missing">Rule no longer on this device</string>
     <string name="checkup_rule_missing_action">It uses a %1$s that no longer exists, so it can’t make the change it promises.</string>
     <string name="checkup_rule_missing_condition">It looks for a %1$s that no longer exists, so that part never matches.</string>
-    <string name="checkup_rule_near_duplicate_detail">These rules make the same changes and differ only in the %1$s they look for. One rule matching any of them does the job.</string>
+    <string name="checkup_rule_near_duplicate_detail">These rules make the same changes and differ only in the %1$s they look for. One rule that matches any of them does the same job.</string>
     <string name="checkup_rule_needs_fixing">Needs fixing</string>
     <string name="checkup_rule_never_runs">Never runs</string>
     <string name="checkup_rule_no_actions_detail">It has no actions, so transactions it matches stay as they are.</string>
@@ -1802,7 +1802,7 @@
     <string name="confirm_amount_title">Confirm amount</string>
     <string name="connections_all_services">Every service Tandem contacts</string>
     <string name="connections_bank_logos">Show bank logos</string>
-    <string name="connections_bank_logos_detail">Downloads each bank’s logo. The bank sees your device asked, not your budget.</string>
+    <string name="connections_bank_logos_detail">Tandem downloads each linked bank’s logo from that bank’s website. The bank can see that your device asked, but nothing about your budget.</string>
     <string name="connections_bank_logos_shared_limit">The bank sees that your device asked, nothing about your budget</string>
     <string name="connections_bank_logos_shared_source">Logos come from each linked bank’s website</string>
     <string name="connections_bank_logos_short">Bank logos</string>
@@ -3081,7 +3081,7 @@
     <string name="planning_sync_folder_missing_detail">Tandem can’t find the folder. It may have been moved or deleted. Pick or set up a folder again.</string>
     <string name="planning_sync_folder_rejected_detail">The WebDAV username or password was rejected. Set up WebDAV again to keep syncing planning details.</string>
     <string name="planning_sync_folder_waiting_detail">They’ll sync when your folder is ready on this device. Your budget syncs as usual.</string>
-    <string name="planning_sync_key_move_detail">Planning details use an older budget password. A device that syncs them moves them when it opens this budget. If none is left, start over in Sync Center.</string>
+    <string name="planning_sync_key_move_detail">Planning details are still locked with an older budget password. A device that already syncs them moves them to the current password when it opens this budget. If no such device is left, start over in Sync Center.</string>
     <string name="planning_sync_no_access_detail">Tandem Extension Sync says your Actual sign-in can’t open this budget. They’ll sync once it can.</string>
     <string name="planning_sync_pick_folder_again">Pick folder again</string>
     <string name="planning_sync_recovery_key_detail">Another device already shares planning details for this budget. Enter its recovery key in Settings.</string>
@@ -3808,7 +3808,7 @@
     <string name="retirement_limits_au_carried">Unused concessional cap carried forward into %1$s</string>
     <string name="retirement_limits_au_deduction">Personal contributions you’ll claim as a tax deduction in %1$s (notice of intent)</string>
     <string name="retirement_limits_au_deduction_note">Enter the notices of intent you give your fund for that financial year. They count toward the concessional cap.</string>
-    <string name="retirement_limits_au_note">Shown in myGov if your balance was under $500,000 on 30 June last year. Leave blank if none.</string>
+    <string name="retirement_limits_au_note">myGov shows this when your total super balance was under $500,000 on 30 June last year. Leave it blank if you can’t carry any forward.</string>
     <string name="retirement_limits_field">%1$s limit for %2$s</string>
     <string name="retirement_limits_intro">Limits are each country’s published figures. Enter your own if a rule changes.</string>
     <string name="retirement_limits_last_known">Last known: %1$s (not published yet)</string>
@@ -6032,8 +6032,8 @@
     <string name="sync_done">Done</string>
     <string name="sync_download_again_confirm">Download again</string>
     <plurals name="sync_download_again_copy_only">
-        <item quantity="one">%1$d change exists only on this device. Tandem tries to send it first, otherwise it stays in the set-aside copy.</item>
-        <item quantity="other">%1$d changes exist only on this device. Tandem tries to send them first, otherwise they stay in the set-aside copy.</item>
+        <item quantity="one">%1$d change is saved only on this device. Tandem tries to send it to Actual first. If it can’t, the change stays in the copy it sets aside.</item>
+        <item quantity="other">%1$d changes are saved only on this device. Tandem tries to send them to Actual first. If it can’t, the changes stay in the copy it sets aside.</item>
     </plurals>
     <string name="sync_download_again_copy_only_unknown">Some changes may be saved only on this device. Tandem tries to send them to Actual first. If it can’t, they stay in the copy it sets aside.</string>
     <string name="sync_download_again_dismiss">Keep this copy</string>

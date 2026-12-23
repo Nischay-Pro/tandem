@@ -67,6 +67,7 @@
     <string name="card_network_none">Nenhuma</string>
     <string name="connections_all_services">Todos os serviços que o Tandem acessa</string>
     <string name="connections_bank_logos">Mostrar logos dos bancos</string>
+    <string name="connections_bank_logos_detail">O Tandem baixa o logo de cada banco conectado diretamente do site oficial. O banco consegue ver que seu aparelho fez a solicitação, mas não tem acesso a nada do seu orçamento.</string>
     <string name="connections_bank_logos_shared_limit">O banco vê que seu aparelho fez o pedido, mas nada sobre o seu orçamento</string>
     <string name="connections_bank_logos_shared_source">Os logos vêm do site de cada banco conectado</string>
     <string name="connections_bank_logos_short">Logos de bancos</string>

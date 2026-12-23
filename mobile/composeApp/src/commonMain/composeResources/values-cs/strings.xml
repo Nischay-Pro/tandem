@@ -69,6 +69,7 @@
     <string name="card_network_none">Žádná</string>
     <string name="connections_all_services">Všechny služby, se kterými Tandem komunikuje</string>
     <string name="connections_bank_logos">Zobrazovat loga bank</string>
+    <string name="connections_bank_logos_detail">Tandem stahuje logo každé propojené banky přímo z jejího webu. Banka vidí jen požadavek ze zařízení, nikoli informace o rozpočtu.</string>
     <string name="connections_bank_logos_shared_limit">Banka vidí jen požadavek ze zařízení, nic o rozpočtu</string>
     <string name="connections_bank_logos_shared_source">Loga pocházejí přímo z webu každé propojené banky</string>
     <string name="connections_bank_logos_short">Loga bank</string>

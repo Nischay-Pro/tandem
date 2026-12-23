@@ -66,6 +66,7 @@
     <string name="card_network_none">无</string>
     <string name="connections_all_services">Tandem 会连接的所有服务</string>
     <string name="connections_bank_logos">显示银行图标</string>
+    <string name="connections_bank_logos_detail">Tandem 会直接从各关联银行的官网获取图标。银行仅会收到设备请求，不会获取任何预算数据。</string>
     <string name="connections_bank_logos_shared_limit">银行仅知晓设备发起了请求，无法获取任何预算信息</string>
     <string name="connections_bank_logos_shared_source">图标直接来自各关联银行官网</string>
     <string name="connections_bank_logos_short">银行图标</string>

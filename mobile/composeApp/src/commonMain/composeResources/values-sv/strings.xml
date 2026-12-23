@@ -67,6 +67,7 @@
     <string name="card_network_none">Inget</string>
     <string name="connections_all_services">Alla tjänster som Tandem kontaktar</string>
     <string name="connections_bank_logos">Visa banklogotyper</string>
+    <string name="connections_bank_logos_detail">Tandem hämtar logotypen direkt från respektive banks webbplats. Banken kan se att din enhet hämtade bilden, men får aldrig veta något om din budget.</string>
     <string name="connections_bank_logos_shared_limit">Banken ser att din enhet hämtade bilden, inget om din budget</string>
     <string name="connections_bank_logos_shared_source">Logotyper hämtas från respektive kopplad banks webbplats</string>
     <string name="connections_bank_logos_short">Banklogotyper</string>

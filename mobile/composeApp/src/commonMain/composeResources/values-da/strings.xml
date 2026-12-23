@@ -66,6 +66,7 @@
     <string name="card_network_none">Ingen</string>
     <string name="connections_all_services">Alle tjenester, Tandem kontakter</string>
     <string name="connections_bank_logos">Vis banklogoer</string>
+    <string name="connections_bank_logos_detail">Tandem henter logoet for hver tilknyttet bank fra bankens hjemmeside. Banken kan se, at din enhed forespørger logoet, men intet om dit budget.</string>
     <string name="connections_bank_logos_shared_limit">Banken kan se, at din enhed henter logoet – intet om dit budget</string>
     <string name="connections_bank_logos_shared_source">Logoer hentes fra hver tilknyttet banks hjemmeside</string>
     <string name="connections_bank_logos_short">Banklogoer</string>

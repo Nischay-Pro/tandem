@@ -69,6 +69,7 @@
     <string name="card_network_none">Brak</string>
     <string name="connections_all_services">Wszystkie usługi, z którymi łączy się Tandem</string>
     <string name="connections_bank_logos">Pokazuj logo banków</string>
+    <string name="connections_bank_logos_detail">Tandem pobiera logo każdego połączonego banku z jego strony internetowej. Bank widzi zapytanie z Twojego urządzenia, ale nie ma dostępu do żadnych danych o budżecie.</string>
     <string name="connections_bank_logos_shared_limit">Bank widzi zapytanie z Twojego urządzenia, ale nic poza tym — żadnych danych o budżecie</string>
     <string name="connections_bank_logos_shared_source">Logo pobierane ze strony internetowej każdego połączonego banku</string>
     <string name="connections_bank_logos_short">Logo banków</string>

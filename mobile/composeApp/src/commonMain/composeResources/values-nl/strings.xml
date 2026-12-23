@@ -65,6 +65,7 @@
     <string name="card_network_none">Geen</string>
     <string name="connections_all_services">Elke dienst waarmee Tandem verbinding maakt</string>
     <string name="connections_bank_logos">Banklogo’s tonen</string>
+    <string name="connections_bank_logos_detail">Tandem downloadt het logo van elke gekoppelde bank vanaf de website van die bank. De bank ziet dat je apparaat het opvraagt, maar niets over je budget.</string>
     <string name="connections_bank_logos_shared_limit">De bank ziet dat je apparaat het opvraagt, niets over je budget</string>
     <string name="connections_bank_logos_shared_source">Logo’s komen van de website van elke gekoppelde bank</string>
     <string name="connections_bank_logos_short">Banklogo’s</string>
