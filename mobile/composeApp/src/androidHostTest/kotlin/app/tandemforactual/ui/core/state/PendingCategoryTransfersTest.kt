@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.state
 
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.SearchableBudgetTransaction
+import app.tandemforactual.data.queued.WaitingActivity
 import app.tandemforactual.ui.core.format.ENGLISH_TRANSACTION_DATE_LABELS
 import app.tandemforactual.ui.core.format.MissingNames
 import app.tandemforactual.ui.core.session.BudgetReorderKind
@@ -309,7 +310,8 @@ class PendingCategoryTransfersTest {
 
     @Test
     fun pendingActivityInTheDeletedCategoryCountsInTheTransferCategory() {
-        val summary = summary(envelopeDecember, listOf(delete("utilities", "coffee")))!!.withPendingActivity(mapOf("utilities" to -500L))
+        val waiting = WaitingActivity(mapOf("2026-12" to mapOf("utilities" to -500L)))
+        val summary = summary(envelopeDecember, listOf(delete("utilities", "coffee")), activity = waiting)!!
 
         assertEquals(Row(22_000, -22_995, 30_582, true), summary.row("coffee"))
         assertEquals(-23_995L, summary.totalSpentMinor)
@@ -413,6 +415,7 @@ class PendingCategoryTransfersTest {
         mutations: List<QueuedBudgetReorder>,
         deleted: Set<String> = setOf("utilities"),
         history: List<BudgetRecordEntity> = emptyList(),
+        activity: WaitingActivity = WaitingActivity(),
     ) = liveBudgetMonthSummary(
         month,
         emptyList(),
@@ -420,6 +423,7 @@ class PendingCategoryTransfersTest {
         deletedCategoryIds = deleted,
         pendingBudgetMutations = mutations,
         monthHistory = history + month,
+        activity = activity,
     )
 
     private fun set(

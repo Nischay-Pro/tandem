@@ -25,6 +25,7 @@ import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.SearchableBudgetTransaction
 import app.tandemforactual.data.planning.ExchangeRate
 import app.tandemforactual.data.planning.MonthStart
+import app.tandemforactual.data.queued.WaitingActivity
 import app.tandemforactual.data.queued.WaitingEdits
 import app.tandemforactual.data.store.countingSources
 import app.tandemforactual.ui.core.format.budgetCurrencyCode
@@ -244,8 +245,13 @@ internal fun rememberAppCounting(
     mobileSession: TandemMobileSession,
 ): AppCounting? = rememberBuiltCounting(state, mobileSession)?.counting
 
-/** [budgetId]'s budget edits waiting to sync, read as counting and the budget screen read them. */
-internal fun TandemMobileSession.waitingEditsFor(budgetId: String): WaitingEdits = budgetQueue.waitingEditsFor(budgetId, categoryRecords)
+/** [budgetId]'s budget edits and transaction changes waiting to sync, read as counting and the budget screen read them. */
+internal fun TandemMobileSession.waitingEditsFor(budgetId: String): WaitingEdits =
+    budgetQueue.waitingEditsFor(budgetId, categoryRecords).copy(activity = waitingActivityFor(budgetId))
+
+/** What [budgetId]'s transaction changes waiting to sync add to its months, or nothing for a budget not open. */
+internal fun TandemMobileSession.waitingActivityFor(budgetId: String): WaitingActivity =
+    if (waitingActivityBudgetId == budgetId) waitingActivity else WaitingActivity()
 
 /** [waitingEditsFor] kept current as the queue and the budget's categories change. */
 @Composable

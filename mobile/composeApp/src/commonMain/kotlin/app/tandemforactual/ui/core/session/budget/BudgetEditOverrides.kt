@@ -3,7 +3,7 @@ package app.tandemforactual.ui.core.session.budget
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.database.OutboxOperationEntity
-import app.tandemforactual.data.queued.leftOutWhileHeld
+import app.tandemforactual.data.queued.countedWhileWaiting
 import app.tandemforactual.ui.core.BUDGET_MUTATION_RECORD
 import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.REJECTED_STATUS
@@ -40,9 +40,10 @@ internal fun BudgetEditQueue.pendingBudgetMutationsFor(budgetId: String): List<Q
             budgetId
     }
 
-/** [budgetId]'s waiting changes that figures include: all but those [leftOutWhileHeld]. */
+/** [budgetId]'s waiting changes that figures include, as saved data counts them: all but reviewed ones not [countedWhileWaiting]. */
 internal fun BudgetEditQueue.countedMutationsFor(budgetId: String): List<QueuedBudgetReorder> {
-    val held = budgetMutationReviewsFor(budgetId).filter { leftOutWhileHeld(it.action) }.mapTo(mutableSetOf()) { it.operationId }
+    val held =
+        budgetMutationReviewsFor(budgetId).filterNot { countedWhileWaiting(it.status, it.action) }.mapTo(mutableSetOf()) { it.operationId }
     return pendingBudgetMutationsFor(budgetId).filterNot { it.operationId in held }
 }
 

@@ -96,7 +96,8 @@ internal fun QueuedBudgetEdit.capped(): Boolean {
 /**
  * The queued [edits] replayed on [month], [monthId], in queue order. [carried] is how much the earlier months' edits
  * change the month's To Budget. [reached] holds what Actual works out at each edit's point in the queue; a cap not yet
- * there is worked out here and kept.
+ * there is worked out here and kept. [waiting] is what waiting transactions add to each category's activity, which an
+ * income category set to hold its money holds too.
  */
 internal fun monthEdits(
     monthId: String,
@@ -105,8 +106,9 @@ internal fun monthEdits(
     homes: CategoryHomes,
     carried: Long,
     reached: ReachedAmounts,
+    waiting: Map<String, Long>,
 ): MonthEdits {
-    val replay = MonthReplay(month, homes, carried, reached)
+    val replay = MonthReplay(month, homes, carried, reached, waiting)
     edits.forEach { replay.apply(it, monthId) }
     return MonthEdits(replay.merged, replay.carryovers, replay.held, replay.holdChanged, replay.byHand, replay.autoHeld())
 }
@@ -116,6 +118,7 @@ private class MonthReplay(
     val homes: CategoryHomes,
     carried: Long,
     val reached: ReachedAmounts,
+    waiting: Map<String, Long>,
 ) {
     private val synced =
         month
@@ -134,7 +137,7 @@ private class MonthReplay(
     val toBudget = (month.long(TO_BUDGET_FIELD) ?: 0L) + carried
     val syncedHeld = month.long(FOR_NEXT_MONTH_FIELD) ?: 0L
     val heldByHand = month.long(HELD_BY_HAND_FIELD)
-    val incomeRows = month.incomeRows()
+    val incomeRows = month.incomeRows().mapValues { (id, row) -> (row.first + (waiting[id] ?: 0L)) to row.second }
     var byHand = heldByHand ?: syncedHeld
     private var holdEdited = false
     val held: Long

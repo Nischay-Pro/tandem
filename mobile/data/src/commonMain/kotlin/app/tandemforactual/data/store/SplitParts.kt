@@ -3,10 +3,8 @@ package app.tandemforactual.data.store
 import app.tandemforactual.data.database.BudgetRecordDao
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.SearchableBudgetTransaction
+import app.tandemforactual.data.queued.PARENT_ID_FIELD
 import kotlinx.serialization.json.JsonObject
-
-internal const val PARENT_ID_FIELD = "parentId"
-internal const val IS_PARENT_FIELD = "isParent"
 
 /**
  * Counts a split whose parts are all deleted as one transaction, as Actual makes it, and as a split again when [part]

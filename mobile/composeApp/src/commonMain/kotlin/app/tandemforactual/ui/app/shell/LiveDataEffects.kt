@@ -41,10 +41,8 @@ import app.tandemforactual.ui.core.session.budget.pendingCategoryTransfersFor
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
-import app.tandemforactual.ui.core.state.PendingActivityOverlay
 import app.tandemforactual.ui.core.state.PendingCategorySummary
 import app.tandemforactual.ui.core.state.buildLiveTransactionItems
-import app.tandemforactual.ui.core.state.isOffBudgetAccount
 import app.tandemforactual.ui.core.state.kindsFromPlanning
 import app.tandemforactual.ui.core.state.liveAccountSummaries
 import app.tandemforactual.ui.core.state.liveBudgetMonthSummary
@@ -52,9 +50,7 @@ import app.tandemforactual.ui.core.state.liveScheduleSummaries
 import app.tandemforactual.ui.core.state.liveUncategorizedItems
 import app.tandemforactual.ui.core.state.monthWalkStart
 import app.tandemforactual.ui.core.state.owedOnly
-import app.tandemforactual.ui.core.state.pendingTransactionActivity
-import app.tandemforactual.ui.core.state.recordBody
-import app.tandemforactual.ui.core.state.withPendingActivity
+import app.tandemforactual.ui.core.state.waitingActivityFor
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.schedules_unnamed
 import kotlinx.coroutines.Dispatchers
@@ -314,11 +310,11 @@ private fun BudgetMonthSummaryEffect(
 ) {
     val show by rememberUpdatedState(onSummary)
     val edits = rememberPendingBudgetEdits(state, mobileSession, monthId)
-    val activityOverlay = remember(state.selectedBudgetId) { PendingActivityOverlay() }
     val repository = mobileSession.repository
+    val activity = mobileSession.waitingActivityFor(state.selectedBudgetId)
     val walking =
-        remember(edits.pendingBudgetMutations, monthId) {
-            monthWalkStart(edits.pendingBudgetMutations, monthId) != null
+        remember(edits.pendingBudgetMutations, monthId, activity) {
+            monthWalkStart(edits.pendingBudgetMutations, monthId, activity) != null
         }
     val monthHistory by
         remember(repository, state.selectedBudgetId, walking) {
@@ -333,8 +329,7 @@ private fun BudgetMonthSummaryEffect(
         mobileSession.categoryGroupRecords,
         edits,
         monthId,
-        mobileSession.pendingWrites,
-        mobileSession.accountRecords,
+        activity,
     ) {
         val monthRecord =
             record?.takeIf {
@@ -342,7 +337,6 @@ private fun BudgetMonthSummaryEffect(
             }
         val monthCategories = mobileSession.categoryRecords
         val monthCategoryGroups = mobileSession.categoryGroupRecords
-        val activity = activityOverlay.activityFor(mobileSession, monthId, monthRecord)
         val summary =
             withContext(Dispatchers.Default) {
                 liveBudgetMonthSummary(
@@ -361,7 +355,8 @@ private fun BudgetMonthSummaryEffect(
                     edits.categoryCarryoverOverrides,
                     edits.pendingBudgetMutations,
                     monthHistory,
-                )?.withPendingActivity(activity)
+                    activity,
+                )
             }
         show(summary)
     }
@@ -421,21 +416,6 @@ private fun rememberPendingBudgetEdits(
                 state,
                 monthId,
             ) { budgetQueue.pendingCategoryCarryoverOverrides(state.selectedBudgetId, monthId) },
-    )
-}
-
-/** Category activity from transaction edits the selected month doesn't include yet. */
-private fun PendingActivityOverlay.activityFor(
-    mobileSession: TandemMobileSession,
-    monthId: String,
-    monthRecord: BudgetRecordEntity?,
-): Map<String, Long> {
-    val writes = mobileSession.pendingWrites
-    val offBudgetAccountIds = mobileSession.accountRecords.filter { it.recordBody().isOffBudgetAccount() }.mapTo(HashSet()) { it.recordId }
-    return update(
-        pendingTransactionActivity(writes, monthId, offBudgetAccountIds),
-        writes.mapTo(HashSet()) { it.operationId },
-        monthRecord?.let { "${it.recordId}|${it.remoteRevision}" },
     )
 }
 

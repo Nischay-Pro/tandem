@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.feature.budget.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -10,14 +11,27 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.data.queued.WaitingActivity
 import app.tandemforactual.data.store.observeRecords
 import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
+import app.tandemforactual.ui.core.CATEGORIES_FIELD
+import app.tandemforactual.ui.core.CATEGORY_GROUPS_FIELD
+import app.tandemforactual.ui.core.ID_FIELD
+import app.tandemforactual.ui.core.format.monthIdOf
+import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.format.reportMonthLabel
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.queuedMonthSummary
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.activityMinor
+import app.tandemforactual.ui.core.state.assignedMinor
 import app.tandemforactual.ui.core.state.formatAmount
+import app.tandemforactual.ui.core.state.objects
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
+import app.tandemforactual.ui.core.state.recordBody
+import app.tandemforactual.ui.core.state.stringValue
+import app.tandemforactual.ui.core.state.waitingActivityFor
 import app.tandemforactual.ui.design.buttons.SegmentedSelector
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -29,6 +43,7 @@ import app.tandemforactual.ui.design.templates.MoneyAmountInput
 import app.tandemforactual.ui.feature.budget.BudgetMonthsView
 import app.tandemforactual.ui.feature.budget.grid.BudgetGridData
 import app.tandemforactual.ui.feature.budget.grid.BulkFill
+import app.tandemforactual.ui.feature.budget.grid.BulkHistory
 import app.tandemforactual.ui.feature.budget.grid.GridKey
 import app.tandemforactual.ui.feature.budget.grid.MonthFigures
 import app.tandemforactual.ui.feature.budget.grid.bulkAmount
@@ -48,6 +63,7 @@ import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonObject
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -79,7 +95,7 @@ internal fun BudgetGridBulkSheet(
     val amount = state.parseAmountMinorUnits(amountText)
 
     fun proposed(key: GridKey): Long? =
-        data.amounts(key)?.budgeted?.let { current -> bulkAmount(fill, key, current, amount, percent) { history[it] } }
+        data.amounts(key)?.budgeted?.let { current -> bulkAmount(fill, key, current, amount, percent, history) }
 
     fun close() {
         grid.bulkOpen = false
@@ -158,34 +174,67 @@ private fun BulkFillChoice(
     }
 }
 
-/** What each category budgeted and spent in the year before the months being filled, read once the sheet opens. */
+/**
+ * What each category budgeted and its activity in the months a fill over [targets] reads, with edits and transactions
+ * still waiting, and the month each category first had a budget or activity, read once the sheet opens.
+ */
 @Composable
 private fun rememberBulkHistory(
     state: AppState,
     mobileSession: TandemMobileSession,
     targets: Set<String>,
     open: Boolean,
-) = produceState<Map<GridKey, MonthFigures>>(emptyMap(), open, targets) {
-    val repository = mobileSession.repository
-    if (!open || repository == null) return@produceState
-    val wanted = bulkHistoryMonths(targets)
-    val budgetId = state.selectedBudgetId
-    val records = repository.observeRecords(budgetId, BUDGET_MONTH_RECORD).first()
-    val categories = mobileSession.categoryRecords
-    val groups = mobileSession.categoryGroupRecords
-    val queue = mobileSession.budgetQueue
-    value =
-        withContext(Dispatchers.Default) {
-            records
-                .filter { it.recordId in wanted }
-                .flatMap { record ->
-                    val month = queue.queuedMonthSummary(budgetId, record, categories, groups, records) ?: return@flatMap emptyList()
-                    month.groups.flatMap { it.categories }.map { category ->
-                        GridKey(category.id, record.recordId) to
-                            MonthFigures(category.assignedMinor, (-category.activityMinor).coerceAtLeast(0))
-                    }
-                }.toMap()
-        }
+): State<BulkHistory> {
+    val currentMonth = monthIdOf(rememberTodayIsoDate())
+    return produceState(BulkHistory(currentMonth = currentMonth), open, targets, currentMonth) {
+        val repository = mobileSession.repository
+        if (!open || repository == null) return@produceState
+        val wanted = bulkHistoryMonths(targets, currentMonth)
+        val budgetId = state.selectedBudgetId
+        val records = repository.observeRecords(budgetId, BUDGET_MONTH_RECORD).first()
+        val categories = mobileSession.categoryRecords
+        val groups = mobileSession.categoryGroupRecords
+        val queue = mobileSession.budgetQueue
+        val activity = mobileSession.waitingActivityFor(budgetId)
+        value =
+            withContext(Dispatchers.Default) {
+                val figures =
+                    records
+                        .filter { it.recordId in wanted }
+                        .flatMap { record ->
+                            val month = queue.queuedMonthSummary(budgetId, record, categories, groups, records, activity)
+                            month?.groups.orEmpty().flatMap { it.categories }.map { category ->
+                                GridKey(category.id, record.recordId) to MonthFigures(category.assignedMinor, category.activityMinor)
+                            }
+                        }.toMap()
+                BulkHistory(figures, firstActivity(records, figures, activity), currentMonth)
+            }
+    }
 }
+
+/** The first month each category was budgeted or had activity, synced, waiting or among [figures]. */
+private fun firstActivity(
+    records: List<BudgetRecordEntity>,
+    figures: Map<GridKey, MonthFigures>,
+    activity: WaitingActivity,
+): Map<String, String> {
+    val synced =
+        records.flatMap { record ->
+            record
+                .recordBody()
+                ?.let(::categoryFigures)
+                .orEmpty()
+                .filter { (_, month) -> month.budgeted != 0L || month.activity != 0L }
+                .map { (id, _) -> id to record.recordId }
+        }
+    val shown = figures.filterValues { it.budgeted != 0L || it.activity != 0L }.keys.map { it.categoryId to it.monthId }
+    val waiting = activity.months.flatMap { (month, amounts) -> amounts.filterValues { it != 0L }.keys.map { it to month } }
+    return (synced + shown + waiting).groupBy({ it.first }, { it.second }).mapValues { (_, months) -> months.min() }
+}
+
+private fun categoryFigures(month: JsonObject): List<Pair<String, MonthFigures>> =
+    month.objects(CATEGORY_GROUPS_FIELD).flatMap { it.objects(CATEGORIES_FIELD) }.mapNotNull { category ->
+        category.stringValue(ID_FIELD)?.let { it to MonthFigures(category.assignedMinor(), category.activityMinor()) }
+    }
 
 private const val FILLS_PER_ROW = 3

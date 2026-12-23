@@ -31,7 +31,7 @@ class DestructiveFallbackTest {
 
                     val connection = BundledSQLiteDriver().open(file.path)
                     try {
-                        assertEquals(14L, connection.longValue("PRAGMA user_version"), "version $version")
+                        assertEquals(15L, connection.longValue("PRAGMA user_version"), "version $version")
                         assertEquals(0L, connection.longValue("SELECT COUNT(*) FROM sqlite_master WHERE name = 'legacy_cache'"))
                         assertEquals(0L, connection.longValue("SELECT COUNT(*) FROM sync_outbox"))
                     } finally {

@@ -11,7 +11,7 @@ data class OverspentCategory(
 /** Expense categories with a negative balance in one Actual budget month; income and hidden categories are left out. */
 fun overspentCategories(budgetMonthJson: String): List<OverspentCategory> = budgetMonthCategories(budgetMonthJson).overspent()
 
-/** [overspentCategories] of a [month] already read, such as one with the budget edits still waiting to sync. */
+/** [overspentCategories] of a [month] already read, such as one with the changes still waiting to sync. */
 fun overspentCategories(month: JsonObject): List<OverspentCategory> = budgetMonthCategories(month).overspent()
 
 private fun List<WidgetCategory>.overspent(): List<OverspentCategory> =

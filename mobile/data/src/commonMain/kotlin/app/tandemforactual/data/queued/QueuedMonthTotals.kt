@@ -56,36 +56,39 @@ fun queuedMonthTotals(
 }
 
 /**
- * [this], the synced record of [monthId], as it reads once [edits] sync, for the surfaces that show a month's figures
- * without the app: each category's budget, spending, balance and rollover, with deleted categories gone, and the month's
- * totals. [history] holds the budget's month records, read only when [monthWalkStart] needs them.
+ * [this], the synced record of [monthId], as it reads once [edits] and the transaction changes behind [activity] sync,
+ * for the surfaces that show a month's figures without the app: each category's budget, spending, balance and rollover,
+ * with deleted categories gone, and the month's totals. [history] holds the budget's month records, read only when
+ * [monthWalkStart] needs them.
  */
 fun JsonObject.withQueuedEdits(
     monthId: String,
     edits: List<QueuedBudgetEdit>,
     history: List<BudgetRecordEntity>,
+    activity: WaitingActivity = WaitingActivity(),
 ): JsonObject {
-    if (edits.isEmpty()) return this
+    if (edits.isEmpty() && !activity.reaches(monthId)) return this
     val envelope = long(TO_BUDGET_FIELD) != null
     val structure = QueuedStructure(edits)
-    val walked = walkMonths(history, monthId, this, edits)
-    val changes = monthChanges(walked, edits, structure.categories, structure.moves, envelope)
+    val walked = walkMonths(history, monthId, this, edits, activity)
+    val changes = monthChanges(walked, edits, structure.categories, structure.moves, envelope, activity)
     return QueuedMonthPatch(this, changes, structure, envelope).patched()
 }
 
 /**
- * Each of [months], by id, as [withQueuedEdits] reads it once [edits] sync, oldest first, in a single walk over them all,
- * for the surfaces that read many months at once.
+ * Each of [months], by id, as [withQueuedEdits] reads it once [edits] and [activity] sync, oldest first, in a single walk
+ * over them all, for the surfaces that read many months at once.
  */
 fun queuedMonths(
     months: List<Pair<String, JsonObject>>,
     edits: List<QueuedBudgetEdit>,
+    activity: WaitingActivity = WaitingActivity(),
 ): List<Pair<String, JsonObject>> {
     val sorted = months.sortedBy { it.first }
-    if (edits.isEmpty() || sorted.isEmpty()) return sorted
+    if ((edits.isEmpty() && activity.isEmpty()) || sorted.isEmpty()) return sorted
     val envelope = sorted.last().second.long(TO_BUDGET_FIELD) != null
     val structure = QueuedStructure(edits)
-    val changes = eachMonthChanges(sorted, edits, structure.categories, structure.moves, envelope)
+    val changes = eachMonthChanges(sorted, edits, structure.categories, structure.moves, envelope, activity)
     return sorted.zip(changes) { (id, month), change -> id to QueuedMonthPatch(month, change, structure, envelope).patched() }
 }
 
@@ -98,7 +101,7 @@ private class QueuedStructure(
     val moves = edits.groupsOf(setOf(QueuedEditKind.MOVE_CATEGORY_TO_GROUP))
 }
 
-private val groupCreateKinds = setOf(QueuedEditKind.CREATE_CATEGORY_GROUP, QueuedEditKind.REFRESH_CATEGORY_GROUP_CREATE)
+internal val groupCreateKinds = setOf(QueuedEditKind.CREATE_CATEGORY_GROUP, QueuedEditKind.REFRESH_CATEGORY_GROUP_CREATE)
 
 private val categoryCreateKinds = setOf(QueuedEditKind.CREATE_CATEGORY, QueuedEditKind.REFRESH_CATEGORY_CREATE)
 
@@ -218,7 +221,7 @@ private class QueuedMonthPatch(
             category +
                 listOfNotNull(
                     category.field(BUDGETED_FIELD, ASSIGNED_FIELD) to JsonPrimitive(assigned),
-                    category.field(ACTIVITY_FIELD, SPENT_FIELD) to JsonPrimitive(figures.activityMinor),
+                    category.field(ACTIVITY_FIELD, SPENT_FIELD, RECEIVED_FIELD) to JsonPrimitive(figures.activityMinor),
                     BALANCE_FIELD to JsonPrimitive(figures.balanceMinor + (assigned - figures.assignedMinor)),
                     carryover?.let { CARRYOVER_FIELD to JsonPrimitive(it) },
                 ),
@@ -235,8 +238,8 @@ private fun JsonObject.isShownExpense(): Boolean = isIncomeGroup() != true && fl
 
 private fun JsonObject.withCategories(categories: List<JsonObject>) = JsonObject(this + (CATEGORIES_FIELD to JsonArray(categories)))
 
-/** The field [this] keeps a figure in: [preferred] unless only [other] is there. */
+/** The field [this] keeps a figure in: [preferred] unless only one of [others] is there. */
 private fun JsonObject.field(
     preferred: String,
-    other: String,
-): String = if (preferred !in this && other in this) other else preferred
+    vararg others: String,
+): String = if (preferred in this) preferred else others.firstOrNull { it in this } ?: preferred

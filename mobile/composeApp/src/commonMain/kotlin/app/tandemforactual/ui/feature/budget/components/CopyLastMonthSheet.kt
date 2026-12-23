@@ -22,6 +22,7 @@ import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.monthBefore
 import app.tandemforactual.ui.core.state.queuedEdits
+import app.tandemforactual.ui.core.state.waitingActivityFor
 import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -191,9 +192,10 @@ private suspend fun TandemMobileSession.queuedMonthCopy(state: AppState): Queued
     val copied = budgetEdits.copiedBudgets(budgetId, month, state.encryptedPassword.takeIf { it.isNotBlank() }) ?: return null
     val records = repository.observeRecords(budgetId, BUDGET_MONTH_RECORD).first()
     val queue = budgetQueue
+    val activity = waitingActivityFor(budgetId)
     val summary = { monthId: String ->
         val record = records.firstOrNull { it.recordId == monthId }
-        queue.queuedMonthSummary(budgetId, record, categoryRecords, categoryGroupRecords, records)
+        queue.queuedMonthSummary(budgetId, record, categoryRecords, categoryGroupRecords, records, activity)
     }
     val thisMonth = summary(month) ?: return null
     val tracking = state.budgetDisplaySettings?.budgetType == TRACKING_BUDGET_TYPE
