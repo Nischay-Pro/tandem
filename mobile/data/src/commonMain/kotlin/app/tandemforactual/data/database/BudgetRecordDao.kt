@@ -8,5 +8,6 @@ interface BudgetRecordDao :
     BudgetVisibleRecordQueries,
     BudgetTransactionQueries,
     BudgetRecordLookups,
+    BudgetRecordRepairs,
     BudgetRecordReports,
     RecordTransactionRenames

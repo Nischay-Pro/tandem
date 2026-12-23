@@ -330,7 +330,9 @@ private fun SignOutSection(
 
             mobileSession.deviceRevocationError != null -> {
                 ListRow(
-                    stringResource(Res.string.server_sign_out_locally),
+                    stringResource(
+                        if (mobileSession.isRevokingDevice) Res.string.server_signing_out else Res.string.server_sign_out_locally,
+                    ),
                     stringResource(Res.string.server_sign_out_locally_detail),
                     leading = RowLeading.Icon(Lucide.LogOut),
                     options = ListRowOptions(muted = mobileSession.isRevokingDevice),

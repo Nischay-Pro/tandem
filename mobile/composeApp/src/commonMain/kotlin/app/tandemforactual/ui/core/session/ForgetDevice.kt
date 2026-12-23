@@ -54,8 +54,13 @@ private suspend fun TandemMobileSession.revokeDevice(): Boolean {
 internal suspend fun TandemMobileSession.forgetDeviceLocally() {
     if (authenticatedDevice == null || isRevokingDevice) return
     deviceRevocationError = null
-    val owner = ownerToHide()
-    if (hideBudgets(owner)) clearDeviceSession(hidden = owner != null)
+    isRevokingDevice = true
+    try {
+        val owner = ownerToHide()
+        if (hideBudgets(owner)) clearDeviceSession(hidden = owner != null)
+    } finally {
+        isRevokingDevice = false
+    }
 }
 
 /** Hides [owner]'s budgets, if signing out hides any; false, still signed in, when that couldn't be saved. */

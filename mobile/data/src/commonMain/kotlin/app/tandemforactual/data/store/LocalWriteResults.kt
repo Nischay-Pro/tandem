@@ -111,6 +111,7 @@ suspend fun LocalBudgetRepository.markWriteCommitted(
             operation.budgetId,
             operation.recordType,
             operation.recordId,
+            remoteRecord?.bodyJson,
         )
         if (operation.recordType == TRANSACTION_RECORD_TYPE) settleTransferSides(operation.budgetId, operation.recordId)
         val updated =

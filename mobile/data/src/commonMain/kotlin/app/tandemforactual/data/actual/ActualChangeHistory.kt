@@ -27,6 +27,9 @@ data class RowChange(
             INSERT_COLUMNS[dataset]?.all { column -> fields.any { it.column == column } } == true &&
             INSERT_MAPPINGS[dataset]?.let { it in alongside } != false
     val deleted get() = fields.any { it.column == "tombstone" && it.after == CrdtValue.Number(1.0) }
+
+    /** The row was deleted and this edit brought it back, as undoing its delete does. */
+    val restored get() = fields.any { it.column == "tombstone" && it.before == CrdtValue.Number(1.0) && it.after == CrdtValue.Number(0.0) }
 }
 
 /** Everything one device wrote at one moment: a single edit, import or sync from that device. */

@@ -54,10 +54,12 @@ import app.tandemforactual.ui.generated.resources.sync_history_noun_rule
 import app.tandemforactual.ui.generated.resources.sync_history_noun_schedule
 import app.tandemforactual.ui.generated.resources.sync_history_noun_tag
 import app.tandemforactual.ui.generated.resources.sync_history_noun_transaction
+import app.tandemforactual.ui.generated.resources.sync_history_restored
 import app.tandemforactual.ui.generated.resources.sync_history_title_many
 import app.tandemforactual.ui.generated.resources.sync_history_verb_added
 import app.tandemforactual.ui.generated.resources.sync_history_verb_changed
 import app.tandemforactual.ui.generated.resources.sync_history_verb_deleted
+import app.tandemforactual.ui.generated.resources.sync_history_verb_restored
 import app.tandemforactual.ui.generated.resources.sync_history_yes
 import app.tandemforactual.ui.generated.resources.sync_value_none
 import org.jetbrains.compose.resources.pluralStringResource
@@ -89,6 +91,10 @@ internal class ChangeDescriber(
                 stringResource(Res.string.sync_history_deleted, listOfNotNull(noun(row.dataset), subject).joinToString(" "))
             }
 
+            row.restored -> {
+                stringResource(Res.string.sync_history_restored, listOfNotNull(noun(row.dataset), subject).joinToString(" "))
+            }
+
             else -> {
                 sentence.title(row, subject, noun(row.dataset))
             }
@@ -118,6 +124,7 @@ internal class ChangeDescriber(
             when {
                 rows.all { it.created } -> Res.string.sync_history_verb_added
                 rows.all { it.deleted } -> Res.string.sync_history_verb_deleted
+                rows.all { it.restored } -> Res.string.sync_history_verb_restored
                 else -> Res.string.sync_history_verb_changed
             },
         )

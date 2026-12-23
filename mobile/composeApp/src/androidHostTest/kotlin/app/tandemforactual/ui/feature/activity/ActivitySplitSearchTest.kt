@@ -106,6 +106,29 @@ class ActivitySplitSearchTest {
         assertEquals(emptyList(), find("11.00", ActivitySearchField.PAYEE_IN to "market"))
     }
 
+    @Test
+    fun aPartPaidToATransferPayeeIsATransferWhateverItsFlagSays() {
+        val part = transaction("part-3", -500, null).copy(payeeId = "to-savings")
+
+        fun item(transferPayees: Set<String>) =
+            buildSearchActivityRecords(
+                records = listOf(part),
+                accounts = mapOf("checking" to "Checking"),
+                payees = mapOf("to-savings" to "High-yield savings"),
+                categories = emptyMap(),
+                categoryGroups = emptyMap(),
+                missing = testMissingNames(),
+                counted = SearchCounting(emptySet(), emptyMap()),
+                transferPayees = transferPayees,
+            ).single().toTransactionItem(null, null, todayIso = "2026-11-14")
+
+        val transfer = item(setOf("to-savings"))
+        assertTrue(transfer.isTransfer)
+        assertTrue(!transfer.takesCategory)
+        assertEquals("High-yield savings", transfer.payee)
+        assertTrue(!item(emptySet()).isTransfer)
+    }
+
     private fun find(
         query: String,
         vararg filters: Pair<ActivitySearchField, String>,
