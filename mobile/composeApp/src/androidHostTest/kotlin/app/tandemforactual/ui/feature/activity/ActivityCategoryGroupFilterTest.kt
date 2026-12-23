@@ -13,7 +13,7 @@ import app.tandemforactual.data.counting.CountingOptions
 import app.tandemforactual.data.counting.FlowKind
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.SearchableBudgetTransaction
-import app.tandemforactual.ui.core.format.MissingNames
+import app.tandemforactual.ui.core.format.testMissingNames
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
@@ -123,7 +123,7 @@ class ActivityCategoryGroupFilterTest {
             payees = mapOf("shop" to "Shop"),
             categories = mapOf("rent" to "Rent", "power" to "Power", "salary" to "Salary", "bonus" to "Bonus"),
             categoryGroups = groups,
-            missing = MissingNames("No payee", "No account", "Deleted payee", "Deleted account", "Deleted category"),
+            missing = testMissingNames(),
             counted = searchCounting(transactions, recordSet(categoryEntities), CountingOptions()),
         )
 

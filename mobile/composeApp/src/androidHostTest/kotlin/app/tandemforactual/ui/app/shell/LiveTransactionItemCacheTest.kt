@@ -1,8 +1,8 @@
 package app.tandemforactual.ui.app.shell
 
 import app.tandemforactual.data.database.BudgetRecordEntity
-import app.tandemforactual.ui.core.format.MissingNames
 import app.tandemforactual.ui.core.format.TransactionDateLabels
+import app.tandemforactual.ui.core.format.testMissingNames
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotSame
@@ -18,7 +18,7 @@ class LiveTransactionItemCacheTest {
             merchantIconMatcher = null,
             todayIso = "2026-12-07",
             dateLabels = TransactionDateLabels("Today", "Yesterday", "No date"),
-            missing = MissingNames("No payee", "No account", "Deleted payee", "Deleted account", "Deleted category"),
+            missing = testMissingNames(),
         )
 
     @Test

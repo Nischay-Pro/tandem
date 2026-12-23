@@ -37,6 +37,7 @@ import app.tandemforactual.ui.core.session.budget.pendingCategoryCarryoverOverri
 import app.tandemforactual.ui.core.session.budget.pendingCategoryCreatesFor
 import app.tandemforactual.ui.core.session.budget.pendingCategoryGroupCreatesFor
 import app.tandemforactual.ui.core.session.budget.pendingCategoryTransfersFor
+import app.tandemforactual.ui.core.session.showsBudget
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
@@ -184,7 +185,9 @@ private fun LiveTransactionEffects(
     val todayIso = rememberTodayIsoDate()
     val dateLabels = transactionDateLabels()
     val missing = missingNames()
+    val ready = mobileSession.showsBudget(ctx.state.selectedBudgetId)
     LaunchedEffect(
+        ready,
         transactionRecords,
         accountRecords,
         payeeRecords,
@@ -198,18 +201,22 @@ private fun LiveTransactionEffects(
     ) {
         shell.liveTransactions =
             withContext(Dispatchers.Default) {
-                buildLiveTransactionItems(
-                    transactionRecords,
-                    accountRecords,
-                    payeeRecords,
-                    categoryRecords,
-                    displaySettings,
-                    shell.merchantIconMatcher,
-                    todayIso,
-                    dateLabels,
-                    missing,
-                    categoryTransfers,
-                )
+                if (!ready) {
+                    emptyList()
+                } else {
+                    buildLiveTransactionItems(
+                        transactionRecords,
+                        accountRecords,
+                        payeeRecords,
+                        categoryRecords,
+                        displaySettings,
+                        shell.merchantIconMatcher,
+                        todayIso,
+                        dateLabels,
+                        missing,
+                        categoryTransfers,
+                    )
+                }
             }
     }
     LiveActivityTransactionsEffect(shell, mobileSession, ctx.state.selectedBudgetId, accountRecords, categoryTransfers)
@@ -228,6 +235,7 @@ internal fun LiveActivityTransactionsEffect(
     val dateLabels = transactionDateLabels()
     val missing = missingNames()
     val pageBudgetId = mobileSession.activity.activityTransactionPageBudgetId
+    val ready = pageBudgetId == budgetId && mobileSession.showsBudget(budgetId)
     LaunchedEffect(budgetId) {
         if (budgetId.isBlank()) return@LaunchedEffect
         snapshotFlow { mobileSession.activity.activityTransactionPageBudgetId != budgetId }.collect { other ->
@@ -242,8 +250,7 @@ internal fun LiveActivityTransactionsEffect(
     val activityItemCache = remember { LiveTransactionItemCache() }
     LaunchedEffect(
         activityTransactionRecordsVersion,
-        budgetId,
-        pageBudgetId,
+        ready,
         accountRecords,
         payeeRecords,
         categoryRecords,
@@ -254,7 +261,7 @@ internal fun LiveActivityTransactionsEffect(
         missing,
         categoryTransfers,
     ) {
-        val activityTransactionRecordsSnapshot = activityTransactionRecords.takeIf { pageBudgetId == budgetId }.orEmpty().toList()
+        val activityTransactionRecordsSnapshot = activityTransactionRecords.takeIf { ready }.orEmpty().toList()
         val inputs =
             LiveTransactionInputs(
                 accountRecords,
@@ -443,7 +450,9 @@ private fun UncategorizedEffect(
     val todayIso = rememberTodayIsoDate()
     val dateLabels = transactionDateLabels()
     val missing = missingNames()
+    val ready = mobileSession.showsBudget(ctx.state.selectedBudgetId)
     LaunchedEffect(
+        ready,
         records,
         accountRecords,
         payeeRecords,
@@ -456,17 +465,21 @@ private fun UncategorizedEffect(
     ) {
         shell.liveUncategorized =
             withContext(Dispatchers.Default) {
-                liveUncategorizedItems(
-                    records,
-                    accountRecords,
-                    payeeRecords,
-                    categoryRecords,
-                    displaySettings,
-                    shell.merchantIconMatcher,
-                    todayIso,
-                    dateLabels,
-                    missing,
-                )
+                if (!ready) {
+                    emptyList()
+                } else {
+                    liveUncategorizedItems(
+                        records,
+                        accountRecords,
+                        payeeRecords,
+                        categoryRecords,
+                        displaySettings,
+                        shell.merchantIconMatcher,
+                        todayIso,
+                        dateLabels,
+                        missing,
+                    )
+                }
             }
     }
 }

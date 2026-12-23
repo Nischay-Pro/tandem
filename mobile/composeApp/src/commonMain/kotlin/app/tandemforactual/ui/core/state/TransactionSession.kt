@@ -5,6 +5,7 @@ import app.tandemforactual.ui.core.format.currentMonthId
 import app.tandemforactual.ui.core.format.currentMonthLabel
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.search.ActivitySearchFilter
 
 internal fun AppState.clearTransactionSession() {
     selectedTransactionRecordId = ""
@@ -69,4 +70,24 @@ internal fun AppState.forgetBudgetViews() {
     activitySearchResultCache = null
     scrollPositions.clear()
     lazyScrollPositions.clear()
+}
+
+/** What a person had set up in the budget they left, kept only to give it back if the switch fails. */
+internal data class BudgetViews(
+    val budgetId: String,
+    val searchQuery: String,
+    val searchFilters: List<ActivitySearchFilter>,
+)
+
+/** The one place the open budget changes: forgets the previous budget's views, drafts and loaded lists at the same moment. */
+internal fun AppState.switchBudgetId(value: String) {
+    val previous = budgetIdState
+    if (previous.isNotBlank()) leftBudgetViews = BudgetViews(previous, activitySearchQuery, activitySearchFilters)
+    budgetIdState = value
+    forgetBudgetViews()
+    leftBudgetViews?.takeIf { it.budgetId == value && pendingBudgetSelectionOrigin?.budgetId == value }?.let {
+        activitySearchQuery = it.searchQuery
+        activitySearchFilters = it.searchFilters
+    }
+    onBudgetChange?.invoke()
 }

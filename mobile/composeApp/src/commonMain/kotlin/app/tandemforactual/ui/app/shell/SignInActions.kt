@@ -20,8 +20,8 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.BudgetSelectionSnapshot
-import app.tandemforactual.ui.core.state.forgetBudgetViews
 import app.tandemforactual.ui.core.state.isTab
+import app.tandemforactual.ui.core.state.transactionFormHasUnsavedChanges
 import app.tandemforactual.ui.feature.onboarding.nextSetupRoute
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_sign_in_no_browser
@@ -104,11 +104,22 @@ internal class SignInActions(
         }
     }
 
-    fun openSelectedBudget(selected: BudgetCatalogItem) {
+    private fun askToDiscardDraft(selected: BudgetCatalogItem): Boolean {
+        val switching = state.selectedBudgetId.isNotBlank() && state.selectedBudgetId != selected.budgetId
+        if (!switching || shell.backStack.none { transactionFormHasUnsavedChanges(state, it.route) }) return false
+        state.budgetAwaitingDiscard = selected
+        return true
+    }
+
+    fun openSelectedBudget(
+        selected: BudgetCatalogItem,
+        discardConfirmed: Boolean = false,
+    ) {
         if (selected.budgetId.isBlank()) {
             navigation.reset(AppRoute.BUDGET_CHOOSER)
             return
         }
+        if (!discardConfirmed && askToDiscardDraft(selected)) return
         val previousSelection =
             state.pendingBudgetSelectionOrigin ?: BudgetSelectionSnapshot(
                 budgetId = state.selectedBudgetId,
@@ -119,7 +130,6 @@ internal class SignInActions(
         if (switchingBudget) {
             state.budgetDisplaySettings = null
             state.encryptedPassword = ""
-            if (state.selectedBudgetId.isNotBlank()) state.forgetBudgetViews()
         }
         state.selectedBudget = selected.name
         state.selectedBudgetId = selected.budgetId

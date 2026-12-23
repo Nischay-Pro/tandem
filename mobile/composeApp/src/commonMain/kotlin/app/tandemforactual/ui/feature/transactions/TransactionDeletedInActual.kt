@@ -35,6 +35,7 @@ internal fun rememberStoredTransaction(
         repository?.observeStoredRecord(budgetId, TRANSACTION_RECORD, recordId)?.collect {
             value =
                 when {
+                    it == null && value == StoredTransaction.PRESENT -> StoredTransaction.PRESENT
                     it == null -> StoredTransaction.MISSING
                     it.deletedInActual -> StoredTransaction.DELETED_IN_ACTUAL
                     else -> StoredTransaction.PRESENT

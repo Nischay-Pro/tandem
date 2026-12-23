@@ -9,6 +9,7 @@ import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.applyFullSnapshot
+import app.tandemforactual.ui.app.shell.BudgetChangeEffect
 import app.tandemforactual.ui.app.shell.LiveActivityTransactionsEffect
 import app.tandemforactual.ui.app.shell.rememberAppShellState
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -19,6 +20,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
+import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Rule
@@ -49,6 +51,7 @@ class HomeBudgetSwitchTest {
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
                 val shell = rememberAppShellState()
+                BudgetChangeEffect(state, session)
                 LaunchedEffect(state.selectedBudgetId) { session.observeLocalRecords(state.selectedBudgetId) }
                 LiveActivityTransactionsEffect(shell, session, state.selectedBudgetId, session.accountRecords, emptyMap())
                 HomeScreen(state, session, navigation, emptyList(), null, null, emptyList(), shell.liveActivityTransactions)
@@ -57,7 +60,12 @@ class HomeBudgetSwitchTest {
 
         for ((from, to) in listOf("household" to "private", "private" to "household", "household" to "private", "private" to "household")) {
             awaitText(name(from))
-            composeTestRule.runOnIdle { state.selectedBudgetId = to }
+            composeTestRule.runOnUiThread {
+                state.selectedBudgetId = to
+                assertTrue(session.accountRecords.isEmpty())
+                assertTrue(session.transactionRecords.isEmpty())
+                assertTrue(session.activity.activityTransactionRecords.isEmpty())
+            }
             awaitText(name(to))
             composeTestRule.onAllNodesWithText(name(from)).assertCountEquals(0)
             runBlocking { session.loadLocalRecords(from) }
