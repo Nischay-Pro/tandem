@@ -140,7 +140,10 @@ private fun encryptionEntries(scope: SettingsSearchScope): List<SettingsEntry> {
     return page(AppRoute.SYNC_PREFERENCES, Res.string.settings_sync_preferences, Lucide.CloudSync, *syncRows)
         .takeIf { scope.budget }
         .orEmpty() +
-        page(AppRoute.NOTIFICATIONS, Res.string.settings_notifications, Lucide.Bell, alerts).takeIf { scope.encrypted }.orEmpty()
+        listOf(
+            page(AppRoute.NOTIFICATIONS, Res.string.settings_notifications, Lucide.Bell, alerts),
+            page(AppRoute.SECURITY_PRIVACY, Res.string.settings_security, Lucide.ShieldCheck, Res.string.biometric_unlock_budget),
+        ).flatten().takeIf { scope.encrypted }.orEmpty()
 }
 
 private fun generalPages(): List<SettingsEntry> =
@@ -251,7 +254,6 @@ private fun privacyAndDataPages(): List<SettingsEntry> =
             Res.string.security_shake_to_hide,
             Res.string.security_app_access,
             Res.string.security_biometric_unlock,
-            Res.string.biometric_unlock_budget,
         ),
         page(
             AppRoute.EXPORT,
