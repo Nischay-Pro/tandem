@@ -6,7 +6,6 @@ import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.api.client.createBudgetAccount
 import app.tandemforactual.api.client.createBudgetCategory
 import app.tandemforactual.api.client.createBudgetCategoryGroup
-import app.tandemforactual.api.client.exportBudgetTransactions
 import app.tandemforactual.api.client.signInWithPassword
 import app.tandemforactual.data.actual.ActualDatabase
 import app.tandemforactual.data.actual.ActualTimestamp
@@ -20,6 +19,7 @@ import app.tandemforactual.data.queued.WaitingActivity
 import app.tandemforactual.data.queued.queuedMonths
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.findRecords
 import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.waitingActivityTotal
@@ -95,6 +95,8 @@ class SplitDeleteFlowTest {
             )
             assertTrue(session.budgetQueue.enqueueBudgetCategoryDelete("budget-1", pets, food, null))
             server.down = false
+            session.isServerReachable = true
+            session.budgetQueue.budgetReorderRetrySignal += 1
             val ops = repository.readPendingWrites("budget-1").filter { it.recordType == "transaction" }
             send { moves().isEmpty() && ops.all { status(it.operationId) !in setOf("queued", "sending") } }
             assertTrue(ops.all { status(it.operationId) == "committed" }, "nothing is rejected")
@@ -129,8 +131,10 @@ class SplitDeleteFlowTest {
             .jsonPrimitive.content
             .toLong()
 
-    private suspend fun Rig.foodRows(): Int =
-        tablet.exportBudgetTransactions("budget-1", "2000-01-01", "2100-01-01", null).lines().count { "Food" in it }
+    private suspend fun Rig.foodRows(): Int {
+        session.synchronize("budget-1", null)
+        return repository.findRecords("budget-1", "transaction").count { it.categoryId == food && !it.remoteDeleted }
+    }
 
     private suspend fun Rig.newExpense(
         amount: String,
