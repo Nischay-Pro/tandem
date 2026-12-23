@@ -420,7 +420,7 @@ class NumberKeypadStateTest {
         val restored = NumberKeypadState.Saver.restore(checkNotNull(saved))
         assertEquals("f", restored?.activeId)
         assertTrue(restored?.sumWaiting == true)
-        assertNull(field.value)
+        assertEquals("0.05", field.value)
     }
 
     @Test
@@ -460,5 +460,19 @@ class NumberKeypadStateTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun noDecimalsMeansYenButHiddenDecimalsKeepTheirCents() {
+        val yen = field(NumberFieldSpec(NumberKind.MONEY, 0))
+        yen.keys().type('5')
+        assertEquals("5", yen.value)
+        val hidden = field(NumberFieldSpec(NumberKind.MONEY, 2))
+        hidden.keys().type('5')
+        assertEquals("0.05", hidden.value)
+        val pastedYen = field(NumberFieldSpec(NumberKind.MONEY, 0))
+        pastedYen.keys()
+        pastedYen.keypad.paste("f", "56,825,453.68")
+        assertEquals("56825453.68", pastedYen.value)
     }
 }

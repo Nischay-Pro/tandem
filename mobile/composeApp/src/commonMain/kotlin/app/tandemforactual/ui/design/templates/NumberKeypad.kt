@@ -23,6 +23,7 @@ import app.tandemforactual.ui.core.format.canonicalNumber
 import app.tandemforactual.ui.core.format.parsePastedNumber
 import app.tandemforactual.ui.core.format.plainNumberToRoundedUnits
 import app.tandemforactual.ui.core.format.plainNumberToUnits
+import app.tandemforactual.ui.core.format.storedHundredths
 import app.tandemforactual.ui.core.format.typedUnits
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.format.unitsToPlainNumber
@@ -50,7 +51,11 @@ internal enum class NumberKind { MONEY, PERCENT, DECIMAL, WHOLE }
 /**
  * A number field's rules. [fractionDigits] is the currency's for [NumberKind.MONEY] and 0 for [NumberKind.WHOLE]. Actual
  * stores every amount in hundredths, so a money field types at most two decimals even in a three-decimal currency, as
- * Add transaction does. A money field's largest value is [largestUnits], else the transaction maximum in its own units.
+ * Add transaction does. Two things that both show no decimals differ: a currency without decimals (yen) has
+ * [fractionDigits] 0 and 5 means 5; "Hide decimal places" only hides them, the amounts keep their cents, so a screen passes
+ * the currency's own digits (as Add transaction does) and 5 means 0.05. Pasted money always reads cents, as main does, and
+ * a stored 12.34 in a yen field is kept whole until the person changes it. A money field's largest value is [largestUnits],
+ * else the transaction maximum in its own units.
  */
 internal class NumberFieldSpec(
     val kind: NumberKind,
@@ -69,6 +74,25 @@ internal class NumberFieldSpec(
     fun exceeds(units: Long?): Boolean = maxUnits != null && (units == null || abs(units) > maxUnits)
 
     val limits: NumberLimits get() = NumberLimits(integerDigits, if (kind == NumberKind.WHOLE) 0 else fractionDigits, negative)
+
+    val pasteLimits: NumberLimits get() =
+        NumberLimits(
+            integerDigits,
+            if (kind ==
+                NumberKind.MONEY
+            ) {
+                STORED_AMOUNT_DIGITS
+            } else {
+                limits.fractionDigits
+            },
+            negative,
+        )
+
+    fun exceedsStored(hundredths: Long?): Boolean {
+        if (hundredths == null) return true
+        val largest = largestUnits?.let { storedHundredths(it, fractionDigits) } ?: MAX_TRANSACTION_AMOUNT_MINOR_UNITS
+        return abs(hundredths) > largest
+    }
 
     val pasteRules: PasteRules get() = PasteRules(bareGrouping = kind == NumberKind.MONEY, trailingPercent = kind == NumberKind.PERCENT)
 }
@@ -184,10 +208,16 @@ internal class NumberKeypadState(
         pasted: String,
     ) {
         val client = clients[id] ?: return
-        when (val read = parsePastedNumber(pasted, client.separators, client.spec.limits, client.spec.pasteRules)) {
+        when (val read = parsePastedNumber(pasted, client.separators, client.spec.pasteLimits, client.spec.pasteRules)) {
             is PastedNumber.Value -> {
-                val units = read.text.plainNumberToUnits(client.spec.fractionDigits)
-                if (client.spec.exceeds(units) || (client.spec.kind == NumberKind.MONEY && units == null)) {
+                val money = client.spec.kind == NumberKind.MONEY
+                val tooLarge =
+                    if (money) {
+                        client.spec.exceedsStored(read.text.plainNumberToUnits(STORED_AMOUNT_DIGITS))
+                    } else {
+                        client.spec.exceeds(read.text.plainNumberToUnits(client.spec.fractionDigits))
+                    }
+                if (tooLarge) {
                     message = uiText(Res.string.templates_number_too_large)
                 } else {
                     message = null

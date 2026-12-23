@@ -1,6 +1,9 @@
 package app.tandemforactual.ui.core.format
 
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.STORED_AMOUNT_DIGITS
+import app.tandemforactual.ui.design.templates.NumberFieldSpec
+import app.tandemforactual.ui.design.templates.NumberKind
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -45,8 +48,9 @@ class PasteAgreesWithMainTest {
         separators: DecimalSeparators,
         digits: Int,
     ): Pair<String?, Long?> {
-        val pasted = (parsePastedNumber(text, separators, NumberLimits(15, digits, true)) as? PastedNumber.Value)?.text
-        return pasted to pasted?.plainNumberToUnits(digits)?.let { it * (if (digits == 0) 100 else 1) }
+        val spec = NumberFieldSpec(NumberKind.MONEY, digits)
+        val pasted = (parsePastedNumber(text, separators, spec.pasteLimits) as? PastedNumber.Value)?.text
+        return pasted to pasted?.plainNumberToUnits(STORED_AMOUNT_DIGITS)
     }
 
     @Test
