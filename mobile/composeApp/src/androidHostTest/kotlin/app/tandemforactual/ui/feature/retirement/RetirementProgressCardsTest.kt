@@ -8,7 +8,6 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextReplacement
 import app.tandemforactual.data.planning.RetirementTargets
 import app.tandemforactual.data.planning.SavingWhatIf
 import app.tandemforactual.data.planning.SavingsMilestone
@@ -21,6 +20,7 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.retirement_milestone_needs
 import app.tandemforactual.ui.generated.resources.retirement_milestone_needs_birth_year
 import app.tandemforactual.ui.generated.resources.retirement_milestone_needs_salary
+import app.tandemforactual.ui.pressNumber
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -132,13 +132,14 @@ class RetirementProgressCardsTest {
             )
         }
 
-        composeTestRule.onNodeWithContentDescription("Target savings rate (%)").performTextReplacement("abc")
+        composeTestRule.pressNumber("Target savings rate", "")
+        composeTestRule.onNodeWithContentDescription("Delete last digit").performClick()
         composeTestRule.onNodeWithText("Save").performClick()
         composeTestRule.onNodeWithText("Enter a target from 0 to 100% and a salary above zero.").assertExists()
         assertNull(saved)
 
-        composeTestRule.onNodeWithContentDescription("Target savings rate (%)").performTextReplacement("12.5")
-        composeTestRule.onNodeWithContentDescription("Yearly salary (optional)").performTextReplacement("80000")
+        composeTestRule.pressNumber("Target savings rate", "12.5")
+        composeTestRule.pressNumber("Yearly salary", "8000000")
         composeTestRule.onNodeWithText("Save").performClick()
         composeTestRule.waitUntil(5_000) { saved != null }
         assertEquals(RetirementTargets(1_250, 8_000_000, hideMilestones = true, salaryCurrency = "USD"), saved)
@@ -147,9 +148,9 @@ class RetirementProgressCardsTest {
     @Test
     fun typedTargetsNeedAReadableRateAndAPositiveSalary() {
         val targets = RetirementTargets(salaryMinor = 5_000_000)
-        assertEquals(RetirementTargets(2_000, null), typedTargets(targets, "20", " ", null, "USD"))
-        assertNull(typedTargets(targets, "", "", null, "USD"))
-        assertNull(typedTargets(targets, "15", "0", null, "USD"))
+        assertEquals(RetirementTargets(2_000, null), typedTargets(targets, "20", null, "USD"))
+        assertNull(typedTargets(targets, null, null, "USD"))
+        assertNull(typedTargets(targets, "15", "0", "USD"))
         assertEquals("15%", percentText(1_500))
         assertEquals("10.5%", percentText(1_050))
         assertEquals("2.5", multipleText(245))

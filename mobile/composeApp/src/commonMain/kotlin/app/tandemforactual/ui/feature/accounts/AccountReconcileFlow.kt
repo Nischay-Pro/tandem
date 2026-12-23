@@ -5,13 +5,13 @@ package app.tandemforactual.ui.feature.accounts
 import androidx.compose.runtime.Composable
 import app.tandemforactual.ui.core.ACCOUNT_RECONCILIATION_PAGE_SIZE
 import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.format.toHundredths
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.ReconcileAdjustment
 import app.tandemforactual.ui.core.session.budget.markTransactionsReconciled
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.TransactionItem
-import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_reconcile_adjustment_note
@@ -31,7 +31,7 @@ internal fun AccountReconcileFlow(
     scope: CoroutineScope,
 ) {
     val clearedMinor = activity.clearedBalanceMinor
-    val statementMinor = state.parseAmountMinorUnits(reconcile.statementBalance)
+    val statementMinor = reconcile.statementBalance.toHundredths()
     val didReconcile: (Long, () -> Unit) -> Unit = { differenceMinor, closeAfterSuccess ->
         scope.launch {
             val adjustment =

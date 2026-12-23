@@ -84,3 +84,7 @@ internal fun formatBudgetMoney(
         "$sign$symbol$space$unsigned"
     }
 }
+
+/** The number marks fields are typed and shown in: the budget's, else the device's when no budget is open. */
+internal fun BudgetDisplaySettings?.numberSeparators(): DecimalSeparators =
+    this?.let { budgetSeparators(it.numberFormat) } ?: platformDeviceSeparators()

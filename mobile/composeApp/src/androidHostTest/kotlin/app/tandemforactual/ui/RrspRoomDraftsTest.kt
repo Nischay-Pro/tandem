@@ -1,12 +1,9 @@
 package app.tandemforactual.ui
 
-import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTextReplacement
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.planning.RrspInputs
@@ -19,7 +16,10 @@ import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.feature.retirement.RrspRoomScreen
+import app.tandemforactual.ui.numberFieldText
+import app.tandemforactual.ui.pressNumber
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -62,13 +62,13 @@ class RrspRoomDraftsTest {
     fun editsSurviveSwitchingYearsAndAreSavedTogether() {
         showWith(listOf(RetirementProfile(Rrsp.id, rrspInputs = lastYears)))
 
-        composeTestRule.onAllNodes(hasSetTextAction())[0].performTextReplacement("120000")
+        composeTestRule.pressNumber("Earned income in ${year - 1}", "12000000")
         composeTestRule.onNodeWithText("RRSP room for ${year - 1}").performClick()
-        composeTestRule.onNode(hasSetTextAction() and hasText("80000")).performTextReplacement("90000")
+        composeTestRule.pressNumber("Earned income in ${year - 2}", "9000000")
         composeTestRule.onNodeWithText("RRSP room for $year").performClick()
-        composeTestRule.onNode(hasSetTextAction() and hasText("120000")).assertExists()
+        assertEquals("Earned income in ${year - 1}: 120,000.00", composeTestRule.numberFieldText("Earned income in ${year - 1}"))
         composeTestRule.onNodeWithText("RRSP room for ${year - 1}").performClick()
-        composeTestRule.onNode(hasSetTextAction() and hasText("90000")).assertExists()
+        assertEquals("Earned income in ${year - 2}: 90,000.00", composeTestRule.numberFieldText("Earned income in ${year - 2}"))
         composeTestRule.onNodeWithText("Save").performScrollTo().performClick()
 
         composeTestRule.waitUntil(5_000) { backs == 1 }

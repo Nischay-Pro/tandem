@@ -9,6 +9,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.core.format.approximateInBudgetCurrency
+import app.tandemforactual.ui.core.format.hundredthsText
 import app.tandemforactual.ui.core.format.maskedAccountMoney
 import app.tandemforactual.ui.core.navigation.openAccountActivity
 import app.tandemforactual.ui.core.navigation.openTransaction
@@ -23,7 +24,6 @@ import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LocalRouteScrollState
 import app.tandemforactual.ui.core.state.MerchantIconMatcherPack
 import app.tandemforactual.ui.core.state.TransactionItem
-import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.rememberAcrossPanes
 import app.tandemforactual.ui.core.state.startsDateGroup
 import app.tandemforactual.ui.core.ui.ScheduledOccurrencesCard
@@ -94,7 +94,7 @@ internal fun AccountDetailScreen(
                 reconcileEnabled = canReconcile(state, liveAccount, activity),
                 importEnabled = entry.importEnabled,
                 onAdd = entry.addTransaction,
-                onReconcile = { reconcile.open(mobileSession, activity.clearedBalanceMinor?.let { state.formatAmount(it) }.orEmpty()) },
+                onReconcile = { reconcile.open(mobileSession, activity.clearedBalanceMinor?.hundredthsText().orEmpty()) },
                 onImport = entry.importStatement,
                 onUpdateBalance = { balanceUpdate.value = true },
             )

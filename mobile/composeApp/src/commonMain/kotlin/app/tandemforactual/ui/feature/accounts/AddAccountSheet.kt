@@ -17,11 +17,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.AccountKind
+import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.createBudgetAccount
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.rows.ListRow
@@ -31,6 +31,9 @@ import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.SheetSecondary
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.sheets.rememberDiscardChangesGuard
+import app.tandemforactual.ui.design.templates.NumberKeypadSlot
+import app.tandemforactual.ui.design.templates.NumberKeypadState
+import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.templates.ToggleRow
@@ -64,42 +67,50 @@ internal fun AddAccountSheet(
 ) {
     val scope = rememberCoroutineScope()
     val close = rememberDiscardChangesGuard(sheet.hasChanges) { sheet.visible = false }
-    TandemTaskSheet(
-        visible = sheet.visible,
-        onDismissRequest = { if (!mobileSession.isPerformingBudgetAction) close() },
-        onDismissed = {},
-    ) {
-        SheetCard(
-            maxWidth = 480.dp,
-            header = {
-                AddAccountSheetHeader(enabled = !mobileSession.isPerformingBudgetAction, onClose = close)
-            },
-            actions = { AddAccountSheetActions(sheet, state, mobileSession, scope, close) },
+    ProvideNumberKeypad(state.budgetDisplaySettings.numberSeparators()) { keypad ->
+        TandemTaskSheet(
+            visible = sheet.visible,
+            onDismissRequest = { if (!mobileSession.isPerformingBudgetAction) close() },
+            onDismissed = {},
         ) {
-            TextFieldCard(
-                stringResource(Res.string.accounts_name),
-                sheet.name,
-                { sheet.name = it },
-                TextFieldOptions(placeholder = stringResource(Res.string.accounts_name_placeholder), autoFocus = true),
-            )
-            BalanceDraftField(
-                stringResource(Res.string.accounts_current_balance),
-                sheet.balance,
-                mobileSession.isPerformingBudgetAction,
-            ) { sheet.balance = it }
-            AccountKindPicker(sheet.kind ?: AccountKind.OTHER, suggested = sheet.kindKey.isBlank() && sheet.name.isNotBlank()) {
-                sheet.kindKey = it.key
+            SheetCard(
+                maxWidth = 480.dp,
+                header = {
+                    AddAccountSheetHeader(enabled = !mobileSession.isPerformingBudgetAction, onClose = close)
+                },
+                actions = {
+                    NumberKeypadSlot()
+                    AddAccountSheetActions(sheet, state, mobileSession, scope, keypad, close)
+                },
+            ) {
+                TextFieldCard(
+                    stringResource(Res.string.accounts_name),
+                    sheet.name,
+                    { sheet.name = it },
+                    TextFieldOptions(placeholder = stringResource(Res.string.accounts_name_placeholder), autoFocus = true),
+                )
+                BalanceDraftField(
+                    "account.balance",
+                    stringResource(Res.string.accounts_current_balance),
+                    sheet.balance,
+                    state.budgetDisplaySettings,
+                ) {
+                    sheet.balance = it
+                }
+                AccountKindPicker(sheet.kind ?: AccountKind.OTHER, suggested = sheet.kindKey.isBlank() && sheet.name.isNotBlank()) {
+                    sheet.kindKey = it.key
+                }
+                AccountGroupPicker(mobileSession, sheet.groupId) { sheet.groupId = it }
+                ToggleRow(
+                    stringResource(Res.string.bank_off_budget),
+                    stringResource(Res.string.accounts_off_budget_detail),
+                    checked = sheet.offBudget,
+                    enabled = !mobileSession.isPerformingBudgetAction,
+                    leadingIcon = Lucide.EyeOff,
+                    onChange = { sheet.offBudget = it },
+                )
+                budgetActionFeedbackMessage(mobileSession)
             }
-            AccountGroupPicker(mobileSession, sheet.groupId) { sheet.groupId = it }
-            ToggleRow(
-                stringResource(Res.string.bank_off_budget),
-                stringResource(Res.string.accounts_off_budget_detail),
-                checked = sheet.offBudget,
-                enabled = !mobileSession.isPerformingBudgetAction,
-                leadingIcon = Lucide.EyeOff,
-                onChange = { sheet.offBudget = it },
-            )
-            budgetActionFeedbackMessage(mobileSession)
         }
     }
 }
@@ -111,15 +122,18 @@ private fun AddAccountSheetActions(
     state: AppState,
     mobileSession: TandemMobileSession,
     scope: CoroutineScope,
+    keypad: NumberKeypadState,
     onCancel: () -> Unit,
 ) {
-    val balanceMinor = startingBalanceMinor(sheet.balance) { state.parseAmountMinorUnits(it) }
+    val enteredBalance = startingBalanceMinor(sheet.balance)
     SheetActions(
         label =
             stringResource(
                 if (mobileSession.isPerformingBudgetAction) Res.string.accounts_adding else Res.string.accounts_add_account,
             ),
         onClick = {
+            if (!keypad.commit()) return@SheetActions
+            val balanceMinor = startingBalanceMinor(sheet.balance) ?: return@SheetActions
             scope.launch {
                 val created =
                     mobileSession.budgetEdits.createBudgetAccount(
@@ -129,12 +143,12 @@ private fun AddAccountSheetActions(
                         sheet.groupId.ifBlank { null },
                         state.encryptedPassword.takeIf { it.isNotBlank() },
                         sheet.kind,
-                        balanceMinor ?: 0L,
+                        balanceMinor,
                     )
                 if (created) sheet.visible = false
             }
         },
-        enabled = !mobileSession.isPerformingBudgetAction && sheet.name.isNotBlank() && balanceMinor != null,
+        enabled = !mobileSession.isPerformingBudgetAction && sheet.name.isNotBlank() && enteredBalance != null,
         loading = mobileSession.isPerformingBudgetAction,
         icon = Lucide.Plus,
         secondary = SheetSecondary(stringResource(Res.string.accounts_cancel), onCancel, !mobileSession.isPerformingBudgetAction),
