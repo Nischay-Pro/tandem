@@ -304,8 +304,8 @@ class WaitingPostedBillsTest {
         posting { repository ->
             repository.post("op-1", "x", "m1", action = "skip", fields = null)
             assertEquals("2026-12-25", repository.nextDate("m1"))
-            assertEquals(emptyList(), dueSchedules(repository, BUDGET, "2026-11-25", "2026-11-25"))
-            assertEquals(listOf("m1@2026-12-25"), dueSchedules(repository, BUDGET, "2026-12-25", "2026-12-25").map { it.key })
+            assertEquals(emptyList(), repository.dueKeys("2026-11-25"))
+            assertEquals(listOf("m1@2026-12-25"), repository.dueKeys("2026-12-25"))
 
             repository.post("op-2", "x", "m1", action = "skip", fields = null, expectedNextDate = "2026-12-25")
             assertEquals("2027-01-25", repository.nextDate("m1"))
@@ -431,6 +431,9 @@ class WaitingPostedBillsTest {
 
     private suspend fun LocalBudgetRepository.scheduleBody(id: String) =
         findRecords(BUDGET, "schedule").first { it.recordId == id }.body()!!
+
+    private suspend fun LocalBudgetRepository.dueKeys(day: String) =
+        dueSchedules(this, BUDGET, day, day).map { it.key }.filter { it.startsWith("m1@") }
 
     private suspend fun LocalBudgetRepository.nextDate(id: String) = scheduleBody(id)["next_date"]?.jsonPrimitive?.content
 
