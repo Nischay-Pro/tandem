@@ -1269,7 +1269,7 @@
     <string name="budget_hide_hidden_items">Hide hidden items</string>
     <string name="budget_hide_named">Hide %1$s</string>
     <string name="budget_hold_amount">Hold amount</string>
-    <string name="budget_hold_automatic_detail">Income already holds money for next month.</string>
+    <string name="budget_hold_automatic_detail">Income already holds money for next month, so you can’t hold more.</string>
     <string name="budget_hold_capped">To budget has only %1$s, so that’s what will be held.</string>
     <string name="budget_hold_divide_by_zero">Can’t divide by zero.</string>
     <string name="budget_hold_largest_amount">Largest amount is %1$s.</string>
@@ -1425,7 +1425,7 @@
     <string name="budget_status_unknown_detail">Tandem hasn’t confirmed these edits. Check their status.</string>
     <string name="budget_still_to_spend">You can still spend</string>
     <string name="budget_still_to_spend_per_day">About %1$s a day</string>
-    <string name="budget_sync_locked_keeps">Keeps the password in protected storage so background sync and automation apps work while locked.</string>
+    <string name="budget_sync_locked_keeps">To sync in the background and let automation apps read this budget while it’s locked, Tandem keeps its password in this device’s protected storage, where it can be used without your fingerprint or the password.</string>
     <string name="budget_sync_locked_needs_unlock">Unlock the budget to allow syncing while locked</string>
     <string name="budget_sync_locked_off">Off: syncs only while unlocked</string>
     <string name="budget_sync_locked_on">Keeps the password on this device so syncs and automation apps work while locked</string>
@@ -5204,7 +5204,7 @@
     <string name="session_payee_name_required">Enter a payee name.</string>
     <string name="session_payee_name_too_long">Payee names can be up to 100 characters.</string>
     <string name="session_payee_update_failed">Couldn’t update this payee.</string>
-    <string name="session_pending_change_removed_uncertain">Removed here. Actual may have already saved it.</string>
+    <string name="session_pending_change_removed_uncertain">Removed here. Actual may already have saved it. Removing it here doesn’t undo that.</string>
     <string name="session_pending_device_change_notice">Waiting changes stay here. Sign in to the same account to sync them.</string>
     <string name="session_queue_added_waiting_refresh">Added in Actual. Waiting for the budget to refresh.</string>
     <string name="session_queue_created_waiting_refresh">Created in Actual. Waiting for the budget to refresh.</string>
@@ -5637,7 +5637,7 @@
     <string name="setup_sign_in_first">Sign in first</string>
     <string name="setup_sign_in_openid_help">Opens your browser at the same sign-in page Actual uses on the web.</string>
     <string name="setup_sign_in_openid_question">Which account is this?</string>
-    <string name="setup_sign_in_password_help">The password you use to sign in to Actual on the web. Not the budget password. Forgot it? Whoever runs your server can reset it.</string>
+    <string name="setup_sign_in_password_help">The password you use to sign in to Actual on the web. Not the budget password, and not a login page in front of your server. Forgot it? Whoever runs your server can reset it.</string>
     <string name="setup_sign_in_password_question">Which password is this?</string>
     <string name="setup_sign_in_to_actual">Sign in to Actual.</string>
     <string name="setup_sign_in_to_this_server">Sign in to this server to choose a budget.</string>
@@ -6584,7 +6584,7 @@
     <string name="sync_rejected_title">Rejected</string>
     <string name="sync_rejected_why">WHY IT WAS REJECTED</string>
     <string name="sync_remove_edit">Remove edit</string>
-    <string name="sync_replaced_message">This change’s budget is gone from this server. Enter it again in the new budget if needed.</string>
+    <string name="sync_replaced_message">This change’s budget is gone from this server, or you can’t open it there. Enter it again in the new budget if needed.</string>
     <string name="sync_replaced_remove_message">Remove the pending change for %1$s from this device? Actual never got it.</string>
     <string name="sync_review">Review</string>
     <string name="sync_review_change">Review change</string>
