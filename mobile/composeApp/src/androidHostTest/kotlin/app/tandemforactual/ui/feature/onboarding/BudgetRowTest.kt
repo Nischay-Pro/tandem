@@ -1,3 +1,5 @@
+@file:Suppress("ktlint:standard:function-naming")
+
 package app.tandemforactual.ui.feature.onboarding
 
 import androidx.compose.foundation.layout.Column
@@ -53,7 +55,7 @@ class BudgetRowTest {
 
     @Test
     fun everyRowSaysOneThingAndReadsOutWhatItsIconsShow() {
-        show { allRows(BudgetRowStates(copies, offline = false, nowEpochMs = NOW)) }
+        show { AllRows(BudgetRowStates(copies, offline = false, nowEpochMs = NOW)) }
 
         listOf("Synced 5 min ago", "Not downloaded", "2 changes waiting", "Needs review", "Changes waiting", "Locked")
             .forEach { composeTestRule.onNodeWithText(it).assertExists() }
@@ -69,7 +71,7 @@ class BudgetRowTest {
 
     @Test
     fun rowsWithTheSameAmountToSayAreTheSameHeight() {
-        show { allRows(BudgetRowStates(copies, offline = false, nowEpochMs = NOW)) }
+        show { AllRows(BudgetRowStates(copies, offline = false, nowEpochMs = NOW)) }
 
         val heights =
             listOf(
@@ -193,7 +195,7 @@ class BudgetRowTest {
     }
 
     @Composable
-    private fun allRows(states: BudgetRowStates) {
+    private fun AllRows(states: BudgetRowStates) {
         Column(Modifier.verticalScroll(rememberScrollState())) {
             budgets.forEach { BudgetRow(it, states, current = it.budgetId == "home") {} }
         }
