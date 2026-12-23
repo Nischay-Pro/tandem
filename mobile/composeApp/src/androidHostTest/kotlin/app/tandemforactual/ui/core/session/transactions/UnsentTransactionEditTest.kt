@@ -33,7 +33,7 @@ import app.tandemforactual.ui.core.automation.AutomationAmountFormat
 import app.tandemforactual.ui.core.automation.AutomationTransactionInput
 import app.tandemforactual.ui.core.automation.addAutomatedTransaction
 import app.tandemforactual.ui.core.format.ENGLISH_TRANSACTION_DATE_LABELS
-import app.tandemforactual.ui.core.format.MissingNames
+import app.tandemforactual.ui.core.format.testMissingNames
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.navigation.openTransaction
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -560,7 +560,7 @@ class UnsentTransactionEditTest {
             null,
             TODAY,
             ENGLISH_TRANSACTION_DATE_LABELS,
-            MissingNames("No payee", "No account"),
+            testMissingNames(),
         ).single()
 
     @Test

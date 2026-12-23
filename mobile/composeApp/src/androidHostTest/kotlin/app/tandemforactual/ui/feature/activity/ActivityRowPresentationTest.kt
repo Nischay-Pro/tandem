@@ -50,10 +50,10 @@ class ActivityRowPresentationTest {
         val categories = mapOf("food" to "Groceries")
 
         assertEquals(setOf("brokerage"), offBudget)
-        assertEquals("", transactionCategoryName(null, "brokerage", categories, offBudget))
-        assertEquals("Uncategorized", transactionCategoryName(null, "checking", categories, offBudget))
-        assertEquals("Groceries", transactionCategoryName("food", "brokerage", categories, offBudget))
-        assertEquals("gone", transactionCategoryName("gone", "checking", categories, offBudget))
+        assertEquals("", transactionCategoryName(null, "brokerage", categories, offBudget, "Deleted category"))
+        assertEquals("Uncategorized", transactionCategoryName(null, "checking", categories, offBudget, "Deleted category"))
+        assertEquals("Groceries", transactionCategoryName("food", "brokerage", categories, offBudget, "Deleted category"))
+        assertEquals("Deleted category", transactionCategoryName("gone", "checking", categories, offBudget, "Deleted category"))
     }
 
     @Test

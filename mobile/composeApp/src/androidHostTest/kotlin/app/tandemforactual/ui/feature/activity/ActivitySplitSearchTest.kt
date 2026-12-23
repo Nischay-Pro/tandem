@@ -1,8 +1,8 @@
 package app.tandemforactual.ui.feature.activity
 
 import app.tandemforactual.data.database.SearchableBudgetTransaction
-import app.tandemforactual.ui.core.format.MissingNames
 import app.tandemforactual.ui.core.format.asUiText
+import app.tandemforactual.ui.core.format.testMissingNames
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.core.search.findActivitySearchMatches
@@ -30,7 +30,7 @@ class ActivitySplitSearchTest {
             payees = mapOf("market" to "Corner Market"),
             categories = mapOf("food" to "Food", "home" to "Home"),
             categoryGroups = emptyMap(),
-            missing = MissingNames("No payee", "No account"),
+            missing = testMissingNames(),
             counted = SearchCounting(emptySet(), emptyMap()),
         )
 
