@@ -6350,6 +6350,7 @@
     <string name="sync_history_verb_added">Added</string>
     <string name="sync_history_verb_changed">Changed</string>
     <string name="sync_history_verb_deleted">Deleted</string>
+    <string name="sync_history_verb_restored">Restored</string>
     <string name="sync_history_yes">Yes</string>
     <string name="sync_keep_edit">Keep edit</string>
     <string name="sync_last_synced_at">Last synced %1$s</string>
