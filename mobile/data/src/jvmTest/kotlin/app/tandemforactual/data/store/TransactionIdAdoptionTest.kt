@@ -53,6 +53,7 @@ class TransactionIdAdoptionTest : LocalBudgetRepositoryFixtures() {
             val parts = database.budgetRecordDao().findSplitChildren(BUDGET, "new").sortedBy { it.recordId }
             assertEquals(listOf("new:split:0", "new:split:1"), parts.map { it.recordId })
             assertEquals(parts.map { it.recordId }, parts.map { bodyField(it.localJson, "id") })
+            assertEquals(listOf("new", "new"), parts.map { it.parentId })
 
             repository.discardWrite(queued.operationId)
             assertEquals(0L, repository.countVisibleRecords(BUDGET, "transaction"))
