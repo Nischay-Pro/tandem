@@ -3182,8 +3182,6 @@
     <string name="read_only_turn_off">Turn off</string>
     <string name="reconcile_difference_matched">Matches your statement</string>
     <string name="reconcile_difference_unmatched">Tick transactions until this is 0</string>
-    <string name="reconcile_sign_make_negative">Make the balance negative</string>
-    <string name="reconcile_sign_make_positive">Make the balance positive</string>
     <string name="reconciled_edit_cancel">Cancel</string>
     <string name="reconciled_edit_confirm">Edit anyway</string>
     <string name="reconciled_edit_message">This transaction was reconciled against a statement. Changing it can make the account stop matching that statement.</string>
