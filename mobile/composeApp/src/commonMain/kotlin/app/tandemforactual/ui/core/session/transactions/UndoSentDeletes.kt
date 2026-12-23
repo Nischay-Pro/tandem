@@ -40,8 +40,11 @@ internal suspend fun TransactionController.undoSentDeletes(
     }
     val password = host.scheduleActionEncryptionPasswords[budgetId]
     val history = host.insights.loadChangeHistory(budgetId, password)
+    val known = undoNotices.mapTo(mutableSetOf()) { it.id }
     val outcome = revertDeleteSets(history, transactionIds) { host.insights.undoChange(budgetId, it, password) }
-    outcome.message?.let { (message, kind) -> showNotice(message, budgetId, kind) }
+    val failedQuietly = outcome.message == null && undoNotices.none { it.id !in known }
+    val message = outcome.message ?: (uiText(Res.string.session_undo_change_failed) to InlineMessageKind.ERROR).takeIf { failedQuietly }
+    message?.let { (text, kind) -> showNotice(text, budgetId, kind) }
     return outcome.unresolved
 }
 
@@ -89,6 +92,8 @@ internal suspend fun revertDeleteSets(
     val results = sets.map { it to undo(it.id) }
     val failed = results.filter { it.second == null }.flatMapTo(mutableSetOf()) { (set, _) -> set.deletedAmong(transactionIds) }
     val reverted = results.mapNotNull { it.second }
+    val undone = results.filter { it.second != null }.flatMapTo(mutableSetOf()) { (set, _) -> set.deletedAmong(transactionIds) }
+    val leftDeleted = shared.flatMapTo(mutableSetOf()) { it.deletedAmong(transactionIds) } - undone
     return when {
         found.isEmpty() -> {
             DeleteUndoOutcome(uiText(Res.string.session_undo_change_failed) to InlineMessageKind.ERROR, transactionIds)
@@ -107,6 +112,10 @@ internal suspend fun revertDeleteSets(
                 uiText(Res.string.session_undo_partial, reverted.size, sets.size) to InlineMessageKind.WARNING,
                 failed,
             )
+        }
+
+        leftDeleted.isNotEmpty() -> {
+            DeleteUndoOutcome(uiText(Res.string.session_undo_open_history) to InlineMessageKind.WARNING, emptySet())
         }
 
         reverted.sumOf { it.reverted } == 0 -> {

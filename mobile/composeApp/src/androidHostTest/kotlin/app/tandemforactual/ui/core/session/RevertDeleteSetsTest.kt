@@ -122,4 +122,12 @@ class RevertDeleteSetsTest {
         assertEquals(uiText(Res.string.sync_history_undo_done) to InlineMessageKind.SUCCESS, outcome(transfer, "t1", undo = record).message)
         assertEquals(listOf("pair"), undone)
     }
+
+    @Test
+    fun aDeleteLeftInASharedSetIsNotReportedAsUndone() {
+        val history = BudgetChangeHistory("node", listOf(set("a", delete("t1")), set("shared", delete("t2"), edit("t9"))))
+        val result = outcome(history, "t1", "t2") { UndoResult(1, 0) }
+        assertEquals(uiText(Res.string.session_undo_open_history) to InlineMessageKind.WARNING, result.message)
+        assertEquals(emptySet(), result.unresolved)
+    }
 }

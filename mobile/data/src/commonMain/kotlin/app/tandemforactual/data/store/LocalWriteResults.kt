@@ -111,6 +111,7 @@ suspend fun LocalBudgetRepository.markWriteCommitted(
             operation.budgetId,
             operation.recordType,
             operation.recordId,
+            remoteRecord?.bodyJson,
         )
         val updated =
             operation.copy(

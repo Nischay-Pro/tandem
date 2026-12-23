@@ -367,6 +367,88 @@ class LocalSplitOverlaysTest : LocalBudgetRepositoryFixtures() {
             optimisticProjection = null,
         )
 
+    @Test
+    fun anEditedSplitsPartsFollowActualAgainOnceItsWriteIsCommitted() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                seedSyncedSplit(repository)
+                val edited =
+                    """{"id":"parent-1","account":"checking","date":"2026-11-20","amount":-10000,"isParent":true,"notes":"new note",""" +
+                        """"subtransactions":[{"id":"child-1","amount":-6000,"category":"cat-a"},{"id":"child-2","amount":-4000}]}"""
+                val projection = LocalRecordProjection("2026-11-20", "checking", null, null, -10_000L, null)
+                repository.enqueueWrite(updateWrite("op-note", "parent-1", edited, projection))
+                assertEquals(true, database.budgetRecordDao().find(BUDGET, "transaction", "child-2")?.localJson != null)
+
+                repository.claimNextWrite(BUDGET)
+                repository.markWriteCommitted(
+                    "op-note",
+                    RemoteBudgetRecord(
+                        budgetId = BUDGET,
+                        recordType = "transaction",
+                        recordId = "parent-1",
+                        revision = "rev-2",
+                        bodyJson = PARENT_BASE_JSON,
+                        generation = GENERATION,
+                        recordDate = "2026-11-20",
+                        accountId = "checking",
+                        amountMinor = -10_000L,
+                    ),
+                )
+                repository.applyChangePage(BudgetChangePage(BUDGET, GENERATION, "c1", "c2", emptyList()))
+
+                suspend fun part() = checkNotNull(database.budgetRecordDao().find(BUDGET, "transaction", "child-2"))
+                assertEquals(null, part().localJson)
+
+                val elsewhere =
+                    RemoteBudgetRecord(
+                        budgetId = BUDGET,
+                        recordType = "transaction",
+                        recordId = "child-2",
+                        revision = "rev-2",
+                        bodyJson =
+                            """{"id":"child-2","parentId":"parent-1","account":"checking","amount":-4000,"payee":"other","category":"cat-z"}""",
+                        generation = GENERATION,
+                        recordDate = "2026-11-20",
+                        accountId = "checking",
+                        categoryId = "cat-z",
+                        payeeId = "other",
+                        amountMinor = -4_000L,
+                    )
+                repository.applyChangePage(BudgetChangePage(BUDGET, GENERATION, "c2", "c3", listOf(BudgetChange.Upsert(elsewhere))))
+                assertEquals("other", part().payeeId)
+                assertEquals("cat-z", part().categoryId)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun aPartOverlayNothingWaitsForIsDroppedAtTheNextSyncButOneWithAWaitingWriteStays() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                seedSyncedSplit(repository)
+                val dao = database.budgetRecordDao()
+                val stuck = checkNotNull(dao.find(BUDGET, "transaction", "child-2"))
+                dao.put(stuck.copy(localJson = """{"id":"child-2"}""", payeeId = null))
+                repository.applyChangePage(BudgetChangePage(BUDGET, GENERATION, "c1", "c2", emptyList()))
+                assertEquals(null, dao.find(BUDGET, "transaction", "child-2")?.localJson)
+
+                val edited =
+                    """{"id":"parent-1","account":"checking","date":"2026-11-20","amount":-10000,"isParent":true,""" +
+                        """"subtransactions":[{"id":"child-1","amount":-6000,"category":"cat-a"},{"id":"child-2","amount":-4000}]}"""
+                val projection = LocalRecordProjection("2026-11-20", "checking", null, null, -10_000L, null)
+                repository.enqueueWrite(updateWrite("op-wait", "parent-1", edited, projection))
+                repository.applyChangePage(BudgetChangePage(BUDGET, GENERATION, "c2", "c3", emptyList()))
+                assertEquals(true, dao.find(BUDGET, "transaction", "child-2")?.localJson != null)
+            } finally {
+                database.close()
+            }
+        }
+
     private suspend fun seedSyncedSplit(repository: LocalBudgetRepository) {
         repository.applySnapshot(
             BUDGET,
