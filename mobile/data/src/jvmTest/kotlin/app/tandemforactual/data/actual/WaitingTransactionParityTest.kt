@@ -191,6 +191,23 @@ class WaitingTransactionParityTest {
         }
     }
 
+    @Test
+    fun incomeDeletedIntoOrOutOfAHiddenIncomeCategoryMovesBetweenTheTotals() {
+        for (name in listOf("parity-envelope", "parity-tracking")) {
+            for ((deleted, target) in listOf("Starting Balances" to "Income", "Income" to "Starting Balances")) {
+                for (hidden in listOf(deleted, target)) {
+                    agrees(
+                        name,
+                        existing = { expense("2026-10-05", deleted, 682_345) },
+                        prepare = { edits.manageCategory(id("categories", hidden), "hide", null, null) },
+                        edits = { listOf(delete(id("categories", deleted), id("categories", target))) },
+                        after = { edits.deleteCategory(id("categories", deleted), id("categories", target)) },
+                    ) { expense("2026-10-12", if (hidden == deleted) target else deleted, 40_000) }
+                }
+            }
+        }
+    }
+
     private class Change(
         val before: JsonObject?,
         val after: JsonObject?,
