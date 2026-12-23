@@ -32,6 +32,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.cards.SurfaceCard
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -52,7 +53,6 @@ import com.composables.icons.lucide.Receipt
 import com.composables.icons.lucide.ReceiptText
 import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.Tags
-import com.composables.icons.lucide.WalletCards
 import com.composables.icons.lucide.X
 import com.composables.icons.lucide.Zap
 import kotlinx.coroutines.CoroutineScope
@@ -123,7 +123,7 @@ internal fun ActivitySearchSuggestion(
                     ActivitySearchField.DATE_MONTH_DAY,
                     -> Lucide.CalendarDays
 
-                    ActivitySearchField.ACCOUNT, ActivitySearchField.ACCOUNT_IN, ActivitySearchField.ACCOUNT_NOT_IN -> Lucide.WalletCards
+                    ActivitySearchField.ACCOUNT, ActivitySearchField.ACCOUNT_IN, ActivitySearchField.ACCOUNT_NOT_IN -> ConceptIcons.account
 
                     ActivitySearchField.CATEGORY,
                     ActivitySearchField.CATEGORY_GROUP,

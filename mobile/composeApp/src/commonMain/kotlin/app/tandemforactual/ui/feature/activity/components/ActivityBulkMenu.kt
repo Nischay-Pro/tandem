@@ -14,6 +14,7 @@ import app.tandemforactual.data.actual.extractTagsFromText
 import app.tandemforactual.data.store.BulkTransactionEdit
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -45,12 +46,8 @@ import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.Copy
 import com.composables.icons.lucide.Eraser
 import com.composables.icons.lucide.Hash
-import com.composables.icons.lucide.Landmark
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Merge
-import com.composables.icons.lucide.Pencil
-import com.composables.icons.lucide.Store
-import com.composables.icons.lucide.Tags
 import com.composables.icons.lucide.Trash2
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -90,13 +87,17 @@ internal fun activityBulkMenuEntries(items: List<ActivityBulkItem>): List<Activi
     return listOf(
         ActivityBulkMenuEntry(
             Res.string.activity_bulk_set_category,
-            Lucide.Tags,
+            ConceptIcons.category,
             choice = ActivityBulkChoice.Pick(ActivityBulkPicker.CATEGORY),
         ),
-        ActivityBulkMenuEntry(Res.string.activity_bulk_set_payee, Lucide.Store, choice = ActivityBulkChoice.Pick(ActivityBulkPicker.PAYEE)),
+        ActivityBulkMenuEntry(
+            Res.string.activity_bulk_set_payee,
+            ConceptIcons.payee,
+            choice = ActivityBulkChoice.Pick(ActivityBulkPicker.PAYEE),
+        ),
         ActivityBulkMenuEntry(
             Res.string.activity_bulk_move_to_account,
-            Lucide.Landmark,
+            ConceptIcons.account,
             choice = ActivityBulkChoice.Pick(ActivityBulkPicker.ACCOUNT),
         ),
         ActivityBulkMenuEntry(
@@ -146,7 +147,7 @@ internal fun ActivityBulkMenu(
             scrollBody = false,
             maxWidth = 480.dp,
             spacing = TandemSpacing.small,
-            header = { TandemModalHeader(title, onClose = onDismiss, leadingIcon = Lucide.Pencil) },
+            header = { TandemModalHeader(title, onClose = onDismiss) },
         ) {
             ListRow(
                 stringResource(Res.string.activity_bulk_selected_total),

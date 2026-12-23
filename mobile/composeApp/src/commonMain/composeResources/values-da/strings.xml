@@ -134,7 +134,6 @@
     <string name="icon_picker_title">Ikon for %1$s</string>
     <string name="icon_picker_try_another">Prøv et andet søgeord.</string>
     <string name="language_change">Skift sprog</string>
-    <string name="language_close">Luk</string>
     <string name="language_device_detail">Følger sproget på denne enhed</string>
     <string name="mode_advanced">Avanceret</string>
     <string name="mode_advanced_detail">Flere detaljer på skærmen med konti, rapporter og ekstra værktøjer ét tryk væk.</string>

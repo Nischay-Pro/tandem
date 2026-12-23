@@ -58,7 +58,6 @@ class CheckupActionsTest {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
                 CheckupActionDialog(
                     HealthIssue(HealthIssueKind.UNUSED_PAYEES, listOf(row)) to row,
-                    icon = null,
                     canOpen = false,
                     onDismiss = {},
                     onOpen = {},

@@ -55,6 +55,7 @@ import app.tandemforactual.ui.core.state.wholeLine
 import app.tandemforactual.ui.design.buttons.HeaderTextButton
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
@@ -88,7 +89,6 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Scale
 import com.composables.icons.lucide.Split
-import com.composables.icons.lucide.Tags
 import com.composables.icons.lucide.X
 import kotlinx.coroutines.flow.collectLatest
 import org.jetbrains.compose.resources.stringResource
@@ -246,7 +246,7 @@ private fun SplitLineFields(
                 TransactionPickerRow(
                     line.categoryName,
                     stringResource(Res.string.route_choose_category),
-                    Lucide.Tags,
+                    ConceptIcons.category,
                     onClick = onChooseCategory,
                 )
             }

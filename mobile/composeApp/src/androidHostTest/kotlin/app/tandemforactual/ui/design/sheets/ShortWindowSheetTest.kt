@@ -1,6 +1,8 @@
 package app.tandemforactual.ui.design.sheets
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.Text
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -13,7 +15,8 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.width
 import app.tandemforactual.ui.core.SHEET_CARD_BODY_TAG
-import app.tandemforactual.ui.design.buttons.PrimaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
@@ -38,7 +41,7 @@ class ShortWindowSheetTest {
                 TandemTaskSheet(visible = true, onDismissRequest = {}, onDismissed = {}) {
                     SheetCard(
                         header = { TandemModalHeader("Move money", onClose = {}) },
-                        actions = { PrimaryButton("Save", onClick = {}) },
+                        actions = { TandemActionButton("Save", TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth(), onClick = {}) },
                     ) {
                         repeat(20) { Text("Line $it") }
                     }

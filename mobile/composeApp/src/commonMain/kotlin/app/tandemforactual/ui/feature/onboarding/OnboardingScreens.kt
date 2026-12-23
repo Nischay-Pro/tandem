@@ -1,6 +1,7 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.onboarding
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -36,8 +37,9 @@ import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.buttons.SetupPrimaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.InlineMessage
@@ -97,7 +99,12 @@ internal fun StartupScreen(
                 verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
             ) {
                 InlineMessage(settingsError.orEmpty(), InlineMessageKind.ERROR)
-                SecondaryButton(stringResource(Res.string.setup_try_again), onClick = onRetry)
+                TandemActionButton(
+                    stringResource(Res.string.setup_try_again),
+                    TandemActionButtonTone.NEUTRAL,
+                    Modifier.fillMaxWidth(),
+                    onClick = onRetry,
+                )
             }
         }
     }

@@ -2,11 +2,6 @@
 
 package app.tandemforactual.ui.core.format
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.Icon
-import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ProvidedValue
@@ -16,25 +11,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.ENGLISH_LANGUAGE_CODE
 import app.tandemforactual.ui.core.PERCENT
 import app.tandemforactual.ui.design.buttons.TandemIconButton
+import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.Badge
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.ChoiceRow
-import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
-import app.tandemforactual.ui.design.theme.TandemTypography
-import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.language_change
-import app.tandemforactual.ui.generated.resources.language_close
 import app.tandemforactual.ui.generated.resources.language_device_detail
 import app.tandemforactual.ui.generated.resources.language_name_cs
 import app.tandemforactual.ui.generated.resources.language_name_da
@@ -57,7 +46,6 @@ import app.tandemforactual.ui.generated.resources.settings_language
 import app.tandemforactual.ui.generated.resources.settings_language_device
 import com.composables.icons.lucide.Languages
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.X
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -154,18 +142,7 @@ private fun LanguagePickerContent(
         maxWidth = 460.dp,
         spacing = TandemSpacing.small,
         header = {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-                Icon(Lucide.Languages, contentDescription = null, modifier = Modifier.size(TandemIconSize.large), tint = palette.accent)
-                Text(
-                    stringResource(Res.string.settings_language),
-                    modifier = Modifier.weight(1f),
-                    color = palette.text,
-                    fontSize = TandemTypography.sectionTitle,
-                    fontFamily = tandemAlloFamily(),
-                    fontWeight = FontWeight.Bold,
-                )
-                TandemIconButton(Lucide.X, stringResource(Res.string.language_close), sizeDp = 40, modalClose = true, onClick = onDismiss)
-            }
+            TandemModalHeader(stringResource(Res.string.settings_language), onClose = onDismiss)
         },
     ) {
         ChoiceRow(

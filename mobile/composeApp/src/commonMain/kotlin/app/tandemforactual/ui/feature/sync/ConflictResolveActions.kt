@@ -1,17 +1,21 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.sync
+
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
-import app.tandemforactual.ui.design.buttons.PrimaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -82,7 +86,7 @@ internal fun ConflictKeepButton(
         fontSize = TandemTypography.caption,
     )
     val label = if (deletes) Res.string.sync_review_delete_confirm else Res.string.sync_conflict_keep_this_version
-    PrimaryButton(stringResource(label), enabled = enabled) {
+    TandemActionButton(stringResource(label), TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth(), enabled = enabled) {
         confirming = true
     }
     if (!confirming || keepThisDevice == null) return

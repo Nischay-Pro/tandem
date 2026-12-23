@@ -52,7 +52,6 @@ internal fun MonthPickerDialog(
             header = {
                 TandemModalHeader(
                     title = stringResource(Res.string.budget_choose_month),
-                    titleSize = TandemTypography.cardTitle,
                     onClose = onDismiss,
                 )
             },

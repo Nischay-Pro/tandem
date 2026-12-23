@@ -1,6 +1,7 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.onboarding
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -34,8 +35,9 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.ActionButtonRow
-import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.buttons.SetupPrimaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TouchTarget
 import app.tandemforactual.ui.design.buttons.TouchTargetAction
 import app.tandemforactual.ui.design.feedback.LabelText
@@ -305,7 +307,13 @@ private fun OpenIdSignInButton(
     if (primary) {
         SetupPrimaryButton(label, modifier = Modifier.fillMaxWidth(), enabled = !signingIn, loading = signingIn, onClick = onClick)
     } else {
-        SecondaryButton(label, modifier = Modifier.fillMaxWidth(), enabled = !signingIn, onClick = onClick)
+        TandemActionButton(
+            label,
+            TandemActionButtonTone.NEUTRAL,
+            Modifier.fillMaxWidth(),
+            enabled = !signingIn,
+            onClick = onClick,
+        )
     }
 }
 
@@ -317,12 +325,16 @@ private fun SignInRecoveryActions(
     onRetry: () -> Unit,
 ) {
     ActionButtonRow {
-        SecondaryButton(
+        TandemActionButton(
             stringResource(Res.string.setup_edit_address),
+            TandemActionButtonTone.NEUTRAL,
+            Modifier.fillMaxWidth(),
             onClick = { navigation.open(AppRoute.SERVER_ADDRESS) },
         )
-        SecondaryButton(
+        TandemActionButton(
             stringResource(Res.string.setup_try_again),
+            TandemActionButtonTone.NEUTRAL,
+            Modifier.fillMaxWidth(),
             enabled = !retrying,
             onClick = onRetry,
         )

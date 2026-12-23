@@ -160,7 +160,7 @@ internal fun ForeignRatePrompt(
         val code = foreign ?: return@TandemChoiceDialog
         SheetCard(
             header = {
-                TandemModalHeader(stringResource(Res.string.transactions_fx_prompt_title), onClose = close, leadingIcon = Lucide.Coins)
+                TandemModalHeader(stringResource(Res.string.transactions_fx_prompt_title), onClose = close)
             },
             actions = {
                 TandemActionButton(
