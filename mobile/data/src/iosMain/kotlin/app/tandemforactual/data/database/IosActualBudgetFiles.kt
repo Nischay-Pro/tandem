@@ -153,6 +153,14 @@ class IosActualBudgetFiles(
             paths.removeCopies(budgetId)
             paths.retiredCopies(budgetId).forEach(paths::deleteRetired)
         }
+
+    override fun setAsideCopies(budgetId: String): List<SetAsideCopy> =
+        paths.retiredCopies(budgetId).map { copy ->
+            SetAsideCopy(readFile("$copy.key")?.decodeToString()) { key ->
+                val from = if (key == null) driver else SqlCipherDriver(SealedBudgetSql.rawKey(key))
+                ActualDatabase(from.open(copy))
+            }
+        }
 }
 
 @OptIn(ExperimentalForeignApi::class)

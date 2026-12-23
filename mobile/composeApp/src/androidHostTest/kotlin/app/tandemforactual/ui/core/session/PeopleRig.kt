@@ -44,22 +44,36 @@ internal class PeopleServer {
     var onRequest: (path: String) -> Unit = {}
     val paths: MutableList<String> = CopyOnWriteArrayList()
 
-    val http =
-        HttpClient(
-            MockEngine { request ->
-                val path = request.url.encodedPath
-                paths += path
-                onRequest(path)
-                val token = request.headers["x-actual-token"].orEmpty()
-                val body = if (answers) answer(path, token) else null
-                when {
-                    !answers -> respond("", HttpStatusCode.ServiceUnavailable)
-                    !signInsWork && token.isNotEmpty() -> respond(EXPIRED, HttpStatusCode.Unauthorized)
-                    body == null -> respond("", HttpStatusCode.NotFound)
-                    else -> respond(body)
-                }
-            },
-        )
+    /** Addresses where nothing answers any more. */
+    val goneHosts = mutableSetOf<String>()
+
+    /** Addresses that answer with a web page, as a login proxy does. */
+    val pageHosts = mutableSetOf<String>()
+
+    /** The value of the `X-Gate` header each address was sent. */
+    val gateHeaders: MutableList<Pair<String, String?>> = CopyOnWriteArrayList()
+
+    private val engine =
+        MockEngine { request ->
+            val path = request.url.encodedPath
+            paths += path
+            gateHeaders += request.url.host to request.headers["X-Gate"]
+            onRequest(path)
+            val token = request.headers["x-actual-token"].orEmpty()
+            val body = if (answers) answer(path, token) else null
+            when {
+                !answers || request.url.host in goneHosts -> respond("", HttpStatusCode.ServiceUnavailable)
+                request.url.host in pageHosts -> respond("<html></html>")
+                !signInsWork && token.isNotEmpty() -> respond(EXPIRED, HttpStatusCode.Unauthorized)
+                body == null -> respond("", HttpStatusCode.NotFound)
+                else -> respond(body)
+            }
+        }
+
+    val http = HttpClient(engine)
+
+    /** A client that can be closed without ending [http]. */
+    fun newClient() = TandemApiClient(http = HttpClient(engine))
 
     private fun answer(
         path: String,
@@ -78,7 +92,7 @@ internal class PeopleServer {
             "/account/validate" -> """{"status":"ok","data":{"validated":true,"userId":"$person","loginMethod":"$method"}}"""
             "/sync/list-user-files" -> """{"status":"ok","data":[${filesFor(person, seesAll = !openId || method == "api-key")}]}"""
             "/admin/users/" -> people.joinToString(",", "[", "]") { """{"id":"$it"}""" }.takeIf { directoryReadable }
-            else -> null
+            else -> NO_SIGN_IN_NEEDED[path]
         }
     }
 
@@ -95,6 +109,8 @@ internal class PeopleServer {
             """{"fileId":"f-$budgetId","groupId":"$budgetId","name":"Home","usersWithAccess":[$named]}"""
         }
 }
+
+private val NO_SIGN_IN_NEEDED = mapOf("/account/needs-bootstrap" to """{"status":"ok","data":{"bootstrapped":true}}""")
 
 /** A device signed out of [server] that can sign people in to it; [savedSession] is the sign-in kept from before. */
 internal class PeopleRig(
@@ -113,6 +129,7 @@ internal class PeopleRig(
             database,
             { 1_000L },
             credentials,
+            newServerClient = server::newClient,
             budgetVault = vault,
         )
 

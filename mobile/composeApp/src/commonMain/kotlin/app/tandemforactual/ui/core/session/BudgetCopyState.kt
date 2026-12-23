@@ -65,12 +65,18 @@ internal fun TandemMobileSession.observeBudgetCopies(
     }.distinctUntilChanged()
 }
 
-/** A budget whose unsent work [pendingWorkBlocker] waits for, or null when it waits for something else. */
-internal suspend fun TandemMobileSession.budgetWithUnsentWork(ignoring: Set<String>): String? {
-    val moves = budgetQueue.budgetReorderQueue.moves.map { it.budgetId }
-    val writes = listOfNotNull(mainStorage, budgetStorage).flatMap { it.repository.budgetsWithUnresolvedWrites() }
-    return (moves + writes + vaultsWithUnsentEdits()).firstOrNull { it !in ignoring }
+/** The budgets with work this server doesn't have yet that [pendingWorkBlocker] waits for, apart from locked ones. */
+internal suspend fun TandemMobileSession.budgetsWithUnsentWork(ignoring: Set<String>): Set<String> {
+    val waiting =
+        budgetQueue.budgetReorderQueue.moves.map { it.budgetId } +
+            listOfNotNull(mainStorage, budgetStorage).flatMap { it.repository.budgetsWithUnresolvedWrites() } +
+            changedCopies(localBudgetIdsOnDevice() + budgetServerMap().keys - ignoring).waiting
+    return waiting.toSet() - ignoring
 }
+
+/** The budget to open so that [pendingWorkBlocker] stops waiting, or null when it waits for something else. */
+internal suspend fun TandemMobileSession.budgetHoldingWork(ignoring: Set<String>): String? =
+    budgetsWithUnsentWork(ignoring).firstOrNull() ?: (vaultsWithUnsentEdits() - ignoring).firstOrNull()
 
 private suspend fun TandemMobileSession.copyState(
     budget: BudgetCatalogItem,
@@ -97,7 +103,7 @@ private suspend fun TandemMobileSession.copyState(
 
 /** Changes the copy of [budgetId] applied that Actual surely doesn't have, though no edit waits for them any more. */
 private suspend fun TandemMobileSession.savedOnlyInCopy(budgetId: String): Int =
-    copyOnlyChanges(budgetId, password = null).let { if (it.exact) it.count else 0 }
+    copyOnlyChanges(budgetId, password = null)?.takeIf { it.exact }?.count ?: 0
 
 private fun Map<String, BudgetCopyState>.countingCopies(onlyInCopies: Map<String, Int>): Map<String, BudgetCopyState> =
     mapValues { (id, state) -> if (state.hasUnsent) state else state.copy(waiting = onlyInCopies[id] ?: 0) }

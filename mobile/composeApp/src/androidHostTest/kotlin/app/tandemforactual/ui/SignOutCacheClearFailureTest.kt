@@ -18,6 +18,7 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.DeviceCredentialStore
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.bindEncryptedBudgetDatabase
+import app.tandemforactual.ui.core.session.resource
 import app.tandemforactual.ui.core.session.restoreStoredSession
 import app.tandemforactual.ui.core.session.signOutAndClearLocalData
 import app.tandemforactual.ui.generated.resources.Res
@@ -193,7 +194,7 @@ class SignOutCacheClearFailureTest {
                         repository.findRecord(BUDGET, "transaction", TRANSACTION_ID)?.localJson,
                     )
                     assertTrue(session.isAuthenticated)
-                    assertEquals(uiText(Res.string.session_sign_out_blocked_pending), session.signOutError)
+                    assertEquals(Res.string.session_sign_out_blocked_pending, session.signOutError.resource())
                 } finally {
                     database.close()
                 }
@@ -235,7 +236,7 @@ class SignOutCacheClearFailureTest {
                 session.bindEncryptedBudgetDatabase("encrypted-budget", vault)
 
                 assertFalse(session.signOutAndClearLocalData(), "an unsent edit in the main store must block sign-out")
-                assertEquals(uiText(Res.string.session_sign_out_blocked_pending), session.signOutError)
+                assertEquals(Res.string.session_sign_out_blocked_pending, session.signOutError.resource())
 
                 main.outboxDao().put(mainRepository.readPendingWrites(BUDGET).single().copy(status = "committed"))
                 assertTrue(session.signOutAndClearLocalData())

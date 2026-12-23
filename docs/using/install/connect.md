@@ -189,7 +189,7 @@ Tandem switches only once the current server has every change made on this devic
 
 Tandem refuses to add a server that lists a budget this device already has from another server. That's usually the same server at a second address, such as a home network address and a public one. Use the server you already have, and set the second address as its [local address](#local-server-address) instead.
 
-To remove a saved server, tap **Remove server** under its budgets, then **Remove**. Tandem signs out of it and erases its budgets from this device, encrypted copies included. They stay on the server. Tandem says so first if they have plans saved only on this device, or are encrypted and locked so it can't tell. If one of them has changes the server doesn't have yet, switch to that server to send them first.
+To remove a saved server, tap **Remove server** under its budgets, then **Remove**. Tandem signs out of it and erases its budgets from this device, encrypted copies included. They stay on the server. Tandem says so first if they have plans saved only on this device, or are encrypted and locked so it can't tell. If one of them has changes the server doesn't have yet, switch to that server to send them first. If Tandem can't tell whether a copy has any, it says so and lets you decide.
 
 **Sign out** in **Settings → Server and device** unlinks only the server you're using. The others stay saved on **Switch budget**. If you then sign in to a server that isn't saved, or open a budget on a saved one, Tandem erases the budgets from the server you signed out of. Someone else signing in to the same server erases nothing: [each person's budgets stay hidden](../security/server-connections.md#several-people-on-one-device) until they sign in again. It erases them only once the new sign-in has worked, and asks first if [plans saved only on this device](#plans-saved-only-on-this-device) would go with them. **Sign out and erase data** signs this device out of every server and removes all their budgets.
 
@@ -197,9 +197,9 @@ To remove a saved server, tap **Remove server** under its budgets, then **Remove
 
 Goals, debts, reimbursements, retirement plans and other [Tandem extras](../bank-sync/backups.md#full-budget--tandem-extras-backup) stay on this device unless you set up [Tandem Extension Sync](../tandem-extension.md). Anything you keep private always does. Tandem treats a new address as another server, even when it's the same server moved from `http://` to `https://` or to a new name, so signing in there erases the budgets saved from the old address.
 
-If that would delete plans saved nowhere else, Tandem first asks **Delete plans saved only on this device?**:
+If that would delete plans saved nowhere else, Tandem first asks **Delete what's saved only on this device?**:
 
-- It lists each budget with its plans. A locked encrypted budget is listed too, because Tandem can't tell whether it has any. So is a budget with an [old copy Tandem can't open](../security/app-lock.md#when-this-devices-copy-was-opened-with-a-different-password), which no backup can keep. If the budgets were saved under another sign-in, Tandem says only that there are some, without naming them. That includes your own after you signed out or used an API key.
+- It lists each budget with its plans. A locked encrypted budget is listed too, because Tandem can't tell whether it has any. So is a budget whose copy may hold changes Actual doesn't have, when Tandem can't tell for certain: the copy can't be read, it hasn't synced since an update, or the budget is gone from the old server. A budget with an [old copy Tandem can't open](../security/app-lock.md#when-this-devices-copy-was-opened-with-a-different-password), which no backup can keep, and one with a copy set aside earlier by **Download again** are listed as well. If the budgets were saved under another sign-in, Tandem says only that there are some, without naming them. That includes your own after you signed out or used an API key.
 - **Cancel** changes nothing. You stay signed in as before, with your budgets and plans.
 - **Delete and sign in** checks that the server still accepts your sign-in, then deletes the plans for good and signs in.
 
@@ -210,7 +210,9 @@ To keep the plans, tap **Cancel**, open each budget and back it up under **Setti
 
 Then sign in at the new address, open the budget and [restore only the Tandem extras](../bank-sync/backups.md#preview-before-restore).
 
-Tandem asks the same when you open a budget on a saved server after signing out of one that isn't saved. If nothing would be lost, it doesn't ask. Changes still waiting to sync stop the sign-in instead, until they're sent or resolved.
+Tandem asks the same when you open a budget on a saved server after signing out of one that isn't saved. If nothing would be lost, it doesn't ask. Changes Actual certainly doesn't have yet stop the sign-in instead, until they're sent or resolved. That includes changes already saved in this device's copy that couldn't be uploaded.
+
+If the old server can't be reached, or no longer has the budget, those changes can't be sent. Tandem then asks instead of stopping you. It names the budgets and the old address, and says the changes made on this device never reached Actual and are deleted for good. To keep them, tap **Cancel**, go back to the old address once it works again, and sync.
 
 ### Create a budget
 

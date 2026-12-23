@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import app.tandemforactual.data.database.ActualBudgetFiles
 import app.tandemforactual.data.planning.PRIVATE
 import app.tandemforactual.data.planning.PlanningCipher
 import app.tandemforactual.data.planning.PlanningStore
@@ -48,19 +49,33 @@ class RemoveSavedServerDialogTest {
         composeTestRule.onNodeWithText(PLANS, substring = true).assertExists()
     }
 
-    /** Opens the dialog for the saved second server, whose budget here has a private goal when [withPlans]. */
-    private fun askToRemove(withPlans: Boolean): SavedServerRig {
+    @Test
+    fun aCopyThatCantTellIsMentionedBeforeRemovingItsServer() {
+        askToRemove(withPlans = false, copy = ChangedCopy(exact = false))
+
+        composeTestRule.onNodeWithText("Some changes may be saved only on this device", substring = true).assertExists()
+    }
+
+    /**
+     * Opens the dialog for the saved second server, whose budgets here have a private goal when [withPlans] and [copy] as
+     * the device copy of `budget-1`.
+     */
+    private fun askToRemove(
+        withPlans: Boolean,
+        copy: ActualBudgetFiles? = null,
+    ): SavedServerRig {
         val database = newDatabase()
-        val rig = SavedServerRig(database)
+        val rig = SavedServerRig(database, budgetFiles = copy)
         runBlocking {
             rig.session.addServerWithPassword(SECOND_SERVER, "secret", "Phone", emptyMap())
+            val owner =
+                rig.session.savedServers
+                    .single()
+                    .owner
+            if (copy != null) rig.preferences().claimBudgets(owner, listOf("budget-1"))
             if (withPlans) {
                 PlanningStore(database.planningRecordDao(), "trip", PlanningCipher(PlanningCipher.newKey())) { 1L }
                     .put("goal-1", SavingsGoal.TYPE, JsonObject(mapOf(PRIVATE to JsonPrimitive(true))))
-                val owner =
-                    rig.session.savedServers
-                        .single()
-                        .owner
                 rig.preferences().claimBudgets(owner, listOf("trip"))
             }
         }

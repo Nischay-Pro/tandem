@@ -9,8 +9,8 @@ import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.ui.core.security.LocalEncryptedBudgetVault
 import app.tandemforactual.ui.core.session.SavedServerCopy
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.encryptedBudgetsHere
 import app.tandemforactual.ui.core.session.expectedResult
-import app.tandemforactual.ui.core.session.lockedCopies
 import app.tandemforactual.ui.core.session.unlistedSavedServerCopies
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.cachedBudgetsWithLocalSnapshots
@@ -26,7 +26,7 @@ internal fun rememberSavedBudgets(
     val cached by mobileSession.cachedBudgetsState.collectAsState()
     val known = remember(state.cachedBudgetCatalogJson) { decodeCachedBudgetCatalog(state.cachedBudgetCatalogJson) }
     val locked by produceState(emptyList<BudgetCatalogItem>(), known, vault, cached) {
-        value = expectedResult { mobileSession.lockedCopies(known, vault) }.getOrDefault(emptyList())
+        value = expectedResult { mobileSession.encryptedBudgetsHere(known, vault) }.getOrDefault(emptyList())
     }
     return remember(known, cached, locked) {
         (cachedBudgetsWithLocalSnapshots(known, cached) + locked).distinctBy { it.budgetId }

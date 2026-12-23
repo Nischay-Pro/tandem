@@ -54,6 +54,9 @@ fun ownerKind(owner: String): SignInKind = signInKind(identityField(owner, PRINC
 /** The server's id for the person [owner] names; null for a shared sign-in or an API key, blank once they signed out. */
 fun ownerPerson(owner: String): String? = personId(identityField(owner, PRINCIPAL_FIELD).orEmpty())
 
+/** The address of the server [owner] signed in to, or null when it names none. */
+fun ownerServerUrl(owner: String): String? = identityField(owner, SERVER_URL_FIELD)
+
 /** Who this device belongs to after [owner] signs out of a server with separate people: nobody, so no budget shows. */
 fun signedOutOwner(owner: String): String =
     serverIdentity(

@@ -31,7 +31,7 @@ internal suspend fun TandemMobileSession.unlistedSavedServerCopies(): List<Saved
 }
 
 /** The encrypted budgets among [known] with a copy here that this sign-in may open, though they're still locked. */
-internal suspend fun TandemMobileSession.lockedCopies(
+internal suspend fun TandemMobileSession.encryptedBudgetsHere(
     known: List<BudgetCatalogItem>,
     vault: EncryptedBudgetVault?,
 ): List<BudgetCatalogItem> = known.filter { it.isEncrypted && vault?.hasStore(it.budgetId) == true && mayShowBudget(it.budgetId) }

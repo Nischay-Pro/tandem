@@ -5,7 +5,6 @@ import app.tandemforactual.api.client.forgetSession
 import app.tandemforactual.data.planning.UnsyncedPlanningRecord
 import app.tandemforactual.data.planning.deviceOnlyPlanningRecords
 import app.tandemforactual.data.store.AppPreferencesStore
-import app.tandemforactual.data.store.budgetsWithUnresolvedWrites
 import app.tandemforactual.data.store.clearAllLocalData
 import app.tandemforactual.ui.core.VAULTS_WITH_UNSENT_EDITS_KEY
 import app.tandemforactual.ui.core.format.UiText
@@ -177,12 +176,9 @@ internal suspend fun TandemMobileSession.pendingWorkBlocker(
     if (!budgetQueue.restoreBudgetReorderQueue()) {
         return uiText(messages.unverified)
     }
-    if (budgetQueue.budgetReorderQueue.moves.any { it.budgetId !in ignoring }) {
-        return uiText(messages.pending)
-    }
-    val unsentWrites = listOfNotNull(mainStorage, budgetStorage).flatMap { it.repository.budgetsWithUnresolvedWrites() }
-    if ((unsentWrites - ignoring).isNotEmpty()) {
-        return uiText(messages.pending)
+    val unsent = budgetsWithUnsentWork(ignoring)
+    if (unsent.isNotEmpty()) {
+        return uiText(messages.pending, budgetNames(unsent))
     }
     if ((vaultsWithUnsentEdits() - setOfNotNull(boundEncryptedBudgetId) - ignoring).isNotEmpty()) {
         return uiText(messages.lockedVault)

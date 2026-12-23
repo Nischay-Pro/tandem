@@ -29,6 +29,8 @@ import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.plans_at_risk_locked_copy
+import app.tandemforactual.ui.generated.resources.plans_at_risk_some_changes
+import app.tandemforactual.ui.generated.resources.plans_at_risk_some_earlier_copy
 import app.tandemforactual.ui.generated.resources.plans_at_risk_some_old_copy
 import app.tandemforactual.ui.generated.resources.setup_no_budgets_available
 import app.tandemforactual.ui.generated.resources.switch_budget_other_server
@@ -105,8 +107,14 @@ private fun RemoveServerDialog(
             if (loss?.locked == true) {
                 InlineMessage(stringResource(Res.string.plans_at_risk_locked_copy), InlineMessageKind.WARNING)
             }
+            if (loss?.changes == true) {
+                InlineMessage(stringResource(Res.string.plans_at_risk_some_changes), InlineMessageKind.WARNING)
+            }
             if (loss?.setAside == true) {
                 InlineMessage(stringResource(Res.string.plans_at_risk_some_old_copy), InlineMessageKind.WARNING)
+            }
+            if (loss?.earlierCopies == true) {
+                InlineMessage(stringResource(Res.string.plans_at_risk_some_earlier_copy), InlineMessageKind.WARNING)
             }
         },
         onDismissRequest = onDone,

@@ -86,12 +86,13 @@ private suspend fun TandemMobileSession.swapServers(
 ): Boolean {
     val original = savedServers
     val previousSession = apiClient.exportStoredSession()?.takeIf { isAuthenticated }
-    val others = budgetsFromOtherServers()
-    val pendingWork = pendingWorkBlocker(switchMessages, others)
-    if (pendingWork != null) serverSwitchHeldUpBy = budgetWithUnsentWork(others)
-    var refusal = pendingWork ?: keepBothServers(target, previousSession)
-    if (refusal == null) switchQuestion = questionBeforeSwitch(target, approved)
-    if (refusal == null && switchQuestion == null) refusal = signInTo(target, previousSession, checkFirst = approved.isNotEmpty())
+    val lost = if (previousSession == null) changesLostBySwitching(target, approved) else emptySet()
+    val ignored = budgetsFromOtherServers() + lost
+    val pendingWork = pendingWorkBlocker(switchMessages, ignored)
+    if (pendingWork != null) serverSwitchHeldUpBy = budgetHoldingWork(ignored)
+    var refusal = pendingWork ?: keepBothServers(target, previousSession, lost)
+    if (refusal == null) switchQuestion = questionBeforeSwitch(target, approved, lost)
+    if (refusal == null && switchQuestion == null) refusal = signInTo(target, previousSession, checkFirst = approved.isNotEmpty(), lost)
     val switched = refusal == null && switchQuestion == null
     if (!switched) {
         serverSwitchError = refusal
@@ -100,26 +101,17 @@ private suspend fun TandemMobileSession.swapServers(
     return switched
 }
 
-private suspend fun TandemMobileSession.questionBeforeSwitch(
-    target: SavedServer,
-    approved: Set<String>,
-): SwitchQuestion? {
-    val store = preferencesStore ?: return null
-    val erase = budgetsToErase(store, target.owner).orEmpty()
-    return plansAtRisk(store, erase, target.owner, target.serverUrl, approved)?.let { SwitchQuestion(it, target) }
-}
-
 private suspend fun TandemMobileSession.keepBothServers(
     target: SavedServer,
     previousSession: String?,
+    lost: Set<String>,
 ): UiText? {
     val previous = previousSession?.let { session -> currentAsSavedServer(session) }
     val keeping =
         savedServers.filterNot { saved -> previous != null && sameServer(saved.serverUrl, previous.serverUrl) } + listOfNotNull(previous)
-    val store = preferencesStore
     return when {
         !saveSavedServers(keeping) -> uiText(Res.string.session_saved_servers_save_failed)
-        store != null && budgetsToErase(store, target.owner) == null -> uiText(Res.string.session_server_switch_blocked_other_account)
+        erasedBySwitching(target, lost) == null -> uiText(Res.string.session_server_switch_blocked_other_account)
         else -> null
     }
 }
@@ -129,6 +121,7 @@ private suspend fun TandemMobileSession.signInTo(
     target: SavedServer,
     previousSession: String?,
     checkFirst: Boolean,
+    lost: Set<String>,
 ): UiText? {
     val device = restoreSavedSession(target.session, checkFirst)
     if (device == null || !persistCurrentSession()) {
@@ -139,7 +132,7 @@ private suspend fun TandemMobileSession.signInTo(
         }
         return uiText(Res.string.session_server_switch_failed)
     }
-    preferencesStore?.let { store -> eraseBudgets(store, budgetsToErase(store, target.owner).orEmpty()) }
+    preferencesStore?.let { store -> eraseBudgets(store, erasedBySwitching(target, lost).orEmpty()) }
     ownerMutex.withLock {
         authenticatedDevice = device
         preferencesStore?.putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, target.owner)
