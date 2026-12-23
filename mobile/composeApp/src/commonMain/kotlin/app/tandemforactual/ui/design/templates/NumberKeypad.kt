@@ -18,6 +18,7 @@ import app.tandemforactual.ui.core.format.NumberLimits
 import app.tandemforactual.ui.core.format.PasteRules
 import app.tandemforactual.ui.core.format.PastedNumber
 import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.WIDE_FRACTION_DIGITS
 import app.tandemforactual.ui.core.format.WIDE_INTEGER_DIGITS
 import app.tandemforactual.ui.core.format.canonicalNumber
 import app.tandemforactual.ui.core.format.parsePastedNumber
@@ -34,6 +35,7 @@ import app.tandemforactual.ui.core.format.withoutLastCharacter
 import app.tandemforactual.ui.design.inputs.AmountExpression
 import app.tandemforactual.ui.design.inputs.AmountOperand
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.templates_number_decimals
 import app.tandemforactual.ui.generated.resources.templates_number_too_large
 import app.tandemforactual.ui.generated.resources.templates_paste_refused
 import kotlin.math.abs
@@ -233,7 +235,7 @@ internal class NumberKeypadState(
             }
 
             PastedNumber.Refused -> {
-                message = uiText(Res.string.templates_paste_refused)
+                message = refusalFor(pasted, client)
             }
         }
     }
@@ -259,6 +261,17 @@ internal class NumberKeypadState(
                 },
             )
     }
+}
+
+/** Why [pasted] was refused: too many decimals for this field, or not a number in the budget's format. */
+private fun refusalFor(
+    pasted: String,
+    client: NumberClient,
+): UiText {
+    val limits = client.spec.pasteLimits
+    val wide = NumberLimits(limits.integerDigits, WIDE_FRACTION_DIGITS, limits.negative)
+    val tooLong = parsePastedNumber(pasted, client.separators, wide, client.spec.pasteRules) is PastedNumber.Value
+    return if (tooLong) uiText(Res.string.templates_number_decimals, limits.fractionDigits) else uiText(Res.string.templates_paste_refused)
 }
 
 /** Typing carries on after a pasted amount: 7.5 goes on as 7.51, so a pasted whole amount keeps its point. */
@@ -375,7 +388,16 @@ private fun NumberKeypadState.textActions(client: NumberClient): AmountKeypadAct
         }
     }
     return AmountKeypadActions(
-        onDigit = { digit -> current().withDigit(digit, limits)?.let(change) },
+        onDigit = { digit ->
+            val next = current().withDigit(digit, limits)
+            if (next != null) {
+                change(next)
+            } else if ('.' in current()) {
+                message = uiText(Res.string.templates_number_decimals, limits.fractionDigits)
+            } else {
+                message = uiText(Res.string.templates_number_too_large)
+            }
+        },
         onDelete = { change(if (selected) null else current().withoutLastCharacter().ifEmpty { null }) },
         onOperator = {},
         onEquals = {},

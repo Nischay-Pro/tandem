@@ -3,6 +3,11 @@ package app.tandemforactual.ui.design.templates
 import androidx.compose.runtime.saveable.SaverScope
 import app.tandemforactual.ui.core.format.DecimalSeparators
 import app.tandemforactual.ui.core.format.canonicalNumber
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.templates_number_decimals
+import app.tandemforactual.ui.generated.resources.templates_number_too_large
+import app.tandemforactual.ui.generated.resources.templates_paste_refused
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -517,5 +522,38 @@ class NumberKeypadStateTest {
         sumKeys.onDigit(1)
         sumKeys.onEquals()
         assertEquals("13", summed.value)
+    }
+
+    @Test
+    fun aDigitPastTheDecimalsSaysWhereTheFieldStops() {
+        val field = field(NumberFieldSpec(NumberKind.PERCENT, fractionDigits = 2, integerDigits = 3, unit = "%"))
+        val keys = field.keys()
+        keys.type('5', '.', '2', '5', '5')
+        assertEquals("5.25", field.value)
+        assertEquals(uiText(Res.string.templates_number_decimals, 2), field.keypad.message)
+        keys.type('1')
+        assertEquals(uiText(Res.string.templates_number_decimals, 2), field.keypad.message)
+        keys.onDelete()
+        assertNull(field.keypad.message)
+    }
+
+    @Test
+    fun aDigitPastTheWholeDigitsSaysTheNumberIsTooLarge() {
+        val field = field(NumberFieldSpec(NumberKind.WHOLE, fractionDigits = 0, integerDigits = 2))
+        val keys = field.keys()
+        keys.type('1', '2', '3')
+        assertEquals("12", field.value)
+        assertEquals(uiText(Res.string.templates_number_too_large), field.keypad.message)
+    }
+
+    @Test
+    fun aPastedRateWithTooManyDecimalsNamesTheLimitAndAnythingElseIsNotANumber() {
+        val field = field(NumberFieldSpec(NumberKind.PERCENT, fractionDigits = 2, integerDigits = 3, unit = "%"))
+        field.keys()
+        field.keypad.paste("f", "5.255")
+        assertNull(field.value)
+        assertEquals(uiText(Res.string.templates_number_decimals, 2), field.keypad.message)
+        field.keypad.paste("f", "five")
+        assertEquals(uiText(Res.string.templates_paste_refused), field.keypad.message)
     }
 }
