@@ -1,11 +1,12 @@
 package app.tandemforactual.ui.core.ui
 
+import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.DebtKind
 import app.tandemforactual.data.planning.DebtTerms
-import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.MAX_DAYS_PER_MONTH
 import app.tandemforactual.ui.core.PERCENT
-import app.tandemforactual.ui.core.format.parseAmountMinorUnits
+import app.tandemforactual.ui.core.format.hundredthsText
+import app.tandemforactual.ui.core.format.toHundredths
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.debt_terms_error_apr
 import app.tandemforactual.ui.generated.resources.debt_terms_error_close_day
@@ -14,18 +15,36 @@ import app.tandemforactual.ui.generated.resources.debt_terms_error_limit
 import app.tandemforactual.ui.generated.resources.debt_terms_error_minimum
 import org.jetbrains.compose.resources.StringResource
 
-/** What the debt terms sheet holds as typed. */
+/** What the debt terms sheet holds as typed: plain numbers, with an empty field as null. */
 internal data class DebtTermsForm(
-    val apr: String,
-    val minimum: String,
-    val dueDay: String,
-    val closeDay: String,
-    val limit: String,
+    val apr: String?,
+    val minimum: String?,
+    val dueDay: String?,
+    val closeDay: String?,
+    val limit: String?,
     val kind: DebtKind,
     val paysInFull: Boolean,
     val keepPrivate: Boolean,
     val debtCategoryId: String? = null,
-)
+) {
+    companion object {
+        /** The form for [terms], or for a new debt on an account of [accountKind]. */
+        fun of(
+            terms: DebtTerms?,
+            accountKind: AccountKind?,
+        ) = DebtTermsForm(
+            apr = terms?.aprBasisPoints?.toLong()?.hundredthsText(),
+            minimum = terms?.minimumPaymentMinor?.hundredthsText(),
+            dueDay = terms?.dueDay?.toString(),
+            closeDay = terms?.statementCloseDay?.toString(),
+            limit = terms?.creditLimitMinor?.hundredthsText(),
+            kind = terms?.kind?.takeUnless { it == DebtKind.UNSPECIFIED } ?: accountKind.debtKind(),
+            paysInFull = terms?.paysInFull == true,
+            keepPrivate = terms?.shared != true,
+            debtCategoryId = terms?.debtCategoryId,
+        )
+    }
+}
 
 /** The first thing to fix in the debt terms form. */
 internal class DebtTermsProblem(
@@ -36,14 +55,13 @@ internal class DebtTermsProblem(
 internal fun DebtTermsForm.toTerms(
     id: String,
     accountId: String,
-    settings: BudgetDisplaySettings?,
 ): Result<DebtTerms> {
     val card = kind == DebtKind.CARD
-    val rate = apr.takeIf { it.isNotBlank() }?.let(::parseRateBasisPoints)
-    val payment = minimum.takeIf { it.isNotBlank() }?.let { parseAmountMinorUnits(it, settings) }
-    val due = dueDay.toIntOrNull()
+    val rate = apr.toRateBasisPoints()
+    val payment = minimum.toHundredths()
+    val due = dueDay?.toIntOrNull()
     val close = closeDay.takeIf { card }?.toIntOrNull()
-    val creditLimit = limit.takeIf { card && it.isNotBlank() }?.let { parseAmountMinorUnits(it, settings) }
+    val creditLimit = limit.takeIf { card }.toHundredths()
     val problem = paymentProblem(rate, payment, due) ?: cardProblem(card, close, creditLimit)
     if (problem != null) return Result.failure(DebtTermsProblem(problem))
     return Result.success(
@@ -69,9 +87,9 @@ private fun DebtTermsForm.paymentProblem(
     due: Int?,
 ): StringResource? =
     when {
-        apr.isNotBlank() && rate == null -> Res.string.debt_terms_error_apr
-        minimum.isNotBlank() && (payment == null || payment < 0) -> Res.string.debt_terms_error_minimum
-        dueDay.isNotBlank() && (due == null || due !in DAYS_OF_MONTH) -> Res.string.debt_terms_error_due_day
+        apr != null && rate == null -> Res.string.debt_terms_error_apr
+        minimum != null && (payment == null || payment < 0) -> Res.string.debt_terms_error_minimum
+        dueDay != null && (due == null || due !in DAYS_OF_MONTH) -> Res.string.debt_terms_error_due_day
         else -> null
     }
 
@@ -81,8 +99,8 @@ private fun DebtTermsForm.cardProblem(
     creditLimit: Long?,
 ): StringResource? =
     when {
-        card && closeDay.isNotBlank() && (close == null || close !in DAYS_OF_MONTH) -> Res.string.debt_terms_error_close_day
-        card && limit.isNotBlank() && (creditLimit == null || creditLimit <= 0) -> Res.string.debt_terms_error_limit
+        card && closeDay != null && (close == null || close !in DAYS_OF_MONTH) -> Res.string.debt_terms_error_close_day
+        card && limit != null && (creditLimit == null || creditLimit <= 0) -> Res.string.debt_terms_error_limit
         else -> null
     }
 

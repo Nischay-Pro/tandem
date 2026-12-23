@@ -2,20 +2,18 @@
 
 package app.tandemforactual.ui.core.ui
 
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.DebtKind
 import app.tandemforactual.data.planning.DebtTerms
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.format.UiText
-import app.tandemforactual.ui.core.format.formatAmount
+import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.LiveAccountSummary
@@ -30,9 +28,13 @@ import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.sheets.rememberFormDiscardGuard
-import app.tandemforactual.ui.design.templates.TextFieldCard
-import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.design.templates.FormNumberField
+import app.tandemforactual.ui.design.templates.NumberKeypadSlot
+import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
 import app.tandemforactual.ui.design.templates.ToggleRow
+import app.tandemforactual.ui.design.templates.budgetMoneySpec
+import app.tandemforactual.ui.design.templates.percentSpec
+import app.tandemforactual.ui.design.templates.wholeSpec
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
@@ -77,11 +79,10 @@ private fun submitDebtTerms(
     form: DebtTermsForm,
     id: String,
     accountId: String,
-    settings: BudgetDisplaySettings?,
     onProblem: (StringResource?) -> Unit,
     onSave: (DebtTerms) -> Unit,
 ) {
-    val result = form.toTerms(id, accountId, settings)
+    val result = form.toTerms(id, accountId)
     onProblem((result.exceptionOrNull() as? DebtTermsProblem)?.text)
     result.getOrNull()?.let(onSave)
 }
@@ -96,118 +97,101 @@ internal fun DebtTermsSheet(
     onSave: (DebtTerms) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var apr by remember(account) { mutableStateOf(terms?.aprBasisPoints?.let { formatRateBasisPoints(it).removeSuffix("%") }.orEmpty()) }
-    var minimum by remember(account) { mutableStateOf(terms?.minimumPaymentMinor?.let { formatAmount(it, settings) }.orEmpty()) }
-    var dueDay by remember(account) { mutableStateOf(terms?.dueDay?.toString().orEmpty()) }
-    var closeDay by remember(account) { mutableStateOf(terms?.statementCloseDay?.toString().orEmpty()) }
-    var limit by remember(account) { mutableStateOf(terms?.creditLimitMinor?.let { formatAmount(it, settings) }.orEmpty()) }
-    var kind by remember(account) { mutableStateOf(terms?.kind?.takeUnless { it == DebtKind.UNSPECIFIED } ?: account?.kind.debtKind()) }
-    var paysInFull by remember(account) { mutableStateOf(terms?.paysInFull == true) }
-    var keepPrivate by remember(account) { mutableStateOf(terms?.shared != true) }
-    var debtCategoryId by remember(account) { mutableStateOf(terms?.debtCategoryId) }
+    var form by remember(account) { mutableStateOf(DebtTermsForm.of(terms, account?.kind)) }
     var choosingCategory by remember { mutableStateOf(false) }
     var error by remember(account) { mutableStateOf<StringResource?>(null) }
-    val fields = listOf(apr, minimum, dueDay, closeDay, limit, kind, paysInFull, keepPrivate, debtCategoryId)
-    val close = rememberFormDiscardGuard(account, fields, onDiscard = onDismiss)
-    TandemTaskSheet(visible = account != null, onDismissRequest = close, onDismissed = {}) {
-        SheetCard(
-            header = { TandemModalHeader(account?.name.orEmpty(), onClose = close) },
-            actions = {
-                SheetActions(
-                    label = stringResource(Res.string.debt_terms_save),
-                    onClick = {
-                        if (account != null) {
-                            val form = DebtTermsForm(apr, minimum, dueDay, closeDay, limit, kind, paysInFull, keepPrivate, debtCategoryId)
-                            submitDebtTerms(form, terms?.id ?: Uuid.random().toString(), account.id, settings, { error = it }, onSave)
-                        }
-                    },
-                )
-            },
-        ) {
-            DebtTermsIntro()
-            DebtKindPills(kind, paysInFull, { kind = it }, { paysInFull = it })
-            PaymentTermsFields(
-                PaymentTermsValues(apr, minimum, dueDay),
-                settings,
-                { apr = it.take(MAX_APR_INPUT_LENGTH) },
-                { minimum = it },
-            ) { dueDay = it.filter(Char::isDigit).take(2) }
-            if (kind == DebtKind.CARD) {
-                CardTermsFields(
-                    CardTermsValues(closeDay, limit, categories.firstOrNull { it.id == debtCategoryId }?.name),
-                    settings,
-                    { closeDay = it.filter(Char::isDigit).take(2) },
-                    { limit = it },
-                ) { choosingCategory = true }
+    val close = rememberFormDiscardGuard(account, listOf(form), onDiscard = onDismiss)
+    ProvideNumberKeypad(settings.numberSeparators()) { keypad ->
+        TandemTaskSheet(visible = account != null, onDismissRequest = close, onDismissed = {}) {
+            SheetCard(
+                header = { TandemModalHeader(account?.name.orEmpty(), onClose = close) },
+                actions = {
+                    NumberKeypadSlot()
+                    SheetActions(
+                        label = stringResource(Res.string.debt_terms_save),
+                        onClick = {
+                            if (account != null && keypad.commit()) {
+                                submitDebtTerms(form, terms?.id ?: Uuid.random().toString(), account.id, { error = it }, onSave)
+                            }
+                        },
+                    )
+                },
+            ) {
+                DebtTermsIntro()
+                DebtKindPills(form.kind, form.paysInFull, { form = form.copy(kind = it) }, { form = form.copy(paysInFull = it) })
+                PaymentTermsFields(form, settings) { form = it }
+                if (form.kind == DebtKind.CARD) {
+                    CardTermsFields(form, settings, categories.firstOrNull { it.id == form.debtCategoryId }?.name, { form = it }) {
+                        choosingCategory = true
+                    }
+                }
+                ToggleRow(
+                    stringResource(Res.string.planning_keep_private),
+                    stringResource(Res.string.planning_keep_private_detail),
+                    form.keepPrivate,
+                ) { form = form.copy(keepPrivate = it) }
+                error?.let { InlineMessage(stringResource(it), InlineMessageKind.ERROR) }
             }
-            ToggleRow(
-                stringResource(Res.string.planning_keep_private),
-                stringResource(Res.string.planning_keep_private_detail),
-                keepPrivate,
-            ) { keepPrivate = it }
-            error?.let { InlineMessage(stringResource(it), InlineMessageKind.ERROR) }
         }
     }
     CategoryChoiceDialog(choosingCategory, categories, onDismiss = { choosingCategory = false }) {
-        debtCategoryId = it
+        form = form.copy(debtCategoryId = it)
         choosingCategory = false
     }
 }
 
-private class PaymentTermsValues(
-    val apr: String,
-    val minimum: String,
-    val dueDay: String,
-)
-
 @Composable
 private fun PaymentTermsFields(
-    values: PaymentTermsValues,
+    form: DebtTermsForm,
     settings: BudgetDisplaySettings?,
-    onAprChange: (String) -> Unit,
-    onMinimumChange: (String) -> Unit,
-    onDueDayChange: (String) -> Unit,
+    onChange: (DebtTermsForm) -> Unit,
 ) {
-    TextFieldCard(
-        stringResource(Res.string.debt_terms_apr),
-        values.apr,
-        onAprChange,
-        TextFieldOptions(keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)),
+    FormNumberField("debt.apr", stringResource(Res.string.debt_terms_apr), percentSpec(), form.apr, { onChange(form.copy(apr = it)) })
+    FormNumberField(
+        "debt.minimum",
+        stringResource(Res.string.debt_terms_minimum_payment),
+        budgetMoneySpec(settings),
+        form.minimum,
+        { onChange(form.copy(minimum = it)) },
+        placeholder = "",
     )
-    TextFieldCard(stringResource(Res.string.debt_terms_minimum_payment), values.minimum, onMinimumChange, settings.debtAmountOptions())
-    TextFieldCard(
+    FormNumberField(
+        "debt.dueDay",
         stringResource(Res.string.debt_terms_due_day),
-        values.dueDay,
-        onDueDayChange,
-        TextFieldOptions(keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)),
+        wholeSpec(DAY_OF_MONTH_DIGITS),
+        form.dueDay,
+        { onChange(form.copy(dueDay = it)) },
+        placeholder = "",
     )
 }
 
-/** A card's closing day, credit limit and debt category as typed or picked. */
-private class CardTermsValues(
-    val closeDay: String,
-    val limit: String,
-    val debtCategory: String?,
-)
-
 @Composable
 private fun CardTermsFields(
-    values: CardTermsValues,
+    form: DebtTermsForm,
     settings: BudgetDisplaySettings?,
-    onCloseDayChange: (String) -> Unit,
-    onLimitChange: (String) -> Unit,
+    debtCategory: String?,
+    onChange: (DebtTermsForm) -> Unit,
     onPickCategory: () -> Unit,
 ) {
-    TextFieldCard(
+    FormNumberField(
+        "debt.closeDay",
         stringResource(Res.string.debt_terms_statement_close_day),
-        values.closeDay,
-        onCloseDayChange,
-        TextFieldOptions(keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)),
+        wholeSpec(DAY_OF_MONTH_DIGITS),
+        form.closeDay,
+        { onChange(form.copy(closeDay = it)) },
+        placeholder = "",
     )
-    TextFieldCard(stringResource(Res.string.debt_terms_credit_limit), values.limit, onLimitChange, settings.debtAmountOptions())
+    FormNumberField(
+        "debt.limit",
+        stringResource(Res.string.debt_terms_credit_limit),
+        budgetMoneySpec(settings),
+        form.limit,
+        { onChange(form.copy(limit = it)) },
+        placeholder = "",
+    )
     ListRow(
         stringResource(Res.string.debt_terms_debt_category),
-        values.debtCategory ?: stringResource(Res.string.debt_terms_debt_category_none),
+        debtCategory ?: stringResource(Res.string.debt_terms_debt_category_none),
         leading = RowLeading.Icon(Lucide.PiggyBank),
         onClick = onPickCategory,
     )
@@ -273,6 +257,4 @@ private fun DebtKindPills(
     }
 }
 
-private fun BudgetDisplaySettings?.debtAmountOptions() = amountOptions().copy(placeholder = "")
-
-private const val MAX_APR_INPUT_LENGTH = 6
+private const val DAY_OF_MONTH_DIGITS = 2

@@ -5,10 +5,7 @@ import app.tandemforactual.ui.core.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
 import app.tandemforactual.ui.core.PARENT_ID_COLUMN
 import app.tandemforactual.ui.core.PARENT_ID_FIELD
 import app.tandemforactual.ui.core.SPLIT_CATEGORY
-import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
-import app.tandemforactual.ui.core.state.formatAmount
-import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.stringValue
 
@@ -55,9 +52,6 @@ internal fun reconciliationDifferenceMinor(
     clearedBalanceMinor: Long?,
 ): Long? = if (statementBalanceMinor != null && clearedBalanceMinor != null) statementBalanceMinor - clearedBalanceMinor else null
 
-/** A parsed statement balance written as other amounts are, with its thousands separators; text that doesn't parse stays as typed. */
-internal fun AppState.formattedStatementBalance(text: String): String = parseAmountMinorUnits(text)?.let { formatAmount(it) } ?: text
-
 /** A matching balance can be marked reconciled, and any other difference offered as one adjustment, up to the largest amount. */
 internal fun canFinishReconciliation(
     statementBalanceMinor: Long?,
@@ -68,11 +62,3 @@ internal fun canFinishReconciliation(
         statementBalanceMinor != null &&
         differenceMinor != null &&
         differenceMinor in -MAX_TRANSACTION_AMOUNT_MINOR_UNITS..MAX_TRANSACTION_AMOUNT_MINOR_UNITS
-
-internal fun statementBalanceIsNegative(text: String): Boolean = text.trimStart().firstOrNull()?.let { it == '-' || it == '−' } == true
-
-/** Flips the sign of a typed statement balance, keeping the digits as typed. */
-internal fun toggleStatementBalanceSign(text: String): String {
-    val unsigned = text.trimStart().trimStart('-', '−', '+')
-    return if (statementBalanceIsNegative(text)) unsigned else "-$unsigned"
-}

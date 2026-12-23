@@ -22,7 +22,7 @@ class DebtTermsFormTest {
 
     @Test
     fun aCardKeepsItsClosingDayAndLimit() {
-        val terms = card.toTerms("t", "visa", null).getOrThrow()
+        val terms = card.toTerms("t", "visa").getOrThrow()
         assertEquals(24, terms.statementCloseDay)
         assertEquals(500_000L, terms.creditLimitMinor)
         assertEquals(12, terms.dueDay)
@@ -32,7 +32,7 @@ class DebtTermsFormTest {
 
     @Test
     fun aLoanDropsCardOnlyDetails() {
-        val terms = card.copy(kind = DebtKind.LOAN).toTerms("t", "car", null).getOrThrow()
+        val terms = card.copy(kind = DebtKind.LOAN).toTerms("t", "car").getOrThrow()
         assertNull(terms.statementCloseDay)
         assertNull(terms.creditLimitMinor)
         assertNull(terms.debtCategoryId)
@@ -41,12 +41,21 @@ class DebtTermsFormTest {
 
     @Test
     fun badEntriesSayWhatToFix() {
-        fun problem(form: DebtTermsForm) = (form.toTerms("t", "visa", null).exceptionOrNull() as? DebtTermsProblem)?.text
+        fun problem(form: DebtTermsForm) = (form.toTerms("t", "visa").exceptionOrNull() as? DebtTermsProblem)?.text
         assertEquals(Res.string.debt_terms_error_close_day, problem(card.copy(closeDay = "40")))
         assertEquals(Res.string.debt_terms_error_limit, problem(card.copy(limit = "0")))
         assertEquals(Res.string.debt_terms_error_due_day, problem(card.copy(dueDay = "0")))
         assertEquals(Res.string.debt_terms_error_apr, problem(card.copy(apr = "abc")))
-        assertNull(problem(card.copy(closeDay = "", limit = "")))
+        assertNull(problem(card.copy(closeDay = null, limit = null)))
+    }
+
+    @Test
+    fun decimalsSurviveTheRoundTrip() {
+        val saved = DebtTerms("t", "visa", aprBasisPoints = 525, minimumPaymentMinor = 25_075, dueDay = 9, kind = DebtKind.LOAN)
+        val form = DebtTermsForm.of(saved, null)
+        assertEquals("5.25", form.apr)
+        assertEquals("250.75", form.minimum)
+        assertEquals(saved, form.toTerms("t", "visa").getOrThrow())
     }
 
     @Test

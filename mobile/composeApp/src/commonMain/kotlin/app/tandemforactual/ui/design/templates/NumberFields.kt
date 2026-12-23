@@ -30,6 +30,7 @@ private val NUMBER_KEYPAD_MAX_WIDTH = 560.dp
 private const val PERCENT_SIGN = "%"
 private const val ZERO_PLACEHOLDER = "0"
 private const val PERCENT_INTEGER_DIGITS = 3
+private const val DECIMAL_INTEGER_DIGITS = 9
 private const val MAX_PLAN_WHOLE_UNITS = 999_999_999L
 
 /** The keypad of the screen and the budget's number marks, so a field only needs its own id, label and rules. */
@@ -42,8 +43,16 @@ internal class NumberContext(
 private val LocalNumberContext = compositionLocalOf<NumberContext?> { null }
 
 /** An amount in the budget's currency, with the currency's own decimals. */
-internal fun budgetMoneySpec(settings: BudgetDisplaySettings?): NumberFieldSpec =
-    NumberFieldSpec(NumberKind.MONEY, settings?.currencyFractionDigits ?: STORED_AMOUNT_DIGITS)
+internal fun budgetMoneySpec(
+    settings: BudgetDisplaySettings?,
+    negative: Boolean = false,
+): NumberFieldSpec = NumberFieldSpec(NumberKind.MONEY, settings?.currencyFractionDigits ?: STORED_AMOUNT_DIGITS, negative = negative)
+
+/** A plain decimal such as an exchange rate or a quantity, with up to [fractionDigits] decimals and [integerDigits] before them. */
+internal fun decimalSpec(
+    fractionDigits: Int,
+    integerDigits: Int = DECIMAL_INTEGER_DIGITS,
+): NumberFieldSpec = NumberFieldSpec(NumberKind.DECIMAL, fractionDigits, integerDigits)
 
 /** A percentage with up to two decimals, 5 being 5 %, and nothing above [largest]. */
 internal fun percentSpec(largest: Int = 100): NumberFieldSpec =

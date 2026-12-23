@@ -9,6 +9,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.guessAccountKind
+import app.tandemforactual.ui.core.format.toHundredths
 import app.tandemforactual.ui.core.session.TandemMobileSession
 
 /** Saveable draft state for the add-account sheet. */
@@ -58,7 +59,4 @@ internal fun rememberAddAccountSheetState(): AddAccountSheetState {
 }
 
 /** The starting balance in minor units: zero when left blank, null when what was typed isn't an amount. */
-internal fun startingBalanceMinor(
-    typed: String,
-    parse: (String) -> Long?,
-): Long? = if (typed.isBlank()) 0L else parse(typed)
+internal fun startingBalanceMinor(typed: String): Long? = if (typed.isBlank()) 0L else typed.toHundredths()

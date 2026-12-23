@@ -1,51 +1,37 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.accounts
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import app.tandemforactual.ui.core.AFTER_AMOUNT_SYMBOL_POSITION
-import app.tandemforactual.ui.core.format.budgetCurrencyCode
 import app.tandemforactual.ui.core.format.formatAccountMoney
 import app.tandemforactual.ui.core.format.maskedAccountMoney
+import app.tandemforactual.ui.core.format.numberSeparators
+import app.tandemforactual.ui.core.format.toHundredths
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
-import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.ui.activityTransactionLeading
 import app.tandemforactual.ui.core.ui.transactionRowSubtitle
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
-import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.BodyText
@@ -64,9 +50,10 @@ import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.rows.lazySectionCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.CheckBoxMark
-import app.tandemforactual.ui.design.templates.TextFieldCard
-import app.tandemforactual.ui.design.templates.TextFieldOptions
-import app.tandemforactual.ui.design.theme.TandemShapes
+import app.tandemforactual.ui.design.templates.FormNumberField
+import app.tandemforactual.ui.design.templates.NumberKeypadSlot
+import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
+import app.tandemforactual.ui.design.templates.budgetMoneySpec
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -85,13 +72,10 @@ import app.tandemforactual.ui.generated.resources.accounts_reconcile_working
 import app.tandemforactual.ui.generated.resources.bank_loading
 import app.tandemforactual.ui.generated.resources.reconcile_difference_matched
 import app.tandemforactual.ui.generated.resources.reconcile_difference_unmatched
-import app.tandemforactual.ui.generated.resources.reconcile_sign_make_negative
-import app.tandemforactual.ui.generated.resources.reconcile_sign_make_positive
 import app.tandemforactual.ui.generated.resources.sync_value_unavailable
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.CircleDashed
-import com.composables.icons.lucide.Diff
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Scale
 import org.jetbrains.compose.resources.stringResource
@@ -115,7 +99,7 @@ internal fun AccountReconcileDialog(
     onDismiss: () -> Unit,
     onConfirm: (differenceMinor: Long, onSuccess: () -> Unit) -> Unit,
 ) {
-    val statementMinor = state.parseAmountMinorUnits(statementBalance)
+    val statementMinor = statementBalance.toHundredths()
     val projectedClearedBalance =
         clearedBalanceMinor?.let { reconciliationClearedBalanceMinor(it, transactions, selectedIds) }
     val differenceMinor = reconciliationDifferenceMinor(statementMinor, projectedClearedBalance)
@@ -125,46 +109,49 @@ internal fun AccountReconcileDialog(
     val listDetail = stringResource(Res.string.accounts_reconcile_select_items)
     val requestDismiss = { if (!busy) sheetVisible = false }
     val loadMore: @Composable () -> Unit = { ReconcileLoadMore(busy, loadingMoreTransactions, onLoadMoreTransactions) }
-    TandemTaskSheet(
-        visible = sheetVisible,
-        onDismissRequest = requestDismiss,
-        onDismissed = onDismiss,
-    ) {
-        SurfaceCard(Modifier.fillMaxSize().clearsFocusOnTap()) {
-            Column(Modifier.fillMaxSize()) {
-                LazyColumn(
-                    Modifier.weight(1f),
-                    contentPadding = PaddingValues(vertical = TandemSpacing.large),
-                ) {
-                    item(key = "reconcile-intro") {
-                        ReconcileIntro(
-                            state = state,
-                            accountName = accountName,
-                            accountCurrency = accountCurrency,
-                            statementBalance = statementBalance,
-                            missingStatement = statementMinor == null,
-                            busy = busy,
-                            onStatementBalanceChange = onStatementBalanceChange,
-                            onClose = requestDismiss,
-                        )
+    ProvideNumberKeypad(state.budgetDisplaySettings.numberSeparators()) { keypad ->
+        TandemTaskSheet(
+            visible = sheetVisible,
+            onDismissRequest = requestDismiss,
+            onDismissed = onDismiss,
+        ) {
+            SurfaceCard(Modifier.fillMaxSize()) {
+                Column(Modifier.fillMaxSize()) {
+                    LazyColumn(
+                        Modifier.weight(1f),
+                        contentPadding = PaddingValues(vertical = TandemSpacing.large),
+                    ) {
+                        item(key = "reconcile-intro") {
+                            ReconcileIntro(
+                                state = state,
+                                accountName = accountName,
+                                accountCurrency = accountCurrency,
+                                statementBalance = statementBalance,
+                                missingStatement = statementMinor == null,
+                                busy = busy,
+                                onStatementBalanceChange = onStatementBalanceChange,
+                                onClose = requestDismiss,
+                            )
+                        }
+                        reconcileTransactions(
+                            title = listTitle,
+                            detail = listDetail,
+                            transactions = transactions,
+                            loadMore = loadMore.takeIf { hasMoreTransactions },
+                        ) { transaction ->
+                            ReconcileTransactionRow(state, accountCurrency, transaction, selectedIds, !busy, onSelectedChange)
+                        }
                     }
-                    reconcileTransactions(
-                        title = listTitle,
-                        detail = listDetail,
-                        transactions = transactions,
-                        loadMore = loadMore.takeIf { hasMoreTransactions },
-                    ) { transaction ->
-                        ReconcileTransactionRow(state, accountCurrency, transaction, selectedIds, !busy, onSelectedChange)
-                    }
-                }
-                DividerLine()
-                ReconcileBalanceSummary(state, accountCurrency, projectedClearedBalance, differenceMinor)
-                message?.let { InlineMessage(it, InlineMessageKind.ERROR, Modifier.padding(horizontal = TandemSpacing.large)) }
-                ReconcileActions(busy, canFinishReconciliation(statementMinor, differenceMinor, busy), requestDismiss) {
-                    when {
-                        !sheetVisible -> Unit
-                        differenceMinor == 0L -> onConfirm(0L, requestDismiss)
-                        else -> asking.value = true
+                    NumberKeypadSlot()
+                    DividerLine()
+                    ReconcileBalanceSummary(state, accountCurrency, projectedClearedBalance, differenceMinor)
+                    message?.let { InlineMessage(it, InlineMessageKind.ERROR, Modifier.padding(horizontal = TandemSpacing.large)) }
+                    ReconcileActions(busy, canFinishReconciliation(statementMinor, differenceMinor, busy), requestDismiss) {
+                        when {
+                            !sheetVisible || !keypad.commit() -> Unit
+                            differenceMinor == 0L -> onConfirm(0L, requestDismiss)
+                            else -> asking.value = true
+                        }
                     }
                 }
             }
@@ -216,86 +203,29 @@ private fun ReconcileIntro(
             enabled = !busy,
         )
         BodyText(accountName)
-        StatementBalanceField(state, accountCurrency, statementBalance, busy, onStatementBalanceChange)
+        StatementBalanceField(state, accountCurrency, statementBalance, onStatementBalanceChange)
         if (missingStatement) {
             InlineMessage(stringResource(Res.string.accounts_reconcile_enter_balance), InlineMessageKind.INFO)
         }
     }
 }
 
-/** The statement balance with a sign switch, since some number pads have no minus key. */
+/** The statement balance, typed with the keypad's sign key for a balance owed. */
 @Composable
 private fun StatementBalanceField(
     state: AppState,
     accountCurrency: String?,
     statementBalance: String,
-    busy: Boolean,
     onStatementBalanceChange: (String) -> Unit,
 ) {
-    val currencySettings = state.budgetDisplaySettings
-    val usesBudgetCurrency = accountCurrency == null || accountCurrency == state.budgetCurrencyCode
-    val negative = statementBalanceIsNegative(statementBalance)
-    val focusManager = LocalFocusManager.current
-    val haptics = rememberTandemHaptics()
-    val palette = tandemPalette
-    val signLabel =
-        stringResource(if (negative) Res.string.reconcile_sign_make_positive else Res.string.reconcile_sign_make_negative)
-    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        Box(Modifier.weight(1f)) {
-            TextFieldCard(
-                stringResource(Res.string.accounts_reconcile_statement_balance),
-                statementBalance,
-                onStatementBalanceChange,
-                TextFieldOptions(
-                    placeholder = state.formatAccountMoney(0, accountCurrency),
-                    currencySymbol = currencySettings?.currencySymbol?.takeIf { usesBudgetCurrency && it.isNotBlank() },
-                    currencySymbolAfter = currencySettings?.currencySymbolPosition == AFTER_AMOUNT_SYMBOL_POSITION,
-                    currencySymbolSpace = currencySettings?.currencySpaceBetweenAmountAndSymbol == true,
-                    amountFractionDigits = currencySettings?.currencyFractionDigits ?: 2,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-                    onFocusedChange = { focused ->
-                        if (!focused) onStatementBalanceChange(state.formattedStatementBalance(statementBalance))
-                    },
-                ),
-            )
-        }
-        TandemIconButton(
-            Lucide.Diff,
-            signLabel,
-            sizeDp = 52,
-            iconSizeDp = 20,
-            enabled = !busy,
-            tint = if (negative) palette.negative else palette.text,
-            containerColor = if (negative) palette.negative.copy(alpha = SIGN_WASH) else palette.surface,
-            shape = RoundedCornerShape(TandemShapes.medium),
-            borderColor = if (negative) palette.negative else palette.outline,
-        ) {
-            focusManager.clearFocus()
-            haptics.perform(HapticEvent.SELECTION)
-            onStatementBalanceChange(toggleStatementBalanceSign(state.formattedStatementBalance(statementBalance)))
-        }
-    }
-    ClearFocusWhenKeyboardHides()
-}
-
-/** Leaves the focused field when the keyboard closes, since closing it with Back keeps the focus. */
-@Composable
-private fun ClearFocusWhenKeyboardHides() {
-    val focusManager = LocalFocusManager.current
-    val keyboardShown = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-    var keyboardWasShown by remember { mutableStateOf(false) }
-    LaunchedEffect(keyboardShown) {
-        if (keyboardWasShown && !keyboardShown) focusManager.clearFocus()
-        keyboardWasShown = keyboardShown
-    }
-}
-
-/** A tap on the sheet outside any control leaves the focused field. */
-@Composable
-private fun Modifier.clearsFocusOnTap(): Modifier {
-    val focusManager = LocalFocusManager.current
-    return pointerInput(focusManager) { detectTapGestures { focusManager.clearFocus() } }
+    FormNumberField(
+        "reconcile.statement",
+        stringResource(Res.string.accounts_reconcile_statement_balance),
+        budgetMoneySpec(state.budgetDisplaySettings, negative = true),
+        statementBalance.ifEmpty { null },
+        { onStatementBalanceChange(it.orEmpty()) },
+        placeholder = state.formatAccountMoney(0, accountCurrency),
+    )
 }
 
 /** The projected cleared balance and how far it is from the statement, pinned above the actions. */
@@ -433,5 +363,3 @@ private fun ReconcileActions(
         )
     }
 }
-
-private const val SIGN_WASH = 0.14f
