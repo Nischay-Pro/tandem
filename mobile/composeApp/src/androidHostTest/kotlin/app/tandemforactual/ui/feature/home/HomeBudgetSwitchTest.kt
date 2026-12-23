@@ -13,6 +13,7 @@ import app.tandemforactual.ui.app.shell.LiveActivityTransactionsEffect
 import app.tandemforactual.ui.app.shell.rememberAppShellState
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.newDatabase
+import app.tandemforactual.ui.core.session.observeLocalRecords
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.theme.AccentChoice
