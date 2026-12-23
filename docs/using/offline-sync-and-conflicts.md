@@ -86,7 +86,7 @@ Open conflicts from **Needs review** or **Resolve conflicts** in [Sync Center](s
 
 Only that one transaction is replaced.
 
-Tandem checks Actual's latest version before you choose. While it can't, the card is labeled **Last synced Actual** and Tandem says **Showing the last synced Actual version. Tandem checks it again before applying your choice.** If no Actual version is saved on this device yet, connect and tap **Check again**. If Actual changes the transaction again while you review, Tandem says **Actual changed again**. Tap **Review latest version** before choosing.
+Tandem checks Actual's latest version before you choose. While it can't, the card is labeled **Last synced Actual** and Tandem says **Showing the last synced version. It’s checked again before applying.** If no Actual version is saved on this device yet, connect and tap **Check again**. If Actual changes the transaction again while you review, Tandem says **Actual changed again**. Tap **Review latest version** before choosing.
 
 Choices aren't offered while [read-only](security/app-lock.md#lock-editing-read-only-mode) is on.
 

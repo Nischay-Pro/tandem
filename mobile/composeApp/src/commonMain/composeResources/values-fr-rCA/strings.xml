@@ -69,7 +69,6 @@
     <string name="connections_bank_logos_short">Logos bancaires</string>
     <string name="connections_bank_logos_subtitle">Depuis le site Web de chaque banque</string>
     <string name="connections_exchange_rates">Récupérer les taux de change</string>
-    <string name="connections_exchange_rates_detail">Tandem télécharge les taux de référence quotidiens pour les devises de votre budget depuis Frankfurter, un service gratuit et libre. Seuls les codes de devises et les dates sont envoyés.</string>
     <string name="connections_exchange_rates_shared_limit">Seuls les codes de devises et les dates sont envoyés</string>
     <string name="connections_exchange_rates_shared_source">Taux de référence quotidiens de Frankfurter, un service gratuit et libre</string>
     <string name="connections_exchange_rates_short">Taux de change</string>
@@ -134,7 +133,6 @@
     <string name="mode_advanced_short">Compact et détaillé</string>
     <string name="mode_detail">Les deux modes utilisent le même budget et les mêmes données. Changez en tout temps dans Paramètres.</string>
     <string name="mode_minimal">Épuré</string>
-    <string name="mode_minimal_detail">Un Accueil ciblé, quelques actions principales et des repères clairs. Toutes les fonctions budgétaires restent disponibles.</string>
     <string name="mode_minimal_short">Ciblé et apaisant</string>
     <string name="mode_title">Quel niveau de détail préférez-vous?</string>
     <string name="module_accounts">Comptes</string>
@@ -263,7 +261,6 @@
     <string name="setup_opening_your_budget">Ouverture de votre budget</string>
     <string name="setup_optional">FACULTATIF</string>
     <string name="setup_password">Mot de passe</string>
-    <string name="setup_password_saved_with_biometrics">Il ne s’agit pas de votre mot de passe de connexion Actual. Tandem l’enregistre sur cet appareil, protégé par votre biométrie.</string>
     <string name="setup_preparing_your_offline_copy">Préparation de votre copie hors ligne.</string>
     <string name="setup_progress_step">Progression de la configuration. Étape %1$d sur 4 : %2$s.</string>
     <string name="setup_secure_connection">Connexion sécurisée</string>
@@ -321,7 +318,6 @@
     <string name="watch_bill_on_glance">Prochaine facture dans l’aperçu</string>
     <string name="watch_bill_on_glance_detail">Affiche la prochaine facture sous le reste à dépenser, en plus de la page des factures.</string>
     <string name="watch_categories_on_glance">Catégories dans l’aperçu</string>
-    <string name="watch_detail">Votre montre affiche le reste à dépenser et vos prochaines factures, et ajoute des transactions par l’entremise de Tandem sur cet appareil. Rien sur la montre ne se connecte ni ne conserve de copie de votre budget.</string>
     <string name="watch_per_day_first">Afficher d’abord un montant par jour</string>
     <string name="watch_pinned">Catégories épinglées</string>
     <string name="watch_pinned_empty">Ouvrez le budget une fois pour choisir ses catégories.</string>

@@ -136,7 +136,7 @@ class ExternalConnectionsTest {
 
         composeTestRule
             .onNodeWithText(
-                "Tandem downloads daily reference rates for your budget’s currencies from Frankfurter, a free, open-source service. Only currency codes and dates are sent.",
+                "Downloads daily rates from Frankfurter. Only currency codes and dates are sent.",
             ).performScrollTo()
         composeTestRule
             .onNodeWithText("Fetch exchange rates")

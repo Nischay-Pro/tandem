@@ -272,10 +272,10 @@ class MoneyFlowChartTest {
         composeTestRule.onNodeWithText("transfers between your accounts", substring = true).assertDoesNotExist()
 
         composeTestRule.runOnIdle { shown.value = drawn.copy(transfersLeftOut = true) }
-        composeTestRule.onNodeWithText("go round in a circle, which your version of Actual can’t draw", substring = true).assertExists()
+        composeTestRule.onNodeWithText("can’t be drawn by your Actual version", substring = true).assertExists()
 
         composeTestRule.runOnIdle { shown.value = drawn.copy(flow = MoneyFlow(emptyList(), emptyList()), transfersLeftOut = true) }
-        composeTestRule.onNodeWithText("go round in a circle, which your version of Actual can’t draw", substring = true).assertExists()
+        composeTestRule.onNodeWithText("can’t be drawn by your Actual version", substring = true).assertExists()
         composeTestRule.onNodeWithText("No data", substring = true).assertDoesNotExist()
 
         composeTestRule.runOnIdle { shown.value = drawn.copy(flow = null) }
