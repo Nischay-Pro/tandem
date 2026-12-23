@@ -47,7 +47,9 @@ import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
+import app.tandemforactual.ui.design.sheets.SheetSecondary
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -257,22 +259,14 @@ internal fun PayeeSheetActions(
     onCancel: () -> Unit,
     onSave: () -> Unit,
 ) {
-    ActionButtonRow {
-        TandemActionButton(
-            stringResource(Res.string.accounts_cancel),
-            TandemActionButtonTone.NEUTRAL,
-            enabled = !busy,
-            onClick = onCancel,
-        )
-        TandemActionButton(
-            saveLabel,
-            TandemActionButtonTone.PRIMARY,
-            icon = Lucide.Check,
-            enabled = saveEnabled,
-            loading = busy,
-            onClick = onSave,
-        )
-    }
+    SheetActions(
+        label = saveLabel,
+        onClick = onSave,
+        enabled = saveEnabled,
+        loading = busy,
+        icon = Lucide.Check,
+        secondary = SheetSecondary(stringResource(Res.string.accounts_cancel), onCancel, !busy),
+    )
 }
 
 /** List of other payees to merge the selected payee into. */

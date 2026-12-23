@@ -49,6 +49,7 @@ import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.MoneyAmountInput
@@ -224,16 +225,15 @@ internal fun LoanPaymentSheet(
         SheetCard(
             header = { TandemModalHeader(stringResource(Res.string.accounts_loan_record_title), onClose = onDismiss) },
             actions = {
-                TandemActionButton(
-                    stringResource(Res.string.accounts_loan_record_amount, state.maskedCurrency(payment.totalMinor)),
-                    TandemActionButtonTone.PRIMARY,
-                    Modifier.fillMaxWidth(),
+                SheetActions(
+                    label = stringResource(Res.string.accounts_loan_record_amount, state.maskedCurrency(payment.totalMinor)),
+                    onClick = {
+                        val attempt = LoanPaymentAttempt(sourceId, payment, categoryId = categoryId)
+                        recordLoanPayment(state, mobileSession, loan.id, attempt, transferPayee.orEmpty(), onDismiss)
+                    },
                     enabled = sourceId.isNotBlank() && transferPayee != null && !state.readOnlyMode && !mobileSession.isSavingTransaction,
                     loading = submitting,
-                ) {
-                    val attempt = LoanPaymentAttempt(sourceId, payment, categoryId = categoryId)
-                    recordLoanPayment(state, mobileSession, loan.id, attempt, transferPayee.orEmpty(), onDismiss)
-                }
+                )
             },
         ) {
             if (started == null) {

@@ -16,6 +16,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.FieldErrorMessage
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -45,13 +46,12 @@ internal fun BackupPassphraseDialog(
                 TandemModalHeader(stringResource(Res.string.backup_open_title), onClose = onDismiss)
             },
             actions = {
-                TandemActionButton(
-                    stringResource(Res.string.setup_open),
-                    TandemActionButtonTone.PRIMARY,
-                    Modifier.fillMaxWidth(),
+                SheetActions(
+                    label = stringResource(Res.string.setup_open),
+                    onClick = { onSubmit(passphrase) },
                     enabled = passphrase.isNotEmpty(),
                     loading = opening,
-                ) { onSubmit(passphrase) }
+                )
             },
         ) {
             BodyText(stringResource(Res.string.backup_open_encrypted_detail))

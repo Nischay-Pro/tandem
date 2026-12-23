@@ -36,7 +36,9 @@ import app.tandemforactual.ui.design.rows.NoteText
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
+import app.tandemforactual.ui.design.sheets.SheetSecondary
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.sheets.rememberDiscardChangesGuard
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -242,21 +244,13 @@ private fun NoteEditActions(
     onCancel: () -> Unit,
     onSave: () -> Unit,
 ) {
-    ActionButtonRow {
-        TandemActionButton(
-            stringResource(Res.string.setup_cancel),
-            TandemActionButtonTone.NEUTRAL,
-            enabled = !busy,
-            onClick = onCancel,
-        )
-        TandemActionButton(
-            stringResource(Res.string.debt_terms_save),
-            TandemActionButtonTone.PRIMARY,
-            icon = Lucide.Check,
-            enabled = canSave,
-            onClick = onSave,
-        )
-    }
+    SheetActions(
+        label = stringResource(Res.string.debt_terms_save),
+        onClick = onSave,
+        enabled = canSave,
+        icon = Lucide.Check,
+        secondary = SheetSecondary(stringResource(Res.string.setup_cancel), onCancel, !busy),
+    )
 }
 
 /** Shows the note that changed while it was edited here, and asks before the draft replaces it. */

@@ -38,6 +38,7 @@ import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.HapticEvent
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.money.tabularTextStyle
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -91,15 +92,14 @@ internal fun AccountBalanceDialog(
                 TandemModalHeader(stringResource(Res.string.accounts_update_balance), onClose = onDismiss)
             },
             actions = {
-                TandemActionButton(
-                    stringResource(Res.string.accounts_balance_save),
-                    TandemActionButtonTone.PRIMARY,
-                    Modifier.fillMaxWidth(),
+                SheetActions(
+                    label = stringResource(Res.string.accounts_balance_save),
+                    onClick = {
+                        adjustment?.let(onSave)
+                    },
                     enabled = adjustment != null,
                     loading = saving,
-                ) {
-                    adjustment?.let(onSave)
-                }
+                )
             },
         ) {
             BalanceDraftField(stringResource(Res.string.accounts_new_balance), draft, saving) { draft = it }

@@ -52,6 +52,8 @@ import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.rowsAmongFields
+import app.tandemforactual.ui.design.sheets.SheetActions
+import app.tandemforactual.ui.design.sheets.SheetSecondary
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.sheets.rememberFormDiscardGuard
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -247,22 +249,15 @@ private fun EditCategoryActions(
 ) {
     val nameAvailable = rememberCategoryRenameClash(mobileSession, liveBudgetMonth, category, sheets) == null
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        ActionButtonRow {
-            TandemActionButton(
-                stringResource(Res.string.budget_cancel),
-                TandemActionButtonTone.NEUTRAL,
-                enabled = true,
-                onClick = onCancel,
-            )
-            TandemActionButton(
-                stringResource(Res.string.budget_save),
-                TandemActionButtonTone.PRIMARY,
-                icon = Lucide.Check,
-                enabled = !state.readOnlyMode && sheets.editName.isNotBlank() && nameAvailable,
-            ) {
+        SheetActions(
+            label = stringResource(Res.string.budget_save),
+            onClick = {
                 scope.launch { saveCategoryEdits(state, mobileSession, category, selectedGroup, sheets) }
-            }
-        }
+            },
+            enabled = !state.readOnlyMode && sheets.editName.isNotBlank() && nameAvailable,
+            icon = Lucide.Check,
+            secondary = SheetSecondary(stringResource(Res.string.budget_cancel), onCancel),
+        )
         TandemActionButton(
             stringResource(Res.string.budget_delete),
             TandemActionButtonTone.DESTRUCTIVE,

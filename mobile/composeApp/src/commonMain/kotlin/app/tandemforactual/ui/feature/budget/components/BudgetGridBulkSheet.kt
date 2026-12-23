@@ -37,6 +37,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.BodyText
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.MoneyAmountInput
@@ -110,19 +111,19 @@ internal fun BudgetGridBulkSheet(
                 )
             },
             actions = {
-                TandemActionButton(
-                    stringResource(Res.string.budget_grid_fill),
-                    TandemActionButtonTone.PRIMARY,
-                    icon = Lucide.Check,
+                SheetActions(
+                    label = stringResource(Res.string.budget_grid_fill),
+                    onClick = {
+                        val targets =
+                            cells.zip(keys).map { (cell, key) ->
+                                cell to bulkTarget(edited[key], { state.parseAmountMinorUnits(it) }) { proposed(key) }
+                            }
+                        grid.apply(gridChanges(targets, data::budgeted), data, months.gridIo)
+                        close()
+                    },
                     enabled = !state.readOnlyMode,
-                ) {
-                    val targets =
-                        cells.zip(keys).map { (cell, key) ->
-                            cell to bulkTarget(edited[key], { state.parseAmountMinorUnits(it) }) { proposed(key) }
-                        }
-                    grid.apply(gridChanges(targets, data::budgeted), data, months.gridIo)
-                    close()
-                }
+                    icon = Lucide.Check,
+                )
             },
         ) {
             BulkFillChoice(fill) { fill = it }

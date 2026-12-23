@@ -20,6 +20,7 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -185,12 +186,11 @@ internal fun PassphraseSetupDialog(
                 )
             },
             actions = {
-                TandemActionButton(
-                    stringResource(Res.string.tap_to_pay_save),
-                    TandemActionButtonTone.PRIMARY,
-                    Modifier.fillMaxWidth(),
+                SheetActions(
+                    label = stringResource(Res.string.tap_to_pay_save),
+                    onClick = { onClose(passphrase) },
                     enabled = ready,
-                ) { onClose(passphrase) }
+                )
             },
         ) {
             reason?.let { BodyText(it) }

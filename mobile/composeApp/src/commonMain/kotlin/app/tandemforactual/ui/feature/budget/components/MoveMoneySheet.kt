@@ -51,7 +51,9 @@ import app.tandemforactual.ui.design.money.AvailableAmountPill
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowChevron
 import app.tandemforactual.ui.design.rows.RowLeading
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
+import app.tandemforactual.ui.design.sheets.SheetSecondary
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.MoneyAmountInput
 import app.tandemforactual.ui.design.theme.TandemShapes
@@ -282,21 +284,19 @@ private fun MoveMoneyActions(
     canMove: Boolean,
     onMove: () -> Unit,
 ) {
-    ActionButtonRow {
-        TandemActionButton(
-            stringResource(Res.string.budget_cancel),
-            TandemActionButtonTone.NEUTRAL,
-            enabled = !mobileSession.isPerformingBudgetAction,
-        ) { sheets.showMoveMoneyDialog = false }
-        TandemActionButton(
-            stringResource(if (mobileSession.isPerformingBudgetAction) Res.string.budget_moving else Res.string.budget_move_money),
-            TandemActionButtonTone.PRIMARY,
-            icon = Lucide.Check,
-            enabled = canMove,
-            loading = mobileSession.isPerformingBudgetAction,
-            onClick = onMove,
-        )
-    }
+    SheetActions(
+        label = stringResource(if (mobileSession.isPerformingBudgetAction) Res.string.budget_moving else Res.string.budget_move_money),
+        onClick = onMove,
+        enabled = canMove,
+        loading = mobileSession.isPerformingBudgetAction,
+        icon = Lucide.Check,
+        secondary =
+            SheetSecondary(
+                stringResource(Res.string.budget_cancel),
+                { sheets.showMoveMoneyDialog = false },
+                !mobileSession.isPerformingBudgetAction,
+            ),
+    )
 }
 
 /** Moves the money, then offers to move it back through the same queue. */

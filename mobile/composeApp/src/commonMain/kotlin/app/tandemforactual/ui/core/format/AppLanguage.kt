@@ -35,7 +35,6 @@ import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.language_change
-import app.tandemforactual.ui.generated.resources.language_close
 import app.tandemforactual.ui.generated.resources.language_device_detail
 import app.tandemforactual.ui.generated.resources.language_name_cs
 import app.tandemforactual.ui.generated.resources.language_name_da

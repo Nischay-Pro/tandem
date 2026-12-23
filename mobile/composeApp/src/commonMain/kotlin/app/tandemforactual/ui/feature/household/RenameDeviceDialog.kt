@@ -13,6 +13,7 @@ import app.tandemforactual.ui.core.MAX_DEVICE_NAME_LENGTH
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -41,14 +42,13 @@ internal fun RenameDeviceDialog(
                 TandemModalHeader(stringResource(Res.string.household_rename_title), onClose = onDismiss)
             },
             actions = {
-                TandemActionButton(
-                    stringResource(Res.string.household_rename_save),
-                    TandemActionButtonTone.PRIMARY,
-                    Modifier.fillMaxWidth(),
+                SheetActions(
+                    label = stringResource(Res.string.household_rename_save),
+                    onClick = {
+                        onSave(draft)
+                    },
                     enabled = draft.isNotBlank(),
-                ) {
-                    onSave(draft)
-                }
+                )
             },
         ) {
             TextFieldCard(

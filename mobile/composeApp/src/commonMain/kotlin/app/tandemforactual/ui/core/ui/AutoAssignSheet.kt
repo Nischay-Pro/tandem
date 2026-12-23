@@ -45,6 +45,7 @@ import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -91,30 +92,30 @@ internal fun AutoAssignSheet(
                 TandemModalHeader(stringResource(Res.string.auto_assign_title), onClose = onDismiss)
             },
             actions = {
-                TandemActionButton(
-                    if (changes.isEmpty()) {
-                        stringResource(Res.string.auto_assign_nothing_to_assign)
-                    } else {
-                        stringResource(Res.string.auto_assign_amount, state.maskedCurrency(changes.sumOf { it.addedMinor }))
+                SheetActions(
+                    label =
+                        if (changes.isEmpty()) {
+                            stringResource(Res.string.auto_assign_nothing_to_assign)
+                        } else {
+                            stringResource(Res.string.auto_assign_amount, state.maskedCurrency(changes.sumOf { it.addedMinor }))
+                        },
+                    onClick = {
+                        scope.launch {
+                            val applied =
+                                mobileSession.budgetEdits.applyBudgetTemplate(
+                                    state.selectedBudgetId,
+                                    state.selectedMonthId,
+                                    changes.map { it.categoryId to it.toMinor },
+                                    state.encryptedPassword.takeIf { it.isNotBlank() },
+                                )
+                            haptics.performResult(applied)
+                            if (applied) onDismiss()
+                        }
                     },
-                    TandemActionButtonTone.PRIMARY,
-                    Modifier.fillMaxWidth(),
-                    icon = Lucide.Check,
                     enabled = changes.isNotEmpty() && !state.readOnlyMode && !mobileSession.isPerformingBudgetAction,
                     loading = mobileSession.isPerformingBudgetAction,
-                ) {
-                    scope.launch {
-                        val applied =
-                            mobileSession.budgetEdits.applyBudgetTemplate(
-                                state.selectedBudgetId,
-                                state.selectedMonthId,
-                                changes.map { it.categoryId to it.toMinor },
-                                state.encryptedPassword.takeIf { it.isNotBlank() },
-                            )
-                        haptics.performResult(applied)
-                        if (applied) onDismiss()
-                    }
-                }
+                    icon = Lucide.Check,
+                )
             },
         ) {
             Text(

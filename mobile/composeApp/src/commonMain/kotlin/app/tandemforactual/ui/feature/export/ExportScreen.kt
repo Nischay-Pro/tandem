@@ -34,6 +34,7 @@ import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.PageColumn
@@ -124,24 +125,28 @@ private fun ExportCsvDialog(
                 TandemModalHeader(stringResource(Res.string.export_csv_title), onClose = onDone)
             },
             actions = {
-                TandemActionButton(
-                    stringResource(Res.string.export_csv_action),
-                    TandemActionButtonTone.PRIMARY,
-                    Modifier.fillMaxWidth(),
+                SheetActions(
+                    label = stringResource(Res.string.export_csv_action),
+                    onClick = {
+                        val (from, to) = exportRangeDates(range, today)
+                        working = true
+                        scope.launch {
+                            val password = state.encryptedPassword.takeIf { it.isNotBlank() }
+                            val csv = mobileSession.insights.exportTransactions(state.selectedBudgetId, from, to, password)
+                            working = false
+                            onDone()
+                            csv
+                                .onSuccess {
+                                    share(
+                                        exportFileName(state.selectedBudget, range, today),
+                                        CSV_MIME_TYPE,
+                                        it.encodeToByteArray(),
+                                    )
+                                }.onFailure { report(csvExportFailure(it) to InlineMessageKind.ERROR) }
+                        }
+                    },
                     loading = working,
-                ) {
-                    val (from, to) = exportRangeDates(range, today)
-                    working = true
-                    scope.launch {
-                        val password = state.encryptedPassword.takeIf { it.isNotBlank() }
-                        val csv = mobileSession.insights.exportTransactions(state.selectedBudgetId, from, to, password)
-                        working = false
-                        onDone()
-                        csv
-                            .onSuccess { share(exportFileName(state.selectedBudget, range, today), CSV_MIME_TYPE, it.encodeToByteArray()) }
-                            .onFailure { report(csvExportFailure(it) to InlineMessageKind.ERROR) }
-                    }
-                }
+                )
             },
         ) {
             BodyText(stringResource(Res.string.export_csv_detail))

@@ -177,6 +177,35 @@ class ArchitectureTest {
     }
 
     @Test
+    fun featuresDoNotRedefineDesignPartsOrUseRawMaterialOnes() {
+        val designParts =
+            files
+                .filter { it.pkg().startsWith("$root.design") }
+                .flatMap { f -> f.functions(includeNested = false, includeLocal = false) }
+                .filter { it.hasAnnotationWithName("Composable") && !it.hasPrivateModifier }
+                .map { it.name }
+                .toSet()
+        val outsideDesign = files.filterNot { it.pkg().startsWith("$root.design") }
+        check(
+            "design-parts",
+            outsideDesign.flatMap { f ->
+                f
+                    .functions(includeNested = false, includeLocal = false)
+                    .filter { it.hasAnnotationWithName("Composable") && it.name in designParts }
+                    .map { "${f.name} defines ${it.name}, which design/ already has" } +
+                    f.imports
+                        .map { it.name }
+                        .filter { import ->
+                            RAW_MATERIAL_PARTS.any {
+                                import == "androidx.compose.material.$it" ||
+                                    import == "androidx.compose.material3.$it"
+                            }
+                        }.map { "${f.name} uses ${it.substringAfterLast('.')}, which a design part replaces" }
+            },
+        )
+    }
+
+    @Test
     fun filesStaySmall() {
         check(
             "size",
@@ -316,5 +345,6 @@ class ArchitectureTest {
         const val MAX_FILE_LINES = 600
         const val MAX_FUNCTION_LINES = 80
         const val GUARDED_FILE_DEPTH = 4
+        val RAW_MATERIAL_PARTS = listOf("TextButton", "CircularProgressIndicator")
     }
 }

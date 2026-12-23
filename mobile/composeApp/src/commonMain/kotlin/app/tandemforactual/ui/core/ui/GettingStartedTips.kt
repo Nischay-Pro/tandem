@@ -23,6 +23,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.icons.ConceptIcons
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.theme.TandemIconSize
@@ -75,10 +76,8 @@ internal fun GettingStartedSheet(
             maxWidth = 560.dp,
             header = { TandemModalHeader(title = stringResource(Res.string.getting_started_title), onClose = onClose) },
             actions = {
-                TandemActionButton(
-                    stringResource(Res.string.getting_started_done),
-                    TandemActionButtonTone.PRIMARY,
-                    Modifier.fillMaxWidth(),
+                SheetActions(
+                    label = stringResource(Res.string.getting_started_done),
                     onClick = onClose,
                 )
             },

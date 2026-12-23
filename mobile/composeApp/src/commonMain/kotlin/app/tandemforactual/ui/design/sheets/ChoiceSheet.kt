@@ -129,17 +129,10 @@ private fun ChoiceSheetActions(
     onClear: () -> Unit,
     onDone: () -> Unit,
 ) {
-    ActionButtonRow {
-        TandemActionButton(
-            stringResource(Res.string.choice_sheet_clear),
-            TandemActionButtonTone.NEUTRAL,
-            enabled = canClear,
-        ) {
-            onClear()
-        }
-        TandemActionButton(
-            stringResource(Res.string.choice_sheet_done),
-            TandemActionButtonTone.PRIMARY,
-        ) { onDone() }
-    }
+    SheetActions(
+        label = stringResource(Res.string.choice_sheet_done),
+        onClick = onDone,
+        secondary =
+            SheetSecondary(stringResource(Res.string.choice_sheet_clear), onClear, canClear),
+    )
 }

@@ -24,6 +24,7 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.sheets.rememberDiscardChangesGuard
@@ -87,13 +88,12 @@ internal fun SimpleFinSetupSheet(
                 )
             },
             actions = {
-                TandemActionButton(
-                    stringResource(Res.string.bank_simplefin_save),
-                    TandemActionButtonTone.PRIMARY,
-                    Modifier.fillMaxWidth(),
+                SheetActions(
+                    label = stringResource(Res.string.bank_simplefin_save),
+                    onClick = { onSave(token, target) },
                     enabled = token.isNotBlank() && !saving && setup?.checkingServerAccess != true,
                     loading = saving,
-                ) { onSave(token, target) }
+                )
             },
         ) {
             Text(

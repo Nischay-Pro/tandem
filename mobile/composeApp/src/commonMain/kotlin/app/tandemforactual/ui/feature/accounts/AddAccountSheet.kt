@@ -38,7 +38,9 @@ import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
+import app.tandemforactual.ui.design.sheets.SheetSecondary
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.sheets.rememberDiscardChangesGuard
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -130,22 +132,12 @@ private fun AddAccountSheetActions(
     onCancel: () -> Unit,
 ) {
     val balanceMinor = startingBalanceMinor(sheet.balance) { state.parseAmountMinorUnits(it) }
-    ActionButtonRow {
-        TandemActionButton(
-            stringResource(Res.string.accounts_cancel),
-            TandemActionButtonTone.NEUTRAL,
-            enabled = !mobileSession.isPerformingBudgetAction,
-            onClick = onCancel,
-        )
-        TandemActionButton(
+    SheetActions(
+        label =
             stringResource(
                 if (mobileSession.isPerformingBudgetAction) Res.string.accounts_adding else Res.string.accounts_add_account,
             ),
-            TandemActionButtonTone.PRIMARY,
-            icon = Lucide.Plus,
-            enabled = !mobileSession.isPerformingBudgetAction && sheet.name.isNotBlank() && balanceMinor != null,
-            loading = mobileSession.isPerformingBudgetAction,
-        ) {
+        onClick = {
             scope.launch {
                 val created =
                     mobileSession.budgetEdits.createBudgetAccount(
@@ -159,8 +151,12 @@ private fun AddAccountSheetActions(
                     )
                 if (created) sheet.visible = false
             }
-        }
-    }
+        },
+        enabled = !mobileSession.isPerformingBudgetAction && sheet.name.isNotBlank() && balanceMinor != null,
+        loading = mobileSession.isPerformingBudgetAction,
+        icon = Lucide.Plus,
+        secondary = SheetSecondary(stringResource(Res.string.accounts_cancel), onCancel, !mobileSession.isPerformingBudgetAction),
+    )
 }
 
 @Composable

@@ -41,6 +41,7 @@ import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -152,9 +153,12 @@ private fun ForeignFeeSheet(
         SheetCard(
             header = { TandemModalHeader(stringResource(Res.string.foreign_fee_title), onClose = onDismiss) },
             actions = {
-                TandemActionButton(stringResource(Res.string.foreign_fee_save), TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth()) {
-                    if (account != null) form.toFee(account.id, state)?.let(onSave)
-                }
+                SheetActions(
+                    label = stringResource(Res.string.foreign_fee_save),
+                    onClick = {
+                        if (account != null) form.toFee(account.id, state)?.let(onSave)
+                    },
+                )
             },
         ) {
             Text(stringResource(Res.string.foreign_fee_intro), color = tandemPalette.muted, fontSize = TandemTypography.compactBody)

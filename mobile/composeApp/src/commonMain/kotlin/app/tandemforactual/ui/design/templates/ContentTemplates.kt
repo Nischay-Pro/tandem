@@ -128,31 +128,6 @@ internal fun Heading(
 }
 
 @Composable
-internal fun CompactActionButton(
-    label: String,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    val palette = tandemPalette
-    Box(
-        modifier
-            .heightIn(min = MIN_TOUCH_TARGET)
-            .clip(RoundedCornerShape(TandemShapes.control))
-            .border(1.dp, palette.border, RoundedCornerShape(TandemShapes.control))
-            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
-            .padding(horizontal = TandemSpacing.small, vertical = TandemSpacing.small),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            label,
-            color = palette.text,
-            fontSize = TandemTypography.label,
-            fontWeight = FontWeight.SemiBold,
-        )
-    }
-}
-
-@Composable
 internal fun DisplayHeadline(
     text: String,
     modifier: Modifier = Modifier,

@@ -33,7 +33,9 @@ import app.tandemforactual.ui.design.feedback.TandemHaptics
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.inputs.PillGrid
 import app.tandemforactual.ui.design.money.tabularTextStyle
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
+import app.tandemforactual.ui.design.sheets.SheetSecondary
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.MoneyAmountInput
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -130,21 +132,19 @@ private fun AssignedAmountActions(
     canSave: Boolean,
     onSave: () -> Unit,
 ) {
-    ActionButtonRow {
-        TandemActionButton(
-            stringResource(Res.string.budget_cancel),
-            TandemActionButtonTone.NEUTRAL,
-            enabled = !mobileSession.isPerformingBudgetAction,
-        ) { sheets.showAssignedAmountDialog = false }
-        TandemActionButton(
-            stringResource(if (mobileSession.isPerformingBudgetAction) Res.string.budget_saving else Res.string.budget_save),
-            TandemActionButtonTone.PRIMARY,
-            icon = Lucide.Check,
-            enabled = canSave,
-            loading = mobileSession.isPerformingBudgetAction,
-            onClick = onSave,
-        )
-    }
+    SheetActions(
+        label = stringResource(if (mobileSession.isPerformingBudgetAction) Res.string.budget_saving else Res.string.budget_save),
+        onClick = onSave,
+        enabled = canSave,
+        loading = mobileSession.isPerformingBudgetAction,
+        icon = Lucide.Check,
+        secondary =
+            SheetSecondary(
+                stringResource(Res.string.budget_cancel),
+                { sheets.showAssignedAmountDialog = false },
+                !mobileSession.isPerformingBudgetAction,
+            ),
+    )
 }
 
 /** Saves the amount, then offers to put back what was there before through the same queue. */

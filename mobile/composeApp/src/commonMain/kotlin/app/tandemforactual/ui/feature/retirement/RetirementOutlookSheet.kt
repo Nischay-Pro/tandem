@@ -24,6 +24,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -145,17 +146,16 @@ internal fun RetirementOutlookSheet(
         SheetCard(
             header = { TandemModalHeader(stringResource(Res.string.retirement_outlook_sheet_title), onClose = onDismiss) },
             actions = {
-                TandemActionButton(
-                    stringResource(Res.string.retirement_outlook_save),
-                    TandemActionButtonTone.PRIMARY,
-                    Modifier.fillMaxWidth(),
+                SheetActions(
+                    label = stringResource(Res.string.retirement_outlook_save),
+                    onClick = {
+                        val (saved, problem) = outlookOrProblem(fields, settings)
+                        error = problem
+                        saved?.let(onSave)
+                    },
                     enabled = saving.enabled,
                     loading = saving.running,
-                ) {
-                    val (saved, problem) = outlookOrProblem(fields, settings)
-                    error = problem
-                    saved?.let(onSave)
-                }
+                )
             },
         ) {
             TextFieldCard(

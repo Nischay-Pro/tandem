@@ -34,6 +34,7 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.UNSYNCED_TRANSACTION_WRITE_STATUSES
 import app.tandemforactual.ui.design.feedback.badgeSurface
+import app.tandemforactual.ui.design.rows.RowStatusTag
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -95,18 +96,10 @@ internal fun transactionSyncColor(status: String): Color =
         else -> tandemPalette.accent
     }
 
+/** The tag a row shows for a change that has not finished syncing: Waiting, or what needs attention. */
 @Composable
 internal fun TransactionSyncChip(status: String) {
-    val color = transactionSyncColor(status)
-    Text(
-        stringResource(transactionSyncShortLabel(status)),
-        Modifier
-            .badgeSurface(color, RoundedCornerShape(TandemShapes.capsule))
-            .padding(horizontal = TandemSpacing.small, vertical = TandemSpacing.xxSmall),
-        color = color,
-        fontSize = TandemTypography.micro,
-        fontWeight = FontWeight.SemiBold,
-    )
+    RowStatusTag(stringResource(transactionSyncShortLabel(status)), transactionSyncColor(status))
 }
 
 @Composable

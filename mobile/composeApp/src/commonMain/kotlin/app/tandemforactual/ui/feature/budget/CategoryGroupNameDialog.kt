@@ -16,7 +16,9 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
+import app.tandemforactual.ui.design.sheets.SheetSecondary
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
@@ -123,22 +125,14 @@ private fun CategoryGroupNameActions(
     onDelete: (() -> Unit)? = null,
 ) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        ActionButtonRow {
-            TandemActionButton(
-                stringResource(Res.string.budget_cancel),
-                TandemActionButtonTone.NEUTRAL,
-                enabled = !busy,
-                onClick = onDismiss,
-            )
-            TandemActionButton(
-                saveLabel,
-                TandemActionButtonTone.PRIMARY,
-                icon = Lucide.Check,
-                enabled = enabled && !busy,
-                loading = busy,
-                onClick = onSave,
-            )
-        }
+        SheetActions(
+            label = saveLabel,
+            onClick = onSave,
+            enabled = enabled && !busy,
+            loading = busy,
+            icon = Lucide.Check,
+            secondary = SheetSecondary(stringResource(Res.string.budget_cancel), onDismiss, !busy),
+        )
         onDelete?.let { delete ->
             TandemActionButton(
                 stringResource(Res.string.budget_delete_group),

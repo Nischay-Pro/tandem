@@ -29,6 +29,7 @@ import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -199,11 +200,10 @@ internal fun OrderItemsSheet(
                 )
             },
             actions = {
-                TandemActionButton(
-                    stringResource(Res.string.retail_orders_confirm),
-                    TandemActionButtonTone.PRIMARY,
-                    Modifier.fillMaxWidth(),
-                ) { onConfirm(current) }
+                SheetActions(
+                    label = stringResource(Res.string.retail_orders_confirm),
+                    onClick = { onConfirm(current) },
+                )
             },
         ) {
             TransactionRow(state, current.transaction, null)

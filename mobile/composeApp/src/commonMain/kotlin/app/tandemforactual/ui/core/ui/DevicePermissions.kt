@@ -30,12 +30,13 @@ import app.tandemforactual.ui.core.platform.backgroundAccessReason
 import app.tandemforactual.ui.core.platform.onHomeNetwork
 import app.tandemforactual.ui.core.platform.rememberDeviceAccess
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.Badge
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRowBody
 import app.tandemforactual.ui.design.rows.SectionCard
-import app.tandemforactual.ui.design.templates.CompactActionButton
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -175,16 +176,18 @@ private fun DevicePermissionRow(
             horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
         ) {
             if (onNotNow != null) {
-                CompactActionButton(
+                TandemActionButton(
                     stringResource(Res.string.permissions_not_now),
+                    TandemActionButtonTone.NEUTRAL,
                     Modifier.weight(1f).semantics { contentDescription = notNowLabel },
-                    onNotNow,
+                    onClick = onNotNow,
                 )
             }
-            CompactActionButton(
+            TandemActionButton(
                 stringResource(Res.string.permissions_allow),
+                TandemActionButtonTone.NEUTRAL,
                 Modifier.weight(1f).semantics { contentDescription = allowLabel },
-                permission.allow,
+                onClick = permission.allow,
             )
         }
     }

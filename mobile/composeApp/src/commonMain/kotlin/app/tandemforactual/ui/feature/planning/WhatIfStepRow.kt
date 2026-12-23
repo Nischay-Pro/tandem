@@ -23,6 +23,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.inputs.WrappingFilterPills
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -123,14 +124,13 @@ internal fun WhatIfAmountDialog(
                 )
             },
             actions = {
-                TandemActionButton(
-                    stringResource(Res.string.planning_what_if_apply),
-                    TandemActionButtonTone.PRIMARY,
-                    Modifier.fillMaxWidth(),
+                SheetActions(
+                    label = stringResource(Res.string.planning_what_if_apply),
+                    onClick = {
+                        amount?.let { onConfirm(if (increase == true) it else -it) }
+                    },
                     enabled = amount != null,
-                ) {
-                    amount?.let { onConfirm(if (increase == true) it else -it) }
-                }
+                )
             },
         ) {
             TextFieldCard(

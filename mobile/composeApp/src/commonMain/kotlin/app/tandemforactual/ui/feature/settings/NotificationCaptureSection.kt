@@ -30,7 +30,9 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
+import app.tandemforactual.ui.design.sheets.SheetSecondary
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
@@ -163,19 +165,12 @@ private fun NotificationCaptureDisclosure(
                 )
             },
             actions = {
-                ActionButtonRow {
-                    TandemActionButton(
-                        stringResource(Res.string.notification_capture_not_now),
-                        TandemActionButtonTone.NEUTRAL,
-                        onClick = onClose,
-                    )
-                    TandemActionButton(
-                        stringResource(Res.string.notification_capture_agree),
-                        TandemActionButtonTone.PRIMARY,
-                        icon = Lucide.Check,
-                        onClick = onAgree,
-                    )
-                }
+                SheetActions(
+                    label = stringResource(Res.string.notification_capture_agree),
+                    onClick = onAgree,
+                    icon = Lucide.Check,
+                    secondary = SheetSecondary(stringResource(Res.string.notification_capture_not_now), onClose),
+                )
             },
         ) {
             listOf(

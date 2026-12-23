@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -38,14 +39,13 @@ internal fun ReportNameSheet(
                 TandemModalHeader(stringResource(Res.string.reports_save_report), onClose = onDismiss)
             },
             actions = {
-                TandemActionButton(
-                    stringResource(Res.string.reports_save),
-                    TandemActionButtonTone.PRIMARY,
-                    Modifier.fillMaxWidth(),
+                SheetActions(
+                    label = stringResource(Res.string.reports_save),
+                    onClick = {
+                        onSave(name.trim())
+                    },
                     enabled = name.isNotBlank(),
-                ) {
-                    onSave(name.trim())
-                }
+                )
             },
         ) {
             TextFieldCard(

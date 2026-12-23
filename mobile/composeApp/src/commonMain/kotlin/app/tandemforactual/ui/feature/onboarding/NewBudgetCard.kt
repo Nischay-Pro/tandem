@@ -24,7 +24,9 @@ import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
+import app.tandemforactual.ui.design.sheets.SheetSecondary
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
@@ -96,20 +98,9 @@ private fun NewBudgetSheet(
         SheetCard(
             header = { TandemModalHeader(stringResource(Res.string.setup_new_budget), enabled = !busy, onClose = onDismiss) },
             actions = {
-                ActionButtonRow {
-                    TandemActionButton(
-                        stringResource(Res.string.setup_cancel),
-                        TandemActionButtonTone.NEUTRAL,
-                        enabled = !busy,
-                        onClick = onDismiss,
-                    )
-                    TandemActionButton(
-                        stringResource(Res.string.setup_create_budget),
-                        TandemActionButtonTone.PRIMARY,
-                        icon = Lucide.Check,
-                        enabled = name.isNotBlank() && !busy,
-                        loading = busy,
-                    ) {
+                SheetActions(
+                    label = stringResource(Res.string.setup_create_budget),
+                    onClick = {
                         busy = true
                         error = null
                         scope.launch {
@@ -117,8 +108,12 @@ private fun NewBudgetSheet(
                             busy = false
                             if (created == null) error = getString(Res.string.setup_new_budget_failed) else onCreated(created)
                         }
-                    }
-                }
+                    },
+                    enabled = name.isNotBlank() && !busy,
+                    loading = busy,
+                    icon = Lucide.Check,
+                    secondary = SheetSecondary(stringResource(Res.string.setup_cancel), onDismiss, !busy),
+                )
             },
         ) {
             Text(

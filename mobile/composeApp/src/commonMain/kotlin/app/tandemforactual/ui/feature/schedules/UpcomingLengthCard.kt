@@ -39,7 +39,9 @@ import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
+import app.tandemforactual.ui.design.sheets.SheetSecondary
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
@@ -212,17 +214,12 @@ private fun LengthActions(
     onCancel: () -> Unit,
     onSave: () -> Unit,
 ) {
-    ActionButtonRow {
-        TandemActionButton(
-            stringResource(Res.string.schedules_upcoming_length_cancel),
-            TandemActionButtonTone.NEUTRAL,
-        ) { onCancel() }
-        TandemActionButton(
-            stringResource(Res.string.schedules_upcoming_length_save),
-            TandemActionButtonTone.PRIMARY,
-            enabled = canSave,
-        ) { onSave() }
-    }
+    SheetActions(
+        label = stringResource(Res.string.schedules_upcoming_length_save),
+        onClick = { onSave() },
+        enabled = canSave,
+        secondary = SheetSecondary(stringResource(Res.string.schedules_upcoming_length_cancel), { onCancel() }),
+    )
 }
 
 /** Actual's custom length: a number and a unit, reported as the length they make, or null while the number is unusable. */
