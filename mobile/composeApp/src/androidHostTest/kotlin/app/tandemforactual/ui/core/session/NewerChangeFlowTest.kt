@@ -19,6 +19,7 @@ import app.tandemforactual.data.database.ActualBudgetFiles
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.beginBudgetMutation
+import app.tandemforactual.data.store.cancelQueuedBudgetMutation
 import app.tandemforactual.data.store.completeBudgetMutationAfterConfirmation
 import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.ui.core.EMPTY_BUDGET
@@ -29,6 +30,7 @@ import app.tandemforactual.ui.core.session.budget.persistCurrentBudgetReorderQue
 import app.tandemforactual.ui.core.session.budget.processQueuedBudgetReorders
 import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
 import app.tandemforactual.ui.core.session.budget.retryBudgetMutation
+import app.tandemforactual.ui.core.session.budget.sendHeadIfStillFirst
 import app.tandemforactual.ui.core.session.budget.setBudgetCategoryNote
 import app.tandemforactual.ui.core.session.budget.settleAfterSend
 import app.tandemforactual.ui.core.session.budget.undoBudgetCategoryDelete
@@ -57,6 +59,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -180,6 +183,52 @@ class NewerChangeFlowTest {
             send { assigned(food) == 120L && queueEmpty() }
         }
 
+    @Test
+    fun anEditLeftSendingByACancelledSenderIsCommittedOnceByTheNextOne() =
+        withBudget {
+            val first = assign(food, 120)
+            time = maxOf(time, start + 4 * HOUR)
+            runBlocking {
+                val sender = launch(Dispatchers.Default) { session.budgetQueue.processQueuedBudgetReorders() }
+                server.whenApplied = {
+                    server.whenApplied = null
+                    sender.cancel()
+                }
+                withTimeout(WAIT_MILLIS) {
+                    while (sender.isActive) {
+                        Snapshot.sendApplyNotifications()
+                        delay(20)
+                    }
+                }
+            }
+            assertEquals("sending", status(first))
+            val stored = server.messageCount()
+            send { status(first) == "committed" && queueEmpty() }
+            assertEquals(stored, server.messageCount())
+            session.budgetEdits.setBudgetCategoryNote("budget-1", rent, "Next", null)
+            val next = head().operationId
+            send { status(next) == "committed" && queueEmpty() }
+            assertEquals(120L, assigned(food))
+        }
+
+    @Test
+    fun anEditWithNoStoredRowThatCantBeStoredAgainFailsInsteadOfVanishing() =
+        withBudget {
+            session.budgetEdits.setBudgetCategoryNote("budget-1", rent, "Lost", null)
+            val lost = head()
+            session.budgetEdits.setBudgetCategoryNote("budget-1", food, "Kept", null)
+            session.budgetQueue.persistCurrentBudgetReorderQueue()
+            assertTrue(repository.cancelQueuedBudgetMutation(lost.operationId))
+            session.budgetQueue.budgetQueueLoaded = false
+            session.budgetQueue.sendMutex.withLock { session.budgetQueue.sendHeadIfStillFirst(lost) }
+            session.budgetQueue.budgetQueueLoaded = true
+            assertEquals(1, session.budgetQueue.budgetReorderQueue.moves.size)
+            assertTrue(
+                session.budgetQueue.budgetReorderQueue.statuses.values
+                    .any { it.message != null },
+            )
+        }
+
     private fun Rig.head() =
         session.budgetQueue.budgetReorderQueue.moves
             .first()
@@ -297,6 +346,7 @@ class NewerChangeFlowTest {
         val food: String,
         val rent: String,
         val group: String,
+        val server: PlainActualServer,
         private val setTime: (Long) -> Unit,
     ) {
         var time = 0L
@@ -388,7 +438,7 @@ class NewerChangeFlowTest {
                 assertTrue(session.isAuthenticated)
                 session.loadBudgets()
                 assertTrue(session.budgetQueue.restoreBudgetReorderQueue())
-                Rig(session, tablet, repository, food, rent, group) { now = it }.also { it.time = start }.block()
+                Rig(session, tablet, repository, food, rent, group, server) { now = it }.also { it.time = start }.block()
                 session.stopWork()
             } finally {
                 database.close()
@@ -397,6 +447,11 @@ class NewerChangeFlowTest {
 
     /** An Actual server with one empty budget that downloads and syncs. */
     private class PlainActualServer {
+        var whenApplied: (() -> Unit)? = null
+
+        @Synchronized
+        fun messageCount() = messages.size
+
         private val archive = ZipArchive.write(mapOf("db.sqlite" to File("src/commonMain/composeResources/$EMPTY_BUDGET").readBytes()))
         private val messages = linkedMapOf<String, MessageEnvelope>()
         private var merkle = MerkleTrie.fromJson("{}")
@@ -449,6 +504,7 @@ class NewerChangeFlowTest {
                     merkle = merkle.insert(checkNotNull(ActualTimestamp.parse(message.timestamp)))
                 }
             }
+            if (sent.messages.isNotEmpty()) whenApplied?.invoke()
             val known = sent.messages.map { it.timestamp }.toSet()
             val missing = messages.values.filter { it.timestamp > sent.since && it.timestamp !in known }
             return SyncProtocol.encode(SyncResponse(missing, merkle.prune().toJson().toString()))

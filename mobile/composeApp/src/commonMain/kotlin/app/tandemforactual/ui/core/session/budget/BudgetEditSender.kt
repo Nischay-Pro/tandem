@@ -4,32 +4,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import app.tandemforactual.api.client.madeAt
 import app.tandemforactual.data.store.beginBudgetMutation
-import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.data.store.reasonFor
 import app.tandemforactual.data.store.serverReasonFor
-import app.tandemforactual.ui.core.COMMITTED_STATUS
-import app.tandemforactual.ui.core.CONFLICT_STATUS
-import app.tandemforactual.ui.core.DISCARDED_STATUS
 import app.tandemforactual.ui.core.MILLIS_PER_SECOND
 import app.tandemforactual.ui.core.QUEUE_RESTORE_RETRY_MILLIS
-import app.tandemforactual.ui.core.REJECTED_STATUS
-import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
-import app.tandemforactual.ui.core.session.budgetMutationFailureMessage
-import app.tandemforactual.ui.core.session.failHeadAfterSend
 import app.tandemforactual.ui.core.session.feedback.recordBudgetActionOutcome
 import app.tandemforactual.ui.core.session.foldOrderDrafts
 import app.tandemforactual.ui.core.session.hasOrderDraftsAtHead
 import app.tandemforactual.ui.core.session.heldMoves
-import app.tandemforactual.ui.core.session.holdForReview
 import app.tandemforactual.ui.core.session.isOrderDraft
 import app.tandemforactual.ui.core.session.isWaitingForPassword
 import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.core.session.resumeAfterConnection
-import app.tandemforactual.ui.core.session.settleFinishedHead
 import app.tandemforactual.ui.core.session.waitForConnection
 import app.tandemforactual.ui.core.session.withSendableBudgetFirst
 import app.tandemforactual.ui.generated.resources.Res
@@ -48,6 +38,7 @@ internal suspend fun BudgetEditQueue.processQueuedBudgetReorders() {
     if (host.isSigningOut) return
     while (!host.isSigningOut && !restoreBudgetReorderQueue()) delay(QUEUE_RESTORE_RETRY_MILLIS)
     if (host.isSigningOut) return
+    recoverUnownedSends()
     var observedRetrySignal = budgetReorderRetrySignal
     var running = true
     while (running) {
@@ -243,28 +234,7 @@ private suspend fun BudgetEditQueue.beginBudgetMutationOrSettle(request: QueuedB
         mutationStarted = host.repository?.beginBudgetMutation(request.operationId) == true
     }
     if (!mutationStarted) {
-        val repository = host.repository
-        val stored = repository?.findWrite(request.operationId)
-        when {
-            stored?.status in setOf(UNCERTAIN_STATUS, CONFLICT_STATUS) -> {
-                updateBudgetReorderQueue { it.holdForReview(request, budgetMutationFailureMessage(stored?.lastErrorCode)) }
-                persistCurrentBudgetReorderQueue()
-            }
-
-            stored?.status == REJECTED_STATUS -> {
-                updateBudgetReorderQueue { it.failHeadAfterSend(request, budgetMutationFailureMessage(stored.lastErrorCode), true) }
-                persistCurrentBudgetReorderQueue()
-            }
-
-            repository != null && stored?.status in setOf(COMMITTED_STATUS, DISCARDED_STATUS, null) -> {
-                updateBudgetReorderQueue { it.settleFinishedHead(request) }
-                persistCurrentBudgetReorderQueue()
-            }
-
-            else -> {
-                delay(BEGIN_MUTATION_RETRY_MILLIS)
-            }
-        }
+        settleUnstartedHead(request)
         return false
     }
     return true
@@ -319,5 +289,3 @@ private suspend fun BudgetEditQueue.sendBudgetMutation(request: QueuedBudgetReor
 private const val READ_ONLY_RECHECK_MILLIS = MILLIS_PER_SECOND
 
 private const val ORDER_FOLD_RETRY_MILLIS = MILLIS_PER_SECOND
-
-private const val BEGIN_MUTATION_RETRY_MILLIS = 100L
