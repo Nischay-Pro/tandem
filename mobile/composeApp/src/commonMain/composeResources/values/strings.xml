@@ -415,7 +415,7 @@
     <string name="accounts_reconcile">Reconcile</string>
     <string name="accounts_reconcile_account">Reconcile account</string>
     <string name="accounts_reconcile_adjustment_confirm">Create and reconcile</string>
-    <string name="accounts_reconcile_adjustment_message">Cleared balance %1$s needs %2$s to match the statement balance %3$s. Adds a cleared transaction dated today with the note “%4$s” and reconciles it with the ticked ones.</string>
+    <string name="accounts_reconcile_adjustment_message">Your cleared balance %1$s needs %2$s to match your statement balance of %3$s. Tandem adds one cleared transaction of %2$s dated today with the note “%4$s”, then marks it and the ticked transactions reconciled.</string>
     <string name="accounts_reconcile_adjustment_note">Reconciliation balance adjustment</string>
     <string name="accounts_reconcile_adjustment_title">Create reconciliation transaction?</string>
     <string name="accounts_reconcile_cleared_balance">Cleared balance</string>
@@ -1269,6 +1269,7 @@
     <string name="budget_hide_hidden_items">Hide hidden items</string>
     <string name="budget_hide_named">Hide %1$s</string>
     <string name="budget_hold_amount">Hold amount</string>
+    <string name="budget_hold_automatic_detail">Nothing left to hold this month.</string>
     <string name="budget_hold_capped">To budget has only %1$s, so that’s what will be held.</string>
     <string name="budget_hold_divide_by_zero">Can’t divide by zero.</string>
     <string name="budget_hold_largest_amount">Largest amount is %1$s.</string>
@@ -3129,7 +3130,7 @@
     <string name="plans_at_risk_changes">%1$s may have unsynced changes. If you can, cancel and sync.</string>
     <string name="plans_at_risk_confirm">Delete and sign in</string>
     <string name="plans_at_risk_earlier_copy">%1$s’s earlier copy from Download again is deleted too. It may hold changes Actual never got.</string>
-    <string name="plans_at_risk_keep">To keep them, cancel and back up each budget first. Restore the extras after signing in.</string>
+    <string name="plans_at_risk_keep">Cancel and back up each budget first. Back up now needs its own server, automatic backups don’t. Restore the extras after signing in.</string>
     <string name="plans_at_risk_locked">%1$s is locked, so Tandem can’t tell whether it has any.</string>
     <string name="plans_at_risk_locked_copy">A locked encrypted budget may hold plans or unsent changes. Any saved only here are deleted too.</string>
     <string name="plans_at_risk_lost">%1$s has changes that never reached Actual. They’ll be deleted for good.</string>
