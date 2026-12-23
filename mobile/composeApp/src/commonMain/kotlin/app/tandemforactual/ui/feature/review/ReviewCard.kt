@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.ui.AccountIconTile
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.icons.logoTileColor
 import app.tandemforactual.ui.design.icons.rememberMerchantArtwork
 import app.tandemforactual.ui.design.money.amountAnnotatedString
@@ -68,7 +69,6 @@ import app.tandemforactual.ui.generated.resources.review_skip_for_now
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Tags
 import com.composables.icons.lucide.X
 import kotlin.math.abs
 import kotlinx.coroutines.launch
@@ -304,7 +304,7 @@ internal fun ReviewCardFooter(
         ReviewChip(
             suggestion ?: stringResource(Res.string.review_category_needed),
             if (suggestion == null) palette.warning else palette.accent,
-            Lucide.Tags,
+            ConceptIcons.category,
             onPick,
             modifier = Modifier.weight(1f, fill = false),
             enabled = enabled,

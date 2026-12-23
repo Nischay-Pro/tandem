@@ -9,14 +9,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
-import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
+import app.tandemforactual.ui.design.sheets.SheetSecondary
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
@@ -51,7 +51,6 @@ internal fun CategoryGroupNameDialog(
     placeholder: String = stringResource(Res.string.budget_group_name_placeholder),
     nameLabel: String = stringResource(Res.string.budget_name),
     description: String? = null,
-    leadingIcon: ImageVector? = null,
     isIncome: Boolean? = null,
     onIncomeChange: ((Boolean) -> Unit)? = null,
     saveLabel: String = stringResource(Res.string.budget_save),
@@ -74,7 +73,6 @@ internal fun CategoryGroupNameDialog(
                     title = title,
                     enabled = !busy,
                     onClose = { if (!busy) onDismiss() },
-                    leadingIcon = leadingIcon,
                 )
             },
             actions = { CategoryGroupNameActions(saveLabel, canSave, busy, onDismiss, onSave, onDelete) },
@@ -125,22 +123,14 @@ private fun CategoryGroupNameActions(
     onDelete: (() -> Unit)? = null,
 ) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        ActionButtonRow {
-            TandemActionButton(
-                stringResource(Res.string.budget_cancel),
-                TandemActionButtonTone.NEUTRAL,
-                enabled = !busy,
-                onClick = onDismiss,
-            )
-            TandemActionButton(
-                saveLabel,
-                TandemActionButtonTone.PRIMARY,
-                icon = Lucide.Check,
-                enabled = enabled && !busy,
-                loading = busy,
-                onClick = onSave,
-            )
-        }
+        SheetActions(
+            label = saveLabel,
+            onClick = onSave,
+            enabled = enabled && !busy,
+            loading = busy,
+            icon = Lucide.Check,
+            secondary = SheetSecondary(stringResource(Res.string.budget_cancel), onDismiss, !busy),
+        )
         onDelete?.let { delete ->
             TandemActionButton(
                 stringResource(Res.string.budget_delete_group),

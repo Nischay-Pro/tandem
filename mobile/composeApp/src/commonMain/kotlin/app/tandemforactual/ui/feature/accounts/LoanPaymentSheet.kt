@@ -3,7 +3,6 @@
 package app.tandemforactual.ui.feature.accounts
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.DropdownMenu
 import androidx.compose.material.DropdownMenuItem
 import androidx.compose.material.Text
@@ -14,7 +13,6 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.planning.PlanningMath
@@ -39,15 +37,15 @@ import app.tandemforactual.ui.core.state.rememberAcrossPanes
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.core.state.transactionTakesCategory
 import app.tandemforactual.ui.core.ui.AccountActionDropdown
-import app.tandemforactual.ui.design.buttons.TandemActionButton
-import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.MoneyAmountInput
@@ -73,7 +71,6 @@ import com.composables.icons.lucide.Landmark
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Percent
 import com.composables.icons.lucide.ShieldCheck
-import com.composables.icons.lucide.Wallet
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
@@ -223,16 +220,15 @@ internal fun LoanPaymentSheet(
         SheetCard(
             header = { TandemModalHeader(stringResource(Res.string.accounts_loan_record_title), onClose = onDismiss) },
             actions = {
-                TandemActionButton(
-                    stringResource(Res.string.accounts_loan_record_amount, state.maskedCurrency(payment.totalMinor)),
-                    TandemActionButtonTone.PRIMARY,
-                    Modifier.fillMaxWidth(),
+                SheetActions(
+                    label = stringResource(Res.string.accounts_loan_record_amount, state.maskedCurrency(payment.totalMinor)),
+                    onClick = {
+                        val attempt = LoanPaymentAttempt(sourceId, payment, categoryId = categoryId)
+                        recordLoanPayment(state, mobileSession, loan.id, attempt, transferPayee.orEmpty(), onDismiss)
+                    },
                     enabled = sourceId.isNotBlank() && transferPayee != null && !state.readOnlyMode && !mobileSession.isSavingTransaction,
                     loading = submitting,
-                ) {
-                    val attempt = LoanPaymentAttempt(sourceId, payment, categoryId = categoryId)
-                    recordLoanPayment(state, mobileSession, loan.id, attempt, transferPayee.orEmpty(), onDismiss)
-                }
+                )
             },
         ) {
             if (started == null) {
@@ -242,7 +238,7 @@ internal fun LoanPaymentSheet(
                 PaymentRow(
                     stringResource(Res.string.accounts_loan_paid_from),
                     sources.firstOrNull { it.first == started.sourceId }?.second.orEmpty(),
-                    Lucide.Wallet,
+                    ConceptIcons.account,
                 )
             }
             PaymentRow(stringResource(Res.string.accounts_loan_principal), state.maskedCurrency(payment.principalMinor), Lucide.Landmark)
@@ -391,7 +387,7 @@ private fun SourcePicker(
         ListRow(
             stringResource(Res.string.accounts_loan_paid_from),
             trailing = name,
-            leading = RowLeading.Icon(Lucide.Wallet),
+            leading = RowLeading.Icon(ConceptIcons.account),
             onClick = { expanded = true },
         )
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {

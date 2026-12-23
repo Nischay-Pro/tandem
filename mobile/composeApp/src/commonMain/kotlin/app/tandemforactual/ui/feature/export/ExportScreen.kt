@@ -2,7 +2,6 @@
 
 package app.tandemforactual.ui.feature.export
 
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,8 +22,6 @@ import app.tandemforactual.ui.core.platform.rememberFileSharer
 import app.tandemforactual.ui.core.session.LocalBackupSecrets
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.design.buttons.TandemActionButton
-import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.InlineMessage
@@ -34,6 +31,7 @@ import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.PageColumn
@@ -121,27 +119,31 @@ private fun ExportCsvDialog(
     TandemChoiceDialog(visible = visible, onDismissRequest = onDone) {
         SheetCard(
             header = {
-                TandemModalHeader(stringResource(Res.string.export_csv_title), onClose = onDone, leadingIcon = Lucide.FileSpreadsheet)
+                TandemModalHeader(stringResource(Res.string.export_csv_title), onClose = onDone)
             },
             actions = {
-                TandemActionButton(
-                    stringResource(Res.string.export_csv_action),
-                    TandemActionButtonTone.PRIMARY,
-                    Modifier.fillMaxWidth(),
+                SheetActions(
+                    label = stringResource(Res.string.export_csv_action),
+                    onClick = {
+                        val (from, to) = exportRangeDates(range, today)
+                        working = true
+                        scope.launch {
+                            val password = state.encryptedPassword.takeIf { it.isNotBlank() }
+                            val csv = mobileSession.insights.exportTransactions(state.selectedBudgetId, from, to, password)
+                            working = false
+                            onDone()
+                            csv
+                                .onSuccess {
+                                    share(
+                                        exportFileName(state.selectedBudget, range, today),
+                                        CSV_MIME_TYPE,
+                                        it.encodeToByteArray(),
+                                    )
+                                }.onFailure { report(csvExportFailure(it) to InlineMessageKind.ERROR) }
+                        }
+                    },
                     loading = working,
-                ) {
-                    val (from, to) = exportRangeDates(range, today)
-                    working = true
-                    scope.launch {
-                        val password = state.encryptedPassword.takeIf { it.isNotBlank() }
-                        val csv = mobileSession.insights.exportTransactions(state.selectedBudgetId, from, to, password)
-                        working = false
-                        onDone()
-                        csv
-                            .onSuccess { share(exportFileName(state.selectedBudget, range, today), CSV_MIME_TYPE, it.encodeToByteArray()) }
-                            .onFailure { report(csvExportFailure(it) to InlineMessageKind.ERROR) }
-                    }
-                }
+                )
             },
         ) {
             BodyText(stringResource(Res.string.export_csv_detail))

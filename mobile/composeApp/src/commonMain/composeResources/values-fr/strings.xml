@@ -128,7 +128,6 @@
     <string name="icon_picker_title">Icône pour %1$s</string>
     <string name="icon_picker_try_another">Essayez un autre mot-clé.</string>
     <string name="language_change">Changer de langue</string>
-    <string name="language_close">Fermer</string>
     <string name="language_device_detail">Utilise la langue définie sur cet appareil</string>
     <string name="mode_advanced">Avancé</string>
     <string name="mode_advanced_detail">Des écrans plus complets avec comptes, rapports et outils avancés accessibles en un geste.</string>

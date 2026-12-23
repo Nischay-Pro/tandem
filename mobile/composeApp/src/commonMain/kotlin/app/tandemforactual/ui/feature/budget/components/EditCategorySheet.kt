@@ -41,16 +41,18 @@ import app.tandemforactual.ui.core.ui.categoryIconLibrary
 import app.tandemforactual.ui.core.ui.colorFor
 import app.tandemforactual.ui.core.ui.iconChoiceText
 import app.tandemforactual.ui.core.ui.thesvgIconResourceForChoice
-import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind.ERROR
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.rowsAmongFields
+import app.tandemforactual.ui.design.sheets.SheetActions
+import app.tandemforactual.ui.design.sheets.SheetSecondary
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.sheets.rememberFormDiscardGuard
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -69,9 +71,7 @@ import app.tandemforactual.ui.generated.resources.budget_icon_automatic
 import app.tandemforactual.ui.generated.resources.budget_name
 import app.tandemforactual.ui.generated.resources.budget_save
 import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.Folder
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Trash2
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -113,7 +113,6 @@ internal fun EditCategorySheet(
                         title = stringResource(Res.string.budget_edit_category),
                         onClose = close,
                         enabled = !mobileSession.isPerformingBudgetAction,
-                        leadingIcon = Lucide.Pencil,
                     )
                     Column(
                         Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
@@ -180,7 +179,7 @@ private fun CategoryGroupPicker(
         ListRow(
             stringResource(Res.string.budget_category_group),
             destinationGroups.firstOrNull { it.id == sheets.editCategoryGroupId }?.name,
-            leading = RowLeading.Icon(Lucide.Folder),
+            leading = RowLeading.Icon(ConceptIcons.categoryGroup),
             onClick = { categoryGroupMenuExpanded = true },
         )
     }
@@ -247,22 +246,15 @@ private fun EditCategoryActions(
 ) {
     val nameAvailable = rememberCategoryRenameClash(mobileSession, liveBudgetMonth, category, sheets) == null
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        ActionButtonRow {
-            TandemActionButton(
-                stringResource(Res.string.budget_cancel),
-                TandemActionButtonTone.NEUTRAL,
-                enabled = true,
-                onClick = onCancel,
-            )
-            TandemActionButton(
-                stringResource(Res.string.budget_save),
-                TandemActionButtonTone.PRIMARY,
-                icon = Lucide.Check,
-                enabled = !state.readOnlyMode && sheets.editName.isNotBlank() && nameAvailable,
-            ) {
+        SheetActions(
+            label = stringResource(Res.string.budget_save),
+            onClick = {
                 scope.launch { saveCategoryEdits(state, mobileSession, category, selectedGroup, sheets) }
-            }
-        }
+            },
+            enabled = !state.readOnlyMode && sheets.editName.isNotBlank() && nameAvailable,
+            icon = Lucide.Check,
+            secondary = SheetSecondary(stringResource(Res.string.budget_cancel), onCancel),
+        )
         TandemActionButton(
             stringResource(Res.string.budget_delete),
             TandemActionButtonTone.DESTRUCTIVE,

@@ -2,16 +2,12 @@
 
 package app.tandemforactual.ui.feature.export
 
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.core.session.BackupSecrets
-import app.tandemforactual.ui.design.buttons.TandemActionButton
-import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.FieldErrorMessage
@@ -20,6 +16,7 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
+import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -182,16 +179,14 @@ internal fun PassphraseSetupDialog(
                 TandemModalHeader(
                     stringResource(if (changing) Res.string.backup_change_passphrase else Res.string.backup_encrypt),
                     onClose = { onClose(null) },
-                    leadingIcon = Lucide.KeyRound,
                 )
             },
             actions = {
-                TandemActionButton(
-                    stringResource(Res.string.tap_to_pay_save),
-                    TandemActionButtonTone.PRIMARY,
-                    Modifier.fillMaxWidth(),
+                SheetActions(
+                    label = stringResource(Res.string.tap_to_pay_save),
+                    onClick = { onClose(passphrase) },
                     enabled = ready,
-                ) { onClose(passphrase) }
+                )
             },
         ) {
             reason?.let { BodyText(it) }

@@ -24,7 +24,6 @@ import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.UNSYNCED_TRANSACTION_WRITE_STATUSES
 import app.tandemforactual.ui.core.state.maskedSignedCurrency
 import app.tandemforactual.ui.core.state.writeStatusLabel
-import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -92,7 +91,12 @@ internal fun ReplacedBudgetWriteScreen(
                 enabled = canRemove,
             ) { confirming = true }
         } else {
-            PrimaryButton(stringResource(Res.string.sync_done), onClick = navigation.back)
+            TandemActionButton(
+                stringResource(Res.string.sync_done),
+                TandemActionButtonTone.PRIMARY,
+                Modifier.fillMaxWidth(),
+                onClick = navigation.back,
+            )
         }
     }
     if (confirming && waiting) {

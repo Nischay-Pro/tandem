@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -31,7 +30,7 @@ import app.tandemforactual.ui.core.state.maskAmount
 import app.tandemforactual.ui.core.ui.CsvColumnPicker
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
-import app.tandemforactual.ui.design.buttons.TandemIconButton
+import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.ListRow
@@ -40,10 +39,8 @@ import app.tandemforactual.ui.design.rows.MiddleEllipsisText
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
-import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
-import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_filter_credit
@@ -56,7 +53,6 @@ import app.tandemforactual.ui.generated.resources.accounts_import_first_issue
 import app.tandemforactual.ui.generated.resources.accounts_import_reading
 import app.tandemforactual.ui.generated.resources.accounts_import_skipped_rows
 import app.tandemforactual.ui.generated.resources.accounts_import_statement
-import app.tandemforactual.ui.generated.resources.common_close
 import app.tandemforactual.ui.generated.resources.error_state_retry
 import app.tandemforactual.ui.generated.resources.header_account
 import app.tandemforactual.ui.generated.resources.payment_part_amount
@@ -70,7 +66,6 @@ import app.tandemforactual.ui.generated.resources.sync_value_unavailable
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Receipt
-import com.composables.icons.lucide.X
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -246,25 +241,7 @@ private fun StatementImportHeader(
     busy: Boolean,
     onDismiss: () -> Unit,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        Icon(Lucide.Receipt, contentDescription = null, modifier = Modifier.size(TandemIconSize.large), tint = tandemPalette.accent)
-        Text(
-            stringResource(Res.string.accounts_import_statement),
-            modifier = Modifier.weight(1f),
-            color = tandemPalette.text,
-            fontSize = TandemTypography.sectionTitle,
-            fontFamily = tandemAlloFamily(),
-            fontWeight = FontWeight.Bold,
-        )
-        TandemIconButton(
-            Lucide.X,
-            stringResource(Res.string.common_close),
-            sizeDp = 40,
-            iconSizeDp = 18,
-            enabled = !busy,
-            onClick = onDismiss,
-        )
-    }
+    TandemModalHeader(stringResource(Res.string.accounts_import_statement), onClose = onDismiss, enabled = !busy)
 }
 
 @Composable

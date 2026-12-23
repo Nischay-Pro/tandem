@@ -214,7 +214,6 @@ private fun ReconcileIntro(
             title = stringResource(Res.string.accounts_reconcile),
             onClose = onClose,
             enabled = !busy,
-            leadingIcon = Lucide.Check,
         )
         BodyText(accountName)
         StatementBalanceField(state, accountCurrency, statementBalance, busy, onStatementBalanceChange)

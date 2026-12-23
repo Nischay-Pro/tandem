@@ -1,6 +1,7 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.auth
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.fadeOut
@@ -56,7 +57,8 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.ui.SyncStatusRing
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
-import app.tandemforactual.ui.design.buttons.PrimaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.FieldErrorMessage
 import app.tandemforactual.ui.design.feedback.shakeOnReject
 import app.tandemforactual.ui.design.templates.DisplayHeadline
@@ -128,7 +130,12 @@ internal fun AppLockGate(
             rejections = rejections,
         ) {
             FieldErrorMessage(failure?.let { stringResource(it) })
-            PrimaryButton(stringResource(Res.string.auth_unlock), onClick = unlockApp)
+            TandemActionButton(
+                stringResource(Res.string.auth_unlock),
+                TandemActionButtonTone.PRIMARY,
+                Modifier.fillMaxWidth(),
+                onClick = unlockApp,
+            )
         }
     }
     AnimatedVisibility(budgetLocked || lockedBehindBack, enter = EnterTransition.None, exit = fadeOut()) {

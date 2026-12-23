@@ -1,6 +1,7 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.rules
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -37,7 +38,8 @@ import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.rememberAcrossPanes
 import app.tandemforactual.ui.core.usage.UsageSubject
 import app.tandemforactual.ui.core.usage.rememberRecordUsage
-import app.tandemforactual.ui.design.buttons.PrimaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -272,11 +274,12 @@ private fun SaveRuleButton(
     busy: Boolean,
     onClick: () -> Unit,
 ) {
-    PrimaryButton(
+    TandemActionButton(
         stringResource(if (isNew) Res.string.rules_add_rule else Res.string.rules_save_rule),
+        TandemActionButtonTone.PRIMARY,
+        Modifier.fillMaxWidth(),
         enabled = enabled,
         loading = busy,
-        modifier = Modifier.fillMaxWidth(),
         onClick = onClick,
     )
 }

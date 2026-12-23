@@ -42,7 +42,7 @@ internal fun AccountCurrencyDialog(
             scrollBody = false,
             spacing = TandemSpacing.small,
             header = {
-                TandemModalHeader(target?.name.orEmpty(), onClose = onDismiss, leadingIcon = Lucide.Coins)
+                TandemModalHeader(target?.name.orEmpty(), onClose = onDismiss)
             },
         ) {
             Column(Modifier.weight(1f, fill = false).heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {

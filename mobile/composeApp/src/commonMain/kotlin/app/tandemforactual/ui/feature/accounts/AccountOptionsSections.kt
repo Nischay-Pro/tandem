@@ -1,6 +1,7 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.accounts
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,10 +29,9 @@ import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.DebtTermsSheet
 import app.tandemforactual.ui.core.ui.debtTermsSummary
 import app.tandemforactual.ui.core.ui.saveDebtTermsWithUndo
-import app.tandemforactual.ui.design.buttons.SecondaryButton
+import app.tandemforactual.ui.design.buttons.HeaderEditButton
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
-import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -58,10 +58,9 @@ import app.tandemforactual.ui.generated.resources.bank_on_budget
 import app.tandemforactual.ui.generated.resources.header_account
 import app.tandemforactual.ui.generated.resources.sync_mutation_summary_reopen_account
 import com.composables.icons.lucide.Coins
+import com.composables.icons.lucide.EyeOff
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Percent
-import com.composables.icons.lucide.Tags
 import com.composables.icons.lucide.WalletCards
 import com.composables.icons.lucide.X
 import kotlinx.coroutines.CoroutineScope
@@ -80,8 +79,7 @@ internal fun AccountOptionsHeader(
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) { Heading(accountName) }
         if (liveAccount != null) {
-            TandemIconButton(
-                Lucide.Pencil,
+            HeaderEditButton(
                 stringResource(Res.string.accounts_rename),
                 enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction,
                 onClick = onRename,
@@ -120,7 +118,7 @@ internal fun AccountOptionsDetails(
             stringResource(Res.string.accounts_budget_status),
             stringResource(if (account.offBudget) Res.string.accounts_off_budget_detail else Res.string.accounts_on_budget_detail),
             stringResource(if (account.offBudget) Res.string.bank_off_budget else Res.string.bank_on_budget),
-            leading = RowLeading.Icon(Lucide.Tags),
+            leading = RowLeading.Icon(Lucide.EyeOff),
         )
         DividerLine()
         ListRow(
@@ -146,8 +144,10 @@ internal fun AccountOpenCloseActions(
     val canClose = !liveAccount.closed && liveAccount.balanceMinor != null && !state.readOnlyMode
     if (liveAccount.closed) {
         InlineMessage(stringResource(Res.string.accounts_closed_message), InlineMessageKind.INFO)
-        SecondaryButton(
+        TandemActionButton(
             stringResource(Res.string.sync_mutation_summary_reopen_account),
+            TandemActionButtonTone.NEUTRAL,
+            Modifier.fillMaxWidth(),
             enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction,
             onClick = {
                 scope.launch {

@@ -18,6 +18,7 @@ import app.tandemforactual.ui.core.ui.CategoryPickerDialog
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.generated.resources.Res
@@ -30,8 +31,6 @@ import app.tandemforactual.ui.generated.resources.rules_default_category_detail
 import app.tandemforactual.ui.generated.resources.rules_no_default
 import app.tandemforactual.ui.generated.resources.rules_save
 import app.tandemforactual.ui.generated.resources.rules_saving
-import com.composables.icons.lucide.Folder
-import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -54,7 +53,7 @@ internal fun DefaultCategorySection(
         ListRow(
             stringResource(Res.string.header_category),
             categoryOptions.firstOrNull { it.first == payee.defaultCategoryDraft }?.second ?: stringResource(Res.string.rules_no_default),
-            leading = RowLeading.Icon(Lucide.Folder),
+            leading = RowLeading.Icon(ConceptIcons.category),
             onClick = { picking = true },
         )
     }

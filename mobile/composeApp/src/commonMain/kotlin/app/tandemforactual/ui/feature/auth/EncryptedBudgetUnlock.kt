@@ -2,6 +2,7 @@
 
 package app.tandemforactual.ui.feature.auth
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -9,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import app.tandemforactual.api.client.BUDGET_KEY_UNSUPPORTED_ERROR
 import app.tandemforactual.ui.core.BUDGET_PASSWORD_INCORRECT_ERROR_CODE
 import app.tandemforactual.ui.core.MILLIS_PER_SECOND
@@ -24,7 +26,8 @@ import app.tandemforactual.ui.core.session.dropUnlock
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.UnlockWait
 import app.tandemforactual.ui.core.ui.BiometricPasswordCheckbox
-import app.tandemforactual.ui.design.buttons.PrimaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.FieldErrorMessage
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
@@ -233,12 +236,14 @@ private fun PasswordUnlockForm(
     if (canUseBiometrics) {
         BiometricPasswordCheckbox(form.rememberWithBiometrics) { form.rememberWithBiometrics = it }
     }
-    PrimaryButton(
+    TandemActionButton(
         when {
             checking -> stringResource(Res.string.auth_unlocking)
             waitSeconds > 0 -> stringResource(Res.string.auth_try_again_in_seconds, waitSeconds)
             else -> stringResource(Res.string.auth_unlock)
         },
+        TandemActionButtonTone.PRIMARY,
+        Modifier.fillMaxWidth(),
         enabled = form.password.isNotBlank() && !checking && waitSeconds == 0L,
         loading = checking,
     ) { onSubmit() }
@@ -255,12 +260,14 @@ private fun BiometricUnlockForm(
     onUnlock: () -> Unit,
 ) {
     FieldErrorMessage(form.error?.resolve())
-    PrimaryButton(
+    TandemActionButton(
         when {
             checking -> stringResource(Res.string.auth_unlocking)
             waitSeconds > 0 -> stringResource(Res.string.auth_try_again_in_seconds, waitSeconds)
             else -> stringResource(Res.string.lock_unlock_with_button, biometricName)
         },
+        TandemActionButtonTone.PRIMARY,
+        Modifier.fillMaxWidth(),
         enabled = !checking && waitSeconds == 0L,
         loading = checking,
         onClick = onUnlock,

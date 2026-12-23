@@ -17,7 +17,8 @@ import app.tandemforactual.data.regions.uk.pension.UkStatePension
 import app.tandemforactual.data.regions.uk.retirement.pension.UkPension
 import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
 import app.tandemforactual.ui.core.format.resolve
-import app.tandemforactual.ui.design.buttons.SecondaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -112,10 +113,18 @@ private fun AgePensionHelp(
         ),
         InlineMessageKind.INFO,
     )
-    SecondaryButton(stringResource(Res.string.retirement_pensions_au_use_single), Modifier.fillMaxWidth()) {
+    TandemActionButton(
+        stringResource(Res.string.retirement_pensions_au_use_single),
+        TandemActionButtonTone.NEUTRAL,
+        Modifier.fillMaxWidth(),
+    ) {
         onAmountChange((AuAgePension.monthly(rate.singleMinor) / HUNDREDTHS_PER_UNIT).toString())
     }
-    SecondaryButton(stringResource(Res.string.retirement_pensions_au_use_couple), Modifier.fillMaxWidth()) {
+    TandemActionButton(
+        stringResource(Res.string.retirement_pensions_au_use_couple),
+        TandemActionButtonTone.NEUTRAL,
+        Modifier.fillMaxWidth(),
+    ) {
         onAmountChange((AuAgePension.monthly(rate.coupleEachMinor) / HUNDREDTHS_PER_UNIT).toString())
     }
 }
