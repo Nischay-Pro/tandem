@@ -18,7 +18,7 @@ import androidx.room3.RoomDatabaseConstructor
         app.tandemforactual.data.planning.PlanningClockEntity::class,
         app.tandemforactual.data.planning.PlanningHistoryEntity::class,
     ],
-    version = 15,
+    version = 16,
     exportSchema = true,
 )
 @ConstructedBy(TandemDatabaseConstructor::class)

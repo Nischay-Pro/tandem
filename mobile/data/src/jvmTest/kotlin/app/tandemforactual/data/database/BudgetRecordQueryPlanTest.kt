@@ -41,6 +41,24 @@ class BudgetRecordQueryPlanTest {
         }
 
     @Test
+    fun theRealSplitAndBalanceQueriesUseTheirIndexes() =
+        withDatabase { database, connection ->
+            database.budgetRecordDao().putAll(
+                (0 until 300).map { transaction("t$it", "2026-01-01", null, -1L) } +
+                    (0 until 3).map { transaction("part$it", "2026-01-01", null, -1L).copy(parentId = "t7") },
+            )
+            val lookup = plan(connection, SPLIT_CHILDREN_SQL)
+            assertTrue(lookup.any { "index_budget_records_budgetId_recordType_parentId" in it }, lookup.toString())
+            assertEquals(3, database.budgetRecordDao().findSplitChildren("b", "t7").size)
+            listOf(ACCOUNT_BALANCE_SQL, CLEARED_BALANCE_SQL).forEach { sql ->
+                val balance = plan(connection, sql)
+                assertTrue(balance.any { "index_budget_records_budgetId_recordType_accountId" in it }, balance.toString())
+            }
+            val daily = plan(connection, ACCOUNT_DAILY_SQL)
+            assertTrue(daily.any { "USING" in it && "index_budget_records" in it }, daily.toString())
+        }
+
+    @Test
     fun findRecordsMatchesEveryFilterShape() =
         withDatabase { database, connection ->
             database.budgetRecordDao().putAll(
