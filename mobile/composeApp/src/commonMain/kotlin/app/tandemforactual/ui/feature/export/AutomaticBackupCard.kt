@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.sqlite.SQLiteException
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.ui.core.platform.backupsMadeWhenOpen
 import app.tandemforactual.ui.core.platform.rememberBackupFolderPicker
@@ -55,6 +56,7 @@ import com.composables.icons.lucide.FolderOpen
 import com.composables.icons.lucide.Info
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Wifi
+import kotlinx.coroutines.CancellationException
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -94,9 +96,7 @@ internal fun AutomaticBackupsSection(
     val secrets = LocalBackupSecrets.current
     var choosing by remember { mutableStateOf<BackupChoice?>(null) }
     var settingWebDav by remember { mutableStateOf(false) }
-    LaunchedEffect(preferences) {
-        preferences?.observe(AutomaticBackupResult.STATUS_KEYS)?.collect(state::restoreAutomaticBackupStatus)
-    }
+    FollowBackupStatus(state, preferences)
     SectionCard(stringResource(Res.string.backup_automatic_section)) {
         ListRow(
             stringResource(Res.string.backup_schedule_title),
@@ -212,4 +212,23 @@ private fun WebDavRows(
         leading = RowLeading.Icon(Lucide.Wifi),
         onClick = onNetwork,
     )
+}
+
+/** Keeps the shown backup status in step with what the background check stores, until the store goes away. */
+@Composable
+private fun FollowBackupStatus(
+    state: AppState,
+    preferences: AppPreferencesStore?,
+) {
+    LaunchedEffect(preferences) {
+        try {
+            preferences?.observe(AutomaticBackupResult.STATUS_KEYS)?.collect(state::restoreAutomaticBackupStatus)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: SQLiteException) {
+            return@LaunchedEffect
+        } catch (_: IllegalStateException) {
+            return@LaunchedEffect
+        }
+    }
 }

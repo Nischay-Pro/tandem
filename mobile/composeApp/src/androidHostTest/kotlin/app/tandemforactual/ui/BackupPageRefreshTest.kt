@@ -89,6 +89,26 @@ class BackupPageRefreshTest {
         }
     }
 
+    @Test
+    fun aClosedStoreLeavesThePageStanding() {
+        val database =
+            Room
+                .inMemoryDatabaseBuilder<TandemDatabase>()
+                .setDriver(AndroidSQLiteDriver())
+                .setQueryCoroutineContext(Dispatchers.IO)
+                .build()
+        val store = AppPreferencesStore(database)
+        database.close()
+        val state = AppState().apply { automaticBackup = AutomaticBackupSettings(enabled = true, folder = "content://tree/Documents") }
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                Column { AutomaticBackupsSection(state, store, BackupEncryption(null, false)) }
+            }
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("Back up").assertExists()
+    }
+
     private fun ComposeContentTestRule.countOf(text: String): Int = onAllNodesWithText(text, substring = true).fetchSemanticsNodes().size
 
     private companion object {

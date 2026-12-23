@@ -6,6 +6,8 @@ import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.ui.BACKUP_NOW
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -103,12 +105,14 @@ class AutomaticBackupRunTest {
             store.putValue(AutomaticBackupSettings.FOLDER, "content://backups")
             store.putValue("selectedBudgetId", "budget")
             val inside = AtomicInteger()
-            var most = 0
+            val most = AtomicInteger()
+            val secondArrived = CountDownLatch(1)
             val platform =
                 object : AutomaticBackupPlatform by SignedOut("session") {
                     override fun storedSession(): String? {
-                        most = maxOf(most, inside.incrementAndGet())
-                        Thread.sleep(50)
+                        val now = inside.incrementAndGet()
+                        most.accumulateAndGet(now, ::maxOf)
+                        if (now == 2) secondArrived.countDown() else secondArrived.await(1, TimeUnit.SECONDS)
                         inside.decrementAndGet()
                         return "session"
                     }
@@ -116,7 +120,7 @@ class AutomaticBackupRunTest {
             coroutineScope {
                 List(2) { async(Dispatchers.Default) { runAutomaticBackup(database, platform, BACKUP_NOW) } }.awaitAll()
             }
-            assertEquals(1, most)
+            assertEquals(1, most.get())
         }
 
     @Test
