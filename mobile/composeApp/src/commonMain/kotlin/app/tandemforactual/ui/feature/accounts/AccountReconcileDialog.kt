@@ -105,8 +105,6 @@ internal fun AccountReconcileDialog(
     val differenceMinor = reconciliationDifferenceMinor(statementMinor, projectedClearedBalance)
     var sheetVisible by remember { mutableStateOf(true) }
     val asking = remember { mutableStateOf(false) }
-    val listTitle = stringResource(Res.string.accounts_reconcile_transactions)
-    val listDetail = stringResource(Res.string.accounts_reconcile_select_items)
     val requestDismiss = { if (!busy) sheetVisible = false }
     val loadMore: @Composable () -> Unit = { ReconcileLoadMore(busy, loadingMoreTransactions, onLoadMoreTransactions) }
     ProvideNumberKeypad(state.budgetDisplaySettings.numberSeparators()) { keypad ->
@@ -117,36 +115,24 @@ internal fun AccountReconcileDialog(
         ) {
             SurfaceCard(Modifier.fillMaxSize()) {
                 Column(Modifier.fillMaxSize()) {
-                    LazyColumn(
+                    ReconcileList(
                         Modifier.weight(1f),
-                        contentPadding = PaddingValues(vertical = TandemSpacing.large),
-                    ) {
-                        item(key = "reconcile-intro") {
-                            ReconcileIntro(
-                                state = state,
-                                accountName = accountName,
-                                accountCurrency = accountCurrency,
-                                statementBalance = statementBalance,
-                                missingStatement = statementMinor == null,
-                                busy = busy,
-                                onStatementBalanceChange = onStatementBalanceChange,
-                                onClose = requestDismiss,
-                            )
-                        }
-                        reconcileTransactions(
-                            title = listTitle,
-                            detail = listDetail,
-                            transactions = transactions,
-                            loadMore = loadMore.takeIf { hasMoreTransactions },
-                        ) { transaction ->
-                            ReconcileTransactionRow(state, accountCurrency, transaction, selectedIds, !busy, onSelectedChange)
-                        }
-                    }
+                        ReconcileListContent(state, accountName, accountCurrency, transactions, selectedIds),
+                        ReconcileStatement(statementBalance, busy, onStatementBalanceChange, requestDismiss),
+                        loadMore.takeIf { hasMoreTransactions },
+                        onSelectedChange,
+                    )
                     NumberKeypadSlot()
-                    DividerLine()
-                    ReconcileBalanceSummary(state, accountCurrency, projectedClearedBalance, differenceMinor)
-                    message?.let { InlineMessage(it, InlineMessageKind.ERROR, Modifier.padding(horizontal = TandemSpacing.large)) }
-                    ReconcileActions(busy, canFinishReconciliation(statementMinor, differenceMinor, busy), requestDismiss) {
+                    ReconcileFooter(
+                        state,
+                        accountCurrency,
+                        projectedClearedBalance,
+                        differenceMinor,
+                        message,
+                        busy,
+                        canFinishReconciliation(statementMinor, differenceMinor, busy),
+                        requestDismiss,
+                    ) {
                         when {
                             !sheetVisible || !keypad.commit() -> Unit
                             differenceMinor == 0L -> onConfirm(0L, requestDismiss)
@@ -158,6 +144,77 @@ internal fun AccountReconcileDialog(
         }
     }
     ReconcileAdjustmentQuestion(state, accountCurrency, statementMinor, differenceMinor, asking) { onConfirm(it, requestDismiss) }
+}
+
+private class ReconcileListContent(
+    val state: AppState,
+    val accountName: String,
+    val accountCurrency: String?,
+    val transactions: List<TransactionItem>,
+    val selectedIds: Set<String>,
+)
+
+private class ReconcileStatement(
+    val balance: String,
+    val busy: Boolean,
+    val onChange: (String) -> Unit,
+    val onClose: () -> Unit,
+)
+
+/** The statement balance on top and the transactions to tick below it. */
+@Composable
+private fun ReconcileList(
+    modifier: Modifier,
+    content: ReconcileListContent,
+    statement: ReconcileStatement,
+    loadMore: (@Composable () -> Unit)?,
+    onSelectedChange: (String, Boolean) -> Unit,
+) {
+    val listTitle = stringResource(Res.string.accounts_reconcile_transactions)
+    val listDetail = stringResource(Res.string.accounts_reconcile_select_items)
+    LazyColumn(modifier, contentPadding = PaddingValues(vertical = TandemSpacing.large)) {
+        item(key = "reconcile-intro") {
+            ReconcileIntro(
+                state = content.state,
+                accountName = content.accountName,
+                accountCurrency = content.accountCurrency,
+                statementBalance = statement.balance,
+                missingStatement = statement.balance.toHundredths() == null,
+                busy = statement.busy,
+                onStatementBalanceChange = statement.onChange,
+                onClose = statement.onClose,
+            )
+        }
+        reconcileTransactions(listTitle, listDetail, content.transactions, loadMore) { transaction ->
+            ReconcileTransactionRow(
+                content.state,
+                content.accountCurrency,
+                transaction,
+                content.selectedIds,
+                !statement.busy,
+                onSelectedChange,
+            )
+        }
+    }
+}
+
+/** The balances, any message and the buttons under the list. */
+@Composable
+private fun ReconcileFooter(
+    state: AppState,
+    accountCurrency: String?,
+    projectedClearedBalance: Long?,
+    differenceMinor: Long?,
+    message: String?,
+    busy: Boolean,
+    canFinish: Boolean,
+    onCancel: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    DividerLine()
+    ReconcileBalanceSummary(state, accountCurrency, projectedClearedBalance, differenceMinor)
+    message?.let { InlineMessage(it, InlineMessageKind.ERROR, Modifier.padding(horizontal = TandemSpacing.large)) }
+    ReconcileActions(busy, canFinish, onCancel, onConfirm)
 }
 
 /** The transactions to tick, left out when every one is already reconciled. */

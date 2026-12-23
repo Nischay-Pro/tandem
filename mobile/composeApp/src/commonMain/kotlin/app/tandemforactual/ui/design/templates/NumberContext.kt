@@ -11,8 +11,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.core.format.DecimalSeparators
@@ -55,6 +57,10 @@ internal fun ProvideNumberKeypad(
 internal fun NumberKeypadSlot(modifier: Modifier = Modifier) {
     val context = requireNotNull(LocalNumberContext.current)
     val reduceMotion = tandemReduceMotion
+    LaunchedEffect(context.keypad) {
+        withFrameNanos { }
+        if (context.keypad.active == null) context.keypad.close()
+    }
     AnimatedVisibility(
         visible = context.keypad.activeId != null,
         modifier = modifier.fillMaxWidth(),

@@ -52,6 +52,7 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.retirement_advanced
+import app.tandemforactual.ui.generated.resources.retirement_optional
 import app.tandemforactual.ui.generated.resources.retirement_vesting_add_step
 import app.tandemforactual.ui.generated.resources.retirement_vesting_after_years
 import app.tandemforactual.ui.generated.resources.retirement_vesting_intro
@@ -191,6 +192,7 @@ private fun JoinedFields(joined: JoinedDate) {
 @Composable
 private fun VestingSteps(steps: MutableList<StepDraft>) {
     val keypad = currentNumberKeypad()
+    val optional = stringResource(Res.string.retirement_optional)
     steps.forEachIndexed { index, step ->
         key(step.id) {
             Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small), verticalAlignment = Alignment.CenterVertically) {
@@ -201,6 +203,7 @@ private fun VestingSteps(steps: MutableList<StepDraft>) {
                         wholeSpec(MAX_YEARS_DIGITS),
                         step.years,
                         { step.years = it },
+                        placeholder = optional,
                     )
                 }
                 Column(Modifier.weight(1f)) {
@@ -210,6 +213,7 @@ private fun VestingSteps(steps: MutableList<StepDraft>) {
                         percentSpec(),
                         step.percent,
                         { step.percent = it },
+                        placeholder = optional,
                     )
                 }
                 TandemIconButton(Lucide.Trash2, stringResource(Res.string.retirement_vesting_remove_step)) {

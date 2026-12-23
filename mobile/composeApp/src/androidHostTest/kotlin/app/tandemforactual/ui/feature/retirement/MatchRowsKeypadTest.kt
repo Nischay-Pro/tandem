@@ -93,14 +93,29 @@ class MatchRowsKeypadTest {
     }
 
     @Test
-    fun aSumWaitingOnATierIsWorkedOutBeforeAnEarlierTierGoes() {
+    fun aSumWaitingOnATierIsWorkedOutOnThatTierWhenAnEarlierTierGoes() {
         show(three)
-        composeTestRule.pressNumber("Of the next (\$)", "15+", index = 0)
+        composeTestRule.pressNumber("Of the next (\$)", "15+")
         removeTier(0)
         composeTestRule.waitForIdle()
 
+        assertEquals("Of the next (\$): 0.15", composeTestRule.numberFieldText("Of the next (\$)"))
+        assertEquals("Employer adds (%): 50 %", rate(0))
         assertEquals("Employer adds (%): 25 %", rate(1))
-        composeTestRule.onNode(hasContentDescription("Of the next (% of pay)", substring = true)).assertExists()
+        assertEquals("Of the next (% of pay): 1 %", composeTestRule.numberFieldText("Of the next (% of pay)"))
+    }
+
+    @Test
+    fun removingTheTierWithTheSumWaitingLeavesTheOthersAsTheyWere() {
+        show(three)
+        composeTestRule.pressNumber("Of the next (\$)", "15+")
+        removeTier(1)
+        composeTestRule.waitForIdle()
+
+        assertEquals("Employer adds (%): 100 %", rate(0))
+        assertEquals("Employer adds (%): 25 %", rate(1))
+        assertEquals("Of the next (% of pay): 3 %", composeTestRule.numberFieldText("Of the next (% of pay)", 0))
+        assertEquals("Of the next (% of pay): 1 %", composeTestRule.numberFieldText("Of the next (% of pay)", 1))
     }
 
     @Test

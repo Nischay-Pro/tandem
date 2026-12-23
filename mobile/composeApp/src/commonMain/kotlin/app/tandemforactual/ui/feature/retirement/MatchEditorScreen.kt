@@ -359,6 +359,7 @@ private fun TierRow(
     onRemove: () -> Unit,
 ) {
     val palette = tandemPalette
+    val optional = stringResource(Res.string.retirement_optional)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
             Text(
@@ -372,6 +373,7 @@ private fun TierRow(
                 percentSpec(MAX_MATCH_RATE_PERCENT),
                 tier.rate,
                 { tier.rate = it },
+                placeholder = optional,
             )
             FormNumberField(
                 "match.tier.${tier.id}.size",
@@ -387,6 +389,7 @@ private fun TierRow(
                 if (tier.band == MatchBand.AMOUNT) planMoneySpec() else percentSpec(),
                 tier.size,
                 { tier.size = it },
+                placeholder = optional,
             )
             WrappingFilterPills(
                 listOf(
