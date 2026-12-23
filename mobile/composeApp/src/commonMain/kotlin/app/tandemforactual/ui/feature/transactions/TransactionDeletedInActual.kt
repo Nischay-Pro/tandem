@@ -9,28 +9,40 @@ import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.store.observeStoredRecord
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.state.AppNavigation
+import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.transactions_choose_budget
 import app.tandemforactual.ui.generated.resources.transactions_deleted_in_actual
 import app.tandemforactual.ui.generated.resources.transactions_deleted_in_actual_detail
+import app.tandemforactual.ui.generated.resources.transactions_unavailable
+import app.tandemforactual.ui.generated.resources.transactions_unavailable_detail
 import org.jetbrains.compose.resources.stringResource
 
-/** Whether the shown transaction was deleted in Actual, with no change of it still waiting here. */
 @Composable
-internal fun rememberDeletedInActual(
+internal fun rememberStoredTransaction(
     state: AppState,
     mobileSession: TandemMobileSession,
-): Boolean {
+): StoredTransaction {
     val repository = mobileSession.repository
     val budgetId = state.selectedBudgetId
     val recordId = state.selectedTransactionRecordId
-    val deleted by produceState(false, repository, budgetId, recordId) {
-        value = false
-        repository?.observeStoredRecord(budgetId, TRANSACTION_RECORD, recordId)?.collect { value = it?.deletedInActual == true }
+    val stored by produceState(StoredTransaction.LOADING, repository, budgetId, recordId) {
+        value = StoredTransaction.LOADING
+        repository?.observeStoredRecord(budgetId, TRANSACTION_RECORD, recordId)?.collect {
+            value =
+                when {
+                    it == null && value == StoredTransaction.PRESENT -> StoredTransaction.PRESENT
+                    it == null -> StoredTransaction.MISSING
+                    it.deletedInActual -> StoredTransaction.DELETED_IN_ACTUAL
+                    else -> StoredTransaction.PRESENT
+                }
+        }
     }
-    return deleted
+    return stored
 }
 
 /** A delete made here and still waiting doesn't count, nor does an edit that still has a conflict to settle. */
@@ -42,6 +54,41 @@ internal fun TransactionDeletedInActual() {
         EmptyStateCard(
             stringResource(Res.string.transactions_deleted_in_actual),
             stringResource(Res.string.transactions_deleted_in_actual_detail),
+        )
+    }
+}
+
+/** Shows why the transaction can't be shown, when this budget has no such transaction or Actual deleted it. */
+@Composable
+internal fun TransactionGone(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    navigation: AppNavigation,
+): Boolean =
+    when (rememberStoredTransaction(state, mobileSession)) {
+        StoredTransaction.MISSING -> {
+            TransactionUnavailable(navigation)
+            true
+        }
+
+        StoredTransaction.DELETED_IN_ACTUAL -> {
+            TransactionDeletedInActual()
+            true
+        }
+
+        StoredTransaction.LOADING, StoredTransaction.PRESENT -> {
+            false
+        }
+    }
+
+@Composable
+internal fun TransactionUnavailable(navigation: AppNavigation) {
+    PageColumn {
+        EmptyStateCard(
+            stringResource(Res.string.transactions_unavailable),
+            stringResource(Res.string.transactions_unavailable_detail),
+            actionLabel = stringResource(Res.string.transactions_choose_budget),
+            onAction = { navigation.open(AppRoute.BUDGET_CHOOSER) },
         )
     }
 }

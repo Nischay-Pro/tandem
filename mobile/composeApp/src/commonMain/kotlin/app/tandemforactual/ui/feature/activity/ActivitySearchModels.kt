@@ -95,18 +95,29 @@ internal fun buildSearchActivityRecords(
     counted: SearchCounting,
     offBudgetAccounts: Set<String> = emptySet(),
     categoryTransfers: Map<String, String> = emptyMap(),
+    transferPayees: Set<String> = emptySet(),
 ): List<ActivitySearchRecord> =
     records.mapNotNull { record ->
         val amount = record.amountMinor ?: return@mapNotNull null
-        val payee = record.payeeId?.let(payees::get) ?: record.payeeId ?: missing.payee
+        val payee = record.payeeId?.let { payees[it] ?: missing.deletedPayee } ?: missing.payee
         val categoryId = record.categoryId?.let { categoryTransfers[it] ?: it }
         val category =
-            if (record.isParent) "" else transactionCategoryName(categoryId, record.accountId, categories, offBudgetAccounts)
+            if (record.isParent) {
+                ""
+            } else {
+                transactionCategoryName(
+                    categoryId,
+                    record.accountId,
+                    categories,
+                    offBudgetAccounts,
+                    missing.deletedCategory,
+                )
+            }
         val group = categoryId?.let(categoryGroups::get)
         ActivitySearchRecord(
             payee = payee,
             payeeId = record.payeeId,
-            account = record.accountId?.let(accounts::get) ?: record.accountId ?: missing.account,
+            account = record.accountId?.let { accounts[it] ?: missing.deletedAccount } ?: missing.account,
             accountId = record.accountId,
             category = category,
             categoryId = categoryId,
@@ -117,7 +128,7 @@ internal fun buildSearchActivityRecords(
             reconciled = record.reconciled,
             approved = record.approved,
             matched = record.matched,
-            transfer = record.transfer == true,
+            transfer = record.transfer == true || (!record.isParent && record.payeeId in transferPayees),
             recordId = record.recordId,
             categoryGroupId = group?.groupId,
             categoryGroup = group?.groupName.orEmpty(),

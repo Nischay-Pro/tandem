@@ -166,6 +166,20 @@ class QueueStateChoicesTest {
     }
 
     @Test
+    fun anEditALaterOneReplacesStillWaitsWhenAnEditInBetweenWorksFromIt() {
+        val first = note()
+        val templates = templates()
+        val waiting = queue(first, templates, note()).stopForNewerChange(first, message)
+        assertEquals(listOf(first), waiting.awaitingChoice)
+        assertEquals(setOf(templates), waiting.heldMoves().intersect(setOf(templates)))
+
+        val amount = amount("food")
+        val unrelated = queue(first, amount, note()).stopForNewerChange(first, message)
+        assertEquals(emptyList(), unrelated.awaitingChoice)
+        assertEquals(2, unrelated.moves.size)
+    }
+
+    @Test
     fun aNewEditOfTheSameThingAnswersTheChoice() {
         val food = amount("food")
         val waiting = queue(food).stopForNewerChange(food, message)

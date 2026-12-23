@@ -3,8 +3,12 @@
 package app.tandemforactual.ui.app.shell
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import app.tandemforactual.ui.core.security.DeviceAuthResult
 import app.tandemforactual.ui.core.security.budgetPasswordSecretId
+import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.clearBudgetRecordLists
 import app.tandemforactual.ui.core.session.forgetEncryptionPasswords
 import app.tandemforactual.ui.core.session.loadBudgets
 import app.tandemforactual.ui.core.session.observeLocalRecords
@@ -13,6 +17,7 @@ import app.tandemforactual.ui.core.session.syncComplete
 import app.tandemforactual.ui.core.session.unbindEncryptedBudgetDatabase
 import app.tandemforactual.ui.core.session.unlockSecret
 import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.chooseBiometrics
 import app.tandemforactual.ui.core.state.forgetChangedBackgroundPassword
 import app.tandemforactual.ui.generated.resources.Res
@@ -21,12 +26,25 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getString
 
+/** Empties the session's record lists in the same instant the open budget changes, so no frame shows one budget's data under another. */
+@Composable
+internal fun BudgetChangeEffect(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+) {
+    DisposableEffect(state, mobileSession) {
+        state.onBudgetChange = { mobileSession.clearBudgetRecordLists() }
+        onDispose { state.onBudgetChange = null }
+    }
+}
+
 /** Loads the budget list, runs the first sync, and keeps the session bound to the selected budget and month. */
 @Composable
 internal fun BudgetSessionEffects(ctx: ShellContext) {
     val state = ctx.state
     val mobileSession = ctx.mobileSession
     val route = ctx.route
+    BudgetChangeEffect(state, mobileSession)
     LaunchedEffect(route, mobileSession.authenticatedDevice?.deviceId) {
         val catalogMissing = !mobileSession.budgetCatalogLoaded && mobileSession.budgets.isEmpty()
         if (route == AppRoute.BUDGET_CHOOSER && mobileSession.isAuthenticated && catalogMissing) {
@@ -95,7 +113,7 @@ private fun FirstSyncEffect(ctx: ShellContext) {
                         secretId,
                         unlockSecret(ctx.env.encryptedBudgetVault, state.selectedBudgetId, unlockedPassword),
                         getString(Res.string.auth_prompt_use_biometrics_for, state.selectedBudget),
-                    ) { stored -> if (stored) state.chooseBiometrics(budgetId, on = true) }
+                    ) { if (it == DeviceAuthResult.SUCCESS) state.chooseBiometrics(budgetId, on = true) }
                 } else {
                     deviceAuthenticator?.deleteSecret(secretId)
                     if (deviceAuthenticator?.canStoreSecrets() == true) state.chooseBiometrics(budgetId, on = false)

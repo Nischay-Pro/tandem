@@ -101,15 +101,15 @@ class IosDeviceAuthenticator : DeviceAuthenticator {
         id: String,
         secret: String,
         title: String,
-        onResult: (Boolean) -> Unit,
+        onResult: (DeviceAuthResult) -> Unit,
     ) {
         val context = LAContext()
         iosAuthenticationPrompts++
-        context.evaluatePolicy(LAPolicyDeviceOwnerAuthenticationWithBiometrics, localizedReason = title) { success, _ ->
+        context.evaluatePolicy(LAPolicyDeviceOwnerAuthenticationWithBiometrics, localizedReason = title) { success, error ->
             onMain {
                 iosAuthenticationPrompts--
                 if (!success) {
-                    onResult(false)
+                    onResult(localAuthenticationResult(false, error?.code))
                     return@onMain
                 }
 
@@ -121,7 +121,7 @@ class IosDeviceAuthenticator : DeviceAuthenticator {
                         null,
                     )
                 if (access == null) {
-                    onResult(false)
+                    onResult(DeviceAuthResult.UNAVAILABLE)
                     return@onMain
                 }
                 val data = NSString.create(string = secret).dataUsingEncoding(NSUTF8StringEncoding)
@@ -133,7 +133,7 @@ class IosDeviceAuthenticator : DeviceAuthenticator {
                         SecItemAdd(query.ref, null)
                     }
                 CFRelease(access)
-                onResult(status == errSecSuccess)
+                onResult(if (status == errSecSuccess) DeviceAuthResult.SUCCESS else DeviceAuthResult.UNAVAILABLE)
             }
         }
     }

@@ -82,7 +82,7 @@ internal class TandemMobileSession(
         }
 
     /** Budget checkup, change history, rule preview and export. */
-    val insights =
+    override val insights =
         InsightsController(apiClient) { budgetId, password, message, action ->
             feedback.performBudgetAction(budgetId, password, message, action = action)
         }
@@ -427,6 +427,10 @@ internal class TandemMobileSession(
         internal set
 
     var budgetDisplaySettingsBudgetId by mutableStateOf<String?>(null)
+        internal set
+
+    /** The budget the record lists below belong to; blank while none has been loaded. */
+    var recordsBudgetId by mutableStateOf("")
         internal set
 
     var transactionRecords by mutableStateOf<List<BudgetRecordEntity>>(emptyList())

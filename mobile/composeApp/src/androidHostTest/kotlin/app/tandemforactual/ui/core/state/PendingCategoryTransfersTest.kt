@@ -4,7 +4,7 @@ import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.SearchableBudgetTransaction
 import app.tandemforactual.data.queued.WaitingActivity
 import app.tandemforactual.ui.core.format.ENGLISH_TRANSACTION_DATE_LABELS
-import app.tandemforactual.ui.core.format.MissingNames
+import app.tandemforactual.ui.core.format.testMissingNames
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.feature.activity.SearchCounting
@@ -335,7 +335,7 @@ class PendingCategoryTransfersTest {
                 null,
                 "2026-12-21",
                 ENGLISH_TRANSACTION_DATE_LABELS,
-                MissingNames("No payee", "No account"),
+                testMissingNames(),
                 mapOf("utilities" to "coffee"),
             )
 
@@ -367,7 +367,7 @@ class PendingCategoryTransfersTest {
                 payees = emptyMap(),
                 categories = mapOf("coffee" to "Coffee", "utilities" to "Utilities"),
                 categoryGroups = emptyMap(),
-                missing = MissingNames("No payee", "No account"),
+                missing = testMissingNames(),
                 counted = SearchCounting(emptySet(), emptyMap()),
                 categoryTransfers = mapOf("utilities" to "coffee"),
             )

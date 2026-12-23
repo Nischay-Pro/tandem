@@ -24,7 +24,13 @@ class ChangeSentencesTest {
 
     private val state = AppState()
     private val names =
-        mapOf("cat-1" to "Groceries", "acct-1" to "Checking", "card-1" to "Rewards credit card", "sched-1" to "Phone plan")
+        mapOf(
+            "cat-1" to "Groceries",
+            "acct-1" to "Checking",
+            "card-1" to "Rewards credit card",
+            "sched-1" to "Phone plan",
+            "payee-1" to "Taco Stand",
+        )
     private val december = reportMonthLabel("2026-12")
 
     private fun field(
@@ -192,6 +198,27 @@ class ChangeSentencesTest {
             described.map { it.first },
         )
         assertEquals(listOf("Name" to "zztest", "Color" to "#FF0000", "Description" to "None"), described[0].second)
+    }
+
+    @Test
+    fun undoingADeleteSaysTheTransactionIsRestored() {
+        val current = mapOf("description" to "payee-1", "amount" to "-7999")
+        val restored = RowChange("transactions", "tx-1", listOf(field("tombstone", number(0), number(1))), current)
+        val another = RowChange("transactions", "tx-2", listOf(field("tombstone", number(0), number(1))), current)
+        val deleted = RowChange("transactions", "tx-3", listOf(field("tombstone", number(1), number(0))), current)
+
+        val titles = mutableListOf<String>()
+        composeTestRule.setContent {
+            val describer = ChangeDescriber(names, state)
+            titles += describer.title(ChangeSet("id", 0L, "node", listOf(restored)))
+            titles += describer.title(ChangeSet("id", 0L, "node", listOf(restored, another)))
+            titles += describer.title(ChangeSet("id", 0L, "node", listOf(restored, deleted)))
+        }
+        composeTestRule.waitForIdle()
+        assertEquals(
+            listOf("Restored transaction Taco Stand · ${state.maskedCurrency(-7999)}", "Restored 2 transactions", "Changed 2 transactions"),
+            titles,
+        )
     }
 
     @Test

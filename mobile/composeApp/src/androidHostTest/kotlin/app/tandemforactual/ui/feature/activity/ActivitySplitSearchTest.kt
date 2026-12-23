@@ -1,8 +1,8 @@
 package app.tandemforactual.ui.feature.activity
 
 import app.tandemforactual.data.database.SearchableBudgetTransaction
-import app.tandemforactual.ui.core.format.MissingNames
 import app.tandemforactual.ui.core.format.asUiText
+import app.tandemforactual.ui.core.format.testMissingNames
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.core.search.findActivitySearchMatches
@@ -30,7 +30,7 @@ class ActivitySplitSearchTest {
             payees = mapOf("market" to "Corner Market"),
             categories = mapOf("food" to "Food", "home" to "Home"),
             categoryGroups = emptyMap(),
-            missing = MissingNames("No payee", "No account"),
+            missing = testMissingNames(),
             counted = SearchCounting(emptySet(), emptyMap()),
         )
 
@@ -104,6 +104,29 @@ class ActivitySplitSearchTest {
         assertEquals(listOf("part-2"), find("", ActivitySearchField.CATEGORY_NOT_IN to "food"))
         assertEquals(emptyList(), find("11.00", ActivitySearchField.CATEGORY_NOT_IN to "food"))
         assertEquals(emptyList(), find("11.00", ActivitySearchField.PAYEE_IN to "market"))
+    }
+
+    @Test
+    fun aPartPaidToATransferPayeeIsATransferWhateverItsFlagSays() {
+        val part = transaction("part-3", -500, null).copy(payeeId = "to-savings")
+
+        fun item(transferPayees: Set<String>) =
+            buildSearchActivityRecords(
+                records = listOf(part),
+                accounts = mapOf("checking" to "Checking"),
+                payees = mapOf("to-savings" to "High-yield savings"),
+                categories = emptyMap(),
+                categoryGroups = emptyMap(),
+                missing = MissingNames("No payee", "No account"),
+                counted = SearchCounting(emptySet(), emptyMap()),
+                transferPayees = transferPayees,
+            ).single().toTransactionItem(null, null, todayIso = "2026-11-14")
+
+        val transfer = item(setOf("to-savings"))
+        assertTrue(transfer.isTransfer)
+        assertTrue(!transfer.takesCategory)
+        assertEquals("High-yield savings", transfer.payee)
+        assertTrue(!item(emptySet()).isTransfer)
     }
 
     private fun find(

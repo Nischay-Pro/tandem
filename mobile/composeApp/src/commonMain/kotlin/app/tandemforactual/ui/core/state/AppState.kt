@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
+import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.api.client.TrustedCertificates
 import app.tandemforactual.data.planning.MONTH_START_DAY_KEY
 import app.tandemforactual.data.planning.MONTH_START_PREVIOUS_WORKING_DAY_KEY
@@ -94,7 +95,7 @@ private fun AppState.budgetSessionSettings(): Map<String, String> =
 
 private fun AppState.restoreBudgetSession(saved: Map<String, String>) {
     selectedBudget = saved.restoredString(SELECTED_BUDGET_KEY, selectedBudget)
-    selectedBudgetId = saved.restoredString(SELECTED_BUDGET_ID_KEY, selectedBudgetId)
+    budgetIdState = saved.restoredString(SELECTED_BUDGET_ID_KEY, selectedBudgetId)
     selectedBudgetEncrypted = saved.restoredBoolean(SELECTED_BUDGET_ENCRYPTED_KEY, selectedBudgetEncrypted)
     serverUrl =
         saved[SERVER_URL_KEY]
@@ -127,10 +128,22 @@ internal class AppState :
     ReportSettings by ReportSettingsState(),
     SyncSettings by SyncSettingsState() {
     var selectedBudget by mutableStateOf("")
-    var selectedBudgetId by mutableStateOf("")
+    internal var budgetIdState by mutableStateOf("")
+
+    /** The open budget's id. Changing it forgets everything of the previous budget, so every way of switching does. */
+    var selectedBudgetId: String
+        get() = budgetIdState
+        set(value) {
+            if (value != budgetIdState) switchBudgetId(value)
+        }
+    internal var onBudgetChange: (() -> Unit)? = null
+    internal var leftBudgetViews: BudgetViews? = null
     var selectedJurisdictionPeriodId by mutableStateOf("")
     var selectedBudgetEncrypted by mutableStateOf(false)
     var pendingBudgetSelectionOrigin by mutableStateOf<BudgetSelectionSnapshot?>(null)
+
+    /** The budget a person chose while an unsaved transaction was open, waiting for them to confirm dropping it. */
+    var budgetAwaitingDiscard by mutableStateOf<BudgetCatalogItem?>(null)
     var budgetSwitchSplashId by mutableStateOf<String?>(null)
     var cachedBudgetCatalogJson by mutableStateOf("")
     var budgetDisplaySettings by mutableStateOf<BudgetDisplaySettings?>(null)
@@ -405,41 +418,20 @@ internal class AppState :
     }
 
     fun clearBudgetSession() {
-        paneMemory.clear()
         selectedBudget = ""
-        choosingStatementAccount = false
-        statementPickAccountId = null
         selectedBudgetId = ""
+        leftBudgetViews = null
         selectedBudgetEncrypted = false
         cachedBudgetCatalogJson = ""
         budgetDisplaySettings = null
         planningInputsByBudget = emptyMap()
-        reportsBudgetId = ""
-        reportsMonthId = currentMonthId()
-        selectedReportKindName = ReportKind.SPENDING_BY_CATEGORY.name
         budgetTemplatesJson = ""
-        selectedAccountId = ""
-        selectedCategoryGroupId = ""
-        selectedCategoryId = ""
-        selectedMonth = currentMonthLabel()
-        selectedMonthId = currentMonthId()
-        pendingScheduleToOpenId = null
-        pendingScheduleEditId = null
-        pendingScheduleSeed = null
-        categoryEditRequested = false
-        categoryMoveMoneyRequest = null
-        budgetSheetRequest = null
-        clearTransactionSession()
         collapsedBudgetSections = ""
         pinnedCategoryIds = ""
         categoryIconOverrides = ""
-        activitySearchQuery = ""
-        activitySearchFilters = emptyList()
-        rulesReferenceFilter = null
-        activitySearchCache = null
-        activitySearchResultCache = null
-        scrollPositions.clear()
-        lazyScrollPositions.clear()
+        actualPassword = ""
+        encryptedPassword = ""
+        forgetBudgetViews()
     }
 
     fun persistentSettings(): Map<String, String> =

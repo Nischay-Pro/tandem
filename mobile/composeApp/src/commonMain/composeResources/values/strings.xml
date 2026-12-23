@@ -5386,8 +5386,11 @@
         <item quantity="other">%1$s transactions deleted</item>
     </plurals>
     <string name="session_undo">Undo</string>
-    <string name="session_undo_already_synced">Already synced, so it can’t be undone here. Change history can still undo it.</string>
     <string name="session_undo_change_failed">Couldn’t undo this change. Try again.</string>
+    <string name="session_undo_open_history">Shared with other edits. Undo it in Change history.</string>
+    <string name="session_undo_partial">Undid %1$d of %2$d changes. Try Undo again for the rest.</string>
+    <string name="session_undo_partial_history">Undid %1$d of %2$d changes. Change history has the rest.</string>
+    <string name="session_undo_still_sending">Still sending the delete. Try Undo again in a moment.</string>
     <string name="session_unlock_encrypted_first">Unlock this encrypted budget before trying again.</string>
     <string name="session_upcoming_length_save_failed">Couldn’t change the upcoming length. Try again.</string>
     <string name="settings_about">About, help, and licenses</string>
@@ -6357,6 +6360,7 @@
     <string name="sync_history_verb_added">Added</string>
     <string name="sync_history_verb_changed">Changed</string>
     <string name="sync_history_verb_deleted">Deleted</string>
+    <string name="sync_history_verb_restored">Restored</string>
     <string name="sync_history_yes">Yes</string>
     <string name="sync_keep_edit">Keep edit</string>
     <string name="sync_last_synced_at">Last synced %1$s</string>

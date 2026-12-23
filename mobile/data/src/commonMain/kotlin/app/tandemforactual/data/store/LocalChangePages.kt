@@ -35,6 +35,7 @@ suspend fun LocalBudgetRepository.applyChangePage(page: BudgetChangePage): Chang
                 is BudgetChange.Delete -> applyRemoteDelete(change, page.generation)
             }
         }
+        database.budgetRecordDao().repairStrandedPartOverlays(page.budgetId)
         page.displaySettings?.let { storeBudgetDisplaySettings(page.budgetId, page.generation, it) }
         database.budgetRecordDao().deleteSupersededTransferSides(page.budgetId)
         showWaitingTransferSides(page.budgetId)

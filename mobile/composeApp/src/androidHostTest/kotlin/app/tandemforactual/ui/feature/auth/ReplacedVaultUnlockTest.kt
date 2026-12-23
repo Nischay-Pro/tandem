@@ -279,10 +279,10 @@ class ReplacedVaultUnlockTest {
             id: String,
             secret: String,
             title: String,
-            onResult: (Boolean) -> Unit,
+            onResult: (DeviceAuthResult) -> Unit,
         ) {
             savePrompts += 1
-            onResult(stores)
+            onResult(if (stores) DeviceAuthResult.SUCCESS else DeviceAuthResult.UNAVAILABLE)
         }
 
         override fun deleteSecret(id: String) {
