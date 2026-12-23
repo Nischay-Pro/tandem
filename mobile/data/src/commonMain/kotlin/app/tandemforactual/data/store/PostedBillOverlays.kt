@@ -87,10 +87,10 @@ suspend fun LocalBudgetRepository.waitingPostedBillIds(
     val marked = waiting.filter { it.postedBy() != null }.mapTo(HashSet()) { it.recordId }
     val parents = waiting.mapNotNull { row -> row.localJson?.let(::parseObject)?.field("parentId") }.filter { it !in marked }.distinct()
     val parentMarked =
-        findRecordsByIds(budgetId, TRANSACTION_RECORD_TYPE, parents)
-            .filter {
-                it.postedBy() != null
-            }.mapTo(HashSet()) { it.recordId }
+        marked +
+            findRecordsByIds(budgetId, TRANSACTION_RECORD_TYPE, parents)
+                .filter { it.postedBy() != null }
+                .map { it.recordId }
     return waiting
         .filter { it.recordId in marked || it.localJson?.let(::parseObject)?.field("parentId") in parentMarked }
         .mapTo(HashSet()) { it.recordId }

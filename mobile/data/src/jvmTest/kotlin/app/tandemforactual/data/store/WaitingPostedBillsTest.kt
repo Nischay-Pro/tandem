@@ -215,6 +215,51 @@ class WaitingPostedBillsTest {
         }
 
     @Test
+    fun onlyTransactionsFromAWaitingBillAreReportedAsWaitingBills() =
+        posting(
+            splitRule(),
+            storedRecord("transaction", "synced-1", """{"id":"synced-1","date":"2026-11-01","account":"checking","amount":-100}"""),
+        ) { repository ->
+            repository.post("op-1", "bill-1", "s5")
+            repository.post("op-2", "bill-2", "s2")
+            val ordinary = """{"id":"ordinary-1","date":"2026-11-02","account":"checking","amount":-200}"""
+            repository.enqueueWrite(
+                LocalWriteRequest(
+                    operationId = "w-1",
+                    idempotencyKey = "w-1",
+                    budgetId = BUDGET,
+                    recordType = "transaction",
+                    recordId = "ordinary-1",
+                    action = LocalWriteAction.CREATE,
+                    baseRevision = null,
+                    baseSnapshotJson = null,
+                    patchJson = ordinary,
+                    optimisticJson = ordinary,
+                    optimisticProjection = LocalRecordProjection("2026-11-02", "checking", null, null, -200L, null),
+                    createdAtEpochMs = clock,
+                ),
+            )
+            val lines =
+                repository
+                    .findRecords(
+                        BUDGET,
+                        "transaction",
+                    ).map { it.recordId }
+                    .filter { it.startsWith("bill-2") || "bill-2" in it }
+            val everything = listOf("bill-1", "bill-1-transfer", "bill-2") + lines + listOf("ordinary-1", "synced-1", "unknown")
+
+            assertEquals(
+                setOf("bill-1", "bill-1-transfer", "bill-2") + lines,
+                repository.waitingPostedBillIds(BUDGET, everything),
+            )
+            assertEquals(emptySet(), repository.waitingPostedBillIds(BUDGET, emptyList()))
+            assertTrue(repository.isWaitingPostedBill(BUDGET, "bill-1-transfer"))
+            assertEquals(false, repository.isWaitingPostedBill(BUDGET, "ordinary-1"))
+            assertEquals(false, repository.isWaitingPostedBill(BUDGET, "synced-1"))
+            assertEquals(false, repository.isWaitingPostedBill(BUDGET, "unknown"))
+        }
+
+    @Test
     fun aBillPostedBeforeItsDateMovesTheScheduleOnAndOneNotEarlyDoesNot() {
         val monthly =
             """{"start":"2026-11-25","frequency":"monthly","patterns":[],"skipWeekend":false,"weekendSolveMode":"after",""" +

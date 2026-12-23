@@ -14,6 +14,7 @@ import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.restoreDiscardedCreate
+import app.tandemforactual.data.store.waitingPostedBillIds
 import app.tandemforactual.ui.core.EMPTY_JSON_OBJECT
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
@@ -30,6 +31,8 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.UNSYNCED_TRANSACTION_WRITE_STATUSES
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_budget_data_unavailable
+import app.tandemforactual.ui.generated.resources.session_bulk_message_left_out
+import app.tandemforactual.ui.generated.resources.session_bulk_transaction_count
 import app.tandemforactual.ui.generated.resources.session_delete_failed
 import app.tandemforactual.ui.generated.resources.session_delete_remove_failed
 import app.tandemforactual.ui.generated.resources.session_delete_review_first
@@ -42,25 +45,39 @@ import kotlin.uuid.Uuid
 /** Deletes right away and offers an undo while the deletions are still waiting to sync. */
 internal suspend fun TransactionController.deleteTransactionsWithUndo(
     budgetId: String,
-    transactionIds: Set<String>,
+    selected: Set<String>,
 ): Boolean {
+    val waitingBills = if (selected.size > 1) host.repository?.waitingPostedBillIds(budgetId, selected).orEmpty() else emptySet()
+    val transactionIds = selected - waitingBills
+    if (transactionIds.isEmpty()) {
+        host.reportTransactionWriteMessage(postedBillWaitingMessage())
+        return false
+    }
     val deletes = deletesFor(budgetId, transactionIds)
     val group = Uuid.random().toString().takeIf { deletes.size > 1 }
     val deleted = deletes.keys.takeWhile { deleteTransaction(budgetId, it, group) }.toSet()
     if (deleted.isNotEmpty()) {
         val repository = host.repository
         val count = deleted.sumOf(deletes::getValue)
+        val deletedMessage = pluralUiText(Res.plurals.session_transactions_deleted, count, formatInteger(count))
+        val message =
+            if (waitingBills.isEmpty()) {
+                deletedMessage
+            } else {
+                val left = pluralUiText(Res.plurals.session_bulk_transaction_count, waitingBills.size, formatInteger(waitingBills.size))
+                uiText(Res.string.session_bulk_message_left_out, deletedMessage, left)
+            }
         val undoable = deleted.filterTo(mutableSetOf()) { repository != null && restorableDelete(repository, budgetId, it) != null }
         pushUndoNotice { id ->
             UndoNotice(
                 id = id,
-                message = pluralUiText(Res.plurals.session_transactions_deleted, count, formatInteger(count)),
+                message = message,
                 budgetId = budgetId,
                 transactionIds = undoable,
             )
         }
     }
-    return deleted.size == deletes.size
+    return deleted.size == deletes.size && waitingBills.isEmpty()
 }
 
 internal suspend fun TransactionController.undoTransactionDeletes(notice: UndoNotice) {
