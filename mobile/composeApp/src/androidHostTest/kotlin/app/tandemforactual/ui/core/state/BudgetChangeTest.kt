@@ -3,6 +3,7 @@ package app.tandemforactual.ui.core.state
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -77,5 +78,17 @@ class BudgetChangeTest {
         assertEquals("", state.selectedBudgetId)
         assertTrue(state.activitySearchQuery.isEmpty())
         assertEquals("", state.actualPassword)
+    }
+
+    @Test
+    fun anUnsavedTransactionIsFoundBeforeTheOpenBudgetChanges() {
+        val state = AppState().apply { selectedBudgetId = "household" }
+        assertFalse(state.hasUnsavedTransactionDraft())
+
+        state.transactionNotes = "lunch"
+        assertTrue(state.hasUnsavedTransactionDraft())
+
+        state.selectedBudgetId = "private"
+        assertFalse(state.hasUnsavedTransactionDraft())
     }
 }

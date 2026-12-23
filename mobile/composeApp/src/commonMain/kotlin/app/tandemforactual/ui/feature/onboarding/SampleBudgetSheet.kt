@@ -15,6 +15,7 @@ import app.tandemforactual.ui.core.session.installSampleBudget
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.hasUnsavedTransactionDraft
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -60,6 +61,10 @@ internal fun SampleBudgetSheet(
             opening = false
             if (budget == null) {
                 failed = true
+                return@launch
+            }
+            if (state.hasUnsavedTransactionDraft()) {
+                state.budgetAwaitingDiscard = budget
                 return@launch
             }
             state.budgetDisplaySettings = null

@@ -1,5 +1,7 @@
 package app.tandemforactual.ui.core.session
 
+import androidx.room3.Room
+import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.LocalBudgetRepository
@@ -9,11 +11,14 @@ import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.ui.core.session.transactions.createTransaction
 import app.tandemforactual.ui.core.session.transactions.deleteTransaction
 import app.tandemforactual.ui.core.session.transactions.updateTransaction
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
@@ -131,6 +136,56 @@ class BudgetSwitchTest {
                 database.close()
             }
         }
+
+    @Test
+    fun aLoadHeldInTheMiddleOfItsReadsDropsEverythingOnceTheBudgetHasChanged() =
+        runBlocking {
+            val gate = GatedDispatcher()
+            val database =
+                Room
+                    .inMemoryDatabaseBuilder<TandemDatabase>()
+                    .setDriver(AndroidSQLiteDriver())
+                    .setQueryCoroutineContext(gate)
+                    .build()
+            try {
+                seed(database, "household")
+                seed(database, "private")
+                val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
+                session.observedBudgetId = "household"
+                gate.held = true
+                val load = launch(start = CoroutineStart.UNDISPATCHED) { session.loadLocalRecords("household") }
+                session.observedBudgetId = "private"
+                session.recordsBudgetId = "private"
+                gate.release()
+                load.join()
+
+                assertTrue(session.accountRecords.isEmpty())
+                assertTrue(session.transactionRecords.isEmpty())
+                assertTrue(session.payeeRecords.isEmpty())
+                assertEquals("", session.cachedSnapshotBudgetId)
+            } finally {
+                gate.release()
+                database.close()
+            }
+        }
+
+    private class GatedDispatcher : CoroutineDispatcher() {
+        var held = false
+        private val queued = mutableListOf<Pair<CoroutineContext, Runnable>>()
+
+        override fun dispatch(
+            context: CoroutineContext,
+            block: Runnable,
+        ) {
+            if (held) synchronized(queued) { queued += context to block } else Dispatchers.IO.dispatch(context, block)
+        }
+
+        fun release() {
+            held = false
+            val waiting = synchronized(queued) { queued.toList().also { queued.clear() } }
+            waiting.forEach { (context, block) -> Dispatchers.IO.dispatch(context, block) }
+        }
+    }
 
     private suspend fun waitForRecords(
         session: TandemMobileSession,

@@ -20,8 +20,8 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.BudgetSelectionSnapshot
+import app.tandemforactual.ui.core.state.askToDiscardDraft
 import app.tandemforactual.ui.core.state.isTab
-import app.tandemforactual.ui.core.state.transactionFormHasUnsavedChanges
 import app.tandemforactual.ui.feature.onboarding.nextSetupRoute
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_sign_in_no_browser
@@ -104,11 +104,13 @@ internal class SignInActions(
         }
     }
 
-    private fun askToDiscardDraft(selected: BudgetCatalogItem): Boolean {
-        val switching = state.selectedBudgetId.isNotBlank() && state.selectedBudgetId != selected.budgetId
-        if (!switching || shell.backStack.none { transactionFormHasUnsavedChanges(state, it.route) }) return false
-        state.budgetAwaitingDiscard = selected
-        return true
+    /** Goes on with a switch the person confirmed dropping their unsaved transaction for. */
+    fun continueSwitch(chosen: BudgetCatalogItem) {
+        if (chosen.isEncrypted && env.encryptedBudgetVault != null) {
+            prepareBudgetUnlock(chosen, discardConfirmed = true)
+        } else {
+            openSelectedBudget(chosen, discardConfirmed = true)
+        }
     }
 
     fun openSelectedBudget(
@@ -119,7 +121,7 @@ internal class SignInActions(
             navigation.reset(AppRoute.BUDGET_CHOOSER)
             return
         }
-        if (!discardConfirmed && askToDiscardDraft(selected)) return
+        if (!discardConfirmed && state.askToDiscardDraft(selected)) return
         val previousSelection =
             state.pendingBudgetSelectionOrigin ?: BudgetSelectionSnapshot(
                 budgetId = state.selectedBudgetId,
@@ -184,7 +186,11 @@ internal class SignInActions(
         }
     }
 
-    fun prepareBudgetUnlock(selected: BudgetCatalogItem) {
+    fun prepareBudgetUnlock(
+        selected: BudgetCatalogItem,
+        discardConfirmed: Boolean = false,
+    ) {
+        if (!discardConfirmed && state.askToDiscardDraft(selected)) return
         state.pendingBudgetSelectionOrigin =
             BudgetSelectionSnapshot(
                 budgetId = state.selectedBudgetId,

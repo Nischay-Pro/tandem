@@ -62,7 +62,7 @@ internal fun ShellOverlays(
         state.budgetAwaitingDiscard?.let { chosen ->
             DiscardChangesDialog(onKeepEditing = { state.budgetAwaitingDiscard = null }) {
                 state.budgetAwaitingDiscard = null
-                ctx.signInActions.openSelectedBudget(chosen, discardConfirmed = true)
+                ctx.signInActions.continueSwitch(chosen)
             }
         }
         ShellMenu(chrome)

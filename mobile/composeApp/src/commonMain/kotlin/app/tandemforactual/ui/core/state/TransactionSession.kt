@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.state
 
+import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.ui.core.SPENDING
 import app.tandemforactual.ui.core.format.currentMonthId
 import app.tandemforactual.ui.core.format.currentMonthLabel
@@ -91,4 +92,16 @@ internal fun AppState.switchBudgetId(value: String) {
         activitySearchFilters = it.searchFilters
     }
     onBudgetChange?.invoke()
+}
+
+/** Whether a transaction being added or edited has changes nobody saved. */
+internal fun AppState.hasUnsavedTransactionDraft(): Boolean =
+    listOf(AppRoute.NEW_TRANSACTION, AppRoute.EDIT_TRANSACTION).any { transactionFormHasUnsavedChanges(this, it) }
+
+/** Holds a switch to [selected] for the person's answer when it would drop an unsaved transaction. */
+internal fun AppState.askToDiscardDraft(selected: BudgetCatalogItem): Boolean {
+    val switching = selectedBudgetId.isNotBlank() && selectedBudgetId != selected.budgetId
+    if (!switching || !hasUnsavedTransactionDraft()) return false
+    budgetAwaitingDiscard = selected
+    return true
 }
