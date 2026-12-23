@@ -104,7 +104,6 @@ internal fun allScheduleSummaries(
                 dateOp = it.ruleId?.let(dateOps::get) ?: it.dateOp,
             )
         }.withQueuedCompletion(pendingActions)
-        .withQueuedDateMoves(pendingActions)
         .sortedBy(LiveScheduleSummary::nextDate)
 }
 

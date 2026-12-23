@@ -76,6 +76,29 @@ class BulkTransactionEditsTest {
         suspend fun undo() = checkNotNull(session.transactions.undoNotice?.undo).invoke()
     }
 
+    private suspend fun Budget.putWaitingBill() {
+        val body = """{"id":"b1","date":"2026-11-02","account":"checking","amount":-700,"postedBillOperation":"op-1"}"""
+        database.budgetRecordDao().put(
+            BudgetRecordEntity(
+                BUDGET,
+                "transaction",
+                "b1",
+                null,
+                null,
+                body,
+                false,
+                false,
+                "generation-1",
+                "2026-11-02",
+                "checking",
+                null,
+                null,
+                -700L,
+                "2026-11",
+            ),
+        )
+    }
+
     private fun withBudget(block: suspend Budget.() -> Unit) =
         runBlocking {
             val database =
@@ -264,26 +287,7 @@ class BulkTransactionEditsTest {
     @Test
     fun deletingSeveralLeavesOutABillWaitingToSyncWhereverItIsInTheSelectionAndSaysHowMany() =
         withBudget {
-            val body = """{"id":"b1","date":"2026-11-02","account":"checking","amount":-700,"postedBillOperation":"op-1"}"""
-            database.budgetRecordDao().put(
-                BudgetRecordEntity(
-                    BUDGET,
-                    "transaction",
-                    "b1",
-                    null,
-                    null,
-                    body,
-                    false,
-                    false,
-                    "generation-1",
-                    "2026-11-02",
-                    "checking",
-                    null,
-                    null,
-                    -700L,
-                    "2026-11",
-                ),
-            )
+            putWaitingBill()
             for (order in listOf(listOf("b1", "t1", "t2"), listOf("t1", "b1", "t2"), listOf("t1", "t2", "b1"))) {
                 val outcome = session.transactions.deleteSelectionWithUndo(BUDGET, order.toSet())
                 assertFalse(outcome.done)
@@ -300,6 +304,17 @@ class BulkTransactionEditsTest {
                 session.transactions.undoTransactionDeletes(assertNotNull(session.transactions.undoNotice))
                 assertEquals(emptyList(), queued())
             }
+        }
+
+    @Test
+    fun deletingAWholeSplitAndLeavingOutABillKeepsOnlyTheBillSelected() =
+        withBudget {
+            putWaitingBill()
+            val outcome = session.transactions.deleteSelectionWithUndo(BUDGET, linkedSetOf("c1", "b1", "c2"))
+
+            assertFalse(outcome.done)
+            assertEquals(setOf("b1"), outcome.remaining)
+            assertEquals(setOf("p1"), queued().map { it.recordId }.toSet())
         }
 
     @Test

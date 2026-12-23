@@ -43,6 +43,6 @@ internal class ShellContext(
             route,
             env.deviceAuthenticator != null,
             shell.appLockState.unlocked,
-            holdsServerOrBudget(state, mobileSession),
+            holdsServerOrBudget(state, mobileSession, shell.cacheDiscoveryComplete && shell.sessionRestoreComplete),
         )
 }

@@ -94,15 +94,22 @@ internal fun deviceLockShown(
     holdsData: Boolean,
 ): Boolean = state.biometricLockEnabled && canAuthenticate && !unlocked && holdsData
 
-/** Whether a server or a budget is on this device. It's true until the settings are read, so the lock never opens early. */
+/**
+ * Whether a server or a budget is on this device, a copy of one too. It's true until the settings, the sign-in and the
+ * copies are read ([startupLoaded]), so the lock never opens early.
+ */
 internal fun holdsServerOrBudget(
     state: AppState,
     session: TandemMobileSession,
+    startupLoaded: Boolean,
 ): Boolean =
     !state.settingsStorageReady ||
+        !startupLoaded ||
         state.selectedBudgetId.isNotBlank() ||
         session.isCredentialStored ||
-        session.savedServers.isNotEmpty()
+        session.savedServers.isNotEmpty() ||
+        session.cachedBudgets.isNotEmpty() ||
+        state.cachedBudgetCatalogJson.isNotBlank()
 
 /** Whether a lock screen covers [route], so nothing behind it may be drawn, read aloud, focused or opened. */
 internal fun appContentLocked(

@@ -1,6 +1,5 @@
 package app.tandemforactual.data.store
 
-import app.tandemforactual.data.actual.Day
 import app.tandemforactual.data.queued.WaitingActivity
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -11,7 +10,9 @@ import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * A bill posted while offline counts as the transaction Actual will add: dated as the post dates it, in the category
@@ -260,20 +261,74 @@ class WaitingPostedBillsTest {
         }
 
     @Test
-    fun aBillPostedBeforeItsDateMovesTheScheduleOnAndOneNotEarlyDoesNot() {
-        val monthly =
-            """{"start":"2026-11-25","frequency":"monthly","patterns":[],"skipWeekend":false,"weekendSolveMode":"after",""" +
-                """"endMode":"never","endOccurrences":1,"endDate":"2026-11-25","interval":1}"""
-        val schedule = Json.parseToJsonElement(SCHEDULE.replace(""""date":"2026-11-25"""", """"date":$monthly""")).jsonObject
-        val bills = PostedBills(listOf(schedule), emptyList(), emptyList(), emptyList(), emptyList())
-        val before = Day.parse("2026-11-20")
+    fun aSkipMovesTheDateOnForEveryReaderAndItsUndoTakesItBack() =
+        posting { repository ->
+            repository.post("op-1", "x", "m1", action = "skip", fields = null)
+            assertEquals("2026-12-25", repository.nextDate("m1"))
+            assertEquals(emptyList(), dueSchedules(repository, BUDGET, "2026-11-25", "2026-11-25"))
+            assertEquals(listOf("m1@2026-12-25"), dueSchedules(repository, BUDGET, "2026-12-25", "2026-12-25").map { it.key })
 
-        assertEquals(
-            JsonPrimitive("2026-12-25"),
-            bills.plan("s1", "bill-1", "2026-11-25", "2026-11-25", before)?.schedule?.get("next_date"),
-        )
-        assertNull(bills.plan("s1", "bill-1", "2026-11-25", "2026-11-25", Day.parse("2026-11-25"))?.schedule)
-    }
+            repository.post("op-2", "x", "m1", action = "skip", fields = null, expectedNextDate = "2026-12-25")
+            assertEquals("2027-01-25", repository.nextDate("m1"))
+
+            repository.post("op-3", "x", "m1", action = "unskip", fields = null, expectedNextDate = "2026-12-25")
+            assertEquals("2026-12-25", repository.nextDate("m1"))
+            repository.post("op-4", "x", "m1", action = "unskip", fields = null, expectedNextDate = "2026-11-25")
+            assertEquals("2026-11-25", repository.nextDate("m1"))
+            assertEquals(emptySet(), repository.overlays("schedule"))
+        }
+
+    @Test
+    fun aPostBeforeItsDateMovesTheDateOnceAndDoesNotAfterItsDay() =
+        posting { repository ->
+            repository.post("op-1", "bill-1", "m1")
+            assertEquals("2026-12-25", repository.nextDate("m1"))
+
+            repository.post("op-2", "bill-2", "m1", action = "unpost", fields = null)
+            assertEquals("2026-11-25", repository.nextDate("m1"))
+            assertEquals(emptySet(), repository.overlays("schedule"))
+
+            localToday = "2026-11-25"
+            repository.post("op-3", "bill-3", "m1")
+            assertEquals("2026-11-25", repository.nextDate("m1"))
+        }
+
+    @Test
+    fun aSkipThenAPostMovesTwoDatesOnAndAOneTimeScheduleEndsWithItsPost() =
+        posting { repository ->
+            repository.post("op-1", "x", "m1", action = "skip", fields = null)
+            repository.post("op-2", "bill-2", "m1", expectedNextDate = "2026-12-25")
+            assertEquals("2027-01-25", repository.nextDate("m1"))
+
+            repository.post("op-3", "bill-3", "s3")
+            assertEquals(true, repository.scheduleBody("s3")["completed"]?.jsonPrimitive?.booleanOrNull)
+            repository.post("op-4", "bill-4", "s3", action = "unpost", fields = null)
+            assertEquals(false, repository.scheduleBody("s3")["completed"]?.jsonPrimitive?.booleanOrNull)
+        }
+
+    @Test
+    fun aCommittedSkipHoldsUntilTheNextSyncAndAnUncertainOneDoesNotCount() =
+        posting { repository ->
+            repository.post("op-1", "x", "m1", action = "skip", fields = null)
+            repository.beginScheduleAction("op-1")
+            repository.completeScheduleAction("op-1")
+            assertEquals("2026-12-25", repository.nextDate("m1"))
+
+            repository.post("op-2", "x", "m1", action = "skip", fields = null, expectedNextDate = "2026-12-25")
+            repository.beginScheduleAction("op-2")
+            repository.markScheduleActionUncertain("op-2", "unknown")
+            assertEquals("2026-12-25", repository.nextDate("m1"))
+
+            clock = 9L
+            repository.applyFullSnapshot(
+                budgetId = BUDGET,
+                generation = "g",
+                cursor = "2",
+                expectedCheckpoint = BudgetSyncCheckpoint("g", "1"),
+                records = RECORDS,
+            )
+            assertEquals("2026-11-25", repository.nextDate("m1"))
+        }
 
     @Test
     fun theScheduleMovesOnOnlyWhenTheDeviceDayIsBeforeTheDueDate() =
@@ -335,6 +390,11 @@ class WaitingPostedBillsTest {
             assertFailsWith<WaitingPostedBillException> { repository.enqueueWrite(edit) }
         }
 
+    private suspend fun LocalBudgetRepository.scheduleBody(id: String) =
+        findRecords(BUDGET, "schedule").first { it.recordId == id }.body()!!
+
+    private suspend fun LocalBudgetRepository.nextDate(id: String) = scheduleBody(id)["next_date"]?.jsonPrimitive?.content
+
     private suspend fun LocalBudgetRepository.overlays(type: String): Set<String> =
         findRecords(BUDGET, type).filter { it.localJson != null }.mapTo(HashSet()) { it.recordId }
 
@@ -394,6 +454,12 @@ class WaitingPostedBillsTest {
         const val SCHEDULE =
             """{"id":"s1","name":"Rent","rule":null,"next_date":"2026-11-25","completed":false,"posts_transaction":false,""" +
                 """"payee":"landlord","account":"checking","amount":-90000,"amountOp":"is","date":"2026-11-25"}"""
+        val MONTHLY =
+            SCHEDULE.replace(""""id":"s1"""", """"id":"m1"""").replace(
+                """"date":"2026-11-25"""",
+                """"date":{"start":"2026-11-25","frequency":"monthly","patterns":[],"skipWeekend":false,""" +
+                    """"weekendSolveMode":"after","endMode":"never","endOccurrences":1,"endDate":"2026-11-25","interval":1}""",
+            )
         val NOTHING = WaitingActivity(emptyMap())
         val RENT = WaitingActivity(mapOf("2026-11" to mapOf("rent" to -90_000L)))
         val RECORDS =
@@ -409,6 +475,7 @@ class WaitingPostedBillsTest {
                 storedRecord("payee", "xfer", """{"id":"xfer","name":"Transfer","transfer_acct":"savings"}"""),
                 storedRecord("schedule", "s5", SCHEDULE.replace(""""id":"s1"""", """"id":"s5"""").replace("landlord", "xfer")),
                 storedRecord("schedule", "s4", SCHEDULE.replace(""""id":"s1"""", """"id":"s4"""")),
+                storedRecord("schedule", "m1", MONTHLY),
                 storedRecord(
                     "schedule",
                     "noaccount",

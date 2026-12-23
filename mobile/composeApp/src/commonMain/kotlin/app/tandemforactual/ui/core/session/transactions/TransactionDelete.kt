@@ -74,9 +74,10 @@ internal suspend fun TransactionController.deleteSelectionWithUndo(
     val deletes = deletesFor(budgetId, transactionIds)
     val group = Uuid.random().toString().takeIf { deletes.size > 1 }
     val deleted = deletes.keys.takeWhile { deleteTransaction(budgetId, it, group) }.toSet()
+    val covered = deleted.flatMapTo(HashSet()) { deletes.getValue(it) }
     if (deleted.isNotEmpty()) {
         val repository = host.repository
-        val count = deleted.sumOf(deletes::getValue)
+        val count = covered.size
         val deletedMessage = pluralUiText(Res.plurals.session_transactions_deleted, count, formatInteger(count))
         val message =
             if (waitingBills.isEmpty()) {
@@ -96,7 +97,7 @@ internal suspend fun TransactionController.deleteSelectionWithUndo(
         }
     }
     val done = deleted.size == deletes.size && waitingBills.isEmpty()
-    return DeleteOutcome(done, if (done) emptySet() else selected - deleted)
+    return DeleteOutcome(done, if (done) emptySet() else selected - covered)
 }
 
 internal suspend fun TransactionController.undoTransactionDeletes(notice: UndoNotice) {

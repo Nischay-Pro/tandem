@@ -3132,7 +3132,7 @@
     <string name="plans_at_risk_earlier_copy">%1$s has an earlier copy that Download again set aside. It may hold changes Actual never got, and it’s deleted too.</string>
     <string name="plans_at_risk_keep">To keep them, cancel and back up each budget first. After signing in here, restore the Tandem extras from those backups. Back up now needs the budget’s own server, but automatic backups to a folder don’t.</string>
     <string name="plans_at_risk_locked">%1$s is encrypted and locked, so Tandem can’t tell whether it has any.</string>
-    <string name="plans_at_risk_locked_copy">A locked encrypted budget may hold unsent changes or plans, and those are deleted too.</string>
+    <string name="plans_at_risk_locked_copy">Tandem can’t tell what a locked encrypted budget holds, so any plans or unsent changes saved only on this device are deleted too.</string>
     <string name="plans_at_risk_lost">%1$s has changes made on this device that never reached Actual. They’ll be deleted for good.</string>
     <string name="plans_at_risk_lost_address">the old address</string>
     <string name="plans_at_risk_lost_keep">Tandem can’t send those changes, because their server can’t be reached or no longer has the budget: %1$s. To keep them, cancel. Once it works again, go back to that address and sync.</string>
@@ -4505,7 +4505,7 @@
     <string name="savings_goals_saved_of_target_monthly">%1$s of %2$s · about %3$s a month</string>
     <string name="savings_goals_target">Target %1$s</string>
     <string name="savings_goals_target_by">Target %1$s by %2$s</string>
-    <string name="schedule_actions_wait_for_sync">Waiting change must sync first.</string>
+    <string name="schedule_actions_wait_for_sync">A waiting change must sync first.</string>
     <string name="schedule_completed_notice">Completed %1$s</string>
     <string name="schedule_delete">Delete</string>
     <string name="schedule_delete_hint">Confirm deleting this schedule in the alert.</string>

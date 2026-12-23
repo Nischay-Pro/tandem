@@ -15,7 +15,7 @@ class ScheduleActionsWaitNoticeTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    private val notice = "Waiting change must sync first."
+    private val notice = "A waiting change must sync first."
 
     private fun show(show: Boolean) {
         composeTestRule.setContent {

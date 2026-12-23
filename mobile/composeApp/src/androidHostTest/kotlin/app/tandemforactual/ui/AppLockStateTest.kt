@@ -1,5 +1,6 @@
 package app.tandemforactual.ui
 
+import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.ui.core.security.AppLockDelay
 import app.tandemforactual.ui.core.session.SavedServer
@@ -131,19 +132,26 @@ class AppLockStateTest {
         val state = AppState().apply { biometricLockEnabled = true }
         val session = TandemMobileSession(TandemApiClient(), null, { 0L })
 
-        assertTrue(holdsServerOrBudget(state, session), "the settings aren't read yet")
+        assertTrue(holdsServerOrBudget(state, session, startupLoaded = true), "the settings aren't read yet")
         state.settingsStorageReady = true
-        assertFalse(holdsServerOrBudget(state, session))
+        assertTrue(holdsServerOrBudget(state, session, startupLoaded = false), "the sign-in and copies aren't read yet")
+        assertFalse(holdsServerOrBudget(state, session, startupLoaded = true))
         assertFalse(deviceLockShown(state, canAuthenticate = true, unlocked = false, holdsData = false))
         assertFalse(appContentLocked(state, AppRoute.WELCOME, canAuthenticate = true, unlocked = false, holdsData = false))
         state.selectedBudgetId = "budget"
-        assertTrue(holdsServerOrBudget(state, session))
+        assertTrue(holdsServerOrBudget(state, session, startupLoaded = true))
         state.selectedBudgetId = ""
         session.isCredentialStored = true
-        assertTrue(holdsServerOrBudget(state, session))
+        assertTrue(holdsServerOrBudget(state, session, startupLoaded = true))
         session.isCredentialStored = false
         session.savedServers = listOf(SavedServer("https://actual.example.com", "", "", emptyList()))
-        assertTrue(holdsServerOrBudget(state, session))
+        assertTrue(holdsServerOrBudget(state, session, startupLoaded = true))
+        session.savedServers = emptyList()
+        session.cachedBudgets = listOf(BudgetCatalogItem("copy", "Copy", false))
+        assertTrue(holdsServerOrBudget(state, session, startupLoaded = true), "a copy on the device is listed by the chooser")
+        session.cachedBudgets = emptyList()
+        state.cachedBudgetCatalogJson = "[{}]"
+        assertTrue(holdsServerOrBudget(state, session, startupLoaded = true))
     }
 
     @Test

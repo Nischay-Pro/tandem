@@ -84,6 +84,7 @@ internal fun ShellOverlays(
         vault = ctx.env.encryptedBudgetVault,
         backTargetRoute = shell.backPreviewRoute?.route,
         backProgress = shell.backGestureProgress,
+        startupLoaded = shell.cacheDiscoveryComplete && shell.sessionRestoreComplete,
         onUnlocked = {
             if (state.pendingSetupAfterUnlock) {
                 state.pendingSetupAfterUnlock = false
