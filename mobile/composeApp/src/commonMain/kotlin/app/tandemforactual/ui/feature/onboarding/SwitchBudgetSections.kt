@@ -40,6 +40,7 @@ internal fun SignedInServerBudgets(
             mobileSession.isAuthenticated &&
                 mobileSession.savedServers.isNotEmpty()
         },
+        titleIsAddress = mobileSession.isAuthenticated,
     ) {
         BudgetRows(budgets, state.selectedBudgetId, states, onOpen)
         if (mobileSession.isAuthenticated) {

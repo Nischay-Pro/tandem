@@ -249,10 +249,11 @@ internal fun SectionCard(
     action: String? = null,
     onClick: (() -> Unit)? = null,
     animateDetail: Boolean = false,
+    titleIsAddress: Boolean = false,
     actionContent: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    SectionCardLayout(title, detail, action, null, onClick, animateDetail, null, actionContent, content)
+    SectionCardLayout(title, detail, action, null, onClick, animateDetail, titleIsAddress, null, actionContent, content)
 }
 
 /** Fields, messages and buttons inside a [SectionCard], inset like its title; rows go straight in the card instead. */
@@ -295,6 +296,7 @@ internal fun CollapsibleSectionCard(
         actionColor,
         onClick,
         animateDetail,
+        false,
         SectionCollapse(expanded, onToggleExpanded),
         actionContent,
         content,
@@ -309,6 +311,7 @@ private fun SectionCardLayout(
     actionColor: Color?,
     onClick: (() -> Unit)?,
     animateDetail: Boolean,
+    titleIsAddress: Boolean,
     collapse: SectionCollapse?,
     actionContent: (@Composable () -> Unit)?,
     content: @Composable ColumnScope.() -> Unit,
@@ -345,7 +348,7 @@ private fun SectionCardLayout(
                                 )
                             }
                         }
-                    ListRowBody(trailing) { SectionTitleText(title, detail, animateDetail) }
+                    ListRowBody(trailing) { SectionTitleText(title, detail, animateDetail, titleIsAddress) }
                     if (collapse != null) SectionCollapseChevron(title, collapse)
                 }
                 if (collapse == null || collapse.expanded) DividerLine()
@@ -371,15 +374,26 @@ private fun SectionTitleText(
     title: String,
     detail: String?,
     animateDetail: Boolean,
+    titleIsAddress: Boolean,
 ) {
     val palette = tandemPalette
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
-        Text(
-            title,
-            modifier = Modifier.semantics { heading() },
-            color = palette.text,
-            style = TandemTextStyles.title,
-        )
+        if (titleIsAddress) {
+            MiddleEllipsisText(
+                title,
+                Modifier.semantics { heading() },
+                palette.text,
+                TandemTypography.body,
+                FontWeight.SemiBold,
+            )
+        } else {
+            Text(
+                title,
+                modifier = Modifier.semantics { heading() },
+                color = palette.text,
+                style = TandemTextStyles.title,
+            )
+        }
         if (detail != null) {
             if (animateDetail) {
                 AnimatedStatusText(
