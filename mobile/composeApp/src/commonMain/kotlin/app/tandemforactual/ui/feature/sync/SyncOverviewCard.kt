@@ -47,7 +47,6 @@ import app.tandemforactual.ui.generated.resources.sync_status_offline_title
 import app.tandemforactual.ui.generated.resources.sync_status_offline_waiting
 import app.tandemforactual.ui.generated.resources.sync_status_ready_title
 import app.tandemforactual.ui.generated.resources.sync_status_review_detail
-import app.tandemforactual.ui.generated.resources.sync_status_sample_detail
 import app.tandemforactual.ui.generated.resources.sync_status_saved_detail
 import app.tandemforactual.ui.generated.resources.sync_status_syncing_detail
 import app.tandemforactual.ui.generated.resources.sync_status_syncing_title
@@ -179,7 +178,7 @@ private fun unreachableTitle(connection: SyncConnection): String =
 private fun sampleStatusPresentation() =
     SyncStatusPresentation(
         title = stringResource(Res.string.sync_saved_on_this_device),
-        detail = stringResource(Res.string.sync_status_sample_detail),
+        detail = null,
         icon = Lucide.Smartphone,
         color = tandemPalette.accent,
     )
@@ -427,7 +426,7 @@ private fun SyncSummaryRow(
 
 private data class SyncStatusPresentation(
     val title: String,
-    val detail: String,
+    val detail: String?,
     val icon: androidx.compose.ui.graphics.vector.ImageVector,
     val color: androidx.compose.ui.graphics.Color,
 )

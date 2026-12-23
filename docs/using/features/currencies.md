@@ -73,7 +73,7 @@ Amounts are converted exactly and rounded to the account currency's smallest uni
 ### Where the rate comes from
 
 - With [Fetch exchange rates](#fetch-rates-automatically) on, Tandem looks up the rate for the transaction's date, or the latest rate for today, and marks it **Market rate**. Only the two currency codes and the date are sent. Changing the date or currency looks it up again, but never replaces a rate you typed. Tap **Look up the rate** to replace it.
-- With fetching off, Tandem never looks a rate up. It says "Fetching exchange rates is off" and uses a [saved rate](#add-or-change-a-rate) for that day if you have one. Otherwise, type the rate.
+- With fetching off, Tandem never looks a rate up. It says "Exchange rates are off" and uses a [saved rate](#add-or-change-a-rate) for that day if you have one. Otherwise, type the rate.
 - When the device is offline or the lookup fails, Tandem says so and works the same way as with fetching off.
 
 When there's no rate at all, Tandem asks **What rate did your bank use?**, says why it has none and puts the cursor in the rate field. Type the rate or the amount charged, then tap **Use this rate**. Until there's a rate, **Save** opens this question again with "Add a rate to save this transaction."

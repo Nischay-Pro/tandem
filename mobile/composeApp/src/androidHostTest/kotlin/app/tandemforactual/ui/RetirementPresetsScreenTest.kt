@@ -138,7 +138,7 @@ class RetirementPresetsScreenTest {
         )
         show { PlanLimitsScreen(state, navigation, session) }
 
-        composeTestRule.onNodeWithText("Tandem works this out from your linked super accounts", substring = true).assertExists()
+        composeTestRule.onNodeWithText("Worked out from your super accounts", substring = true).assertExists()
         composeTestRule.pressNumber("Total super balance on 30 June", "190000000")
         composeTestRule.pressNumber("Personal contributions you’ll claim", "300000", index = 0)
         composeTestRule.pressNumber("Personal contributions you’ll claim", "500000", index = 1)

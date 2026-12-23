@@ -71,7 +71,6 @@
     <string name="connections_bank_logos_short">Banklogo’s</string>
     <string name="connections_bank_logos_subtitle">Vanaf de eigen website van elke bank</string>
     <string name="connections_exchange_rates">Wisselkoersen ophalen</string>
-    <string name="connections_exchange_rates_detail">Tandem downloadt dagelijkse referentiekoersen voor de valuta in je budget via Frankfurter, een gratis open-sourcedienst. Alleen valutacodes en datums worden verstuurd.</string>
     <string name="connections_exchange_rates_shared_limit">Alleen valutacodes en datums worden verstuurd</string>
     <string name="connections_exchange_rates_shared_source">Dagelijkse referentiekoersen van Frankfurter, een gratis open-sourcedienst</string>
     <string name="connections_exchange_rates_short">Wisselkoersen</string>
@@ -139,7 +138,6 @@
     <string name="mode_advanced_short">Compact en gedetailleerd</string>
     <string name="mode_detail">Beide gebruiken hetzelfde budget en dezelfde gegevens. Je wisselt altijd via Instellingen.</string>
     <string name="mode_minimal">Eenvoudig</string>
-    <string name="mode_minimal_detail">Een rustig overzicht, een paar hoofdtaken en duidelijke uitleg. Alle budgetfuncties blijven beschikbaar.</string>
     <string name="mode_minimal_short">Rustig en overzichtelijk</string>
     <string name="mode_title">Hoeveel details wil je zien?</string>
     <string name="module_accounts">Rekeningen</string>
@@ -270,7 +268,6 @@
     <string name="setup_opening_your_budget">Je budget openen</string>
     <string name="setup_optional">OPTIONEEL</string>
     <string name="setup_password">Wachtwoord</string>
-    <string name="setup_password_saved_with_biometrics">Dit is niet je inlogwachtwoord voor Actual. Tandem bewaart het op dit apparaat, beveiligd met je biometrie.</string>
     <string name="setup_preparing_your_offline_copy">Je offline kopie voorbereiden.</string>
     <string name="setup_progress_step">Installatievoortgang. Stap %1$d van 4: %2$s.</string>
     <string name="setup_secure_connection">Beveiligde verbinding</string>
@@ -326,7 +323,6 @@
     <string name="watch_bill_on_glance">Volgende rekening in het overzicht</string>
     <string name="watch_bill_on_glance_detail">Toont de eerstvolgende rekening onder nog te besteden en op het rekeningenoverzicht.</string>
     <string name="watch_categories_on_glance">Categorieën in het overzicht</string>
-    <string name="watch_detail">Je horloge toont wat je nog te besteden hebt en je eerstvolgende rekeningen, en voegt transacties toe via Tandem op dit apparaat. Er wordt op je horloge niet ingelogd en geen kopie van je budget bewaard.</string>
     <string name="watch_per_day_first">Beginnen met een bedrag per dag</string>
     <string name="watch_pinned">Vastgezette categorieën</string>
     <string name="watch_pinned_empty">Open het budget een keer om categorieën te kiezen.</string>

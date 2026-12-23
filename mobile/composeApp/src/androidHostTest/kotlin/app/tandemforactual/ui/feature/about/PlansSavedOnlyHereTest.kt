@@ -146,7 +146,7 @@ class PlansSavedOnlyHereTest {
 
         composeTestRule.onNodeWithText("Remove from this device").performScrollTo().performClick()
 
-        awaitText("This budget has changes Actual doesn’t have yet.")
+        awaitText("Unsynced changes. Sync or resolve them before removing.")
         composeTestRule.onAllNodesWithText(REMOVE_CHANGES, substring = true).assertCountEquals(0)
     }
 
