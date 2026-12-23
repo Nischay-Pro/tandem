@@ -239,7 +239,13 @@ class LocalTransferOverlaysTest : LocalBudgetRepositoryFixtures() {
                 val budget = repository.readFormulaBudget(BUDGET, "2026-10-02", WaitingEdits())
                 val transfers = budget.transactions.associate { it.id to it.transfer }
                 assertEquals(
-                    mapOf<String?, Boolean>("unlinked" to false, "linked" to true, "now-transfer" to true, "now-purchase" to false),
+                    mapOf<String?, Boolean>(
+                        "unlinked" to false,
+                        "linked" to true,
+                        "now-transfer" to true,
+                        "now-transfer-transfer" to true,
+                        "now-purchase" to false,
+                    ),
                     transfers,
                 )
             } finally {

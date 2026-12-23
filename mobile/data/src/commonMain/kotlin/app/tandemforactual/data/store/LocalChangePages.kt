@@ -36,6 +36,8 @@ suspend fun LocalBudgetRepository.applyChangePage(page: BudgetChangePage): Chang
             }
         }
         page.displaySettings?.let { storeBudgetDisplaySettings(page.budgetId, page.generation, it) }
+        database.budgetRecordDao().deleteSupersededTransferSides(page.budgetId)
+        showWaitingTransferSides(page.budgetId)
         dao.put(
             BudgetSyncStateEntity(
                 budgetId = page.budgetId,

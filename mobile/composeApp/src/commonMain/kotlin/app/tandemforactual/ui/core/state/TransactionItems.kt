@@ -7,6 +7,7 @@ import app.tandemforactual.data.store.transactionTakesCategory
 import app.tandemforactual.ui.core.SPLIT_CATEGORY
 import app.tandemforactual.ui.core.SUBTRANSACTIONS_FIELD
 import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
+import app.tandemforactual.ui.core.TRANSFER_ID_FIELD
 import app.tandemforactual.ui.core.format.MissingNames
 import app.tandemforactual.ui.core.format.TransactionDateLabels
 import app.tandemforactual.ui.design.templates.financeIcon
@@ -112,6 +113,7 @@ internal fun buildLiveTransactionItems(
             isSplitParent = record.isParent,
             isPendingSplit = pendingSplit,
             takesCategory = transactionTakesCategory(record.accountId in offBudget, transferToOffBudget),
+            transferOwnerId = record.takeIf { it.localJson != null }?.recordBody()?.stringValue(TRANSFER_ID_FIELD),
         )
     }
 }

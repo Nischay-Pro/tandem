@@ -332,7 +332,7 @@ class WaitingPostedBillsTest {
                     row.localJson?.let { Json.parseToJsonElement(it).jsonObject.toProjection() },
                 )
 
-            assertFailsWith<LocalOperationConflictException> { repository.enqueueWrite(edit) }
+            assertFailsWith<WaitingPostedBillException> { repository.enqueueWrite(edit) }
         }
 
     private suspend fun LocalBudgetRepository.overlays(type: String): Set<String> =

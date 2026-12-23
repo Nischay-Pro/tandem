@@ -41,7 +41,9 @@ import app.tandemforactual.ui.core.ui.SyncNoticeCard
 import app.tandemforactual.ui.core.ui.TransactionRow
 import app.tandemforactual.ui.core.ui.TransactionSelectionFloatingBar
 import app.tandemforactual.ui.core.ui.transactionSyncNeedsReview
+import app.tandemforactual.ui.core.ui.transactionSyncOperation
 import app.tandemforactual.ui.core.ui.transactionSyncOperations
+import app.tandemforactual.ui.core.ui.transactionToOpen
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.RowMenuAction
@@ -331,7 +333,7 @@ private fun LazyListScope.activityTransactionItems(
             showDateInRow = !state.activitySortOrder.groupsByDate,
             showAccount = context.showAccountName,
             showDivider = true,
-            syncStatus = transactionId?.let { syncOperations[it]?.status },
+            syncStatus = transactionSyncOperation(syncOperations, transaction)?.status,
             modifier = if (isLiveBudget) tandemListItemModifier(tandemReduceMotion) else Modifier,
             onLongClick = transactionId?.takeIf { canEdit }?.let { { selection.startSelecting(it) } },
             highlighted = context.detailInPane && selection.isOpen(transactionId, state.selectedTransactionRecordId, sortedTransactions),
@@ -346,7 +348,13 @@ private fun LazyListScope.activityTransactionItems(
                 selection.toggle(transactionId)
             } else {
                 selection.openedRowId = transactionId
-                openTransaction(state, context.navigation, transaction, isLive = isLiveBudget, navigate = !context.detailInPane)
+                openTransaction(
+                    state,
+                    context.navigation,
+                    transactionToOpen(syncOperations, sortedTransactions, transaction),
+                    isLive = isLiveBudget,
+                    navigate = !context.detailInPane,
+                )
             }
         }
     }

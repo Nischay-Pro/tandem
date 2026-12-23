@@ -4967,7 +4967,7 @@
     <string name="session_bulk_merge_split">Split transactions can’t be merged.</string>
     <string name="session_bulk_merge_sync_first">Sync these transactions before merging them.</string>
     <string name="session_bulk_merged">Merged 2 transactions</string>
-    <string name="session_bulk_message_left_out">%1$s · %2$s left out because they come from a bill waiting to sync</string>
+    <string name="session_bulk_message_left_out">%1$s · %2$s left out because they wait to sync with another change</string>
     <string name="session_bulk_message_unchanged">%1$s · %2$s, %3$s unchanged</string>
     <string name="session_bulk_moved">Moved</string>
     <string name="session_bulk_nothing_to_change">Nothing to change. These transactions already match, or are waiting to sync.</string>
@@ -5379,6 +5379,8 @@
     <string name="session_transaction_started_syncing">This transaction started syncing. Check Pending Changes before changing it.</string>
     <string name="session_transaction_status_unknown">This transaction’s status is unknown. Check Pending Changes before editing it again.</string>
     <string name="session_transaction_syncing">This transaction is syncing. Wait for it to finish before editing.</string>
+    <string name="session_transaction_transfer_side_waiting">This is the other side of a transfer that is still waiting to sync. Change or delete the transfer in %1$s instead, and this side follows.</string>
+    <string name="session_transaction_transfer_side_waiting_unnamed">This is the other side of a transfer that is still waiting to sync. Change or delete the transfer from its other side instead, and this side follows.</string>
     <string name="session_transaction_waiting_to_sync">This transaction is waiting to sync. Try again after it syncs.</string>
     <plurals name="session_transactions_deleted">
         <item quantity="one">Transaction deleted</item>
