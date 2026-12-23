@@ -3,6 +3,7 @@ package app.tandemforactual.ui
 import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.BulkTransactionEdit
@@ -18,6 +19,7 @@ import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.ui.core.SPENDING
+import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -38,6 +40,7 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.rules_applied
 import app.tandemforactual.ui.generated.resources.session_bulk_marked_cleared
 import app.tandemforactual.ui.generated.resources.session_bulk_merge_amounts_differ
+import app.tandemforactual.ui.generated.resources.session_bulk_message_left_out
 import app.tandemforactual.ui.generated.resources.session_bulk_message_unchanged
 import app.tandemforactual.ui.generated.resources.session_bulk_transaction_count
 import app.tandemforactual.ui.generated.resources.session_delete_review_first
@@ -65,6 +68,7 @@ class BulkTransactionEditsTest {
     private class Budget(
         val repository: LocalBudgetRepository,
         val session: TandemMobileSession,
+        val database: TandemDatabase,
     ) {
         suspend fun queued(): List<OutboxOperationEntity> = repository.readPendingWrites(BUDGET).filter { it.status == "queued" }
 
@@ -82,7 +86,7 @@ class BulkTransactionEditsTest {
             try {
                 val repository = LocalBudgetRepository(database) { 100L }
                 repository.applyFullSnapshot(BUDGET, "generation-1", "cursor-1", null, records())
-                Budget(repository, TandemMobileSession(TandemApiClient(), database, { 100L })).block()
+                Budget(repository, TandemMobileSession(TandemApiClient(), database, { 100L }), database).block()
             } finally {
                 database.close()
             }
@@ -254,6 +258,45 @@ class BulkTransactionEditsTest {
             assertEquals(1, groups.distinct().size)
             assertTrue(session.transactions.deleteTransactionsWithUndo(BUDGET, setOf("t3")))
             assertNull(bulkGroupOf(queued().single { it.recordId == "t3" }.idempotencyKey))
+        }
+
+    @Test
+    fun deletingSeveralLeavesOutABillWaitingToSyncWhereverItIsInTheSelectionAndSaysHowMany() =
+        withBudget {
+            val body = """{"id":"b1","date":"2026-11-02","account":"checking","amount":-700,"postedBillOperation":"op-1"}"""
+            database.budgetRecordDao().put(
+                BudgetRecordEntity(
+                    BUDGET,
+                    "transaction",
+                    "b1",
+                    null,
+                    null,
+                    body,
+                    false,
+                    false,
+                    "generation-1",
+                    "2026-11-02",
+                    "checking",
+                    null,
+                    null,
+                    -700L,
+                    "2026-11",
+                ),
+            )
+            for (order in listOf(listOf("b1", "t1", "t2"), listOf("t1", "b1", "t2"), listOf("t1", "t2", "b1"))) {
+                assertFalse(session.transactions.deleteTransactionsWithUndo(BUDGET, order.toSet()))
+                assertEquals(setOf("t1", "t2"), queued().map { it.recordId }.toSet())
+                assertEquals(
+                    uiText(
+                        Res.string.session_bulk_message_left_out,
+                        pluralUiText(Res.plurals.session_transactions_deleted, 2, formatInteger(2)),
+                        pluralUiText(Res.plurals.session_bulk_transaction_count, 1, formatInteger(1)),
+                    ),
+                    session.transactions.undoNotice?.message,
+                )
+                session.transactions.undoTransactionDeletes(assertNotNull(session.transactions.undoNotice))
+                assertEquals(emptyList(), queued())
+            }
         }
 
     @Test

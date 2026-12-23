@@ -49,11 +49,12 @@ internal fun storedRecord(
 internal fun withStoredBudget(
     records: List<RemoteBudgetRecord>,
     now: () -> Long = { 1L },
+    today: () -> String = { "2026-11-20" },
     block: suspend (LocalBudgetRepository) -> Unit,
 ) = runBlocking {
     val database = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
     try {
-        val repository = LocalBudgetRepository(database, now = now)
+        val repository = LocalBudgetRepository(database, today = today, now = now)
         repository.applyFullSnapshot(budgetId = "budget", generation = "g", cursor = "1", expectedCheckpoint = null, records = records)
         block(repository)
     } finally {

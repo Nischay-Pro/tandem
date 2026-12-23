@@ -2,6 +2,8 @@ package app.tandemforactual.ui.core.session
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.LocalOperationConflictException
+import app.tandemforactual.data.store.WaitingPostedBillException
 import app.tandemforactual.data.store.discardWrite
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.findWrite
@@ -11,9 +13,12 @@ import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.displayTransactionDate
 import app.tandemforactual.ui.core.format.formatAmount
+import app.tandemforactual.ui.core.format.formatInteger
+import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.signedAmount
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.feedback.recordBudgetActionOutcome
+import app.tandemforactual.ui.core.session.transactions.bulkMessage
 import app.tandemforactual.ui.core.session.transactions.createTransaction
 import app.tandemforactual.ui.core.session.transactions.updateTransaction
 import app.tandemforactual.ui.core.state.AppRoute
@@ -23,8 +28,12 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_amount_largest
 import app.tandemforactual.ui.generated.resources.session_budget_action_busy
 import app.tandemforactual.ui.generated.resources.session_budget_data_unavailable
+import app.tandemforactual.ui.generated.resources.session_bulk_marked_cleared
+import app.tandemforactual.ui.generated.resources.session_bulk_message_left_out
+import app.tandemforactual.ui.generated.resources.session_bulk_transaction_count
 import app.tandemforactual.ui.generated.resources.session_read_only_mode
 import app.tandemforactual.ui.generated.resources.session_sync_open_budget_first
+import app.tandemforactual.ui.generated.resources.session_transaction_posted_bill_waiting
 import app.tandemforactual.ui.generated.resources.session_transaction_status_unknown
 import app.tandemforactual.ui.generated.resources.session_transaction_syncing
 import app.tandemforactual.ui.generated.resources.session_transaction_waiting_to_sync
@@ -59,6 +68,21 @@ class TransactionWriteRulesTest {
         assertEquals(
             uiText(Res.string.session_transaction_syncing),
             blockedTransactionEditMessage("sending"),
+        )
+    }
+
+    @Test
+    fun aBillWaitingToSyncHasItsOwnMessageAndBulkSaysHowManyWereLeftOut() {
+        assertEquals(uiText(Res.string.session_transaction_posted_bill_waiting), postedBillWaitingMessage())
+        assertEquals(postedBillWaitingMessage(), conflictMessage(WaitingPostedBillException()))
+        assertEquals(pendingTransactionEditMessage(), conflictMessage(LocalOperationConflictException()))
+        assertEquals(
+            uiText(
+                Res.string.session_bulk_message_left_out,
+                bulkMessage(uiText(Res.string.session_bulk_marked_cleared), 2, 0),
+                pluralUiText(Res.plurals.session_bulk_transaction_count, 1, formatInteger(1)),
+            ),
+            bulkMessage(uiText(Res.string.session_bulk_marked_cleared), 2, 0, 1),
         )
     }
 

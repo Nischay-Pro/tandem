@@ -18,7 +18,7 @@ suspend fun LocalBudgetRepository.enqueueScheduleAction(item: LocalScheduleActio
             if (existing != null && !existing.changedSchedule()) throw LocalOperationConflictException()
             discardStaleDateConflict(active, item)
             insertScheduleAction(item)
-        }
+        }.also { reconcilePostedBills(item.budgetId) }
     }
 }
 
