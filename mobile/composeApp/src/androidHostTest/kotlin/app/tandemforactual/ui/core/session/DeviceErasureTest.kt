@@ -9,6 +9,7 @@ import app.tandemforactual.data.store.findCachedBudgetIds
 import app.tandemforactual.data.store.localBudgetIds
 import app.tandemforactual.ui.core.VAULTS_WITH_UNSENT_EDITS_KEY
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.planning.ExchangeRateFetching
 import app.tandemforactual.ui.core.session.planning.PlanningSyncAccess
 import app.tandemforactual.ui.core.session.planning.PlanningSyncBackend
 import app.tandemforactual.ui.core.session.planning.planningExchangeLock
@@ -386,6 +387,29 @@ class DeviceErasureTest {
         automationBudgets = "budget-1"
         notificationCaptureEnabled = true
         notificationCaptureApps = "account-1"
+        exchangeRateFetching =
+            ExchangeRateFetching(
+                enabled = true,
+                server = "https://rates.example",
+                checked = "budget-1 2020-01-01 USD EUR",
+                fetchedOn = "2020-01-01",
+                error = "unreachable",
+            )
+    }
+
+    /** A value for each kept setting that holds text, none of them naming a budget, account, category or folder. */
+    private fun AppState.useAServer() {
+        serverUrl = "https://budget.example"
+        localServerUrl = "http://192.168.0.2:5006"
+        recentServerUrls = "https://budget.example"
+        menuPins = "reports"
+        startPageName = "REPORTS"
+        appLanguage = "de"
+        quietHours = "22:00-07:00"
+        homeLayout = "Compact"
+        backgroundStyle = "Gradient"
+        extensionSyncAnswered = setOf("https://budget.example")
+        dismissedActualVersions = setOf("26.12.0")
     }
 
     @Test
@@ -393,29 +417,50 @@ class DeviceErasureTest {
         val state = AppState()
         val fresh = state.persistentSettings()
         state.useABudget()
+        state.useAServer()
         val used = state.persistentSettings()
-        val undecided = used.keys.filter { used[it] == fresh[it] } - SETTINGS_KEPT
+        val undecided = used.keys.filter { used[it] == fresh[it] } - SETTINGS_KEPT - SETTINGS_KEPT_PLAIN
         assertEquals(emptyList(), undecided, "forget it in clearErasedBudgets and set it in useABudget, or add it to SETTINGS_KEPT")
+        val untried = SETTINGS_KEPT.filter { used[it] == fresh[it] }
+        assertEquals(emptyList(), untried, "a kept setting that holds text needs a value in useAServer")
+        val keptNaming = used.filterKeys { it in SETTINGS_KEPT + SETTINGS_KEPT_PLAIN }.filterValues { value -> NAMES.any { it in value } }
+        assertEquals(emptyMap(), keptNaming, "a kept setting can't hold a budget, account, category or folder")
 
         state.clearErasedBudgets()
 
-        val names = listOf("Household", "budget-1", "account-1", "category-1", "folder-1")
         val erased = state.persistentSettings()
-        assertEquals(emptyMap(), erased.filterValues { value -> names.any { it in value } })
-        val changed = (erased.keys + fresh.keys).filter { erased[it] != fresh[it] }
+        assertEquals(emptyMap(), erased.filterValues { value -> NAMES.any { it in value } })
+        val changed = (erased.keys + fresh.keys).filter { erased[it] != fresh[it] } - SETTINGS_KEPT - SETTINGS_KEPT_PLAIN
         assertEquals(emptyList(), changed, "nothing acts on the next person's budgets")
     }
 
     private companion object {
-        /** What stays, as Sign out and erase data says: settings that say nothing of a budget, and server addresses. */
+        val NAMES = listOf("Household", "budget-1", "account-1", "category-1", "folder-1")
+
+        /** What stays and holds text, as Sign out and erase data says: server addresses and settings that say nothing of a budget. */
         val SETTINGS_KEPT: Set<String> =
+            setOf(
+                "appLanguage",
+                "backgroundStyle",
+                "dismissedActualVersions",
+                "exchangeRatesServer",
+                "extensionSyncAnswered",
+                "homeLayout",
+                "localServerUrl",
+                "menuPins",
+                "quietHours",
+                "recentServerUrls",
+                "serverUrl",
+                "startPage",
+            )
+
+        /** What stays and holds only a switch, a number, a choice or certificate fingerprints. */
+        val SETTINGS_KEPT_PLAIN: Set<String> =
             setOf(
                 "accent",
                 "actualUnsupported",
                 "appIconBadge",
-                "appLanguage",
                 "appLockDelay",
-                "backgroundStyle",
                 "backgroundSyncEnabled",
                 "backgroundSyncStopped",
                 "balanceAfterSaveEnabled",
@@ -431,28 +476,19 @@ class DeviceErasureTest {
                 "colorVision",
                 "conflictReviewAlerts",
                 "cryptoPricesEnabled",
-                "dismissedActualVersions",
                 "encryptedAlertDetails",
-                "exchangeRatesChecked",
                 "exchangeRatesEnabled",
-                "exchangeRatesError",
-                "exchangeRatesFetchedOn",
-                "exchangeRatesServer",
-                "extensionSyncAnswered",
                 "hasCompletedSyncOnboarding",
                 "hasDismissedBudgetHint",
                 "hideAmountsGesture",
                 "hideAmountsShake",
                 "highContrast",
-                "homeLayout",
                 "interfaceMode",
                 "investmentPricesEnabled",
                 "keepCategoryOverRules",
                 "largeTransactionAlerts",
                 "largeTransactionMinor",
                 "listPaneFraction",
-                "localServerUrl",
-                "menuPins",
                 "monthStartDay",
                 "monthStartPreviousWorkingDay",
                 "otherDeviceChangeAlerts",
@@ -461,18 +497,14 @@ class DeviceErasureTest {
                 "priceRiseAlerts",
                 "privacyMaskNames",
                 "privacyModeEnabled",
-                "quietHours",
                 "readOnlyMode",
                 "receiptPhotoAlerts",
-                "recentServerUrls",
                 "reduceMotionMode",
                 "rejectedEditAlerts",
                 "reportsNetWorthRange",
                 "reportsPeriodMode",
                 "reportsRangeMonths",
                 "reportsRangePreset",
-                "serverUrl",
-                "startPage",
                 "syncNetwork",
                 "syncOnOpen",
                 "syncReminders",

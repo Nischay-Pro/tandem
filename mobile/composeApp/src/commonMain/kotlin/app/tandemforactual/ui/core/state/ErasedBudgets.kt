@@ -7,7 +7,7 @@ import app.tandemforactual.ui.core.session.planning.PlanningSyncBackend
 
 /**
  * Forgets every setting that names a budget, or an account, category or photo in one, and everything that would act on the
- * next person's budgets: backups and planning sync to the last person's folder, automation, the watch and amounts on
+ * next person's budgets: the last exchange-rate check, backups and planning sync to the last person's folder, automation, the watch and amounts on
  * widgets. How the app looks stays.
  */
 internal fun AppState.clearErasedBudgets() {
@@ -24,6 +24,7 @@ internal fun AppState.clearErasedBudgets() {
     defaultTransactionAccountId = ""
     encryptedPassword = ""
     encryptedWidgetAmounts = false
+    exchangeRateFetching = exchangeRateFetching.copy(checked = "", fetchedOn = "", error = "")
     experienceSettingsJson = EMPTY_JSON_OBJECT
     lastTransactionAccountId = ""
     notificationCaptureApps = ""
