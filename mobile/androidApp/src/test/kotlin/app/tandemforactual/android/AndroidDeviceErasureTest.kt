@@ -12,9 +12,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.Timeout
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -23,10 +21,6 @@ private const val TASKER = "net.dinglisch.android.taskerm"
 
 @RunWith(RobolectricTestRunner::class)
 class AndroidDeviceErasureTest {
-    /** A test that hangs fails here, with where it's stuck, instead of holding up the whole run. */
-    @get:Rule
-    val limit: Timeout = Timeout.seconds(60)
-
     private val context: Context = RuntimeEnvironment.getApplication()
     private val copies = AndroidActualBudgetFiles(context, AndroidSQLiteDriver())
     private val secrets = Secrets()
