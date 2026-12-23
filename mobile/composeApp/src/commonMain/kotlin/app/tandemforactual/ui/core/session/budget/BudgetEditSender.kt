@@ -272,6 +272,7 @@ private suspend fun BudgetEditQueue.sendBudgetMutation(request: QueuedBudgetReor
     var createdCategoryId: String? = null
     var createdPayeeId: String? = null
     var createdAccountId: String? = null
+    val deletedCategories = deletedCategoriesOf(request)
     val isRefreshOnlyRequest =
         request.refreshOnly ||
             request.kind in
@@ -299,6 +300,7 @@ private suspend fun BudgetEditQueue.sendBudgetMutation(request: QueuedBudgetReor
             }
         }
     if (host.budgetMutationQueuePersistence !== target) return
+    if (moved) remapDeletedCategories(request, deletedCategories)
     settleAfterSend(
         request,
         moved,

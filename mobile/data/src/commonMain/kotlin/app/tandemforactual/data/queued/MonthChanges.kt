@@ -214,7 +214,7 @@ private class MonthWalk(
     val transfers = pendingCategoryTransfers(queued, homes.groupOf).filterValues { it !in deleted }
     val gone = deleted - transfers.keys
     val parts = transfers.entries.groupBy({ it.value }, { it.key }).mapValues { (target, sources) -> sources.toSet() + target }
-    val pendingRows = pendingCategories.keys - deleted
+    val pendingRows = pendingCategories.keys
     private val pendingIncome =
         (queued.filter { it.kind in groupCreateKinds && it.income }.map { it.itemId } + homes.incomeGroupIds).toSet().let { groups ->
             pendingRows.filterTo(HashSet()) { homes.groupOf[it] in groups }
