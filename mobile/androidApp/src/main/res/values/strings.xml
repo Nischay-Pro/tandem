@@ -8,7 +8,7 @@
   <string name="notification_automation_hidden_title">Transaction added</string>
   <string name="notification_automation_saved">From %1$s. Added when you open Tandem.</string>
   <string name="notification_automation_saved_title">Transaction saved</string>
-  <string name="notification_bank_sync_failed">Tandem couldn’t download new bank transactions. Open Tandem and sync your banks to see what went wrong.</string>
+  <string name="notification_bank_sync_failed">Couldn’t download new bank transactions. Open Tandem and sync your banks.</string>
   <string name="notification_bank_sync_failed_title">Bank sync needs attention</string>
   <string name="notification_capture_service">Tandem payment notifications</string>
   <string name="notification_channel_automation">Added by automation apps</string>
@@ -112,7 +112,7 @@
   <string name="widget_setup_last_used_account">Last used account</string>
   <string name="widget_setup_last_used_account_detail">The account you added to most recently</string>
   <string name="widget_setup_no_accounts">This budget has no open accounts yet. Open Tandem to sync it, then try again.</string>
-  <string name="widget_setup_no_budget">Open Tandem and open a budget first. Widgets stay empty while the app lock is on or the budget is encrypted.</string>
+  <string name="widget_setup_no_budget">Open a budget in Tandem first. Widgets stay empty while the app lock is on or the budget is encrypted.</string>
   <string name="widget_setup_no_categories">This budget has no categories this month yet. Open Tandem to sync it, then try again.</string>
   <string name="widget_setup_quick_add_intro">Pick the account new transactions from this widget start in.</string>
   <string name="widget_setup_save">Save</string>
