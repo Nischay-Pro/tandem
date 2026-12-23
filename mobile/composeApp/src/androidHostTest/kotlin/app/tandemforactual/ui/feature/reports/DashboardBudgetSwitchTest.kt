@@ -50,6 +50,7 @@ class DashboardBudgetSwitchTest {
             val first = checkNotNull(seen.last().second)
 
             compose.runOnIdle { budgetId = "budget-2" }
+            compose.waitForIdle()
             compose.waitUntil(TIMEOUT_MS) { seen.last().let { it.first == "budget-2" && it.second != null } }
 
             val switched = seen.filter { it.first == "budget-2" }
