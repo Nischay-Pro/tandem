@@ -5,11 +5,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -19,6 +21,7 @@ import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.ui.app.shell.headerShowsBack
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.platform.DeviceConnectivity
 import app.tandemforactual.ui.core.session.BudgetCopyState
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -30,6 +33,7 @@ import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_server_switch_blocked_pending
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -80,15 +84,57 @@ class BudgetRowTest {
 
     @Test
     fun aRowGrowsWithTheTextInsteadOfCuttingItOff() {
+        val long = BudgetCatalogItem("long", "Household and family travel savings budget", false)
+        val fontScale = mutableStateOf(1f)
         show {
-            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
-                allRows(BudgetRowStates(copies, offline = false, nowEpochMs = NOW))
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = fontScale.value)) {
+                BudgetRow(long, BudgetRowStates(emptyMap(), offline = false, nowEpochMs = NOW)) {}
             }
         }
+        val row = composeTestRule.onNodeWithContentDescription(long.name)
 
-        composeTestRule.onNodeWithContentDescription("Travel, Encrypted, Not downloaded").assertExists()
-        composeTestRule.onNodeWithText("Not downloaded").assertExists()
+        fontScale.value = 2f
+        composeTestRule.waitForIdle()
+
+        val name = composeTestRule.onNodeWithText(long.name, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val grown = row.getUnclippedBoundsInRoot()
+        assertTrue(name.top >= grown.top)
+        assertTrue(name.bottom <= grown.bottom)
     }
+
+    @Test
+    fun aBudgetNotOnThisDeviceYetSaysWhyItWontOpenOffline() {
+        val missing = mutableStateOf<BudgetCatalogItem?>(budgets.first { it.name == "Travel" })
+        show { SwitchRefusals(TandemMobileSession(TandemApiClient(), null, { NOW }), budgets, missing) {} }
+
+        composeTestRule.onNodeWithText("Not on this device yet").assertExists()
+        composeTestRule.onNodeWithText("Travel has to be downloaded before it opens. Connect to the internet and try again.").assertExists()
+        composeTestRule.onNodeWithText("Close").performClick()
+        composeTestRule.waitForIdle()
+
+        assertNull(missing.value)
+        composeTestRule.onNodeWithText("Not on this device yet").assertDoesNotExist()
+    }
+
+    @Test
+    fun tappingABudgetThatIsntHereOfflineExplainsInsteadOfOpening() {
+        DeviceConnectivity.report(false)
+        val session = TandemMobileSession(TandemApiClient(), null, { NOW })
+        session.cachedBudgets = budgets
+        var opened: String? = null
+        show { SwitchBudgetScreen(AppState(), session, navigation, {}, { opened = it.name }) { opened = it.name } }
+        composeTestRule.waitUntil(5_000) {
+            composeTestRule.onAllNodesWithContentDescription("Shop, Not downloaded").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        composeTestRule.onNodeWithText("Shop").performClick()
+
+        composeTestRule.onNodeWithText("Not on this device yet").assertExists()
+        assertNull(opened)
+    }
+
+    @After
+    fun forgetConnectivity() = DeviceConnectivity.report(null)
 
     @Test
     fun aBudgetThatIsntHereCantOpenOffline() {

@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
@@ -235,7 +236,9 @@ internal fun LockScaffold(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(TandemSpacing.large),
         ) {
-            if (showsPicture) SyncStatusRing(icon, palette.accent, active = false, caption = null)
+            if (showsPicture) {
+                Box(Modifier.testTag(LOCK_PICTURE_TAG)) { SyncStatusRing(icon, palette.accent, active = false, caption = null) }
+            }
             DisplayHeadline(title, textAlign = TextAlign.Center)
             HeadlineDetail(detail, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, TextAlign.Center)
             content()
@@ -244,6 +247,7 @@ internal fun LockScaffold(
 }
 
 private val LOCK_PICTURE_MIN_HEIGHT = 600.dp
+internal const val LOCK_PICTURE_TAG = "lock-picture"
 
 /** Whether the device turned the unlock down, as opposed to it being cancelled or biometrics being unavailable. */
 internal fun DeviceAuthResult.rejectsUnlock(): Boolean = this == DeviceAuthResult.NOT_RECOGNIZED || this == DeviceAuthResult.LOCKED_OUT
