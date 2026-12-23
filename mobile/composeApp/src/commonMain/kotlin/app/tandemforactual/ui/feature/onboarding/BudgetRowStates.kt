@@ -21,6 +21,7 @@ import app.tandemforactual.ui.core.state.syncedCaption
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_row_changes_waiting
 import app.tandemforactual.ui.generated.resources.budget_row_not_downloaded
+import app.tandemforactual.ui.generated.resources.security_encrypted_budget_locked
 import app.tandemforactual.ui.generated.resources.sync_changes_waiting
 import app.tandemforactual.ui.generated.resources.sync_needs_review
 import org.jetbrains.compose.resources.pluralStringResource
@@ -46,6 +47,7 @@ internal class BudgetRowStates(
             copy.waiting > 0 -> pluralStringResource(Res.plurals.budget_row_changes_waiting, copy.waiting, copy.waiting)
             copy.waitingUncounted -> stringResource(Res.string.sync_changes_waiting)
             !copy.downloaded -> stringResource(Res.string.budget_row_not_downloaded)
+            copy.locked -> stringResource(Res.string.security_encrypted_budget_locked)
             else -> copy.lastSyncedAtEpochMs?.let { syncedLabel(it) }
         }
     }

@@ -164,7 +164,8 @@ Tandem saves a copy of each budget you open on this device, so you can move betw
 
 Under its name, each budget says the most useful thing about its copy on this device:
 
-- **Synced** and when: the copy is complete and opens offline. An encrypted budget you haven't unlocked says nothing here, because Tandem can't tell.
+- **Synced** and when: the copy is complete and opens offline.
+- **Locked**: an encrypted copy is here, but Tandem can't read when it synced until you unlock the budget.
 - **Not downloaded**, with a download icon: tapping it downloads the budget first. Offline it's dimmed, and tapping it says why it can't open.
 - **2 changes waiting** or **Changes waiting**, with an orange dot: changes made here that Actual doesn't have yet. They go with the next sync.
 - **Needs review**, with an orange dot: a change needs you. Open the budget, then [Sync Center](../sync-center.md).

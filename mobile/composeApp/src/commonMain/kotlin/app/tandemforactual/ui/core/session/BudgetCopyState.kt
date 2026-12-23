@@ -26,6 +26,8 @@ import kotlinx.coroutines.flow.onStart
 internal data class BudgetCopyState(
     /** Whether a complete copy is here, so the budget opens offline. */
     val downloaded: Boolean,
+    /** The copy is encrypted and not open now, so when it last synced isn't known. */
+    val locked: Boolean = false,
     val lastSyncedAtEpochMs: Long? = null,
     val waiting: Int = 0,
     val needsReview: Boolean = false,
@@ -94,6 +96,7 @@ private suspend fun TandemMobileSession.copyState(
     val lockedUnsent = locked && id in vaultsWithUnsent
     return BudgetCopyState(
         downloaded = complete != null || (budget.isEncrypted && vault?.hasStore(id) == true),
+        locked = locked && complete == null && vault?.hasStore(id) == true,
         lastSyncedAtEpochMs = complete?.readSyncState(id)?.lastSyncedAtEpochMs,
         waiting = waiting,
         needsReview = undecided || (id in replacedBudgets && (waiting > 0 || lockedUnsent)),

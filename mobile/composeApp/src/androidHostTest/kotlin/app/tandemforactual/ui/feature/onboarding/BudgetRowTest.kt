@@ -51,7 +51,7 @@ class BudgetRowTest {
     fun everyRowSaysOneThingAndReadsOutWhatItsIconsShow() {
         show { allRows(BudgetRowStates(copies, offline = false, nowEpochMs = NOW)) }
 
-        listOf("Synced 5 min ago", "Not downloaded", "2 changes waiting", "Needs review", "Changes waiting")
+        listOf("Synced 5 min ago", "Not downloaded", "2 changes waiting", "Needs review", "Changes waiting", "Locked")
             .forEach { composeTestRule.onNodeWithText(it).assertExists() }
         listOf(
             "Home, Current, Synced 5 min ago",
@@ -59,7 +59,7 @@ class BudgetRowTest {
             "Shop, 2 changes waiting",
             "Garden, Needs review",
             "Family, Encrypted, Changes waiting",
-            "Locked, Encrypted",
+            "Savings, Encrypted, Locked",
         ).forEach { composeTestRule.onNodeWithContentDescription(it).assertExists() }
     }
 
@@ -73,6 +73,7 @@ class BudgetRowTest {
                 "Travel, Encrypted, Not downloaded",
                 "Shop, 2 changes waiting",
                 "Garden, Needs review",
+                "Savings, Encrypted, Locked",
             ).map { composeTestRule.onNodeWithContentDescription(it).getUnclippedBoundsInRoot().height }
         assertEquals(1, heights.distinct().size)
     }
@@ -168,7 +169,7 @@ class BudgetRowTest {
                 BudgetCatalogItem("shop", "Shop", false),
                 BudgetCatalogItem("garden", "Garden", false),
                 BudgetCatalogItem("family", "Family", true),
-                BudgetCatalogItem("locked", "Locked", true),
+                BudgetCatalogItem("locked", "Savings", true),
             )
         val copies =
             mapOf(
@@ -177,7 +178,7 @@ class BudgetRowTest {
                 "shop" to BudgetCopyState(downloaded = true, lastSyncedAtEpochMs = NOW, waiting = 2),
                 "garden" to BudgetCopyState(downloaded = true, waiting = 1, needsReview = true),
                 "family" to BudgetCopyState(downloaded = true, waitingUncounted = true),
-                "locked" to BudgetCopyState(downloaded = true),
+                "locked" to BudgetCopyState(downloaded = true, locked = true),
             )
     }
 }

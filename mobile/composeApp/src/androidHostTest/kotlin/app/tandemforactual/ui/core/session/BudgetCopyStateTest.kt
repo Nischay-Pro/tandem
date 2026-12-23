@@ -6,6 +6,7 @@ import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.ui.core.FILE_HAS_RESET_ERROR_CODE
+import app.tandemforactual.ui.core.VAULTS_WITH_UNSENT_EDITS_KEY
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -45,6 +46,39 @@ class BudgetCopyStateTest {
 
             assertEquals(true, states(session) { true }["budget-1"]?.needsReview)
         }
+
+    @Test
+    fun aLockedCopySaysSoUnlessItsVaultIsKnownToHoldChanges() =
+        runBlocking {
+            val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
+            val savings = listOf(BudgetCatalogItem("savings", "Savings", true))
+
+            val quiet = session.observeBudgetCopies(savings, LockedVault).first()["savings"]
+            assertEquals(BudgetCopyState(downloaded = true, locked = true), quiet)
+
+            AppPreferencesStore(database).putValue(VAULTS_WITH_UNSENT_EDITS_KEY, "savings")
+            val waiting = session.observeBudgetCopies(savings, LockedVault).first()["savings"]
+            assertEquals(BudgetCopyState(downloaded = true, locked = true, waitingUncounted = true), waiting)
+        }
+
+    /** Holds a copy of every budget and opens none. */
+    private object LockedVault : EncryptedBudgetVault {
+        override fun hasStore(budgetId: String) = true
+
+        override suspend fun open(
+            budgetId: String,
+            password: String,
+        ): TandemDatabase? = null
+
+        override suspend fun create(
+            budgetId: String,
+            password: String,
+        ): PendingEncryptedBudget = error("not used")
+
+        override fun delete(budgetId: String) = Unit
+
+        override fun deleteAll() = Unit
+    }
 
     private suspend fun states(
         session: TandemMobileSession,
