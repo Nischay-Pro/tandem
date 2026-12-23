@@ -1,7 +1,9 @@
 package app.tandemforactual.ui.core.state
 
+import app.tandemforactual.data.actual.ActualDates
 import app.tandemforactual.data.actual.CUSTOM_UPCOMING_LENGTH_FIELD
 import app.tandemforactual.data.actual.RULE_UNREADABLE_FIELD
+import app.tandemforactual.data.actual.upcomingScheduleDates
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.ui.core.ACCOUNT_FIELD
@@ -14,9 +16,11 @@ import app.tandemforactual.ui.core.COMPLETED_COLUMN
 import app.tandemforactual.ui.core.COMPLETE_ACTION
 import app.tandemforactual.ui.core.CONDITIONS_FIELD
 import app.tandemforactual.ui.core.CREATE_ACTION
+import app.tandemforactual.ui.core.DATED_SCHEDULE_ACTIONS
 import app.tandemforactual.ui.core.DATE_FIELD
 import app.tandemforactual.ui.core.DELETE_ACTION
 import app.tandemforactual.ui.core.EDIT_ACTION
+import app.tandemforactual.ui.core.EXPECTED_NEXT_DATE_FIELD
 import app.tandemforactual.ui.core.FIELDS_FIELD
 import app.tandemforactual.ui.core.FREQUENCY_FIELD
 import app.tandemforactual.ui.core.IS_BETWEEN_OPERATOR
@@ -28,11 +32,13 @@ import app.tandemforactual.ui.core.OP_FIELD
 import app.tandemforactual.ui.core.PAYEE_FIELD
 import app.tandemforactual.ui.core.PAYEE_ID_FIELD
 import app.tandemforactual.ui.core.POSTS_TRANSACTION_FIELD
+import app.tandemforactual.ui.core.POST_ACTION
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.RESTART_ACTION
 import app.tandemforactual.ui.core.RESTORE_ACTION
 import app.tandemforactual.ui.core.RULE_FIELD_KEY
 import app.tandemforactual.ui.core.SENDING_STATUS
+import app.tandemforactual.ui.core.SKIP_ACTION
 import app.tandemforactual.ui.core.START_FIELD
 import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
@@ -104,6 +110,7 @@ internal fun allScheduleSummaries(
                 dateOp = it.ruleId?.let(dateOps::get) ?: it.dateOp,
             )
         }.withQueuedCompletion(pendingActions)
+        .withQueuedDateMoves(pendingActions)
         .sortedBy(LiveScheduleSummary::nextDate)
 }
 
@@ -111,6 +118,32 @@ private fun List<LiveScheduleSummary>.withQueuedCompletion(pendingActions: List<
     val queued = pendingActions.lastOnTheWay(COMPLETE_ACTION, RESTART_ACTION)
     return map { schedule -> queued[schedule.id]?.let { schedule.copy(completed = it == COMPLETE_ACTION) } ?: schedule }
 }
+
+/** Each schedule's next date once the posts, skips and their undos still on their way to Actual have run, in order. */
+private fun List<LiveScheduleSummary>.withQueuedDateMoves(pendingActions: List<OutboxOperationEntity>): List<LiveScheduleSummary> {
+    val moves =
+        pendingActions
+            .filter { it.action in DATED_SCHEDULE_ACTIONS && it.status in setOf(QUEUED_STATUS, SENDING_STATUS, UNCERTAIN_STATUS) }
+            .sortedWith(compareBy(OutboxOperationEntity::createdAtEpochMs, OutboxOperationEntity::operationId))
+            .groupBy(OutboxOperationEntity::recordId)
+    return map { schedule -> moves[schedule.id]?.fold(schedule, LiveScheduleSummary::afterQueued) ?: schedule }
+}
+
+private fun LiveScheduleSummary.afterQueued(action: OutboxOperationEntity): LiveScheduleSummary =
+    if (action.action == POST_ACTION || action.action == SKIP_ACTION) {
+        val next = upcomingScheduleDates(dateValueJson, ActualDates.addDays(nextDate, 1), 1).firstOrNull()
+        when {
+            next != null -> copy(nextDate = next)
+            action.action == POST_ACTION -> copy(completed = true)
+            else -> this
+        }
+    } else {
+        Json
+            .parseToJsonElement(action.patchJson)
+            .jsonObject
+            .stringValue(EXPECTED_NEXT_DATE_FIELD)
+            ?.let { copy(nextDate = it) } ?: this
+    }
 
 /**
  * Schedules whose last delete or restore still on its way to Actual is a delete. A restore queued by Undo takes one back,

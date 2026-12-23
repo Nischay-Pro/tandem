@@ -76,6 +76,9 @@ internal fun transactionSyncOperations(pendingWrites: List<OutboxOperationEntity
         .groupBy { it.recordId }
         .mapValues { (_, operations) -> operations.maxBy { transactionSyncRank(it.status) } }
 
+/** The status that most needs the person's attention, or null with none. */
+internal fun mostUrgentSyncStatus(statuses: List<String>): String? = statuses.maxByOrNull(::transactionSyncRank)
+
 internal fun transactionSyncNeedsReview(status: String): Boolean = transactionSyncRank(status) >= UNCERTAIN_RANK
 
 internal fun transactionSyncShortLabel(status: String): StringResource =

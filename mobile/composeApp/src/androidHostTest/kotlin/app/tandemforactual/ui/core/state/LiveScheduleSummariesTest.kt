@@ -3,7 +3,11 @@ package app.tandemforactual.ui.core.state
 import app.tandemforactual.data.actual.MAX_UPCOMING_DATES
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.ui.core.COMPLETE_ACTION
+import app.tandemforactual.ui.core.POST_ACTION
 import app.tandemforactual.ui.core.RESTART_ACTION
+import app.tandemforactual.ui.core.SKIP_ACTION
+import app.tandemforactual.ui.core.UNPOST_ACTION
+import app.tandemforactual.ui.core.UNSKIP_ACTION
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -308,6 +312,38 @@ class LiveScheduleSummariesTest {
     }
 
     @Test
+    fun aQueuedSkipOrPostMovesTheDateAtOnceAndItsUndoMovesItBack() {
+        val schedules =
+            listOf(
+                record(
+                    type = "schedule",
+                    id = "rent",
+                    json = """{"id":"rent","next_date":"2026-12-05","date":{"frequency":"monthly","start":"2026-11-05"}}""",
+                ),
+                record(type = "schedule", id = "once", json = """{"id":"once","next_date":"2026-12-05","date":"2026-12-05"}"""),
+            )
+
+        fun dates(vararg actions: OutboxOperationEntity) =
+            allScheduleSummaries(schedules, emptyList(), emptyList(), emptyList(), actions.toList(), UNNAMED_SCHEDULE)
+                .associate { it.id to (it.nextDate to it.completed) }
+
+        assertEquals("2026-12-05" to false, dates().getValue("rent"))
+        assertEquals("2027-01-05" to false, dates(scheduleAction("a", "rent", SKIP_ACTION, "{}")).getValue("rent"))
+        assertEquals("2027-01-05" to false, dates(scheduleAction("a", "rent", POST_ACTION, "{}")).getValue("rent"))
+        assertEquals("2026-12-05" to true, dates(scheduleAction("a", "once", POST_ACTION, "{}")).getValue("once"))
+        assertEquals("2026-12-05" to false, dates(scheduleAction("a", "once", SKIP_ACTION, "{}")).getValue("once"))
+        assertEquals(
+            "2026-12-05" to false,
+            dates(
+                scheduleAction("a", "rent", SKIP_ACTION, "{}"),
+                scheduleAction("b", "rent", UNSKIP_ACTION, """{"expectedNextDate":"2026-12-05"}""", createdAt = 2L),
+            ).getValue("rent"),
+        )
+        assertEquals("2026-12-05" to false, dates(scheduleAction("a", "rent", SKIP_ACTION, "{}", status = "rejected")).getValue("rent"))
+        assertEquals("2026-12-05" to false, dates(scheduleAction("a", "rent", UNPOST_ACTION, "{}")).getValue("rent"))
+    }
+
+    @Test
     fun onlyAnAutomaticScheduleWithAnUnreadableRuleIsLeftToActual() {
         val schedules =
             listOf("auto" to true, "manual" to false).map { (id, posts) ->
@@ -388,6 +424,8 @@ private fun scheduleAction(
     recordId: String,
     action: String,
     patchJson: String,
+    status: String = "queued",
+    createdAt: Long = 1L,
 ) = OutboxOperationEntity(
     operationId = id,
     idempotencyKey = "schedule-action:$id",
@@ -405,10 +443,10 @@ private fun scheduleAction(
     optimisticPayeeId = null,
     optimisticAmountMinor = null,
     optimisticBudgetMonth = null,
-    status = "queued",
+    status = status,
     attemptCount = 0,
     serverOperationId = null,
     lastErrorCode = null,
-    createdAtEpochMs = 1L,
-    updatedAtEpochMs = 1L,
+    createdAtEpochMs = createdAt,
+    updatedAtEpochMs = createdAt,
 )

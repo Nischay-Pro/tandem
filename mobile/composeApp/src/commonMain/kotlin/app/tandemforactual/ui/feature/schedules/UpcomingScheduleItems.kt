@@ -1,34 +1,34 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.schedules
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import app.tandemforactual.ui.core.CONFLICT_STATUS
-import app.tandemforactual.ui.core.REJECTED_STATUS
-import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.TransactionDateLabels
 import app.tandemforactual.ui.core.format.amountLabel
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
-import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.bringsMoneyIn
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.ui.ScheduleLeftToActualNotice
+import app.tandemforactual.ui.core.ui.TransactionSyncChip
+import app.tandemforactual.ui.core.ui.mostUrgentSyncStatus
 import app.tandemforactual.ui.core.ui.scheduleRowBadge
 import app.tandemforactual.ui.core.ui.scheduleRowSubtitle
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.EmptyState
-import app.tandemforactual.ui.design.feedback.InlineMessage
-import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.money.amountColor
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
+import app.tandemforactual.ui.design.rows.ListRowTrailingText
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
@@ -40,7 +40,7 @@ import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.stringResource
 
-/** One card per upcoming schedule with its pending-action notices, or an empty state. */
+/** One card per upcoming schedule, tagged while a change to it waits to sync, or an empty state. */
 internal fun LazyListScope.upcomingScheduleItems(
     state: AppState,
     mobileSession: TandemMobileSession,
@@ -65,14 +65,20 @@ internal fun LazyListScope.upcomingScheduleItems(
             val today = rememberTodayIsoDate()
             SurfaceCard(highlighted = schedule.id == openId) {
                 ScheduleLeftToActualNotice(schedule)
-                SchedulePendingNotices(state, mobileSession, schedule)
+                val options = ListRowOptions(trailingColor = amountColor(schedule.bringsMoneyIn()), badge = scheduleRowBadge(schedule))
+                val amount = schedule.amountLabel(state)
+                val syncStatus =
+                    mostUrgentSyncStatus(
+                        mobileSession.schedules.pendingScheduleActionsFor(state.selectedBudgetId, schedule.id).map { it.status },
+                    )
                 ListRow(
                     schedule.name,
                     schedule.paidOn(today)?.let { paidRowSubtitle(schedule, it, dateLabels) } ?: scheduleRowSubtitle(schedule, dateLabels),
-                    schedule.amountLabel(state),
+                    amount,
                     leading = RowLeading.Icon(Lucide.CalendarDays),
-                    options = ListRowOptions(trailingColor = amountColor(schedule.bringsMoneyIn()), badge = scheduleRowBadge(schedule)),
+                    options = options,
                     onClick = { onOpen(schedule) },
+                    trailingContent = syncStatus?.let { status -> { AmountWithSyncTag(amount, options, status) } },
                 )
             }
         }
@@ -94,24 +100,15 @@ private fun paidRowSubtitle(
         schedule.accountName,
     ).joinToString(" · ")
 
+/** The amount with the small tag of the change to the schedule that waits to sync under it. */
 @Composable
-private fun SchedulePendingNotices(
-    state: AppState,
-    mobileSession: TandemMobileSession,
-    schedule: LiveScheduleSummary,
+internal fun AmountWithSyncTag(
+    amount: String,
+    options: ListRowOptions,
+    status: String,
 ) {
-    mobileSession.schedules.pendingScheduleActionsFor(state.selectedBudgetId, schedule.id).forEach { pendingAction ->
-        val actionLabel = mobileSession.schedules.scheduleActionStatusActionLabel(pendingAction)?.resolve()
-        InlineMessage(
-            text = mobileSession.schedules.scheduleActionStatusMessage(pendingAction).resolve(),
-            kind =
-                if (pendingAction.status in setOf(UNCERTAIN_STATUS, CONFLICT_STATUS, REJECTED_STATUS)) {
-                    InlineMessageKind.WARNING
-                } else {
-                    InlineMessageKind.INFO
-                },
-            actionLabel = actionLabel,
-            onAction = if (actionLabel != null) ({ mobileSession.schedules.performScheduleActionStatusAction(pendingAction) }) else null,
-        )
+    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
+        ListRowTrailingText(amount, options)
+        TransactionSyncChip(status)
     }
 }
