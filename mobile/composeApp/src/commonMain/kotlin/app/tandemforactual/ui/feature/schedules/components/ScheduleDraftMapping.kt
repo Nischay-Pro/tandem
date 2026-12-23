@@ -77,10 +77,14 @@ private class UnsignedAmounts(
 
 private fun unsignedAmounts(schedule: LiveScheduleSummary): UnsignedAmounts {
     val range = schedule.amountRangeMinor
-    val single = schedule.amountMinor ?: 0L
-    val outflow = if (range != null) range.second <= 0 else single <= 0
-    val (low, high) = range?.let { if (outflow) abs(it.second) to abs(it.first) else it } ?: (abs(single) to null)
-    return UnsignedAmounts(outflow, low, high)
+    if (range == null) {
+        val single = schedule.amountMinor ?: 0L
+        return UnsignedAmounts(outflow = single <= 0, abs(single), null)
+    }
+    // Actual can keep the larger end first.
+    val low = minOf(range.first, range.second)
+    val high = maxOf(range.first, range.second)
+    return if (high <= 0) UnsignedAmounts(outflow = true, abs(high), abs(low)) else UnsignedAmounts(outflow = false, low, high)
 }
 
 private fun schedulePatterns(config: JsonObject?): List<SchedulePattern> =

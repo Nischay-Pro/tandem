@@ -38,6 +38,7 @@ import app.tandemforactual.ui.core.session.waitingEditCount
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.chooseBiometrics
 import app.tandemforactual.ui.core.state.decodeCachedBudgetCatalog
 import app.tandemforactual.ui.core.state.encodeCachedBudgetCatalog
 import app.tandemforactual.ui.core.state.unsentWrites
@@ -350,6 +351,7 @@ internal suspend fun forgetBudgetHere(
 ) {
     authenticator?.deleteSecret(budgetPasswordSecretId(budgetId))
     authenticator?.forgetPasswordCheck(budgetPasswordSecretId(budgetId))
+    state.chooseBiometrics(budgetId, on = false)
     if (BackgroundBudgetKey.budgetIn(keyStore) == budgetId) runCatching { keyStore?.clear() }
     state.cachedBudgetCatalogJson =
         encodeCachedBudgetCatalog(decodeCachedBudgetCatalog(state.cachedBudgetCatalogJson).filterNot { it.budgetId == budgetId })

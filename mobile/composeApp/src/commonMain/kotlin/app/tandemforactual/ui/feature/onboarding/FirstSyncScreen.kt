@@ -4,10 +4,8 @@ package app.tandemforactual.ui.feature.onboarding
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -30,6 +28,7 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.ui.ExternalConnectionsSection
+import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.buttons.SetupPrimaryButton
 import app.tandemforactual.ui.design.feedback.AnimatedStatusText
@@ -40,7 +39,6 @@ import app.tandemforactual.ui.design.templates.OnboardingLayout
 import app.tandemforactual.ui.design.templates.SetupHeadline
 import app.tandemforactual.ui.design.theme.TandemLogoLoader
 import app.tandemforactual.ui.design.theme.TandemMotion
-import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -218,11 +216,10 @@ private fun FirstSyncActions(
         }
 
         mobileSession.syncError != null && !mobileSession.isSyncing -> {
-            Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small), verticalAlignment = Alignment.CenterVertically) {
-                SecondaryButton(stringResource(Res.string.setup_cancel), modifier = Modifier.weight(1f), onClick = navigation.back)
+            ActionButtonRow {
+                SecondaryButton(stringResource(Res.string.setup_cancel), onClick = navigation.back)
                 SetupPrimaryButton(
                     stringResource(Res.string.setup_try_again),
-                    modifier = Modifier.weight(1f),
                     onClick = onRetrySync,
                 )
             }

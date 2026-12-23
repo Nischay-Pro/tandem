@@ -2,9 +2,6 @@
 
 package app.tandemforactual.ui.feature.onboarding
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -12,14 +9,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.api.client.restoreBudgetAsNew
 import app.tandemforactual.ui.core.EMPTY_BUDGET
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.loadBudgets
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -32,7 +28,6 @@ import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
-import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
@@ -101,22 +96,16 @@ private fun NewBudgetSheet(
         SheetCard(
             header = { TandemModalHeader(stringResource(Res.string.setup_new_budget), enabled = !busy, onClose = onDismiss) },
             actions = {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                ActionButtonRow {
                     TandemActionButton(
                         stringResource(Res.string.setup_cancel),
                         TandemActionButtonTone.NEUTRAL,
-                        Modifier.weight(1f),
                         enabled = !busy,
                         onClick = onDismiss,
                     )
                     TandemActionButton(
                         stringResource(Res.string.setup_create_budget),
                         TandemActionButtonTone.PRIMARY,
-                        Modifier.weight(1f),
                         icon = Lucide.Check,
                         enabled = name.isNotBlank() && !busy,
                         loading = busy,

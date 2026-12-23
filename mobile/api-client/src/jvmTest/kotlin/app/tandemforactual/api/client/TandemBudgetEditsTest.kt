@@ -3,6 +3,7 @@ package app.tandemforactual.api.client
 import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.actual.ActualSnapshot
 import app.tandemforactual.data.actual.MovedMoney
+import app.tandemforactual.data.actual.SCHEDULE_POST_DATE_FIELD
 import app.tandemforactual.data.actual.SCHEDULE_POST_TRANSACTION_ID_FIELD
 import app.tandemforactual.data.regions.global.bank.BankProviderAccount
 import app.tandemforactual.data.regions.us.bank.simplefin.SimpleFin
@@ -221,6 +222,7 @@ class TandemBudgetEditsTest {
         client.manageBudgetSchedule("group", schedule.id, "post", null, null, postId, expectedNextDate = postDate)
         client.manageBudgetSchedule("group", schedule.id, "unpost", null, null, postId, expectedNextDate = postDate)
         assertEquals(postDate, nextDate(budget, schedule.id))
+        postsWithAnotherDateAndCompletes(client, budget, schedule.id, postDate)
         client.manageBudgetSchedule("group", schedule.id, "post", null, null, expectedNextDate = postDate, expectedPosted = 0)
         assertFailsWith<IllegalArgumentException> { client.manageBudgetSchedule("group", schedule.id, "post", null, null) }
         assertFailsWith<TandemApiException> { client.manageBudgetSchedule("group", schedule.id, "explode", null, null) }
@@ -250,6 +252,37 @@ class TandemBudgetEditsTest {
                 .records
                 .filter { it.type == "transaction" && it.body["amount"] == JsonPrimitive(-4_550) }
         assertEquals(listOf(JsonPrimitive(dining)), posted.map { it.body["category"] })
+    }
+
+    private suspend fun postsWithAnotherDateAndCompletes(
+        client: TandemApiClient,
+        budget: ActualDirectBudget,
+        id: String,
+        due: String,
+    ) {
+        val posting =
+            buildJsonObject {
+                put(SCHEDULE_POST_TRANSACTION_ID_FIELD, "6f1c2a0e-0000-4000-8000-000000000002")
+                put(SCHEDULE_POST_DATE_FIELD, "2026-11-20")
+            }
+
+        suspend fun records() = budget.snapshot("2026-11-21").records
+
+        suspend fun postedDates() =
+            records().filter { it.type == "transaction" && it.body["schedule"] == JsonPrimitive(id) }.map { it.body["date"] }
+
+        suspend fun completed() = records().first { it.id == id }.body["completed"]
+
+        client.manageBudgetSchedule("group", id, "post", null, null, posting, expectedNextDate = due)
+        assertTrue(JsonPrimitive("2026-11-20") in postedDates())
+        client.manageBudgetSchedule("group", id, "unpost", null, null, posting, expectedNextDate = due)
+        assertFalse(JsonPrimitive("2026-11-20") in postedDates())
+        assertEquals(due, nextDate(budget, id))
+
+        client.manageBudgetSchedule("group", id, "complete", null, null)
+        assertEquals(JsonPrimitive(true), completed())
+        client.manageBudgetSchedule("group", id, "restart", null, null)
+        assertEquals(JsonPrimitive(false), completed())
     }
 
     private suspend fun syncsBankDownloads(

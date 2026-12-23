@@ -14,6 +14,7 @@ class TransactionEditSignTest {
     fun anExistingTransferKeepsItsDirection() {
         assertEquals(500L, signedEditAmount("Transfer", 500, originalAmountMinor = 2_000, wasTransfer = true))
         assertEquals(-500L, signedEditAmount("Transfer", 500, originalAmountMinor = -2_000, wasTransfer = true))
+        assertEquals(-500L, signedEditAmount("Transfer", 500, originalAmountMinor = 0, wasTransfer = true))
     }
 
     @Test

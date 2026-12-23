@@ -14,6 +14,7 @@ import app.tandemforactual.ui.core.BUDGET_PASSWORD_INCORRECT_ERROR_CODE
 import app.tandemforactual.ui.core.MILLIS_PER_SECOND
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.platform.elapsedMillisSinceBoot
 import app.tandemforactual.ui.core.security.DeviceAuthenticator
 import app.tandemforactual.ui.core.security.LocalBackgroundBudgetKeyStore
 import app.tandemforactual.ui.core.security.budgetPasswordSecretId
@@ -21,6 +22,7 @@ import app.tandemforactual.ui.core.session.EncryptedBudgetVault
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.dropUnlock
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.UnlockWait
 import app.tandemforactual.ui.core.ui.BiometricPasswordCheckbox
 import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.feedback.FieldErrorMessage
@@ -43,6 +45,7 @@ import app.tandemforactual.ui.generated.resources.lock_unlock_with_button
 import app.tandemforactual.ui.generated.resources.session_api_budget_key_unsupported
 import app.tandemforactual.ui.generated.resources.session_sync_recovery_choose_budget
 import app.tandemforactual.ui.generated.resources.setup_budget_encryption_password
+import app.tandemforactual.ui.generated.resources.setup_cancel
 import app.tandemforactual.ui.generated.resources.setup_password
 import app.tandemforactual.ui.generated.resources.setup_unlock_your_budget
 import app.tandemforactual.ui.generated.resources.unlock_budget_password_rejected
@@ -72,11 +75,10 @@ internal fun EncryptedBudgetUnlock(
     val form =
         remember(budgetId) {
             val hasStoredPassword = canUseBiometrics && authenticator?.hasStoredSecret(secretId) == true
-            unlockForm(hasStoredPassword, state.biometricLockEnabled, mobileSession.budgetPasswordRejection)
+            unlockForm(hasStoredPassword, budgetId in state.biometricBudgetIds, mobileSession.budgetPasswordRejection)
         }
     val progress = remember { EncryptedBudgetUnlockProgress() }
-    val retryAtMillis = state.unlockRetryAtEpochMillis
-    val waitSeconds = rememberRetryWaitSeconds(mobileSession, retryAtMillis)
+    val waitSeconds = rememberUnlockWaitSeconds(state)
     val unlocker =
         EncryptedBudgetUnlocker(
             state,
@@ -89,7 +91,6 @@ internal fun EncryptedBudgetUnlock(
             progress,
             scope,
             canUseBiometrics,
-            retryAtMillis,
             prompts,
             LocalBackgroundBudgetKeyStore.current,
         )
@@ -117,7 +118,7 @@ internal fun EncryptedBudgetUnlock(
         } else {
             BiometricUnlockForm(form, progress.checking, waitSeconds, biometric, onUnlock = unlocker::unlockWithBiometrics)
         }
-        LockTextAction(stringResource(Res.string.session_sync_recovery_choose_budget), onClick = onChooseBudget)
+        LeaveUnlock(progress, onChooseBudget)
     }
 }
 
@@ -165,20 +166,45 @@ private fun unlockDetail(
         }
     }
 
+/** Other ways on, with **Cancel** once an unlock takes unusually long, as a budget key made to be slow can. */
 @Composable
-private fun rememberRetryWaitSeconds(
-    mobileSession: TandemMobileSession,
-    retryAtMillis: Long,
-): Long {
-    var nowMillis by remember { mutableStateOf(mobileSession.nowEpochMillis()) }
-    LaunchedEffect(retryAtMillis) {
-        while (mobileSession.nowEpochMillis() < retryAtMillis) {
-            nowMillis = mobileSession.nowEpochMillis()
-            delay(MILLIS_PER_SECOND)
+private fun LeaveUnlock(
+    progress: EncryptedBudgetUnlockProgress,
+    onChooseBudget: () -> Unit,
+) {
+    val checking = progress.checking
+    var slow by remember(checking) { mutableStateOf(false) }
+    LaunchedEffect(checking) {
+        if (checking) {
+            delay(SLOW_UNLOCK_MILLIS)
+            slow = true
         }
-        nowMillis = mobileSession.nowEpochMillis()
     }
-    return ((retryAtMillis - nowMillis + MILLIS_PER_SECOND - 1) / MILLIS_PER_SECOND).coerceAtLeast(0)
+    if (slow) LockTextAction(stringResource(Res.string.setup_cancel), onClick = progress::cancel)
+    LockTextAction(stringResource(Res.string.session_sync_recovery_choose_budget)) {
+        progress.cancel()
+        onChooseBudget()
+    }
+}
+
+/** The seconds left of the wait after wrong passwords, counted down once a second. A wait that's over is dropped. */
+@Composable
+internal fun rememberUnlockWaitSeconds(
+    state: AppState,
+    elapsedMillis: () -> Long = ::elapsedMillisSinceBoot,
+): Long {
+    var now by remember { mutableStateOf(elapsedMillis()) }
+    LaunchedEffect(state.unlockWait) {
+        val wait = state.unlockWait.afterRestart(elapsedMillis())
+        state.unlockWait = wait
+        now = elapsedMillis()
+        while (wait.left(now) > 0L) {
+            delay(MILLIS_PER_SECOND)
+            now = elapsedMillis()
+        }
+        state.unlockWait = UnlockWait()
+    }
+    return (state.unlockWait.left(now) + MILLIS_PER_SECOND - 1) / MILLIS_PER_SECOND
 }
 
 /** Password field, biometrics opt-in and unlock button. */
@@ -252,12 +278,12 @@ private fun unlockPromptTitles(budgetName: String): UnlockPromptTitles =
 
 private fun unlockForm(
     hasStoredPassword: Boolean,
-    biometricLockEnabled: Boolean,
+    choseBiometrics: Boolean,
     passwordRejection: String?,
 ): EncryptedBudgetUnlockForm =
     EncryptedBudgetUnlockForm(
         hasStoredPassword = hasStoredPassword,
-        rememberWithBiometrics = hasStoredPassword || biometricLockEnabled,
+        rememberWithBiometrics = hasStoredPassword || choseBiometrics,
         error =
             when (passwordRejection) {
                 BUDGET_PASSWORD_INCORRECT_ERROR_CODE -> uiText(Res.string.unlock_budget_password_rejected)
@@ -265,3 +291,5 @@ private fun unlockForm(
                 else -> null
             },
     )
+
+private const val SLOW_UNLOCK_MILLIS = 3L * MILLIS_PER_SECOND

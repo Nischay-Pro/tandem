@@ -343,6 +343,9 @@ internal class TandemMobileSession(
     /** Budgets whose last sync failed while another one was open, so Sync Center can say so. */
     internal var hiddenSyncFailures by mutableStateOf<Set<String>>(emptySet())
 
+    /** What ends the wait for a budget that is still opening. */
+    internal val storageChanges = MutableStateFlow(StorageChanges())
+
     override val isSyncing: Boolean get() = syncPresentation.isSyncing
 
     /** How many transactions a foreground sync is saving on this device, once its download is done. */
@@ -473,23 +476,27 @@ internal class TandemMobileSession(
         reconcileUncertainOperationId: String?,
         retryQueuedBudgetMutations: Boolean,
         background: Boolean,
-    ): BudgetSyncSummary? =
-        withSynchronizationLock {
-            if (boundEncryptedBudgetId == budgetId) applySealedInbox(budgetId, encryptionPassword)
-            synchronizeSerialized(
-                budgetId = budgetId,
-                encryptionPassword = encryptionPassword,
-                sendQueuedWrites = sendQueuedWrites,
-                reconcileUncertainOperationId = reconcileUncertainOperationId,
-                retryQueuedBudgetMutations = retryQueuedBudgetMutations,
-                background = background,
-            )
+    ): BudgetSyncSummary? {
+        val sync: suspend () -> BudgetSyncSummary? = {
+            openThenSynchronize(budgetId, encryptionPassword, background) {
+                synchronizeSerialized(
+                    budgetId = budgetId,
+                    encryptionPassword = encryptionPassword,
+                    sendQueuedWrites = sendQueuedWrites,
+                    reconcileUncertainOperationId = reconcileUncertainOperationId,
+                    retryQueuedBudgetMutations = retryQueuedBudgetMutations,
+                    background = background,
+                )
+            }
         }
+        val shown = !background && !encryptionPassword.isNullOrBlank() && canOpenAhead(budgetId)
+        return if (shown) shownAsSyncing(budgetId, sync) else sync()
+    }
 
     val canEditRules: Boolean get() = serverCapabilities?.supports("rule-edit") == true
 
     /** One reload at a time, so a reload that read before a sync can't put back the edits that sync just sent. */
-    private val localRecordsMutex = Mutex()
+    internal val localRecordsMutex = Mutex()
 
     override suspend fun loadLocalRecords(budgetId: String) = localRecordsMutex.withLock { loadCachedBudgetRecords(budgetId) }
 

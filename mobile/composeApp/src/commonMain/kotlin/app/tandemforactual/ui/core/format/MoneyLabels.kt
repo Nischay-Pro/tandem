@@ -83,17 +83,14 @@ internal fun AppState.maskedScheduledAmount(
     incoming: Boolean,
 ): String = if (incoming) maskedSignedCurrency(minorUnits) else maskedCurrency(minorUnits)
 
-/** Both ends with their own sign, the smaller payment first when the two are both money in or both money out. */
+/** Both ends with their own sign, in the order Actual keeps and shows them. */
 @Composable
 private fun AppState.formatCurrencyRange(
     range: Pair<Long, Long>,
     incoming: Boolean,
 ): String {
-    val low = minOf(range.first, range.second)
-    val high = maxOf(range.first, range.second)
-    val (from, to) = if (high <= 0) high to low else low to high
     val format: (Long) -> String = { if (incoming) formatSignedCurrency(it) else formatCurrency(it) }
-    return stringResource(Res.string.amount_range, format(from), format(to))
+    return stringResource(Res.string.amount_range, format(range.first), format(range.second))
 }
 
 /** Each pair of [lows] and [highs] in words, for reading out a chart's band point by point. */

@@ -44,7 +44,7 @@ The other switches are dimmed until you turn background sync on. An alert that w
 
 ### Sync and safety
 
-- **Sync reminders**: when background sync fails.
+- **Sync reminders**: when background sync fails. If a newer Actual made the budget's encryption key in a way this version of Tandem can't read, the reminder says **Update Tandem**.
 - **Needs review alerts**: when a change needs review.
 - **Rejected edit alerts**: when Actual rejects an edit.
 - **Changes from other devices**: after a background sync, when another device edited this budget. Devices are named as on [Household](household.md). Actual records devices, not people.

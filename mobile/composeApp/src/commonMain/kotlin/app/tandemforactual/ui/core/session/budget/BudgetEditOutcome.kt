@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.session.budget
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import app.tandemforactual.data.actual.CHANGED_ON_ANOTHER_DEVICE
 import app.tandemforactual.data.store.completeBudgetMutationAfterConfirmation
 import app.tandemforactual.data.store.markBudgetMutationConflict
 import app.tandemforactual.data.store.markBudgetMutationRejected
@@ -23,7 +24,6 @@ import app.tandemforactual.ui.core.session.awaitCategoryCreateRefresh
 import app.tandemforactual.ui.core.session.awaitCategoryGroupRefresh
 import app.tandemforactual.ui.core.session.awaitRefresh
 import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
-import app.tandemforactual.ui.core.session.budget.BudgetEdits
 import app.tandemforactual.ui.core.session.budgetMutationFailureDisposition
 import app.tandemforactual.ui.core.session.budgetMutationFailureMessage
 import app.tandemforactual.ui.core.session.budgetMutationNeedsRefresh
@@ -374,6 +374,7 @@ private suspend fun BudgetEditQueue.failRejected(
     request: QueuedBudgetReorder,
     actionOutcome: BudgetActionOutcome,
 ) {
+    if (actionOutcome.errorCode == CHANGED_ON_ANOTHER_DEVICE) return settleStoppedByNewerChange(request)
     val failure = queuedMutationFailureMessage(request.kind, actionOutcome.errorCode)
     updateBudgetReorderQueue { it.failHeadAfterSend(request, failure, storedRejected = true) }
     if (request.kind == BudgetReorderKind.RESTORE_CATEGORY) {

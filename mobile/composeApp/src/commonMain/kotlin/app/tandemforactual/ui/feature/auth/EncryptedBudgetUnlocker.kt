@@ -8,6 +8,7 @@ import app.tandemforactual.api.client.BUDGET_KEY_UNSUPPORTED_ERROR
 import app.tandemforactual.ui.core.BUDGET_PASSWORD_INCORRECT_ERROR_CODE
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.platform.elapsedMillisSinceBoot
 import app.tandemforactual.ui.core.security.DeviceAuthenticator
 import app.tandemforactual.ui.core.security.budgetPasswordSecretId
 import app.tandemforactual.ui.core.session.DeviceCredentialStore
@@ -16,12 +17,16 @@ import app.tandemforactual.ui.core.session.EncryptedBudgetVault
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.UnlockSecret
 import app.tandemforactual.ui.core.session.asksForVaultPassword
+import app.tandemforactual.ui.core.session.closedUnlessUnlocked
 import app.tandemforactual.ui.core.session.dropUnlock
 import app.tandemforactual.ui.core.session.reopenWithKeptPassword
-import app.tandemforactual.ui.core.session.unlockEncryptedBudget
+import app.tandemforactual.ui.core.session.tryUnlock
 import app.tandemforactual.ui.core.session.unlockSecret
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.UnlockWait
+import app.tandemforactual.ui.core.state.chooseBiometrics
 import app.tandemforactual.ui.core.state.forgetChangedBackgroundPassword
+import app.tandemforactual.ui.core.state.unlockWaitMillis
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.auth_other_password_wrong
 import app.tandemforactual.ui.generated.resources.auth_password_check_failed
@@ -33,7 +38,9 @@ import app.tandemforactual.ui.generated.resources.auth_unlock_needs_sign_in
 import app.tandemforactual.ui.generated.resources.session_api_budget_key_unsupported
 import app.tandemforactual.ui.generated.resources.unlock_budget_password_rejected
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -72,6 +79,12 @@ internal class UnlockPromptTitles(
 internal class EncryptedBudgetUnlockProgress {
     var checking by mutableStateOf(false)
     var prompting by mutableStateOf(false)
+    var check: Job? = null
+
+    /** Stops waiting for a check; what it finds later is dropped. */
+    fun cancel() {
+        check?.cancel()
+    }
 
     /** The lock the last check was started for, by [AppLockState.timeoutLocks]. What it finds opens no later one. */
     var startedForLock = 0
@@ -89,9 +102,9 @@ internal class EncryptedBudgetUnlocker(
     private val progress: EncryptedBudgetUnlockProgress,
     private val scope: CoroutineScope,
     private val canUseBiometrics: Boolean,
-    private val retryAtMillis: Long,
     private val prompts: UnlockPromptTitles,
     private val backgroundKeyStore: DeviceCredentialStore? = null,
+    private val elapsedMillis: () -> Long = ::elapsedMillisSinceBoot,
 ) {
     private val budgetId = state.selectedBudgetId
     private val secretId = budgetPasswordSecretId(budgetId)
@@ -105,34 +118,22 @@ internal class EncryptedBudgetUnlocker(
         progress.checking = true
         progress.startedForLock = lockState.timeoutLocks
         form.error = null
-        scope.launch {
-            try {
-                if (vault != null) {
-                    val checked = mobileSession.unlockEncryptedBudget(vault, budgetId, candidate, vaultKey)
-                    val result =
-                        if (checked.asksForVaultPassword()) {
-                            state.tryKeptPassword(
-                                mobileSession,
-                                vault,
-                                budgetId,
-                                checked,
-                                candidate,
-                                backgroundKeyStore,
-                            )
-                        } else {
-                            checked
-                        }
-                    if (lockState.lockedSince(progress.startedForLock)) return@launch mobileSession.dropUnlock(budgetId)
+        progress.check =
+            scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                try {
+                    if (vault != null) {
+                        val result = state.unlockVault(mobileSession, vault, budgetId, candidate, vaultKey, backgroundKeyStore)
+                        if (lockState.lockedSince(progress.startedForLock)) return@launch mobileSession.dropUnlock(budgetId)
+                        progress.checking = false
+                        applyVaultResult(result, candidate, fromBiometrics)
+                        if (result == EncryptedBudgetUnlockResult.UNLOCKED && fromBiometrics && vaultKey == null) keepVaultKey(candidate)
+                    } else {
+                        unlockBySync(candidate, fromBiometrics)
+                    }
+                } finally {
                     progress.checking = false
-                    applyVaultResult(result, candidate, fromBiometrics)
-                    if (result == EncryptedBudgetUnlockResult.UNLOCKED && fromBiometrics && vaultKey == null) keepVaultKey(candidate)
-                } else {
-                    unlockBySync(candidate, fromBiometrics)
                 }
-            } finally {
-                progress.checking = false
             }
-        }
     }
 
     fun unlockWithBiometrics() {
@@ -155,7 +156,7 @@ internal class EncryptedBudgetUnlocker(
         }
     }
 
-    private fun waitingToRetry(): Boolean = mobileSession.nowEpochMillis() < retryAtMillis
+    private fun waitingToRetry(): Boolean = state.unlockWait.left(elapsedMillis()) > 0L
 
     private fun readyToPrompt(): Boolean = !progress.prompting && !progress.checking && !waitingToRetry()
 
@@ -244,7 +245,7 @@ internal class EncryptedBudgetUnlocker(
     ) {
         if (lockState.lockedSince(lock)) return
         state.unlockFailureCount = 0
-        state.unlockRetryAtEpochMillis = 0L
+        state.unlockWait = UnlockWait()
         state.encryptedPassword = candidate
         mobileSession.sessionScope.launch { state.forgetChangedBackgroundPassword(backgroundKeyStore, budgetId, candidate) }
         lockState.unlock()
@@ -257,7 +258,7 @@ internal class EncryptedBudgetUnlocker(
     ) {
         when {
             fromBiometrics || authenticator == null -> {
-                state.biometricLockEnabled = biometricUnlockAfterUnlock(state.biometricLockEnabled, fromBiometrics, kept = null)
+                if (fromBiometrics) state.chooseBiometrics(budgetId, on = true)
                 unlockWith(candidate)
             }
 
@@ -269,19 +270,14 @@ internal class EncryptedBudgetUnlocker(
                     prompts.remember,
                 ) { stored ->
                     if (!stored && form.savedWasRefused) authenticator.deleteSecret(secretId)
-                    state.biometricLockEnabled = biometricUnlockAfterUnlock(state.biometricLockEnabled, false, kept = stored.takeIf { it })
+                    if (stored) state.chooseBiometrics(budgetId, on = true)
                     unlockWith(candidate, lock)
                 }
             }
 
             else -> {
                 authenticator.deleteSecret(secretId)
-                state.biometricLockEnabled =
-                    biometricUnlockAfterPasswordChoice(
-                        current = state.biometricLockEnabled,
-                        canStorePassword = canUseBiometrics,
-                        rememberPassword = form.rememberWithBiometrics,
-                    )
+                if (canUseBiometrics) state.chooseBiometrics(budgetId, on = false)
                 unlockWith(candidate)
             }
         }
@@ -291,7 +287,7 @@ internal class EncryptedBudgetUnlocker(
         fromBiometrics: Boolean,
         forget: Boolean = true,
     ) {
-        state.countUnlockFailure(mobileSession.nowEpochMillis())
+        state.countUnlockFailure(elapsedMillis())
         if (fromBiometrics) {
             form.savedWasRefused = true
             if (forget) {
@@ -303,47 +299,30 @@ internal class EncryptedBudgetUnlocker(
     }
 }
 
-/** Tries the password kept for background work on a vault [proven] doesn't open, and forgets it when it's no use. */
-private suspend fun AppState.tryKeptPassword(
+/**
+ * Unlocks [vault] with [candidate]. When that is right but the vault needs another password, tries the one kept for
+ * background work first, and forgets it when it's no use.
+ */
+private suspend fun AppState.unlockVault(
     session: TandemMobileSession,
     vault: EncryptedBudgetVault,
     budgetId: String,
-    asked: EncryptedBudgetUnlockResult,
-    proven: String,
+    candidate: String,
+    vaultKey: ByteArray?,
     keyStore: DeviceCredentialStore?,
-): EncryptedBudgetUnlockResult {
-    val kept = session.reopenWithKeptPassword(vault, budgetId, proven, keyStore)
-    if (kept == EncryptedBudgetUnlockResult.VAULT_PASSWORD_WRONG) forgetChangedBackgroundPassword(keyStore, budgetId, proven)
-    return kept?.takeIf { it == EncryptedBudgetUnlockResult.UNLOCKED } ?: asked
-}
+): EncryptedBudgetUnlockResult =
+    session.closedUnlessUnlocked(budgetId) {
+        val result = session.tryUnlock(vault, budgetId, candidate, vaultKey)
+        val kept = if (result.asksForVaultPassword()) session.reopenWithKeptPassword(vault, budgetId, candidate, keyStore) else null
+        if (kept == EncryptedBudgetUnlockResult.VAULT_PASSWORD_WRONG) forgetChangedBackgroundPassword(keyStore, budgetId, candidate)
+        kept?.takeIf { it == EncryptedBudgetUnlockResult.UNLOCKED } ?: result
+    }
 
 /** Counts a wrong password, which makes the next try wait after every few. */
-internal fun AppState.countUnlockFailure(nowEpochMillis: Long) {
+internal fun AppState.countUnlockFailure(elapsedMillis: Long) {
     unlockFailureCount += 1
-    unlockWaitMillis(unlockFailureCount).takeIf { it > 0 }?.let { unlockRetryAtEpochMillis = nowEpochMillis + it }
+    unlockWaitMillis(unlockFailureCount).takeIf { it > 0 }?.let { unlockWait = UnlockWait(it, elapsedMillis) }
 }
-
-/**
- * The Biometric unlock setting after an encrypted budget unlocks: on when biometrics unlocked it or its password was
- * just kept behind biometrics, off when the person chose not to keep it, otherwise unchanged.
- */
-internal fun biometricUnlockAfterUnlock(
-    current: Boolean,
-    fromBiometrics: Boolean,
-    kept: Boolean?,
-): Boolean = fromBiometrics || (kept ?: current)
-
-/** A hidden remember-password option must leave the separate app-lock preference alone. */
-internal fun biometricUnlockAfterPasswordChoice(
-    current: Boolean,
-    canStorePassword: Boolean,
-    rememberPassword: Boolean,
-): Boolean =
-    biometricUnlockAfterUnlock(
-        current = current,
-        fromBiometrics = false,
-        kept = rememberPassword.takeIf { canStorePassword },
-    )
 
 /** Whether [this] counts as a wrong password: it adds to the wait before the next try and drops a saved password. */
 internal fun EncryptedBudgetUnlockResult.rejectsPassword(): Boolean =

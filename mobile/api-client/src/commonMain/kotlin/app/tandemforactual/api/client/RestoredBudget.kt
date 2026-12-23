@@ -3,6 +3,8 @@ package app.tandemforactual.api.client
 import app.tandemforactual.data.actual.ActualDatabase
 import app.tandemforactual.data.database.ActualBudgetFiles
 import kotlin.uuid.Uuid
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
@@ -17,19 +19,23 @@ data class RestoredBudget(
  * Uploads a backup's Actual database to the server as a new budget, as Actual's import does: it gets a new file id and
  * sync group, so the budget the backup came from is never touched, here or on the server. The copy is first cleared
  * of its sync history like Actual's `resetSync`. A backup of an end-to-end encrypted budget goes up encrypted under
- * the same key, which [budgetPassword] must open; otherwise nothing is uploaded.
+ * the same key, which [budgetPassword] must open; otherwise nothing is uploaded. Until [onUpload] is called, cancelling
+ * leaves nothing behind.
  */
 suspend fun TandemApiClient.restoreBudgetAsNew(
     database: ByteArray,
     metadataJson: String?,
     name: String,
     budgetPassword: String?,
+    onUpload: () -> Unit = {},
 ): RestoredBudget =
     call {
         val server = requireServer()
         val files = budgetFiles ?: throw TandemApiException("not_supported")
         val (prepared, keyInfo) = prepareForUpload(files, database)
-        val key = keyInfo?.let { ActualUploadKey(it.unlock(budgetPassword), it.salt.orEmpty(), it.test.orEmpty()) }
+        val key = keyInfo?.let { ActualUploadKey(keyWork.key(it, budgetPassword), it.salt.orEmpty(), it.test.orEmpty()) }
+        onUpload()
+        currentCoroutineContext().ensureActive()
         val uploaded = server.uploadBudget(null, name, prepared, restoredMetadata(metadataJson), key, newId)
         RestoredBudget(uploaded.groupId, name, key != null)
     }

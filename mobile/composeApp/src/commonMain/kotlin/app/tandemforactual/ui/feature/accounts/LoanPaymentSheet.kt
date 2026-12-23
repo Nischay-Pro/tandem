@@ -35,6 +35,7 @@ import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
+import app.tandemforactual.ui.core.state.rememberAcrossPanes
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.core.state.transactionTakesCategory
 import app.tandemforactual.ui.core.ui.AccountActionDropdown
@@ -209,9 +210,11 @@ internal fun LoanPaymentSheet(
 ) {
     val budgetId = state.selectedBudgetId
     val sources = remember(mobileSession.accountRecords, loan.id) { paymentSources(mobileSession.accountRecords, loan.id) }
-    var sourceId by remember(loan.id, visible) { mutableStateOf(sources.firstOrNull()?.first.orEmpty()) }
-    var categoryId by remember(loan.id, visible) { mutableStateOf<String?>(null) }
-    var escrowText by remember(loan.id, visible) { mutableStateOf("") }
+    var sourceId by state.paneMemory.rememberAcrossPanes("loan-payment-source", loan.id, visible) {
+        mutableStateOf(sources.firstOrNull()?.first.orEmpty())
+    }
+    var categoryId by state.paneMemory.rememberAcrossPanes("loan-payment-category", loan.id, visible) { mutableStateOf<String?>(null) }
+    var escrowText by state.paneMemory.rememberAcrossPanes("loan-payment-escrow", loan.id, visible) { mutableStateOf("") }
     val started = PendingLoanPayments.attempt(budgetId, loan.id)
     val submitting = PendingLoanPayments.isRunning(budgetId, loan.id)
     val payment = started?.payment ?: split.copy(escrowMinor = state.parseAmountMinorUnits(escrowText)?.coerceAtLeast(0) ?: 0L)

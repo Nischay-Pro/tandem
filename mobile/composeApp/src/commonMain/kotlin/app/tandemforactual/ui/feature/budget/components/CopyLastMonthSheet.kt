@@ -2,16 +2,11 @@
 
 package app.tandemforactual.ui.feature.budget.components
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import app.tandemforactual.data.queued.queuedBudgetRows
 import app.tandemforactual.data.store.observeRecords
 import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
@@ -27,6 +22,7 @@ import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.monthBefore
 import app.tandemforactual.ui.core.state.queuedEdits
+import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -35,7 +31,6 @@ import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
-import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
@@ -78,21 +73,15 @@ internal fun CopyLastMonthSheet(
                 )
             },
             actions = {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                ActionButtonRow {
                     TandemActionButton(
                         stringResource(Res.string.budget_cancel),
                         TandemActionButtonTone.NEUTRAL,
-                        modifier = Modifier.weight(1f),
                         enabled = !mobileSession.isPerformingBudgetAction,
                     ) { onDismiss() }
                     TandemActionButton(
                         stringResource(if (mobileSession.isPerformingBudgetAction) Res.string.budget_copying else Res.string.budget_copy),
                         TandemActionButtonTone.DESTRUCTIVE,
-                        modifier = Modifier.weight(1f),
                         enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction,
                         loading = mobileSession.isPerformingBudgetAction,
                     ) {

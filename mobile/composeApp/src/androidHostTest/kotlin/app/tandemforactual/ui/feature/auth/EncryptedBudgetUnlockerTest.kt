@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.feature.auth
 
+import app.tandemforactual.api.client.BudgetKeyWork
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.ui.core.security.DeviceAuthResult
@@ -9,6 +10,8 @@ import app.tandemforactual.ui.core.session.PendingEncryptedBudget
 import app.tandemforactual.ui.core.session.SEALED_COPY_PASSWORD
 import app.tandemforactual.ui.core.session.SealedCopy
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.bindEncryptedBudgetDatabase
+import app.tandemforactual.ui.core.session.dropUnlock
 import app.tandemforactual.ui.core.session.markVaultUnsentEdits
 import app.tandemforactual.ui.core.session.newDatabase
 import app.tandemforactual.ui.core.session.stopWork
@@ -22,7 +25,9 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.runner.RunWith
@@ -39,6 +44,53 @@ class EncryptedBudgetUnlockerTest {
             unlocker(session, AppState(), form(), progress) { error("vault unavailable") }.submit("password", fromBiometrics = false)
 
             withTimeout(5_000) { while (progress.checking) delay(5) }
+        }
+
+    @Test
+    fun cancellingASlowCheckFreesTheButtons(): Unit =
+        runBlocking {
+            val progress = EncryptedBudgetUnlockProgress()
+            val client = TandemApiClient(budgetFiles = SealedCopy, keyWork = BudgetKeyWork { awaitCancellation() })
+            val session = TandemMobileSession(client, null, { 1_000L })
+            unlocker(session, AppState(), form(), progress) { null }.submit("password", fromBiometrics = false)
+            delay(50)
+            assertTrue(progress.checking)
+
+            progress.cancel()
+
+            withTimeout(5_000) { while (progress.checking) delay(5) }
+        }
+
+    @Test
+    fun cancellingWhileTheVaultOpensForgetsItsKey(): Unit =
+        runBlocking {
+            val main = newDatabase()
+            val saved = newDatabase()
+            val session = TandemMobileSession(TandemApiClient(budgetFiles = SealedCopy), main, { 1_000L })
+            val state = AppState()
+            val progress = EncryptedBudgetUnlockProgress()
+            val opening = CompletableDeferred<Unit>()
+            val release = CompletableDeferred<Unit>()
+            val forgotten = mutableListOf<String>()
+            unlocker(session, state, form(), progress, forgotten = forgotten) {
+                opening.complete(Unit)
+                release.await()
+                saved
+            }.submit(SEALED_COPY_PASSWORD, fromBiometrics = false)
+            opening.await()
+            val check = checkNotNull(progress.check)
+
+            progress.cancel()
+            release.complete(Unit)
+            withTimeout(5_000) { check.join() }
+
+            assertEquals(listOf("budget-1"), forgotten)
+            assertNull(session.boundEncryptedBudgetId)
+            assertNull(session.scheduleActionEncryptionPasswords["budget-1"])
+            assertEquals(0, state.unlockFailureCount)
+            session.stopWork()
+            main.close()
+            saved.close()
         }
 
     @Test
@@ -98,6 +150,28 @@ class EncryptedBudgetUnlockerTest {
                 main.close()
                 saved.close()
             }
+        }
+
+    @Test
+    fun cancellingWhileALateCheckIsDroppedStillDropsIt(): Unit =
+        runBlocking {
+            val main = newDatabase()
+            val saved = newDatabase()
+            val session = TandemMobileSession(TandemApiClient(budgetFiles = SealedCopy), main, { 1_000L })
+            session.bindEncryptedBudgetDatabase("budget-1", saved)
+            session.scheduleActionEncryptionPasswords["budget-1"] = SEALED_COPY_PASSWORD
+            session.synchronizationMutex.lock()
+            val dropping = launch(Dispatchers.Unconfined) { session.dropUnlock("budget-1") }
+
+            dropping.cancel()
+            session.synchronizationMutex.unlock()
+            withTimeout(5_000) { dropping.join() }
+
+            assertNull(session.boundEncryptedBudgetId)
+            assertNull(session.scheduleActionEncryptionPasswords["budget-1"])
+            session.stopWork()
+            main.close()
+            saved.close()
         }
 
     @Test
@@ -218,24 +292,25 @@ class EncryptedBudgetUnlockerTest {
         authenticator: DeviceAuthenticator? = null,
         hasVault: Boolean = true,
         lockState: AppLockState = AppLockState(),
+        forgotten: MutableList<String> = mutableListOf(),
         open: suspend () -> TandemDatabase?,
     ) = EncryptedBudgetUnlocker(
         state = state.apply { selectedBudgetId = "budget-1" },
         mobileSession = session,
         authenticator = authenticator,
-        vault = ScriptedVault(hasVault, open),
+        vault = ScriptedVault(hasVault, forgotten, open),
         lockState = lockState,
         onUnlocked = {},
         form = form,
         progress = progress,
         scope = CoroutineScope(Dispatchers.Unconfined + CoroutineExceptionHandler { _, _ -> }),
         canUseBiometrics = authenticator?.canStoreSecrets() == true,
-        retryAtMillis = 0L,
         prompts = UnlockPromptTitles("Unlock", "Speed up", "Remember"),
     )
 
     private class ScriptedVault(
         private val hasVault: Boolean,
+        private val forgotten: MutableList<String>,
         private val onOpen: suspend () -> TandemDatabase?,
     ) : EncryptedBudgetVault {
         override fun hasStore(budgetId: String) = hasVault
@@ -249,6 +324,10 @@ class EncryptedBudgetUnlockerTest {
             budgetId: String,
             password: String,
         ): PendingEncryptedBudget = error("not used")
+
+        override fun forgetKey(budgetId: String) {
+            forgotten += budgetId
+        }
 
         override fun delete(budgetId: String) = Unit
 

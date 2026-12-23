@@ -50,14 +50,11 @@ import app.tandemforactual.ui.generated.resources.date_picker_previous_month
 import app.tandemforactual.ui.generated.resources.header_budget_options
 import app.tandemforactual.ui.generated.resources.header_choose_budget
 import app.tandemforactual.ui.generated.resources.header_choose_month
-import app.tandemforactual.ui.generated.resources.nav_add_transaction
-import app.tandemforactual.ui.generated.resources.nav_read_only_on
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.ChevronLeft
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.EllipsisVertical
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Plus
 import org.jetbrains.compose.resources.stringResource
 
 /** Budget tab header: budget name, sync caption, add and sync buttons, options menu, and the month switcher. */
@@ -93,15 +90,7 @@ internal fun BudgetAppHeader(
             ) {
                 HeaderMenuButton(route, LocalInterfaceMode.current, onOpenMenu)
                 BudgetHeaderTitle(headerTitle, syncCaption, syncStatus, onBudget)
-                if (onAddTransaction != null) {
-                    TandemIconButton(
-                        Lucide.Plus,
-                        stringResource(if (addTransactionEnabled) Res.string.nav_add_transaction else Res.string.nav_read_only_on),
-                        enabled = addTransactionEnabled,
-                        iconSizeDp = 20,
-                        onClick = onAddTransaction,
-                    )
-                }
+                if (onAddTransaction != null) HeaderAddButton(addTransactionEnabled, onAddTransaction)
                 MainCloudStatusButton(syncStatus, pendingWriteStatuses, onSync)
                 Box {
                     TandemIconButton(

@@ -55,6 +55,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -74,6 +75,7 @@ class PlanningBackupRestoreTest {
         session: TandemMobileSession,
         scope: CoroutineScope,
         reports: MutableList<Pair<UiText, InlineMessageKind>>,
+        uploads: Boolean = false,
         restoreBudget: suspend (OpenedBackup.Contents, String, String?) -> RestoredBudget = { _, _, _ -> error("Not restoring a budget") },
     ) = BackupFlow(
         home,
@@ -87,7 +89,10 @@ class PlanningBackupRestoreTest {
         {
             reports += it
         },
-        restoreBudget,
+        { backup, name, password, onUpload ->
+            if (uploads) onUpload()
+            restoreBudget(backup, name, password)
+        },
     )
 
     private suspend fun BackupFlow.settle() {
@@ -256,6 +261,29 @@ class PlanningBackupRestoreTest {
             assertFalse(flow.needsBudgetPassword)
             assertNull(flow.pendingRestore)
             flow.confirmRestore()
+        }
+
+    @Test
+    fun aRestoreCanBeCancelledOnlyUntilItUploads(): Unit =
+        runBlocking {
+            for (uploads in listOf(false, true)) {
+                val wait = CompletableDeferred<RestoredBudget>()
+                val reports = mutableListOf<Pair<UiText, InlineMessageKind>>()
+                val session = TandemMobileSession(TandemApiClient(), null, { 100L })
+                val flow = flow(session, this, reports, uploads) { _, _, _ -> wait.await() }
+                flow.onPicked(BudgetBackupFile.build(TEST_DATABASE, """{"id":"b1"}""", null, null))
+                flow.settle()
+                flow.confirmRestore("secret")
+                while (uploads && !flow.uploading) delay(5)
+
+                flow.cancelRestore()
+
+                assertEquals(uploads, flow.pendingRestore != null)
+                wait.complete(RestoredBudget("b9", "Home", encrypted = true))
+                flow.settle()
+                assertEquals(if (uploads) 1 else 0, reports.size)
+                assertFalse(flow.uploading)
+            }
         }
 
     @Test

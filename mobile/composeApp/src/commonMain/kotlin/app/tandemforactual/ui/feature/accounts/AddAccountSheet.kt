@@ -6,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.DropdownMenu
@@ -32,6 +31,7 @@ import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.recordName
+import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
@@ -129,15 +129,10 @@ private fun AddAccountSheetActions(
     onCancel: () -> Unit,
 ) {
     val balanceMinor = startingBalanceMinor(sheet.balance) { state.parseAmountMinorUnits(it) }
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    ActionButtonRow {
         TandemActionButton(
             stringResource(Res.string.accounts_cancel),
             TandemActionButtonTone.NEUTRAL,
-            Modifier.weight(1f),
             enabled = !mobileSession.isPerformingBudgetAction,
             onClick = onCancel,
         )
@@ -146,7 +141,6 @@ private fun AddAccountSheetActions(
                 if (mobileSession.isPerformingBudgetAction) Res.string.accounts_adding else Res.string.accounts_add_account,
             ),
             TandemActionButtonTone.PRIMARY,
-            Modifier.weight(1f),
             icon = Lucide.Plus,
             enabled = !mobileSession.isPerformingBudgetAction && sheet.name.isNotBlank() && balanceMinor != null,
             loading = mobileSession.isPerformingBudgetAction,

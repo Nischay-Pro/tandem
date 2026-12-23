@@ -26,6 +26,7 @@ import app.tandemforactual.ui.core.ui.ChoiceSearchDialog
 import app.tandemforactual.ui.core.ui.DAY_STEPPERS_INLINE_WIDTH
 import app.tandemforactual.ui.core.ui.DayStepButtons
 import app.tandemforactual.ui.design.rows.DividerLine
+import app.tandemforactual.ui.design.rows.RowProblem
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.TransactionPickerRow
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -78,6 +79,7 @@ internal fun ScheduleDateRow(
     label: String,
     onClickLabel: String,
     date: String,
+    problem: RowProblem,
     onStep: (String) -> Unit,
     onClick: () -> Unit,
 ) {
@@ -90,6 +92,7 @@ internal fun ScheduleDateRow(
                 onClickLabel,
                 Lucide.CalendarDays,
                 label = label,
+                problem = problem,
                 trailing = if (inline) steppers else null,
                 onClick = onClick,
             )
@@ -122,6 +125,7 @@ internal fun SchedulePartyFields(
             stringResource(Res.string.route_choose_payee),
             Lucide.Receipt,
             label = stringResource(Res.string.sync_field_payee),
+            problem = draft.rowProblem(PAYEE_FIELD),
         ) { picking = PAYEE_FIELD }
         DividerLine()
         TransactionPickerRow(
@@ -139,10 +143,9 @@ internal fun SchedulePartyFields(
             stringResource(Res.string.accounts_choose_account),
             Lucide.WalletCards,
             label = stringResource(Res.string.sync_field_account),
+            problem = draft.rowProblem(ACCOUNT_FIELD),
         ) { picking = ACCOUNT_FIELD }
     }
-    ScheduleFieldError(draft, PAYEE_FIELD)
-    ScheduleFieldError(draft, ACCOUNT_FIELD)
     SchedulePartyPickers(draft, options, picking, noCategory) { picking = null }
 }
 

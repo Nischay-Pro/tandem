@@ -1,15 +1,19 @@
 package app.tandemforactual.ui.core.session.schedules
 
 import app.tandemforactual.data.store.cancelQueuedScheduleAction
+import app.tandemforactual.data.store.discardWrite
+import app.tandemforactual.ui.core.COMPLETE_ACTION
 import app.tandemforactual.ui.core.DELETE_ACTION
 import app.tandemforactual.ui.core.POST_ACTION
 import app.tandemforactual.ui.core.QUEUED_STATUS
+import app.tandemforactual.ui.core.RESTART_ACTION
 import app.tandemforactual.ui.core.RESTORE_ACTION
 import app.tandemforactual.ui.core.SENDING_STATUS
 import app.tandemforactual.ui.core.SKIP_ACTION
 import app.tandemforactual.ui.core.UNPOST_ACTION
 import app.tandemforactual.ui.core.UNSKIP_ACTION
 import app.tandemforactual.ui.core.session.recoverExpected
+import app.tandemforactual.ui.core.session.waitsForNewerChoice
 import kotlinx.serialization.json.JsonObject
 
 /**
@@ -52,6 +56,18 @@ internal suspend fun ScheduleActionController.undoScheduleSkip(
     dropWaiting(budgetId, scheduleId, SKIP_ACTION) ||
         manageBudgetSchedule(budgetId, scheduleId, UNSKIP_ACTION, null, encryptionPassword, expectedNextDate = skippedDate)
 
+/** Takes back completing a schedule, or [restarted] it: one still waiting is dropped, and one already sent is reversed. */
+internal suspend fun ScheduleActionController.undoScheduleCompletion(
+    budgetId: String,
+    scheduleId: String,
+    restarted: Boolean,
+    encryptionPassword: String?,
+): Boolean {
+    val done = if (restarted) RESTART_ACTION else COMPLETE_ACTION
+    val reverse = if (restarted) COMPLETE_ACTION else RESTART_ACTION
+    return dropWaiting(budgetId, scheduleId, done) || manageBudgetSchedule(budgetId, scheduleId, reverse, null, encryptionPassword)
+}
+
 /** Whether [scheduleId]'s action is being sent to Actual, or the budget is refreshing, so its result isn't on screen yet. */
 internal fun ScheduleActionController.isApplying(
     budgetId: String,
@@ -63,12 +79,22 @@ private suspend fun ScheduleActionController.dropWaiting(
     scheduleId: String,
     action: String,
 ): Boolean {
-    val waiting = pendingScheduleActionsFor(budgetId, scheduleId).lastOrNull { it.action == action && it.status == QUEUED_STATUS }
+    val waiting =
+        pendingScheduleActionsFor(budgetId, scheduleId).lastOrNull {
+            it.action == action && (it.status == QUEUED_STATUS || it.waitsForNewerChoice())
+        }
     val repository = host.repository
     val dropped =
         waiting != null &&
             repository != null &&
-            recoverExpected({ repository.cancelQueuedScheduleAction(waiting.operationId) }) { false }
+            recoverExpected({
+                if (waiting.waitsForNewerChoice()) {
+                    repository.discardWrite(waiting.operationId)
+                    true
+                } else {
+                    repository.cancelQueuedScheduleAction(waiting.operationId)
+                }
+            }) { false }
     if (dropped) refreshScheduleActionQueue(budgetId)
     return dropped
 }

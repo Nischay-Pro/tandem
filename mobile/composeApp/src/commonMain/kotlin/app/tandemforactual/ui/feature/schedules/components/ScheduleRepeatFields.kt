@@ -2,13 +2,15 @@
 
 package app.tandemforactual.ui.feature.schedules.components
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.actual.upcomingScheduleDates
 import app.tandemforactual.ui.core.START_FIELD
@@ -20,13 +22,19 @@ import app.tandemforactual.ui.core.ui.DatePickerDialog
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
+import app.tandemforactual.ui.design.feedback.FeedbackMessage
+import app.tandemforactual.ui.design.feedback.FeedbackMessageView
+import app.tandemforactual.ui.design.feedback.FeedbackPresentation
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.templates.ToggleRow
-import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.TandemMotion
+import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.backup_interval_daily
 import app.tandemforactual.ui.generated.resources.backup_interval_monthly
@@ -44,6 +52,7 @@ import app.tandemforactual.ui.generated.resources.schedules_every_months
 import app.tandemforactual.ui.generated.resources.schedules_every_weeks
 import app.tandemforactual.ui.generated.resources.schedules_every_years
 import app.tandemforactual.ui.generated.resources.schedules_next_dates
+import app.tandemforactual.ui.generated.resources.schedules_next_dates_title
 import app.tandemforactual.ui.generated.resources.schedules_no_upcoming_dates
 import app.tandemforactual.ui.generated.resources.schedules_number_of_repeats
 import app.tandemforactual.ui.generated.resources.schedules_remove_day
@@ -131,6 +140,7 @@ internal fun ScheduleRepeatFields(draft: ScheduleEditDraft) {
             stringResource(if (draft.frequencyDraft == "once") Res.string.sync_field_date else Res.string.schedules_starts),
             stringResource(Res.string.date_picker_choose_date),
             draft.dateDraft,
+            draft.rowProblem("startDate"),
             onStep = {
                 draft.dateDraft = it
                 draft.clearEditError("startDate")
@@ -139,7 +149,6 @@ internal fun ScheduleRepeatFields(draft: ScheduleEditDraft) {
             draft.datePickerTarget = START_FIELD
         }
     }
-    ScheduleFieldError(draft, "startDate")
     if (draft.frequencyDraft != "once") {
         TextFieldCard(
             stringResource(intervalLabel(draft.frequencyDraft)),
@@ -275,6 +284,7 @@ private fun ScheduleEndFields(draft: ScheduleEditDraft) {
                 stringResource(Res.string.schedules_end_date),
                 stringResource(Res.string.schedules_choose_end_date),
                 draft.endDateDraft,
+                draft.rowProblem("endDate"),
                 onStep = {
                     draft.endDateDraft = it
                     draft.clearEditError("endDate")
@@ -282,7 +292,6 @@ private fun ScheduleEndFields(draft: ScheduleEditDraft) {
             ) { draft.datePickerTarget = "end" }
         }
     }
-    if (draft.endModeDraft == "on_date") ScheduleFieldError(draft, "endDate")
     if (draft.endModeDraft == "after_n_occurrences") {
         TextFieldCard(
             stringResource(Res.string.schedules_number_of_repeats),
@@ -301,15 +310,20 @@ private fun ScheduleEndFields(draft: ScheduleEditDraft) {
 @Composable
 internal fun ScheduleUpcomingDates(draft: ScheduleEditDraft) {
     val rule = draft.dateRule(null).toString()
-    val dates = remember(rule) { upcomingScheduleDates(rule, platformTodayIsoDate(), 4) }
-    Text(
-        if (dates.isEmpty()) {
-            stringResource(Res.string.schedules_no_upcoming_dates)
-        } else {
-            stringResource(Res.string.schedules_next_dates, dates.joinToString(", ") { formatLiveDate(it) })
-        },
-        color = tandemPalette.muted,
-        fontSize = TandemTypography.caption,
+    val dates = remember(rule) { upcomingScheduleDates(rule, platformTodayIsoDate(), 4) }.map { formatLiveDate(it) }
+    val none = stringResource(Res.string.schedules_no_upcoming_dates)
+    val spoken = if (dates.isEmpty()) none else stringResource(Res.string.schedules_next_dates, dates.joinToString("; "))
+    val apart = dates.joinToString("$NO_BREAK_SPACE· ") { it.replace(' ', NO_BREAK_SPACE) }
+    FeedbackMessageView(
+        FeedbackMessage(
+            text = if (dates.isEmpty()) none else apart,
+            kind = InlineMessageKind.INFO,
+            title = stringResource(Res.string.schedules_next_dates_title).takeIf { dates.isNotEmpty() },
+        ),
+        FeedbackPresentation.BANNER,
+        Modifier
+            .animateContentSize(tandemMotionSpec(tandemReduceMotion, TandemMotion.CONTENT_SIZE_MILLIS))
+            .clearAndSetSemantics { contentDescription = spoken },
     )
 }
 
@@ -328,3 +342,6 @@ internal fun ScheduleEditDatePicker(draft: ScheduleEditDraft) {
         },
     )
 }
+
+/** Keeps each date whole, and its dot beside it, when the dates wrap. */
+private const val NO_BREAK_SPACE = '\u00A0'

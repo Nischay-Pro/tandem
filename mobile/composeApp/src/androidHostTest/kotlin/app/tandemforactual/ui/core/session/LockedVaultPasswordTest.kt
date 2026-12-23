@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.api.client.BudgetKeyWork
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.database.ActualBudgetFiles
 import app.tandemforactual.data.database.TandemDatabase
@@ -12,6 +13,7 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -110,6 +112,22 @@ class LockedVaultPasswordTest {
         }
 
     @Test
+    fun oneTryWithTheOldPasswordDerivesTheBudgetsKeyOnce() {
+        val derivations = AtomicInteger()
+        val counting =
+            BudgetKeyWork { unlock ->
+                derivations.incrementAndGet()
+                unlock()
+            }
+        withVault(vaultPassword = "other", keyWork = counting) { session, vault, _ ->
+            val opened = session.reopenReplacedVault(vault, "budget-1", RIGHT, UnlockSecret("other"))
+
+            assertEquals(EncryptedBudgetUnlockResult.UNLOCKED, opened)
+            assertEquals(1, derivations.get())
+        }
+    }
+
+    @Test
     fun goingOnWithoutTheChangesNeverDropsTheOldVaultBeforeTheBudgetIsBack() =
         withVault(vaultPassword = "other", online = false) { session, vault, _ ->
             session.markVaultUnsentEdits("budget-1", unsent = true)
@@ -175,6 +193,7 @@ class LockedVaultPasswordTest {
         listed: Boolean = false,
         signedOut: Boolean = false,
         http: HttpClient = server(online, listed),
+        keyWork: BudgetKeyWork = BudgetKeyWork(),
         check: suspend (TandemMobileSession, PasswordVault, TandemDatabase) -> Unit,
     ) = runBlocking {
         val main = newDatabase()
@@ -185,7 +204,7 @@ class LockedVaultPasswordTest {
             AppPreferencesStore(main).putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, firstOwner)
             val session =
                 TandemMobileSession(
-                    TandemApiClient(http = http, budgetFiles = files),
+                    TandemApiClient(http = http, budgetFiles = files, keyWork = keyWork),
                     main,
                     { 1_000L },
                     memoryCredentialStore(storedSession(FIRST_SERVER, FIRST_PRINCIPAL)),

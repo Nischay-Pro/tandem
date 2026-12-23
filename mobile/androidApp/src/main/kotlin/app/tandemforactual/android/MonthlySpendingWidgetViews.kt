@@ -29,18 +29,22 @@ internal fun monthlySpendingViews(
     val views = RemoteViews(context.packageName, R.layout.widget_spending)
     views.setOnClickPendingIntent(android.R.id.background, openApp(context, null, SPENDING_REQUEST))
     val hidden = summary == null || summary.amountsHidden
-    views.setViewVisibility(R.id.widget_locked, if (hidden) View.VISIBLE else View.GONE)
+    views.setViewVisibility(R.id.widget_budget_name, View.VISIBLE)
+    views.setViewVisibility(R.id.widget_locked, View.GONE)
     views.setViewVisibility(R.id.widget_amounts, if (hidden) View.GONE else View.VISIBLE)
-    views.setTextViewText(
-        R.id.widget_locked,
-        context.getString(
+    if (hidden) {
+        val message =
             when {
                 summary == null -> R.string.widget_choose_budget
                 summary.locked -> R.string.widget_locked
                 else -> R.string.widget_see_spending
-            },
-        ),
-    )
+            }
+        views.showMessage(
+            context,
+            context.getString(message),
+            titledRoom(context, context.getString(R.string.widget_spending_label), sizeDp),
+        )
+    }
     if (summary != null && !hidden) {
         val settings = summary.displaySettings
         val textWidth = sizeDp.width - WIDGET_SIDES_DP

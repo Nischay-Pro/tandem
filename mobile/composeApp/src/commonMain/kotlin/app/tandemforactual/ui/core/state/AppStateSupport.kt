@@ -163,12 +163,13 @@ internal fun startAnotherTransaction(state: AppState) {
     state.transactionsAddedInARow += 1
 }
 
-private fun transactionTypeForSelection(
+/** What a saved transaction is in the forms. Zero counts as spending, since it no longer says which way the money went. */
+internal fun transactionTypeForSelection(
     isTransfer: Boolean,
     amountMinor: Long?,
 ): String =
     when {
         isTransfer -> TRANSFER
-        (amountMinor ?: 0L) < 0 -> SPENDING
-        else -> INCOME
+        (amountMinor ?: 0L) > 0 -> INCOME
+        else -> SPENDING
     }

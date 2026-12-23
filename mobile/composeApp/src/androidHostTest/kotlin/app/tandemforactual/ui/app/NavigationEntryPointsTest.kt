@@ -10,10 +10,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.app.shell.AppShellState
@@ -27,6 +29,7 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppRouteEntry
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.BudgetSheetRequest
 import app.tandemforactual.ui.core.state.InterfaceMode
 import app.tandemforactual.ui.core.state.MainCloudStatus
 import app.tandemforactual.ui.design.theme.AccentChoice
@@ -83,6 +86,8 @@ class NavigationEntryPointsTest {
     private fun menuItems(
         opened: MutableList<AppRoute>,
         readOnly: Boolean = false,
+        tracking: Boolean = false,
+        openBudgetSheet: (BudgetSheetRequest) -> Unit = {},
         onImportStatement: () -> Unit,
     ) = appMenuItems(
         advanced = true,
@@ -99,6 +104,8 @@ class NavigationEntryPointsTest {
         onManageBanks = {},
         onImportStatement = onImportStatement,
         onFeedback = {},
+        tracking = tracking,
+        openBudgetSheet = openBudgetSheet,
     )
 
     private fun showHeader(
@@ -426,5 +433,31 @@ class NavigationEntryPointsTest {
 
         navigation.scanIntoAddForm(state, AppRoute.HOME)
         assertEquals(1, forms)
+    }
+
+    @Test
+    fun findAFeatureTurnsUpTheBudgetTabsTools() {
+        val requests = mutableListOf<BudgetSheetRequest>()
+        val items = menuItems(mutableListOf(), openBudgetSheet = { requests += it }) {}
+        show { Column { MenuFeatures(state, items) } }
+
+        listOf("template", "apply", "overwrite").forEach { query ->
+            composeTestRule.onNode(hasSetTextAction()).performTextReplacement(query)
+            composeTestRule.onNodeWithText("Plan templates").assertExists()
+        }
+        composeTestRule.onNodeWithText("Plan templates").performClick()
+        assertEquals(listOf(BudgetSheetRequest.TEMPLATES), requests)
+
+        fun tools(
+            readOnly: Boolean = false,
+            tracking: Boolean = false,
+        ) = menuItems(mutableListOf(), readOnly, tracking) {}.map { it.id }.filter { it in BUDGET_TOOLS }
+        assertEquals(BUDGET_TOOLS, tools())
+        assertEquals(BUDGET_TOOLS.take(2), tools(tracking = true))
+        assertEquals(emptyList(), tools(readOnly = true))
+    }
+
+    private companion object {
+        val BUDGET_TOOLS = listOf("budget_plan_templates", "budget_copy_last_month", "budget_auto_assign", "budget_hold_next_month")
     }
 }

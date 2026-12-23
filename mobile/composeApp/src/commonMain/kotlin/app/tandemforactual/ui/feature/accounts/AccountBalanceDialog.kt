@@ -29,6 +29,7 @@ import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.maskAmount
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
+import app.tandemforactual.ui.core.state.rememberAcrossPanes
 import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -81,7 +82,7 @@ internal fun AccountBalanceDialog(
     onDismiss: () -> Unit,
     onSave: (adjustmentMinor: Long) -> Unit,
 ) {
-    var draft by remember(visible) { mutableStateOf(state.formatAmount(current)) }
+    var draft by state.paneMemory.rememberAcrossPanes("balance-draft", visible) { mutableStateOf(state.formatAmount(current)) }
     val target = state.parseAmountMinorUnits(draft)
     val adjustment = target?.let { balanceAdjustmentMinor(current, it) }
     TandemChoiceDialog(visible = visible, onDismissRequest = onDismiss) {

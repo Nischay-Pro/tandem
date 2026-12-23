@@ -2,9 +2,7 @@
 
 package app.tandemforactual.ui.feature.transactions.receipt
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
@@ -16,7 +14,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
@@ -33,6 +30,7 @@ import app.tandemforactual.ui.core.session.planning.saveReceiptPhoto
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.stringValue
+import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
@@ -44,7 +42,6 @@ import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
-import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.setup_cancel
 import app.tandemforactual.ui.generated.resources.transactions_receipt_photo
@@ -152,9 +149,9 @@ private fun ReceiptPhotoButtons(
     actions: ReceiptPhotoActions,
     canReplace: Boolean,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small), verticalAlignment = Alignment.CenterVertically) {
+    ActionButtonRow {
         if (canReplace) {
-            Box(Modifier.weight(1f)) {
+            Box {
                 TandemActionButton(
                     stringResource(Res.string.transactions_receipt_photo_replace),
                     TandemActionButtonTone.NEUTRAL,
@@ -168,7 +165,6 @@ private fun ReceiptPhotoButtons(
         TandemActionButton(
             stringResource(Res.string.transactions_receipt_photo_remove),
             TandemActionButtonTone.DESTRUCTIVE,
-            Modifier.weight(1f),
             enabled = !actions.saving,
         ) { actions.confirmingRemove = true }
     }

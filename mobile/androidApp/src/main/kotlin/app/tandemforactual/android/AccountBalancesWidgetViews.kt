@@ -37,16 +37,17 @@ internal fun accountBalancesViews(
         android.R.id.background,
         if (needsSetup) widgetSetup(context, widgetId) else openApp(context, null, ACCOUNTS_REQUEST),
     )
-    views.setViewVisibility(R.id.widget_locked, if (message != null) View.VISIBLE else View.GONE)
+    views.setViewVisibility(R.id.widget_budget_name, View.VISIBLE)
+    views.setViewVisibility(R.id.widget_locked, View.GONE)
     views.setViewVisibility(R.id.widget_rows, if (message == null) View.VISIBLE else View.GONE)
-    message?.let { views.setTextViewText(R.id.widget_locked, context.getString(it)) }
+    val room = titledRoom(context, title, sizeDp)
+    message?.let { views.showMessage(context, context.getString(it), room) }
     if (message == null && summary != null) {
-        val height = sizeDp.height - WIDGET_ENDS_DP - titleHeightDp(context, title, sizeDp.width) - TITLE_GAP_DP
         val balance = { account: WidgetAccountBalance -> formatBudgetCurrency(account.balanceMinor, summary.displaySettings) }
-        val rows = rowsThatFit(context, summary.accounts, sizeDp.width, height) { it.name to balance(it) }
+        val rows = rowsThatFit(context, summary.accounts, sizeDp.width, room.heightDp - room.headerDp) { it.name to balance(it) }
         val count = context.resources.getQuantityString(R.plurals.widget_summary_accounts, summary.accounts.size, summary.accounts.size)
         val items = summary.accounts.map { it.name to balance(it) }
-        views.showRows(context, rows, R.id.widget_rows to R.id.widget_locked, count, items) { row, more ->
+        views.showRows(context, rows, room, count, items) { row, more ->
             amountRow(context, row.plan, row.item.balanceMinor < 0, more)
         }
     }

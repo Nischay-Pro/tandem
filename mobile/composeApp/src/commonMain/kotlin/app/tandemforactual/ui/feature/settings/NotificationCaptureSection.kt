@@ -2,8 +2,6 @@
 
 package app.tandemforactual.ui.feature.settings
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -11,8 +9,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.actual.containsText
@@ -22,6 +18,7 @@ import app.tandemforactual.ui.core.automation.NotificationAccess
 import app.tandemforactual.ui.core.automation.NotificationCapture
 import app.tandemforactual.ui.core.automation.NotificationSourceApp
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -38,7 +35,6 @@ import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.templates.ToggleRow
-import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.automation_sample_unavailable
 import app.tandemforactual.ui.generated.resources.notification_capture_access_allow
@@ -168,17 +164,15 @@ private fun NotificationCaptureDisclosure(
                 )
             },
             actions = {
-                Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small), verticalAlignment = Alignment.CenterVertically) {
+                ActionButtonRow {
                     TandemActionButton(
                         stringResource(Res.string.notification_capture_not_now),
                         TandemActionButtonTone.NEUTRAL,
-                        Modifier.weight(1f),
                         onClick = onClose,
                     )
                     TandemActionButton(
                         stringResource(Res.string.notification_capture_agree),
                         TandemActionButtonTone.PRIMARY,
-                        Modifier.weight(1f),
                         icon = Lucide.Check,
                         onClick = onAgree,
                     )
