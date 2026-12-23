@@ -3,23 +3,18 @@
 package app.tandemforactual.ui.feature.transactions.components
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import app.tandemforactual.ui.core.CATEGORY_FIELD
 import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.transactionTakesCategory
-import app.tandemforactual.ui.design.feedback.AnimatedReveal
-import app.tandemforactual.ui.design.feedback.FeedbackMessageOwner
-import app.tandemforactual.ui.design.feedback.FieldErrorMessage
 import app.tandemforactual.ui.design.rows.DividerLine
+import app.tandemforactual.ui.design.rows.RowProblem
 import app.tandemforactual.ui.design.templates.TransactionPickerRow
-import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.route_choose_category
 import app.tandemforactual.ui.generated.resources.transaction_category_required
@@ -62,16 +57,14 @@ internal fun TransactionCategoryRow(
 ) {
     DividerLine()
     Column(category?.modifier ?: Modifier) {
-        TransactionPickerRow(state.transactionCategory, stringResource(Res.string.route_choose_category), Lucide.Tags) {
+        TransactionPickerRow(
+            state.transactionCategory,
+            stringResource(Res.string.route_choose_category),
+            Lucide.Tags,
+            problem = RowProblem(stringResource(Res.string.transaction_category_required).takeIf { category?.missing == true }),
+        ) {
             onDismissKeypad()
             navigation.open(AppRoute.CHOOSE_CATEGORY)
-        }
-        AnimatedReveal(visible = category?.missing == true) {
-            FieldErrorMessage(
-                stringResource(Res.string.transaction_category_required),
-                owner = FeedbackMessageOwner.Field(CATEGORY_FIELD),
-                modifier = Modifier.padding(start = TandemSpacing.large, end = TandemSpacing.large, bottom = TandemSpacing.small),
-            )
         }
     }
 }

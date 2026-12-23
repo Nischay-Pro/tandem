@@ -10,6 +10,7 @@ import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.serialization.json.JsonArray
 
@@ -26,6 +27,7 @@ class TandemApiClient(
     internal val now: () -> Long = { Clock.System.now().toEpochMilliseconds() },
     internal val newId: () -> String = { Uuid.random().toString() },
     internal val writeLock: WriteLock = UnlockedWriteLock,
+    internal val keyWork: BudgetKeyWork = processKeyWork,
 ) : AutoCloseable {
     internal val sessionMutex = Mutex()
     private val baseHttp = lazy { http ?: actualHttpClient() }
@@ -56,6 +58,8 @@ class TandemApiClient(
     internal var verifiedLocalServerUrl: String? = null
     internal var savedServerAnswers: JsonArray? = null
     internal var device: AuthenticatedDevice? = null
+    internal val copiesRemoved = processCopiesRemoved
+    internal val copiesClosed = MutableStateFlow(0)
     internal val budgetUnlocks = mutableMapOf<String, BudgetUnlock>()
     internal var extension: ExtensionCapabilities? = null
     internal var extensionRetryAt = 0L
@@ -84,6 +88,7 @@ class TandemApiClient(
     val localServerAddress: String? get() = localServerUrl
 
     override fun close() {
+        copiesClosed.update { it + 1 }
         openBudgets.values.forEach { runCatching { it.closeNow() } }
         openBudgets.clear()
         openBudgetsChanged()
@@ -94,3 +99,8 @@ class TandemApiClient(
 
 /** Foreground and background clients download, replace and retire the same budget files, so they share one lock. */
 private val processBudgetMutex = Mutex()
+
+/** How often each budget's copy was removed or set aside, by any client, so one still opening it doesn't bring it back. */
+private val processCopiesRemoved = MutableStateFlow<Map<String, Int>>(emptyMap())
+
+private val processKeyWork = BudgetKeyWork()

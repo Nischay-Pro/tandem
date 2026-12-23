@@ -32,13 +32,16 @@ suspend fun LocalBudgetRepository.markSyncStarted(budgetId: String) {
     }
 }
 
+/** Fails instead when every budget was erased since [budgetErasures] was [began]. */
 suspend fun LocalBudgetRepository.markSyncFailed(
     budgetId: String,
     errorCode: String,
+    began: Int = budgetErasures.value,
 ) {
     requireIdentifier(budgetId, "budgetId")
     requireIdentifier(errorCode, "errorCode")
     database.withWriteTransaction {
+        stopIfErasedSince(began)
         val old = database.budgetSyncStateDao().find(budgetId)
         database.budgetSyncStateDao().put(
             BudgetSyncStateEntity(

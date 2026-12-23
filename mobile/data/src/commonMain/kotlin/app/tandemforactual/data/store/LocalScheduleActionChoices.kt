@@ -20,7 +20,7 @@ internal fun OutboxOperationEntity.stoppedByNewerChange(): Boolean =
 
 /**
  * Takes a schedule action another device's newer change stopped out of the queue. It waits for the person's choice, unless
- * a later action already undoes it or leaves nothing of it. A delete whose undo is queued goes together with that undo.
+ * a later action already undoes it or leaves nothing of it. A delete, complete or restart whose undo is queued goes together with that undo.
  */
 suspend fun LocalBudgetRepository.stopScheduleActionForNewerChange(operationId: String) =
     database.withWriteTransaction {
@@ -30,7 +30,7 @@ suspend fun LocalBudgetRepository.stopScheduleActionForNewerChange(operationId: 
             outbox.findByRecordType(SCHEDULE_ACTION_RECORD_TYPE).filter {
                 it.budgetId == stopped.budgetId && it.recordId == stopped.recordId && it.status == QUEUED && it.isAfter(stopped)
             }
-        val undo = later.firstOrNull { stopped.action == "delete" && it.action == "restore" }
+        val undo = later.firstOrNull { UNDO_ACTIONS[stopped.action] == it.action }
         undo?.let { outbox.deleteQueuedOperation(it.operationId) }
         if (undo != null || later.any { it.leavesNothingOf(stopped) }) supersedeScheduleAction(stopped)
     }
@@ -89,5 +89,7 @@ private fun editedDetails(patchJson: String): Set<String> =
 private fun OutboxOperationEntity.payload(): JsonObject = parsed(patchJson)
 
 private fun parsed(patchJson: String): JsonObject = Json.parseToJsonElement(patchJson) as JsonObject
+
+private val UNDO_ACTIONS = mapOf("delete" to "restore", "complete" to "restart", "restart" to "complete")
 
 private val QUEUED = LocalWriteStatus.QUEUED.name.lowercase()

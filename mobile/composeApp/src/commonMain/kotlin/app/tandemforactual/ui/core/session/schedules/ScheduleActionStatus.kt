@@ -4,6 +4,7 @@ import app.tandemforactual.data.actual.CHANGED_ON_ANOTHER_DEVICE
 import app.tandemforactual.data.actual.SCHEDULE_RESTORE_CHANGED
 import app.tandemforactual.data.actual.SCHEDULE_RESTORE_NAME_TAKEN
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.ui.core.COMPLETE_ACTION
 import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.CREATE_ACTION
 import app.tandemforactual.ui.core.DELETE_ACTION
@@ -12,6 +13,7 @@ import app.tandemforactual.ui.core.INVALID_DEVICE_CREDENTIAL_ERROR_CODE
 import app.tandemforactual.ui.core.POST_ACTION
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.REJECTED_STATUS
+import app.tandemforactual.ui.core.RESTART_ACTION
 import app.tandemforactual.ui.core.SENDING_STATUS
 import app.tandemforactual.ui.core.SIGN_IN_EXPIRED_ERROR_CODE
 import app.tandemforactual.ui.core.SIGN_IN_REQUIRED_ERROR_CODE
@@ -35,9 +37,11 @@ import app.tandemforactual.ui.generated.resources.session_schedule_status_sign_i
 import app.tandemforactual.ui.generated.resources.session_schedule_status_uncertain
 import app.tandemforactual.ui.generated.resources.session_undo
 import app.tandemforactual.ui.generated.resources.sync_check_status
+import app.tandemforactual.ui.generated.resources.sync_schedule_action_complete
 import app.tandemforactual.ui.generated.resources.sync_schedule_action_create
 import app.tandemforactual.ui.generated.resources.sync_schedule_action_edit
 import app.tandemforactual.ui.generated.resources.sync_schedule_action_post
+import app.tandemforactual.ui.generated.resources.sync_schedule_action_restart
 import app.tandemforactual.ui.generated.resources.sync_schedule_action_skip
 import app.tandemforactual.ui.generated.resources.sync_schedule_action_unpost
 import app.tandemforactual.ui.generated.resources.sync_schedule_action_unskip
@@ -53,6 +57,8 @@ private val scheduleActionLabels =
         EDIT_ACTION to Res.string.sync_schedule_action_edit,
         CREATE_ACTION to Res.string.sync_schedule_action_create,
         DELETE_ACTION to Res.string.session_schedule_action_delete,
+        COMPLETE_ACTION to Res.string.sync_schedule_action_complete,
+        RESTART_ACTION to Res.string.sync_schedule_action_restart,
     )
 
 /** What a queued schedule action's status means, in words the person sees. */

@@ -145,7 +145,7 @@ class WindowPresetChromeTest {
 private fun addsFromHeader(
     window: WindowSizeInfo,
     route: AppRoute,
-) = window.compactHeight && route == AppRoute.BUDGET
+) = window.compactHeight && route in setOf(AppRoute.HOME, AppRoute.ACCOUNTS, AppRoute.ACTIVITY, AppRoute.BUDGET)
 
 @Composable
 internal fun PresetChrome(

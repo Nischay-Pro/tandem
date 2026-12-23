@@ -29,18 +29,34 @@ internal fun categoryViews(
     val categories = summary?.categories.orEmpty()
     val needsSetup = summary != null && !summary.amountsHidden && categories.isEmpty()
     val message = categoryMessage(summary, needsSetup)
+    val name = context.getString(R.string.widget_category_title)
     val layout =
-        categoryLayout(PaintMeasure(context), context.getString(R.string.widget_category_title), categories, sizeDp) {
+        categoryLayout(PaintMeasure(context), name, categories, sizeDp) {
             it.name to rowAmount(context, it, summary?.displaySettings)
         }
     views.setOnClickPendingIntent(R.id.widget_add, openApp(context, ACTION_ADD_TRANSACTION, ADD_REQUEST))
     views.setViewVisibility(R.id.widget_add, if (layout.compact) View.GONE else View.VISIBLE)
-    views.setOnClickPendingIntent(android.R.id.background, categoryTap(context, id, needsSetup, layout.compact && message == null))
-    views.setViewVisibility(R.id.widget_locked, if (message != null) View.VISIBLE else View.GONE)
-    message?.let { views.setTextViewText(R.id.widget_locked, context.getString(it)) }
+    val tapAdds = layout.compact && message == null
+    val title = if (tapAdds) R.string.widget_category_title_tap_adds else R.string.widget_category_title
+    views.setContentDescription(R.id.widget_title, context.getString(title))
+    views.setOnClickPendingIntent(android.R.id.background, categoryTap(context, id, needsSetup, tapAdds))
+    views.setViewVisibility(R.id.widget_title, View.VISIBLE)
+    views.setViewVisibility(R.id.widget_locked, View.GONE)
     views.setViewVisibility(R.id.widget_single, View.GONE)
     views.setViewVisibility(R.id.widget_rows, View.GONE)
-    if (message == null) showCategories(context, views, categories, summary?.displaySettings, layout, sizeDp)
+    val room =
+        MessageRoom(
+            name,
+            listOf(R.id.widget_title, R.id.widget_add),
+            layout.headerDp,
+            widthDp = sizeDp.width - WIDGET_SIDES_DP,
+            heightDp = sizeDp.height - WIDGET_ENDS_DP,
+        )
+    if (message == null) {
+        showCategories(context, views, categories, summary?.displaySettings, layout, room)
+    } else {
+        views.showMessage(context, context.getString(message), room)
+    }
     return views
 }
 
@@ -74,16 +90,16 @@ private fun showCategories(
     categories: List<WidgetCategory>,
     settings: BudgetDisplaySettings?,
     layout: CategoryLayout,
-    sizeDp: SizeF,
+    room: MessageRoom,
 ) {
     val items = categories.map { it.name to rowAmount(context, it, settings) }
     if (layout.rows == null) {
         views.setViewVisibility(R.id.widget_single, View.VISIBLE)
         val more = moreSpoken(items.drop(1)) { moreLead(context, it) }
-        showSingle(context, views, categories.first(), more, settings, sizeDp.width, sizeDp.height - WIDGET_ENDS_DP - layout.headerDp)
+        showSingle(context, views, categories.first(), more, settings, room.widthDp, room.heightDp - room.headerDp)
     } else {
         val count = context.resources.getQuantityString(R.plurals.widget_summary_categories, categories.size, categories.size)
-        views.showRows(context, layout.rows, R.id.widget_rows to R.id.widget_locked, count, items) { row, more ->
+        views.showRows(context, layout.rows, room, count, items) { row, more ->
             amountRow(context, row.plan, row.item.balanceMinor < 0, more)
         }
     }
@@ -99,13 +115,20 @@ private fun showSingle(
     category: WidgetCategory,
     more: String?,
     settings: BudgetDisplaySettings?,
-    widthDp: Float,
+    textWidth: Float,
     roomDp: Float,
 ) {
     val overspent = category.balanceMinor < 0
     val full = if (overspent) context.getString(R.string.widget_category_overspent, category.name) else category.name
     val captions = if (overspent) listOf(full, category.name) else listOf(full)
-    val plan = planSingle(PaintMeasure(context), formatBudgetCurrency(category.balanceMinor, settings), captions, widthDp, roomDp)
+    val plan =
+        planSingle(
+            PaintMeasure(context),
+            formatBudgetCurrency(category.balanceMinor, settings),
+            captions,
+            textWidth + WIDGET_SIDES_DP,
+            roomDp,
+        )
     val shown = if (overspent) R.id.widget_single_amount_negative else R.id.widget_single_amount
     views.showAmount(shown, if (overspent) R.id.widget_single_amount else R.id.widget_single_amount_negative, plan.amount)
     views.setContentDescription(shown, spokenWith(plan.amount.spoken, listOfNotNull(full.takeIf { plan.caption == null }, more)))

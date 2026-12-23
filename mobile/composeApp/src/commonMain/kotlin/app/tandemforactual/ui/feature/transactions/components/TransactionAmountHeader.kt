@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.core.AMOUNT_FIELD
+import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.storedHundredths
@@ -32,6 +33,7 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.feature.transactions.TransactionTypePicker
 import app.tandemforactual.ui.feature.transactions.selectTransactionType
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_amount_above_zero
 import app.tandemforactual.ui.generated.resources.session_amount_positive
 import app.tandemforactual.ui.generated.resources.transactions_budget_format
 import org.jetbrains.compose.resources.stringResource
@@ -61,9 +63,17 @@ internal fun TransactionAmountHeader(
     amountMinorUnits: Long,
     parsedAmount: Long?,
     onDismissKeypad: () -> Unit,
+    editing: Boolean = false,
 ) {
     val budgetAmountPreview = transactionBudgetAmountPreview(state, parsedAmount)
-    val transactionFieldError = (transactionAmountInputErrorMessage(state, parsedAmount) ?: amountEntry.amountEntryMessage)?.resolve()
+    val transactionFieldError =
+        (
+            transactionAmountInputErrorMessage(
+                state,
+                parsedAmount,
+                editing,
+            ) ?: amountEntry.amountEntryMessage
+        )?.resolve()
     val entry = foreign.entry.takeIf { foreign.foreign != null }
     val format: (Long) -> String = { minor -> entry?.let { state.formatForeignAmount(minor, it.digits) } ?: state.formatAmount(minor) }
     val digits = entry?.digits ?: state.amountFractionDigits
@@ -124,13 +134,19 @@ private fun TransactionFormFeedback(
     }
 }
 
+/** A transfer at zero would forget which way its money goes, and a split, or one being removed, needs a total to divide. */
+internal val AppState.editNeedsAmount: Boolean
+    get() = transactionType == TRANSFER || transactionSplit != null || selectedTransactionSplit != null
+
 private fun transactionAmountInputErrorMessage(
     state: AppState,
     parsedAmount: Long?,
+    editing: Boolean,
 ): UiText? =
     when {
         state.transactionAmount.isBlank() -> null
         parsedAmount == null -> transactionAmountInputError(state.transactionAmount, state.budgetDisplaySettings)
         parsedAmount < 0 -> uiText(Res.string.session_amount_positive)
+        parsedAmount == 0L && editing && state.editNeedsAmount -> uiText(Res.string.session_amount_above_zero)
         else -> null
     }

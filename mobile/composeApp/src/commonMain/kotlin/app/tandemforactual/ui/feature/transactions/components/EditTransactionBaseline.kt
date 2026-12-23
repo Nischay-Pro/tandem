@@ -3,10 +3,8 @@ package app.tandemforactual.ui.feature.transactions.components
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import app.tandemforactual.ui.core.INCOME
-import app.tandemforactual.ui.core.SPENDING
-import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.transactionTypeForSelection
 
 /** The selected transaction as last saved, and whether "Saved" feedback is showing. */
 internal class EditTransactionBaseline(
@@ -14,11 +12,7 @@ internal class EditTransactionBaseline(
 ) {
     var originalAmountMinor by mutableStateOf(state.selectedTransactionAmountMinor)
     var originalTransactionType by mutableStateOf(
-        when {
-            state.selectedTransactionIsTransfer -> TRANSFER
-            (state.selectedTransactionAmountMinor ?: 0L) < 0 -> SPENDING
-            else -> INCOME
-        },
+        transactionTypeForSelection(state.selectedTransactionIsTransfer, state.selectedTransactionAmountMinor),
     )
     var originalNotes by mutableStateOf(state.selectedTransactionNotes)
     var savedFeedback by mutableStateOf(false)

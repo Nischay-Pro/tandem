@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -15,7 +14,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -23,13 +21,13 @@ import app.tandemforactual.data.actual.ACTUAL_TAG_COLORS
 import app.tandemforactual.data.store.BudgetTag
 import app.tandemforactual.data.store.noteTagName
 import app.tandemforactual.ui.core.session.TandemMobileSession
-import app.tandemforactual.ui.core.session.budget.TagDraft
 import app.tandemforactual.ui.core.session.budget.createBudgetTag
 import app.tandemforactual.ui.core.session.budget.deleteBudgetTag
 import app.tandemforactual.ui.core.session.budget.saveBudgetTag
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.tags.tagColor
+import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -235,12 +233,11 @@ private fun TagEditorActions(
     onCancel: () -> Unit,
     onSave: () -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium), verticalAlignment = Alignment.CenterVertically) {
+    ActionButtonRow {
         if (isNew) {
             TandemActionButton(
                 stringResource(Res.string.tags_cancel),
                 TandemActionButtonTone.NEUTRAL,
-                modifier = Modifier.weight(1f),
                 enabled = !busy,
                 onClick = onCancel,
             )
@@ -248,7 +245,6 @@ private fun TagEditorActions(
             TandemActionButton(
                 stringResource(Res.string.tags_delete),
                 TandemActionButtonTone.DESTRUCTIVE,
-                modifier = Modifier.weight(1f),
                 icon = Lucide.Trash2,
                 enabled = !busy && !readOnly,
             ) { editor.confirmingDelete = true }
@@ -256,7 +252,6 @@ private fun TagEditorActions(
         TandemActionButton(
             stringResource(if (busy) Res.string.tags_saving else Res.string.tags_save),
             TandemActionButtonTone.PRIMARY,
-            modifier = Modifier.weight(1f),
             icon = Lucide.Check,
             enabled = canSave,
             loading = busy,

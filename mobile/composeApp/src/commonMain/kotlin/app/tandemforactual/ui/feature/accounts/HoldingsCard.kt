@@ -31,6 +31,7 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
+import app.tandemforactual.ui.core.state.rememberAcrossPanes
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -87,8 +88,8 @@ internal fun HoldingsCard(
     val planning = mobileSession.planning
     val holdings = planning.holdings.filter { it.accountId == account.id }
     val accountCurrency = planning.accountCurrencies[account.id] ?: state.budgetCurrencyCode
-    var editing by remember(account.id) { mutableStateOf(false) }
-    var selected by remember(account.id) { mutableStateOf<Holding?>(null) }
+    var editing by state.paneMemory.rememberAcrossPanes("holding-open", account.id) { mutableStateOf(false) }
+    var selected by state.paneMemory.rememberAcrossPanes("holding-selected", account.id) { mutableStateOf<Holding?>(null) }
     val open = { holding: Holding? ->
         selected = holding
         editing = true

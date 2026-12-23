@@ -288,6 +288,7 @@ private fun TandemButton(
     Box(
         modifier =
             modifier
+                .busyInRow(loading)
                 .fillMaxWidth()
                 .heightIn(min = 52.dp)
                 .tandemPressable(interactions)

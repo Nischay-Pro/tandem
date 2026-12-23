@@ -92,6 +92,23 @@ class BudgetErasuresTest : BudgetSyncCoordinatorFixtures() {
         assertFailsWith<BudgetsErasedException> { stopIfErasedSince(began) }
     }
 
+    @Test
+    fun aFailureFromBeforeAnEraseLeavesNoRow() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                val began = budgetErasures.value
+                noteBudgetErasure()
+
+                assertFailsWith<BudgetsErasedException> { repository.markSyncFailed(BUDGET, "connection-lost", began) }
+
+                assertNull(database.budgetSyncStateDao().find(BUDGET))
+            } finally {
+                database.close()
+            }
+        }
+
     private companion object {
         const val YIELDS = 20
     }

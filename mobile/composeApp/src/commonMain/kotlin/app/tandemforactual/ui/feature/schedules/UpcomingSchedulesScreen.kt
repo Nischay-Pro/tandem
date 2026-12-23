@@ -3,7 +3,6 @@
 package app.tandemforactual.ui.feature.schedules
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Text
@@ -18,6 +17,7 @@ import app.tandemforactual.ui.app.ListDetailPanes
 import app.tandemforactual.ui.core.format.TransactionDateLabels
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.format.transactionDateLabels
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
@@ -27,6 +27,7 @@ import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.scheduleCategoryId
 import app.tandemforactual.ui.core.ui.ScheduleDeleteConfirmationDialog
+import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.templates.PageLazyColumn
@@ -76,6 +77,7 @@ internal fun UpcomingSchedulesScreen(
     payeeRecords: List<BudgetRecordEntity>,
 ) {
     val dateLabels = transactionDateLabels()
+    val settled = rememberSettledSchedules(state, mobileSession)
     // A dismissed action sheet must stay dismissed when this route is restored from the
     // navigation stack. Persisting this transient visibility state can reopen the sheet
     // after Back returns to an earlier Schedules route entry.
@@ -83,7 +85,7 @@ internal fun UpcomingSchedulesScreen(
     val dialog = remember(state.selectedBudgetId, selection.selectedScheduleId) { ScheduleDialogState(selection.selectedScheduleId) }
     val discovery = remember(state.selectedBudgetId) { ScheduleDiscoveryState() }
     ScheduleOpenRequests(state, schedules, selection, dialog)
-    val selectedSchedule = schedules.firstOrNull { it.id == selection.selectedScheduleId }
+    val selectedSchedule = (schedules + settled).firstOrNull { it.id == selection.selectedScheduleId }
     val dateValue =
         remember(selectedSchedule?.id, selectedSchedule?.dateValueJson) {
             selectedSchedule?.dateValueJson?.let { runCatching { Json.parseToJsonElement(it) }.getOrNull() }
@@ -102,7 +104,7 @@ internal fun UpcomingSchedulesScreen(
         emptyTitle = stringResource(Res.string.schedules_choose_bill),
         emptyMessage = stringResource(Res.string.schedules_choose_bill_detail),
         list = { detailInPane ->
-            UpcomingScheduleList(state, mobileSession, schedules, selection, dialog, detailInPane, discovery, dateLabels)
+            UpcomingScheduleList(state, mobileSession, schedules, settled, selection, dialog, detailInPane, discovery, dateLabels)
             if (!detailInPane) {
                 ScheduleDetailSheet(state, mobileSession, selection, dialog, selectedSchedule, scope, editDraft.hasChanges, editForm)
                 ScheduleCreateSheet(mobileSession, selection, createDraft.values() != selection.createValues, createForm)
@@ -304,6 +306,7 @@ private fun UpcomingScheduleList(
     state: AppState,
     mobileSession: TandemMobileSession,
     schedules: List<LiveScheduleSummary>,
+    settled: List<LiveScheduleSummary>,
     selection: ScheduleSelectionState,
     dialog: ScheduleDialogState,
     detailInPane: Boolean,
@@ -322,10 +325,20 @@ private fun UpcomingScheduleList(
         },
         onBackProgress = { _, _ -> },
     )
+    val today = rememberTodayIsoDate()
+    val (completed, paid) = settled.partition(LiveScheduleSummary::completed)
+    val listed = (paid + schedules.filter { live -> paid.none { it.id == live.id } }).sortedBy { it.paidOn(today) ?: it.nextDate }
+    val open: (LiveScheduleSummary) -> Unit = { schedule ->
+        selection.creating = false
+        selection.selectedScheduleId = schedule.id
+        selection.showScheduleEditor = true
+        dialog.dialogMode = "menu"
+        mobileSession.feedback.clearBudgetActionMessage()
+    }
     PageLazyColumn {
         item(key = "upcoming-schedules-header") {
             ScheduleCountRow(
-                schedules.size,
+                listed.size,
                 canAdd = !state.readOnlyMode,
                 onFind = {
                     mobileSession.feedback.clearBudgetActionMessage()
@@ -337,13 +350,8 @@ private fun UpcomingScheduleList(
             }
         }
         item(key = "upcoming-length") { UpcomingLengthCard(state, mobileSession) }
-        upcomingScheduleItems(state, mobileSession, schedules, openId, dateLabels) { schedule ->
-            selection.creating = false
-            selection.selectedScheduleId = schedule.id
-            selection.showScheduleEditor = true
-            dialog.dialogMode = "menu"
-            mobileSession.feedback.clearBudgetActionMessage()
-        }
+        upcomingScheduleItems(state, mobileSession, listed, openId, dateLabels, open)
+        completedScheduleItems(state, completed, open)
     }
 }
 
@@ -362,11 +370,10 @@ private fun ScheduleCountRow(
             color = tandemPalette.muted,
             fontSize = TandemTypography.caption,
         )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+        ActionButtonRow {
             TandemActionButton(
                 stringResource(Res.string.schedules_find_recurring),
                 TandemActionButtonTone.NEUTRAL,
-                Modifier.weight(1f),
                 icon = Lucide.CalendarSearch,
                 enabled = canAdd,
                 onClick = onFind,
@@ -374,7 +381,6 @@ private fun ScheduleCountRow(
             TandemActionButton(
                 stringResource(Res.string.schedules_add_schedule),
                 TandemActionButtonTone.PRIMARY,
-                Modifier.weight(1f),
                 icon = Lucide.Plus,
                 enabled = canAdd,
                 onClick = onAdd,

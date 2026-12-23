@@ -28,6 +28,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -236,15 +237,10 @@ private fun HoldSheetActions(
             }
         }
         if (figures.canDisableAutoHold) DisableAutoHoldButton(state, mobileSession, scope, haptics, closeHoldDialog)
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        ActionButtonRow {
             TandemActionButton(
                 stringResource(Res.string.budget_cancel),
                 TandemActionButtonTone.NEUTRAL,
-                Modifier.weight(1f),
                 enabled = !mobileSession.isPerformingBudgetAction,
                 onClick = closeHoldDialog,
             )
@@ -255,7 +251,6 @@ private fun HoldSheetActions(
                         else -> stringResource(Res.string.budget_hold_amount)
                     },
                     TandemActionButtonTone.PRIMARY,
-                    Modifier.weight(1f),
                     icon = Lucide.Check,
                     enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction && holdable > 0L,
                     loading = mobileSession.isPerformingBudgetAction,

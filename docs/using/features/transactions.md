@@ -153,7 +153,7 @@ If the transaction is deleted in Actual or on another device while its details a
 
 ## Edit or delete a transaction
 
-The edit form works like the add form, with **Cancel** and **Save transaction** always at the bottom. Save turns on once you change something. Saving closes the form and returns to the transaction's details.
+The edit form works like the add form, with **Cancel** and **Save transaction** always at the bottom. Save turns on once you change something. On the amount, a digit replaces it, ⌫ takes off its last digit, and holding ⌫ clears it. An amount can be zero, as in Actual. Saving closes the form and returns to the transaction's details.
 
 **Delete** sits at the end of the form, away from Save. It asks **Are you sure you want to delete the transaction?** first, then removes the transaction, with the same **Undo** notice.
 

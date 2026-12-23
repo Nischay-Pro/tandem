@@ -23,13 +23,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.design.rows.RowProblem
+import app.tandemforactual.ui.design.rows.RowProblemText
 import app.tandemforactual.ui.design.rows.bleedHorizontally
 import app.tandemforactual.ui.design.rows.rowBleed
+import app.tandemforactual.ui.design.rows.tintWash
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -41,18 +46,22 @@ import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.stringResource
 
+/** A form's picker row. With a [problem] its icon, label and message are in the error colour, in one tap area. */
 @Composable
 internal fun TransactionPickerRow(
     value: String,
     placeholder: String,
     icon: ImageVector,
     label: String? = null,
+    problem: RowProblem? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     val palette = tandemPalette
     val shown = value.ifBlank { placeholder }
-    val description = stringResource(Res.string.templates_picker_description, label ?: placeholder, shown)
+    val wrong = problem?.message != null
+    val named = stringResource(Res.string.templates_picker_description, label ?: placeholder, shown)
+    val description = listOfNotNull(named, problem?.message).joinToString(". ")
     Row(
         modifier =
             Modifier
@@ -60,16 +69,22 @@ internal fun TransactionPickerRow(
                 .fillMaxWidth()
                 .heightIn(min = 62.dp)
                 .clickable(role = Role.Button, onClickLabel = placeholder, onClick = onClick)
-                .semantics { contentDescription = description }
-                .padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.small),
+                .semantics {
+                    contentDescription = description
+                    if (wrong) liveRegion = LiveRegionMode.Assertive
+                }.padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.small),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
     ) {
         Box(
-            Modifier.size(36.dp).clip(RoundedCornerShape(TandemShapes.control)).background(palette.raised),
+            Modifier
+                .size(36.dp)
+                .clip(RoundedCornerShape(TandemShapes.control))
+                .background(if (wrong) tintWash(palette.negative) else palette.raised),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(TandemIconSize.large), tint = palette.accent)
+            val tint = if (wrong) palette.negative else palette.accent
+            Icon(icon, contentDescription = null, modifier = Modifier.size(TandemIconSize.large), tint = tint)
         }
         Column(Modifier.weight(1f)) {
             if (label != null && value.isNotBlank()) {
@@ -77,10 +92,16 @@ internal fun TransactionPickerRow(
             }
             Text(
                 shown,
-                color = if (value.isBlank()) palette.muted else palette.text,
+                color =
+                    when {
+                        wrong -> palette.negative
+                        value.isBlank() -> palette.muted
+                        else -> palette.text
+                    },
                 fontSize = TandemTypography.body,
                 fontWeight = if (value.isBlank()) FontWeight.Normal else FontWeight.Medium,
             )
+            problem?.let { RowProblemText(it) }
         }
         if (trailing != null) {
             trailing()

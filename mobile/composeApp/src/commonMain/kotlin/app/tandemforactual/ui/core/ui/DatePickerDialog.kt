@@ -41,6 +41,7 @@ import app.tandemforactual.ui.core.format.platformWeekday
 import app.tandemforactual.ui.core.format.previousIsoDate
 import app.tandemforactual.ui.core.format.transactionIsoDate
 import app.tandemforactual.ui.core.state.formatLiveDate
+import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.PeriodStepper
 import app.tandemforactual.ui.design.buttons.SecondaryButton
@@ -134,9 +135,9 @@ private const val WIDE_MONTH_GRID_WEIGHT = 0.58f
 @Composable
 private fun DatePresets(onSelect: (String) -> Unit) {
     val today = platformTodayIsoDate()
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        SecondaryButton(stringResource(Res.string.date_picker_today), Modifier.weight(1f)) { onSelect(today) }
-        SecondaryButton(stringResource(Res.string.transaction_date_yesterday), Modifier.weight(1f)) {
+    ActionButtonRow {
+        SecondaryButton(stringResource(Res.string.date_picker_today)) { onSelect(today) }
+        SecondaryButton(stringResource(Res.string.transaction_date_yesterday)) {
             onSelect(previousIsoDate(today) ?: today)
         }
     }

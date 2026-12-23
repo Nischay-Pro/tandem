@@ -252,7 +252,7 @@ private fun TransactionController.validateEditedTransactionCategory(
 }
 
 /**
- * The signed amount to save. An existing transfer keeps its direction; anything changed into a transfer sends money
+ * The signed amount to save. An existing transfer keeps its direction; one at zero, or anything changed into a transfer, sends money
  * from this account to the chosen one, as a new transfer does.
  */
 internal fun signedEditAmount(
@@ -263,7 +263,7 @@ internal fun signedEditAmount(
 ): Long =
     when (transactionType) {
         INCOME -> enteredAmount
-        TRANSFER -> if (wasTransfer && originalAmountMinor >= 0L) enteredAmount else -enteredAmount
+        TRANSFER -> if (wasTransfer && originalAmountMinor > 0L) enteredAmount else -enteredAmount
         else -> -enteredAmount
     }
 

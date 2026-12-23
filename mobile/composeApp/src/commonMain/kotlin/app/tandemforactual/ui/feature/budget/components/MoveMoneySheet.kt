@@ -5,7 +5,6 @@ package app.tandemforactual.ui.feature.budget.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
@@ -39,6 +38,7 @@ import app.tandemforactual.ui.core.ui.CategoryPickerContent
 import app.tandemforactual.ui.core.ui.CategoryPickerDialog
 import app.tandemforactual.ui.core.ui.SelectorBalances
 import app.tandemforactual.ui.core.ui.categoryBalances
+import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TouchTarget
@@ -283,21 +283,15 @@ private fun MoveMoneyActions(
     canMove: Boolean,
     onMove: () -> Unit,
 ) {
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    ActionButtonRow {
         TandemActionButton(
             stringResource(Res.string.budget_cancel),
             TandemActionButtonTone.NEUTRAL,
-            Modifier.weight(1f),
             enabled = !mobileSession.isPerformingBudgetAction,
         ) { sheets.showMoveMoneyDialog = false }
         TandemActionButton(
             stringResource(if (mobileSession.isPerformingBudgetAction) Res.string.budget_moving else Res.string.budget_move_money),
             TandemActionButtonTone.PRIMARY,
-            Modifier.weight(1f),
             icon = Lucide.Check,
             enabled = canMove,
             loading = mobileSession.isPerformingBudgetAction,

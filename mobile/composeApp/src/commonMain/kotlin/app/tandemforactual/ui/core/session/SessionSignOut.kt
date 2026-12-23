@@ -44,6 +44,7 @@ internal suspend fun TandemMobileSession.signOutAndClearLocalData(finish: suspen
     signOutNotice = null
     val progress = SignOutProgress()
     return try {
+        stopOpening(mayBeRefused = true)
         val blocker = signOutBlocker()
         if (blocker != null) signOutError = blocker
         val signedOut = blocker == null && forgetOtherServers() && signOutAndPurge(progress)
@@ -205,8 +206,9 @@ internal suspend fun TandemMobileSession.pendingWorkBlocker(
     return null
 }
 
+/** A sync that's still opening its budget has sent nothing, so it can't hold anyone up, however slow its key is. */
 internal val TandemMobileSession.isBusyForSignOut: Boolean
-    get() = isSyncing || isSavingTransaction || isPerformingBudgetAction || isLoadingBudgets
+    get() = (isSyncing && !syncPresentation.opening) || isSavingTransaction || isPerformingBudgetAction || isLoadingBudgets
 
 private suspend fun TandemMobileSession.revokeDeviceForSignOut(): Boolean {
     var deviceRevoked = false

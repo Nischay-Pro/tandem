@@ -23,13 +23,13 @@ class ScheduleAmountLabelTest {
     private fun money(minor: Long) = state.formatCurrency(minor)
 
     @Test
-    fun rangesReadInWordsWithTheSmallerPaymentFirst() {
+    fun rangesReadInWordsInTheOrderActualKeeps() {
         val ranges = listOf(-3_000L to -1_500L, -1_500L to -3_000L, 1_500L to 3_000L, -500L to 1_000L, null)
         val labels = mutableMapOf<Pair<Long, Long>?, String>()
         composeTestRule.setContent { ranges.forEach { labels[it] = schedule(it).amountLabel(state) } }
         composeTestRule.waitForIdle()
 
-        assertEquals("${money(-1_500)} to ${money(-3_000)}", labels[-3_000L to -1_500L])
+        assertEquals("${money(-3_000)} to ${money(-1_500)}", labels[-3_000L to -1_500L])
         assertEquals("${money(-1_500)} to ${money(-3_000)}", labels[-1_500L to -3_000L])
         assertEquals("+${money(1_500)} to +${money(3_000)}", labels[1_500L to 3_000L])
         assertEquals("${money(-500)} to ${money(1_000)}", labels[-500L to 1_000L])

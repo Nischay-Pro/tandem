@@ -33,6 +33,7 @@ import app.tandemforactual.ui.core.session.loadActualLoginMethods
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.buttons.SetupPrimaryButton
 import app.tandemforactual.ui.design.buttons.TouchTarget
@@ -314,19 +315,13 @@ private fun SignInRecoveryActions(
     retrying: Boolean,
     onRetry: () -> Unit,
 ) {
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    ActionButtonRow {
         SecondaryButton(
             stringResource(Res.string.setup_edit_address),
-            modifier = Modifier.weight(1f),
             onClick = { navigation.open(AppRoute.SERVER_ADDRESS) },
         )
         SecondaryButton(
             stringResource(Res.string.setup_try_again),
-            modifier = Modifier.weight(1f),
             enabled = !retrying,
             onClick = onRetry,
         )

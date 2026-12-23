@@ -67,6 +67,28 @@ class LocalScheduleActionChoicesTest {
         }
 
     @Test
+    fun aStoppedCompleteOrRestartGoesWithItsQueuedReverse() =
+        withRepository { repository, _ ->
+            repository.add("complete", "complete", at = 100)
+            repository.add("restart", "restart", at = 200)
+            repository.stop("complete")
+            assertEquals("superseded", repository.status("complete"))
+            assertNull(repository.status("restart"))
+
+            repository.add("restart-2", "restart", at = 300)
+            repository.add("complete-2", "complete", at = 400)
+            repository.stop("restart-2")
+            assertEquals("superseded", repository.status("restart-2"))
+            assertNull(repository.status("complete-2"))
+
+            repository.add("complete-3", "complete", at = 500)
+            repository.add("skip", "skip", at = 600)
+            repository.stop("complete-3")
+            assertEquals("rejected", repository.status("complete-3"))
+            assertEquals("queued", repository.status("skip"))
+        }
+
+    @Test
     fun aLaterEditOfTheSameDetailsLeavesNothingToAsk() =
         withRepository { repository, _ ->
             repository.add("a", "edit", """{"amountMinor":1,"name":"x"}""", at = 100)

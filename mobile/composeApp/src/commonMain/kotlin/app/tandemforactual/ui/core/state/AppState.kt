@@ -134,6 +134,7 @@ internal class AppState :
     var budgetSwitchSplashId by mutableStateOf<String?>(null)
     var cachedBudgetCatalogJson by mutableStateOf("")
     var budgetDisplaySettings by mutableStateOf<BudgetDisplaySettings?>(null)
+    val paneMemory = PaneMemory(budgetId = { selectedBudgetId })
     var selectedMonth by mutableStateOf(currentMonthLabel())
     var selectedMonthId by mutableStateOf(currentMonthId())
     var isBudgetMonthPickerOpen by mutableStateOf(false)
@@ -404,6 +405,7 @@ internal class AppState :
     }
 
     fun clearBudgetSession() {
+        paneMemory.clear()
         selectedBudget = ""
         choosingStatementAccount = false
         statementPickAccountId = null

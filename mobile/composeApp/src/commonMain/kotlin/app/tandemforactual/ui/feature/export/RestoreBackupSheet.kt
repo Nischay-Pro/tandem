@@ -77,7 +77,7 @@ internal fun RestoreBackupSheet(
                 TandemModalHeader(
                     stringResource(Res.string.backup_restore_title),
                     onClose = flow::cancelRestore,
-                    enabled = !flow.restoring,
+                    enabled = !flow.uploading,
                     leadingIcon = Lucide.ArchiveRestore,
                 )
             },

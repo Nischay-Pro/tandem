@@ -1,5 +1,6 @@
 package app.tandemforactual.api.client
 
+import app.tandemforactual.data.actual.ActualBudgetKey
 import app.tandemforactual.data.actual.ActualDatabase
 import app.tandemforactual.data.actual.loggedAfter
 import app.tandemforactual.data.actual.savedNode
@@ -42,10 +43,10 @@ suspend fun TandemApiClient.deviceCopyChanges(
     password: String?,
 ): DeviceCopyChanges =
     withContext(Dispatchers.IO) {
-        budgetMutex.withLock {
+        withBudgetKey(budgetId, password) { unlock ->
             val open = openBudgets[budgetId]
-            if (open != null) return@withLock open.locked { open.db.ownChanges() }
-            val db = budgetFiles?.let { openClosedCopy(it, budgetId, password) } ?: return@withLock DeviceCopyChanges(0, exact = true)
+            if (open != null) return@withBudgetKey open.locked { open.db.ownChanges() }
+            val db = budgetFiles?.let { openClosedCopy(it, budgetId, unlock) } ?: return@withBudgetKey DeviceCopyChanges(0, exact = true)
             try {
                 db.ownChanges()
             } finally {
@@ -78,14 +79,14 @@ private fun TandemApiClient.mayHoldChanges(
     }
 }
 
-private fun TandemApiClient.openClosedCopy(
+private fun openClosedCopy(
     files: ActualBudgetFiles,
     budgetId: String,
-    password: String?,
+    unlock: (ActualKeyInfo) -> ActualBudgetKey,
 ): ActualDatabase? {
     val sealed = files.sealedKeyInfo(budgetId) ?: return files.open(budgetId)
     val info = ActualDirectBudget.decodeKeyInfo(sealed) ?: throw TandemApiException("encrypted_budget")
-    val key = ActualDirectBudget.copyKey(unlock(budgetId, info, password), budgetId)
+    val key = ActualDirectBudget.copyKey(unlock(info), budgetId)
     return files.openSealed(budgetId, key) ?: throw TandemApiException("no_device_copy")
 }
 

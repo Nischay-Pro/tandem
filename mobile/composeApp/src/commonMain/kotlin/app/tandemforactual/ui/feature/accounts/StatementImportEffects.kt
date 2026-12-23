@@ -48,7 +48,9 @@ internal fun StatementImportEffects(
     }
     val currencyFractionDigits = mobileSession.budgetDisplaySettings?.currencyFractionDigits
     val numberFormat = mobileSession.budgetDisplaySettings?.numberFormat
-    LaunchedEffect(
+    ImportStep(
+        statementImport,
+        "parse",
         statementImport.pickedFile,
         statementImport.dateOrder,
         currencyFractionDigits,
@@ -58,9 +60,13 @@ internal fun StatementImportEffects(
     ) {
         parseStatement(statementImport, state, liveAccount, currencyFractionDigits, numberFormat)
     }
-    LaunchedEffect(statementImport.pickedFile, liveAccount?.id) { loadSavedFlip(statementImport, state, mobileSession, liveAccount) }
-    LaunchedEffect(statementImport.parseResult, statementImport.ledger) { statementImport.actions = emptyMap() }
-    LaunchedEffect(
+    ImportStep(statementImport, "flip", statementImport.pickedFile, liveAccount?.id) {
+        loadSavedFlip(statementImport, state, mobileSession, liveAccount)
+    }
+    ImportStep(statementImport, "actions", statementImport.parseResult, statementImport.ledger) { statementImport.actions = emptyMap() }
+    ImportStep(
+        statementImport,
+        "ledger",
         statementImport.parseResult,
         statementImport.ledgerRetry,
         state.serverUrl,
@@ -69,6 +75,22 @@ internal fun StatementImportEffects(
         liveAccount?.id,
     ) {
         loadStatementLedger(statementImport, state, mobileSession, liveAccount)
+    }
+}
+
+/** Does a [step]'s [work] once for these [keys]. */
+@Composable
+private fun ImportStep(
+    statementImport: StatementImportState,
+    step: String,
+    vararg keys: Any?,
+    work: suspend () -> Unit,
+) {
+    val wanted = keys.toList()
+    LaunchedEffect(statementImport, wanted) {
+        if (statementImport.done[step] == wanted) return@LaunchedEffect
+        work()
+        statementImport.done[step] = wanted
     }
 }
 

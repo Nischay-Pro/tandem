@@ -89,6 +89,14 @@ final class IosBudgetNotifications {
         )
     }
 
+    func updateRequired() {
+        post(
+            identifier: "tandem-sync-failed",
+            title: "Update Tandem",
+            body: "Tandem can’t read this budget’s encryption key. Update Tandem to sync it again."
+        )
+    }
+
     func conflicts(_ count: Int32) {
         guard count > 0 else { return }
         let noun = count == 1 ? "budget change" : "budget changes"

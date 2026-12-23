@@ -9,8 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.autoSaver
 import androidx.compose.runtime.saveable.listSaver
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -22,6 +22,8 @@ import app.tandemforactual.ui.core.format.budgetCurrencyCode
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.ofState
+import app.tandemforactual.ui.core.state.rememberAcrossPanes
 import app.tandemforactual.ui.core.ui.amountOptions
 import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -33,7 +35,7 @@ import app.tandemforactual.ui.design.sheets.ConfirmedDestructiveButton
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmation
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
-import app.tandemforactual.ui.design.sheets.rememberFormDiscardGuard
+import app.tandemforactual.ui.design.sheets.rememberDiscardChangesGuard
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -188,7 +190,8 @@ internal fun HoldingSheet(
     onSave: suspend (Holding?) -> Boolean,
 ) {
     val settings = state.budgetDisplaySettings
-    var draft by rememberSaveable(holding?.id, visible, stateSaver = HoldingDraftSaver) {
+    val panes = state.paneMemory
+    var draft by panes.rememberAcrossPanes("holding-draft", accountId, holding?.id, visible, saver = HoldingDraftSaver.ofState()) {
         mutableStateOf(
             HoldingDraft(
                 holding?.name.orEmpty(),
@@ -204,7 +207,8 @@ internal fun HoldingSheet(
     val save: (Holding?) -> Unit = { saved ->
         submit.attempt { if (!onSave(saved)) error = Res.string.holding_sheet_change_failed }
     }
-    val close = rememberFormDiscardGuard(holding?.id to visible, listOf(draft), saved = true, onDismiss)
+    val started = panes.rememberAcrossPanes("holding-started", accountId, holding?.id, visible, saver = autoSaver<String>()) { "$draft" }
+    val close = rememberDiscardChangesGuard("$draft" != started, onDismiss)
     TandemTaskSheet(visible = visible, onDismissRequest = close, onDismissed = {}) {
         SheetCard(
             header = { TandemModalHeader(holding?.name ?: stringResource(Res.string.holding_sheet_new), onClose = close) },

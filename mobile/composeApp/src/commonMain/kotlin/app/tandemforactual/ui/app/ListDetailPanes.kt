@@ -16,6 +16,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -155,15 +156,18 @@ internal fun ListDetailPanes(
     val hinge = LocalWindowHinge.current
     val density = LocalDensity.current.density
     var containerLeft by remember { mutableFloatStateOf(0f) }
+    val currentList by rememberUpdatedState(list)
+    // Movable, so its sheets and typed text stay when the panes appear or go.
+    val movableList = remember { movableContentOf<Boolean> { currentList(it) } }
     BoxWithConstraints(Modifier.fillMaxSize().onGloballyPositioned { containerLeft = it.positionInWindow().x }) {
         val width = maxWidth.value
         val split = hingeSplit(hinge, containerLeft, width * density, density)
         if (!showsListDetailPanes(hinge, containerLeft, width * density, density)) {
-            list(false)
+            movableList(false)
             return@BoxWithConstraints
         }
         CompositionLocalProvider(LocalBottomBarSpace provides null) {
-            SideBySidePanes(width, split, list = { list(true) }) {
+            SideBySidePanes(width, split, list = { movableList(true) }) {
                 key(detailKey) {
                     FadeThroughIn {
                         if (detailKey == null) {
