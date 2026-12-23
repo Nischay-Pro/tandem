@@ -1,14 +1,17 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.settings
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.ui.core.automation.LocalAutomationApps
@@ -24,7 +27,8 @@ import app.tandemforactual.ui.core.state.LocalPaneDetailRoute
 import app.tandemforactual.ui.core.ui.GettingStartedSheet
 import app.tandemforactual.ui.core.ui.devicePermissionsSummary
 import app.tandemforactual.ui.core.ui.externalConnectionsStatus
-import app.tandemforactual.ui.design.buttons.SecondaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -117,7 +121,11 @@ internal fun SettingsScreen(
                 AnimatedReveal(visible = state.settingsStorageError != null) {
                     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
                         InlineMessage(state.settingsStorageError.orEmpty(), InlineMessageKind.ERROR)
-                        SecondaryButton(stringResource(Res.string.setup_try_again)) { state.settingsStorageRetry += 1 }
+                        TandemActionButton(
+                            stringResource(Res.string.setup_try_again),
+                            TandemActionButtonTone.NEUTRAL,
+                            Modifier.fillMaxWidth(),
+                        ) { state.settingsStorageRetry += 1 }
                     }
                 }
             },

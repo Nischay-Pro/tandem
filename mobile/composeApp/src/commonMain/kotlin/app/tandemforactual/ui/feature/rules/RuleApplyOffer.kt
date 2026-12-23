@@ -2,12 +2,14 @@
 
 package app.tandemforactual.ui.feature.rules
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import app.tandemforactual.data.actual.RULE_PREVIEW_WINDOW
 import app.tandemforactual.data.actual.RuleWire
 import app.tandemforactual.data.store.BulkTransactionEdit
@@ -30,7 +32,6 @@ import app.tandemforactual.ui.core.session.transactions.applyBulkEdits
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.design.buttons.ActionButtonRow
-import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -163,7 +164,12 @@ private fun ApplyRuleDialog(
             },
             actions = {
                 ActionButtonRow {
-                    SecondaryButton(stringResource(Res.string.rules_apply_not_now), onClick = onDismiss)
+                    TandemActionButton(
+                        stringResource(Res.string.rules_apply_not_now),
+                        TandemActionButtonTone.NEUTRAL,
+                        Modifier.fillMaxWidth(),
+                        onClick = onDismiss,
+                    )
                     TandemActionButton(
                         pluralStringResource(Res.plurals.rules_apply_matches, count, formatInteger(count)),
                         TandemActionButtonTone.PRIMARY,

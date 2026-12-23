@@ -1,6 +1,7 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.onboarding
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -29,8 +30,9 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.ui.ExternalConnectionsSection
 import app.tandemforactual.ui.design.buttons.ActionButtonRow
-import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.buttons.SetupPrimaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.AnimatedStatusText
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.InlineMessage
@@ -176,7 +178,11 @@ private fun FirstSyncStatusText(
             !state.selectedBudgetEncrypted
         ) {
             InlineMessage(stringResource(Res.string.setup_your_last_saved_copy_is), InlineMessageKind.INFO)
-            SecondaryButton(stringResource(Res.string.setup_open_saved_copy)) {
+            TandemActionButton(
+                stringResource(Res.string.setup_open_saved_copy),
+                TandemActionButtonTone.NEUTRAL,
+                Modifier.fillMaxWidth(),
+            ) {
                 state.pendingBudgetSelectionOrigin = null
                 selectLatestCachedMonth(state, mobileSession.budgetMonthIds, mobileSession.transactionRecords)
                 navigation.selectTab(AppRoute.HOME)
@@ -217,7 +223,12 @@ private fun FirstSyncActions(
 
         mobileSession.syncError != null && !mobileSession.isSyncing -> {
             ActionButtonRow {
-                SecondaryButton(stringResource(Res.string.setup_cancel), onClick = navigation.back)
+                TandemActionButton(
+                    stringResource(Res.string.setup_cancel),
+                    TandemActionButtonTone.NEUTRAL,
+                    Modifier.fillMaxWidth(),
+                    onClick = navigation.back,
+                )
                 SetupPrimaryButton(
                     stringResource(Res.string.setup_try_again),
                     onClick = onRetrySync,

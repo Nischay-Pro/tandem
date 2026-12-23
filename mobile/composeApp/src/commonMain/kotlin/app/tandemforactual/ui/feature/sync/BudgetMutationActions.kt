@@ -1,7 +1,9 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.sync
+
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,8 +32,8 @@ import app.tandemforactual.ui.core.session.heldMoves
 import app.tandemforactual.ui.core.session.waitsForNewerChoice
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.design.buttons.PrimaryButton
-import app.tandemforactual.ui.design.buttons.SecondaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -62,7 +64,7 @@ private fun UnsettledMutationActions(
     mobileSession: TandemMobileSession,
     onDiscard: () -> Unit,
 ) {
-    PrimaryButton(
+    TandemActionButton(
         if (budgetMutationNeedsRefresh(operation.lastErrorCode)) {
             stringResource(Res.string.sync_mutation_refresh_budget)
         } else if (budgetMutationCanRetry(operation.lastErrorCode)) {
@@ -70,18 +72,24 @@ private fun UnsettledMutationActions(
         } else {
             stringResource(Res.string.sync_mutation_check_actual)
         },
+        TandemActionButtonTone.PRIMARY,
+        Modifier.fillMaxWidth(),
         enabled = retryEnabled,
     ) { mobileSession.budgetQueue.retryBudgetMutation(operation.operationId) }
     if (!budgetMutationNeedsRefresh(operation.lastErrorCode) && !budgetMutationCanRetry(operation.lastErrorCode)) {
-        SecondaryButton(
+        TandemActionButton(
             stringResource(Res.string.sync_mutation_discard_confirm),
+            TandemActionButtonTone.NEUTRAL,
+            Modifier.fillMaxWidth(),
             enabled = !readOnly,
             onClick = onDiscard,
         )
     }
     if (budgetMutationCanRetry(operation.lastErrorCode)) {
-        SecondaryButton(
+        TandemActionButton(
             stringResource(Res.string.sync_mutation_discard_confirm),
+            TandemActionButtonTone.NEUTRAL,
+            Modifier.fillMaxWidth(),
             enabled = !readOnly,
             onClick = onDiscard,
         )
@@ -104,8 +112,10 @@ internal fun BudgetMutationActions(
     onDiscard: () -> Unit,
 ) {
     if (operation.budgetId in mobileSession.replacedBudgets && operation.status !in setOf(QUEUED_STATUS, SENDING_STATUS)) {
-        SecondaryButton(
+        TandemActionButton(
             stringResource(Res.string.sync_mutation_discard_confirm),
+            TandemActionButtonTone.NEUTRAL,
+            Modifier.fillMaxWidth(),
             enabled = !state.readOnlyMode,
             onClick = onDiscard,
         )
@@ -153,7 +163,7 @@ private fun RejectedMutationActions(
     mobileSession: TandemMobileSession,
     onDiscard: () -> Unit,
 ) {
-    PrimaryButton(
+    TandemActionButton(
         stringResource(
             when {
                 budgetMutationCanRetry(operation.lastErrorCode) -> Res.string.sync_try_again
@@ -161,9 +171,17 @@ private fun RejectedMutationActions(
                 else -> Res.string.sync_mutation_check_actual
             },
         ),
+        TandemActionButtonTone.PRIMARY,
+        Modifier.fillMaxWidth(),
         enabled = retryEnabled,
     ) { mobileSession.budgetQueue.retryBudgetMutation(operation.operationId) }
-    SecondaryButton(stringResource(Res.string.sync_mutation_discard_confirm), enabled = !readOnly, onClick = onDiscard)
+    TandemActionButton(
+        stringResource(Res.string.sync_mutation_discard_confirm),
+        TandemActionButtonTone.NEUTRAL,
+        Modifier.fillMaxWidth(),
+        enabled = !readOnly,
+        onClick = onDiscard,
+    )
 }
 
 /** Discard for a change waiting to sync, with why it's turned off when it is. */
@@ -182,8 +200,10 @@ private fun WaitingMutationActions(
         InlineMessage(stringResource(Res.string.sync_mutation_held), InlineMessageKind.INFO)
     }
     offReason?.let { InlineMessage(stringResource(it), InlineMessageKind.INFO) }
-    SecondaryButton(
+    TandemActionButton(
         stringResource(Res.string.sync_mutation_discard_confirm),
+        TandemActionButtonTone.NEUTRAL,
+        Modifier.fillMaxWidth(),
         enabled = offReason == null,
         onClick = onDiscard,
     )
@@ -204,6 +224,19 @@ internal fun discardOffReason(
         operation.status !in setOf(QUEUED_STATUS, SENDING_STATUS) -> null
         else -> mobileSession.budgetQueue.waitingDiscardBlock(operation, mobileSession.pendingWrites)?.message
     }
+
+private suspend fun saveCorrectedName(
+    operation: OutboxOperationEntity,
+    correctedName: String,
+    state: AppState,
+    mobileSession: TandemMobileSession,
+): Boolean =
+    mobileSession.budgetQueue.correctRejectedCategoryRename(
+        budgetId = operation.budgetId,
+        operationId = operation.operationId,
+        correctedName = correctedName,
+        encryptionPassword = state.encryptedPassword.takeIf(String::isNotBlank),
+    )
 
 /** Correction flow for a rejected category rename: edit the name and save, or discard the change. */
 @Composable
@@ -229,7 +262,7 @@ private fun CategoryRenameCorrection(
         mobileSession.budgetQueue.budgetMutationCorrectionMessage?.let {
             InlineMessage(it.resolve(), InlineMessageKind.ERROR)
         }
-        PrimaryButton(
+        TandemActionButton(
             stringResource(
                 if (mobileSession.budgetQueue.isCorrectingBudgetMutation) {
                     Res.string.sync_mutation_saving_correction
@@ -237,22 +270,17 @@ private fun CategoryRenameCorrection(
                     Res.string.sync_mutation_save_correction
                 },
             ),
+            TandemActionButtonTone.PRIMARY,
+            Modifier.fillMaxWidth(),
             enabled = canSaveCorrection(state, mobileSession, mutation, correctedName),
             loading = mobileSession.budgetQueue.isCorrectingBudgetMutation,
         ) {
-            scope.launch {
-                val saved =
-                    mobileSession.budgetQueue.correctRejectedCategoryRename(
-                        budgetId = operation.budgetId,
-                        operationId = operation.operationId,
-                        correctedName = correctedName,
-                        encryptionPassword = state.encryptedPassword.takeIf(String::isNotBlank),
-                    )
-                if (saved) navigation.back()
-            }
+            scope.launch { if (saveCorrectedName(operation, correctedName, state, mobileSession)) navigation.back() }
         }
-        SecondaryButton(
+        TandemActionButton(
             stringResource(Res.string.sync_mutation_cancel_correction),
+            TandemActionButtonTone.NEUTRAL,
+            Modifier.fillMaxWidth(),
             enabled = !mobileSession.budgetQueue.isCorrectingBudgetMutation,
             onClick = {
                 showRenameCorrection = false
@@ -260,8 +288,10 @@ private fun CategoryRenameCorrection(
             },
         )
     } else {
-        PrimaryButton(
+        TandemActionButton(
             stringResource(Res.string.sync_mutation_correct_name),
+            TandemActionButtonTone.PRIMARY,
+            Modifier.fillMaxWidth(),
             enabled =
                 !state.readOnlyMode &&
                     (!mutation.requiresEncryptionPassword || state.encryptedPassword.isNotBlank()),
@@ -270,7 +300,13 @@ private fun CategoryRenameCorrection(
             mobileSession.budgetQueue.clearBudgetMutationCorrectionMessage()
             showRenameCorrection = true
         }
-        SecondaryButton(stringResource(Res.string.sync_mutation_discard_confirm), enabled = !state.readOnlyMode, onClick = onDiscard)
+        TandemActionButton(
+            stringResource(Res.string.sync_mutation_discard_confirm),
+            TandemActionButtonTone.NEUTRAL,
+            Modifier.fillMaxWidth(),
+            enabled = !state.readOnlyMode,
+            onClick = onDiscard,
+        )
     }
 }
 

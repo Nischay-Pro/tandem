@@ -1,6 +1,7 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.rules
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,7 +26,8 @@ import app.tandemforactual.data.actual.containsText
 import app.tandemforactual.data.actual.normalisedText
 import app.tandemforactual.ui.core.PICKER_SEARCH_THRESHOLD
 import app.tandemforactual.ui.core.ui.ActivitySearchInput
-import app.tandemforactual.ui.design.buttons.PrimaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -82,7 +84,12 @@ internal fun RuleChoiceField(
             },
             actions = {
                 if (multiple) {
-                    PrimaryButton(doneLabel, enabled = picked.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
+                    TandemActionButton(
+                        doneLabel,
+                        TandemActionButtonTone.PRIMARY,
+                        Modifier.fillMaxWidth(),
+                        enabled = picked.isNotEmpty(),
+                    ) {
                         onSelect(options.map { it.first }.filter { it in picked })
                         close()
                     }

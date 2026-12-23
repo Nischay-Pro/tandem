@@ -1,9 +1,11 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.budget
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -37,7 +39,8 @@ import app.tandemforactual.ui.core.usage.UsageSubject
 import app.tandemforactual.ui.core.usage.UsageTarget
 import app.tandemforactual.ui.core.usage.WhereUsedRow
 import app.tandemforactual.ui.core.usage.WhereUsedSheet
-import app.tandemforactual.ui.design.buttons.SecondaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.Badge
@@ -276,8 +279,10 @@ private fun CategoryDetailContent(
     if (isLiveBudget) CategoryNoteSection(state, mobileSession, category)
     if (isLiveBudget) SurfaceCard { WhereUsedRow { sheets.showUsageSheet = true } }
     if (isLiveBudget) {
-        SecondaryButton(
+        TandemActionButton(
             stringResource(if (state.isCategoryPinned(category.id)) Res.string.budget_unpin else Res.string.budget_pin),
+            TandemActionButtonTone.NEUTRAL,
+            Modifier.fillMaxWidth(),
         ) { state.togglePinnedCategory(category.id) }
     }
 }

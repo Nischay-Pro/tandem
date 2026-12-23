@@ -1,6 +1,7 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.accounts
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,7 +29,6 @@ import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.DebtTermsSheet
 import app.tandemforactual.ui.core.ui.debtTermsSummary
 import app.tandemforactual.ui.core.ui.saveDebtTermsWithUndo
-import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
@@ -146,8 +146,10 @@ internal fun AccountOpenCloseActions(
     val canClose = !liveAccount.closed && liveAccount.balanceMinor != null && !state.readOnlyMode
     if (liveAccount.closed) {
         InlineMessage(stringResource(Res.string.accounts_closed_message), InlineMessageKind.INFO)
-        SecondaryButton(
+        TandemActionButton(
             stringResource(Res.string.sync_mutation_summary_reopen_account),
+            TandemActionButtonTone.NEUTRAL,
+            Modifier.fillMaxWidth(),
             enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction,
             onClick = {
                 scope.launch {

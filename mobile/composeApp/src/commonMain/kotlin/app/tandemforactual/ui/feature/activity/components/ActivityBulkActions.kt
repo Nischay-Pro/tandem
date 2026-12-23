@@ -2,10 +2,12 @@
 
 package app.tandemforactual.ui.feature.activity.components
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import app.tandemforactual.data.actual.extractTagsFromText
 import app.tandemforactual.data.store.BulkTransactionEdit
 import app.tandemforactual.ui.core.format.formatAmount
@@ -20,8 +22,8 @@ import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.liveScheduleSummaries
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.design.buttons.ActionButtonRow
-import app.tandemforactual.ui.design.buttons.PrimaryButton
-import app.tandemforactual.ui.design.buttons.SecondaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.rows.RowMenuAction
@@ -186,8 +188,17 @@ private fun ActivityBulkReconciledDialog(
             },
             actions = {
                 ActionButtonRow {
-                    SecondaryButton(stringResource(Res.string.activity_save_search_cancel), onClick = dismiss)
-                    PrimaryButton(stringResource(Res.string.setup_continue)) {
+                    TandemActionButton(
+                        stringResource(Res.string.activity_save_search_cancel),
+                        TandemActionButtonTone.NEUTRAL,
+                        Modifier.fillMaxWidth(),
+                        onClick = dismiss,
+                    )
+                    TandemActionButton(
+                        stringResource(Res.string.setup_continue),
+                        TandemActionButtonTone.PRIMARY,
+                        Modifier.fillMaxWidth(),
+                    ) {
                         selection.runningBulkAction = selection.confirmingBulkAction
                         selection.confirmingBulkAction = null
                     }

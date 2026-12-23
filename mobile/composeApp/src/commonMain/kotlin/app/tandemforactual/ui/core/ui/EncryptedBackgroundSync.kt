@@ -13,8 +13,8 @@ import app.tandemforactual.ui.core.automation.automationViaShortcuts
 import app.tandemforactual.ui.core.security.LocalBackgroundBudgetKeyStore
 import app.tandemforactual.ui.core.session.BackgroundBudgetKey
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.design.buttons.PrimaryButton
-import app.tandemforactual.ui.design.buttons.SecondaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.FieldErrorMessage
@@ -135,8 +135,18 @@ private fun AllowLockedAccessDialog(
                 TandemModalHeader(stringResource(copy.question), onClose = onDismiss, leadingIcon = Lucide.ShieldAlert)
             },
             actions = {
-                PrimaryButton(stringResource(Res.string.budget_locked_keep_off), modifier = Modifier.fillMaxWidth(), onClick = onDismiss)
-                SecondaryButton(stringResource(Res.string.budget_locked_allow), Modifier.fillMaxWidth(), onClick = onAllow)
+                TandemActionButton(
+                    stringResource(Res.string.budget_locked_keep_off),
+                    TandemActionButtonTone.PRIMARY,
+                    Modifier.fillMaxWidth(),
+                    onClick = onDismiss,
+                )
+                TandemActionButton(
+                    stringResource(Res.string.budget_locked_allow),
+                    TandemActionButtonTone.NEUTRAL,
+                    Modifier.fillMaxWidth(),
+                    onClick = onAllow,
+                )
             },
         ) {
             BodyText(stringResource(copy.keeps))

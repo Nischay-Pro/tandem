@@ -1,6 +1,7 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.core.ui
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -44,8 +45,9 @@ import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.PeriodStepper
-import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.buttons.SelectableTile
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.buttons.TrailingIconButton
 import app.tandemforactual.ui.design.buttons.TrailingIconButtons
@@ -136,8 +138,16 @@ private const val WIDE_MONTH_GRID_WEIGHT = 0.58f
 private fun DatePresets(onSelect: (String) -> Unit) {
     val today = platformTodayIsoDate()
     ActionButtonRow {
-        SecondaryButton(stringResource(Res.string.date_picker_today)) { onSelect(today) }
-        SecondaryButton(stringResource(Res.string.transaction_date_yesterday)) {
+        TandemActionButton(
+            stringResource(Res.string.date_picker_today),
+            TandemActionButtonTone.NEUTRAL,
+            Modifier.fillMaxWidth(),
+        ) { onSelect(today) }
+        TandemActionButton(
+            stringResource(Res.string.transaction_date_yesterday),
+            TandemActionButtonTone.NEUTRAL,
+            Modifier.fillMaxWidth(),
+        ) {
             onSelect(previousIsoDate(today) ?: today)
         }
     }

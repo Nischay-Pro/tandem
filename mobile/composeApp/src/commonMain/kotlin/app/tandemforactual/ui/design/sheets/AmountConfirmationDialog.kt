@@ -2,10 +2,12 @@
 
 package app.tandemforactual.ui.design.sheets
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.design.buttons.ActionButtonRow
-import app.tandemforactual.ui.design.buttons.PrimaryButton
-import app.tandemforactual.ui.design.buttons.SecondaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -36,8 +38,18 @@ internal fun AmountConfirmationDialog(
             },
             actions = {
                 ActionButtonRow {
-                    SecondaryButton(stringResource(Res.string.confirm_amount_edit), onClick = onDismissRequest)
-                    PrimaryButton(stringResource(Res.string.confirm_amount_save), onClick = onConfirm)
+                    TandemActionButton(
+                        stringResource(Res.string.confirm_amount_edit),
+                        TandemActionButtonTone.NEUTRAL,
+                        Modifier.fillMaxWidth(),
+                        onClick = onDismissRequest,
+                    )
+                    TandemActionButton(
+                        stringResource(Res.string.confirm_amount_save),
+                        TandemActionButtonTone.PRIMARY,
+                        Modifier.fillMaxWidth(),
+                        onClick = onConfirm,
+                    )
                 }
             },
         ) {

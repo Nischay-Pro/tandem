@@ -26,7 +26,8 @@ import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.stringValue
-import app.tandemforactual.ui.design.buttons.SecondaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.inputs.isValidTransferDestination
 import app.tandemforactual.ui.design.inputs.transactionAmountInputMagnitude
@@ -96,6 +97,9 @@ private fun NewTransactionFormContent(
     val save = rememberNewTransactionSave(state, takesCategory, budgetAmountPreview, dismissKeypad, onCreateTransaction)
     val canSave = { foreign.needsRate || newTransactionCanSave(state, offBudget, takesCategory, transferDestination) }
     val saveEnabled = !mobileSession.isSavingTransaction && (amountEntry.sumWaiting || canSave())
+    val saveWith = { more: Boolean ->
+        foreign.saveAfterSum(state, editing = false, {}, canSave) { feeSave.beforeSave { save.request(more) } }
+    }
     TransactionFormScaffold(
         layout,
         amountEntry.keypadVisible,
@@ -115,11 +119,7 @@ private fun NewTransactionFormContent(
                 notesFocused = focused
                 if (focused) amountEntry.keypadVisible = false
             }
-            SecondaryButton(
-                stringResource(Res.string.transaction_save_add_another),
-                Modifier.fillMaxWidth(),
-                enabled = saveEnabled,
-            ) { foreign.saveAfterSum(state, editing = false, {}, canSave) { feeSave.beforeSave { save.request(addAnother = true) } } }
+            SaveAndAddAnotherButton(saveEnabled) { saveWith(true) }
         }
         NewTransactionActionBar(
             amountEntry.keypadVisible && !layout.keypadBeside,
@@ -128,9 +128,7 @@ private fun NewTransactionFormContent(
                 dismissKeypad()
                 navigation.back()
             },
-            onSave = { addAnother ->
-                foreign.saveAfterSum(state, editing = false, {}, canSave) { feeSave.beforeSave { save.request(addAnother) } }
-            },
+            onSave = saveWith,
         )
     }
     ReceiptScanOverlay(receiptScan.scanningReceipt, receiptScan.receiptPreview, receiptScan::cancel)
@@ -172,9 +170,10 @@ internal fun NewTransactionTools(
 /** The form's Cancel, the same width whether adding or editing. */
 @Composable
 internal fun TransactionFormCancelButton(onCancel: () -> Unit) {
-    SecondaryButton(
+    TandemActionButton(
         stringResource(Res.string.setup_cancel),
-        Modifier.widthIn(min = 112.dp).width(IntrinsicSize.Max),
+        TandemActionButtonTone.NEUTRAL,
+        Modifier.widthIn(min = 112.dp).width(IntrinsicSize.Max).fillMaxWidth(),
         onClick = onCancel,
     )
 }
