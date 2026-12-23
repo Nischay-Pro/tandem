@@ -32,6 +32,7 @@ internal fun AppState.clearErasedBudgets() {
     lastTransactionAccountId = ""
     notificationCaptureApps = ""
     notificationCaptureEnabled = false
+    planningInputsByBudget = emptyMap()
     planningSyncBackend = PlanningSyncBackend.GATEWAY
     planningSyncFolder = null
     planningSyncFolderLabel = null
