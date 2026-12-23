@@ -2,6 +2,7 @@ package app.tandemforactual.ui
 
 import androidx.compose.runtime.saveable.SaverScope
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.ui.core.INCOME
 import app.tandemforactual.ui.core.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
 import app.tandemforactual.ui.core.session.transactions.SplitEdit
 import app.tandemforactual.ui.core.session.transactions.isValid
@@ -102,6 +103,26 @@ class TransactionSplitEditTest {
         assertEquals(
             listOf(NewSplitPart(-3000, "food", "milk", "market"), NewSplitPart(-2000, "home")),
             draft.newParts(parse, income = false),
+        )
+    }
+
+    @Test
+    fun aSplitThatTotalsZeroKeepsThePartsSigns() {
+        val moved =
+            """{"id":"z","amount":0,"subtransactions":[{"id":"c1","amount":-1000,"category":"food"},""" +
+                """{"id":"c2","amount":1000,"category":"home"}]}"""
+        val split = findSplit(listOf(record("z", moved, parent = true).copy(amountMinor = 0)), "z", names::get, format)!!
+        val state = AppState()
+        loadSplitForEdit(state, split, "Store", format)
+        val income = state.transactionType == INCOME
+
+        assertEquals(
+            listOf(SplitEditLine("c1", -1000, "food"), SplitEditLine("c2", 1000, "home")),
+            state.transactionSplit!!.editedLines(parse, income),
+        )
+        assertEquals(
+            listOf(SplitEditLine("c1", -3000, "food"), SplitEditLine("c2", 1000, "home")),
+            state.transactionSplit!!.setAmount(1, "30.00").editedLines(parse, income),
         )
     }
 

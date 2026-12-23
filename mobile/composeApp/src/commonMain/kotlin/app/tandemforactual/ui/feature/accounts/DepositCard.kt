@@ -22,6 +22,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.state.rememberAcrossPanes
 import app.tandemforactual.ui.core.ui.formatRateBasisPoints
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -77,7 +78,7 @@ internal fun DepositCard(
     account: LiveAccountSummary,
 ) {
     val terms = mobileSession.planning.depositTerms.firstOrNull { it.accountId == account.id }
-    var editing by remember(account.id) { mutableStateOf(false) }
+    var editing by state.paneMemory.rememberAcrossPanes("deposit-open", account.id) { mutableStateOf(false) }
     DepositTermsSheet(editing, account, terms, state, onDismiss = { editing = false }) { saved ->
         val done =
             when {

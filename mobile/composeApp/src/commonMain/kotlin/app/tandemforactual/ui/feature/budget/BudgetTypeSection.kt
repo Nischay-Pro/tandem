@@ -2,9 +2,7 @@
 
 package app.tandemforactual.ui.feature.budget
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,6 +16,7 @@ import app.tandemforactual.ui.core.TRACKING_BUDGET_TYPE
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.setBudgetType
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.buttons.SegmentedSelector
@@ -80,15 +79,13 @@ internal fun BudgetTypeSection(
                 )
             },
             actions = {
-                Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+                ActionButtonRow {
                     SecondaryButton(
                         stringResource(if (tracking) Res.string.budget_type_keep_tracking else Res.string.budget_type_keep_envelope),
-                        Modifier.weight(1f),
                     ) { confirming = false }
                     PrimaryButton(
                         stringResource(Res.string.budget_type_switch),
                         enabled = !mobileSession.isPerformingBudgetAction,
-                        modifier = Modifier.weight(1f),
                         loading = mobileSession.isPerformingBudgetAction,
                     ) {
                         scope.launch {

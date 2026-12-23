@@ -115,10 +115,7 @@ internal fun TransactionAmountEntryState.finishAmountSum(target: AmountTarget): 
 }
 
 private fun TransactionAmountEntryState.deleteAmountDigit(target: AmountTarget) {
-    if (amountSelected) {
-        clearAmount(target)
-        return
-    }
+    amountSelected = false
     amountEntryMessage = null
     enterNewOperand = false
     val sum = expression

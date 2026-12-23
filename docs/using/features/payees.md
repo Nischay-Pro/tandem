@@ -53,7 +53,7 @@ Hidden categories aren't offered.
 Merging moves one payee's transactions to another and removes the first payee.
 
 1. Tap the payee you want to remove, then **Merge into another**.
-2. Choose the payee to keep.
+2. Choose the payee to keep. A long list has a search.
 3. Tandem asks **Merge payees?** Tap **Merge**, or **Choose another** to pick a different payee.
 
 Actual remembers the merge, so anything that still points at the removed payee now points at the one you kept.

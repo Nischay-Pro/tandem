@@ -35,19 +35,20 @@ internal fun upcomingBillsViews(
     val views = RemoteViews(context.packageName, R.layout.widget_bills)
     views.setOnClickPendingIntent(android.R.id.background, openApp(context, null, BILLS_REQUEST))
     val message = billsMessage(summary)
-    views.setViewVisibility(R.id.widget_locked, if (message != null) View.VISIBLE else View.GONE)
+    views.setViewVisibility(R.id.widget_budget_name, View.VISIBLE)
+    views.setViewVisibility(R.id.widget_locked, View.GONE)
     views.setViewVisibility(R.id.widget_rows, if (message == null) View.VISIBLE else View.GONE)
-    message?.let { views.setTextViewText(R.id.widget_locked, context.getString(it)) }
+    val room = titledRoom(context, context.getString(R.string.widget_bills_label), sizeDp)
+    message?.let { views.showMessage(context, context.getString(it), room) }
     if (message == null && summary != null) {
-        val title = context.getString(R.string.widget_bills_label)
-        val height = sizeDp.height - WIDGET_ENDS_DP - titleHeightDp(context, title, sizeDp.width) - TITLE_GAP_DP
+        val height = room.heightDp - room.headerDp
         val amount = { bill: DueSchedule ->
             bill.amountMinor?.let { formatBudgetCurrency(kotlin.math.abs(it), summary.displaySettings) } ?: ""
         }
         val rows = rowsThatFit(context, summary.bills.take(MAX_BILL_ROWS), sizeDp.width, height) { billLabel(it) to amount(it) }
         val count = context.resources.getQuantityString(R.plurals.widget_summary_bills, summary.bills.size, summary.bills.size)
         val items = summary.bills.map { billLabel(it) to amount(it) }
-        views.showRows(context, rows, R.id.widget_rows to R.id.widget_locked, count, items) { row, more ->
+        views.showRows(context, rows, room, count, items) { row, more ->
             amountRow(context, row.plan, negative = false, more).apply {
                 setOnClickPendingIntent(R.id.widget_row, openBill(context, row.item, BILL_ROW_REQUEST_BASE + rows.indexOf(row)))
             }

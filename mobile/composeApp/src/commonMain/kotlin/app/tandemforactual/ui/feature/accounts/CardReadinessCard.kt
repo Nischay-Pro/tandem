@@ -19,6 +19,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.state.rememberAcrossPanes
 import app.tandemforactual.ui.core.ui.CardPaymentLaunch
 import app.tandemforactual.ui.core.ui.CardReadinessRow
 import app.tandemforactual.ui.core.ui.cardReadinessRows
@@ -73,7 +74,7 @@ internal fun CardReadinessCard(
     val statement = rememberStatementReadiness(state, mobileSession, row)
     val payable = payableCards(mobileSession.cardReadinessRows(state, accounts, month))
     val canPay = !state.readOnlyMode && payable.any { it.account.id == account.id }
-    var paying by remember(account.id) { mutableStateOf(false) }
+    var paying by state.paneMemory.rememberAcrossPanes("card-payment-open", account.id) { mutableStateOf(false) }
     val launch = CardPaymentLaunch.accountId
     LaunchedEffect(launch, account.id, canPay) {
         if (launch == account.id) {

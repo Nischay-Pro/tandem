@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.feature.transactions
 
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.ui.core.INCOME
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.SplitLine
 import app.tandemforactual.ui.core.state.TransactionSplitDraft
@@ -49,6 +50,19 @@ class AddAgainDraftTest {
         selectedTransactionCategoryName = "Groceries"
         selectedTransactionNotes = "milk"
         selectedTransactionIsLive = true
+    }
+
+    @Test
+    fun aSplitThatTotalsZeroIsAddedAgainWithThePartsSigns() {
+        val body =
+            """{"id":"tandem:p","amount":0,"subtransactions":[{"id":"c1","amount":-1000,"category":"groceries"},""" +
+                """{"id":"c2","amount":1000,"category":"household"}]}"""
+        val split = findSplit(listOf(parent.copy(remoteJson = body, amountMinor = 0)), "c1", names::get, format)!!
+        val state = shown("c1")
+        state.applyAddAgain(state.addAgainDraft(split)!!)
+
+        val parts = state.transactionSplit!!.signedLines({ it.toBigDecimal().movePointRight(2).toLong() }, state.transactionType == INCOME)
+        assertEquals(listOf(-1_000L to "groceries", 1_000L to "household"), parts)
     }
 
     @Test

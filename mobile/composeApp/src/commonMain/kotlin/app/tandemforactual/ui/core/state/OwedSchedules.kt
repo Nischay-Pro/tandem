@@ -29,5 +29,20 @@ internal fun List<LiveScheduleSummary>.owedBy(
     mapNotNull { schedule ->
         val dates = linked[schedule.id] ?: return@mapNotNull schedule
         owedScheduleDate(schedule.nextDate, schedule.dateValueJson, schedule.dateOp, schedule.postsTransaction, dates, today)
-            ?.let { schedule.copy(nextDate = it) }
+            ?.let { schedule.copy(nextDate = it, paidNextDate = schedule.nextDate.takeIf { paid -> paid != it }) }
     }.sortedBy(LiveScheduleSummary::nextDate)
+
+/**
+ * The schedules [owedOnly] leaves out that Actual still lists: completed ones, and one-time ones paid on or before their
+ * date until it has passed.
+ */
+internal suspend fun List<LiveScheduleSummary>.settledOnly(
+    repository: LocalBudgetRepository?,
+    budgetId: String,
+    today: String,
+): List<LiveScheduleSummary> {
+    val (completed, active) = partition(LiveScheduleSummary::completed)
+    val owed = active.owedOnly(repository, budgetId, today).mapTo(mutableSetOf(), LiveScheduleSummary::id)
+    val paid = active.filter { it.id !in owed && it.nextDate >= today }.map { it.copy(paidNextDate = it.nextDate) }
+    return paid + completed
+}

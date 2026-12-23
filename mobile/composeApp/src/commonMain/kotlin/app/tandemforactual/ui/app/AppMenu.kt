@@ -5,6 +5,7 @@ package app.tandemforactual.ui.app
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.tandemforactual.ui.app.routes.accountsMenu
 import app.tandemforactual.ui.app.routes.bankingMenu
+import app.tandemforactual.ui.app.routes.budgetMenu
 import app.tandemforactual.ui.app.routes.checkupMenu
 import app.tandemforactual.ui.app.routes.cryptoMenu
 import app.tandemforactual.ui.app.routes.currencyMenu
@@ -25,6 +26,7 @@ import app.tandemforactual.ui.app.routes.tagsMenu
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.core.state.BudgetSheetRequest
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.menu_add_transaction
 import app.tandemforactual.ui.generated.resources.menu_scan_a_receipt
@@ -74,6 +76,8 @@ internal class MenuContext(
     val onManageBanks: () -> Unit,
     val onImportStatement: () -> Unit,
     val onFeedback: () -> Unit,
+    val tracking: Boolean = false,
+    val openBudgetSheet: (BudgetSheetRequest) -> Unit = {},
 )
 
 /** One menu entry; [order] keeps the menu in a stable order across features. Returns null when hidden. */
@@ -128,6 +132,7 @@ internal val menuEntries: List<MenuEntry> =
         shellMenu +
             accountsMenu +
             bankingMenu +
+            budgetMenu +
             checkupMenu +
             cryptoMenu +
             currencyMenu +
@@ -164,6 +169,8 @@ internal fun appMenuItems(
     onManageBanks: () -> Unit,
     onImportStatement: () -> Unit,
     onFeedback: () -> Unit,
+    tracking: Boolean = false,
+    openBudgetSheet: (BudgetSheetRequest) -> Unit = {},
 ): List<AppMenuItem> {
     val context =
         MenuContext(
@@ -181,6 +188,8 @@ internal fun appMenuItems(
             onManageBanks,
             onImportStatement,
             onFeedback,
+            tracking,
+            openBudgetSheet,
         )
     return menuEntries.mapNotNull { it.build(context) }
 }

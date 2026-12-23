@@ -4,7 +4,6 @@ package app.tandemforactual.ui.feature.budget.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -14,7 +13,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -22,6 +20,7 @@ import app.tandemforactual.ui.core.session.budget.applyGoalTemplates
 import app.tandemforactual.ui.core.session.budget.checkGoalTemplates
 import app.tandemforactual.ui.core.session.budget.previewGoalTemplates
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -164,22 +163,16 @@ private fun GoalTemplatesCard(
             InlineMessage(stringResource(Res.string.budget_goal_templates_source), InlineMessageKind.INFO)
             val ready =
                 preview != null && preview.overwrite.errors.isEmpty() && !state.readOnlyMode && !mobileSession.isPerformingBudgetAction
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            ActionButtonRow {
                 TandemActionButton(
                     stringResource(Res.string.budget_templates_fill_empty),
                     TandemActionButtonTone.PRIMARY,
-                    modifier = Modifier.weight(1f),
                     icon = Lucide.Sparkles,
                     enabled = ready && preview.fill.applied > 0,
                 ) { onFill() }
                 TandemActionButton(
                     stringResource(Res.string.budget_templates_overwrite),
                     TandemActionButtonTone.NEUTRAL,
-                    modifier = Modifier.weight(1f),
                     icon = Lucide.RefreshCw,
                     enabled = ready && preview.overwrite.applied > 0,
                 ) { onOverwrite() }

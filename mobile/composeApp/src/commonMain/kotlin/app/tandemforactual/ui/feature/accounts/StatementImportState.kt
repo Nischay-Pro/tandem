@@ -7,7 +7,6 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import app.tandemforactual.api.client.StatementLedgerTransaction
 import app.tandemforactual.ui.core.CSV_EXTENSION
@@ -40,6 +39,7 @@ import app.tandemforactual.ui.core.session.budget.importStatementTransactions
 import app.tandemforactual.ui.core.session.budget.saveFileImportFlip
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
+import app.tandemforactual.ui.core.state.rememberAcrossPanes
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_import_csv_unreadable
 import app.tandemforactual.ui.generated.resources.accounts_import_file_unreadable
@@ -86,6 +86,9 @@ internal class StatementImportState(
     /** Actual's saved `flip-amount` setting for this file's type, once read; null for types that keep none. */
     var savedFlip by savedFlip
     var actions by actions
+
+    /** What each step last ran for, so moving to another pane doesn't run it again over the person's choices. */
+    val done = mutableMapOf<String, List<Any?>>()
 
     val dateOrder: StatementDateOrder
         get() = StatementDateOrder.entries.firstOrNull { it.name == dateOrderName } ?: StatementDateOrder.MONTH_DAY_YEAR
@@ -155,24 +158,26 @@ internal fun rememberStatementImportState(
 ): StatementImportState {
     val budgetId = state.selectedBudgetId
     val accountId = liveAccount?.id
-    return StatementImportState(
-        pickedFile = remember(budgetId, accountId) { mutableStateOf(null) },
-        parseResult = remember(budgetId, accountId) { mutableStateOf(null) },
-        parseError = remember(budgetId, accountId) { mutableStateOf(null) },
-        dateOrderName = rememberSaveable(budgetId, accountId) { mutableStateOf(StatementDateOrder.MONTH_DAY_YEAR.name) },
-        csvLayout = remember(budgetId, accountId) { mutableStateOf(null) },
-        csvMapping = remember(budgetId, accountId) { mutableStateOf(StatementCsvColumnMapping()) },
-        showCsvMapping = remember(budgetId, accountId) { mutableStateOf(false) },
-        ledger = remember(budgetId, accountId) { mutableStateOf(null) },
-        ledgerError = remember(budgetId, accountId) { mutableStateOf(null) },
-        ledgerLoading = remember(budgetId, accountId) { mutableStateOf(false) },
-        ledgerRetry = remember(budgetId, accountId) { mutableStateOf(0) },
-        showDialog = remember(budgetId, accountId) { mutableStateOf(false) },
-        isQif = remember(budgetId, accountId) { mutableStateOf(false) },
-        flipSigns = remember(budgetId, accountId) { mutableStateOf(false) },
-        savedFlip = remember(budgetId, accountId) { mutableStateOf(null) },
-        actions = remember(budgetId, accountId) { mutableStateOf(emptyMap()) },
-    )
+    return state.paneMemory.rememberAcrossPanes("statement-import", budgetId, accountId) {
+        StatementImportState(
+            pickedFile = mutableStateOf(null),
+            parseResult = mutableStateOf(null),
+            parseError = mutableStateOf(null),
+            dateOrderName = mutableStateOf(StatementDateOrder.MONTH_DAY_YEAR.name),
+            csvLayout = mutableStateOf(null),
+            csvMapping = mutableStateOf(StatementCsvColumnMapping()),
+            showCsvMapping = mutableStateOf(false),
+            ledger = mutableStateOf(null),
+            ledgerError = mutableStateOf(null),
+            ledgerLoading = mutableStateOf(false),
+            ledgerRetry = mutableStateOf(0),
+            showDialog = mutableStateOf(false),
+            isQif = mutableStateOf(false),
+            flipSigns = mutableStateOf(false),
+            savedFlip = mutableStateOf(null),
+            actions = mutableStateOf(emptyMap()),
+        )
+    }
 }
 
 /** Actual's file type for its per-account `flip-amount` setting; only CSV and QIF imports keep one. */

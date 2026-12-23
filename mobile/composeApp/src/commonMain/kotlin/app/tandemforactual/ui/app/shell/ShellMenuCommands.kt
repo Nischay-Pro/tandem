@@ -81,7 +81,8 @@ private fun ShellContext.changeMonth(action: ShortcutAction) {
     }
 }
 
-private fun ShellContext.openBudgetSheet(request: BudgetSheetRequest) {
+internal fun ShellContext.openBudgetSheet(request: BudgetSheetRequest) {
+    state.menuOpen = false
     state.budgetSheetRequest = request
     if (route != AppRoute.BUDGET) navigation.selectTabRoot(AppRoute.BUDGET)
 }

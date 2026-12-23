@@ -22,3 +22,6 @@ internal const val TRANSACTION_SORT_ORDER_FIELD = "sortOrder"
 
 /** Where a schedule post or unpost carries the id of the transaction the post adds, so Undo removes only that one. */
 const val SCHEDULE_POST_TRANSACTION_ID_FIELD = "transactionId"
+
+/** The date a schedule post or its unpost gives the transaction, when it isn't the schedule's next date. */
+const val SCHEDULE_POST_DATE_FIELD = "postDate"

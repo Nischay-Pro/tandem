@@ -44,7 +44,7 @@ internal suspend fun TandemMobileSession.synchronizeSerialized(
     if (budgetQueueRestored && retryQueuedBudgetMutations && !encryptionPassword.isNullOrBlank()) {
         budgetQueue.retryQueuedBudgetReorders(budgetId, encryptionPassword)
     }
-    if (!background) {
+    if (!background && isObservedBudget(budgetId)) {
         syncCompleteBudgetId = null
         syncedTransactionCount = 0
         lastSyncSummary = null
@@ -178,7 +178,7 @@ private suspend fun TandemMobileSession.finishSuccessfulSync(
         !background || summary.changedAnything() -> loadLocalRecords(budgetId)
         isObservedBudget(budgetId) -> localSyncState = localRepository.readSyncState(budgetId)
     }
-    if (!background || isObservedBudget(budgetId)) {
+    if (isObservedBudget(budgetId)) {
         syncedTransactionCount = transactionCount
         syncCompleteBudgetId = budgetId
     }

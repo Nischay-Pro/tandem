@@ -170,7 +170,7 @@ internal class ScheduleActionSender(
             when (request.action) {
                 in DATED_SCHEDULE_ACTIONS -> !expectedNextDate.isNullOrBlank()
                 EDIT_ACTION, CREATE_ACTION -> fields != null
-                DELETE_ACTION, RESTORE_ACTION -> true
+                in WHOLE_SCHEDULE_ACTIONS -> true
                 else -> false
             }
         if (!validAction) {

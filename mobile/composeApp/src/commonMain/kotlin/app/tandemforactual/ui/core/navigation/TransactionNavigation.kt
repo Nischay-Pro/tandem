@@ -1,13 +1,11 @@
 package app.tandemforactual.ui.core.navigation
 
-import app.tandemforactual.ui.core.INCOME
-import app.tandemforactual.ui.core.SPENDING
-import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
+import app.tandemforactual.ui.core.state.transactionTypeForSelection
 
 internal fun openTransaction(
     state: AppState,
@@ -32,12 +30,7 @@ internal fun openTransaction(
     state.selectedTransactionCategoryName = transaction.category
     state.transactionNotes = transaction.notes
     state.transactionAmount = formatAmount(kotlin.math.abs(transaction.amountMinorUnits), state.budgetDisplaySettings)
-    state.transactionType =
-        when {
-            transaction.isTransfer -> TRANSFER
-            transaction.amountMinorUnits < 0 -> SPENDING
-            else -> INCOME
-        }
+    state.transactionType = transactionTypeForSelection(transaction.isTransfer, transaction.amountMinorUnits)
     state.selectedTransactionAmountMinor = transaction.amountMinorUnits
     state.selectedTransactionNotes = transaction.notes
     state.selectedTransactionRecordId = transaction.recordId.orEmpty()

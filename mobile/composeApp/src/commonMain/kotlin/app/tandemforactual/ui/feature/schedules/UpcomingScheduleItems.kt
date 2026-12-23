@@ -12,11 +12,13 @@ import app.tandemforactual.ui.core.REJECTED_STATUS
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.TransactionDateLabels
 import app.tandemforactual.ui.core.format.amountLabel
+import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.bringsMoneyIn
+import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.ui.ScheduleLeftToActualNotice
 import app.tandemforactual.ui.core.ui.scheduleRowBadge
 import app.tandemforactual.ui.core.ui.scheduleRowSubtitle
@@ -30,6 +32,8 @@ import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.scheduled_paid_on
+import app.tandemforactual.ui.generated.resources.schedules_discovery_next
 import app.tandemforactual.ui.generated.resources.schedules_none_upcoming
 import app.tandemforactual.ui.generated.resources.schedules_none_upcoming_detail
 import com.composables.icons.lucide.CalendarDays
@@ -58,12 +62,13 @@ internal fun LazyListScope.upcomingScheduleItems(
     } else {
         items(schedules.size, key = { index -> schedules[index].id }) { index ->
             val schedule = schedules[index]
+            val today = rememberTodayIsoDate()
             SurfaceCard(highlighted = schedule.id == openId) {
                 ScheduleLeftToActualNotice(schedule)
                 SchedulePendingNotices(state, mobileSession, schedule)
                 ListRow(
                     schedule.name,
-                    scheduleRowSubtitle(schedule, dateLabels),
+                    schedule.paidOn(today)?.let { paidRowSubtitle(schedule, it, dateLabels) } ?: scheduleRowSubtitle(schedule, dateLabels),
                     schedule.amountLabel(state),
                     leading = RowLeading.Icon(Lucide.CalendarDays),
                     options = ListRowOptions(trailingColor = amountColor(schedule.bringsMoneyIn()), badge = scheduleRowBadge(schedule)),
@@ -73,6 +78,21 @@ internal fun LazyListScope.upcomingScheduleItems(
         }
     }
 }
+
+/** "Paid · Dec 22 · Next Dec 29 · Checking", as Actual keeps a schedule paid today on its date until that has passed. */
+@Composable
+private fun paidRowSubtitle(
+    schedule: LiveScheduleSummary,
+    paidDate: String,
+    dateLabels: TransactionDateLabels,
+): String =
+    listOfNotNull(
+        stringResource(Res.string.scheduled_paid_on, formatLiveDate(paidDate, dateLabels.undated)),
+        schedule.nextDate
+            .takeIf { it != paidDate }
+            ?.let { stringResource(Res.string.schedules_discovery_next, formatLiveDate(it, dateLabels.undated)) },
+        schedule.accountName,
+    ).joinToString(" · ")
 
 @Composable
 private fun SchedulePendingNotices(

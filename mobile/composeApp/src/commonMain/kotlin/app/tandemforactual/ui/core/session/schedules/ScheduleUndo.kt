@@ -2,9 +2,11 @@ package app.tandemforactual.ui.core.session.schedules
 
 import app.tandemforactual.data.store.cancelQueuedScheduleAction
 import app.tandemforactual.data.store.discardWrite
+import app.tandemforactual.ui.core.COMPLETE_ACTION
 import app.tandemforactual.ui.core.DELETE_ACTION
 import app.tandemforactual.ui.core.POST_ACTION
 import app.tandemforactual.ui.core.QUEUED_STATUS
+import app.tandemforactual.ui.core.RESTART_ACTION
 import app.tandemforactual.ui.core.RESTORE_ACTION
 import app.tandemforactual.ui.core.SENDING_STATUS
 import app.tandemforactual.ui.core.SKIP_ACTION
@@ -53,6 +55,18 @@ internal suspend fun ScheduleActionController.undoScheduleSkip(
 ): Boolean =
     dropWaiting(budgetId, scheduleId, SKIP_ACTION) ||
         manageBudgetSchedule(budgetId, scheduleId, UNSKIP_ACTION, null, encryptionPassword, expectedNextDate = skippedDate)
+
+/** Takes back completing a schedule, or [restarted] it: one still waiting is dropped, and one already sent is reversed. */
+internal suspend fun ScheduleActionController.undoScheduleCompletion(
+    budgetId: String,
+    scheduleId: String,
+    restarted: Boolean,
+    encryptionPassword: String?,
+): Boolean {
+    val done = if (restarted) RESTART_ACTION else COMPLETE_ACTION
+    val reverse = if (restarted) COMPLETE_ACTION else RESTART_ACTION
+    return dropWaiting(budgetId, scheduleId, done) || manageBudgetSchedule(budgetId, scheduleId, reverse, null, encryptionPassword)
+}
 
 /** Whether [scheduleId]'s action is being sent to Actual, or the budget is refreshing, so its result isn't on screen yet. */
 internal fun ScheduleActionController.isApplying(
