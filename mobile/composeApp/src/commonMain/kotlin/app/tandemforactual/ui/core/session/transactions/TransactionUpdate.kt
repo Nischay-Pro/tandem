@@ -35,6 +35,7 @@ import app.tandemforactual.ui.core.format.validateTransactionDate
 import app.tandemforactual.ui.core.session.TransactionEditDetails
 import app.tandemforactual.ui.core.session.blockedTransactionEditMessage
 import app.tandemforactual.ui.core.session.buildTransactionEditPatch
+import app.tandemforactual.ui.core.session.conflictMessage
 import app.tandemforactual.ui.core.session.editedCreatePatch
 import app.tandemforactual.ui.core.session.isTransferRecord
 import app.tandemforactual.ui.core.session.localStorageFailureMessage
@@ -42,6 +43,7 @@ import app.tandemforactual.ui.core.session.pendingTransactionEditMessage
 import app.tandemforactual.ui.core.session.queuedTransactionCreateToEdit
 import app.tandemforactual.ui.core.session.queuedTransactionEditToDiscardForNoOp
 import app.tandemforactual.ui.core.session.recoverExpected
+import app.tandemforactual.ui.core.session.staleOrPostedBillMessage
 import app.tandemforactual.ui.core.session.stringValue
 import app.tandemforactual.ui.core.session.toProjection
 import app.tandemforactual.ui.core.state.booleanValue
@@ -153,7 +155,9 @@ private suspend fun TransactionController.readTransactionEditBase(
     val baseJson = if (editingLocalCreate) current?.localJson else current?.remoteJson
     val revision = if (editingLocalCreate) null else current?.remoteRevision
     if (current == null || baseJson == null || current.isStaleEditBase(editingLocalCreate, revision)) {
-        host.reportTransactionWriteMessage(uiText(Res.string.session_transaction_stale_edit))
+        host.reportTransactionWriteMessage(
+            localRepository.staleOrPostedBillMessage(budgetId, transactionId, uiText(Res.string.session_transaction_stale_edit)),
+        )
         return null
     }
     val waitingIds = if (removeSplit) pendingWrites.waitingTransactionIds() else pendingWrites.waitingDeleteIds()
@@ -333,7 +337,7 @@ private suspend fun TransactionController.saveTransactionEdit(
         },
         { error ->
             if (error is LocalOperationConflictException) {
-                host.reportTransactionWriteMessage(pendingTransactionEditMessage())
+                host.reportTransactionWriteMessage(conflictMessage(error))
             } else {
                 host.reportTransactionWriteMessage(
                     localStorageFailureMessage(error, uiText(Res.string.session_transaction_edit_save_failed)),

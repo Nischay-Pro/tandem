@@ -76,3 +76,28 @@ private suspend fun dropOverlay(
         dao.clearLocalOverlay(row.budgetId, row.recordType, row.recordId)
     }
 }
+
+/** Which of [ids] are transactions a waiting bill's post will create: the transaction, its transfer's other side and its lines. */
+suspend fun LocalBudgetRepository.waitingPostedBillIds(
+    budgetId: String,
+    ids: Collection<String>,
+): Set<String> {
+    val rows = findRecordsByIds(budgetId, TRANSACTION_RECORD_TYPE, ids)
+    val waiting = rows.filter { it.remoteJson == null && it.localJson != null }
+    val marked = waiting.filter { it.postedBy() != null }.mapTo(HashSet()) { it.recordId }
+    val parents = waiting.mapNotNull { row -> row.localJson?.let(::parseObject)?.field("parentId") }.filter { it !in marked }.distinct()
+    val parentMarked =
+        findRecordsByIds(budgetId, TRANSACTION_RECORD_TYPE, parents)
+            .filter {
+                it.postedBy() != null
+            }.mapTo(HashSet()) { it.recordId }
+    return waiting
+        .filter { it.recordId in marked || it.localJson?.let(::parseObject)?.field("parentId") in parentMarked }
+        .mapTo(HashSet()) { it.recordId }
+}
+
+/** Whether [id] is a transaction a waiting bill's post will create. */
+suspend fun LocalBudgetRepository.isWaitingPostedBill(
+    budgetId: String,
+    id: String,
+): Boolean = id in waitingPostedBillIds(budgetId, listOf(id))

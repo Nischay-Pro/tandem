@@ -3,7 +3,10 @@ package app.tandemforactual.ui.core.session
 import app.tandemforactual.data.actual.createInput
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.LocalWriteAction
+import app.tandemforactual.data.store.WaitingPostedBillException
+import app.tandemforactual.data.store.isWaitingPostedBill
 import app.tandemforactual.ui.core.ACCOUNT_FIELD
 import app.tandemforactual.ui.core.AMOUNT_FIELD
 import app.tandemforactual.ui.core.CATEGORY_FIELD
@@ -24,6 +27,7 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_edit_discarded
 import app.tandemforactual.ui.generated.resources.session_pending_change_removed_uncertain
 import app.tandemforactual.ui.generated.resources.session_transaction_needs_review
+import app.tandemforactual.ui.generated.resources.session_transaction_posted_bill_waiting
 import app.tandemforactual.ui.generated.resources.session_transaction_status_unknown
 import app.tandemforactual.ui.generated.resources.session_transaction_syncing
 import app.tandemforactual.ui.generated.resources.session_transaction_waiting_to_sync
@@ -37,6 +41,19 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 
 internal fun pendingTransactionEditMessage(): UiText = uiText(Res.string.session_transaction_waiting_to_sync)
+
+internal fun postedBillWaitingMessage(): UiText = uiText(Res.string.session_transaction_posted_bill_waiting)
+
+/** What a refused write says: a bill's waiting transaction has its own reason, other waiting changes the general one. */
+internal fun conflictMessage(error: Throwable): UiText =
+    if (error is WaitingPostedBillException) postedBillWaitingMessage() else pendingTransactionEditMessage()
+
+/** [stale] unless [id] is a transaction a waiting bill's post will create, which is what makes it look out of date. */
+internal suspend fun LocalBudgetRepository.staleOrPostedBillMessage(
+    budgetId: String,
+    id: String,
+    stale: UiText,
+): UiText = if (isWaitingPostedBill(budgetId, id)) postedBillWaitingMessage() else stale
 
 internal fun blockedTransactionEditMessage(status: String): UiText =
     when (status) {

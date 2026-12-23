@@ -148,10 +148,13 @@ class LocalIdempotencyConflictException :
         "An idempotency key was reused with a different local write",
     )
 
-class LocalOperationConflictException :
+open class LocalOperationConflictException :
     IllegalStateException(
         "A write for this record is already in flight or needs resolution",
     )
+
+/** The record is a transaction a bill's post will create, which can only be changed once Actual has it. */
+class WaitingPostedBillException : LocalOperationConflictException()
 
 class InvalidLocalWriteException(
     message: String,

@@ -7,6 +7,7 @@ import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.LocalOperationConflictException
 import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.data.store.LocalWriteRequest
+import app.tandemforactual.data.store.WaitingPostedBillException
 import app.tandemforactual.data.store.bulkIdempotencyKey
 import app.tandemforactual.data.store.discardWrite
 import app.tandemforactual.data.store.enqueueWrite
@@ -22,7 +23,9 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.UndoNotice
 import app.tandemforactual.ui.core.session.localStorageFailureMessage
+import app.tandemforactual.ui.core.session.postedBillWaitingMessage
 import app.tandemforactual.ui.core.session.recoverExpected
+import app.tandemforactual.ui.core.session.staleOrPostedBillMessage
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.UNSYNCED_TRANSACTION_WRITE_STATUSES
 import app.tandemforactual.ui.generated.resources.Res
@@ -128,7 +131,9 @@ internal suspend fun TransactionController.deleteTransaction(
     val baseJson = current?.remoteJson
     val revision = current?.remoteRevision?.takeUnless { it.isBlank() }
     if (baseJson == null || revision == null) {
-        host.reportTransactionWriteMessage(uiText(Res.string.session_delete_stale))
+        host.reportTransactionWriteMessage(
+            localRepository.staleOrPostedBillMessage(budgetId, transactionId, uiText(Res.string.session_delete_stale)),
+        )
         return false
     }
     return enqueueTransactionDelete(localRepository, budgetId, transactionId, revision, baseJson, group)
@@ -187,7 +192,9 @@ private suspend fun TransactionController.enqueueTransactionDelete(
         { error ->
             val waiting = error is LocalOperationConflictException
             val refused = if (waiting) Res.string.session_delete_review_first else Res.string.session_delete_failed
-            host.reportTransactionWriteMessage(localStorageFailureMessage(error, uiText(refused)))
+            host.reportTransactionWriteMessage(
+                if (error is WaitingPostedBillException) postedBillWaitingMessage() else localStorageFailureMessage(error, uiText(refused)),
+            )
             host.loadLocalRecords(budgetId)
             false
         },

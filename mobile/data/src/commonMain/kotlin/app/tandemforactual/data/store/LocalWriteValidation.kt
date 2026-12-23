@@ -17,7 +17,7 @@ internal suspend fun LocalBudgetRepository.validateWriteBase(
             }
 
             current != null && !current.remoteDeleted && current.remoteJson == null && current.localJson != null -> {
-                throw LocalOperationConflictException()
+                throw WaitingPostedBillException()
             }
 
             current == null || current.remoteDeleted || current.remoteJson == null -> {
