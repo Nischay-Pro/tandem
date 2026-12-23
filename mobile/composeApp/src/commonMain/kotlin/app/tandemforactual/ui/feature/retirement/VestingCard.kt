@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -23,16 +22,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.regions.us.retirement.k401.Vesting
 import app.tandemforactual.data.regions.us.retirement.k401.VestingStep
 import app.tandemforactual.ui.core.BASIS_POINTS_PER_PERCENT
-import app.tandemforactual.ui.core.MAX_PERCENT_DIGITS
 import app.tandemforactual.ui.core.MONTHS_PER_YEAR
 import app.tandemforactual.ui.core.PERCENT
 import app.tandemforactual.ui.core.YEAR_LENGTH
-import app.tandemforactual.ui.core.format.formatShortMonth
 import app.tandemforactual.ui.core.format.formatShortMonthName
+import app.tandemforactual.ui.core.format.hundredthsText
+import app.tandemforactual.ui.core.format.toHundredths
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
@@ -41,8 +39,9 @@ import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.inputs.PillGrid
 import app.tandemforactual.ui.design.inputs.WrappingFilterPills
-import app.tandemforactual.ui.design.templates.TextFieldCard
-import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.design.templates.FormNumberField
+import app.tandemforactual.ui.design.templates.percentSpec
+import app.tandemforactual.ui.design.templates.wholeSpec
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -65,22 +64,24 @@ import com.composables.icons.lucide.Settings
 import com.composables.icons.lucide.Trash2
 import org.jetbrains.compose.resources.stringResource
 
+private const val VESTING_YEARS_DIGITS = 2
+
 /** One vesting step being edited: after how many years, and how much is yours by then. */
 internal class StepDraft(
-    years: String,
-    percent: String,
+    years: String?,
+    percent: String?,
 ) {
     var years by mutableStateOf(years)
     var percent by mutableStateOf(percent)
 
     fun toStep(): VestingStep? {
-        val y = years.toIntOrNull() ?: return null
-        val p = percent.toIntOrNull()?.coerceIn(0, PERCENT) ?: return null
-        return VestingStep(y, p * BASIS_POINTS_PER_PERCENT)
+        val y = years?.toIntOrNull() ?: return null
+        val p = percent.toHundredths()?.toInt()?.coerceIn(0, PERCENT * BASIS_POINTS_PER_PERCENT) ?: return null
+        return VestingStep(y, p)
     }
 
     companion object {
-        fun of(step: VestingStep) = StepDraft(step.years.toString(), (step.basisPoints / BASIS_POINTS_PER_PERCENT).toString())
+        fun of(step: VestingStep) = StepDraft(step.years.toString(), step.basisPoints.toLong().hundredthsText())
     }
 }
 
@@ -88,12 +89,10 @@ internal class StepDraft(
 internal fun rememberStepDrafts(vesting: Vesting?): MutableList<StepDraft> =
     remember { mutableStateListOf<StepDraft>().apply { addAll(vesting?.steps.orEmpty().map(StepDraft::of)) } }
 
-private val digits = TextFieldOptions(keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-
 /** When you joined, as typed: service for vesting counts from this month. */
 internal class JoinedDate(
-    val year: String,
-    val onYear: (String) -> Unit,
+    val year: String?,
+    val onYear: (String?) -> Unit,
     val month: Int?,
     val onMonth: (Int?) -> Unit,
 )
@@ -161,9 +160,13 @@ private fun AdvancedMatchHeader(
 @Composable
 private fun JoinedFields(joined: JoinedDate) {
     val palette = tandemPalette
-    TextFieldCard(stringResource(Res.string.retirement_vesting_year_joined), joined.year, {
-        joined.onYear(it.filter(Char::isDigit).take(YEAR_LENGTH))
-    }, digits)
+    FormNumberField(
+        "vesting.joined",
+        stringResource(Res.string.retirement_vesting_year_joined),
+        wholeSpec(YEAR_LENGTH),
+        joined.year,
+        joined.onYear,
+    )
     Text(
         stringResource(Res.string.retirement_vesting_month_joined),
         color = palette.muted,
@@ -185,19 +188,21 @@ private fun VestingSteps(steps: MutableList<StepDraft>) {
     steps.forEachIndexed { index, step ->
         Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                TextFieldCard(
+                FormNumberField(
+                    "vesting.step.$index.years",
                     stringResource(Res.string.retirement_vesting_after_years),
+                    wholeSpec(VESTING_YEARS_DIGITS),
                     step.years,
-                    { step.years = it.filter(Char::isDigit).take(2) },
-                    digits,
+                    { step.years = it },
                 )
             }
             Column(Modifier.weight(1f)) {
-                TextFieldCard(
+                FormNumberField(
+                    "vesting.step.$index.percent",
                     stringResource(Res.string.retirement_vesting_yours_percent),
+                    percentSpec(),
                     step.percent,
-                    { step.percent = it.filter(Char::isDigit).take(MAX_PERCENT_DIGITS) },
-                    digits,
+                    { step.percent = it },
                 )
             }
             TandemIconButton(Lucide.Trash2, stringResource(Res.string.retirement_vesting_remove_step)) { steps.removeAt(index) }
