@@ -4508,7 +4508,7 @@
     <string name="savings_goals_saved_of_target_monthly">%1$s of %2$s · about %3$s a month</string>
     <string name="savings_goals_target">Target %1$s</string>
     <string name="savings_goals_target_by">Target %1$s by %2$s</string>
-    <string name="schedule_actions_wait_for_sync">Post and skip are available once the waiting change syncs.</string>
+    <string name="schedule_actions_wait_for_sync">Waiting change must sync first.</string>
     <string name="schedule_completed_notice">Completed %1$s</string>
     <string name="schedule_delete">Delete</string>
     <string name="schedule_delete_hint">Confirm deleting this schedule in the alert.</string>

@@ -27,6 +27,7 @@ import app.tandemforactual.ui.core.session.pendingTransactionEditMessage
 import app.tandemforactual.ui.core.session.transactions.SplitEdit
 import app.tandemforactual.ui.core.session.transactions.applyBulkEdit
 import app.tandemforactual.ui.core.session.transactions.applyBulkEdits
+import app.tandemforactual.ui.core.session.transactions.deleteSelectionWithUndo
 import app.tandemforactual.ui.core.session.transactions.deleteTransactionsWithUndo
 import app.tandemforactual.ui.core.session.transactions.duplicateTransactions
 import app.tandemforactual.ui.core.session.transactions.mergeTransactions
@@ -284,7 +285,9 @@ class BulkTransactionEditsTest {
                 ),
             )
             for (order in listOf(listOf("b1", "t1", "t2"), listOf("t1", "b1", "t2"), listOf("t1", "t2", "b1"))) {
-                assertFalse(session.transactions.deleteTransactionsWithUndo(BUDGET, order.toSet()))
+                val outcome = session.transactions.deleteSelectionWithUndo(BUDGET, order.toSet())
+                assertFalse(outcome.done)
+                assertEquals(setOf("b1"), outcome.remaining)
                 assertEquals(setOf("t1", "t2"), queued().map { it.recordId }.toSet())
                 assertEquals(
                     uiText(

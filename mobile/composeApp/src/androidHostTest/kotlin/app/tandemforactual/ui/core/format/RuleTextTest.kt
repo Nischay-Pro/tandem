@@ -60,7 +60,7 @@ class RuleTextTest {
                     usd,
                 )
 
-            assertEquals("Amount is between · Notes is", text.conditions.load())
+            assertEquals("Amount is between · Notes is empty", text.conditions.load())
             assertEquals("No actions", text.actions.load())
             assertEquals("Runs last", text.stage?.load())
         }

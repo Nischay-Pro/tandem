@@ -15,7 +15,7 @@ class ScheduleActionsWaitNoticeTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    private val notice = "Post and skip are available once the waiting change syncs."
+    private val notice = "Waiting change must sync first."
 
     private fun show(show: Boolean) {
         composeTestRule.setContent {

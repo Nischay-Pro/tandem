@@ -381,7 +381,7 @@ private fun SectionTitleText(
         if (titleIsAddress) {
             MiddleEllipsisText(
                 title,
-                Modifier.semantics { heading() },
+                Modifier.semantics(mergeDescendants = true) { heading() },
                 palette.text,
                 TandemTypography.body,
                 FontWeight.SemiBold,

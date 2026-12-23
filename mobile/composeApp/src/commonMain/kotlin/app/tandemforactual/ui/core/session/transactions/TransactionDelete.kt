@@ -50,7 +50,18 @@ import kotlin.uuid.Uuid
 internal suspend fun TransactionController.deleteTransactionsWithUndo(
     budgetId: String,
     selected: Set<String>,
-): Boolean {
+): Boolean = deleteSelectionWithUndo(budgetId, selected).done
+
+/** Whether everything went, and the ids still to act on: the ones left out or not deleted. */
+internal class DeleteOutcome(
+    val done: Boolean,
+    val remaining: Set<String>,
+)
+
+internal suspend fun TransactionController.deleteSelectionWithUndo(
+    budgetId: String,
+    selected: Set<String>,
+): DeleteOutcome {
     val waiting = if (selected.size > 1) host.repository?.waitingSelection(budgetId, selected) else null
     val waitingBills = waiting?.leftOut.orEmpty()
     val transactionIds = selected - waitingBills - waiting?.together.orEmpty()
@@ -58,7 +69,7 @@ internal suspend fun TransactionController.deleteTransactionsWithUndo(
         host.reportTransactionWriteMessage(
             if (waiting?.bills.isNullOrEmpty()) transferSideWaitingMessage(null) else postedBillWaitingMessage(),
         )
-        return false
+        return DeleteOutcome(false, selected)
     }
     val deletes = deletesFor(budgetId, transactionIds)
     val group = Uuid.random().toString().takeIf { deletes.size > 1 }
@@ -84,7 +95,8 @@ internal suspend fun TransactionController.deleteTransactionsWithUndo(
             )
         }
     }
-    return deleted.size == deletes.size && waitingBills.isEmpty()
+    val done = deleted.size == deletes.size && waitingBills.isEmpty()
+    return DeleteOutcome(done, if (done) emptySet() else selected - deleted)
 }
 
 internal suspend fun TransactionController.undoTransactionDeletes(notice: UndoNotice) {
@@ -232,4 +244,4 @@ internal suspend fun deleteTransactionSelection(
     mobileSession: TandemMobileSession,
     budgetId: String,
     transactionIds: Set<String>,
-): Boolean = mobileSession.transactions.deleteTransactionsWithUndo(budgetId, transactionIds)
+): DeleteOutcome = mobileSession.transactions.deleteSelectionWithUndo(budgetId, transactionIds)
