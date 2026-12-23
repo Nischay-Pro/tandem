@@ -23,7 +23,6 @@ import app.tandemforactual.ui.core.session.resumeAfterConnection
 import app.tandemforactual.ui.core.session.waitForConnection
 import app.tandemforactual.ui.core.session.withSendableBudgetFirst
 import app.tandemforactual.ui.generated.resources.Res
-import app.tandemforactual.ui.generated.resources.session_change_no_longer_pending
 import app.tandemforactual.ui.generated.resources.session_queue_refresh_save_failed
 import app.tandemforactual.ui.generated.resources.session_queue_waiting_connection
 import app.tandemforactual.ui.generated.resources.session_queue_waiting_read_only
