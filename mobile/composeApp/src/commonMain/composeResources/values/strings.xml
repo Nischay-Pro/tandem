@@ -6418,7 +6418,7 @@
     <string name="sync_mutation_discard_item">• %1$s</string>
     <string name="sync_mutation_discard_message">Remove this budget change from this device?</string>
     <string name="sync_mutation_discard_title">Discard this change?</string>
-    <string name="sync_mutation_discard_uncertain">Remove the pending change for %1$s? Actual may already have it.</string>
+    <string name="sync_mutation_discard_uncertain">Remove the pending change for %1$s? Actual may already have saved it. Removing it here won’t undo that.</string>
     <string name="sync_mutation_discard_waiting">Not synced yet. Discarding means Actual never gets it. This can’t be undone.</string>
     <plurals name="sync_mutation_discard_waiting_dependents">
         <item quantity="one">This change hasn’t synced yet, and one more change depends on it. Discarding removes both from this device, so Actual never gets them. This can’t be undone.</item>
@@ -6705,7 +6705,7 @@
     <string name="sync_uncertain_message_sending_now">Sending this edit to Actual.</string>
     <string name="sync_uncertain_message_unknown">Couldn’t confirm Actual saved this. Check first.</string>
     <string name="sync_uncertain_nothing_title">Nothing to check</string>
-    <string name="sync_uncertain_removal_warning">Remove the pending edit for %1$s (%2$s)? Actual may already have it.</string>
+    <string name="sync_uncertain_removal_warning">Remove the pending edit for %1$s (%2$s)? Actual may already have saved it. Removing it here won’t undo it in Actual.</string>
     <string name="sync_value_cleared">Cleared</string>
     <string name="sync_value_delete">Delete</string>
     <string name="sync_value_deleted">Deleted</string>
